@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The Bug: a beetle loose on the Unfinished dimension, its shell the
+        // checkerboard of a missing texture. It scuttles, rears, and bites
+        // with a short rush.
+        "glitch_bug": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Bug",
+            manifest: "sprites/full/glitch_bug_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(22.0),
+            composition: None,
+            default_action_set: "glitch_bug_bite",
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 360.0,
+                attack_range: 60.0,
+                patrol_effort: 0.5,
+                chase_effort: 0.9,
+                retreat_after_swing_s: 0.3,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.4, waits_its_turn: true, flinch_back_s: 0.3),
+            )),
+            max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "unfinished", "bug"],
+        barks: (
+            on_hit: ["*bzzt*", "Works on my machine!"],
+            provoked: ["*it flickers at you*"],
+            idle: ["*skitter*", "*a slice of it slips sideways*"],
+            hall: ["Known issue. Won't fix.", "I was here before the floor. I'll be here after the patch."],
+        ),
+        hall_dialogue_id: Some("hall_glitch_bug"),
+        ),
+    },
+)

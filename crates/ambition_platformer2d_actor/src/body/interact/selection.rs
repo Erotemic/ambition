@@ -1,6 +1,6 @@
 //! What each driven body's Interact press is for: the selection the prompt
 //! draws and the contextual consumers yield to (interaction I1,
-//! `docs/planning/engine/interaction-opportunities-and-activation.md`).
+//! `docs/systems/interaction.md`).
 //!
 //! It lives with the gameplay that executes the press, not with the prompt:
 //! a headless composition with the same gameplay domains selects the same
@@ -119,6 +119,7 @@ impl InteractTargets<'_, '_> {
 /// controlled subject (the primary player on the startup frame).
 ///
 /// The precedence, stated here and nowhere else:
+/// A body inside a vehicle gets out, and reaches nothing else.
 /// A body in a chair stands up. A body at a seat point can sit unless it
 /// stands in a door. Other interactions use this order.
 /// 1. what the press reaches (a body, a switch, a chest: [`InteractTargets::chosen`]);
@@ -154,6 +155,7 @@ pub fn select_interactions(
     mounts: Query<(Entity, &ambition_platformer2d_core::BodyKinematics), With<ambition_mount::Mountable>>,
     board: ambition_mount::BoardFacts,
     rides: ambition_mount::ActiveRides,
+    cabins: ambition_mount::Cabins,
     // The live rooms and the doors in them: the press's room and door rules.
     // `Option`: a composition with no room set still selects (no rooms, no
     // doors) rather than skipping the whole system.
@@ -167,6 +169,9 @@ pub fn select_interactions(
 ) {
     let selected_for = |body: Entity| -> Option<InteractSelected> {
         use ambition_platformer2d_interaction::SeatOffer;
+        if cabins.controls_of(body).is_some() {
+            return Some(InteractSelected { operation: InteractOperation::Dismount, target: None });
+        }
         let offer = seats.as_ref().and_then(|offers| offers.0.get(&body).copied());
         if let Some(SeatOffer::Seated(selected)) = offer {
             return selected;

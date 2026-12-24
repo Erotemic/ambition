@@ -110,6 +110,20 @@ def default_character_catalog(anchor: Path | None = None) -> Path:
     return default_content_assets_dir(anchor) / "data" / "character_catalog.ron"
 
 
+def catalog_text(path: Path) -> str:
+    """The cast of the catalog at `path`, with each character's own file."""
+    _library_tools()
+    from scripts.lib.content_tables import catalog_text as joined
+    return joined(path)
+
+
+def prop_sheets_text(anchor: Path | None = None) -> str:
+    """Every prop sheet of the game, as one map."""
+    _library_tools()
+    from scripts.lib.content_tables import prop_sheets_text as joined
+    return joined(default_content_assets_dir(anchor) / "data" / "prop_sheets.ron")
+
+
 def default_sprite_assets_dir(anchor: Path | None = None) -> Path:
     """Return the selected library's full-tier sprite output directory."""
     return _library_tools().generated_root(_repo_root(anchor)) / "sprites" / "full"

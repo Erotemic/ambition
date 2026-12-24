@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_art_the_author": (
+            display_name: "The Author",
+            // Keeps the Library of Endings, and offers to write yours.
+            manifest: "sprites/full/art_the_author_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 198 cm: a tall thin figure in a long coat of manuscript pages.
+            standing_height: Some(76.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "stacks", "peaceful"],
+            barks: (
+                idle: ["Every story ends. You may choose how.", "Ink is cheap. Endings are not."],
+                hall: ["I keep the Library of Endings. Tell me which you want, and I will write it. Happy or sad: both doors are real.", "I have written a thousand endings and not one beginning. Somebody else always starts."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_the_author"),
+        ),
+    },
+)

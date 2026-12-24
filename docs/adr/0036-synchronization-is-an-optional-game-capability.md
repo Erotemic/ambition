@@ -62,8 +62,7 @@ players join or leave a region, is **not approved or promised** by this ADR.
 
 The maintainer set the flagship's direction on 2026-11-10
 ([decision](../planning/maintainer-decisions.md)); NET-AUTHORITY-EXPERIMENT's
-measurements ([results](../planning/engine/hosted-world-networking-experiment.md))
-now support it per game:
+measurements (closed 2026-12-15; summarized in the table) support it per game:
 
 | Game | Synchronization | Why, from the measurements |
 |---|---|---|
@@ -73,8 +72,11 @@ now support it per game:
 What this does not decide: the transport (no service dependency, no network
 crate chosen), a guest App composed from fewer plugins (NA-2b measured that a
 gated guest still pays about 1.8 ms for presentation it does not need), and
-the production input path that turns the room rollback host into shipped code
-(SIMULATION-ISLANDS' next action). Runtime switching between modes is still
+when the hosted path ships. Runtime switching between modes is still
 not promised.
+
+**2026-12-23 note:** SIMULATION-ISLANDS closed on 2026-12-15. The room rollback
+host is in `crates/ambition_hosted_world`. The app feature `hosted_world`
+enables it and is off by default, so a shipped build does not contain it.
 
 See [ADR 0027](0027-ggrs-is-the-sole-rollback-authority.md), [ADR 0037](0037-causally-isolated-simulation-islands.md), and [capability planning](../planning/engine/capability-and-runtime-composition.md).

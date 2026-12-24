@@ -83,7 +83,107 @@ impl ItemSwingDir {
     }
 }
 
+/// The clip of a body that plays the instrument in its hands.
+pub const RIFF_CLIP: &str = "guitar_solo";
+/// How long a riff is, and when each of its notes reaches the player. The
+/// Director's down special plays the same one (`movesets/director.ron`).
+pub const RIFF_S: f32 = 1.7;
+pub const RIFF_NOTES_S: [f32; 5] = [0.36, 0.58, 0.80, 1.02, 1.34];
+const RIFF_LANES: [u8; 5] = [1, 3, 2, 4, 0];
+const RIFF_NOTE_HIT_S: f32 = 0.06;
+
+/// The knockback whose hitstun is one second, on the heaviest fighters: a hit
+/// stuns a heavy body for less.
+const RIFF_HOLD_KNOCKBACK_PER_S: f32 = 850.0;
+
+/// A five-note riff on the instrument in the hand. The first four notes hold
+/// whoever stands before the player, and the last one sends them away. A press
+/// on a note is a second, smaller hit ([`ambition_entity_catalog::MoveBeats`]).
+pub fn riff(spec: &crate::brain::action_set::RiffSpec) -> MoveSpec {
+    use ambition_entity_catalog::{
+        smash_riposte::{RiposteStrikeParams, RIPOSTE_STRIKE},
+        AutolinkVolume, EffectRef, MoveBeat, MoveBeats, ParamValue, VolumeReaction,
+    };
+    let half = (spec.reach_px * 0.45, 30.0);
+    let ahead = spec.reach_px * 0.55;
+    let mut built = simple_melee(&SimpleMeleeParams::default());
+    let mut volume = built
+        .windows
+        .iter()
+        .find_map(|window| window.volumes.first().cloned())
+        .expect("a simple melee has a strike");
+    volume.shape = VolumeShape::Rect { offset: (ahead, 4.0), half_extents: half };
+    volume.vfx = None;
+    // The note track shows it.
+    volume.depicted_by_owner = true;
+    volume.geometry = ambition_entity_catalog::VolumeGeometry::Moveset;
+    built.duration_s = RIFF_S;
+    built.clip = ClipBinding { clip: RIFF_CLIP.to_string(), fallbacks: vec!["item_hold".to_string(), "idle".to_string()] };
+    built.gates.stance = ambition_entity_catalog::MoveStance::Grounded;
+    built.gates.roots_steering = true;
+    built.gates.stops_at_ledge = true;
+    let plain = |start_s: f32, end_s: f32, tag: WindowTag| MoveWindow {
+        start_s,
+        end_s,
+        tag,
+        volumes: Vec::new(),
+        motion_scale: 0.0,
+        sustain_effect: None,
+    };
+    built.windows = vec![plain(0.0, RIFF_NOTES_S[0], WindowTag::Startup)];
+    built.events.clear();
+    let mut beats = Vec::new();
+    for (index, at_s) in RIFF_NOTES_S.into_iter().enumerate() {
+        let next = RIFF_NOTES_S.get(index + 1).copied();
+        let mut hit = volume.clone();
+        if let Some(next) = next {
+            hit.damage = spec.damage.max(1);
+            // A note that holds has no launch: this is its hitstun, which lasts
+            // until the next note.
+            hit.knockback = RIFF_HOLD_KNOCKBACK_PER_S * (next - at_s + 0.05);
+            hit.knockback_growth = Some(0.0);
+            hit.reaction = Some(VolumeReaction::Autolink(AutolinkVolume {
+                anchor: (ahead - 20.0, 0.0),
+                carry: 0.0,
+                pull: 7.0,
+                max_speed: 420.0,
+            }));
+        } else {
+            hit.damage = 2 * spec.damage.max(1);
+            hit.knockback = spec.knockback;
+            hit.launch_dir = Some((0.85, -0.55));
+        }
+        let end_s = at_s + RIFF_NOTE_HIT_S;
+        built.windows.push(MoveWindow { volumes: vec![hit], ..plain(at_s, end_s, WindowTag::Active) });
+        built.windows.push(plain(end_s, next.unwrap_or(RIFF_S), WindowTag::Recovery));
+        built.events.push(MoveEvent { at_s, kind: MoveEventKind::Sfx { cue: format!("fighter.director.riff.{}", index + 1) } });
+        let press = RiposteStrikeParams {
+            damage: spec.press_damage.max(1),
+            // Not used: a press hits as its note does.
+            knockback: 1.0,
+            reach: ahead,
+            half_extents: half,
+            lifetime_s: 0.05,
+            hit_sfx: None,
+        };
+        beats.push(MoveBeat {
+            at_s,
+            lane: RIFF_LANES[index],
+            on_time: EffectRef {
+                key: RIPOSTE_STRIKE.to_string(),
+                params: ParamValue::from_typed(&press).expect("a strike's params serialize"),
+            },
+            cue: Some(format!("fighter.director.solo.{}", index + 1)),
+        });
+    }
+    built.beats = Some(MoveBeats { window_s: 0.09, guard_s: 0.06, beats });
+    built
+}
+
 pub fn attack_move_from_melee(spec: &MeleeActionSpec) -> MoveSpec {
+    if let MeleeActionSpec::Riff(spec) = spec {
+        return riff(spec);
+    }
     let (windup, active, recover, damage, reach) = spec.timeline();
     let batter = spec.batter();
     // The authored-melee path is now a thin adapter over the `simple_melee`
@@ -344,7 +444,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         id: ATTACK_VERB.to_string(),
         clip: ClipBinding {
@@ -488,7 +588,7 @@ pub fn simple_ranged(p: &SimpleRangedParams) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         id: RANGED_VERB.to_string(),
         clip: ClipBinding {
@@ -672,7 +772,7 @@ pub fn simple_charge(p: &SimpleChargeParams) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         id: "charge".to_string(),
         clip: ClipBinding {
@@ -918,7 +1018,7 @@ pub fn special_move_from_spec(spec: &SpecialActionSpec) -> MoveSpec {
         autocancel_after_s: None,
         sprite_spin_hz: None,
         equips: None,
-        shot_damage: None,
+        shot_damage: None, beats: None,
         flow: None,
         id: key.clone(),
         clip: ClipBinding {
@@ -982,7 +1082,9 @@ pub fn build_actor_moveset(
         // these through the SAME directional trigger; a neutral, grounded attacker
         // (every enemy today, since brains don't aim) still resolves `"attack"`,
         // so the swing that lands is byte-identical.
-        for (verb, mv) in directional_attack_variants(&attack) {
+        // A riff is the same riff in each direction, and it is not swung.
+        let directions = if attack.beats.is_some() { Vec::new() } else { directional_attack_variants(&attack) };
+        for (verb, mv) in directions {
             contract.verbs.insert(verb, mv.id.clone());
             contract.moves.retain(|m| m.id != mv.id);
             contract.moves.push(mv);

@@ -26,6 +26,9 @@ impl Plugin for AmbitionContentPlugin {
             "game/ambition_content/rhai/monty_show.rhai", include_str!("../rhai/monty_show.rhai"));
         ambition_platformer2d::extension::add_shipped_script(app,
             "game/ambition_content/rhai/barrow_wheelworks.rhai", include_str!("../rhai/barrow_wheelworks.rhai"));
+        // The crystals and lenses of Hylbert's spectral wing.
+        ambition_platformer2d::extension::add_shipped_script(app,
+            "game/ambition_content/rhai/basis_lens.rhai", include_str!("../rhai/basis_lens.rhai"));
 
         // Named projectile presentation used by Ambition content.
         super::projectiles::register(app);
@@ -50,7 +53,7 @@ impl Plugin for AmbitionContentPlugin {
         // Named motion techniques used by the player kit.
         super::input_techniques::register(app);
 
-        // The prop sheets its rooms name (`data/prop_sheets.ron`).
+        // The prop sheets its rooms name (`data/prop_sheets/`).
         super::prop_sheets::register(app);
         use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
         let sim = app.sim_schedule();
@@ -69,6 +72,7 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_network::register(app);
         super::gate_sickness::install(app);
         super::sky::warp::install(app);
+        super::imagination_ship::install(app);
         super::sky::rocks::install(app);
         // The gate terminal's local state and its input claim.
         super::gate_terminal::register(app);
@@ -133,9 +137,7 @@ impl Plugin for AmbitionContentPlugin {
 
         crate::reload::declare_pack_rules(app.world_mut(), &pack);
 
-        ambition_platformer2d::content::publish_ignition_looks(
-            app.world_mut(), ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, &pack,
-        );
+        crate::reload::publish_ignition_looks(app.world_mut(), &pack);
 
         // Ambition's people are on the player's side (Jon, 2026-10-30: "NPCs in
         // dangerous areas that are aligned with you need to help you fight").

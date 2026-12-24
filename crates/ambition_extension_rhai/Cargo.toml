@@ -7,7 +7,7 @@ authors.workspace = true
 description = "The Rhai backend of the extension host: a module's entries run from source text, prepared when it loads, so an edit to a script needs no build at all."
 
 # Rhai: chosen for the first source-language adapter by the bake-off
-# (docs/planning/engine/scripting-language-bakeoff.md): pure Rust, builds for
+# (docs/planning/engine/extension-iteration-evidence.md): pure Rust, builds for
 # the browser target, `f32_float` makes its number the engine's, and a script
 # function cannot keep state outside the host's records. `no_time` removes the
 # clock functions, so a script has no input the host does not give it.

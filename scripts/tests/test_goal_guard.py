@@ -774,9 +774,9 @@ def test_sharing_is_an_explicit_act_and_is_reversible(repo: Path) -> None:
     assert _stop(repo, "first")["decision"] == "block"
 
 
-def test_disown_removes_only_the_session_that_runs_it(repo: Path) -> None:
-    """⛔ the multi-session failure that would be worst: one lane finishing and
-    silently releasing the other."""
+def test_own_is_idempotent_and_keeps_every_session_held(repo: Path) -> None:
+    """`--own` for a session already on the roster neither duplicates it nor
+    releases the other."""
     arm(repo, max_stalled_blocks=99)
     _stop(repo, "first")
     _cli(repo, "--share")

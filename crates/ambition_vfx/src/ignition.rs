@@ -46,6 +46,9 @@ pub enum FlameDirection {
     GravityUp,
     WorldUp,
     BodyUp,
+    /// Back along the body's flight, as the tail of a comet. A slow body burns
+    /// as [`Self::GravityUp`].
+    Wake,
 }
 
 /// The shape of a power aura. A character's own aura is one of these in the
@@ -64,6 +67,11 @@ pub enum AuraStyle {
     Shroud,
     /// A tall column close to the body, white at the skin.
     Instinct,
+    /// A body that flies: a bow wave, bands that turn about the line of
+    /// flight, and a tail. For [`FlameDirection::Wake`].
+    Drill,
+    /// The same flight, with blocks that are flattened onto its line.
+    Null,
 }
 
 /// What burns.
@@ -203,11 +211,24 @@ impl IgnitionLooks {
     }
 }
 
+/// An animation row that lights a character's fire.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BurnRow {
+    pub row: String,
+    /// The frame at which the fire starts to go out. `None`: the whole row.
+    #[serde(default)]
+    pub until: Option<usize>,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct IgnitionBinding {
     pub look: Option<String>,
     pub intensity: f32,
+    /// The animation rows of a character that light the fire, by name. Empty:
+    /// it always burns.
+    pub during: Vec<BurnRow>,
     pub regions: IgnitionRegions,
     /// Beds burn at the depth of their own art unless this says otherwise;
     /// other fire is drawn in front.
@@ -218,6 +239,15 @@ pub struct IgnitionBinding {
 }
 
 impl IgnitionBinding {
+    /// Whether the body burns while it is drawn from `playing`, a row and its
+    /// frame.
+    pub fn burns_during(&self, playing: Option<(&str, usize)>) -> bool {
+        self.during.is_empty()
+            || playing.is_some_and(|(row, frame)| {
+                self.during.iter().any(|lit| lit.row == row && lit.until.is_none_or(|until| frame < until))
+            })
+    }
+
     pub fn fire_depth(&self) -> FireDepth {
         self.depth.unwrap_or(match self.regions {
             IgnitionRegions::Beds(_) => FireDepth::Own,
@@ -231,6 +261,7 @@ impl Default for IgnitionBinding {
         Self {
             look: None,
             intensity: 1.0,
+            during: Vec::new(),
             regions: IgnitionRegions::Generic,
             depth: None,
             unlit: false,
@@ -339,6 +370,9 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
         }
     }
     for (prop, binding) in looks.props.iter().chain(&looks.prop_placements) {
+        if !binding.during.is_empty() {
+            problems.push(format!("Prop '{prop}' plays no character row, so 'during' never lights it."));
+        }
         if matches!(binding.regions, IgnitionRegions::Mixed { .. }) {
             problems.push(format!(
                 "Prop '{prop}' has no rig tracks for mixed ignition."
@@ -425,5 +459,22 @@ impl IgnitionSources {
 
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_lights_a_character_until_its_frame() {
+        let lit = |until| IgnitionBinding {
+            during: vec![BurnRow { row: "dash".into(), until }],
+            ..Default::default()
+        };
+        assert!(IgnitionBinding::default().burns_during(None), "with no rows it always burns");
+        assert!(lit(None).burns_during(Some(("dash", 16))));
+        assert!(!lit(None).burns_during(Some(("idle", 0))) && !lit(None).burns_during(None));
+        assert!(lit(Some(11)).burns_during(Some(("dash", 10))) && !lit(Some(11)).burns_during(Some(("dash", 11))));
     }
 }

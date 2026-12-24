@@ -566,7 +566,7 @@ mod live_quality_apply {
         &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
             &config,
             &characters,
-            &ambition_boss_encounter::BossCatalog::default(),
+            [],
             &ambition_audio::spec::MusicRegistry {
                 default_track: String::new(),
                 tracks: Vec::new(),

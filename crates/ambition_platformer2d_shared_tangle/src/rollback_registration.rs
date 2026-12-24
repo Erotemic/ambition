@@ -356,6 +356,7 @@ where
     registrar.rollback_component_canonical::<crate::frame_env::CarriedAcceleration>(
         OWNER, "body.carried_acceleration",
     );
+    registrar.rollback_component_canonical::<crate::frame_env::KeptDown>(OWNER, "body.kept_down");
     registrar.rollback_component_canonical::<crate::projectile::ProjectileGameplay>(
         OWNER,
         "projectile.gameplay",
@@ -397,12 +398,6 @@ where
         OWNER,
         "dynamic.projectile",
         "Rollback entity recreation plus the complete projectile component family",
-    );
-    // Authored-command delivery is an in-tick channel: a rewind clears the
-    // abandoned branch and the narrative ledger republishes the request.
-    registrar.clear_message_on_rollback::<crate::authored_logic::RunAuthoredCommand>(
-        OWNER,
-        "message.run_authored_command",
     );
 
     // The deterministic round-scope allocator is optional because games without

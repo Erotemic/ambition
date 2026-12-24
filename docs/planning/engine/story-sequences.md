@@ -141,7 +141,7 @@ own binding/admission point (SS7). None needs a new scripting language.
   when that many of its mobs remain, they `leave_through` a named zone (with
   what they carry), and the encounter is won. That is the raid's survivors
   running off with the case. With radiant objectives
-  ([RADIANT-NPC-HTN](../queue.md#radiant-npc-htn--authored-npc-lives-and-replaceable-planning---done-2026-11-17))
+  ([RADIANT-NPC-HTN](radiant-npc-planning.md))
   the same exit becomes an objective a goblin plans for. SS6 is the authored
   form that works before that. **Covered 2026-11-14 without a new field:**
   a retreat is a cutscene that starts on the count (`starts_when:
@@ -276,7 +276,8 @@ Each piece it needed is general, so a later scene uses the same ones:
     plane, under the playable cast: a stage door in front of its prize and
     behind the player) or `Cast` (a curtain in front of everyone).
   - `actor.talk_to <character> <node>` opens a conversation between the
-    nearest driven body and the character.
+    nearest driven body and the character. `actor.talk_alongside` does too,
+    and the world goes on around it: somebody can walk in meanwhile.
   - `actor.launch <character> <vx> <vy> <seconds>` throws a body through
     the solids, spinning, as a platform fighter's launch (the spark blast,
     the plume of smoke, a screen shake). When the flight ends or the body is

@@ -35,6 +35,20 @@ wide. Place, tilt and scale the track with its `Transform`. Give the entity
 `HighwayLook` sets the lane colours, the speed, the length and the pictures of
 the board and the fire. Without pictures the crate uses plain ones.
 
+The drawing knows no rules. It reads a `HighwayTrack`: the chart, the state of
+each note, the buttons that are down, the multiplier's colour and the quasar
+power. A `Highway` has a `Run`, and the run writes its track. A host whose own
+rules own the notes (a move in a fight, a cutscene) spawns the track alone:
+
+```rust
+commands.spawn(HighwayTrack::new(chart));
+
+// Each frame, before `HighwaySystems::Draw`:
+clock.0 = seconds;
+track.notes[index] = NoteState::Hit;
+events.write(HighwayEvent { highway, event: RunEvent::Hit { note: index } });
+```
+
 The clock can go backward. The track then goes back, but no note is played a
 second time.
 

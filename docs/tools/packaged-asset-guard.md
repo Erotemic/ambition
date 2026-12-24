@@ -99,14 +99,21 @@ The JSON contract records path, source provenance, size, and SHA-256. The
 standard `sha256sum` manifest is used for remote installed-tree verification.
 Neither file is runtime game content.
 
+`compose --policy local` makes a preview of the selected files without a hash of
+each input. `--policy release` is the default and does the full audit. Do not
+ship a tree from the local policy.
+
 ## Profile differences
 
 Android checks the full publication. Before it merges identical PNGs, it
-removes full-size character atlas pages and parallax layers that have all
-three smaller tiers. The compiler reports the pages of each sheet and part
+removes full-size atlas pages of characters, props and effects, and parallax
+layers, that have all three smaller tiers. It omits the build records of a
+sheet (`*_spritesheet.yaml`, `*_actor.ron`). The compiler reports the pages of each sheet and part
 table. Their page counts can differ. An independent image reference keeps
-the original page. The package retains full-size metadata, portraits,
-standalone images and fallback art. See [Android delivery](../recipes/android-build.md).
+the original page. The package retains
+portraits, standalone images and fallback art. The app holds each sprite table
+(`*_spritesheet.ron`, `*_parts.ron`, `*_body_rig.ron`, `*_portraits.ron`) in its
+binary, so the package does not repeat them. See [Android delivery](../recipes/android-build.md).
 
 Steam Deck excludes `fonts/local/`, which is explicitly a local-machine fallback and not a
 distributable font family. Any additional profile exclusion belongs in the

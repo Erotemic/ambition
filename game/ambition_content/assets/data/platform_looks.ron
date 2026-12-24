@@ -4,8 +4,8 @@
 // `frame_px` is the frame, `span_px` the part of its width the platform's
 // width covers (left, right), and `top_px` the row of its top surface.
 // `row` is the row the sheet loops; `front_row` a row drawn in front of each
-// body; `sheet` the sheet when it is not the kind's own; `faces_right`
-// (default true) the way the art faces. The compiler refuses a span or a top
+// body; `sheet` the sheet when it is not the kind's own; `authored_faces_left`
+// (default false) says that the art faces left. The compiler refuses a span or a top
 // outside the frame. An edit here is drawn after a content reload, with no
 // Rust build.
 {
@@ -21,6 +21,10 @@
     // The glass cutters' hoist: the pane that hangs from the cable
     // (`targets/props/frontier_glass_flats.py`: `HOIST`).
     "frontier_glass_hoist": (row: "idle", frame_px: (320.0, 224.0), span_px: (32.0, 288.0), top_px: 180.0),
+    // The East Dunes: the floor of the hotel's lift, and the deck of the sand
+    // yacht (`targets/props/frontier_dunes.py`: `LIFT`, `YACHT`, `DECK`).
+    "frontier_dunes_lift": (row: "idle", frame_px: (256.0, 256.0), span_px: (32.0, 224.0), top_px: 224.0),
+    "frontier_dunes_yacht": (row: "idle", frame_px: (512.0, 544.0), span_px: (96.0, 416.0), top_px: 376.0),
     // The herd of Sage Basin: the platform is the tortoise's back
     // (`targets/props/frontier_sage_basin.py`: `TORTOISE`, `BACK`).
     "frontier_sage_tortoise": (row: "idle", frame_px: (608.0, 320.0), span_px: (112.0, 464.0), top_px: 76.0),

@@ -748,7 +748,7 @@ def submodule_files() -> list[str]:
     """Every file a SUBMODULE tracks, as a path from the superproject root.
 
     ⛔ THE SUBMODULE'S OWN ROOT IS THE CONVENTION its docs cite from.
-    `engine/sprite-renderer.md` documents the renderer and writes `core/draw.py`,
+    `docs/tools/generated-visual-tools.md` documents the renderer and writes `core/draw.py`,
     which is exactly right from inside `tools/ambition_sprite2d_renderer/` and
     names nothing at all when joined to the superproject. Six such citations were
     the largest single group in the first path sweep; they are correct prose and

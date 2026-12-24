@@ -1,8 +1,10 @@
 # Agent 1: Western
 
-**In hand:** item 7, the next stretch: the dunes (2026-12-23, the main
-checkout). Files: `generators/frontier/`, `frontier.ldtk`,
-`cutscenes/west.ron`, `frontier.yarn`.
+**In hand:** the saloon outing (2026-12-24, the main checkout). The stage and
+its trio are in, and the date plays from the invitation to the walk home
+(milestones `west.at_the_whistle`, `west.after_the_whistle`). Item 15 is in a worktree,
+and Oiler's ride is next. Files:
+`generators/frontier/`, `frontier.ldtk`, `cutscenes/west.ron`, `frontier.yarn`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -26,16 +28,19 @@ resident lives, `KinematicPath` and the train code.
   roof takes (`rail_line.TRACKSIDE`). Two passengers sit in the first coach of
   each train, talk to each other, and answer a traveler. A talk goes on while
   the train crosses into the next room.
-- **Five stretches have their own land:** Cinder Reach (a burnt cut, a hill
+- **Six stretches have their own land:** Cinder Reach (a burnt cut, a hill
   with a crater, a lava tube), Red Mesa (a mine through a mountain, a halt in
   the rail tunnel, a climb to its top), the Capital Rail Cut (the wreckers'
   yard: a stack of carriages that the road goes up through, a sorting pit with
   a magnet crane, a drain below), Sage Basin (thorns that a traveler crosses
   on the backs of three walking tortoises, or goes under by a burrow; a tower
-  up to the viaduct; an outlaws' camp behind brush in the cliff) and Glass Flats
+  up to the viaduct; an outlaws' camp behind brush in the cliff), Glass Flats
   (panes of glass over two pits, which hold a traveler who keeps going; a cave
-  between the pits; the glass cutters' hoist up to the rails). The base kit
-  goes each way through all five (`the_western_line.rs`).
+  between the pits; the glass cutters' hoist up to the rails) and the East Dunes
+  (a hotel buried to its eaves, whose roof is its front door: three floors with
+  a lift, a fire escape, a cellar with a coal chute, a tank up to the rails; a
+  sand yacht over a second dune to the bones of a sea beast). The base kit goes
+  each way through all six (`the_western_line.rs`).
 - **The bridge, the freight and the repair play** (`cutscenes/west.ron`,
   milestones `west.at_the_inn` to `west.repaired`). Bob waits at the trestle and
   walks across with Scout; the crew of a seized engine stops them, and Scout
@@ -48,7 +53,7 @@ resident lives, `KinematicPath` and the train code.
   the Siding line, so Scout comes home from the capital by the road. The coal is
   in three heaps; when they are broken, Abel wires the Siding and the train
   comes, on time.
-- **Nine belt rooms are still one flat road** under an empty viaduct, and three
+- **Eight belt rooms are still one flat road** under an empty viaduct, and three
   more hold the freight. A stretch gets its land from a module in
   `generators/frontier/` that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
@@ -73,9 +78,8 @@ obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
 7. **The other stretches,** one at a time, to the standard of Cinder Reach,
-   Red Mesa and the wreckers' yard: the dunes, the salt plains, the freight
-   yard. No two share
-   their collision. Quiet stretches are good when they are a choice.
+   Red Mesa and the wreckers' yard: the salt plains and the freight yard. No two
+   share their collision. Quiet stretches are good when they are a choice.
 8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
    the rails and the towns. Today four station stairs do most of this work.
    Travel on the ground stays on a flat map.
@@ -83,6 +87,13 @@ sword) passes the main way. Better abilities find more.
    parkour course, and a shortcut that opens from the far side.
 10. **The capital as a climb.** Join its wards so that a player can go from the
     rails to the top by more than one way.
+14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
+    Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
+    Next are her angry step and the next rooms.
+15. **[The belt is one long stage](../game/seamless-railway.md), step 1. Next.**
+    A ride has no loading zones, and a rider jumps off at any place. Jon asked
+    for it on 2026-12-23. Step 2 on that page, a train that is a room of its
+    own, is deferred.
 
 ## Story, on top of the place
 
@@ -116,7 +127,7 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
-    space, with Eureka and the aliens' little moon in it. Next is the ship.
+    space, with Eureka and the aliens' little moon in it. Scout's ship can be called and flown there. The first voyage is dinner on a comet.
 
 ## Order
 
@@ -133,4 +144,20 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-None.
+- **Put the gate guards at a gate** (agent 3's fight; the story's gate
+  operation). Copy the three `EnemySpawn` rows and the drain from the practice
+  room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
+  guard notices a body up to 360 px away, through walls, and the one at the
+  post up to 480 px. The post guard stands at the lip of the post, or its shots
+  end in the post.
+- **Put the fight on the moving train in the story** (agent 3's fight). Copy
+  the cars, the outlaws and the strip under the train from
+  `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`
+  scenes from `cutscenes/sandbox.ron`. The scenes set one flag for each ending:
+  `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
+  at 140 px/s: a body in the air does not keep the speed of its car, and Scout
+  has 270 px/s there. Keep the gaps at 72 px.
+- **Give an outing a companion.** `actor.follow <who> player goes_on_its_way`
+  is enough: the companion fights for Scout, leaves when it is hurt badly, and
+  mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
+  does this on the freight in `scout_and_a_companion_on_the_freight.rs`.

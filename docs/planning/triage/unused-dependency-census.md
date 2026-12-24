@@ -68,4 +68,4 @@ None. Whoever carves a crate checks its source manifest.
 A carve or crate split. Re-run stages 1–2 on the source crate in the same
 change. Usage, feature activation, closure and linked size are separate
 questions: a used dependency can still be wrong for a render-absent profile
-(A9 in [the work frontier](../engine/actor-monolith-work-frontier.md)).
+(A9 in [the work frontier](../engine/actor-monolith-decomposition.md#ownership-packets-a1-a12)).

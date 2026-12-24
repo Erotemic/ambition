@@ -1,0 +1,62 @@
+(
+    characters: {
+        // THE VOID'S FIGHTERS (Jon, 2026-10-30: "make void versions of the
+        // polygon fighter characters and have them be enemies to fight in the
+        // void"). Each is one of the three polygons, emptied: the same rig and
+        // frames on a void sheet, the same Smash kit (its moveset borrows the
+        // polygon's table, at Ambition's damage), and the Smash CPU as its
+        // driver (`template: Fighter`). What the genre changes:
+        //
+        // - It is idle until the player comes inside its aggro radius, then it
+        //   stops a beat and looks (`notice_s`), then it fights. A room is not
+        //   a stage, and a foe across the room is left alone.
+        // - Its damage is health, not percent, and its health is a pool a few
+        //   of the robot's strings empty: tougher than a goblin, never a boss.
+        // - It plays at a middle rung of the ladder, so it is fair.
+        //
+        // A placement makes it hostile: an `EnemySpawn` that names it, with
+        // no `brain_profile`, takes the policy below.
+        "void_pointed_polygon": (
+            display_name: "Void Pointed Polygon",
+            tumbles: true,
+            manifest: "sprites/full/void_pointed_polygon_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            // 175 cm, as the polygon it is the void of.
+            standing_height: Some(67.7),
+            composition: None,
+            default_action_set: "striker_swipe",
+            attack_vfx: Some("void_pointed_polygon_strike_fx"),
+            locomotion: Some((run_speed: 220.0, move_style: Walk)),
+            // The fighter's kit, in a room: no ledge to catch, because a room
+            // has no blast zone to recover from.
+            abilities: Some([RunJump, AirJump, FastFall, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),
+            autonomous_profile: Some((
+                template: Fighter,
+                aggro_radius: 480.0,
+                attack_range: 48.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                fighter_level: 4,
+                tactics: (notice_s: 0.4),
+            )),
+            max_health: Some(8),
+            tags: ["enemy", "void", "humanoid", "polygonal", "sword_fighter"],
+            cues: (notice: Some("enemy.searchlight_crawler.notice"), hit: Some("enemy.synthetic_friend.glitch_hit")),
+            authoring_description: "The Pointed Polygon with the facets emptied out: the sword archetype's rig and frames drawn as a void sheet, a reference pose that lost its reference. An original enemy for the void biome, not a copy of any Smash combatant.",
+            gameplay_description: "A sword fighter that plays the Pointed Polygon's whole Smash kit (spaced tilts, a tipper neutral special, the rising edge) as a room enemy. It waits until the player is close, stands a beat, then fights at a middle CPU rung. Its hits deal health; its pool takes a few strings.",
+            fallback_dialogue: [
+                "SILHOUETTE: NULL.",
+                "No reference. Only the edge.",
+                "The void keeps no poses.",
+            ],
+            barks: (
+                idle: ["EDGE ALIGNED TO NOTHING.", "POSE: VOID."],
+                on_hit: ["FACET UNMADE.", "LOSS LOGGED."],
+                provoked: ["INTRUDER IN THE NULL."],
+                hall: ["I was drawn, then erased. The edge stayed."],
+            ),
+            hall_dialogue_id: Some("hall_void_pointed_polygon"),
+        ),
+    },
+)

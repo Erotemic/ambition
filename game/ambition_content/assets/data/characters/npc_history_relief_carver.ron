@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_relief_carver": (
+            display_name: "Relief Carver of Borobudur",
+            // An original stone carver of Borobudur in Java, about 800 CE, with a chisel and a wooden mallet.
+            manifest: "sprites/full/history_relief_carver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "borobudur", "peaceful"],
+            barks: (
+                idle: ["*tap, tap, tap: a sail appears*", "Two thousand six hundred and seventy-two panels. I am counting.", "Walk every gallery before you go up."],
+                hall: ["Among the stories on the walls we carved the life around them: houses, markets, musicians, and ships with outriggers like the ones that sailed to Madagascar.", "In 2003 people built a ship from one of our pictures and sailed it to Africa. Every block of this hill was cut by hand and holds the next one without mortar."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_relief_carver"),
+        ),
+    },
+)

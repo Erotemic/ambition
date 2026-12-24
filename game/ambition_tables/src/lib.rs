@@ -10,6 +10,7 @@
 //! jump, and the tables here are ordinary rollback state. The drawing crates
 //! read the tables and press; they decide nothing.
 
+pub mod band;
 pub mod claim;
 pub mod ending;
 pub mod poker;
@@ -45,11 +46,17 @@ impl DomainDeclaration for TablesDomain {
                 "tables.war_games",
                 "each open game of War: the piles, the players and the pace",
                 war::WarGames::checksum,
+            )
+            .rollback_resource_clone_checksum::<band::BandSongs>(
+                OWNER,
+                "tables.band_songs",
+                "the song on each stage where a player sits in: its clock and each player's run",
+                band::BandSongs::checksum,
             );
     }
 
     fn session<S: SessionRegistrar>(session: &mut S) {
-        session.reset_with_each_session::<poker::PokerGames>().reset_with_each_session::<war::WarGames>();
+        session.reset_with_each_session::<poker::PokerGames>().reset_with_each_session::<war::WarGames>().reset_with_each_session::<band::BandSongs>();
     }
 }
 
@@ -59,9 +66,12 @@ impl Plugin for TablesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<poker::PokerGames>()
             .init_resource::<war::WarGames>()
+            .init_resource::<band::BandSongs>()
             .init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
             .insert_resource(poker::PokerTables::load())
             .insert_resource(war::WarTables::load());
+        let bands = band::Bands::load();
+        app.insert_resource(bands.slots()).insert_resource(bands);
         ambition_platformer2d::engine::declare_domain_rows::<TablesDomain>(app);
         ambition_platformer2d::platformer::lifecycle::declare_session::<TablesDomain>(app);
         let sim = app.sim_schedule();
@@ -80,6 +90,8 @@ impl Plugin for TablesPlugin {
                 (
                     poker::play.run_if(|games: Res<poker::PokerGames>| !games.0.is_empty()),
                     war::play.run_if(|games: Res<war::WarGames>| !games.0.is_empty()),
+                    band::play.run_if(|songs: Res<band::BandSongs>| !songs.0.is_empty()),
+                    band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
                 )
                     .chain()
                     .in_set(ActivitySet::Play),

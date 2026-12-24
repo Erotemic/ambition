@@ -11,9 +11,9 @@ use bevy_poker_core::{ActionKind, Card, Chips, PokerEvent, Seat};
 use crate::director::Presented;
 use crate::layout::{depth, TableLayout, CARD_SIZE};
 use crate::motion::{Ease, Flip, Motion, PresentationClock, Pulse, RestScale};
-use crate::session::{PokerSession, PokerSessionSpec, PokerView, PresenterSpec, StartPokerSession};
+use crate::session::{PokerSession, PokerSessionSpec, PokerView, PresenterSpec, StartPokerSession, TableGame};
 use crate::skin::{CardFaces, PokerSkin};
-use crate::view::{Beat, TableView};
+use crate::view::{Beat, PileBeat, TableView};
 use crate::viewer::{InView, TableCameraOrder, TableViewer};
 use crate::{PokerAudioCue, PokerReaction, ReactionKind, SeatSpeech, TableOwned};
 
@@ -46,6 +46,8 @@ pub(crate) enum Spot {
     Plate(Seat),
     TurnGlow(Seat),
     Pile(PileKind),
+    /// A seat's own pile of cards.
+    CardPile(Seat),
     BetLabel(Seat),
     PotLabel,
     HandRibbon,
@@ -92,6 +94,7 @@ impl Spot {
                 };
                 (at(p, depth::CHIPS), None)
             }
+            Spot::CardPile(s) => (layout.pile_pose(s), None),
             Spot::BetLabel(s) => (at(seat(s).bet - Vec2::Y * 38.0, depth::CHIPS + 20.0), None),
             Spot::PotLabel => (at(layout.pot_label, depth::CHIPS + 20.0), None),
             // Between the board and the hero's cards, from the cards' outer
@@ -120,6 +123,7 @@ fn card_rest(layout: &TableLayout, card: &TableCard) -> Transform {
         CardSlot::Board(slot) => layout.board_card(slot),
         CardSlot::Hole { seat, index } if card.face_up => layout.shown_card(seat, index),
         CardSlot::Hole { seat, index } => layout.seat_card(seat, index),
+        CardSlot::Laid { seat, index } => layout.laid_card(seat, index),
     }
 }
 
@@ -194,6 +198,8 @@ pub struct SeatPresenter {
 pub enum CardSlot {
     Hole { seat: Seat, index: usize },
     Board(usize),
+    /// The `index`th card that the seat laid in this round of a game of piles.
+    Laid { seat: Seat, index: usize },
 }
 
 /// A physical card on the table.
@@ -381,27 +387,13 @@ fn open_view(
     if let Some(front) = &skin.rail_front {
         commands.spawn((owned.clone(), sized(Spot::RailFront, front, Color::WHITE)));
     }
+    let piles = spec.game != TableGame::Holdem;
     // The deck the dealer deals from.
-    for i in 0..3 {
+    for i in (0..3).take_while(|_| !piles) {
         commands.spawn((owned.clone(), skin.back_sprite(), Spot::Deck(i).spawn(&layout, skin)));
     }
-    let mut button = commands.spawn((
-        owned.clone(),
-        DealerButton,
-        Sprite { image: skin.dealer_button.clone(), custom_size: Some(skin.dealer_button_size), ..default() },
-        Spot::DealerButton.spawn(&layout, skin),
-    ));
-    if let Some(label) = &skin.dealer_button_label {
-        let label = label.clone();
-        button.with_children(|b| {
-            b.spawn((
-                seen.clone(),
-                Text2d::new(label),
-                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
-                TextColor(Color::srgb(0.12, 0.1, 0.09)),
-                Transform::from_xyz(0.0, 4.0, 0.1),
-            ));
-        });
+    if !piles {
+        spawn_dealer_button(commands, skin, &layout, &owned, &seen);
     }
 
     for (seat, spec_seat) in spec.seats.iter().enumerate() {
@@ -465,6 +457,15 @@ fn open_view(
             Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
             Spot::TurnGlow(seat).spawn(&layout, skin),
         ));
+        if piles {
+            commands.spawn((
+                owned.clone(),
+                CardPile { seat, shown: spec_seat.stack as usize, drawn: None, due: 0.0 },
+                Spot::CardPile(seat).spawn(&layout, skin),
+                Visibility::default(),
+            ));
+            continue;
+        }
         for kind in [PileKind::Stack(seat), PileKind::Bet(seat)] {
             commands.spawn((
                 owned.clone(),
@@ -554,10 +555,13 @@ fn open_view(
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
     let stacks = spec.seats.iter().map(|s| s.stack).collect();
+    let mut table = TableView::new(names, stacks, hero);
+    table.piles = piles;
+    table.laid = vec![0; spec.seats.len()];
     commands.entity(viewer).insert((
         TableOwned,
         TableViewer { seat: hero, layer, camera, voice },
-        TableView::new(names, stacks, hero),
+        table,
         layout,
         view.area,
         TableCameraOrder(view.camera_order),
@@ -571,6 +575,27 @@ fn open_view(
     }
     if view.layout.is_none() {
         commands.entity(viewer).insert(crate::viewer::LayoutFit { seats: spec.seats.len(), hero, corner: view.corner, view: None });
+    }
+}
+
+fn spawn_dealer_button(commands: &mut Commands, skin: &PokerSkin, layout: &TableLayout, owned: &(TableOwned, InView, RenderLayers), seen: &(InView, RenderLayers)) {
+    let mut button = commands.spawn((
+        owned.clone(),
+        DealerButton,
+        Sprite { image: skin.dealer_button.clone(), custom_size: Some(skin.dealer_button_size), ..default() },
+        Spot::DealerButton.spawn(layout, skin),
+    ));
+    if let Some(label) = &skin.dealer_button_label {
+        let label = label.clone();
+        button.with_children(|b| {
+            b.spawn((
+                seen.clone(),
+                Text2d::new(label),
+                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
+                TextColor(Color::srgb(0.12, 0.1, 0.09)),
+                Transform::from_xyz(0.0, 4.0, 0.1),
+            ));
+        });
     }
 }
 
@@ -666,6 +691,52 @@ fn spawn_card(commands: &mut Commands, stage: &Stage, slot: CardSlot, face: Opti
         });
     }
     entity.id()
+}
+
+/// A seat's own pile of cards, face down. `shown` lags the view while cards
+/// are on their way back to it.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct CardPile {
+    pub seat: Seat,
+    shown: usize,
+    drawn: Option<usize>,
+    /// Seconds until the cards on their way arrive.
+    due: f32,
+}
+
+/// The cards of a pile that one drawn card stands for.
+const CARDS_EACH: usize = 4;
+
+/// Draw each pile as high as it has cards.
+pub(crate) fn draw_card_piles(
+    mut commands: Commands,
+    clock: Res<PresentationClock>,
+    skin: Option<Res<PokerSkin>>,
+    views: Query<&TableView>,
+    mut piles: Query<(Entity, &mut CardPile, &InView, &RenderLayers, Option<&Children>)>,
+) {
+    let Some(skin) = skin else { return };
+    for (entity, mut pile, in_view, layer, children) in &mut piles {
+        let Some(seat) = views.get(in_view.0).ok().and_then(|view| view.seats.get(pile.seat)) else { continue };
+        if pile.due > 0.0 {
+            pile.due -= if clock.finish_all { f32::INFINITY } else { clock.delta };
+            continue;
+        }
+        pile.shown = seat.stack as usize;
+        if pile.drawn == Some(pile.shown) {
+            continue;
+        }
+        pile.drawn = Some(pile.shown);
+        for child in children.into_iter().flatten() {
+            commands.entity(*child).despawn();
+        }
+        commands.entity(entity).with_children(|stack| {
+            for i in 0..pile.shown.div_ceil(CARDS_EACH) {
+                let up = i as f32;
+                stack.spawn((layer.clone(), skin.back_sprite(), Transform::from_xyz(up * 0.8, up * 3.4, up * 0.01)));
+            }
+        });
+    }
 }
 
 /// Show a card's face or back as its flag says.
@@ -777,6 +848,7 @@ pub(crate) fn draw_beats(
     viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout, &crate::puppet::SeatHands, Has<crate::peek::HoldToPeek>)>,
     mut cards: Query<(Entity, &mut TableCard, &Transform, &InView), Without<DealerButton>>,
     mut piles: Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
+    mut card_piles: Query<(&mut CardPile, &InView)>,
     mut audio: MessageWriter<PokerAudioCue>,
     mut reactions: MessageWriter<PokerReaction>,
 ) {
@@ -787,7 +859,7 @@ pub(crate) fn draw_beats(
     let presented: Vec<Presented> = beats.read().cloned().collect();
     for (viewer, seen_by, view, layout, hands, hold_to_peek) in &viewers {
         let stage = Stage { skin: &skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice };
-        for Presented { beat, skipped, .. } in &presented {
+        for (at, Presented { beat, skipped, .. }) in presented.iter().enumerate() {
             // Fit motions into the beat; a skipped beat shows its result at once.
             let fit = if *skipped { 0.0 } else { 1.0 };
             match &beat.visible_to(stage.hero) {
@@ -821,6 +893,78 @@ pub(crate) fn draw_beats(
                         stage.react(&mut reactions, *seat, ReactionKind::ReceivedCards);
                     }
                 }
+                Beat::Pile(beat) => match beat {
+                    PileBeat::Piles(_) | PileBeat::Round => {}
+                    PileBeat::TurnedUp { seat, .. } | PileBeat::LaidDown { seat, .. } => {
+                        let (faces, count) = match beat {
+                            PileBeat::TurnedUp { card, .. } => (Some(*card), 1),
+                            PileBeat::LaidDown { count, .. } => (None, *count),
+                            _ => unreachable!(),
+                        };
+                        // Beats of one frame are all in the view: count back.
+                        let before = laid_before(&presented, at, *seat, view.laid[*seat], count);
+                        let from = layout.pile_pose(*seat);
+                        for i in 0..count {
+                            let to = layout.laid_card(*seat, before + i);
+                            let delay = i as f32 * 0.09 * fit;
+                            let card = spawn_card(&mut commands, &stage, CardSlot::Laid { seat: *seat, index: before + i }, faces, from);
+                            commands.entity(card).insert(Motion::new(from, to, 0.26 * fit).delay(delay).ease(Ease::OutCubic).arc(24.0));
+                            stage.sound_after(&mut commands, PokerAudioCue::Deal { cards: 1 }, delay + 0.22 * fit);
+                            if faces.is_some() {
+                                commands.entity(card).insert(Flip::new(true, 0.2 * fit, 0.22 * fit));
+                                stage.sound_after(&mut commands, PokerAudioCue::Flip, 0.3 * fit);
+                            }
+                        }
+                        stage.react(&mut reactions, *seat, ReactionKind::PlayedCard);
+                    }
+                    PileBeat::Tied { seats, .. } => {
+                        stage.sound(&mut audio, PokerAudioCue::Reveal);
+                        for seat in seats {
+                            stage.react(&mut reactions, *seat, ReactionKind::Revealed { strong: true });
+                        }
+                    }
+                    PileBeat::Took { seat, cards: count } => {
+                        // They are looked at, gather, and go to the winner.
+                        let home = layout.pile_pose(*seat);
+                        let look = 0.42 * fit;
+                        let mut swept = 0;
+                        for (entity, card, transform, _) in cards.iter().filter(|c| c.3 .0 == viewer) {
+                            if let CardSlot::Laid { seat: from, index } = card.slot {
+                                let start = layout.laid_card(from, index);
+                                let mut start = if *skipped { *transform } else { start };
+                                start.translation.z = depth::FLYING - 2.0 + swept as f32 * 0.01;
+                                commands
+                                    .entity(entity)
+                                    .insert(Motion::new(start, home, 0.34 * fit).delay(look + swept as f32 * 0.025 * fit).arc(18.0).then_despawn());
+                                if card.face_up {
+                                    commands.entity(entity).insert(Flip::new(false, look, 0.2 * fit));
+                                }
+                                swept += 1;
+                            }
+                        }
+                        for (mut pile, _) in card_piles.iter_mut().filter(|(pile, v)| v.0 == viewer && pile.seat == *seat) {
+                            pile.due = look + 0.34 * fit;
+                        }
+                        stage.sound_after(&mut commands, PokerAudioCue::Shuffle, look);
+                        let big = *count > 2 * layout.seats.len();
+                        stage.react(&mut reactions, *seat, ReactionKind::Won { amount: 0, big });
+                        for (other, laid) in view.laid.iter().enumerate() {
+                            if big && *laid > 1 && other != *seat {
+                                stage.react(&mut reactions, other, ReactionKind::Lost);
+                            }
+                        }
+                    }
+                    PileBeat::Out { seat } => stage.react(&mut reactions, *seat, ReactionKind::Eliminated),
+                    PileBeat::Over { winner } => {
+                        stage.sound(&mut audio, PokerAudioCue::Win { amount: 0 });
+                        stage.react(&mut reactions, *winner, ReactionKind::Won { amount: 0, big: true });
+                    }
+                    PileBeat::Waits { seats } => {
+                        if stage.hero.is_some_and(|hero| seats.contains(&hero)) {
+                            audio.write(PokerAudioCue::YourTurn);
+                        }
+                    }
+                },
                 Beat::Turn(legal) => {
                     if Some(legal.seat) == stage.hero {
                         // The cue for the viewer whose turn it is, from its own
@@ -996,6 +1140,20 @@ pub(crate) fn draw_beats(
             }
         }
     }
+}
+
+/// How many cards `seat` had laid before the `count` of the beat at `at`,
+/// when `after` have been laid by the end of `presented`.
+fn laid_before(presented: &[Presented], at: usize, seat: Seat, after: usize, count: usize) -> usize {
+    let later: usize = presented[at + 1..]
+        .iter()
+        .map(|next| match &next.beat {
+            Beat::Pile(PileBeat::TurnedUp { seat: of, .. }) if *of == seat => 1,
+            Beat::Pile(PileBeat::LaidDown { seat: of, count }) if *of == seat => *count,
+            _ => 0,
+        })
+        .sum();
+    after.saturating_sub(later + count)
 }
 
 /// Fly `amount` chips from one pile to another.
@@ -1207,7 +1365,12 @@ pub(crate) fn write_labels(
                 Label::PlateName(_) => continue,
                 Label::PlateStack(seat) => {
                     let s = &view.seats[seat];
-                    if s.busted && !s.in_hand { "out".to_owned() } else { amount_text(s.stack) }
+                    match (s.busted && !s.in_hand, view.piles, s.stack) {
+                        (true, ..) => "out".to_owned(),
+                        (_, true, 1) => "1 card".to_owned(),
+                        (_, true, cards) => format!("{cards} cards"),
+                        _ => amount_text(s.stack),
+                    }
                 }
                 Label::PlateAction(seat) => {
                     let s = &view.seats[seat];
@@ -1299,7 +1462,7 @@ pub(crate) fn write_labels(
             if in_view.0 != viewer {
                 continue;
             }
-            let on = view.to_act == Some(glow.0) || view.winners.contains(&glow.0);
+            let on = view.to_act == Some(glow.0) || (view.hero_turns_up && view.hero == Some(glow.0)) || view.winners.contains(&glow.0);
             // Whose turn it is should read from across the room.
             let pulse = 0.62 + 0.22 * (clock.elapsed * 4.0).sin();
             let target = if on { pulse } else { 0.0 };

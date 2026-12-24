@@ -1,0 +1,28 @@
+(
+    characters: {
+        "npc_spaghetti_event": (
+            display_name: "Spaghetti Event",
+            manifest: "sprites/full/spaghetti_event_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "spaghetti_whip",
+            locomotion: Some((run_speed: 140.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.28),
+            )),
+            max_health: Some(4),
+            tags: ["enemy"],
+        barks: (
+            on_hit: ["Noodly retaliation!", "The entanglement grows!", "Sauced and ready!"],
+            provoked: ["The spaghetti EVENT has occurred!"],
+            hall: ["The knot started answering back. That's me.", "Linear time is a convenience I locally decline to provide."],
+        ),
+        hall_dialogue_id: Some("hall_npc_spaghetti_event"),
+        ),
+    },
+)

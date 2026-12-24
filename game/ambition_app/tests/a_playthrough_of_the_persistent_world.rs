@@ -86,7 +86,7 @@ fn press_to_take(app: &mut App, id: &SimId) {
 }
 
 /// The boom across the gate clearing's road (`hobford_barrier`): it stands
-/// until its lever sets [`BARRIER_FLAG`] (`gated_by`).
+/// until the outpost is open ([`BARRIER_FLAG`]) (`gated_by`).
 pub(crate) const RETURN_LOCK: &str = "hobford_barrier";
 
 /// Is a conversation or a cutscene holding the player?
@@ -173,12 +173,11 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     talk_and_choose(&mut app, "npc_bob", ROUTE);
     assert_eq!((bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)), (1, true), "(maps, delivered) after Bob's answer");
     assert!(flag(&app, "hobford_ga_survey_pass"));
+    assert!(flag(&app, BARRIER_FLAG), "Bob has the outpost open its gates");
 
     arrive_in(&mut app, CLEARING);
     assert!(!gate_stands(&app, RETURN_LOCK), "the pass opens the west wall");
     assert!(!gate_stands(&app, "hobford_freight_barrier"), "the pass opens the freight wall");
-    pull_the_barrier_lever(&mut app);
-    assert!(!gate_stands(&app, RETURN_LOCK), "the permit and lever both allow passage");
     assert!(the_player_holds(&mut app, &blink));
     arrive_in(&mut app, MEADOW);
     let (root, written) = the_save_file(&mut app);
@@ -201,33 +200,48 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     assert!(the_player_holds(&mut app, &blink));
 }
 
-/// Walk to the barrier's lever and press Interact until its flag is set.
-pub(crate) fn pull_the_barrier_lever(app: &mut App) {
-    // The lever is on the road's side of the boom. Found in the live room,
-    // not written here: the gate's precinct moved it once already.
-    let lever = {
+/// ⭐ THE GATE READER WANTS A CREDENTIAL. With empty pockets the gatekeeper
+/// answers and both barriers stand. With the salt mine's device in the bag the
+/// same reader opens them, with no word from Bob.
+#[test]
+fn the_gate_reader_opens_for_the_device_and_not_without_it() {
+    let mut app = the_shipped_session();
+    arrive_in(&mut app, CLEARING);
+    assert!(gate_stands(&app, RETURN_LOCK) && gate_stands(&app, "hobford_freight_barrier"));
+    let reader = {
         let world = app.world_mut();
         world
             .query::<(&ambition_platformer2d::combat::components::FeatureId, &ae::geometry::CenteredAabb)>()
             .iter(world)
-            .find(|(id, _)| id.as_str() == "hobford_barrier_lever")
+            .find(|(id, _)| id.as_str() == "hobford_gate_reader")
             .map(|(_, aabb)| aabb.center)
-            .expect("the clearing has the barrier lever")
+            .expect("the outpost has a reader")
     };
-    crate::common::world::go_to(app, lever, "the barrier lever");
+    crate::common::world::go_to(&mut app, reader, "the gate reader");
+    crate::alices_reading_reaches_bob::tap(&mut app, KeyCode::KeyF);
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_valley_gatekeeper");
+    assert!(!flag(&app, BARRIER_FLAG), "the reader opens for nobody without a credential");
+    // Leave the talk.
+    for _ in 0..40 {
+        crate::alices_reading_reaches_bob::tap(&mut app, KeyCode::Escape);
+        for _ in 0..5 {
+            app.update();
+        }
+    }
+    crate::the_barrow_king_keeps_a_cartographer::give(&mut app, "gateauthorization");
+    crate::common::world::go_to(&mut app, reader, "the gate reader");
     for _ in 0..12 {
-        if flag(app, BARRIER_FLAG) {
+        if flag(&app, BARRIER_FLAG) {
             break;
         }
-        crate::alices_reading_reaches_bob::tap(app, KeyCode::KeyF);
+        crate::alices_reading_reaches_bob::tap(&mut app, KeyCode::KeyF);
         for _ in 0..10 {
             app.update();
         }
     }
-    assert!(flag(app, BARRIER_FLAG), "Interact at the lever did not lift the barrier");
-    for _ in 0..10 {
-        app.update();
-    }
+    assert!(flag(&app, BARRIER_FLAG), "the device opens the outpost");
+    assert!(!flag(&app, "hobford_ga_survey_pass"));
+    assert!(!gate_stands(&app, RETURN_LOCK) && !gate_stands(&app, "hobford_freight_barrier"));
 }
 
 /// The save file the autosave wrote for `app`, read back from disk, and the
@@ -290,7 +304,7 @@ pub(crate) fn without_resident_travel(
     value
 }
 
-fn a_session_loaded_from(
+pub(crate) fn a_session_loaded_from(
     root: &ambition_platformer2d::persistence::PersistenceRoot,
     written: &ambition_platformer2d::persistence::save_data::AmbitionGameSaveData,
 ) -> App {

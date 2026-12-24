@@ -1,5 +1,5 @@
 //! A hosted world's replication: the host's bodies reach a guest App by
-//! `SimId` (NET-AUTHORITY-EXPERIMENT, `engine/hosted-world-networking-experiment.md`).
+//! `SimId` (NET-AUTHORITY-EXPERIMENT, `docs/systems/hosted-multiplayer.md`).
 //!
 //! Both Apps build a room's bodies themselves, from the same definition, so a
 //! body has the same `SimId` on both. The host marks each body for replication
@@ -157,7 +157,7 @@ pub struct AuthoredAt {
 /// the host's planner touches `Life` every tick, and replicating `Life`
 /// itself sent it whole every frame.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct PlanRow(pub ambition_platformer2d_actor::body::life::Life);
+pub struct PlanRow(pub ambition_npc_lives::life::Life);
 
 /// On the guest: a replicated entity its spawn row has been built into (or
 /// refused), so it is not built twice.
@@ -1351,8 +1351,8 @@ fn write_life_rows(
 fn write_plan_rows(
     mut commands: Commands,
     mut lives: Query<
-        (Entity, &ambition_platformer2d_actor::body::life::Life, Option<&mut PlanRow>),
-        (With<Replicated>, Changed<ambition_platformer2d_actor::body::life::Life>),
+        (Entity, &ambition_npc_lives::life::Life, Option<&mut PlanRow>),
+        (With<Replicated>, Changed<ambition_npc_lives::life::Life>),
     >,
 ) {
     for (entity, life, row) in &mut lives {
@@ -1387,8 +1387,8 @@ fn predicted_seat(
 fn apply_plan_rows(
     mut commands: Commands,
     mut lives: Query<
-        (Entity, &PlanRow, Option<&mut ambition_platformer2d_actor::body::life::Life>, Option<&DrivingParticipant>),
-        Or<(Changed<PlanRow>, Added<ambition_platformer2d_actor::body::life::Life>)>,
+        (Entity, &PlanRow, Option<&mut ambition_npc_lives::life::Life>, Option<&DrivingParticipant>),
+        Or<(Changed<PlanRow>, Added<ambition_npc_lives::life::Life>)>,
     >,
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,

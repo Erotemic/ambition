@@ -47,11 +47,25 @@ const VIEW_PAD: ae::Vec2 = ae::Vec2::new(40.0, 36.0);
 /// Keep each boss in the views of the players near it, from when it wakes
 /// until it has fallen, so that a blow is seen where it starts. A boss with
 /// no `view_reach` is framed by its room or its conductor, and is not touched.
+///
+/// A boss that rides is seen with the middle of its mount, at its own height:
+/// half the blows of the bossofthegame are his giant robot's, and a view of
+/// the small rider alone left the robot's head past the edge of the picture.
+/// Not the whole mount: the robot stands far under the stage, and a view of
+/// all of it made the player a speck.
 fn keep_the_boss_in_view(
     mut commands: Commands,
-    bosses: Query<(Entity, &BossConfig, &BossEncounter, Option<&FrameAlongside>)>,
+    bosses: Query<(
+        Entity,
+        &BossConfig,
+        &BossEncounter,
+        &ae::BodyKinematics,
+        Option<&ambition_mount::RidingOn>,
+        Option<&FrameAlongside>,
+    )>,
+    mounts: Query<&ae::BodyKinematics>,
 ) {
-    for (entity, config, status, framed) in &bosses {
+    for (entity, config, status, kin, riding, framed) in &bosses {
         let reach = config.behavior.view_reach;
         if reach <= 0.0 {
             continue;
@@ -66,7 +80,19 @@ fn keep_the_boss_in_view(
                     .is_some_and(|state| state.phase_elapsed > 0.0 && state.phase_elapsed < VIEW_HOLDS_THE_FALL_S),
                 _ => true,
             };
-        let want = shown.then(|| FrameAlongside { pad: VIEW_PAD, ..FrameAlongside::body(None, reach) });
+        let mount = riding.and_then(|riding| mounts.get(riding.mount).ok());
+        let want = shown.then(|| FrameAlongside {
+            pad: VIEW_PAD,
+            region: mount.map(|mount| {
+                let rider = kin.aabb();
+                let middle = mount.size().x * 0.25;
+                ae::Aabb {
+                    min: ae::Vec2::new(rider.min.x.min(mount.pos.x - middle), rider.min.y) - VIEW_PAD,
+                    max: ae::Vec2::new(rider.max.x.max(mount.pos.x + middle), rider.max.y) + VIEW_PAD,
+                }
+            }),
+            ..FrameAlongside::body(None, reach)
+        });
         match (want, framed) {
             (Some(want), have) if have != Some(&want) => {
                 commands.entity(entity).try_insert(want);
@@ -110,7 +136,7 @@ fn state_boss_views(
     for (entity, feature, attack_state, combat, health, death_anim, phase, plane) in &bosses {
         let boss = feature.as_boss_ref();
         // pos / size still come from `BossRuntime` until the boss body migrates
-        // to `CenteredAabb` (ecs-cleanup-plan #9).
+        // to `CenteredAabb`.
         // §A1: a boss's liveness is its `BodyHealth`, never a mirror.
         let boss_alive = health.is_some_and(|h| h.alive());
         let visible = boss_alive

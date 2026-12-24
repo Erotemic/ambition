@@ -14,8 +14,9 @@
 | [`menu`](src/menu.rs) | The show's menus: the songs, before the song, in its pause, and after it. |
 | [`songs`](src/songs.rs) | The songs: `assets/data/songs.ron`, and a chart for each. |
 | [`stage`](src/stage.rs) | The stage: the camera, the lights and the stadium behind the track. |
+| [`tavern`](src/tavern.rs) | A band's song on a stage in the world, as the players of this machine see and hear it. |
 
-_8 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

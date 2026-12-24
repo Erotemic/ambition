@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_iyoba_idia": (
+            display_name: "Iyoba Idia",
+            // Idia, the first queen mother (Iyoba) of Benin, early 1500s, in a crown and collar of coral beads, with an eben sword.
+            manifest: "sprites/full/history_iyoba_idia_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "benin_city", "peaceful"],
+            barks: (
+                idle: ["The court of Benin keeps its history in brass and in memory. Remember that when the strangers come.", "*she lifts the eben, and the court falls quiet*", "Coral beads are for the Oba and those he honours. These are mine."],
+                hall: ["When the Igala came against my son, the Oba Esigie, I raised an army and went to war with it. We won, and he made me the first Iyoba, the queen mother.", "My face is carved in ivory, and the Oba wears it at the great ceremonies. In 1897 the British took it. It is still in their museum."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_iyoba_idia"),
+        ),
+    },
+)

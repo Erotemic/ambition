@@ -4,10 +4,10 @@ This page lists small and medium ownership defects that the named architecture
 campaigns do not cover. It is not a second queue. It is a re-measurement index.
 
 Before you implement a row, re-check it against the current tree. When the work
-is selected, put the executable task in [`queue.md`](../queue.md) and the durable
+is selected, put the executable task in the [work queues](../queues/README.md) and the durable
 design in its owner page. Remove the row here when another live page owns it or
 when the defect is fixed. The
-[AUTHORITY-POLISH](../queue.md#authority-polish--one-owner-per-mechanical-fact-and-no-mirror-in-the-rollback-kernel---done-2026-10-09)
+[AUTHORITY-POLISH](../consolidation/consolidation-plan.md)
 receipt closed the campaign on a fresh census (2026-10-09); an open row here is
 fixed when a queue slice reaches it.
 

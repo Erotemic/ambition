@@ -1,259 +1,51 @@
 # Engine architecture: current shape, doctrine and target authorities
 
-**2026-10-26 review note:** The current code facts and guard references below remain useful, but
-the *target* design and old D33/A9 ordering are open to reassessment: [composable multiplayer
-and crate-boundary review](architecture-reassessment-and-composable-multiplayer.md). Existing
-global GGRS lifecycle and platformer composition are current implementations, not requirements
-on every future game. New proposals [ADRs 0035-0039](../../adr/README.md) separate deterministic
-stepping, synchronization, region authority, persistence, physics and package boundaries. No
-island-host implementation is claimed.
+**State:** OPEN. The converged shape is in source. The target authorities and the
+program map are the direction; they do not select work.
 **Scope:** the planning owner for engine architecture. It states the shape the
 engine has converged on, the decomposition doctrine, the target logical
 authorities and the rules that workspace policies cite.
 **Implementation reference:** [the durable engine architecture](../../architecture/engine-architecture.md)
 and [package and capability boundaries](../../architecture/package-and-capability-boundaries.md).
-**Priority:** [the queue](../queue.md) alone selects work.
-**Packets:** [ownership migration packets](actor-monolith-work-frontier.md) (A1-A12)
+**Priority:** [the work queues](../queues/README.md) alone select work.
+**Open reassessment:** a global GGRS lifecycle is the current implementation, not a
+requirement on every game. See [composable multiplayer and crate
+boundaries](../../adr/0039-evidence-based-crate-boundaries.md) and
+[ADRs 0035-0039](../../adr/README.md).
+**Packets:** [ownership migration packets](actor-monolith-decomposition.md#ownership-packets-a1-a12) (A1-A12)
 and [actor residual-kernel decomposition](actor-monolith-decomposition.md).
 
 Workspace-policy rows (`source_doc`) and Rust comments cite this path. When you
 move a rule out of this page, move the argument with it and update the citing
 rows in the same commit.
 
-## Structural direction from the 2026-11-21 review
+## Distinctions to keep
 
-**State:** planned changes, reviewed against source
-`6895e516863872eb6d38093a27225ed8e2973d70`. No new runtime or compile-time
-result is claimed. [The queue](../queue.md) selects implementation.
+Many defects come from a boundary that discards a fact which its reader still
+needs. Keep these pairs apart:
 
-The next work removes repeated interpretations of the same facts. Three
-distinctions guide it:
+- **A definition, one application of it, and the contributions which that
+  application owns.** Each has its own identity. A category bit must not stand
+  in for several independent grants ([actor effects](actor-effects-and-modifier-composition.md)).
+- **Code in the program, services installed in an App, and behavior that a room
+  permits** ([capability linking](capability-linking-and-prepared-facets.md)).
+- **A speculative local result and a committed fact** that another history can
+  use ([causal world commit](../../systems/hosted-multiplayer.md#consequences-that-leave-a-room)).
+- **An operation's actual result and a later observation.** Later existence is
+  not a construction result, and missing health is not a strike. The owner
+  reports its result with its identity, stage and refusal
+  ([native action completion](../../systems/gameplay-effects.md#results-of-a-native-action),
+  [combat reception](../../systems/hit-reception.md)).
+- **Preparation and live state.** Fixed relations are prepared once; live work
+  follows real operations ([execution cost](../../concepts/execution-cost.md)).
 
-- A definition, an application of that definition, and the contributions
-  owned by that application have different identities.
-- Code compiled into a program, services installed in an App, and behavior
-  permitted in one experience are different selections.
-- A speculative local result and a committed fact another history may use
-  have different lifetimes.
+These distinctions do not need one framework. Do not merge them into a generic
+object, transaction, effect or service registry. Shared calculation does not
+make a preview authoritative or a save record canonical.
 
-The current engine already preserves these distinctions in several strong
-boundaries: hidden candidate publication, stable object occurrences, domain
-action receipts and confirmed world posts. Apply those meanings where
-central structs, category bits or undo logs currently discard them.
-
-| Direction | Knowledge or duplicate path to remove | Owner and first proof |
-| --- | --- | --- |
-| Link capability-owned prepared facts | The central character/context must know each optional domain's fields; reference validation is separate from the lowered value it claims to prove | [Capability linking and prepared facets](capability-linking-and-prepared-facets.md): character/repertoire binding and a bounded pure-format consumer |
-| Preserve contribution occurrence identity | A category bit or one source/attribute slot stands in for several independent grants and terms | [Actor effects](actor-effects-and-modifier-composition.md): overlapping script holds/poses and a native transform, with typed reducer laws |
-| Commit cross-history consequences | Shared-store inverse logs try to repair decisions made by independent readers | [Causal world commit](causal-world-commit.md): dependent grant/spend and a held compare-and-set refusal |
-| Bind reusable authored instances | Scripts repeat child creation and relationship wiring that construction already knows how to verify | [World composition](reusable-authored-world-composition.md): existing local bindings, then two different authored structures |
-| Reuse preparation from observed inputs | A reference graph or broad repository digest is treated as the complete reason a product is current | [Content generation](content-generation-and-reload.md), [asset delivery](asset-library-editor-and-delivery.md): distinct use, computation and product edges |
-
-These directions reinforce one another without requiring one framework.
-The content linker resolves immutable domain inputs. The constructor gives
-one live occurrence those inputs. A temporary contribution has its own
-issuer and retirement. A world operation states when another authority can
-observe its result. Do not merge these into one generic object, transaction
-or registry type.
-
-### Revision to dependency and ownership work
-
-Move pure schemas and binders below their native ECS adapters when a real
-authoring consumer needs that boundary. Select services positively and keep
-room permission separate. A domain supplies its own typed preparation,
-construction, install, rollback and port participation; the composition root
-supplies the selected combination and cross-domain milestones.
-
-The target removes catalog-specific knowledge from common construction.
-Moving the same catalog union to another crate does not achieve it. An
-absent boss service, for example, must not require an empty boss catalog
-merely to satisfy a common body-building context.
-
-Bevy plugins remain the native installation mechanism. The backend-neutral
-rollback registrar has generic typed methods; do not make it a dynamic
-service locator to force all contributions through one object-safe trait.
-The all-schema CLI and full-game preset may intentionally select a broad
-set. Their convenience does not define the minimum consumer.
-
-### Order and evidence
-
-Correct the causal contract when extending independent-room world writes.
-The effect-ownership pilot can run independently. The linker pilot removes
-one repeated interpretation, then one justified format/adapter dependency
-cut proves the compile claim. Authored assemblies reuse the existing local
-reference pass. General incremental reuse follows complete input evidence.
-
-Keep BOSS-CHARACTER's common body seed as a current customer; do not make
-every remaining actor carve a prerequisite. Do not reopen completed
-script-first, part-first, editor-shell or numeric-effect work. The new proof
-is composition across those boundaries.
-
-Use one source-derived explanation of each selected definition and binding
-to improve exploration: authored field, selected provider, domain binder,
-prepared facet, native consumer and refusal. Feed that projection to the
-existing query/editor tools. Do not create a second manually maintained
-concept catalog or require a new planning document to author each mechanic.
-
-### Portal review: accepted operations retain their meaning
-
-The source review at `b91b29d35935` applies the same ownership principle to
-spatial state. The [portal delivery plan](portal-parts-similarity-and-chirality.md)
-keeps the existing material algebra and replaces reconstruction from reduced
-facts: channel as lifetime, end pose as trajectory, static mapped vector as
-moving-frame contact velocity, and camera rectangle as presented observer.
-
-A domain's accepted operation retains its scope, selected geometry, physical
-time and result. Completed trajectory and next-step initialization have
-separate consumers. Topology occurrence, topology revision, sampled pose and
-source image are separate identities. The view's visibility eye and final
-projection are separate facts. These distinctions allow owners to share
-prepared data and remove repeated decisions without one global spatial graph.
-
-P1–P6 name current writers, crossings, failures and removals. Pure query
-specializations and prepared-input reuse address repeated runtime work;
-per-observer demand and complete image-source reuse address redundant capture.
-Do not claim a new compile-time boundary or speedup until its actual consumer
-and resolved dependencies are measured.
-
-### Execution cost follows selected inputs
-
-The [execution specialization plan](execution-specialization-and-work-selection.md)
-adds a cost rule to the ownership changes above: immutable semantics prepare
-their runtime relationships, and live work follows actual operations. A full
-reference model can remain available offline while production uses local,
-proved specializations. The selected customers are portal query reuse, compiled
-visual relations, admitted handler dispatch, occurrence/active-journal views
-and navigation states that retain arrival position.
-
-These use the existing domain owners. A generic framework that retains all
-the old scans or makes every caller execute the general case does not satisfy
-the change. Preparation, semantic lifetime and work selection must agree;
-warm caches and background completion cannot change simulation outcomes.
-
-### Further composition: bind the relation that gameplay means
-
-The follow-up at production source `b91b29d35935` selects three narrower
-shared operations:
-
-- [Body anchors](body-anchor-bindings.md) align a selected point on each
-  independently transformed body. Mount, capture and custody keep their
-  own movement, orientation, release and lifetime rules.
-- [Authored roles](story-sequences.md) bind a scene or conversation's actual
-  participants, so its commands and conditions name the same occurrences.
-  A character kind, fixed cohort and live population query remain distinct.
-- [Interaction opportunities](interaction-opportunities-and-activation.md)
-  put domain availability and gesture arbitration below the prompt. An offer
-  describes what can be requested; its owner still decides acceptance.
-
-The story plan also corrects blanket skip-by-command-emission. A scene's
-presentation can end while accepted gameplay work still needs its own
-settlement. Shared references and results do not require a shared sequencer.
-These changes add no universal relationship graph, action transaction or
-resource law; the existing resource/effect plans already own their distinct
-composition work. Each packet deletes a concrete repeated interpretation.
-
-### Native state and authored decisions
-
-The further source review at `f41218979625` identifies three places where a
-boundary discards a fact that its consumer still needs:
-
-- [Item recipes and live continuity](item-recipes-and-live-continuity.md)
-  retains the physical description chosen at mint. Both reconstruction
-  roads consume it. Current pose stays in the live body; accepted captures
-  supply dormant/checkpoint/save positions. This removes the live → save →
-  live recipe loop and the whole-world invalidation caused by local motion.
-  A separate output policy coalesces pose-only saves while preserving prompt
-  accepted semantic writes; moving the encoder alone does not remove its cost.
-- [O6 invocation context and verdicts](authored-gameplay-logic-and-orchestration.md#o6--bind-invocation-roles-through-the-existing-call-boundary)
-  makes a merchant's question name the same payer policy as its action, and
-  keeps an unanswered condition from becoming an answered negative.
-  [A7 exchange](item-custody-and-accounting.md#a7-exchange--one-rule-for-an-offer-and-its-accepted-exchange)
-  makes offer checks and accepted shop/procedural exchanges share the same
-  item-domain law. History retention stays with the native caller.
-- [ISL-1b module completion](island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
-  uses one room step for native lifetime, continuous ticks, pull integration
-  and script progress. The hosted test covers a room replay and the shared
-  clock in a single room.
-
-The [resource plan](composable-actor-resources.md#completion-customer-the-existing-charge-shot-resource)
-also includes the existing body's charge-shot ammunition. It is a separate
-resource, still stored in the emitter today. Resource presence and retention
-must not be an accidental consequence of a controller component's presence.
-
-These are extensions of current owners. Retain one native fact or domain
-calculation and let its consumers project what they need. Shared calculation
-does not make a preview authoritative, a save DTO canonical, or two rooms
-share a rollback history. IR1, O6a and the module-clock repair are bounded
-correctness slices. IR2/IR3 change storage and capture ownership; measure
-their whole cost, including snapshots and checksums. No new compile-time or
-runtime speedup is claimed by this review.
-
-### Native outcomes preserve the operation
-
-The 2026-11-22 review of production source `f41218979625` selects two
-further boundaries. An object's later existence is not its construction
-result, and missing HP is not a retained strike.
-
-[AC1/AC2](native-action-completion.md) uses the existing construction receipt
-to bind a summon reply to its actual body, after the supported body and
-required initialization are complete. The receipt proves allocation identity;
-the constructor must also reject unsupported families before mutation.
-Cancellation keeps its own identity and result but does not reserve another
-pending-work slot from the pool it is meant to release.
-
-[CR1/CR2](combat-reception-and-injury.md) separates surface reception, health
-recipient and physical reaction within one resolved hit. Native scripts,
-move confirms and damage credit project that result instead of depending on
-separate publication calls. GNU's limb injury is the concrete second customer:
-an open fist is the struck surface and the scholar accepts the injury through
-the common boss health policy. Its one-blow opening, clash response and injury
-cap are explicit. No limb health debit/heal is needed to carry the hit.
-
-These packets remove guesses, scans and duplicate result construction. They
-extend current domain owners and add no universal transaction, damage graph,
-new utility package or mandatory dynamic dispatch. The one-hop limb relation
-is optional; ordinary bodies keep the direct path. No compile-time, binary-size
-or frame-time improvement is claimed without measurement.
-
-### Reusable data-structure operations
-
-The [kernel plan](data-structure-kernels.md) makes existing foundation
-operations independent optimization targets. Geometry owns shared bounds
-queries; a separate module in the binding foundation owns strict unique
-lookup over a frozen relation. Direct/reference and indexed implementations
-agree on ordering, duplicates, numeric meaning, refusal and snapshot lifetime.
-
-The domain retains publication and mutation authority. Selection happens
-before optional preparation, and measurement includes construction, queries
-and result consumption. This extends the existing libraries without choosing
-a catch-all utility crate or a second lifecycle service.
-
-### Implementation review: keep selection and authority explicit
-
-The follow-up source review at `3ed50e318392` includes the first committed
-bag and effect-claim implementations. It selects these completion boundaries:
-
-- [CW2 follow-up](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
-  classifies the rollback authority before queue admission. A full queue
-  cannot turn a room proposal into an immediate shared-world mutation.
-  An allocated item retains its custody obligation until use or return is
-  settled under the declared authority. Admission capacity also has a
-  history: source credits and their returned acknowledgements cannot be
-  reconstructed from another room's present queue during replay.
-- [Effects 6a follow-up](actor-effects-and-modifier-composition.md#6a-follow-up--bind-the-live-occurrence-and-restore-the-authority)
-  distinguishes an attachment's semantic address from its live occurrence.
-  Source claims restore as authority; their derived hold bit and pose winner
-  rebuild before their consumers. Native hold reasons remain authoritative.
-- [Compiler boundaries](compiler-boundaries-and-build-products.md) keep
-  type-dependent validation and Bevy system identity at small typed adapters.
-  Schedule installation and phase-independent domain work use the concrete
-  values those adapters produce. Executables select their required
-  dependencies; a reusable schema library does not import its checker.
-
-These are different contracts. Do not turn the common need for an identity
-and a result into a universal transaction, effect or service registry.
-The selected cuts make a caller's obligations explicit while leaving each
-domain's reduction, ordering and fast path with that domain.
+An absent service must not need an empty catalog to satisfy a common
+constructor. Moving the same union of catalogs to another crate does not remove
+that knowledge.
 
 ## Converged shape
 
@@ -395,6 +187,12 @@ abstraction. A cycle inside one control or custody authority can be correct.
   dependency injection or global plugin discovery.
 - Shared vocabulary needs a semantic owner and a bounded interpreter. Two
   consumers of one type is not a reason to put it in `shared_tangle`.
+- `ambition_npc_lives` owns the days of residents: routines, expeditions, news,
+  seats and property. The actor kernel does not name it. The kernel sends
+  `direction::TakenOver` when a scene or a player takes a body.
+- `ambition_authored_logic` owns authored conditions and commands.
+  `ambition_durable_sections` joins a domain to the save file. Each is out of
+  `shared_tangle`, so that crate does not depend on persistence or input.
 
 ### Public API and naming
 
@@ -479,10 +277,10 @@ code over spatial dimension to advertise parity.
 
 | Program | Acceptance | Owner |
 | --- | --- | --- |
-| E1 simulation authority and lifetime | canonical writers, stable identity, explicit tick and confirmation, correct retirement | [simulation authority](simulation-authority-and-determinism.md), [instance lifetime](instance-lifetime-provenance-and-persistence.md) |
-| E2 construction and reconstitution | typed domain plans, singular occurrence construction, distinct transit and hydration | [construction](construction-and-reconstitution.md), [immutable content](immutable-content-and-transactional-construction.md) |
-| E3 persistent systemic world | occurrences, custody, durable disposition, nonresident state | [open world](open-world-runtime-and-residency.md), [items](item-custody-and-accounting.md), [progression](capability-progression-and-world-gating.md) |
-| E4 body kernel and domain ownership | A-packets; no SCC target | [decomposition](actor-monolith-decomposition.md), [packets](actor-monolith-work-frontier.md) |
+| E1 simulation authority and lifetime | canonical writers, stable identity, explicit tick and confirmation, correct retirement | [simulation authority](simulation-authority-and-determinism.md), [instance lifetime](../../systems/construction-and-session-lifetimes.md#lifetimes) |
+| E2 construction and reconstitution | typed domain plans, singular occurrence construction, distinct transit and hydration | [construction](construction-and-reconstitution.md), [immutable content](../../systems/construction-and-session-lifetimes.md) |
+| E3 persistent systemic world | occurrences, custody, durable disposition, nonresident state | [open world](open-world-runtime-and-residency.md), [items](item-custody-and-accounting.md), [progression](../../systems/gates-and-body-abilities.md) |
+| E4 body kernel and domain ownership | A-packets; no SCC target | [decomposition](actor-monolith-decomposition.md), [packets](actor-monolith-decomposition.md#ownership-packets-a1-a12) |
 | E5 capability and host composition | explicit prerequisites, owner installation, absence and re-entry, measured closure | [composition](capability-and-runtime-composition.md) |
 | E6 public SDK | an external game needs no internal module map | [SDK](public-sdk-1.0.md) |
 | E7 runtime, assets and iteration | qualified budgets, quality and residency, build measurements | [performance](performance-and-iteration.md), [assets](asset-preparation-and-residency.md), [distribution](project-build-and-distribution.md) |

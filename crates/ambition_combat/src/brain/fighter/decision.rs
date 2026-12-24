@@ -308,6 +308,8 @@ pub fn tick_fighter_owned(
         press_the_chosen_attack(binding, &mut frame);
     }
 
+    play_the_riff(cfg, state, snapshot, &mut frame);
+
     // REELING IS A REFLEX, AND IT IS AN OVERLAY RATHER THAN AN INTENT.
     //
     // DI and the hitlag shift are read off the held stick on the frames a hit
@@ -1547,6 +1549,30 @@ fn keep_the_run(
     if along != 0.0 {
         frame.locomotion = ae::LocalAxes::new(along, 0.0);
         frame.facing = along;
+    }
+}
+
+/// Seconds that a hand is off a note at an execution noise of 1.
+const RIFF_ERROR_S: f32 = 0.7;
+
+/// Press on the notes of the riff that this body plays ([`MoveSpec::beats`]),
+/// as far off each one as its execution noise. Other presses wait: they would
+/// spoil the next note.
+///
+/// [`MoveSpec::beats`]: ambition_entity_catalog::MoveSpec::beats
+fn play_the_riff(cfg: &FighterCfg, state: &mut FighterState, snapshot: &BrainSnapshot, frame: &mut ActorControlFrame) {
+    let Some(playing) = snapshot.own_move.as_ref() else { return };
+    let (Some((note, left)), Some(beats)) = (playing.next_note, playing.spec.beats.as_ref()) else { return };
+    frame.melee_pressed = false;
+    frame.special_pressed = false;
+    // One draw for each note, the same on every tick that waits for it.
+    let mut seed = u64::from(playing.instance) << 8 | note as u64;
+    let off = next_signed_unit(&mut seed) * cfg.profile.execution_noise * RIFF_ERROR_S;
+    // An earlier press than this is not the riff's.
+    let off = off.max(-(beats.window_s + beats.guard_s) * 0.95);
+    if left + off <= 0.0 && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
+        state.apm.presses = state.apm.presses.saturating_add(1);
+        frame.special_pressed = true;
     }
 }
 

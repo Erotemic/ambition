@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_boss": (
+            display_name: "Boss",
+            manifest: "sprites/full/gradient_sentinel_boss_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            // Its size in its fight, its primary context (Jon, 2026-11-11): the
+            // boss's arena spawn box (150x145, the Overflow's) x its sheet's collision_scale over the
+            // frame, applied to this row's idle body.
+            standing_height: Some(203.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain"],
+        barks: (
+            on_hit: ["Is that all?", "You call that an attack?", "I barely felt it."],
+            provoked: ["Phase two initiated."],
+            hall: ["They keep promising me a name. I keep my hopes... phased.", "Still 'Boss'. Still waiting on a real name."],
+        ),
+        hall_dialogue_id: Some("hall_npc_boss"),
+        ),
+    },
+)

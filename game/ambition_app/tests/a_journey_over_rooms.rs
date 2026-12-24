@@ -1,5 +1,5 @@
 //! A JOURNEY OVER ROOMS (`body/journey.rs`,
-//! `docs/planning/engine/autonomous-character-travel.md`): Alice lodges at
+//! `docs/systems/character-journeys.md`): Alice lodges at
 //! the Plough in Hobford. From there she walks up to Garrett's workshop by
 //! Hobford, the millstream and the lane; when her visit ends she walks home
 //! the same way. She is live where a room is live and walks in simulation
@@ -366,14 +366,14 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
 fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     use crate::alices_reading_reaches_bob::{converse, flag as app_flag, the_shipped_session};
     let mut app = the_shipped_session();
-    app.world_mut().insert_resource(ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog::default());
+    app.world_mut().insert_resource(ambition_platformer2d::authored_logic::AuthoredVerdictLog::default());
     let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
     // The wake scene sends her up from the Plough.
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
     converse(&mut app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     assert!(app_flag(&app, "alice_met_scout"));
     assert!(app_flag(&app, "intro_recharge_ready"));
-    let lines = converse(&mut app, "npc_creator", &["I'd like to rest.", "Rest until night."]);
+    let lines = converse(&mut app, "npc_creator", &["I'd like to rest.", "Rest until morning."]);
     let state = |app: &mut bevy::prelude::App| {
         use ambition_platformer2d::actors::body::journey::Journey;
         let world = app.world_mut();
@@ -387,7 +387,7 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
         format!("{alice:?}; records {records}")
     };
     eprintln!("[journey] Garrett said {lines:?}; {}", state(&mut app));
-    for verdict in app.world().resource::<ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog>().recent() {
+    for verdict in app.world().resource::<ambition_platformer2d::authored_logic::AuthoredVerdictLog>().recent() {
         if format!("{verdict:?}").contains("travel_to") {
             eprintln!("[journey] verdict {verdict:?}");
         }
@@ -414,6 +414,32 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     }
     assert!(gone_at.is_some(), "she walked out of the yard: {}", state(&mut app));
     assert!(app_flag(&app, "intro_raid_ready"), "and then the night fell");
+}
+
+/// One press on the charger, after a word with Alice, brings the raid within
+/// seconds. Before that word the same press only charges Scout.
+#[test]
+fn one_press_on_the_charger_brings_the_morning_and_the_raid() {
+    use crate::alices_reading_reaches_bob::{converse, flag as app_flag, the_shipped_session};
+    use crate::dev_checks::the_opening_is_played_to_the_inn::press_until;
+    let mut app = the_shipped_session();
+    let body = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
+    converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
+    assert!(app_flag(&app, "alice_met_scout") && !app_flag(&app, "intro_recharge_ready"), "one refusal, no lesson about the charger");
+    press_until(&mut app, "workshop_overnight_rest", |app| app_flag(app, "intro_rest_requested"));
+    // Garrett hears them ("Who's there?"), and that line waits for a press.
+    let the_raid_scene_plays = |app: &bevy::prelude::App| {
+        app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().iter()
+            .any(|scene| scene.script_id() == "intro_raid_at_the_door")
+    };
+    let mut frames = 0;
+    while !the_raid_scene_plays(&app) {
+        app.update();
+        frames += 1;
+        assert!(frames < 60 * 15, "the raid did not come within 15 seconds of the press");
+    }
+    eprintln!("[charger] the raid scene starts {:.1} s after the press", frames as f32 / 60.0);
 }
 
 /// Scout leaves the cottage while Alice walks through the destination.

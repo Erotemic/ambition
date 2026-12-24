@@ -1,7 +1,7 @@
 //! In-engine parity of the rigged-sprite realization: every frame of a
 //! character drawn by Bevy's renderer from its baked sheet and from its part
 //! flipbook, saved side by side for a diff
-//! (`docs/planning/engine/mary-o-part-realization.md`, Validation 2).
+//! (`docs/systems/rigged-sprites.md`).
 //!
 //! The renderer repository's offline gate proves that the published draws
 //! recompose the baked frame in PIL. This asks the question that gate cannot:

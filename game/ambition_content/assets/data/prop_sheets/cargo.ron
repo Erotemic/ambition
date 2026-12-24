@@ -1,0 +1,10 @@
+// The `cargo_*` prop sheets. The fields are in `README.md` here.
+{
+    // Loose cargo of the pirate coast: a room stacks what it wants.
+    "cargo_barrel": (),
+    "cargo_crate": (),
+    "cargo_crate_skull": (),
+    "cargo_rope_coil": (),
+    "cargo_net_heap": (),
+    "cargo_lantern": (),
+}

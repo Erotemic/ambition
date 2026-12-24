@@ -1,0 +1,29 @@
+(
+    characters: {
+        "npc_goblin_cantina_chieftain": (
+            sprite_tuning: Some((collision_scale: 1.16, frame_sample_inset: 1)),
+            display_name: "Fretjaw, Cantina Chieftain",
+            tumbles: true,
+            manifest: "sprites/full/goblin_cantina_chieftain_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // His drawing is 1.08x the goblin's (the cantina host, Jon 2026-10-18);
+            // his idle stands 0.98x the goblin's tall-eared one: 48 x 0.976.
+            standing_height: Some(46.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "fretjaw_gavel",
+            locomotion: Some((run_speed: 108.0, move_style: Walk)),
+            provoked_profile: Some("fretjaw_defender"),
+            // A body to provoke: the goblin's pool, a chieftain's share more.
+            max_health: Some(6),
+            tags: ["hub", "faction_leader", "goblin"],
+        barks: (
+            on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],
+            provoked: ["Cantina brawl!"],
+            hall: ["Fretjaw's stew has a secret ingredient. The secret is you don't ask.", "House rule: the house wins. Fretjaw is the house."],
+        ),
+        hall_dialogue_id: Some("hall_npc_goblin_cantina_chieftain"),
+        ),
+    },
+)

@@ -66,7 +66,7 @@ You cannot compute that over a sequence of `App` mutations without first
 buffering them into a value and canonicalising it — and that buffer *is* the
 pure definition. `&mut App` does not remove it; it hides it in a staging
 resource and makes "is content complete yet?" unanswerable. That is not
-academic: `RollbackSessionContract` compares content identity every frame and
+academic: `RollbackTimelineContract` compares content identity every frame and
 invalidates the session when it changes.
 
 **The decisive evidence is the machinery `Plugin::build` already forced us to
@@ -112,6 +112,9 @@ order. Preparation therefore produces two products:
 PreparedContent          — validated, canonical, fingerprinted authored data
 PreparedCapabilityPlan   — ordered plugin installation + declared schema
 ```
+
+(2026-12-23: `PreparedCapabilityPlan` is the name of the concept here. No type in
+source has that name.)
 
 **Ambition owns this plan explicitly**; a Bevy `PluginGroup` is its *lowering*,
 not its substitute. `plugin_group` supplies ordered `Box<dyn Plugin>` installation
@@ -329,3 +332,13 @@ have different severity policy without parallel lowering paths.
   draft or mint a content fingerprint. Do not cite the session lifecycle
   machinery as the content verb — that conflation was corrected in this ADR
   once already.
+
+## Known exception: the character-preparation backstop
+
+Delete this section when the backstop is gone.
+
+`CharacterPreparationPlugin` (`crates/ambition_characters/src/prepared.rs`) still
+has a `finish()` hook and a `PreStartup` backstop, so that deletion criterion is
+not met. Do not remove the backstop yet. Headless tests and tools call
+`App::update` directly, which does not run `finish()`. Without the backstop,
+their characters are not prepared.

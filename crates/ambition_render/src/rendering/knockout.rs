@@ -57,7 +57,7 @@ const STOCK_WIDTH: f32 = 90.0;
 const STOCK_SECONDS: f32 = 0.55;
 const STOCK_STREAKS: u32 = 28;
 const STOCK_STREAK_SPEED: f32 = 1300.0;
-const STOCK_GLOW: [f32; 4] = [1.0, 0.80, 0.28, 0.60];
+const STOCK_GLOW: [f32; 4] = [1.0, 0.56, 0.17, 0.60];
 const STOCK_CORE: [f32; 4] = [1.0, 0.99, 0.92, 1.0];
 
 /// The last stock: the largest effect in the match, toward the launch trail's
@@ -86,6 +86,10 @@ const SPRAY_SPREAD: f32 = 0.95;
 
 /// How far inside the frame edge the blast's base is held, in world units.
 pub const EDGE_INSET: f32 = 6.0;
+
+/// How far behind its base the column of light starts, in world units. The
+/// camera moves while the blast burns, so its root must be past the frame edge.
+pub const BLAST_ROOT: f32 = 48.0;
 
 /// The blast a knockout asks for.
 ///
@@ -184,17 +188,17 @@ pub fn emit_knockout_beat(
         let toward = blast_axis(knockout.launch, base, frame.map(|(centre, _)| centre));
         let mut vfx = vfx.for_room(knockout.room);
         vfx.write(VfxMessage::Beam {
-            pos: base,
+            pos: base - toward * BLAST_ROOT,
             toward,
-            length: beat.length,
+            length: beat.length + BLAST_ROOT,
             width: beat.width,
             color: beat.glow,
             seconds: beat.seconds,
         });
         vfx.write(VfxMessage::Beam {
-            pos: base,
+            pos: base - toward * BLAST_ROOT,
             toward,
-            length: beat.length * 0.9,
+            length: beat.length * 0.9 + BLAST_ROOT,
             width: beat.width * CORE_WIDTH_FRACTION,
             color: beat.core,
             seconds: beat.seconds * 0.8,
@@ -216,6 +220,16 @@ pub fn emit_knockout_beat(
             speed: beat.speed * 0.45,
             color: beat.core,
             kind: ParticleKind::Spark,
+        });
+        // Smoke hangs in the frame after the light is gone.
+        vfx.write(VfxMessage::Jet {
+            pos: base,
+            toward,
+            spread: SPRAY_SPREAD * 0.6,
+            count: beat.streaks / 2,
+            speed: beat.speed * 0.55,
+            color: [0.86, 0.82, 0.80, 0.70],
+            kind: ParticleKind::Dust,
         });
         sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
             id: ids::WORLD_EXPLOSION,
@@ -337,7 +351,7 @@ mod tests {
             .collect()
     }
 
-    /// The blast is two beams and two jets, all aimed one way, and none of the
+    /// The blast is two beams and three jets, all aimed one way, and none of the
     /// round explosions (no `Burst`, no `Effect`).
     #[test]
     fn a_knockout_is_a_directional_blast_not_a_round_explosion() {
@@ -357,7 +371,7 @@ mod tests {
                 other => panic!("a knockout drew {other:?}, which is not part of the blast"),
             }
         }
-        assert_eq!((beams, jets), (2, 2));
+        assert_eq!((beams, jets), (2, 3));
     }
 
     /// The system reads the camera: with a view, the base is held inside the
@@ -365,14 +379,14 @@ mod tests {
     #[test]
     fn the_blast_is_placed_by_the_presented_views_own_rect() {
         let base = |messages: Vec<VfxInRoom>| match messages[0].vfx {
-            VfxMessage::Beam { pos, .. } => pos,
+            VfxMessage::Beam { pos, toward, .. } => pos + toward * BLAST_ROOT,
             ref other => panic!("the first message is the glow beam, not {other:?}"),
         };
         let death_site = MEASURED_KO + Vec2::new(500.0, 0.0);
-        assert_eq!(base(emitted(false, None)), death_site);
+        assert!((base(emitted(false, None)) - death_site).length() < 1e-2);
         let framed = base(emitted(true, None));
-        assert_eq!(framed, blast_base(death_site, MEASURED_FRAME_CENTRE, MEASURED_FRAME_SIZE));
-        assert_ne!(framed, death_site, "the death site is off the frame, so the base must move");
+        assert!((framed - blast_base(death_site, MEASURED_FRAME_CENTRE, MEASURED_FRAME_SIZE)).length() < 1e-2);
+        assert!((framed - death_site).length() > 1.0, "the death site is off the frame, so the base must move");
     }
 
     /// A knockout in the second of two live rooms is drawn in that room.
@@ -381,6 +395,6 @@ mod tests {
         use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
         let second = LiveRoomInstance::ACTIVATION.next();
         let rooms: Vec<_> = emitted(false, Some(second)).into_iter().map(|m| m.room).collect();
-        assert_eq!(rooms, vec![Some(second); 4]);
+        assert_eq!(rooms, vec![Some(second); 5]);
     }
 }

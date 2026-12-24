@@ -3,11 +3,12 @@
 Proposed work, 2026-12-19. Start with the room IDs. Make the first step
 usable today, before any new command exists.
 
-The [six-room move](../game/sequester-legacy-rooms.md) preserved the layout
+The six-room move into `legacy_rooms.ldtk` (2026-12-19) preserved the layout
 and doors. The old world still claimed the rooms, and three generators
 still wrote to that world. The repair moved the records and corrected
 those writers. A valid world file alone cannot show where the next edit
-will go.
+will go. An intermittent report about the salt mine door is not confirmed: both
+directions worked in a headless check.
 
 **Maintainer decision.** Never make a plan depend on a model benchmark
 on authoring tasks. Do not download, substitute or run a model to verify
@@ -107,7 +108,7 @@ door marker. Keep those investigations separate from move acceptance.
 
 ## Storage direction
 
-Keep the [existing room operations](level-authoring-loop.md) as the interface
+Keep the [existing room operations](ldtk-authoring-and-world-tools.md#current-authority) as the interface
 for people, agents and editors. Let the LDtk adapter handle placement IDs
 and definitions. Keep generator overrides and Scene Composer recipes with
 their owners. Keep depth cards outside LDtk. A future editor can use the

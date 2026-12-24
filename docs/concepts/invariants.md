@@ -7,7 +7,7 @@ last_verified: 2026-10-02
 related_docs:
   - AGENTS.md
   - docs/concepts/engine-mental-model.md
-  - dev/journals/lessons_learned.md
+  - dev/journals/index.md
 ---
 
 # Invariants and traps — the ones that bite
@@ -68,12 +68,13 @@ not have transparent edges.
   see `ambition_game_shell`'s and `ambition_platformer2d_shared_tangle`' manifest
   comments). AGENTS.md §Verification.
 - **App tests build into ONE `app_it` target** — `cargo test -p ambition_app
-  --test app_it -- <module>`. AGENTS.md §Verification, ADR 0025.
+  --test app_it -- <module>`. AGENTS.md §Verification,
+  `game/ambition_app/Cargo.toml`.
 - **Time domains are explicit** — timers use `WorldTime::sim_dt` inside the
   sim; presentation uses `ambition_time::PresentationTime` (under the GGRS host
   `WorldTime::sim_dt` is the fixed tick — consuming it per rendered frame
   ties animation to refresh rate); never mutate `time_scale` directly, fire
-  `ClockScaleRequest`. `docs/concepts/input-and-game-modes.md`, ADR 0011.
+  `ClockScaleRequest`. ADR 0010.
 - **No GEOMETRY-REPAIR pushout** (one exception: portal-close straddle eviction)
   — sweep to TOI; nothing teleports out of an overlap it should never have
   entered. This rule is about repairing a mistake, not about contact. An
@@ -84,7 +85,7 @@ not have transparent edges.
 - **Feet = the +gravity face of the contact box** (`AabbExt::feet`) — never
   screen-down. `docs/adr/0024-frame-aware-unified-movement-kernel.md`.
 - **ONE BODY, ONE PATH** — before keying anything on player-vs-actor, run the
-  bifurcation smell test. AGENTS.md §Core values (the long paragraph).
+  bifurcation smell test. `docs/concepts/one-body-one-path.md`.
 - **std `HashMap`/`HashSet` iteration is banned in sim** — machine-enforced
   (`ambition_workspace_policy`, ADR 0023).
 - **Git-ignored is not missing** — binary asset payloads are present on disk

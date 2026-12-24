@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_pounamu_carver": (
+            display_name: "Pounamu Carver",
+            // An original carver of Aotearoa, about 1375, who grinds a pounamu (greenstone) adze.
+            manifest: "sprites/full/history_pounamu_carver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "aotearoa", "peaceful"],
+            barks: (
+                idle: ["Grind, wet, grind, wet.", "*she holds the green blade up to the light*", "One more week."],
+                hall: ["Pounamu comes from the rivers of the South Island. It is the toughest stone we know: weeks of grinding for one blade.", "A pounamu adze is handed down for generations. It has a name, and a story."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_pounamu_carver"),
+        ),
+    },
+)

@@ -1,4 +1,4 @@
-//! Crushing C1 (crushing-and-obstruction-response.md): each tick's
+//! Crushing (docs/systems/collision-geometry-and-secondary-physics.md): each tick's
 //! obstruction facts, one per conflict a body's step reported, in identity
 //! order, for the responses (C3 movers, C4 bodies) and diagnostics to read.
 

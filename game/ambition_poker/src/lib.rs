@@ -17,10 +17,9 @@ pub mod showcase;
 pub mod skin;
 pub mod sounds;
 pub mod tables;
-pub mod war;
 
 use bevy::prelude::*;
-pub use bevy_poker::PokerSession;
+pub use bevy_poker::{PokerSession, TableViewer};
 use bevy_poker::{PokerPlugin, PokerSessionFinished};
 
 use ambition_platformer2d::game_shell::{
@@ -104,15 +103,7 @@ impl Plugin for AmbitionPokerPlugin {
             )
                 .before(bevy_poker::PokerSystems::Input),
         );
-        app.add_systems(Update, in_world::press.after(bevy_poker::PokerSystems::Input));
-        app.add_systems(
-            Update,
-            (war::press, war::draw)
-                .chain()
-                .run_if(war::someone_plays)
-                .after(ambition_platformer2d::input::InputSet::ResolveContext)
-                .after(ambition_platformer2d::input::MenuFrameConsume),
-        );
+        app.add_systems(Update, in_world::press_at_the_table.after(bevy_poker::PokerSystems::Input));
         app.add_systems(
             Update,
             (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
@@ -162,7 +153,7 @@ fn sit_down_on_arrival(
     } else {
         tables::demo_table(tables::session_seed(), tables::avatar(&catalog), &catalog)
     };
-    pending.0 = Some(spec);
+    *pending = skin::PendingTable(Some(spec), skin::Room::Saloon);
 }
 
 /// Closing the route's table goes home. Only the table of the route now

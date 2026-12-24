@@ -8,7 +8,7 @@
 use bevy::prelude::{Commands, Component, Entity, Query};
 
 /// Runtime component attached to actors that are visibly / mechanically holding
-/// an item. The spec is data-authored in `character_archetypes.ron` and cloned onto
+/// an item. The spec is authored data and is cloned onto
 /// the actor when it spawns or changes state.
 ///
 /// The [`HeldSource`] says what the hand's item IS, and so what letting go of
@@ -321,7 +321,7 @@ mod tests {
             autocancel_after_s: None,
             sprite_spin_hz: None,
             equips: item.map(str::to_string),
-            shot_damage: None,
+            shot_damage: None, beats: None,
             flow: None,
             source_motion: None,
         }

@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The shoebill is lazy evaluation: it stands, it stares and it does
+        // nothing until the value is needed. Slow on its feet; its one strike
+        // has a long tell and hurts a lot.
+        "shoebill": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Lazy Shoebill",
+            tumbles: true,
+            manifest: "sprites/full/shoebill_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(80.0),
+            composition: None,
+            default_action_set: "shoebill_lunge",
+            locomotion: Some((run_speed: 105.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 50.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.7,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): The stare: it holds a long way off, and then it does not.
+                tactics: (notice_s: 0.6, footsies: Some((hold_px: 140.0, wait_s: 1.8)), backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.shoebill.notice"), tell: Some("enemy.shoebill.tell"), swing: Some("enemy.shoebill.swing"), hit: Some("enemy.shoebill.hit")),
+        barks: (
+            on_hit: ["...", "CLACK."],
+            provoked: ["The value is needed now."],
+            idle: ["...", "......", "CLACK-CLACK-CLACK-CLACK."],
+            hall: ["I do nothing until the value is needed. Then I do all of it at once.", "... (It has not moved. It is looking at you.)"],
+        ),
+        hall_dialogue_id: Some("hall_shoebill"),
+        ),
+    },
+)

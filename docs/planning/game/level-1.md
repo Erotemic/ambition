@@ -9,7 +9,7 @@ Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
 are part of the opening valley. The Barrows extend east of the fell. The
 High Road starts above the workshop and crosses west to Brackenford. A new
 game starts in the sandbox hub (D3). Queue row
-[LEVEL-1](../queue.md#level-1--the-lab-raid-and-the-first-level-after-it)
+LEVEL-1
 holds what remains. The workshop raid's simulation and staging plan is
 [workshop raid](workshop-raid-simulation-and-staging.md).
 
@@ -45,7 +45,7 @@ through and the strike: the level field `withheld_verbs`
 (`RoomMetadata::withheld_verbs`), which the generator writes into each room
 of the level (`SMALL_KIT_WITHHELD`). The engine writes it into the player's
 body as a ceiling each tick (`room.withheld_verbs`,
-`docs/planning/engine/capability-progression-and-world-gating.md`), so the
+`docs/systems/gates-and-body-abilities.md`), so the
 robot has its whole kit again past the level. Withheld: the air jump, the
 wall verbs and the ledge grab, the dash and the dodge, flight and the
 glide, blink, the pogo, the special verb, the shield, the grab and the
@@ -145,9 +145,10 @@ woodland to the lower meadow, Hobford, the East Farm, the Gorge Bridge, and
 the moor. The King's Barrow is the first entrance to the burial hills.
 The cairnfield paths open after the king falls.
 
-The lower meadow has a path up to the upper meadow and the Gate Authority
-precinct. The public road continues below it. The precinct barrier controls
-the ring and the service yard. The village stairs connect the upper street
+The Gate Administration (GA) outpost is on the upper meadow, over the lower
+meadow. A climb joins the two at each end. The public road goes below the
+outpost and needs no pass. The barriers close only the yard around the ring.
+East of the outpost, the gate road goes down into Hobford. The village stairs connect the upper street
 to downtown. A road west from downtown reaches the mill.
 
 | Room | Purpose |
@@ -215,10 +216,18 @@ The shallow bed lets Scout recover from a missed jump. Climb the turf
 shelves on either side of the stone ridge. From the oak, try the higher
 route to the coin. Bob and Widdershins meet east of the ridge.
 
-Use the pass at the lift west of the survey tent. Its upper door opens
-outside the freight barrier. Walk west between the two watchtowers,
-past the ring and the office. Cross Pine Ridge to reach the workshop.
-The pass opens both barriers. The office lever also opens them. The
+The outpost follows the maintainer's sketch (D17). The ring is in the middle
+of a fenced yard, between two watchtowers that Scout can climb. A checkpoint
+arch is over each barrier. The west climb goes up from the field wall to the
+old stones. The east climb is the freight hoist, up to the freight yard. From
+the high shelves by the oak, the riggers' walk goes below the outpost to the
+hoist. The freight yard has a rest for travelers with gate sickness. The gate
+road leaves it to the east and goes down by terraces to Hobford's upper street.
+
+A player without the pass can get to both sides of the outpost, but not
+through it. Use the pass at the lift west of the survey tent. Its upper door
+opens outside the freight barrier. Walk west past the ring and the office.
+Cross Pine Ridge to reach the workshop. The
 gate terminal checks authorization separately. After the bear damages
 the dial, use the surviving Siding address.
 

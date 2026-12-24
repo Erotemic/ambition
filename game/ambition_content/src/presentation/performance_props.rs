@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_platformer2d::actors::body::{
+use ambition_platformer2d::lives::{
     life::LifeBook, performance::Instrument, seating::FurnitureUse,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRooms};

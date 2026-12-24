@@ -1,7 +1,7 @@
 # Awaiting a maintainer decision
 
 This file holds only open maintainer and product questions. Engineering work
-that can proceed without a ruling goes in [`queue.md`](queue.md).
+that can proceed without a ruling goes in the [work queues](queues/README.md).
 
 - Give each question one unique `Q<number>`. Do not reuse a retired number.
 - Use the heading shape `## Q<number> — <question>`. Other documents link to
@@ -40,7 +40,7 @@ options, written `* **(a) …`. Derive gates from the field, not from row prose.
 
 Q171–Q178, Q180–Q183 and Q185–Q187 were ruled on 2026-11-26 and are
 recorded in [`maintainer-decisions.md`](maintainer-decisions.md); their
-implementation work is in [`queue.md`](queue.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded there too. Q190 was ruled on 2026-12-15 and is recorded there. Q199–Q202 were ruled on 2026-12-17 and are recorded there.
+implementation work is in [the work queues](queues/README.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded in the [decisions](maintainer-decisions.md). Q190 was ruled on 2026-12-15 and is recorded there. Q199–Q202 were ruled on 2026-12-17 and are recorded there.
 
 ## Q189 — After a reflecting portal pair, does the camera show the mirrored world or cut back to an unmirrored one?
 
@@ -52,7 +52,7 @@ seam but presents the far side unmirrored: what the window showed mirrored
 swaps left and right on screen at the crossing, with no stated cut. No
 continuous easing can restore an unmirrored view (the basis determinant would
 have to pass through zero), so the
-[presentation plan](engine/portals-one-transit-for-every-mover.md#reflection-is-a-policy-boundary-not-an-angle)
+[presentation plan](engine/portal-parts-similarity-and-chirality.md#reflection-is-a-policy-boundary-not-an-angle)
 (PV2) requires the policy to be chosen explicitly. Not blocking: the current
 behaviour stands until this is ruled. Owner: PV2 in that plan; reader:
 `ambition_portal2d_presentation` camera continuity.
@@ -71,3 +71,21 @@ What changes: (a) adds a parity bit to each view's chart and to every
 reader that assumes a positive basis (windows, parallax, HUD anchoring);
 (b) adds a transition to the continuity state and keeps the basis positive;
 (c) does both and adds the setting.
+
+## Q204 — Does a moving one-way platform in Ambition crush a body, or let it fall through?
+
+**Context.** Ruling Q187 says that Mary-O keeps the escape (a body that a
+one-way platform raises into a ceiling falls through the platform) and that
+Ambition crushes. The Ambition data has `one_way_yields: true` in the `crush`
+section of `platformer_defaults.ron`, so Ambition also lets the body fall
+through. Solid platforms already crush. Not blocking: the current behaviour
+stands until this is ruled. The rules are in
+[obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
+
+**Jon, 2026-12-23:** "I am uncertain what I want to do with moving platforms
+and crushing". Keep the current behaviour. Do not treat the Ambition half of
+Q187 as settled, and do not ask again unless new work depends on the answer.
+
+* **(a) Crush, as Q187 says.** Set `one_way_yields: false` for Ambition and
+  check each lift that has a one-way top.
+* **(b) Let the body fall through.** Keep the data, and correct the Q187 row.

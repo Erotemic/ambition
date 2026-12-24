@@ -1,0 +1,42 @@
+(
+    characters: {
+        // The dinosaurs of the primeval trail that are not birds yet.
+        // The compsognathus is tiny and quick. One is a nuisance; a level places
+        // them in threes.
+        // GNU-ton's apples gone wrong, the enemies of his gravity works (Jon,
+        // 2026-10-30: "add the bad / gravity apples as enemies in this region.
+        // It should be light on enemies, it's mostly a puzzle zone").
+        "bad_apple": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Bad Apple",
+            manifest: "sprites/full/bad_apple_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(36.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 150.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 420.0,
+                attack_range: 30.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // It glares, rears back, rolls at you jaws first, and sits a beat after.
+                retreat_after_swing_s: 0.5,
+                attack_cooldown_s: 0.6,
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "fruit"],
+            cues: (notice: Some("enemy.bad_apple.notice"), tell: Some("enemy.bad_apple.tell"), swing: Some("enemy.bad_apple.swing"), hit: Some("enemy.bad_apple.hit")),
+        barks: (
+            on_hit: ["Bruised!", "Core damage!", "That's going to brown."],
+            provoked: ["One bad apple spoils the bunch!"],
+            idle: ["Grrrnch.", "Spoil. Spoil. Spoil."],
+            hall: ["One bad apple spoils the bunch. I am the bunch.", "An apple a day keeps the doctor away. I keep everyone away."],
+        ),
+        hall_dialogue_id: Some("hall_bad_apple"),
+        ),
+    },
+)

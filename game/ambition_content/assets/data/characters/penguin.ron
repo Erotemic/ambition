@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The penguin is free software on two feet (free as in fish). It
+        // waddles; when it wants to go fast it goes down on its belly and
+        // slides, so it comes at you quicker than it looks, and it hurts to be
+        // slid into. One look for both sexes.
+        "penguin": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Open-Source Penguin",
+            tumbles: true,
+            manifest: "sprites/full/penguin_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "penguin_slap",
+            locomotion: Some((run_speed: 235.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 700.0,
+                attack_range: 30.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.78,
+                // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): A huddle takes turns.
+                tactics: (notice_s: 0.35, waits_its_turn: true, flinch_back_s: 0.2),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "bird", "minion"],
+            cues: (notice: Some("enemy.penguin.notice"), tell: Some("enemy.penguin.tell"), swing: Some("enemy.penguin.swing"), hit: Some("enemy.penguin.hit")),
+        barks: (
+            on_hit: ["NOOT!", "That was not in the licence."],
+            provoked: ["Forking you."],
+            idle: ["Noot.", "I am free. As in fish.", "Read my source. All of it."],
+            hall: ["Everything I am is written down, and you may read it. Change it. Pass it on.", "Noot. Walking is the reference build. The belly is the fast path."],
+        ),
+        hall_dialogue_id: Some("hall_penguin"),
+        ),
+    },
+)

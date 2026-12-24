@@ -14,51 +14,69 @@ use std::time::{Duration, Instant};
 /// library — is the whole point: it is the artifact an author actually runs.
 const CLI: &str = env!("CARGO_BIN_EXE_ambition_content");
 
-/// Ambition's real, shipped catalog.
-fn shipped_catalog() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../game/ambition_content/assets/data/character_catalog.ron")
+/// Ambition's shipped data directory.
+fn shipped_data() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../game/ambition_content/assets/data")
 }
+
+/// The file that holds the character these tests edit.
+const NEWCOMER: &str = "data/characters/npc_test_newcomer.ron";
 
 struct Sandbox {
     root: PathBuf,
 }
 
 impl Sandbox {
-    /// A pack holding a COPY of the shipped catalog. Real content, so the
-    /// timing below is the timing an author sees.
+    /// A pack holding a COPY of the shipped cast: its shared presets and each
+    /// character's file. Real content, so the timing below is the timing an
+    /// author sees.
     fn with_shipped_catalog(name: &str) -> Self {
         let root = std::env::temp_dir().join(format!("ambition_fast_validation/{name}"));
         let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("data")).expect("temp pack");
-        std::fs::copy(shipped_catalog(), root.join("data/character_catalog.ron"))
-            .expect("the shipped catalog is readable");
+        std::fs::create_dir_all(root.join("data/characters")).expect("temp pack");
+        std::fs::copy(shipped_data().join("character_catalog.ron"), root.join("data/character_catalog.ron"))
+            .expect("the shipped presets are readable");
+        for file in std::fs::read_dir(shipped_data().join("characters")).expect("the shipped characters are readable") {
+            let file = file.expect("a character file");
+            std::fs::copy(file.path(), root.join("data/characters").join(file.file_name())).expect("copy a character");
+        }
+        let sandbox = Self { root };
+        sandbox.write_manifest();
+        sandbox
+    }
+
+    /// Declare every file of the cast that is there now.
+    fn write_manifest(&self) {
+        let mut names: Vec<String> = std::fs::read_dir(self.root.join("data/characters"))
+            .expect("read characters")
+            .map(|file| file.expect("a character file").file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        let rows: String = names
+            .iter()
+            .map(|name| format!("(path: \"data/characters/{name}\", schema: \"character_catalog\", version: 2),\n"))
+            .collect();
         std::fs::write(
-            root.join("pack.ron"),
-            r#"(
+            self.root.join("pack.ron"),
+            format!(
+                r#"(
                 id: "ambition",
                 version: "0.1.0",
                 namespace: "ambition",
                 requires: [],
                 sources: [
                     (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
+                    {rows}
                 ],
-            )"#,
+            )"#
+            ),
         )
         .expect("write manifest");
-        Self { root }
     }
 
-    fn catalog(&self) -> PathBuf {
-        self.root.join("data/character_catalog.ron")
-    }
-
-    fn read_catalog(&self) -> String {
-        std::fs::read_to_string(self.catalog()).expect("read catalog")
-    }
-
-    fn write_catalog(&self, text: &str) {
-        std::fs::write(self.catalog(), text).expect("write catalog");
+    fn write_newcomer(&self, text: &str) {
+        std::fs::write(self.root.join(NEWCOMER), text).expect("write the newcomer");
+        self.write_manifest();
     }
 
     /// Run the built binary. Returns (exit code, stdout+stderr, elapsed).
@@ -93,9 +111,8 @@ fn validating_a_character_edit_does_not_rebuild_rust() {
 
     // 2. ADD a character — the exact act the acceptance criterion names. No
     //    cargo runs between here and step 3.
-    let added = sandbox.read_catalog().replacen(
-        "characters: {",
-        r#"characters: {
+    let added = r#"(
+    characters: {
         "npc_test_newcomer": (
             display_name: "Test Newcomer",
             manifest: "sprites/goblin_spritesheet.ron",
@@ -105,11 +122,10 @@ fn validating_a_character_edit_does_not_rebuild_rust() {
             default_brain: "stand_still",
             default_action_set: "peaceful",
             tags: [],
-        ),"#,
-        1,
-    );
-    assert_ne!(added, sandbox.read_catalog(), "the edit applied");
-    sandbox.write_catalog(&added);
+        ),
+    },
+)"#;
+    sandbox.write_newcomer(added);
 
     let (code, second, after_add) = sandbox.validate(&[]);
     assert_eq!(
@@ -140,7 +156,7 @@ fn validating_a_character_edit_does_not_rebuild_rust() {
     );
 
     // 4. A BROKEN edit is caught, in the same cycle, at the same cost.
-    sandbox.write_catalog(&added.replacen(
+    sandbox.write_newcomer(&added.replacen(
         r#"default_brain: "stand_still","#,
         r#"default_brain: "stand_stil","#,
         1,
@@ -160,9 +176,8 @@ fn validating_a_character_edit_does_not_rebuild_rust() {
     // — a number in the log, because the claim is "milliseconds, not minutes"
     // and an author reading this test should see the actual figure.
     println!(
-        "validation latency (real shipped catalog, {} chars):\n  \
+        "validation latency (real shipped cast):\n  \
          baseline {:?}\n  after adding a character {:?}\n  after breaking it {:?}",
-        added.len(),
         baseline,
         after_add,
         after_break
@@ -249,7 +264,7 @@ fn package_inputs_are_the_paths_the_schemas_resolved() {
                     asset_root: "audio/music/generated/siege",
                     bpm: 120.0,
                     beats_per_bar: 4.0,
-                    sections: [(id: "loop", duration_beats: 16.0, looped: true,
+                    sections: [(id: "loop", duration_beats: 16.0, looping: true,
                         sources: [(layer_id: "full", path: "adaptive/loop/loop.full.ogg")])],
                 ),
                 relative_volume: 1.0,

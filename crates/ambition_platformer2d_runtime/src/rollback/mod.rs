@@ -84,6 +84,7 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     <ambition_match::MatchDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_damage::DamageDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_actor::ActorDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_npc_lives::NpcLivesDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_session::GameplaySessionDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_mount::MountDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_characters::CharactersDomain as DomainDeclaration>::rollback_rows(registrar);
@@ -97,6 +98,7 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     <ambition_conversation::ConversationDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_sprite_sheet::SpriteSheetDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_shared_tangle::SharedTangleDomain as DomainDeclaration>::rollback_rows(registrar);
+    ambition_authored_logic::rollback_registration::register_rollback_state(registrar);
     <ambition_vfx::VfxDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_items::ItemsDomain as DomainDeclaration>::rollback_rows(registrar);
     // Portal rollback state exists only when the portal capability is enabled.

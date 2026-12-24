@@ -1,18 +1,10 @@
 # Asset library, editor and content delivery
 
-**State:** selected slices; architecture revision 2026-11-21. The live queue owns execution:
-[ASSET-SELECTION](../queue.md#asset-selection--one-selected-file-contract-for-runtime-and-tools---done-2026-11-17),
-[ASSET-PUBLISH](../queue.md#asset-publish--selection-does-not-audit-old-bundle-payloads---done-2026-11-17),
-and [ASSET-PREVIEW](../queue.md#asset-preview--local-composition-and-release-audit-are-separate-operations).
+**State:** selected slices; architecture revision 2026-11-21. Queue rows:
+ASSET-SELECTION,
+ASSET-PUBLISH,
+and [ASSET-PREVIEW](../../tools/packaged-asset-guard.md).
 The other slices retain their promotion triggers.
-**Source review:** superproject `6895e5168638` for the dependency and storage
-boundaries below. The earlier implementation review retains its dated cost
-evidence; this revision adds no timing result.
-**Implementation evidence:** [Asset library implementation review](asset-library-implementation-review.md).
-
-Use current code and the queue's completion receipts for implementation state.
-The implementation review supplies earlier measurements, not evidence that
-completed L1/L2 work remains open. Do not infer a new speedup from this plan.
 **Related work:** [asset authoring, caches and delivery](../../related-work/asset-authoring-caches-and-delivery.md).
 
 ## Scope and owners
@@ -32,10 +24,9 @@ runtime asset loader, content compiler or game package system.
   [inspection and workbench](inspection-diagnostics-and-workbench.md) own tool
   discovery and user interfaces. The current [asset inspector](../../tools/asset-inspector.md)
   is the first asset editor surface.
-- [Asset authoring and prepared media](asset-authoring-and-prepared-media.md)
-  owns editable sprite sources, motion-space binding, producer-owned music
-  playback facts, and common SFX layer meaning. These extend source and
-  consumer contracts; they do not replace this plan's validity/store owners.
+- The producers own their sources and their meaning. See
+  [sprite publication](../../tools/sprite-publication.md) and
+  [generated audio](../../tools/generated-audio-tools.md).
 - [Project build and distribution](project-build-and-distribution.md) owns the
   complete executable and game release workflow. This plan owns only the
   asset-store and content-update part of that workflow.
@@ -98,17 +89,11 @@ The metadata-only publication work is complete. In
 `accept` copies and hashes new bytes in one pass. `publish` reads accepted
 manifests and checks newly selected members for presence; it does not deep-hash
 already selected payloads. `audit` owns the explicit deep check. Preserve that
-separation. The earlier implementation review describes the cost before this
-change.
+separation.
 
-The focused sprite review at `0905e4d` found followthrough in atlas build
-eligibility and staging. [Sprite G6](sprite-generation-and-iteration.md#g6--reuse-the-existing-incremental-atlas-operation)
-landed on 2026-11-29: an atlas rebuild restores the accepted pages and pack
-state, checked against their digests, into private staging, so a recolour
-patches its pages; eligibility passes the target digest memo. Whole
-parent-bundle identities still trigger a rebuild (now a patch when only pixels
-changed); separating consumed members from lineage is a later cut. Accepted
-bundles stay immutable.
+An atlas rebuild uses the accepted pages again and patches only what changed.
+A change of a whole parent bundle still starts that rebuild. To separate the
+members that a target reads from the full parent is open.
 
 The development web packager also hashes all selected source files when it
 builds its contract and again when it audits the composed tree. Its symlink
@@ -122,9 +107,10 @@ The code trace identifies four ownership boundaries that we should keep clear.
 1. **Selected files versus editor inventory.** A selected runtime file is not
    the same thing as a loose or historical file visible in the workspace.
    Python and Rust tools must agree on selection, but the inspector may show
-   a larger inventory. The implementation review records the current mismatch
-   for published-only music, SFX and fonts. It also records differing behavior
-   when a publication is absent or has a mismatched metadata identity.
+   a larger inventory. The inspector reads
+   the selected set and marks a loose copy as not selected. A release closure
+   must include fonts, backgrounds, worlds and game-owned files, whoever owns
+   them.
 2. **Logical address versus immutable physical address.** Content requests
    use stable `content://<library>/<logical>` names. Prepared sprite handles
    can use `content://<library>/__art/...` addresses that pin a specific
@@ -299,12 +285,9 @@ it affects output. Do not hash an entire machine or every installed package
 as a substitute for these dependencies. A producer may declare a broader
 input set until it can make a narrower sound claim.
 
-This has a concrete sprite followthrough at `0905e4d`:
-`AuthoredSwingFighter.spec_for` uses an optional-file existence check. Since
-2026-11-29 `read_record` records such a check: a missing path as `absent` in
-the target recipe, so the file appearing makes the bundle stale
-([Sprite G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)).
-Scoped directory membership and target-policy fingerprints are unchanged.
+The sprite recipe records a missing optional file as `absent`, so the file makes
+the bundle stale when it appears. Directory membership and the fingerprint of the
+target policy do not have this record yet.
 
 ### Migration and concrete removal
 
@@ -360,8 +343,7 @@ intermediate format, new editor or cross-tool dependency service.
 
 ### Media semantics travel with the selected product
 
-The [MA1 music packet](asset-authoring-and-prepared-media.md#ma1--export-playback-facts-link-game-music-policy)
-adds a producer-owned playback description to the selected media. Old usable
+The music producer publishes a playback description with the selected media. Old usable
 audio retains its corresponding old clock, section, and layer facts. New
 source timing cannot be paired with retained audio merely because the cue ID
 matches. This is a product association, not a requirement to render stale
@@ -471,11 +453,11 @@ releases, but neither is required for the first rsync workflow.
 ## Work slices and promotion triggers
 
 These are possible work slices. They are **not** a second execution queue.
-Only [the live queue](../queue.md) selects implementation work.
+Only [the work queues](../queues/README.md) select implementation work.
 
 | Slice | Promote when | Completion evidence |
 | --- | --- | --- |
-| L0. Cost inventory | Startup or publish time obstructs a real iteration. | Trace native parse, sheet preparation, watch scans, publication hash/stat work, web preview composition, and first visible use separately. |
+| L0. Cost inventory | Startup or publish time obstructs a real iteration. | Trace native parse, sheet preparation, watch scans, publication hash/stat work, web preview composition, and first visible use separately. Include the cost to replace the SFX bank for one changed effect, before you divide the bank. |
 | L1. Metadata-only publication — complete | Preserve the queue receipt; reopen only for a new measured defect. | New bytes are accepted once; selection uses stored manifests, not deep checks of old members. |
 | L2. Common selected-file contract — complete | Preserve the queue receipt; extend for a new file family through the same contract. | Rust and Python use selected membership; workspace-only files remain visible separately. |
 | L3. Fast preview composition | A web preview rehashes all selected files. | Preview can compose a linked tree without a release audit. Explicit release auditing remains available. |

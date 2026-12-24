@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_loom": (
+            display_name: "Loom",
+            manifest: "sprites/full/robot_loom_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "civic_robot_tool_shove",
+            locomotion: Some((run_speed: 75.0, move_style: Walk, baseline_free_flight: Some(false))),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            tags: ["machine", "civilian_robot", "peaceful", "multiarm_robot", "ring"],
+            cast: (importance: Background),
+            authoring_description: "Textile worker. Proposed objective: Repair and weave assigned fabric to specification.",
+        ),
+    },
+)

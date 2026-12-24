@@ -5,7 +5,7 @@
 use super::*;
 use bevy::prelude::App;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     CommandCatalog, PreparedCommand, RunAuthoredCommand,
 };
 
@@ -35,9 +35,9 @@ fn prepare(app: &App, line: &str) -> Result<PreparedCommand, String> {
 fn perform(app: &mut App, call: &PreparedCommand) -> CommandOutcome {
     let request = RunAuthoredCommand::prepared(
         call,
-        ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new("probe", "a test"),
+        ambition_authored_logic::AuthoredAsk::new("probe", "a test"),
     );
-    signal(app.world_mut(), &request.args, &ambition_platformer2d_shared_tangle::authored_logic::CommandContext { room: request.room, reply: None })
+    signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, reply: None })
 }
 
 /// AN AUTHORED LINE SIGNALS A LIVE ENCOUNTER, AND THE REDUCER RECEIVES THE
@@ -138,9 +138,9 @@ fn an_authored_start_line_asks_the_reducer_to_start_the_encounter() {
     assert!(drain(&mut app).is_empty(), "a command was on the bus before the runner");
     app.world_mut().write_message(RunAuthoredCommand::prepared(
         &call,
-        ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new("room", "symmetry_room"),
+        ambition_authored_logic::AuthoredAsk::new("room", "symmetry_room"),
     ));
-    ambition_platformer2d_shared_tangle::authored_logic::commands::run_requested_authored_commands(app.world_mut());
+    ambition_authored_logic::commands::run_requested_authored_commands(app.world_mut());
     let kinds: Vec<(String, EncounterCommandKind)> = drain(&mut app)
         .into_iter()
         .map(|command| (command.encounter, command.kind))
@@ -162,14 +162,14 @@ fn a_signal_asked_in_a_room_reaches_that_room_s_occurrence_of_two() {
         app.world_mut().spawn((Encounter::new(ATTUNEMENT), SimId::encounter(ATTUNEMENT), InRoomInstance(room)));
     }
     let call = prepare(&app, "encounter.signal encounter:symmetry_attunement gravity_down").expect("the verb is published");
-    let ask = || RunAuthoredCommand::prepared(&call, ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new("probe", "a test"));
+    let ask = || RunAuthoredCommand::prepared(&call, ambition_authored_logic::AuthoredAsk::new("probe", "a test"));
 
     let request = ask();
     assert!(matches!(signal(app.world_mut(), &request.args, &Default::default()), CommandOutcome::Refused(_)), "a signal asked in no room picked one of two");
     assert!(drain(&mut app).is_empty());
 
     let request = ask().in_room(Some(there));
-    assert!(matches!(signal(app.world_mut(), &request.args, &ambition_platformer2d_shared_tangle::authored_logic::CommandContext { room: request.room, reply: None }), CommandOutcome::Queued));
+    assert!(matches!(signal(app.world_mut(), &request.args, &ambition_authored_logic::CommandContext { room: request.room, reply: None }), CommandOutcome::Queued));
     let sent = drain(&mut app);
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].room, Some(there), "the signal went to another room's occurrence");

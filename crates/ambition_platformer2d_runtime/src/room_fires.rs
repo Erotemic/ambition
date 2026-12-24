@@ -6,7 +6,7 @@
 //! ([`RoomFires`](ambition_platformer2d_world::rooms::RoomFires)); this module
 //! reads the content's binding, so a name that has no fire is refused.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_magical_celeste": (
+            display_name: "Celeste Crumpet",
+            // The star baker of Starlight Square (the Magical dimension).
+            manifest: "sprites/full/magical_celeste_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "magical", "peaceful"],
+            barks: (
+                idle: ["Crescents! Fresh crescents!", "Full moon is Sundays only."],
+                hall: ["I bake the moon in four phases. The new moon is an empty plate, and it sells.", "The void does not buy anything. Terrible for business."],
+            ),
+            hall_dialogue_id: Some("hall_npc_magical_celeste"),
+        ),
+    },
+)

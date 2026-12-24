@@ -307,7 +307,7 @@ fn the_windowed_demo_selects_its_libraries_part_pages() {
     assert!(page.native_path().unwrap().is_file(), "generate the demo's selected part pages");
 }
 
-/// P5b of `docs/planning/engine/mary-o-part-realization.md`: Mary-O is
+/// See `docs/systems/rigged-sprites.md`: Mary-O is
 /// realized from her part pages alone. No page of her baked sheets is even
 /// requested, so none is decoded or resident; her part pages are requested
 /// instead.
@@ -474,7 +474,9 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
     // during its first second. A count taken while they fade goes DOWN across
     // the write (measured: 102 before, 54 six frames after, with the coin
     // drawn), and the comparison below then reports a drawn coin as "drew
-    // nothing". So the baseline is taken after the count holds for ten frames.
+    // nothing". So the baseline is taken after the count holds for longer than
+    // the longest puff of smoke lives (0.68 s, 41 frames).
+    const STILL_FRAMES: usize = 45;
     let mut before = particle_count(&mut app);
     let mut held = 0;
     for _ in 0..600 {
@@ -482,13 +484,13 @@ fn a_vfx_message_this_demo_writes_is_drawn_by_this_demo() {
         let now = particle_count(&mut app);
         held = if now == before { held + 1 } else { 0 };
         before = now;
-        if held >= 10 {
+        if held >= STILL_FRAMES {
             break;
         }
     }
     assert!(
-        held >= 10,
-        "the particle count never held for ten frames (last count {before}), so \
+        held >= STILL_FRAMES,
+        "the particle count never held for {STILL_FRAMES} frames (last count {before}), so \
          there is no baseline to compare the coin against"
     );
 

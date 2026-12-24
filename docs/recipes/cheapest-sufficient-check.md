@@ -23,9 +23,9 @@ repeating them after each edit displaces implementation and playtesting.
 | anything you can SEE | `cargo run -p ambition_app_tools --features game --bin capture_scene -- --route <id> out.png 1280x720 --warmup N` | correctness; it proves only what is drawn |
 | generated assets or a regen script | the regen script, then the guard it feeds | another session may regenerate the same tree |
 | Python tooling or a guard in `scripts/` | `python3 -m pytest scripts/tests/ -q` | everything Rust |
-| LDtk tooling | `tools/ambition_ldtk_tools/.venv/bin/python -m pytest tests -q` (from that directory) | anything that consumes what it emits |
+| LDtk tooling | `./run_tests.sh --tool-tests --only-job "ldtk authoring tool tests"` | anything that consumes what it emits |
 | Sprite renderer | `./run_tests.sh --tool-tests --only-job "sprite renderer tests"` | Run the tests for the changed targets. This job checks bounds, part attachment, atlas packing, and publication. |
-| a runner or workspace-wide change | a focused runner or policy check, then `./run_tests.sh` when the integration scope warrants it | feature-gated tests, the consumer fixtures, the wasm link, and the slow tier: each test in `scripts/baselines/slow_tests.txt` (60 s or more; `--with-slow` runs them) |
+| a runner or workspace-wide change | a focused runner or policy check, then `./run_tests.sh` when the integration scope warrants it | feature-gated tests, the full test suites of the consumer fixtures (it compiles the SDK fixtures and tests only the small ones), the wasm link, and the slow tier: each test in `scripts/baselines/slow_tests.txt` (60 s or more; `--with-slow` runs them) |
 | ONE job in a lane failed and you fixed it | `./run_tests.sh <lane> --only-job "<substring of the job name>"` | every sibling job in that lane |
 | features, the SDK surface, or the web path, before a release | `./run_tests.sh --run-everything-you-probably-dont-need-this` | `#[ignore]`d tests and acceptance cycles; add `--heavy` |
 
@@ -173,9 +173,10 @@ parallel run cannot go below its longest test; suspect one long pole before a lo
 4. Then `scripts/maintenance/sweep_target.py` can sweep precisely. Its mark step is a build,
    so it needs headroom to run.
 
-`fixtures/external_consumer` has its own `.cargo/config.toml` and target. Only
-the exhaustive plan's `external consumer: outlander` job uses it, so it is a
-cheap thing to report for reclaim.
+`fixtures/external_consumer` has its own `.cargo/config.toml`, which puts its
+build in `target/outlander`. The default and `--rust` plans use it for compile
+checks, and the exhaustive plan also runs its tests. If you reclaim it, the
+next plan builds it again.
 
 ## Prose has no guard
 

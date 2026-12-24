@@ -324,6 +324,8 @@ mod tests {
             // The gate districts' problems: the clerk's page, the rank exam.
             "pirate_port_lost_manifest",
             "ninja_village_rank_exam",
+            // The first voyage: it says to ask Carl.
+            "comet_dinner",
         ];
         expected.sort_unstable();
         assert_eq!(marked, expected);

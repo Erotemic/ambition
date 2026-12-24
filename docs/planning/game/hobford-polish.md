@@ -1,11 +1,11 @@
 # Hobford polish: getting the intro right (started 2026-11-14)
 
-The top item of the queue (Jon, 2026-11-14): "Getting the intro right should
-be considered the top task in the queue." Polish is the primary task, not a
-step on the way to the planning backlog. Go back to architecture work only
-when there is nothing left that would make Hobford richer or more
-believable. Jon expects to give feedback on each pass; each pass does the
-best it can and reports with screenshots.
+**State:** OPEN, not selected as a whole. The [work queues](../queues/README.md)
+select the current work.
+
+Jon, 2026-11-14: "Getting the intro right should be considered the top task in
+the queue." He expects to give feedback on each pass. Each pass does the best
+it can and reports with screenshots.
 
 The level itself is described in [level 1](level-1.md); the rules this page
 applies are in the [level design guide](../../authoring/level-design-guide.md).
@@ -231,7 +231,7 @@ Cumference can walk with the traveler to the arch, keep watch there,
 then return to the inn. The traveler can continue into the mine alone.
 A guard can refuse if the group needs to leave soon.
 
-Follow Duckworth from the [workshop exit](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+Follow Duckworth from the [workshop exit](../../systems/live-rooms.md#crossings).
 Give the party clear waiting places outside the new
 [side entrance](act-zero.md#act0-mouth--enter-the-mountain-from-the-side).
 Review [Sir Cumference against the first rat](character-combat-quality.md#the-first-salt-mine-rat).
@@ -291,7 +291,7 @@ screen up and down mean."
 Hobford was a low-magic fantasy place before the gate: a farming valley
 with a smith, an inn, a hedge-wise woman who knows three charms, and
 adventurers who mostly cleared rats out of cellars and walked the barrow on
-the moor for a dare. It is still rural. The gate came a year ago, and now
+the moor for a dare. It is still rural. The gate came about six years ago, and now
 the gate goods shop sells batteries next to horseshoes. The joke is the
 mix, told straight: the people of the valley use the imports as if they
 were always there, and use them wrong with confidence. Plate armour with a
@@ -515,9 +515,9 @@ When one brute falls, the survivor takes the case and orders a retreat.
 |---|---|---|
 | 1 | Player-facing "ring" to "gate" in Hobford's signs, zone names and dialogue | done: signs, zone names, room titles, `intro.yarn`, the gate network's names (the work order cutscene still says HOBFORD in capitals: cutscene text has no variables) |
 | 2 | The Creator's talk: the raid starts after the last answer has landed, not under the question; each beat finishes first | done: the questions end before the ready choice; the Creator returns to the bench before the arrival scene; each line waits for confirmation |
-| 3 | The barrier lever works from both sides and the barrier stays up once lifted | done: the lever on the office side sets `hobford_barrier_lifted`. The survey pass also opens both barriers for travel from the freight booth |
+| 3 | The barrier stays up once lifted | done: Bob, or a credential at the gate reader, sets `hobford_barrier_lifted` (2026-12-23: the lever is gone). The survey pass also opens both barriers for travel from the freight booth |
 | 4 | The raiders approach from outside the shot | Three raiders run into the yard. The first throws the charge that breaks the door. Check the fragments before the group enters. |
-| 5 | Edges between Hobford's outdoor rooms; the barn and other interiors by doors; then a census of every world's doors with a queue row for the rest | done: level 1's outdoor joins are all edges (the four doors are gone); the census of the other worlds is below, and its candidates are the queue row [DOOR-EDGES](../queue.md#door-edges--outdoor-joins-that-are-still-doors) |
+| 5 | Edges between Hobford's outdoor rooms; the barn and other interiors by doors; then a census of every world's doors with a queue row for the rest | done: level 1's outdoor joins are all edges (the four doors are gone); the census of the other worlds is below, and its candidates are the queue row [DOOR-EDGES](../../authoring/level-design-guide.md) |
 | 6 | A Hobford background without the gate (`hobford_gateside`) for the gate clearing and the siding | done: `hobford_gateside` is the country drawn from the same seed without the ring, scaffold and cable poles; the two rooms name it in the new level field `backdrop` (the background's theme alone; the skin stays the country's) |
 | 7 | The land: hills instead of two rows of rooms joined by doors | done: one line of rooms west to east (below); the lane, the meadow and the clearing are hill rooms that climb between the hilltops' height and the valley's on filled `SurfaceChain` slopes, which the navigation graph walks (`NavLegKind::Slope`). The mountain: THE FELL (`intro_fell`, 2026-11-15), east of the siding, the line's east end. The drove road climbs 832 px from the siding's floor to a summit far above the gate's hill: slopes, the sheepfold terrace with its wall to hop and the shepherd, a scree ledge, two 64 px crags, the top with its cairn and a lookout camera zone. The census walks it with level 1's kit (slope, hop, slope, hop, hop, slope, hop). Dressed (2026-11-16): rocks and flowering gorse along the drove road and on the scree, sheep in the fold and on the top (`hill_fell_*` in `hill_village_props.py`, placed by `fell()`'s `DRESSING` table; a `_slope` piece's foot follows the road's rise, so none floats over it); the fold's wall is dry stone and the cairn a heap of stones, each a prop over its solid block (scenery draws in front of blocks). Seen in `capture_scene` captures of the fold, the road and the top |
 | 8 | Props (`hill_village_props.py`, nine pieces, name-neutral ids `hill_*`): publish, place, capture | done (2026-11-16): captured in place with `capture_scene` (offscreen, works on this VM). What the captures showed, fixed: the notice board stood over the inn's east end (moved east, its notices with it); the oak's limbs were still drawn as walk boards after the meadow stopped using them as ledges (redrawn as tapering boughs); and every solid block that is an object, not ground, was a cube of earth with grass on it: the well's curb, the stream's stepping stones and rock, the woods' roots, the clearing's standing stones, the meadow's wall and the shepherd's hut (each now a prop over its block: dry stone, a pier, a boulder, bark, a carved stone, a turf-roofed bothy; the blocks' numbers are their real 16 px cells). A prop kind needs a row in `prop_sheets.ron` or it draws as a placeholder box with no warning; a census of all 14 worlds found no other kind without one. The clearing's barrier drew as a dark slab (a lock wall with no look); it is now `hill_gate_barrier`, a prefab steel leaf the lever slides away (`intro.ldtk`'s `LockWall` gained the optional `look` field) |
@@ -526,7 +526,7 @@ When one brute falls, the survivor takes the case and orders a retreat.
 | 11 | The Creator dies after the raid (Jon: "he just kinda stands there", and talking to him after the fight he "seems fine") | done: the final fragment's trigger was a 96 px strip outside the door, and a fight carried Scout past it into the yard, so the last words never played and he never fell. The trigger is now the whole workshop: the moment the raid is won he speaks and falls (probe: health 0, `intro_creator_dead`). His post-raid talk line is hurt, not "I'm all right". Since SS3 he lies where he fell on every later visit (a cutscene `Fall` keeps its death record) |
 | 12 | The raid's survivors run off with the case (Jon: if every goblin is killed the story does not make sense) | done with [story sequences](../engine/story-sequences.md) SS1 to SS5: since 2026-11-17 the raid's second wave is a brute who cannot be killed there (`beaten_at`); beaten, he throws everyone back (`actor.shove`), goes to the bench, throws a bomb that wounds the Creator (`actor.fight`, `actor.throw`), and runs out through the yard gate with the case in his hand (`intro_brute_takes_the_case`, `actor.hold`, the `creator_case` held item). His going wins the raid, and the Creator dies of the wound in his last words; the siding's crate still holds it as a story flag (level 1's D8); radiant objectives later |
 | 14 | The freight siding at play scale (2026-11-17): grass-topped earth cubes for freight, planks in the sky for pallets, words floating in the air | done: `hill_freight_crates` over the freight blocks (moved onto whole 16 px cells), posts and railings of the room's Structure layer under the one-way boards the fight goes under (2026-11-30; they were the `hill_loading_stage` prop), the platform's words on `hill_siding_notice`, the way up the fell on `hill_fingerpost`. The goblins' crate was the engine's treasure chest: a `ChestSpawn` names a `look` now (presentation only, as a breakable's), and the siding's is `hill_goblins_crate`, a roped freight crate with a goblin's red grin daubed on it, whose name tag is its consignment label ("1 LAB OF RESEARCH. PAID."). The woods' fallen trunk was a plank in the air too: it is `hill_woods_fallen_trunk`, a log on its root plate and a broken stump. The surveyors' words (the lane's line and station, the woods' camp) hung in the air: each is two lines on `hill_stake_board`, a dark oak board on two stakes, and the bank landing's "MILL" is on a fingerpost; Bob's camp board stands east of him so its words miss his name. The workshop's words were white on the bright window as the backdrop slid: each is chalk on a `workshop_slate_<width>` (a slate in an oak frame); the Creator's three stations are slates over his marks ("TEST NOTES" became the bench's "LOGS. DO NOT TIDY."). The rest of level 1's loose words, checked room by room in whole-room and play-scale captures: the fell's foot and top, the clearing's gate and freight landing are stake boards; the meadow's way to the gate and the landing's way down to the siding are fingerposts; the mill's prices are a slate on its timber floor (they crossed the roof). The village's words were already on its shop, inn and notice board, and the salt run's are chalk on its rock |
-| 13 | The first tunnel: under the valley from the mill wheel's hollow to the woods' hollow oak ([TN2](../engine/dark-rooms-and-tunnels.md)) | done (2026-11-16): THE SALT RUN (`intro_salt_run`), the smugglers' way under the gate's toll, dark (75%); see [level 1](level-1.md#the-salt-mine-intro_salt_run). The woods' hollow oak is drawn now (`hill_woods_hollow_oak`): its climb was three boards in the air, and is three shelves inside a split trunk, with the way down between its roots |
+| 13 | The first tunnel: under the valley from the mill wheel's hollow to the woods' hollow oak ([TN2](../../systems/camera-and-visual-profiles.md#room-level-visual-fields)) | done (2026-11-16): THE SALT RUN (`intro_salt_run`), the smugglers' way under the gate's toll, dark (75%); see [level 1](level-1.md#the-salt-mine-intro_salt_run). The woods' hollow oak is drawn now (`hill_woods_hollow_oak`): its climb was three boards in the air, and is three shelves inside a split trunk, with the way down between its roots |
 
 ## The land (rows 5, 7 and 10): the design
 
@@ -615,7 +615,7 @@ The census script was a scratch read of the LDtk JSON (it is not kept); to
 run it again, group the `LoadingZone` entities by `activation` and pair
 each door with its `target_room`/`target_zone`.
 
-**Verdicts (2026-11-16, [DOOR-EDGES](../queue.md#door-edges--outdoor-joins-that-are-still-doors)).**
+**Verdicts (2026-11-16, [DOOR-EDGES](../../authoring/level-design-guide.md)).**
 Each pair's two rooms were read (their zones, their generators, and
 captures with `capture_scene`); none became an edge:
 

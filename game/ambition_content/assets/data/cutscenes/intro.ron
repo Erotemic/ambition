@@ -66,10 +66,20 @@
         id: "intro_charger",
         beats: [
             SetFlag(id: "intro_charger_used", on: false),
-            Branch(condition: "world.flag_set intro_recharge_ready", then: [
+            // One press ends the day once Scout has met Alice and carries no
+            // map of hers for Bob.
+            Branch(condition: "world.flag_set bob_map_delivered or world.flag_set intro_recharge_ready", then: [
                 SetFlag(id: "intro_rest_requested", on: true),
             ], otherwise: [
-                Dialogue(speaker: "Charger", text: "Night control locked. Finish your visit with Alice and ask Garrett about charging."),
+                Branch(condition: "not world.flag_set alice_met_scout", then: [
+                    Dialogue(speaker: "Charger", text: "Charged. Alice is here to see Garrett. Say hello before you turn in."),
+                ], otherwise: [
+                    Branch(condition: "world.flag_set alice_errand_accepted", then: [
+                        Dialogue(speaker: "Charger", text: "Charged. You still have Alice's map for Bob."),
+                    ], otherwise: [
+                        SetFlag(id: "intro_rest_requested", on: true),
+                    ]),
+                ]),
             ]),
         ],
     ),
@@ -82,7 +92,8 @@
             SetFlag(id: "intro_training_active", on: false),
             Command(line: "actor.release npc_creator"),
             Command(line: "actor.release npc_alice"),
-            Command(line: "actor.travel_to npc_alice hobford_plough alice_lodging goes_on_its_way alice_back_at_the_plough"),
+            // She runs: the night waits for her to be out of the yard.
+            Command(line: "actor.travel_to npc_alice hobford_plough alice_lodging runs_where_sent alice_back_at_the_plough"),
         ],
         seen_flag: Some("intro_workshop_closed_for_the_night"),
     ),
@@ -184,41 +195,19 @@
         seen_flag: Some("intro_alice_search_ended"),
     ),
     (
-        id: "intro_alice_out_of_the_yard",
-        // She is still on the lane, in the same room, and past where the raiders come.
-        starts_in: ["intro_wake_room"],
-        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and not actor.within @alice @dennis 1250"),
-        roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator"))],
-        holds: Cast,
-        beats: [
-            SetFlag(id: "alice_out_of_the_yard", on: true),
-        ],
-        seen_flag: Some("intro_alice_seen_out_of_the_yard"),
-    ),
-    (
-        id: "intro_alice_gone_from_the_grounds",
-        // She was not at the workshop, or left it by the woods or the forest.
-        starts_in: ["intro_wake_room"],
-        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and actor.count_is npc_alice 0"),
-        holds: Cast,
-        beats: [
-            SetFlag(id: "alice_out_of_the_yard", on: true),
-        ],
-        seen_flag: Some("intro_alice_seen_gone_from_the_grounds"),
-    ),
-    (
         id: "intro_nightfall",
-        // Alice leaves before Garrett bars the door.
+        // The night passes under black. The raid comes at first light.
         starts_in: ["intro_wake_room"],
-        // Alice is out of the yard first: the night does not fall on her
-        // where the raid comes.
-        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night and world.flag_set alice_out_of_the_yard"),
+        starts_when: Some("story.now act0.night and world.flag_set intro_workshop_closed_for_the_night"),
+        roles: [("alice", Character("npc_alice")), ("dennis", Character("npc_creator"))],
         beats: [
-            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
-            Command(line: "world.advance_clock night"),
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
+            Command(line: "world.advance_clock morning"),
+            Banner(text: "NEXT MORNING", seconds: 2.0),
+            // Alice gets clear of the door and of the yard, where the raid
+            // comes, before Garrett bars the door.
+            WaitFor(condition: "actor.count_is npc_alice 0 or not actor.within @alice @dennis 1250", seconds_at_most: 6.0),
             SetFlag(id: "intro_door_barred", on: true),
-            Banner(text: "THAT NIGHT", seconds: 1.6),
-            Wait(seconds: 1.2),
             // Read the first victory before the raid. Later fights cannot change this night.
             Branch(condition: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil", then: [
                 SetFlag(id: "bob_avoided_capture", on: true),
@@ -273,17 +262,19 @@
     ),
     (
         id: "bob_comes_to_the_bars",
-        // Started by the volume in front of Bob's cell in the king's gaol:
-        // Bob waits by his cot, hears Scout come near and walks to the bars,
-        // so Scout can talk to him through them. It holds only Bob: Scout
-        // and the room play on. Once the cell is open, his way out is the
-        // rescue's (`intro_bob_freed`), and this scene does not send him.
+        // Bob hears Scout come into the king's gaol and walks from his cot to
+        // the bars, so Scout can talk to him through them. It holds only Bob:
+        // Scout and the room play on. It is seen only when he gets there. A
+        // visit before he is held, or one that ends first, leaves it to play.
+        starts_in: ["intro_barrow_gaol"],
+        starts_when: Some("story.now act0.bob_is_held and actor.count_is npc_bob 1"),
         roles: [("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
-            Branch(condition: "story.now act0.bob_is_held", then: [
-                Command(line: "actor.walk_to @bob bob_cell_bars keeps_to_its_tasks"),
+            Attempt(line: "actor.walk_to @bob bob_cell_bars keeps_to_its_tasks", seconds_at_most: 12.0, if_late: Cancel, then: [
                 Say(role: "bob", text: "Hello? Is somebody there?"),
+            ], otherwise: [
+                Fail(reason: "Bob did not reach the bars of his cell."),
             ]),
         ],
         seen_flag: Some("bob_came_to_the_bars"),
@@ -385,7 +376,7 @@
             Command(line: "actor.face @alice right"),
             Command(line: "actor.face @bob right"),
             Dialogue(speaker_character_id: "npc_bob", text: "«The Concourse». Five marks. See how the last one has a ring through it?"),
-            CameraPan(target: (1610.0, 466.0), seconds: 0.55),
+            CameraPan(target: (1446.0, 466.0), seconds: 0.55),
             SetFlag(id: "intro_bear_drop", on: true),
             WaitFor(condition: "actor.count_is npc_bear_mauler 1", seconds_at_most: 2.0),
             WaitFor(condition: "actor.landed_at @bear gate_dial_impact", seconds_at_most: 3.0),
@@ -445,8 +436,8 @@
             ]),
             Command(line: "actor.stand_down npc_alice"),
             Command(line: "actor.stand_down npc_bob"),
-            Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
-                Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+            Attempt(line: "actor.exit_through @bear byway_clearing_to_yard runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+                Attempt(line: "actor.exit_through @bear byway_clearing_to_yard runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
                     Fail(reason: "The bear cannot reach the freight track."),
                 ]),
             ]),
@@ -683,6 +674,21 @@
         ],
         seen_flag: Some("intro_raid_arrival_seen"),
     ),
+    // Alice comes in during the lesson, or came in while Garrett offered it.
+    // He speaks from where he teaches, and the lesson goes on.
+    (
+        id: "intro_alice_waits_for_the_lesson",
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set intro_training_active and world.flag_set alice_at_the_workshop and not world.flag_set alice_met_scout and not world.flag_set alice_left_workshop"),
+        roles: [("garrett", Character("npc_creator")), ("alice", Character("npc_alice"))],
+        holds: Cast,
+        beats: [
+            Say(role: "garrett", text: "Oh, hi, Alice. One moment, please."),
+            Wait(seconds: 1.6),
+            Say(role: "alice", text: "Take your time."),
+        ],
+        seen_flag: Some("intro_alice_waited"),
+    ),
     (
         id: "intro_training_combat",
         beats: [
@@ -796,8 +802,9 @@
             // His two questions are a conversation, so the player can answer.
             // Scout looks at him for it. A composition with no conversations
             // goes on without them; Garrett asks again when Scout talks to him.
+            // The world goes on, so Alice can come in while they talk.
             Attempt(line: "actor.face player_robot_v3 npc_creator", seconds_at_most: 0.5),
-            Attempt(line: "actor.talk_to npc_creator creator_intro__first_questions", seconds_at_most: 0.5),
+            Attempt(line: "actor.talk_alongside npc_creator creator_intro__first_questions", seconds_at_most: 0.5),
         ],
         seen_flag: Some("intro_wake_seen"),
     ),
@@ -808,7 +815,7 @@
                 Dialogue(speaker: "Goblin", speaker_character_id: "npc_siding_camper",
                     text: "Did they leave us anything?"),
                 Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
-                    text: "They took the lot east before sunup. Quit asking."),
+                    text: "They took the lot east at first light. Quit asking."),
                 Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
                     text: "Wait. That's the robot from the barn!"),
             ], otherwise: [

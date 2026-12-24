@@ -1,0 +1,32 @@
+(
+    characters: {
+        // Wanda is the wand repairer named by Celeste in Starlight Square.
+        // A friendly local, with a repertoire of her own when seated as a fighter.
+        "npc_magical_wanda": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Wanda",
+            tumbles: true,
+            manifest: "sprites/full/wanda_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(63.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "wanda_magic",
+            ranged_vfx: Some("wanda_star"),
+            locomotion: Some((run_speed: 218.0, move_style: Walk)),
+            abilities: Some([RunJump, AirJump, FastFall, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),
+            max_health: Some(5),
+            tags: ["magical", "mechanic", "playable_candidate"],
+            authoring_description: "Wanda, the wand repairer of Starlight Square. A teal travelling coat, purple pointed hat, red scarf, and a crescent wrench she uses as a magical focus.",
+            gameplay_description: "A staff fighter with sweeping wand attacks, a ranged star bolt, a forward burst and a rising spell. A friendly resident in the Magical dimension.",
+            barks: (
+                idle: ["Third wand today. Same bend.", "That's a five-point thread."],
+                provoked: ["That's not covered by the warranty."],
+                on_hit: ["Mind the threads!", "That was calibrated."],
+                hall: ["I repair wands. Lately the wands have been coming back without the people.", "Mary-O breaks the walls. I fix the wands."],
+            ),
+            hall_dialogue_id: Some("hall_npc_magical_wanda"),
+        ),
+    },
+)

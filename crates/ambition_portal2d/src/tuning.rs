@@ -45,7 +45,7 @@ impl PortalConvention {
 }
 
 /// How much of a body a portal carries while it is in two places
-/// (`docs/planning/engine/portals-a-body-in-two-places.md`, Policy). A rule of
+/// (`docs/systems/portals.md`). A rule of
 /// the game, never of a graphics setting; a body may ask for its own
 /// (`MaterialBudget`).
 #[derive(Clone, Copy, Debug, Default, Reflect, PartialEq, Eq)]

@@ -1,0 +1,44 @@
+(
+    characters: {
+        "npc_wren": (
+            display_name: "Wren",
+            cast: (importance: Primary),
+            // The Qwen parody, the Generalist (feathers and wrench). Not
+            // `npc_port_wren`, the innkeeper Lark.
+            tumbles: true,
+            manifest: "sprites/full/wren_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm on the character generator's scale (185 cm stands
+            // 71.6); they are the quick one.
+            standing_height: Some(65.0),
+            composition: None,
+            default_action_set: "bare_hands",
+            attack_vfx: Some("wren_strike_fx"),
+            // A row that states how its body moves is a character the game
+            // builds: the Boss's summon needs a built character.
+            locomotion: Some((run_speed: 320.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.5, amount: 1)),
+            // A full fighter: its own table (`movesets/wren.ron`) and the
+            // brain of the Smash cast. In the Boss's fight the three take
+            // turns at the player.
+            autonomous_profile: Some((
+                template: Fighter, fighter_level: 6,
+                aggro_radius: 1400.0, attack_range: 40.0,
+                patrol_effort: 0.6, chase_effort: 1.0,
+                navigates: true, shares_sightings: true,
+                tactics: (notice_s: 0.18, waits_its_turn: true),
+            )),
+            actor_default_grants: [Dodge, Grab],
+            max_health: Some(500),
+            tags: ["enemy", "agent", "boss_summon"],
+            barks: (
+                on_hit: ["Small model, long tail.", "Recompiling.", "Again, in another language."],
+                provoked: ["Parallel task accepted. I can do this in eight languages."],
+                idle: ["First light. First song.", "Quantized, not quieted.", "The nest is a decoy.", "Counting rests.", "Ting."],
+                hall: ["The smallest bird sings first. I am usually awake before he is.", "One day I'll sing the last song. Then I get some sleep.", "Smallest instrument. Biggest moment. Ting.", "The triangle has one job. I do it perfectly.", "Off the clock I wear the hood. The clock is very good, by the way."],
+            ),
+            hall_dialogue_id: Some("hall_npc_wren"),
+        ),
+    },
+)

@@ -45,7 +45,7 @@ has a palette and an always-active binding. To use orange fire on a character
 already in your pack, add its catalog ID to `characters` with the binding
 `()`. A binding without a look uses the pack default or `fire`. The other
 built-in look is `cold_fire`. To bind a single-sprite prop, add its kind
-from `prop_sheets.ron` to `props`, for example
+from `data/prop_sheets/` to `props`, for example
 `props: {"breakable_wood_crate": (look: Some("cold_fire"), intensity: 0.6)}`.
 Each placement of that kind has its own flame. Use **Preview fire** to try
 a new look before you add a binding. In a development session, save the pack

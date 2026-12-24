@@ -10,6 +10,7 @@ members = [
     "crates/bevy_note_highway_core",
     "crates/bevy_note_highway",
     "game/ambition_rhythm",
+    "game/ambition_riff_track",
     "crates/ambition_hosted_world",
     "crates/ambition_life_planning",
     "crates/ambition_sprite_fx",
@@ -68,6 +69,7 @@ members = [
     "crates/ambition_encounter_features",
     "crates/ambition_cutscene_playback",
     "crates/ambition_vfx",
+    "crates/ambition_authored_logic",
     "crates/ambition_binding",
     "crates/ambition_replay_messages",
     "crates/ambition_snapshot",
@@ -107,6 +109,8 @@ members = [
     "crates/ambition_settings_menu",
     "crates/ambition_portal2d_presentation",
     "crates/ambition_platformer2d_actor_spawn",
+    "crates/ambition_durable_sections",
+    "crates/ambition_npc_lives",
     "crates/ambition_platformer2d_actor",
     "crates/ambition_platformer2d_audio",
     "crates/ambition_platformer2d_physics_debris",
@@ -228,7 +232,7 @@ split-debuginfo = "off"
 # rebuilds 7m24s vs 2m53s. Keep split-debuginfo unset.
 # sccache cannot cache incremental Rust compilation; measure before trading
 # away incremental for compiler caching.
-# See dev/journals/compile-time-and-disk-2026-08-07.md and
+# See dev/journals/build-and-tooling.md and
 # docs/planning/demos/super-smash-siblings.md.
 [profile.dev]
 opt-level = 0

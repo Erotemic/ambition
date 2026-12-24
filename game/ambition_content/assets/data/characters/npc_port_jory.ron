@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_port_jory": (
+            display_name: "Jory",
+            cast: (importance: Background, roles: {"service": ["fisherman"]}),
+            // A fisherman who mends nets on the pier.
+            manifest: "sprites/full/port_jory_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 174 cm.
+            standing_height: Some(67.4),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "peaceful"],
+            barks: (
+                idle: ["*knots a net with no hurry*", "Fish don't come through a ring. They come through patience."],
+                hall: ["Now they sell fish from three seas on the waterfront, and mine still taste of this one.", "Every mend is a knot. Every knot is a promise."],
+            ),
+            hall_dialogue_id: Some("hall_npc_port_jory"),
+        ),
+    },
+)

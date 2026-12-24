@@ -391,7 +391,7 @@ composition that contains it, and look for compositional gaps.
 
 ## Related: the composition of *journal* lessons
 
-Some lessons in `dev/journals/lessons_learned.md` repeat across
+Some lessons in `dev/journals/` repeat across
 commits — the same class of mistake shipped multiple times because
 the lesson didn't propagate well (e.g. "touch buttons should name
 actions, not keyboard keys" appears in three separate commits;

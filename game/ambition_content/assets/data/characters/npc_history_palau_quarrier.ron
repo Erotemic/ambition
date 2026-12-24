@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_palau_quarrier": (
+            display_name: "Palau Quarrier",
+            // An original Yapese man, white with limestone dust from the quarries of Palau, with a shell adze.
+            manifest: "sprites/full/history_palau_quarrier_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 169 cm.
+            standing_height: Some(65.5),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "yap", "peaceful"],
+            barks: (
+                idle: ["*cough* Limestone dust.", "*he brushes off his arms*", "Half a year in Palau, carving."],
+                hall: ["Months with shell adzes for one big stone, then 400 km of open sea on a raft behind a canoe.", "O'Keefe brought stones cut with iron tools on his ship. A stone with no hardship in it is worth less."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_palau_quarrier"),
+        ),
+    },
+)

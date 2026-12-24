@@ -15,6 +15,7 @@
     id: "clockwork_warden",
     name: "Clockwork Warden",
     max_hp: 36,
+    slow_motion_finish: true,
     phase1_to_transition_hp: 0.66,
     phase2_to_enrage_hp: 0.22,
     intro_seconds: 2.4,

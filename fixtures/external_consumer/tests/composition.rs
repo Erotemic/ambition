@@ -149,7 +149,7 @@ fn a_declared_route_no_capability_registers_is_refused() {
 ///
 /// ⭐⭐ THE PLAN ASKED FOR THIS IN THESE WORDS: *"measure first-room workflow and
 /// deliberate-error diagnostics rather than only describing them qualitatively"*
-/// (`engine/immutable-content-and-transactional-construction.md`). The two arms
+/// (`docs/systems/construction-and-session-lifetimes.md`). The two arms
 /// above assert a SUBSTRING each, which proves the message names the thing — it
 /// does not show whether the rest of the message helps somebody who has never
 /// seen this engine.

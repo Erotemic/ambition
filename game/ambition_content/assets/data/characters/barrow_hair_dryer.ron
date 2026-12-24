@@ -1,0 +1,23 @@
+(
+    characters: {
+        "barrow_hair_dryer": (
+            display_name: "Haunted Hair Dryer",
+            hall_dialogue_id: Some("hall_barrow_hair_dryer"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_hair_dryer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            default_action_set: "barrow_hair_dryer_blast",
+            locomotion: Some((run_speed: 84.0, move_style: Walk)),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 310.0, attack_range: 78.0,
+                patrol_effort: 0.35, chase_effort: 0.7, attack_cooldown_s: 1.05,
+                retreat_after_swing_s: 0.25, shares_sightings: false,
+                tactics: (notice_s: 0.42, waits_its_turn: true))),
+            max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The motor starts to whine."],
+        ),
+    },
+)

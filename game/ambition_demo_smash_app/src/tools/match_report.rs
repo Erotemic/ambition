@@ -1550,14 +1550,16 @@ fn sample(
             .iter()
             .map(|row| {
                 format!(
-                    "s{} {:.3},{:.3} v{:.3},{:.3} hp{} {}",
+                    "s{} {:.3},{:.3} v{:.3},{:.3} hp{} {} unhit{:?} guard{:?}",
                     row.0,
                     row.10,
                     row.13,
                     row.5,
                     row.3,
                     row.1,
-                    row.6.as_ref().map_or("-".to_string(), |p| format!("{}@{:.3}", p.0, p.1))
+                    row.6.as_ref().map_or("-".to_string(), |p| format!("{}@{:.3}", p.0, p.1)),
+                    row.2,
+                    row.8
                 )
             })
             .collect();

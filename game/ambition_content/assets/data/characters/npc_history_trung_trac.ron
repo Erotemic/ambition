@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_trung_trac": (
+            display_name: "Trưng Trắc",
+            // Trưng Trắc, who led the rising of 40 CE against Han rule with her sister and ruled from Mê Linh until 43 CE.
+            manifest: "sprites/full/history_trung_trac_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "dong_son", "peaceful"],
+            barks: (
+                idle: ["Sixty-five citadels. Count them if you doubt me.", "*she sets the sword point-down, and waits*", "Mê Linh is ours."],
+                hall: ["In 40 CE my sister and I raised the Lạc lords against Han rule, and for three years we ruled. In 43 CE the Han general Ma Yuan defeated us.", "Every town in Vietnam has a street for the Two Ladies Trưng. That is a long memory for three years."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_trung_trac"),
+        ),
+    },
+)

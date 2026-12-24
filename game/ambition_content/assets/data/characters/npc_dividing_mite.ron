@@ -1,0 +1,48 @@
+(
+    characters: {
+        // Sandbox splitter mite (the dividing-mite archetype); spawn name "Dividing Mite".
+        "npc_dividing_mite": (
+            display_name: "Dividing Mite",
+            // The v2 art (2026-10-23): a mite on eight legs, not a biped.
+            manifest: "sprites/full/dividing_mite_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Crawler,
+            // A mite is small: its two lobes and its legs, the feelers above, at the scale of the
+            // design (the player robot stands 48).
+            standing_height: Some(24.0),
+            composition: None,
+            //  NAMES NO PRESET (2026-08-12, D81). Its DEFINITION authors a
+            // policy, and the preset it used to name carried `aggressiveness:
+            // 1.0` — which is HOSTILITY, and hostility is what an `EnemySpawn`
+            // placement already means.  the parrot's case was the opposite and
+            // that is why this is safe: `0.0` SUPPRESSED hostility, so dropping
+            // it changed a body; `1.0` restates a default, so dropping it does
+            // not. Probed on the goblin first, whole suite green, then applied.
+            default_action_set: "dividing_mite_swipe",
+            // THE BODY: four hit points, slower and tankier, and on death it splits
+            // into its own two halves (Jon 2026-11-11: "the 2 parts of itself, not
+            // 2 puppy slugs"). Its death row is the division: the lobes pull
+            // apart, and at the row's end a half stands where each lobe is and
+            // the parent is gone. The mite names its own offspring: a reusable
+            // platformer has no business knowing what an Ambition mite becomes.
+            death_traits: Some((divides_into: Some("npc_dividing_mite_half"), death_sound: Some("enemy.slime.split"), corpse: Some(Gone))),
+            locomotion: Some((run_speed: 130.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 55.0,
+                attack_cooldown_s: 0.55,
+                tactics: (notice_s: 0.30, backs_out_of_melee_gap: true, waits_its_turn: true),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "robot"],
+            cues: (tell: Some("enemy.dividing_mite.tell"), swing: Some("enemy.dividing_mite.swing")),
+        barks: (
+            on_hit: ["Division initiated!", "Mitosis under stress!", "Splitting... headache!"],
+            provoked: ["We are multiplying!"],
+            hall: ["One of me. For now. Math is patient about that.", "Don't cut me. The paperwork doubles instantly."],
+        ),
+        hall_dialogue_id: Some("hall_npc_dividing_mite"),
+        ),
+    },
+)

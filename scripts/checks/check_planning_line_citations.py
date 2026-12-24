@@ -194,7 +194,7 @@ def examine(docs: list[pathlib.Path], corpus: Corpus) -> list[Finding]:
             # citation the gate must not judge, and `marker_suppresses`'s own doc
             # says any new reader calls it rather than re-spelling the rule — a
             # fourth spelling of it once made a documented affordance a trap.
-            # Found by using this tool: `pickup-carve-checklist.md` carries
+            # Found by using this tool: the old carve checklist carried
             # `cite-ok: the pre-cut path, kept as the record` beside a coordinate
             # that is deliberately historical, and without this it would be a
             # permanent `gone`.

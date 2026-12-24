@@ -8,8 +8,8 @@ aliases:
   - LDtk gate discipline
 implemented_by:
   - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/intgrid.py
-  - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/entities.py
-  - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/measure.py
+  - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/entity_edit.py
+  - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/probe.py
   - tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/gates.py
   - game/ambition_content/src/bosses/gnu_ton/mod.rs
 related_docs:
@@ -92,7 +92,7 @@ some lifecycle state (encounter active, boss alive, switch off).
   the entry ledge), not the bottom of the ladder. The player needs
   to descend INTO the fight; you're stopping them climbing back OUT.
 - **Mob encounter:** gate the hallway-to-arena passage at the
-  doorway, mirroring `LockWall` in `goblin_cantina`.
+  doorway, mirroring `LockWall` in `goblin_encounter`.
 - **One-way descent:** prefer `BreakablePlatform { trigger: OnStand,
   respawn: Never }` over a Solid that gets removed — the breakable
   pattern carries the "you can only go down" semantics in the entity
@@ -106,7 +106,7 @@ some lifecycle state (encounter active, boss alive, switch off).
   IntGrid.
 
 Run `intgrid summarize` and look at the bbox of the relevant
-IntGrid value, or `entity measure --identifier foo` to get the
+IntGrid value, or `entity probe --identifier foo` to get the
 entity's exact size / center / surrounding gaps, before picking a
 size out of thin air. Use `intgrid query --px X,Y --size W,H` to
 confirm what collision already occupies the slot you're about to fill.
@@ -151,11 +151,10 @@ This list is the running TODO; add to it as you find friction.
   IntGrid values (Solid / OneWay / Hazard / …) are present in this
   rect? Read-only mirror of `intgrid erase` — ask "what collision is
   here?" before painting or placing. (`edit/intgrid.py::_cmd_query`)
-- `entity measure --level X --identifier foo` — exists.
-  The entity's size + center + nearest Solid distance (px) in each of
-  the four directions. Saves you from doing pixel arithmetic in your
-  head, and shows how much open space surrounds the spawn.
-  (`edit/measure.py`)
+- `entity probe --level X --identifier foo` — exists.
+  Spatial facts about a placed entity: its box, floor, headroom, movers
+  and neighbours. Saves you from doing pixel arithmetic in your head.
+  (`edit/probe.py`)
 - `gates audit --level X` — exists. Lists a level's
   gating / destructible elements in one view: switches (with action /
   target / prompt), runtime lock walls, encounter triggers, and
@@ -163,14 +162,14 @@ This list is the running TODO; add to it as you find friction.
   rather than gating an encounter (e.g. a door or a flag)
   shows `(none — consumed by id)` so you don't mistake it for an
   orphan. (`edit/gates.py`)
-- **Wanted:** `paths describe --level X` — for each LoadingZone /
-  EdgeExit / ladder, print "from spawn, you can reach exit Y by
-  doing Z (walk / fall / climb / jump)." Lets an LLM pick the
-  closeable seam without guessing. Deferred: reachability over a
-  platformer collision grid (jump arcs, one-way platforms) is a
-  non-trivial graph problem; a rough heuristic could mislead, so for
-  now read the geometry directly and reason about the graph by hand
-  (rule 1 below).
+- `route-map --rooms a,b,c` — exists. Prints the routes that the loading zones of
+  a set of rooms make: two-way routes, drops and gated shortcuts.
+- `jump_reach` — exists, in the game tools. It jumps a body in the real
+  simulation from a takeoff point. `--to X,Y` searches for a jump route to a
+  point, and `--to exit` searches for one out of the room. Usage is in
+  `game/ambition_app_tools/src/bin/jump_reach.rs`.
+- **Wanted:** `paths describe --level X` — one summary for a room that says how
+  the player reaches each LoadingZone, EdgeExit and ladder from the spawn.
 
 When you witness friction here, add the missing subcommand or, if
 that's out of scope, add a bullet to this list.

@@ -183,7 +183,10 @@ impl RoomSpec {
     ///
     /// - the collision blocks that a body can rest on;
     /// - each moving platform, where it starts;
-    /// - each breakable platform that blocks movement.
+    /// - each breakable platform that blocks movement;
+    /// - each line that a body can walk on (a slope), under the body's feet as
+    ///   a walker has it. A line that a body boards only with Up held (a stair
+    ///   beside a street) counts only when it is below the feet.
     ///
     /// A body above a surface is moved down to it. A body whose lower half is
     /// in a surface is moved up onto it: a placement that is drawn some pixels
@@ -225,22 +228,41 @@ impl RoomSpec {
         let surfaces: Vec<ae::Aabb> = blocks.chain(platforms).chain(breakables).collect();
         let holds = |body: ae::Aabb| surfaces.iter().filter(move |surface| body.strict_intersects(**surface));
 
+        let higher = |a: Option<ae::Aabb>, b: Option<ae::Aabb>| {
+            a.into_iter().chain(b).min_by(|a, b| a.bottom().total_cmp(&b.bottom()))
+        };
+        // The first line down from the middle of the body.
+        let line = ae::walkable_lines::lines_under_feet(
+            &self.world,
+            body,
+            ae::Vec2::Y,
+            body.height() * 0.5,
+            self.world.size.y,
+            0.0,
+        )
+        .into_iter()
+        .filter(|line| self.world.chains[line.chain].boarding == ae::Boarding::Auto || line.feet_coord >= body.bottom())
+        .map(|line| body.translated(ae::Vec2::new(0.0, line.feet_coord - body.bottom())))
+        .filter(|on_it| holds(*on_it).next().is_none())
+        .min_by(|a, b| a.bottom().total_cmp(&b.bottom()));
+
         // The highest surface that the body is in.
         if let Some(top) = holds(body).map(|surface| surface.top()).min_by(f32::total_cmp) {
             if top < body.center().y {
                 return None;
             }
             let lifted = body.translated(ae::Vec2::new(0.0, top - body.bottom()));
-            return holds(lifted).next().is_none().then_some(lifted);
+            return higher(holds(lifted).next().is_none().then_some(lifted), line);
         }
         // The room is as tall as the longest fall in it.
         let reach = ae::Vec2::new(0.0, self.world.size.y + body.height());
-        let first = surfaces
+        let landed = surfaces
             .iter()
             .filter_map(|surface| body.sweep_hit(reach, *surface))
             .map(|hit| hit.time_of_impact)
-            .min_by(f32::total_cmp)?;
-        Some(body.translated(reach * first))
+            .min_by(f32::total_cmp)
+            .map(|first| body.translated(reach * first));
+        higher(landed, line)
     }
 }
 

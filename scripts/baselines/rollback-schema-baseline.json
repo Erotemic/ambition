@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v612",
+    "version": "ggrs-rollback-schema-v614",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -58,6 +58,7 @@
       "body.guard_state\tcomponent-clone-custom-checksum\tGuardState\tbevy_ggrs clone snapshot + run, since_deflect_s, deflects, broken_s",
       "body.health\tcomponent-canonical\tBodyHealth",
       "body.jump\tcomponent-canonical\tBodyJumpState",
+      "body.kept_down\tcomponent-canonical\tKeptDown",
       "body.kinematics\tcomponent-canonical\tBodyKinematics",
       "body.passes_solids\tcomponent-clone-custom-checksum\tPassesSolids\tbevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids",
       "body.profile_request\tcomponent-canonical\tEnvironmentalProfileRequest",
@@ -213,6 +214,7 @@
       "session.room_entries\tcomponent-clone-custom-checksum\tRoomEntries\tbevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick",
       "session.room_preparation\tcomponent-clone-custom-checksum\tCapturedRoomPreparation\tbevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs",
       "smash.hold_state\tcomponent-canonical\tSmashHoldState",
+      "tables.band_songs\tresource-clone-custom-checksum\tBandSongs\tbevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run",
       "tables.poker_games\tresource-clone-custom-checksum\tPokerGames\tbevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals",
       "tables.war_games\tresource-clone-custom-checksum\tWarGames\tbevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace",
       "world.trains_seen\tresource-clone-custom-checksum\tTrainsSeen\tbevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV"
@@ -353,6 +355,7 @@
     "ambition_platformer2d_shared_tangle::construction::TransactionId",
     "ambition_platformer2d_shared_tangle::frame_env::CarriedAcceleration",
     "ambition_platformer2d_shared_tangle::frame_env::ForceZone",
+    "ambition_platformer2d_shared_tangle::frame_env::KeptDown",
     "ambition_platformer2d_shared_tangle::gravity::BaseGravity",
     "ambition_platformer2d_shared_tangle::gravity::GravityField",
     "ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance",

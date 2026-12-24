@@ -1,0 +1,36 @@
+(
+    characters: {
+        "giant_rat": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Giant Rat",
+            hall_dialogue_id: Some("hall_giant_rat"),
+            manifest: "sprites/full/giant_rat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(32.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 235.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 330.0,
+                attack_range: 58.0,
+                patrol_effort: 0.55,
+                chase_effort: 1.0,
+                retreat_after_swing_s: 0.35,
+                attack_cooldown_s: 0.55,
+                shares_sightings: true,
+                tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 65.0, wait_s: 0.35)), flinch_back_s: 0.25),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it sniffs the pedestal for crumbs and finds the plaque instead*", "*whiskers first, then the rest of it*"],
+                on_hit: ["*a sharp squeak*"],
+                idle: ["*claws skitter*"],
+            ),
+        ),
+    },
+)

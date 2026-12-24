@@ -13,7 +13,7 @@ use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::characters::actor::{BodyCombat, CharacterForm};
 use ambition_platformer2d::conversation::{ActiveConversation, HeldByConversation};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, CommandId, RunAuthoredCommand};
+use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, CommandId, RunAuthoredCommand};
 use bevy::prelude::Entity;
 
 const LAB: &str = "eureka_coil_lab";

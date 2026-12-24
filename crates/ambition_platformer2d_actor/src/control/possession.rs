@@ -251,6 +251,7 @@ pub fn possession_trigger_system(
         ),
     >,
     actor_aabbs: Query<&CenteredAabb>,
+    planes: Query<&ambition_platformer2d_core::DepthPlane>,
     elsewhere: Option<Res<PossessionDecidedElsewhere>>,
     license: PossessionLicense,
 ) {
@@ -313,7 +314,9 @@ pub fn possession_trigger_system(
             }
             continue;
         }
-        if !down_interact || !licensed {
+        // Nobody reaches out of a vehicle, or from behind the play.
+        let out_of_reach = driven.is_some_and(|body| planes.get(body).is_ok_and(|plane| !plane.is_playable()));
+        if !down_interact || !licensed || out_of_reach {
             record.hold_timer = 0.0;
             continue;
         }

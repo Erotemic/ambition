@@ -346,6 +346,14 @@ each named body puts the object in its hand away into its own goods
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.talk_alongside <character> <node>`
+
+as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<node>` (Name): the dialogue node the conversation enters
+
 ### `actor.talk_to <character> <node>`
 
 the nearest player in the room talks to this body, entering a dialogue node
@@ -571,6 +579,14 @@ sit a player down at a poker table; `activity.ended poker.<table>` answers won, 
 - `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
 - `<table>` (Name): the table's id in the poker tables data
 
+### `resident.forgive <resident> <who>`
+
+the resident lets a body off what it owes for things that it broke
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
 ### `resident.learn <resident> <fact>`
 
 the resident learns a fact (it saves; `news.` facts pass on when residents meet)
@@ -578,6 +594,14 @@ the resident learns a fact (it saves; `news.` facts pass on when residents meet)
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
+
+### `resident.settle <resident> <who>`
+
+a body pays the resident what it owes for things that it broke
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
 
 ### `resident.tell <teller> <resident> <fact>`
 
@@ -1063,11 +1087,31 @@ true while a player has the coins for a seat at a poker table, and the table has
 - `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
 - `<table>` (Name): the table's id in the poker tables data
 
+### `poker.in_play <table>`
+
+true while a player has a seat at a poker table, also after the last hand until it gets up
+
+- `<table>` (Name): the table's id in the poker tables data
+
 ### `quest.active <quest>`
 
 true while the named quest is in progress, as the save records it
 
 - `<quest>` (Name): the quest id, as the authored roster and the save spell it
+
+### `resident.bars <resident> <who>`
+
+true while a body owes the resident as much as they will stand for
+
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
+### `resident.can_settle <resident> <who>`
+
+true while a body has the coins that it owes the resident
+
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
 
 ### `resident.distrusts <resident> <source>`
 
@@ -1075,6 +1119,13 @@ read the resident's authored knowledge or witnessed harm
 
 - `<resident>` (Name): the named resident
 - `<source>` (Individual): the body that caused the harm
+
+### `resident.is_owed <resident> <who>`
+
+true while a body owes the resident for things that it broke in their sight
+
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
 
 ### `resident.knows <resident> <subject>`
 

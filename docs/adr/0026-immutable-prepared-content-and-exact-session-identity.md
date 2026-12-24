@@ -3,9 +3,9 @@
 ## Status
 
 **Accepted; implemented** (2026-07-18). This records Milestone A of
-[`immutable-content-and-transactional-construction.md`](../planning/engine/immutable-content-and-transactional-construction.md).
-The next executable milestone is explicit provenance plus one three-origin
-`ConstructionPlan` vertical slice.
+[`construction-and-session-lifetimes.md`](../systems/construction-and-session-lifetimes.md).
+The milestone that followed, explicit provenance and `ConstructionPlan`, is
+complete ([ADR 0030](0030-spawn-provenance-is-data.md)).
 
 ## Context
 
@@ -133,4 +133,4 @@ second permissive compiler.
 - Build session behavior from `PreparedContent`; do not reintroduce mutable prepared definitions or process-global mirrors.
 - Treat `ContentFingerprint` as definition identity and `ContentEpoch` as the App-local activation generation.
 - Bind GGRS rollback sessions to exact prepared-content and rollback-registration fingerprints before those timelines begin; other synchronization backends must declare and validate their own required content/schema compatibility contract.
-- A content replacement while GGRS is active requires coordinated session restart; it cannot silently reuse prior frame history.
+- A content replacement cannot reuse prior GGRS frame history. In a locally owned session the reload commits and a new timeline starts. In an external or peer session the reload is refused ([ADR 0027](0027-ggrs-is-the-sole-rollback-authority.md#identity-and-ownership)).

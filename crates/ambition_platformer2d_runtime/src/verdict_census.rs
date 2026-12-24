@@ -8,7 +8,7 @@
 use bevy::prelude::{App, Last, Plugin, Res};
 
 use ambition_dev_tools::runtime_census::RuntimeCensus;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredVerdict, AuthoredVerdictLog, CommandOutcome, ConditionOutcome,
 };
 

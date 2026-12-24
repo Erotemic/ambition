@@ -12,7 +12,7 @@ Build these SDK artifacts once. The optimized build needs
 
 ```bash
 CARGO_INCREMENTAL=0 cargo build --release -p ambition_app --no-default-features --features desktop_player --bin ambition_game_bin
-cargo build -p ambition_app_tools --features ambition_app/static_content --bin project_export --bin extension_inspect
+cargo build -p ambition_app_tools --features game,ambition_app/static_content --bin project_export --bin extension_inspect
 ```
 
 Set the paths from the SDK checkout. The source-kit helper needs the Python

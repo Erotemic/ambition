@@ -204,35 +204,10 @@ where
         "each persistent character's health pool and damage meter while it is less than whole",
         crate::body::condition::OccurrenceConditions::probe,
     );
-    // What a body is doing with its authored life: its facts, its plan and
-    // how far it is. A replay plans from the restored facts.
-    registrar.rollback_component_clone_probed::<crate::body::life::Life>(
-        OWNER,
-        "actor.life",
-        |life| life.probe(),
-    );
-    registrar.rollback_component_clone_probed::<crate::body::seating::FurnitureUse>(
-        OWNER,
-        "actor.furniture_use",
-        |chair| chair.probe(),
-    );
-    registrar.rollback_component_clone_probed::<crate::body::performance::PlayingItem>(
-        OWNER,
-        "actor.playing_item",
-        |play| ambition_platformer2d_core::snapshot::checksum_bytes(format!("{play:?}").as_bytes()),
-    );
     registrar.declare_rollback_derived_component::<crate::body::VoiceHeld>(
         OWNER,
         "derived.voice_held",
         "derived from the gatherings and the chairs each tick, before the ambient bark reads it",
-    );
-    // Each character's life as its body last lived it: what a body built
-    // again in a room that comes back catches up from.
-    registrar.rollback_resource_clone_checksum::<crate::body::life::LifeLedger>(
-        OWNER,
-        "actor.life_ledger",
-        "each character's facts and planned hour, and the hours booked",
-        crate::body::life::LifeLedger::probe,
     );
     // The harm residents saw, which the rally reads for a resident's own foe.
     registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(

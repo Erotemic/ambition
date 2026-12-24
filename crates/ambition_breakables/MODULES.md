@@ -12,7 +12,7 @@
 | [`creation`](src/creation.rs) | Checked runtime batches use the same placement recipe as authored destructibles. |
 | [`extension`](src/extension.rs) | The breakables' extension ports: correlated results for native world-contact consumption (`world.consume_contact`, `world.consume_self`) and the destructible state a script observes. |
 | [`hits`](src/hits.rs) | This tick's hits on breakables: which breakable each hit reaches, the repeat-hit rule of the swing that made it, and the strike. |
-| [`observation`](src/observation.rs) | The breakables' geometry, for observation (GOBS-1, `docs/planning/engine/geometry-observability-and-f1.md`): each breakable's impact bounds, with the causes that can strike it, inactive when broken. |
+| [`observation`](src/observation.rs) | The breakables' geometry, for observation ( `docs/systems/developer-tools.md`): each breakable's impact bounds, with the causes that can strike it, inactive when broken. |
 | [`overlay`](src/overlay.rs) | A breakable's part of its room's collision overlay. |
 | [`returns`](src/returns.rs) | Mirror live breakable state into the world ledgers: the due time of a respawning breakable, and the `Spent` row of one broken for good. |
 | [`reward`](src/reward.rs) | Release a native pickup from the damage an object accepts. |

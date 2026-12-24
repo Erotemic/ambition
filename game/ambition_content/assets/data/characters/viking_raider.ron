@@ -1,0 +1,40 @@
+(
+    characters: {
+        // The Viking raider: a ginger beard in braids, a conical helmet with a
+        // nose guard and NO horns, a red and white shield and a bearded axe. He
+        // bangs his axe on his shield when he sees you, lifts it high behind his
+        // head (his windup row), steps in and chops, and steps back again.
+        "viking_raider": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Viking Raider",
+            manifest: "sprites/full/viking_raider_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            composition: None,
+            default_action_set: "viking_raider_chop",
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 44.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                // In with the chop, and out behind the shield again.
+                retreat_after_swing_s: 0.3,
+                attack_cooldown_s: 0.7,
+                tactics: (notice_s: 0.5, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(4),
+            mass: Some(2.5),
+            tags: ["enemy", "history", "viking", "soldier"],
+        barks: (
+            on_hit: ["Oof! Good hit. Odin saw that.", "My shield! I painted that!"],
+            provoked: ["To the boats! No, wait. You are here. To YOU!"],
+            idle: ["*he checks his helmet for horns. None. Good.*", "Raid in the summer, farm in the winter.", "Row. Row. Row. Are we there yet?"],
+            hall: ["Horns on a helmet? In a fight? Somebody would grab them. The horns came from an opera costume in 1876. Put that on the sign.", "We went to Baghdad, to Constantinople, to America. And we are remembered for hats we never wore."],
+        ),
+        hall_dialogue_id: Some("hall_viking_raider"),
+        ),
+    },
+)

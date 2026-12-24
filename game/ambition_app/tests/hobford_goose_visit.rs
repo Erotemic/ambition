@@ -1,8 +1,8 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::{AgentAction, Platformer2dSimHarness};
-use ambition_platformer2d::actors::body::{
-    journey::{Journeys, canonical_occurrence},
+use ambition_platformer2d::actors::body::journey::{canonical_occurrence, Journeys};
+use ambition_platformer2d::lives::{
     life::{Life, LifeStop, Value},
     seating::FurnitureUse,
 };

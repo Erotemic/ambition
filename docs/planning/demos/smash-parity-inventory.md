@@ -2,7 +2,7 @@
 
 This is the standing feature truth for the Smash demo: what ships, what is
 partial, what is absent, and the clean implementation seam for each gap. It is
-also the Smash execution order; [`queue.md`](../queue.md) row D72 points here.
+also the Smash execution order.
 Product intent is in [`super-smash-siblings.md`](super-smash-siblings.md).
 Body-generic combat ownership is in
 [`../engine/combat-model.md`](../engine/combat-model.md). Do not copy open rows
@@ -70,7 +70,7 @@ knockback-threshold variant remains deferred, as recorded in
 
 The next pass checks action continuity and actual recovery before additional
 CPU move-use scoring or roster breadth. See [§17](#17-current-implementation-order).
-UI lifecycle receipts remain with [SMASH-DEFECTS](../queue.md#smash-defects--select-screen-respawn-and-result-lifecycle).
+UI lifecycle receipts remain with SMASH-DEFECTS (closed 2026-11-10; its text is in the Git history of `queue.md`).
 
 ## Scope and implementation rules
 
@@ -137,9 +137,9 @@ Preserve these and build new features on their seams.
 | Charge storage | ✔ | M | E1 | `MoveChargeSpec::stores`, opt-in; decided in `cancel_move_playback`. Customer: Projectile Polygon's power ball. |
 | Jab 1 → 2 → 3 chains | ✔ | — | E1 | Held Attack continues only to a successor the window names. |
 | Rapid jab + finisher | ✔ | — | E1 | `MoveSpec::repeat: Option<MoveLoop>`. |
-| Combat action buffer | ✔ | M | E1 | Storage and spend through `BodyActionBuffer`; [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut) made the body restrictions reach move admission. |
-| Reaction interruption and action admission | ✔ | M | E2 | [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut) landed 2026-12-02. |
-| Local hitlag and proper-time execution | ✔ | M | E2 | [ACT2](../engine/body-action-execution.md#act2--resolve-body-action-time-once-per-step) landed 2026-12-04. |
+| Combat action buffer | ✔ | M | E1 | Storage and spend through `BodyActionBuffer`; [ACT1](../../systems/body-action-execution.md#permission-and-selection) made the body restrictions reach move admission. |
+| Reaction interruption and action admission | ✔ | M | E2 | [ACT1](../../systems/body-action-execution.md#permission-and-selection) landed 2026-12-02. |
+| Local hitlag and proper-time execution | ✔ | M | E2 | [ACT2](../../systems/body-action-execution.md#time) landed 2026-12-04. |
 | Move invulnerability windows | ✔ | S | E1 | `WindowTag::Invuln` → `Invulnerability::MOVE`; teleports author it via `TeleportParams::intangible_s`. |
 | Move super-armor windows | ✔ | M | E1 | `ArmorPolicy::Super`. |
 | Damage-threshold armor | ✔ | M | E1 | `S0.5`: `WindowTag::ArmorUnder`. |
@@ -170,7 +170,7 @@ Preserve these and build new features on their seams.
 ## 2. Defense, shield, evade, and tech
 
 Floor tech and getup are timed episodes with their own action, travel and
-vulnerability ([ACT3](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode),
+vulnerability ([ACT3](../../systems/body-action-execution.md#floor-recovery),
 landed 2026-12-14).
 
 | Feature | Status | Effort | Engine | Notes |
@@ -590,13 +590,13 @@ A reference audit must not delay the first playable fixes. The following is the 
 not a requirement to finish all five items before an improved playable bout.
 
 1. Establish shared action permission/interruption and coherent action time:
-   [ACT1/ACT2](../engine/body-action-execution.md). These have ordinary
+   [ACT1/ACT2](../../systems/body-action-execution.md). These have ordinary
    Ambition customers. Do not tune frame advantage around a move clock
    that advances while its owner is held.
-   Include the [CR1 reaction refinement](../engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
+   Include the [CR1 reaction refinement](../../systems/hit-reception.md#status-and-reaction)
    for the selected status-hit customer; a contact is not accepted reaction.
 2. Complete one timed tech/getup and the existing clip request:
-   [ACT3](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode)
+   [ACT3](../../systems/body-action-execution.md#floor-recovery)
    and [CLIP1/CLIP2](smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request).
    [CLIP3](smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
    can proceed independently: selected attack timing must keep its source

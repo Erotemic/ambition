@@ -14,15 +14,15 @@ Use this hierarchy:
 
 1. `README.md` and `AGENTS.md` route the reader.
 2. ADRs record durable architectural decisions and must stay modern.
-3. `docs/current/` records active state and risks; `docs/planning/` records proposals, experiments, execution selection, and open questions.
+3. `docs/planning/status.md` records active state (amended 2026-12-23); `docs/planning/` records proposals, experiments, execution selection, and open questions.
 4. `docs/concepts/` records durable terms, invariants, edit protocols, and validation anchors.
 5. `docs/systems/`, `docs/recipes/`, `docs/tools/`, and `docs/mechanics/` contain current focused docs.
-6. Design idea incubation lives in the separate private story repository, not in this repo; do not assume that repository is cloned or accessible.
+6. Design idea incubation lives in the separate private story repository, not in this repo. Most agents have it as a sibling checkout; builds, tests and scripts must not depend on it.
 7. `dev/` stores engineering memory: postmortems and benchmark traps.
 8. `.agent/` stores generated indexes.
-9. `docs/archive/` stores historical evidence only.
+9. Git history stores historical evidence (amended 2026-12-23).
 
-Delete redirect-only stubs instead of keeping compatibility clutter. If an old note still matters, either rewrite it as a current doc or archive it with an explicit supersession.
+Delete redirect-only stubs instead of keeping compatibility clutter. If an old note still matters, rewrite it as a current doc; otherwise delete it.
 
 ## 2026-10-26 amendment: evidence and decision precedence
 
@@ -41,7 +41,12 @@ New proposals [ADR 0035](0035-distributed-multiplayer-without-required-services.
 
 ## 2026-12-16 amendment: design incubation moved to the story repository
 
-`docs/brainstorms/` was removed from this repo (commit `b0e6929d35`). Design idea incubation now lives in the maintainer's separate private story repository. This repo does not assume that repository is cloned or accessible; references to it are descriptive, never path links or load steps. Decision item 6 is amended in place per the in-place amendment rule above.
+`docs/brainstorms/` was removed from this repo (commit `b0e6929d35`). Design idea incubation now lives in the maintainer's separate private story repository. Most agents have it as a sibling checkout, but some machines do not, so references to it are descriptive, never path links or build steps. Decision item 6 is amended in place per the in-place amendment rule above.
+
+## 2026-12-23 amendment: retired directories
+
+`docs/current/` and `docs/archive/` no longer exist. Items 3 and 9 are amended in
+place. Delete a superseded document; Git history is the record.
 
 ## Consequences
 
@@ -51,4 +56,4 @@ Agents should read less by default and trust current docs more. Maintainers shou
 
 - Keep live docs routed and token-efficient.
 - Delete redirect-only stubs instead of preserving flat-doc clutter.
-- Move stale plans to `docs/archive/` or delete them when git history is enough.
+- Delete stale plans. Git history is the record.

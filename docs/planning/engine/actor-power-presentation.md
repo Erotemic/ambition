@@ -34,89 +34,46 @@ Jon set the direction on 2026-12-22: an aura follows the body, not the
 props, wings or weapons its art draws, and is made of layers that read that
 one boundary. [The Wolfenstein fight and the shared aura](../game/wolfenstein-fight-and-aura.md#part-2-the-shared-aura)
 owns the design and its first customer, Inugami Wolfenstein. It extends the
-ignition work. No other character starts before he works; then this page's
-R1 fields use the same boundary and layers, not a second road.
+ignition work. Jon asked for Mallory's field on 2026-12-24, before the
+Inugami's. Her field (R1) stands about her and rises beside her; it does not
+hug her outline, so it takes a standing body and not the mask. The boundary is
+built: a layer that hugs an outline reads it, and makes no second road.
 
-## A0: authored witness supplied now
+## A0: what the sheets draw
 
-The sprite renderer targets `mallory_malice` and `mallory_heart_of_gold`
-share `_mallory_power_fx.py` (under `targets/characters`). It provides
-separate rear and front phase-bank art, tapered rising waves, arc-length
-traveling packets on the existing Lorenz path, sparks and moving bands.
-The bank uses the clip clock because that is the available authoring channel.
-The art is deterministic and can be rendered without a screen shader.
-The `transform` row is a short destination-form reveal, 20 x 70 ms for Malice
-and 24 x 70 ms for Heart of Gold, with a charge pose, local light, release
-rings and recovery. No new combat move or input binding is introduced.
+The targets `mallory_malice` and `mallory_heart_of_gold` draw her body and
+what touches it: the heart on her chest, the charge, contact and residue on
+the limb that strikes, and the `transform` reveal (20 x 70 ms for Malice, 24 x
+70 ms for Heart of Gold). A still picture has no game behind it, so
+`still_field` in `_mallory_power_fx.py` draws one moment of the field there.
 
-Current source already supports this: `game/ambition_content/src/yarn_vocabulary.rs`
-`cmd_transform` submits `WearRequested`; `crates/ambition_combat/src/wear.rs`
-`put_on` sets `CharacterForm`, then `arrival_beat` uses an authored `transform`
-row when present. `TransformBeatRequested` carries a `TransformBeatPolicy`
-(`crates/ambition_combat/src/transform_beat.rs`). That policy currently holds
-and makes the actor untouchable during the arrival row, and requests scale
-1.0. This is existing gameplay policy; the added rows opt into it. The row
-shows the new form from the start, not a timed old-to-new sprite swap.
+The arrival policy is existing gameplay: `cmd_transform` submits
+`WearRequested`, `put_on` sets `CharacterForm`, and `TransformBeatPolicy`
+(`crates/ambition_combat/src/transform_beat.rs`) holds her and makes her
+untouchable for the row. The row shows the new form from its start.
 
-This is a first playable visual implementation after local regeneration. The
-per-row phase can restart or change speed when the actor changes animation.
-The release rings are actor-attached in this product, not world-space
-shockwaves. The authoring preview is not proof of native in-game presentation.
-The runtime migration must remove these temporary limits, not add more
-phase-bank rows to every actor. The same art must not be drawn twice.
+A painted field must not come back into a sheet that has a live one. It was
+70% of the picture area of each form, and 70% of the time to build it.
 
-## R1: persistent form-driven field, first in-game runtime slice
+## R1: the live field (built)
 
-Implement the Malice field as the first customer, then Heart of Gold using the
-same effect vocabulary. Find the current prepared character/form and body
-presentation owner before defining the data boundary. `CharacterForm` is
-already authoritative. Use the prepared catalog/form identity and the published
-body pose; `ambition_sim_view::BodyPoseView` carries position, base size,
-facing and gravity. Use the resolved appearance geometry if the drawn anchor
-is more accurate than the body AABB. Do not look at NPC names, input controller,
-Yarn node names, or the current animation string to decide if an aura exists.
+`game/ambition_content/src/presentation/power_field.rs` draws it, and
+`power_field/shape.rs` lays it out: two `FoldedMesh`es, behind and in front of
+the body, inside its depth band, with no shader. `power_fields` in
+`game/ambition_content/assets/data/ambition_rules.ron` holds one look for each
+sheet, so a new customer is a row of data, and no code names a character.
 
-Suggested authored profile shape (role names, not an imposed RON schema):
+- Lengths are parts of the standing height (`BodyFrameGeometry::standing_body`).
+- The clock is the presentation clock. It pauses and slows with the world, and
+  a change of animation does not restart it.
+- The attractor is the sampled Lorenz trajectory, turned slowly about its
+  upright axis, with packets that move by arc length.
+- The field comes up with the reveal, goes with a death, trails behind a body
+  that moves, and swells toward a strike.
+- A low tier (`Detail`) draws no halo and fewer wisps and sparks.
 
-- form-to-look reference, layer/attachment and local coordinate system;
-- field extent as a fraction of standing height, colors, glow intensity;
-- trajectory sample geometry, packet count/speed/length and noise amplitude;
-- rising-ribbon width, life, speed and turbulence, particle emission and cap;
-- pulse period, curve, phase offsets and channel strengths;
-- optional distortion radius/strength/tint and quality overrides.
-
-Author data in the game or prepared presentation catalog. No character-specific
-case in the engine. Preserve an effect instance keyed by the body occurrence
-and effect source; update or retire it when the form, body, room or session
-changes. Rebuild from source state after rewind. Advance continuous cosmetic
-phase independently of the walk/talk/combat clip; agree on the presentation
-clock for pause, replay and time dilation, with the existing simulation clock
-for reproducible state-derived visuals where appropriate. Re-entering a form
-can begin a new phase; changing idle to walk must not.
-
-Use the existing CPU-built triangle road: `crates/ambition_render/src/lines/mod.rs`
-produces `FoldedMesh` for line effects; `ambition_render::folded_mesh` supports
-`Composite::Add` with a blended fallback. Build taper strips from sampled
-curves in the declared body frame, publish behind/over-body geometry before
-`FoldedMeshSync` and the final presentation consumers. Use `PartSource` and the
-existing fold/material chart rules, not a second implementation of portal
-clipping. See `VfxMessage::LightningAura` and its leased decorations as examples
-of an existing persistent provider, not a requirement to call every energy
-wave lightning. Preserve named local draw order; do not assign arbitrary large
-Z values that escape the body's band. Add no separate aura collision entity.
-
-Keep the curve buffers bounded and reused. Use a sampled numerical Lorenz
-trajectory as shared immutable geometry, move short packets by arc length;
-use deterministic parameterized wave functions for the rising ribbons. Measure
-first with Mallory in the Hall. Use the same semantic source for lower tiers
-with reduced sample counts/emitters. Do not require new GPU dependencies.
-
-When the runtime field is present, publish the approved body art without the
-external authored aura phase bank. The Python targets have named aura feature
-IDs; verify how the current publication path exposes feature selection before
-using them as runtime toggles. If the generated product cannot toggle them,
-make the authoring product omit the temporary field once the runtime field
-replaces it. Keep the on-body heart and glasses and the reveal animation.
+Next here: one release ring in the world for each reveal, and the field of a
+guard and of a held charge.
 
 ## R2: real ambient light, distortion and particles
 

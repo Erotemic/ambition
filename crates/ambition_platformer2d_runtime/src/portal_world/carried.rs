@@ -1,4 +1,4 @@
-//! Crushing C5 (crushing-and-obstruction-response.md): a moving host is the
+//! Crushing (docs/systems/collision-geometry-and-secondary-physics.md): a moving host is the
 //! driver of what it pushes through its portal.
 //!
 //! A body straddling a portal has a part behind the portal's plane, and that

@@ -990,7 +990,7 @@ pub(super) fn build_visible_app_for_project(
         // A windowless host has no display to pace against, so "real time" is not a thing it is
         // synchronising to — it is just whatever the machine was doing.
         //
-        // `dev/journals/code_smells.md` already states the lesson, and stating a lesson is what
+        // `dev/journals/rollback-determinism-and-schedules.md` already states the lesson, and stating a lesson is what
         // a rule does instead of enforcing it.
         //
         // the same shape as the two above: a non-session App must not have
@@ -1279,21 +1279,10 @@ pub fn run_web() {
     // a source that did not exist. `static_map` hid it for the worlds — the
     // embedded fallback answered instead — and nothing hid it for anything else.
     //
-    // the two roots are ONE root here, and this is the platform default the
-    // engine's layering rule already reduces to. `layered_asset_source`
-    // documents that equal roots return `AssetSourceBuilder::platform_default`
-    // UNCHANGED, and that the equality is load-bearing rather than an
-    // optimisation: a packaged build — an APK, a Steam Deck install, a served
-    // web tree — has had its roots MERGED BY THE PACKAGER already (here, by
-    // `package_asset_guard.py compose`, which publishes `web/assets/`), so
-    // there is nothing left to fall back TO and the platform reader is the
-    // correct one. On wasm that reader is Bevy's HTTP reader, fetching
-    // `/assets/<path>` from the page origin for both sources.
-    //
-    // spelled as the platform default rather than as `layered_asset_source`
-    // because that function is `not(target_arch = "wasm32")` — it is built on
-    // `FileAssetReader`, which a browser does not have. The rule is the same;
-    // only the half of it that needs a filesystem is absent here.
+    // the two roots are ONE root here: a packaged build has had its roots MERGED
+    // BY THE PACKAGER already (here, by `package_asset_guard.py compose`, which
+    // publishes `web/assets/`). On wasm the platform reader is Bevy's HTTP
+    // reader, fetching `/assets/<path>` from the page origin for both sources.
     //
     // Must register before DefaultPlugins builds AssetPlugin.
     ambition_platformer2d::asset_manager::library_source::register_game_source(&mut app, "game", "assets");

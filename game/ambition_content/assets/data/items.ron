@@ -478,6 +478,30 @@
         icon: Some("sprites/full/props/inventory_metal_detector.png"),
     ),
     (
+        // Scout's own ship. The menu's Use brings it out beside Scout, or
+        // sends it away. Interact boards it. The story teaches it (Carl, in
+        // the Society's arc); the starting bag of development has it.
+        id: "imaginationship",
+        display_name: "Ship of the Imagination",
+        description: "Picture a ship, and there it is. Use it to bring the ship out, and again to send it away. Interact to climb in.",
+        category: Vehicle,
+        held_item_id: None,
+        calls: Some("scout_ship_of_the_imagination"),
+        icon: Some("sprites/full/props/inventory_imagination_ship.png"),
+        starting: 1,
+    ),
+    (
+        // An upgrade of the ship: its Warp button (`src/sky/warp.rs`). Every
+        // Item fits it always. In the story it is the thanks for the dinner on
+        // the comet (`comet_dinner` in `quests.ron`).
+        id: "warpdrive",
+        display_name: "Warp Drive",
+        description: "An upgrade for the Ship of the Imagination. Dash starts and stops warp: far faster in space, and faster everywhere.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+    ),
+    (
         // Story mechanics SM15: the menu's Use calls through it, where
         // there is coverage. It is kept.
         id: "wirelessreceiver",

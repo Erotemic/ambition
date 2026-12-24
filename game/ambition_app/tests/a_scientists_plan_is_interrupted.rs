@@ -14,7 +14,7 @@
 //!   facts keep that the bench was absent.
 
 use crate::common::{base, fixed_60hz_room_sim};
-use ambition_platformer2d::actors::body::life::{Life, LifeStop, Value};
+use ambition_platformer2d::lives::life::{Life, LifeStop, Value};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::time::{DayClock, DayCycle};

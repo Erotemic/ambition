@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_guardian": (
+            display_name: "Robot Guardian",
+            tumbles: true,
+            manifest: "sprites/full/robot_guardian_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.0),
+            default_brain: "melee_brute_brute",
+            default_action_set: "brute_lunge",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["robot"],
+            hall_dialogue_id: Some("hall_npc_robot_guardian"),
+            max_health: Some(6),
+            barks: (hall: ["My post is here. Give me a route and a signal, and I will guard that too."]),
+        ),
+    },
+)

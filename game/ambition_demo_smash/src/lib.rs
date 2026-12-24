@@ -521,17 +521,10 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             sim,
             (
                 crate::limit::fill_limit_meters,
+                crate::ascent::ascend_on_the_first_hit,
                 crate::ascent::ascend_on_a_full_limit,
             )
                 .chain()
-                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::ContentFlavor)
-                .in_set(FIGHTER_SPECIALS),
-        );
-        // The first swing is a moment, not a meter: it runs with the swing's
-        // own start, so the move plays in the form it turned into.
-        app.add_systems(
-            sim,
-            crate::ascent::ascend_on_the_first_strike
                 .in_set(ambition_platformer2d::platformer::schedule::CombatSet::ContentFlavor)
                 .in_set(FIGHTER_SPECIALS),
         );
@@ -742,7 +735,17 @@ pub fn publish_smash_hud(
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
-    let teams = &crate::rules::smash_rules_in(&selected_generation).teams;
+    let rules = crate::rules::smash_rules_in(&selected_generation);
+    let teams = &rules.teams;
+    // A panel says whose it is, so a fighter who changes form as the match goes
+    // keeps the face it was picked by.
+    let picked = |form: &str| {
+        rules
+            .ascents
+            .iter()
+            .find(|ascent| [&ascent.on_first_hit, &ascent.on_full_limit].iter().any(|id| id.as_str() == form))
+            .map_or_else(|| form.to_string(), |ascent| ascent.fighter.clone())
+    };
     let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>, Option<[f32; 3]>)> = fighters
         .iter()
         .map(|(seat, health, stocks, combat, name, worn, skin, bank, team)| {
@@ -751,7 +754,7 @@ pub fn publish_smash_hud(
                     catalog,
                     Some(ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&content).portraits()),
                     declared.get(),
-                    skin.map_or(worn.id(), |skin| skin.id()),
+                    &skin.map_or_else(|| picked(worn.id()), |skin| skin.id().to_string()),
                 )
             });
             (

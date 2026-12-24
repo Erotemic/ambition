@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The brush knight: armour that holds a brush as long as a lance. Its
+        // blow is slow and clear: the brush goes back over its head (its
+        // windup row), then sweeps across the ground in front.
+        "brush_knight": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Brush Knight",
+            manifest: "sprites/full/brush_knight_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_action_set: "brush_knight_sweep",
+            locomotion: Some((run_speed: 150.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 90.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.9,
+                // It keeps the length of its brush away, lifts, and sweeps.
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 110.0, wait_s: 0.7))),
+            )),
+            max_health: Some(8),
+            mass: Some(3.0),
+            tags: ["enemy", "art", "knight"],
+        barks: (
+            on_hit: ["A blot on my honour!", "Hm. Smudged."],
+            provoked: ["En garde. And en canvas."],
+            idle: ["*the armour creaks*", "The stroke is the thing.", "Wet paint. Do not touch."],
+            hall: ["I guard the garden from the gate, and the gate from the garden. Both are full of strangers.", "One stroke. You do not get to correct it. That is the whole art."],
+        ),
+        hall_dialogue_id: Some("hall_brush_knight"),
+        ),
+    },
+)

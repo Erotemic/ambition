@@ -197,7 +197,8 @@ fn advance_envelopes(
             target = (target * story).min(1.6);
         }
         let transforming = animator.current == CharacterAnim::Transform;
-        if transforming {
+        // Her dash burns in an aura of its own (`ignition_looks.ron`).
+        if transforming || animator.authored_row_name() == Some("fia_dragon_dash") {
             target = 0.0;
         }
         let mut next = match state.as_deref() {

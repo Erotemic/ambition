@@ -1,6 +1,6 @@
 # The Frontier dimension: Dry Dock and Marshal Gallus (started 2026-11-20)
 
-**Queue row:** [LEADENSADDLE](../queue.md#leadensaddle--the-frontier-dimension-and-marshal-gallus).
+**Queue row:** [LEADENSADDLE](../queues/western.md).
 **Gate address:** `LEADENSADDLE` (Λ Ε Α Δ Ε Ν Σ Α Δ Δ Λ Ε, every letter on the ring).
 
 Jon, 2026-11-20 (relayed by the coordinator): a robot chicken boss, "Foghorn
@@ -53,7 +53,7 @@ and the livery are interiors, so their ways in are doors
 | --- | --- | --- |
 | `frontier_landing_pad` | Pad Three: the gate, terminal, and clerk's booth on the apron. The cargo scale leads to the booth roof. Loading walks connect the roof and containers to the freighter hold. Service steps return to the apron at the town end. | Dolores Pike, the pad clerk. |
 | `frontier_main_street` | The boardwalk leads to the saloon, the livery, and the Marshal's notices. Visitors can reach the water tower from the dry goods roof or by the pump walks from the livery porch. | |
-| `frontier_wet_whistle` | The saloon has a bar and a piano stage. Steps at the door and the bar lead to the balcony. The balcony extends above the bar toward the stage. | Mae Calloway (behind the bar), Elias Crane (a prospector). |
+| `frontier_wet_whistle` | The saloon has a bar and a piano stage. Steps at the door and a walk beside the bar lead to the gallery, whose windows look out on the desert. Each piece of the room is a prop of its own (`saloon_dressing`). Glass, chairs, tables and the picture of the Marshal break. | Mae Calloway (behind the bar), Elias Crane (a prospector), and the trio on the stage: Bea Flatt, Low Tom, High Hattie. |
 | `frontier_livery` | The livery has stalls and a hayloft. A ladder and a crate lead up at the west end. Stacked bales give access at the east end below the loft window. | Gus Bell, who hires out mules. |
 | `frontier_refinery` | The refinery on the flank of the east mesa: terraces cut into the slope, pipe racks, tanks, the cracking tower, catwalks. The Marshal's posse are here (chickens). | Ruth Harlan, the night-shift foreman. |
 | `frontier_ore_corral` | The arena: a level yard on a shelf of the mesa, ore carts, the corral fence, the steam whistle on its stack. Two raised loading docks at the sides, one jump up. | Marshal Gallus. |
@@ -174,7 +174,11 @@ move on the `boss_special` port), and one generic body strike:
 | Dynamite | `gallus_dynamite` | the `dynamite` row; the three places lit on the floor, and each stays lit until its stick lands. | Three sticks lobbed to land round you (96 apart), each a burst (`splash_half_extent` 52). | Stand between the bursts, or on a catwalk. |
 | Tumbleweeds | `gallus_tumbleweeds` | the `call` or `whistle` row; dust and light at both docks. | A pair of tumbleweeds bounds in from the docks' inner faces each second of the strike. | Jump each one, or stand on a dock. |
 | Shift whistle | `gallus_whistle` | the `whistle` row; he puffs up and crows, rings of sound from his beak. | A ring of sound runs the floor both ways from his feet. | Jump it. |
-| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand the mark pings, and the line of fire is lit until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
+| High noon | `gallus_high_noon` | the `high_noon` row; he marks where you stand, the mark pings, and the line of fire is lit until he fires. | Six shots down the line to the mark, 0.05 s apart. | Be off the line when the warning ends. |
+
+The script's `draw_moves` draws each move on its row, for him and for Rocq:
+the warning plays the row up to the shot, the kick or the throw, and the
+strike plays the rest.
 
 Each move is classified in `boss_seeds.ron` (the quick draw a spread
 volley, the dynamite a slam, the tumbleweeds projectile rain, the whistle a
@@ -241,6 +245,9 @@ dog, an alligator. A new chargen hat, `cowboy`, is added for them.
 | June Bell | horse | the livery | she shoes the mules, and she wants a new file. |
 | Mae Calloway | cat | the saloon, behind the bar | to sell you a drink; she knows the Marshal's habits. |
 | Elias Crane | alligator | the saloon | a prospector who pans the creek for lead; he talks too much. |
+| Bea Flatt | elephant | the saloon's stage | the piano, noon to midnight. The keys are celluloid; she asked. |
+| Low Tom | cat | the saloon's stage | the bass; he tunes down to a piano that has been flat since spring. |
+| High Hattie | rabbit | the saloon's stage | the drums; she left a magic act and kept the hat. |
 | Ruth Harlan | dog | the refinery | the night-shift foreman; the Marshal crows at four in the morning and the shift has to start. |
 | Marshal Gallus | (the boss) | the corral; the lookout after | |
 
@@ -255,7 +262,8 @@ The game binds their sections to the rooms and the fight
 | Cue / section | Where | What it is |
 | --- | --- | --- |
 | `leaden_saddle` / `dry_dock` | the pad, Main Street, the livery | 96 BPM, A minor: a boom-chick acoustic guitar, upright bass, a clip-clop rim; the saddle motif (A C D E, G E D C D) on a fiddle and a trumpet; a Rhodes for the spaceport. |
-| `leaden_saddle` / `wet_whistle` | the saloon | Stride upright piano, the saddle turned major, brushes, a walking bass. |
+| `flat_since_spring` | the saloon, while its trio plays | One layer for each player, so a player can sit in (`bands.ron`). |
+| `leaden_saddle` / `wet_whistle` | the Terrace Market in the Capital | Stride upright piano, the saddle turned major, brushes, a walking bass. |
 | `leaden_saddle` / `refinery_shift` | the refinery, the corral, the hall's copy | A heavy half-time kit, a pulse of effected strings (String Cyborgs), the saddle in the low brass, a twang guitar. |
 | `leaden_saddle` / `mesa_top` | the mesa top | The guitar alone, a distant trumpet, strings. |
 | `marshal_gallus_showdown` ("Cock of the Walk") | the fight | 132 BPM, E minor, on the strut (B G F# G, A D C A F#: up a minor sixth from the fifth, a semitone dip, a fall through D7; it replaced the first theme, the crow, on Jon's 2026-11-20 review that the crow leaned on familiar western calls): `standoff` (intro), `duel` (phases 1 and 2: a galloping snare, a twang ostinato, the strut in the trumpets and its bridge on the solo trumpet, a male choir), `high_noon` (the enrage, up a semitone), `sundown` (the defeat: the strut slowed, its sixth turned major, into the saddle, ending on E major). |
@@ -295,5 +303,5 @@ card).
   rides the Rustler with Peyote Lean.
 
 - The boss's art is a baked sheet. PART-FIRST
-  ([part-first publication](../engine/part-first-publication.md)) may move it
+  ([part-first publication](../../tools/sprite-publication.md#characters-that-draw-from-parts)) may move it
   to parts later.

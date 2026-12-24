@@ -34,6 +34,14 @@ def _tracked_symlinks() -> list[Path]:
     return sorted(out)
 
 
+def _is_generated(target: Path) -> bool:
+    """A target that its own repository ignores is made by a tool: a fresh
+    checkout does not have it (Sanic's `terrain_palette.png`)."""
+    if not target.parent.is_dir():
+        return False
+    return subprocess.run(["git", "check-ignore", "-q", target.name], cwd=target.parent).returncode == 0
+
+
 def test_every_tracked_symlink_points_at_something_that_exists():
     links = _tracked_symlinks()
     assert links, (
@@ -46,7 +54,7 @@ def test_every_tracked_symlink_points_at_something_that_exists():
     dangling = [
         f"{link.relative_to(REPO)} -> {link.readlink()}"
         for link in links
-        if not link.exists()
+        if not link.exists() and not _is_generated((link.parent / link.readlink()).resolve())
     ]
     assert not dangling, (
         "these tracked symlinks point at nothing, and no build step reads them "

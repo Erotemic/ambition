@@ -29,6 +29,18 @@ SSH host aliases, users, ports and identity settings. `--only` is repeatable;
 `fonts`, `music`, `sfx`, `sprites`, `backgrounds` and `variants` are supported.
 `audio` means music and SFX; backgrounds and variants always travel together.
 
+**When SSH cannot reach the other host,** send one file by any route, such as
+`wormhole send`. The import checks each payload and follows the same rules as a
+sync.
+
+```bash
+./scripts/sync_assets.sh --export art.tar.gz --only sprites   # on the host with the art
+./scripts/sync_assets.sh --import art.tar.gz                  # on the other host (--dry-run plans)
+```
+
+For a smaller file, first write `--inventory have.txt` on the receiving host,
+send that list back, and add `--have have.txt` to the export.
+
 **A sync updates; it does not replace.** Units that only the destination has
 stay selected. When a unit's two bundles differ, the histories decide. Each
 store records in `.sync-shared.json` the bundles that it has had, and that
@@ -136,6 +148,27 @@ python3 scripts/content_status.py
 ./scripts/regen/assets.sh --plan
 ```
 
+
+## Remove the light dots from art that is already published
+
+Art published before 2026-12-24 can have light dots along its outlines. New
+renders do not. To correct the published sheets without a redraw, run this once
+on each machine that renders its own art:
+
+```bash
+cd tools/ambition_sprite2d_renderer
+PYTHONPATH=. ~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
+    -m ambition_sprite2d_renderer.devtools.settle_published_edges --jobs 4
+```
+
+It took about a minute for 165 bundles. Art that was current stays current. Use
+`--dry-run` to count the pages first. If another publication lands at the same
+time, the command stops and changes nothing: run it again. Do not run it on a
+machine that gets its art from `sync_assets.sh`; sync again instead.
+
+A strong glow against a dark outline can still show a faint line. The game
+filters straight-alpha textures, and stored colours cannot correct that fully.
+
 ## Rollback schema baselines
 
 `python3 scripts/regen/rollback_schema.py` records the rollback schema after a
@@ -198,6 +231,7 @@ and missing bundles and keeps possibly stale ones. A plain run renders those too
 Use `--plan --json` to see definitions and selected builds, and `--audit --json` to inspect old loose
 files. `./scripts/regen/sprites.sh --check-toolchain` checks the renderer setup.
 
+A regen needs no Cargo build and can run beside one.
 ⚠ Do not run a regen concurrently with a `static_content` build or with a
 running test: one writes the files the other is reading.
 
@@ -274,7 +308,7 @@ producer or freshness failure makes setup fail.
 | script | what it rebuilds | notes |
 |---|---|---|
 | `assets.sh` | the umbrella | takes category names; `--help` lists them |
-| `../grab_font_assets.py` | declared fonts and licenses | archive hashes are pinned in library policy |
+| `grab_font_assets.py` | declared fonts and licenses | archive hashes are pinned in library policy |
 | `backgrounds.sh` | procedural background / parallax families | |
 | `sprites.sh` | the sprite suite and shared atlases | the long one |
 | `quality_variants.sh` | reduced-resolution tiers of the above | `--sprites-only`, `--backgrounds-only`, `--tier`, `--target`, `--force` |

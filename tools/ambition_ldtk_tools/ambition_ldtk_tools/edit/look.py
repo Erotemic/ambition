@@ -7,13 +7,14 @@ Read-only. A look is a name an entity field draws: Prop `kind`, the `look` of
 a hazard, wall or breakable, a MovingPlatform's `visual`. It answers from
 the authoritative data and copies none of it:
 
-- registered? `data/prop_sheets.ron` (prop and `look` fields) and
+- registered? `data/prop_sheets/` (prop and `look` fields) and
   `data/platform_looks.ron` (MovingPlatform `visual`), with the row's settings;
 - published? the accepted art publication (`published.json`, git-ignored, so a
   repository search does not see it) and its full-tier sheet: frame size, body
   box, rows and frame counts, and named anchors (frame pixels, first frame);
 - the box a district generator gives it (`district_scenery.body_box`: the
-  sheet's body box, at 2 sheet pixels per world unit);
+  sheet's body box, at the density of its `unit` anchor, or at 2 sheet pixels
+  per world unit);
 - where it is placed now: each world's entities that name it, with their boxes.
 """
 
@@ -26,7 +27,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from ambition_ldtk_tools.ldtk.paths import _repo_root, default_content_assets_dir
+from ambition_ldtk_tools.ldtk.paths import _repo_root, default_content_assets_dir, prop_sheets_text
 
 REGISTRIES = {
     "prop_sheets": "Prop kind, and the look field of hazards, walls and breakables",
@@ -72,6 +73,15 @@ def sheet_facts(path: Path) -> dict:
     }
 
 
+def pixels_per_unit(look: str) -> float | None:
+    """The full-tier sheet pixels per room unit, or None if the sheet does not say.
+
+    A district prop publishes it as its `unit` anchor."""
+    sheet = published_sheet(look)
+    unit = sheet_facts(sheet)["anchors"].get("unit") if sheet else None
+    return unit[0] if unit else None
+
+
 def body_box(look: str) -> tuple[int, int, int, int]:
     """The body box of `look`'s published sheet in frame pixels (x, y, w, h)."""
     sheet = published_sheet(look)
@@ -86,9 +96,13 @@ def body_box(look: str) -> tuple[int, int, int, int]:
 @lru_cache(maxsize=None)
 def _registry_rows(name: str) -> dict[str, str]:
     path = default_content_assets_dir() / "data" / f"{name}.ron"
-    if not path.exists():
+    if name == "prop_sheets":
+        text = prop_sheets_text()
+    elif path.exists():
+        text = path.read_text()
+    else:
         return {}
-    return {m.group(1): m.group(2).strip() for m in re.finditer(r'^\s*"([^"]+)":\s*(\(.*?\)),?\s*$', path.read_text(), re.M)}
+    return {m.group(1): m.group(2).strip() for m in re.finditer(r'^\s*"([^"]+)":\s*(\(.*?\)),?\s*$', text, re.M)}
 
 
 def describe_look(look: str) -> dict:
@@ -157,7 +171,7 @@ def main(argv=None) -> int:
             print(f"  registered  {name}.ron {row}  -> {REGISTRIES[name]}")
     else:
         near = find(args.look.split("_")[0])[:8]
-        print("  registered  no (not in prop_sheets.ron or platform_looks.ron; an entity naming it draws nothing)"
+        print("  registered  no (not in data/prop_sheets/ or platform_looks.ron; an entity naming it draws nothing)"
               + (f"; similar: {', '.join(near)}" if near else ""))
     if not info["published"]:
         print("  published   no (publish the sprite: scripts/regen/sprites.sh --target ...)")

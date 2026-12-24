@@ -148,6 +148,30 @@ Measure at least the distinction among:
 
 Do not use one count as a proxy for all three.
 
+## Cycles between modules of one crate
+
+`python3 scripts/measure/audit_internal_module_cycles.py --crate <crate> --details`
+lists them. A cycle is a reason to inspect a boundary. It is not a defect, and a
+smaller cycle is not a better design. Do not add a bus, trait or callback only
+to make a graph smaller, and do not add a no-cycle gate.
+
+Give each edge that crosses an owner one answer: keep the direct call to a lower
+fact, move the authority, move the adapter to the composition owner, or keep the
+modules together because they protect one invariant. These groups stay together
+on purpose:
+
+- room construction, feature overlay and lifecycle: admission, candidate
+  visibility and retirement of a room root;
+- `prepared` and `session_cast`: a session reads the cast that it was frozen with;
+- an errand and its navigation: settlement consumes the advice that the same goal
+  asked for;
+- input bindings, layout, presets and active device: they build one seat's input
+  map (printed button names belong to `glyphs`);
+- contacts, capture, held repertoire and strike dispatch in combat;
+- core movement, where `AbilityBase` requires `AbilityContributions`. A Bevy
+  component requirement is part of the spawn contract; do not remove it to cut an
+  edge.
+
 ## Actor residual kernel
 
 The actor decomposition has a concrete destination. The residual actor package

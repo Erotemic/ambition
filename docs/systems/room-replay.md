@@ -28,12 +28,27 @@ channel needs no setup. The host switches streams outside the schedules that
 read, write, or update them. A system that reads the same channel in live and
 replay schedules must use `ReplayMessageReader` so its two cursors stay separate.
 
+## A message that a rewind clears
+
+A channel registered with `clear_message_on_rollback` is not in a snapshot. Read
+its message in the tick that wrote it, or never. If the writer runs after the
+reader, the first run reads the message one tick late and a replay never reads
+it.
+
+`InTickWindow` keeps this rule. A reader inside the tick drops a message from an
+earlier tick, in a live run, a rewind and a private replay. It counts and logs a
+message that a reader missed. `AMBITION_STRICT_IN_TICK=1` panics on it, and
+`AMBITION_STRICT_IN_TICK=report` names the reader and the phase of the writer.
+Correct the order of the two systems. Do not register the message as state.
+
+## Conversations and cutscenes
+
 Conversation and cutscene simulation work use the active authority's room.
 Cutscene requests for other rooms stay queued. Their runtime, wait answer,
 control holds, narrative ledger, and room-change log stay outside the replay.
-The current API still has one active conversation and one active cutscene per
-world. This scope rule preserves that serial policy; it does not provide
-simultaneous independent narrative sessions.
+Each seat can have its own conversation. Each live room can have one cutscene,
+or one cutscene of the whole world plays alone. Name the body, the seat or the
+room when you read one.
 
 The production acceptance tests are in
 [`a_guests_room_rewinds_on_the_host.rs`](../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs).

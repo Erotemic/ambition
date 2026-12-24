@@ -207,13 +207,13 @@
         beats: [
             Wait(seconds: 0.6),
             Command(line: "actor.face @abel @scout"),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "That's the last of it. The wagon's empty now. I can lift an empty wagon."),
+            Say(role: "abel", text: "That's the last of it. The wagon's empty now. I can lift an empty wagon."),
             SetFlag(id: "coal_at_cinder_reach", on: false),
             Command(line: "world.set_region rail_frontier_siding_line open"),
             Sound(cue: "hit.impact.heavy"),
             Wait(seconds: 0.6),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "I'll wire the Siding. They'll send the train."),
-            Dialogue(speaker_character_id: "npc_frontier_coal_heaver", text: "Thanks. You didn't owe me any help."),
+            Say(role: "abel", text: "I'll wire the Siding. They'll send the train."),
+            Say(role: "abel", text: "Thanks. You didn't owe me any help."),
             Command(line: "actor.travel_to @abel frontier_siding_rail_station bay_heaver keeps_to_its_tasks -"),
         ],
         seen_flag: Some("west_line_clear"),
@@ -397,5 +397,199 @@
             Command(line: "actor.travel_to @oiler frontier_capital_workshop shop_oiler keeps_to_its_tasks -"),
         ],
         seen_flag: Some("west_oiler_went_home"),
+    ),
+    (
+        // Galwah goes up to the shop's window while Scout is in the yard.
+        id: "west_galwah_climbs_up",
+        starts_in: ["frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_oiler_went_home and not world.flag_set west_date_asked"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.stage_offscreen npc_galwah frontier_capital_workshop shop_window"),
+        ],
+        seen_flag: Some("west_galwah_at_the_window"),
+    ),
+    (
+        // He asks Fia to the saloon, and Fia will not leave Scout alone with a
+        // new knee. Oiler goes out on the line.
+        id: "west_galwah_asks",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_galwah_at_the_window and not world.flag_set west_date_asked and actor.count_is npc_galwah 1 and actor.within @scout @fia 170 and not conversation.has npc_fia and not conversation.has npc_oiler"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Wait(seconds: 0.4),
+            Command(line: "actor.face @galwah @fia"),
+            Command(line: "actor.face @fia @galwah"),
+            Command(line: "actor.talk_to @fia capital_date"),
+        ],
+    ),
+    (
+        id: "west_out_to_the_whistle",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_date_agreed and not conversation.has npc_fia and not conversation.has npc_galwah"),
+        beats: [
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.8),
+            Command(line: "world.travel_players frontier_main_street street_saloon_door"),
+        ],
+        seen_flag: Some("west_left_for_the_whistle"),
+    ),
+    (
+        // They went in ahead.
+        id: "west_the_date_begins",
+        starts_in: ["frontier_main_street"],
+        starts_when: Some("world.flag_set west_date_agreed"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.stage_offscreen npc_fia frontier_wet_whistle whistle_fia"),
+            Command(line: "actor.stage_offscreen npc_galwah frontier_wet_whistle whistle_galwah"),
+        ],
+        seen_flag: Some("west_date_at_the_whistle"),
+    ),
+    (
+        // Coffee for two, and Scout. There is a card game behind them.
+        id: "west_the_third_wheel",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("world.flag_set west_date_at_the_whistle and not world.flag_set west_date_talked and actor.count_is npc_galwah 1 and actor.within @scout @fia 150 and not conversation.has npc_fia"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Command(line: "actor.face @fia @scout"),
+            Command(line: "actor.face @galwah @fia"),
+            Command(line: "actor.talk_to @fia whistle_date"),
+        ],
+    ),
+    (
+        // The last hand went to one of the three (`poker.ron`, table
+        // `wet_whistle_date`). The sharks go for the winner, and Galwah draws to
+        // stop them. A Scout who only watched, or got up, sees Fia win.
+        id: "west_the_sore_losers",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("world.flag_set west_date_dealt and not poker.in_play wet_whistle_date and not world.flag_set west_whistle_fight and not conversation.has npc_fia and not conversation.has card_shark and actor.count_is loan_shark 1"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah")), ("loan", Character("loan_shark")), ("card", Character("card_shark"))],
+        beats: [
+            Wait(seconds: 0.6),
+            Branch(condition: "activity.ended poker.wet_whistle_date.last_hand player", then: [
+                Command(line: "actor.face @loan @scout"),
+                Say(role: "loan", text: "Nobody draws that card without help. Nobody with a plug, anyway."),
+                Attempt(line: "actor.approach @loan @scout 90 keeps_to_its_tasks", seconds_at_most: 3.0, if_late: Cancel),
+                Say(role: "loan", text: "Put it back on the table, and we'll call the rest interest."),
+                Command(line: "actor.face @fia @loan"),
+                Say(role: "fia", text: "Leave Scout alone. You were beaten."),
+            ], otherwise: [Branch(condition: "activity.ended poker.wet_whistle_date.last_hand npc_galwah", then: [
+                Command(line: "actor.face @card @galwah"),
+                Say(role: "card", text: "You talked all the way through that hand, and then you turned over that."),
+                Command(line: "actor.face @galwah @card"),
+                Say(role: "galwah", text: "I was explaining it to you. You had every chance."),
+                Say(role: "fia", text: "He did. I heard most of it twice."),
+                Command(line: "actor.face @loan @galwah"),
+                Attempt(line: "actor.approach @loan @galwah 90 keeps_to_its_tasks", seconds_at_most: 3.0, if_late: Cancel),
+                Say(role: "loan", text: "There's a fee for that."),
+            ], otherwise: [
+                Command(line: "actor.face @loan @fia"),
+                Say(role: "loan", text: "I had that hand. You've got my hand, there."),
+                Command(line: "actor.face @fia @loan"),
+                Say(role: "fia", text: "It's face up. Have another look, if you like."),
+                Attempt(line: "actor.approach @loan @fia 90 keeps_to_its_tasks", seconds_at_most: 3.0, if_late: Cancel),
+                Say(role: "loan", text: "I'd like it back."),
+            ])]),
+            Command(line: "actor.face @galwah @loan"),
+            Command(line: "actor.pose @galwah draw hold"),
+            Wait(seconds: 0.7),
+            Say(role: "galwah", text: "That's near enough. I was having a very nice evening."),
+            Command(line: "actor.face @card @galwah"),
+            Say(role: "card", text: "There's one of those, and there's two of us."),
+            Dialogue(speaker_character_id: "npc_frontier_barkeep", text: "Not by the mirror!"),
+            Command(line: "actor.release @galwah"),
+            SetFlag(id: "west_whistle_fight", on: true),
+        ],
+    ),
+    (
+        // Everybody keeps at least one health. A visit that begins again comes here again.
+        id: "west_the_whistle_brawl",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("world.flag_set west_whistle_fight and not world.flag_set west_whistle_quiet and actor.count_is loan_shark 1 and actor.count_is card_shark 1"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            AllowDamage(role: "scout", minimum_health: Some(1)),
+            Branch(condition: "activity.ended poker.wet_whistle_date.last_hand player", then: [
+                Command(line: "actor.fight_to_yield loan_shark @scout"),
+            ], otherwise: [Branch(condition: "activity.ended poker.wet_whistle_date.last_hand npc_galwah", then: [
+                Command(line: "actor.fight_to_yield loan_shark npc_galwah"),
+            ], otherwise: [
+                Command(line: "actor.fight_to_yield loan_shark npc_fia"),
+            ])]),
+            Command(line: "actor.fight_to_yield card_shark npc_galwah"),
+            Command(line: "actor.fight_to_yield npc_galwah card_shark"),
+            // The Loan Shark is Scout's, and then Galwah helps.
+            Command(line: "actor.fight_to_yield npc_fia card_shark"),
+            Command(line: "actor.join_fight @scout loan_shark"),
+            WaitFor(condition: "actor.health_at_most card_shark 0.3", seconds_at_most: 30.0),
+            Command(line: "actor.stand_down card_shark"),
+            Command(line: "actor.stand_down npc_fia"),
+            Command(line: "actor.fight_to_yield npc_galwah loan_shark"),
+            WaitFor(condition: "actor.health_at_most loan_shark 0.3", seconds_at_most: 45.0),
+            Command(line: "actor.stand_down loan_shark"),
+            Command(line: "actor.stand_down npc_galwah"),
+            Command(line: "actor.stand_down @scout"),
+            SetFlag(id: "west_whistle_quiet", on: true),
+        ],
+    ),
+    (
+        id: "west_the_sharks_leave",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("world.flag_set west_whistle_quiet and not world.flag_set west_sharks_gone"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Wait(seconds: 0.6),
+            Command(line: "actor.heal @scout"),
+            Command(line: "actor.heal @fia"),
+            Command(line: "actor.heal @galwah"),
+            Command(line: "actor.walk_to @fia whistle_fia keeps_to_its_tasks"),
+            Command(line: "actor.walk_to @galwah whistle_galwah keeps_to_its_tasks"),
+            Branch(condition: "actor.count_is loan_shark 1", then: [
+                Dialogue(speaker_character_id: "loan_shark", text: "This isn't settled. It's accruing."),
+                Command(line: "actor.exit_through card_shark whistle_door goes_on_its_way"),
+                Attempt(line: "actor.exit_through loan_shark whistle_door goes_on_its_way", seconds_at_most: 9.0, if_late: Cancel),
+            ]),
+        ],
+        seen_flag: Some("west_sharks_gone"),
+    ),
+    (
+        // Mae counts the glass, when Scout comes back to the bar.
+        id: "west_the_tab",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("world.flag_set west_sharks_gone and not world.flag_set west_date_over and actor.count_is npc_galwah 1 and actor.within @scout @fia 170 and not conversation.has npc_fia and not conversation.has npc_frontier_barkeep"),
+        roles: [("scout", Character("player_robot_v3")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Command(line: "actor.face @fia @galwah"),
+            Command(line: "actor.face @galwah @fia"),
+            Command(line: "actor.talk_to @fia whistle_after"),
+        ],
+    ),
+    (
+        // The two of them walk home. Galwah comes in as he does.
+        id: "west_home_from_the_whistle",
+        starts_in: ["frontier_main_street"],
+        starts_when: Some("world.flag_set west_date_over"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.stage_offscreen npc_fia frontier_capital_workshop shop_fia"),
+            Command(line: "actor.stage_offscreen npc_galwah frontier_capital_workshop shop_window"),
+        ],
+        seen_flag: Some("west_date_home"),
+    ),
+    (
+        id: "west_the_front_door",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_date_home and actor.count_is npc_galwah 1 and actor.within @scout @oiler 300 and not conversation.has npc_oiler and not conversation.has npc_fia"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Command(line: "actor.face @oiler @galwah"),
+            Say(role: "oiler", text: "You could use the front door, you know."),
+            Command(line: "actor.face @galwah @oiler"),
+            Say(role: "galwah", text: "Good morning, Oiler."),
+            Command(line: "actor.travel_to @galwah frontier_capital_market market_galwah keeps_to_its_tasks -"),
+        ],
+        seen_flag: Some("west_front_door"),
     ),
 ]

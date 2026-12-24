@@ -21,8 +21,8 @@
 # The scoped modes draw `--jobs` products at a time (each in its own
 # process; the default is half the CPUs, at most 6) and publish them at once.
 #
-# The default interpreters are the two tool-local virtualenvs created by
-# run_developer_setup.sh. PYTHON remains a legacy override for both tools.
+# `scripts/lib/tool_python.sh` selects the default interpreters. Setup makes
+# their environments (run_developer_setup.sh). PYTHON remains a legacy override for both tools.
 set -euo pipefail
 
 # ⚠ TWO LEVELS UP: this script lives in `scripts/regen/`, not the repo root.

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_zumbi": (
+            display_name: "Zumbi dos Palmares",
+            // Zumbi (1655-1695), last leader of the Quilombo dos Palmares, with a spear at rest.
+            manifest: "sprites/full/history_zumbi_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(69.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "palmares", "peaceful"],
+            barks: (
+                idle: ["Palmares is free. Keep it free.", "*he looks out over the valley*", "We do not bargain with freedom."],
+                hall: ["In 1678 Ganga Zumba made a peace with the governor: freedom for those born in Palmares, if the rest went back. I refused it. Freedom for some is not freedom. I led Palmares after him.", "They killed me on 20 November 1695. Brazil keeps that day now as Black Consciousness Day."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_zumbi"),
+        ),
+    },
+)

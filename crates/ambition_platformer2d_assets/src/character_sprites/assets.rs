@@ -428,7 +428,9 @@ fn resolve_variant_pair(sprite_content: &ambition_sprite_sheet::SpriteContent,
 pub fn character_sprite_tier(quality: Option<&VisualQualityBudget>) -> TextureResolutionScale {
     quality
         .map(|q| q.sprites.effective_scale())
-        .unwrap_or(TextureResolutionScale::Full)
+        // The Android package has no full-size page of a sheet with smaller tiers
+        // (`package_asset_guard.py`, `android_replaced_images`).
+        .unwrap_or(if cfg!(target_os = "android") { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
 }
 
 fn build_optional_via_catalog(sprite_content: &ambition_sprite_sheet::SpriteContent,
@@ -485,7 +487,7 @@ fn build_optional_via_catalog(sprite_content: &ambition_sprite_sheet::SpriteCont
 
 /// A realization drawn from its part pages alone: the baked pages are never
 /// requested, so they are never decoded or resident
-/// (`docs/planning/engine/mary-o-part-realization.md`, P5b). The page slots
+/// (`docs/systems/rigged-sprites.md`). The page slots
 /// keep their atlas layouts (the frame algebra a body is built with) and hold
 /// [`NO_BAKED_IMAGE`], an id nothing loads or draws; the renderer draws the
 /// body from its impostor once its part pages are ready

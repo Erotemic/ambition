@@ -8,7 +8,6 @@
 |---|---|
 | [`action_results`](src/action_results.rs) | Scoped action replies. |
 | [`app_finalization`](src/app_finalization.rs) | Finish a manually driven `App` the way a runner would. |
-| [`authored_logic`](src/authored_logic/mod.rs) | Extensible authored condition and command contracts. |
 | [`binding`](src/binding.rs) | THE BINDING BOUNDARY MOVED OUT OF THIS CRATE — this is only the door. |
 | [`block_nudge`](src/block_nudge.rs) | A struck block flinches — the presentation half of hitting one. |
 | [`body`](src/body.rs) | Unified body kinematics for every controllable platformer body. |
@@ -47,7 +46,7 @@
 | [`world_log`](src/world_log.rs) | Coarse `[game-mode]` / `[world-event]` logging. |
 | [`worn_gear`](src/worn_gear.rs) | Provider-contributed declarations of worn gear: an item a body wears on an anchor of its art (a space helmet on its head). |
 
-_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -1,0 +1,22 @@
+(
+    characters: {
+        "barrow_toaster": (
+            display_name: "Haunted Toaster",
+            hall_dialogue_id: Some("hall_barrow_toaster"),
+            tumbles: true,
+            manifest: "sprites/full/barrow_toaster_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(39.0),
+            default_action_set: "barrow_toaster_rush",
+            locomotion: Some((run_speed: 88.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 295.0, attack_range: 82.0,
+                patrol_effort: 0.32, chase_effort: 0.7, attack_cooldown_s: 0.95,
+                shares_sightings: false, tactics: (notice_s: 0.42, waits_its_turn: true))),
+            max_health: Some(4),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["Something knocks twice from inside the toaster."],
+        ),
+    },
+)

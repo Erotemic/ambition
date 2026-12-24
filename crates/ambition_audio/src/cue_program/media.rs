@@ -44,7 +44,7 @@ pub(super) fn link<'a>(
                     clock: PreparedMusicClock::Unclocked,
                     markers: Vec::new(),
                     retained_material: None,
-                    looped: section.looped,
+                    looping: section.looping,
                     sources,
                 });
             }
@@ -97,7 +97,7 @@ pub(super) fn link<'a>(
                     id: section.id.clone(),
                     musical_duration_seconds: Some(duration),
                     file_duration_seconds: None,
-                    looped: section.looped,
+                    looping: section.looping,
                     sources,
                     clock: PreparedMusicClock::Constant {
                         seconds_per_bar: f64::from(*beats_per_bar) * 60.0 / f64::from(*bpm),
@@ -178,7 +178,7 @@ pub(super) fn link<'a>(
                     file_duration_seconds: Some(
                         frames.file_frames as f64 / f64::from(frames.sample_rate),
                     ),
-                    looped: section.looped,
+                    looping: section.looping,
                     sources,
                     clock: section.prepared_clock(),
                     markers: frames.markers.clone(),

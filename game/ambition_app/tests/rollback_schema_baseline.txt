@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v612
+ggrs-rollback-schema-v614
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -28,6 +28,7 @@ actor.body_pose_clock	component-clone	BodyPoseClock	bevy_ggrs clone snapshot; va
 actor.body_reaction_clock	component-clone	BodyReactionClock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.body_rig	component-clone	BodyRig	bevy_ggrs clone snapshot; not in the session checksum
 actor.body_start	component-clone	BodyStart	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.borrowed_instrument	component-clone	BorrowedInstrument	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.brain	component-clone-cursor	Brain	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -91,6 +92,7 @@ actor.render_size	component-clone	ActorRenderSize	bevy_ggrs clone snapshot; not 
 actor.resident_witnesses	resource-clone-custom-checksum	ResidentWitnesses	bevy_ggrs clone snapshot + the harm each resident saw, recent sightings with their room and tick
 actor.rig_feet_offset	component-clone	RigFeetOffset	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ruleset_owns_death	component-canonical	RulesetOwnsDeath	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.sitting_in	component-clone	SittingIn	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.size_stated_by_role	component-clone	SizeStatedByRole	bevy_ggrs clone snapshot; not in the session checksum
 actor.spawn_baseline	component-clone	SpawnBaseline	bevy_ggrs clone snapshot; not in the session checksum
 actor.sprite_offset	component-clone	ActorSpriteOffset	bevy_ggrs clone snapshot; not in the session checksum
@@ -132,6 +134,7 @@ body.ground	component-canonical	BodyGroundState	bevy_ggrs canonical codec snapsh
 body.guard_state	component-clone-custom-checksum	GuardState	bevy_ggrs clone snapshot + run, since_deflect_s, deflects, broken_s
 body.health	component-canonical	BodyHealth	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.jump	component-canonical	BodyJumpState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.kept_down	component-canonical	KeptDown	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.kinematics	component-canonical	BodyKinematics	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.launched	component-clone	Launched	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 body.passes_solids	component-clone-custom-checksum	PassesSolids	bevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids
@@ -702,6 +705,7 @@ session.room_entries	component-clone-custom-checksum	RoomEntries	bevy_ggrs clone
 session.room_preparation	component-clone-custom-checksum	CapturedRoomPreparation	bevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs
 smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+tables.band_songs	resource-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	resource-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
 tables.war_games	resource-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
 world.trains_seen	resource-clone-custom-checksum	TrainsSeen	bevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV

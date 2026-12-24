@@ -1,0 +1,40 @@
+(
+    characters: {
+        "npc_galwah": (
+            display_name: "Galwah",
+            manifest: "sprites/full/galwah_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "galwah_pistol",
+            provoked_profile: Some("galwah_defender"),
+            max_health: Some(5),
+            tags: ["hub", "peaceful"],
+            cast: (importance: Primary),
+        barks: (
+            on_hit: ["Galwah does not appreciate this.", "Bold move.", "You'll regret that, friend."],
+            provoked: ["Galwah is DONE being nice!"],
+            idle: ["The days here have a pleasant sameness.", "I wonder what lies beyond the loading zone.", "Galwah waits. Galwah is patient."],
+            hall: ["Some equations no formula can ever unlock. I proved which.", "I write fast. I have always written against the dawn."],
+            // Table talk (`game/ambition_poker`): provisional, not story.
+            occasions: {
+                "poker.all_in": ["No time for half measures. All in!", "Galwah stakes everything. As always."],
+                "poker.big_bet": ["The odds favor Galwah.", "I have proved this hand. Raise."],
+                "poker.big_win": ["As the equations foretold.", "Elegant. Galwah approves."],
+                "poker.won": ["A small proof, but a proof.", "Q.E.D."],
+                "poker.folded": ["Some hands no formula can save.", "Galwah declines this problem."],
+                "poker.faced_big_bet": ["Interesting. Galwah recalculates.", "Bold. Perhaps foolish."],
+                "poker.considering": ["Let Galwah think.", "Five unknowns..."],
+                "poker.strong_reveal": ["Behold the structure of it."],
+                "poker.eliminated": ["Galwah has run out of time. Again."],
+                "poker.seat_peeked": ["Galwah looks at the ceiling. Politely."],
+                "poker.lost": ["An error in the third line."],
+            },
+        ),
+        hall_dialogue_id: Some("hall_npc_galwah"),
+        ),
+    },
+)

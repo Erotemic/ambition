@@ -10,7 +10,7 @@
 //! regenerates the operations and compares them, so a changed parameter,
 //! result or cancellation, or a removed operation, is caught there.
 
-use ambition_platformer2d::platformer::authored_logic::{
+use ambition_platformer2d::authored_logic::{
     CommandAnswers, CommandCatalog, ConditionCatalog, DeferredCancel, ParamSpec,
 };
 use bevy::prelude::World;

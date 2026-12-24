@@ -1,7 +1,7 @@
 # Edit LDtk layout and scenery together with Shift+F11
 
 **Open.** Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
-Keep the decision in the [level authoring study](level-authoring-loop.md).
+The editor decision is in [LDtk authoring](ldtk-authoring-and-world-tools.md#decisions).
 The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
 room format, a Rust world writer or a model benchmark.

@@ -25,6 +25,8 @@ pub enum MenuAction {
     TakeOff(Item),
     /// Consume one of a usable consumable (health / mana cell today).
     UseConsumable(Item),
+    /// Call a vehicle, or send it away. The menu closes, so the player sees it.
+    CallVehicle(Item),
     /// Change a carried item's local display setting.
     TogglePresentation(Item),
     /// Owned, but confirming does nothing: a key item, an unimplemented
@@ -57,6 +59,8 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
         ItemCategory::Consumable if items.use_effect(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::Consumable => MenuAction::Inspect(item),
         ItemCategory::PresentationToggle { .. } => MenuAction::TogglePresentation(item),
+        // Use calls the vehicle, or sends it away; it is kept.
+        ItemCategory::Vehicle => MenuAction::CallVehicle(item),
         // A key item with a scene plays it (a receiver's calls); it is kept.
         ItemCategory::KeyItem if items.scene(item).is_some() => MenuAction::UseConsumable(item),
         ItemCategory::KeyItem => MenuAction::Inspect(item),
@@ -74,6 +78,7 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
         MenuAction::Unequip(i) => format!("Stowed {}", name(i)),
         MenuAction::TakeOff(i) => format!("Took off {}", name(i)),
         MenuAction::UseConsumable(i) => format!("Used {}", name(i)),
+        MenuAction::CallVehicle(i) => format!("Called {}", name(i)),
         MenuAction::TogglePresentation(i) => format!("Toggled {}", name(i)),
         MenuAction::Inspect(i) => name(i).to_string(),
         MenuAction::NotOwned(i) => format!("{} — not acquired", name(i)),
@@ -297,7 +302,7 @@ pub(crate) fn apply_menu_action(participant: PlayerSlot, action: MenuAction, req
         MenuAction::TakeOff(_item) => {
             requests.stows.write(ambition_platformer2d::items::ItemStowRequested { participant, what: ambition_platformer2d::items::Stowed::Costume });
         }
-        MenuAction::UseConsumable(item) => {
+        MenuAction::UseConsumable(item) | MenuAction::CallVehicle(item) => {
             requests.uses.write(ambition_platformer2d::items::ItemUseRequested { participant, item });
         }
         MenuAction::TogglePresentation(_) | MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {}

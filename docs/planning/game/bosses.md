@@ -1,7 +1,7 @@
 # Bosses (game content)
 
 The boss *system* is engine work
-([`../engine/boss-system.md`](../engine/boss-system.md)). This page is the
+([`../../systems/boss-encounter-architecture.md`](../../systems/boss-encounter-architecture.md)). This page is the
 **design language** and the specific bosses. Generic machinery (fighter-brain
 verbs, the glider projectile primitive, `CharacterAnim::Special`, the
 dialogue→provoke Yarn command) belongs to the reusable actor, projectile,
@@ -13,7 +13,7 @@ tuning, placement and dialogue are game content in `ambition_content`.
 This is the **content/design owner**, not a second execution queue. Built systems
 and moves are described below so the intended encounters remain recoverable;
 remaining acceptance work is recorded here until it is selected in
-[`../queue.md`](../queue.md). Unselected work is indexed in
+[the work queues](../queues/README.md). Unselected work is indexed in
 [`../tracks.md`](../tracks.md). Dated measurements describe their recorded
 build, not necessarily current HEAD; revalidate before reopening a fix.
 
@@ -23,7 +23,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | T-rex | `fight_discovery` balance run and human playtest |
 | Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
-| Inugami Wolfenstein | **next: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
+| Inugami Wolfenstein | **built: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
@@ -52,6 +52,15 @@ boss's.
 - **The arena is the boss's own place.** A practice arena takes the biome and
   parallax theme of the story room.
 - **The health bar names the boss,** so its floating name is hidden in a fight.
+
+**The fall and the reward.** A boss whose fall ends the fight takes
+`slow_motion_finish`. GNU-ton and the bossofthegame do not: each has a staged
+ending of its own. A boss's chest (`reward: DropChest`) falls where the boss
+fell and stays until it is opened. Write a reward that `grant_pickup` can
+spend: a `Custom` id pays nothing. The Barrow King, Mother Lode and the Gram
+Reaper drop no chest on purpose, because their rooms open onto what they
+guarded (the grave goods, the ore behind the seam, the treasury). A chest does
+not land on a `MovingPlatform` floor, such as the Reaper's ballroom tiles.
 
 ## The Perfect Cell-ular Automaton (the exemplar)
 
@@ -806,7 +815,8 @@ ceiling.
 
 **Built (2026-10-06).** The four room features and the boss, as proposed:
 
-- **Rooms.** `mockingbird_sky` (1280x720 at camera zoom 1.6, placement
+- **Rooms.** `mockingbird_sky` (1280x720 at camera zoom 2, so the whole sky is on
+  screen and the Mockingbird cannot slide off its left; placement
   `cove.mockingbird`, 40 HP) sits above `mockingbird_arena`, which is now the
   shore: no boss, a hole in its ceiling, and a lift shark
   (`MovingPlatform.lift_dy`) that waits for a rider and carries them up into
@@ -839,7 +849,7 @@ to shoot lightsabers from its mouth, which are also on fire. And it turns out
 that the only way to kill a mockingbird is by hitting it with the moon."
 
 - **Phase 2 (60% HP): it lights itself on fire.** The conductor's phase
-  selects red [ignition](../engine/ignition-presentation.md) on the current
+  selects red [ignition](../../systems/audio-and-vfx.md#body-ignition) on the current
   body frame. New move `mockingbird_lightsabers`: three burning
   lightsabers spat from its mouth in a fan. They spin, fly out and come back
   (`ProjectileSpawn::boomerang_return_s`). Prop sheet
@@ -913,7 +923,7 @@ when perhaps we should be using part-based spritework there."
   planet falls away and curves more (the shader's radius and top), the moon is
   where the record puts it, and the dashes walk its lane. A few glints twinkle
   by alpha. No shader is left in it, so space looks the same with shaders off.
-- **Cost.** See `docs/planning/engine/performance-and-composition-findings.md`
+- **Cost.** Measured
   (llvmpipe rasterizer CPU a frame, -6% at `high`, -10% at `low`).
 - **Open (Jon's eye).** Look A ("night", today's palette) is built; looks B
   (outlined, cel moon, sparkles) and C (violet, sunrise on the limb) are one

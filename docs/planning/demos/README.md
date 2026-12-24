@@ -31,9 +31,9 @@ record of completed October feel changes and the posing, camera and CPU
 work that is not playtested yet. The shipped-features inventory remains
 [Smash parity](smash-parity-inventory.md), not the old feel roadmap.
 
-The [Smash defect review](smash-defect-review-2026-10-31.md) records source
-findings. [SMASH-DEFECTS](../queue.md#smash-defects--select-screen-respawn-and-result-lifecycle)
-owns their execution. [Expressive fighter poses](smash-expressive-fighter-poses.md)
+SMASH-DEFECTS (closed 2026-11-10; its text is in the Git history of `queue.md`)
+is the receipt of the 2026-10-31 defect review; all its findings are fixed.
+[Expressive fighter poses](smash-expressive-fighter-poses.md)
 owns visual design; POSE-CONTINUITY in the queue owns its remaining work.
 
 `game/ambition_demo_pocket` is not a customer. Its manifest calls it a "tiny

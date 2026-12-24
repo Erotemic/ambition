@@ -58,6 +58,11 @@ pub struct AuthoredPropSheet {
     /// in front of the blocks and behind the cast.
     #[serde(default)]
     pub backdrop: bool,
+    /// Load the sheet with the session. For art that no room places and that
+    /// code draws at once: the pieces of a thing that breaks, a thrown object.
+    /// Other art that no room places loads when something first asks for it.
+    #[serde(default)]
+    pub resident: bool,
     /// Which bodies the prop is drawn over ([`PropOver`]). By default none:
     /// it is scenery behind the cast.
     #[serde(default)]
@@ -117,6 +122,8 @@ pub struct PropSheetSource {
     pub packed: bool,
     /// Drawn behind the room's blocks ([`AuthoredPropSheet::backdrop`]).
     pub backdrop: bool,
+    /// Loads with the session ([`AuthoredPropSheet::resident`]).
+    pub resident: bool,
     /// Which bodies it is drawn over ([`AuthoredPropSheet::over`]).
     pub over: PropOver,
     /// Horizontal period in room units ([`AuthoredPropSheet::repeat_width`]).
@@ -296,6 +303,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         tuning: row.tuning(),
         packed: row.packed,
         backdrop: row.backdrop,
+        resident: row.resident,
         integrated_control: row.integrated_control.clone(),
         over: row.over,
         repeat_width: row.repeat_width,
@@ -381,7 +389,8 @@ impl ambition_content_pack::ContentSchemaHandler for PropSheetsSchema {
                 return;
             }
         };
-        let id = facet.content_id("rules");
+        // Each file is a source of its own; the kinds are the identities.
+        let id = facet.content_id_in("prop_sheets_source", facet.declared_path);
         for problem in problems(&rows) {
             out.report(facet.diagnostic(DiagnosticCode::MalformedSource, problem).about(id.clone()));
         }
@@ -393,6 +402,22 @@ impl ambition_content_pack::ContentSchemaHandler for PropSheetsSchema {
             out.define(facet.content_id_in(PROP_SHEET_ROW_SCHEMA, kind), String::new());
         }
         out.lower(rows);
+    }
+
+    /// One table from every file. A kind in two files needs no check here: each
+    /// file defines an id per kind, and the compiler refuses one defined twice.
+    fn aggregate(
+        &self,
+        fragments: &[ambition_content_pack::LoweredFragment<'_>],
+        out: &mut ambition_content_pack::AggregateOutcome,
+    ) -> ambition_content_pack::Aggregation {
+        let rows: PropSheetRows = fragments
+            .iter()
+            .filter_map(|fragment| fragment.get::<PropSheetRows>())
+            .flat_map(|rows| rows.iter().map(|(kind, row)| (kind.clone(), row.clone())))
+            .collect();
+        out.lower(rows);
+        ambition_content_pack::Aggregation::Defined
     }
 }
 
@@ -427,9 +452,9 @@ pub struct PlatformLook {
     pub frame_px: [f32; 2],
     pub span_px: [f32; 2],
     pub top_px: f32,
-    /// The sheet is drawn facing right (it is flipped to fly left).
-    #[serde(default = "yes")]
-    pub faces_right: bool,
+    /// The sheet is drawn facing left (it is flipped to fly right).
+    #[serde(default)]
+    pub authored_faces_left: bool,
     /// A second row of the same frame, drawn in front of each body: the near
     /// side of a thing a body stands IN. The cart of the intro: its near rail
     /// is this row, so a body on its bed is in the cart and not on it.
@@ -444,9 +469,6 @@ pub struct PlatformLook {
     pub rim_px: Option<f32>,
 }
 
-fn yes() -> bool {
-    true
-}
 
 /// A game's platform looks, by the platform's `visual` kind.
 pub type PlatformLookRows = BTreeMap<String, PlatformLook>;
@@ -507,7 +529,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -530,7 +552,7 @@ mod tests {
             frame_px: [192.0, 72.0],
             span_px,
             top_px,
-            faces_right: true,
+            authored_faces_left: false,
             front_row: None,
             rim_px: None,
         };
@@ -559,7 +581,7 @@ fn a_prop_kind_has_one_sheet() {
         target: "a".to_string(),
         tuning: crate::character::SheetTuning::new(1.0, 0),
         packed: false,
-        backdrop: false, integrated_control: None,
+        resident: false, backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
         repeat_width: None,
     };

@@ -14,10 +14,10 @@ use ambition_characters::brain::action_set::{ActionRequest, SpecialActionSpec};
 use ambition_characters::brain::{ActorActionMessage, BossAttackProfile, BossAttackState};
 use ambition_combat::components::ActorTarget;
 use ambition_extension_host::{
-    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InBossConduct, InTechniqueExecution,
+    AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox, InActorThink, InBossConduct, InTechniqueExecution,
     LowersIn,
 };
-use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;
+use ambition_extension_sdk::phases::{ACTOR_THINK, TECHNIQUE_EXECUTION};
 use ambition_extension_sdk::Port;
 use ambition_platformer2d_core::{AabbExt, BodyKinematics};
 use bevy::prelude::*;
@@ -219,7 +219,12 @@ pub fn install_conduct(app: &mut App) {
     app.install_extension_submitted_request::<ambition_combat_port::LightningPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
-        crate::conduct::lower_lightning,
+        crate::conduct::lower_lightning::<InBossConduct>,
+    );
+    app.install_extension_submitted_request::<ambition_combat_port::LightningPort, _>(
+        ACTOR_THINK,
+        "ambition_boss_encounter",
+        crate::conduct::lower_lightning::<InActorThink>,
     );
     app.install_extension_submitted_request::<ambition_combat_port::LightningAuraPort, _>(
         BOSS_CONDUCT,

@@ -1,0 +1,40 @@
+(
+    characters: {
+        // The Fascist Clubman: an enforcer with an oak club bound in iron. Slow,
+        // and very sure of himself: the club goes up high (a long tell), comes
+        // down for two hearts, and he is bent over it a while after.
+        "npc_fascist_clubman": (
+            display_name: "Fascist Clubman",
+            tumbles: true,
+            manifest: "sprites/full/fascist_clubman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm, as the enforcer.
+            standing_height: Some(70.8),
+            composition: None,
+            default_action_set: "fascist_club_overhead",
+            locomotion: Some((run_speed: 190.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 48.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.65,
+                attack_cooldown_s: 0.8,
+                // The brute: he walks up, waits just out of reach for you to come to
+                // him, then brings the club down. He backs up to clear the club head.
+                navigates: true,
+                tactics: (notice_s: 0.7, lurk_px: 70.0, waits_its_turn: true, footsies: Some((hold_px: 95.0, wait_s: 1.4)), backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "evil", "minion"],
+            cues: (notice: Some("enemy.fascist.notice"), tell: Some("enemy.fascist_clubman.tell"), swing: Some("enemy.fascist_clubman.swing"), hit: Some("enemy.fascist_clubman.hit")),
+        barks: (
+            on_hit: ["Hey! That is assault!", "Oof. Noted. Filed."],
+            idle: ["Meet the persuader.", "Hold still. It is for order."],
+            hall: ["This is a dialogue. I am the club half.", "Every argument ends at the club. I start there to save time.", "Persuader. Not a club. A persuader."],
+        ),
+        hall_dialogue_id: Some("hall_npc_fascist_clubman"),
+        ),
+    },
+)

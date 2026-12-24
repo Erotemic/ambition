@@ -6,7 +6,7 @@
 migration completed 2026-08-18). The Decision section describes the mechanism as
 it now stands. Completes
 Milestone B of
-[`../planning/engine/immutable-content-and-transactional-construction.md`](../planning/engine/immutable-content-and-transactional-construction.md)
+[`construction-and-session-lifetimes.md`](../systems/construction-and-session-lifetimes.md)
 and the provenance/planning half of that campaign's Phase-0 ADR obligation.
 ADR 0026 settled registration lifecycle and content epochs; this settles entity
 provenance and construction planning.
@@ -310,9 +310,10 @@ a genuinely invalid authoritative relation or half-committed world.
   host until wiring — the same shape as the duplicated `parent` field this ADR
   already deleted.
 - **Never store a relationship between two authoritative entities as a bare
-  `Entity` outside the plan.** `Limb`/`LimbRig` and `RidingOn`/`MountSlot` still
-  do, which is why partial reconstruction cannot see them. Declare it as a
-  planned relation so cut-detection and `relation_closure` cover it.
+  `Entity` outside the plan.** Declare it as a
+  planned relation so cut-detection and `relation_closure` cover it. Limbs,
+  mounts and grudges are planned relations now (`ActorRelation` in
+  `crates/ambition_platformer2d_construction/src/lib.rs`; corrected 2026-12-23).
 - **Assert plan-to-world parity against the WORLD.** Comparing a receipt to the
   plan compares the executor's bookkeeping with itself and stays green even if a
   recipe built nothing. Query the identities that are actually alive.
@@ -322,12 +323,11 @@ a genuinely invalid authoritative relation or half-committed world.
 - A new authoritative room-construction family enters through the planner from
   its first implementation. Reintroducing a family-specific authoritative spawn
   loop would create a second construction road, not a transition state.
-- **The actor construction domain is CLOSED.** `ActorConstructionParams` is a
-  closed enum and `ConstructionDomain::dispatch` is a closed exhaustive match, so
-  a provider cannot add an executable recipe — only *metadata*. The registry
-  accepts a recipe identity (owner, source, schema id) and that identity reaches
-  the prepared-content fingerprint, but nothing outside this crate can supply a
-  parameter variant or construction behaviour. Do not tell a provider author
-  otherwise. Opening it needs an erased prepared-payload design that couples
-  validation, metadata, and execution in one registration; that is Phase 6's
-  problem and is deliberately not attempted here.
+- **A domain adds a character body through `CharacterFacet`** (corrected
+  2026-12-23). `ActorConstructionParams` is still a closed enum, but its
+  `CharacterBody` variant carries an optional facet, and `CharacterFacet` is a
+  public trait. The facet supplies the recipe identity and the build behaviour.
+  The trait is in `crates/ambition_platformer2d_construction/src/lib.rs`;
+  `BossFacet` in `crates/ambition_boss_encounter/src/rows.rs` is an example. A
+  construction row that is not a character body still needs a variant in the
+  construction crate.

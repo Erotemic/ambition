@@ -4,7 +4,7 @@
 not playtested yet. None of it gates other work.
 Feature/parity implementation belongs to [the Smash inventory](smash-parity-inventory.md);
 CPU policy and engagement to [the fighter brain](../engine/fighter-brain.md) and
-[BRAIN](../queue.md#brain--finish-truthful-fighter-attack-selection);
+[BRAIN](../engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated);
 combat rules and authored strike reach to [the combat model](../engine/combat-model.md).
 The original audit was read from `2cda058a4` on 2026-10-29. Its intermediate
 measurements and superseded R/P implementation diary are in Git history. The
@@ -28,11 +28,11 @@ failed recovery lead to the following owner tasks:
 
 | Question | Current source finding | Plan |
 | --- | --- | --- |
-| May the body start or continue the action? | Movement-only reaction gates do not govern ordinary move starts; native flinch lacks ordinary playback teardown; landing lag settles after Trigger | [ACT1](../engine/body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut) |
-| What did the attempted action actually select? | AI legality tests playback only; native admission can refuse or choose `when_refused`, while own-move observation lacks the definition | [ACT1 offer](../engine/body-action-execution.md#an-offer-and-an-accepted-action-must-name-the-same-move) |
-| Which interval did it execute? | Movement, moves, physical pose and reaction expiry disagree under local holds; zero delta also does not stop every flow/cadence operation | [ACT2](../engine/body-action-execution.md#act2--resolve-body-action-time-once-per-step) |
-| Which hit owns the reaction? | Overlap dispatches status callbacks before the native defense result; a later callback can replace the current launch without naming the accepted hit | [CR1 reaction data](../engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception) |
-| What owns a tech/getup until it ends? | Invulnerability and a one-time velocity stand in for the recovery episode | [ACT3](../engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode) |
+| May the body start or continue the action? | Movement-only reaction gates do not govern ordinary move starts; native flinch lacks ordinary playback teardown; landing lag settles after Trigger | [ACT1](../../systems/body-action-execution.md#permission-and-selection) |
+| What did the attempted action actually select? | AI legality tests playback only; native admission can refuse or choose `when_refused`, while own-move observation lacks the definition | [ACT1 offer](../../systems/body-action-execution.md#permission-and-selection) |
+| Which interval did it execute? | Movement, moves, physical pose and reaction expiry disagree under local holds; zero delta also does not stop every flow/cadence operation | [ACT2](../../systems/body-action-execution.md#time) |
+| Which hit owns the reaction? | Overlap dispatches status callbacks before the native defense result; a later callback can replace the current launch without naming the accepted hit | [CR1 reaction data](../../systems/hit-reception.md#status-and-reaction) |
+| What owns a tech/getup until it ends? | Invulnerability and a one-time velocity stand in for the recovery episode | [ACT3](../../systems/body-action-execution.md#floor-recovery) |
 | Which event and phase does the picture show? | Reaction identity/loop metadata is lost; charge/pin fallback can discard the selected source's clock or mask; some existing art is not selected | [CLIP1/CLIP2](smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request) |
 | Does retiming preserve the drawn contact beat? | Windows are retimed piecewise; the clip uses total-duration normalization, which denotes a different source beat | [CLIP3](smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming) |
 | Does a selected recovery actually return the body? | The CPU offers a timed ride as scalar carry, emits walking input and presses the ride's bail edge | [REC1–REC3](../engine/fighter-brain.md#rec1--execute-the-recovery-after-the-move-starts) |
@@ -176,7 +176,7 @@ self-KO sources, but some Sanic and Stargan left-ledge falls remained. On the
 lower difficulty rung, 300 ms old foe motion could also cause dash-dance and
 charged haymaker misses. Revalidate against current AI before selecting work:
 these are [fighter-brain](../engine/fighter-brain.md) F0 and
-[queue BRAIN](../queue.md#brain--finish-truthful-fighter-attack-selection)
+[queue BRAIN](../engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)
 inputs, not an independent Smash-feel execution campaign. Distinguish true
 stale-view decision mistakes from an opponent changing trajectory after the
 last perceived frame. Do not enforce a uniform reach floor or specific duel

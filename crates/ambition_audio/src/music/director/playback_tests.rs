@@ -24,10 +24,10 @@ fn authored_cues(bpm: f32) -> crate::cue_spec::AuthoredMusicCues {
                 ("outro", false),
             ]
             .into_iter()
-            .map(|(id, looped)| MusicSectionSpec {
+            .map(|(id, looping)| MusicSectionSpec {
                 id: id.into(),
                 duration_beats: 4.0,
-                looped,
+                looping,
                 sources: ["bed", "tune"]
                     .into_iter()
                     .map(|layer| MusicLayerSourceSpec {
@@ -1172,7 +1172,7 @@ fn selection_prepares_the_opening_and_its_continuation_without_distant_sections(
                 .iter_mut()
                 .find(|section| section.id == "song")
                 .unwrap()
-                .looped = false;
+                .looping = false;
         }
         cue.states
             .iter_mut()
@@ -1549,7 +1549,7 @@ fn asset_fixture(policy: crate::music_policy::MusicPlaybackPolicy) -> App {
             .iter()
             .map(|section| crate::cue_spec::MusicAssetSectionSpec {
                 id: section.id.clone(),
-                looped: section.looped,
+                looping: section.looping,
                 sources: section
                     .sources
                     .iter()
@@ -2151,7 +2151,7 @@ fn a_same_section_continuation_plays_once_with_or_without_early_scheduling() {
             if let MusicCueMedia::Inline { sections, .. } = &mut cue.media {
                 sections[0].duration_beats = 2.0;
                 sections[1].duration_beats = 0.02;
-                sections[1].looped = false;
+                sections[1].looping = false;
             }
             cue.states[1].next_state = Some("echo".into());
             let mut echo = cue.states[1].clone();
@@ -2297,7 +2297,7 @@ fn a_self_continuation_keeps_one_new_use_through_a_host_stall() {
         cue.playback.exhausted = Some(crate::music_policy::MusicExhaustionPolicy::StartReadyTarget);
         cue.playback.continuation_crossfade_seconds = Some(0.0);
         if let MusicCueMedia::Inline { sections, .. } = &mut cue.media {
-            sections[1].looped = false;
+            sections[1].looping = false;
         }
         cue.states[1].next_state = Some("song".into());
     }

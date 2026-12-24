@@ -19,20 +19,27 @@ Bosses has a practice copy at `hall_gram_reaper_arena`.
   his core's height and two below, laid out so that ANY two of them make a
   line that crosses his standing core height inside his roam (his glide
   range, within 85 px of the crystals), 90 px or more from both. Phase II
-  raises five: two ANCHORED (`gram_reaper_basis_anchor`) and three that
-  break. The enrage raises six: a falling line of three anchored at its
+  raises five: two ANCHORED (one `gram_reaper_basis_anchor`, one
+  `gram_reaper_basis_anchor_rise`) and three that break. The enrage raises six: a falling line of three anchored at its
   ends, and three crystals above it. Every crystal is within a jump of the
   floor. No three crystals are nearly on one line unless they are an
   authored line. `formation_fits` checks all of it for the hall at hand, and
   a smaller hall falls back to a narrower spread, then a smaller basis.
 - **Anchored crystals.** They never break (health 9999; a blow only shows as
-  a drop in it). A blow shoves one 44 px along its level track, away from
-  the player, and the conductor slides it there (`ambition.boss.place_summon`);
-  it stops at the hall's edges and short of a crystal in its row. A short
-  faint rail runs through each. With anchors, breaking down to one crystal
-  is impossible: the way in is a line through them. Phase II's anchors start
-  with a line too level to reach his core; slide them together and it tilts
-  up into his reach.
+  a drop in it). A blow shoves one away from the player, and the conductor
+  slides it there (`ambition.boss.place_summon`). The arrows on its setting
+  show the ways it goes: level (blue, 44 px), up and down (violet, 30 px), or
+  both (teal, `gram_reaper_basis_anchor_free`). Strike from below to raise,
+  from above to lower. It stops at the hall's edges and short of another
+  crystal. A short faint rail runs through each on its ways
+  (`formation_axes`). With anchors, breaking down to one crystal is
+  impossible: the way in is a line through them. Phase II's anchors start
+  with a line too level to reach his core; raise the violet one and it tilts
+  up into his reach, and the blue one moves the place where it crosses. The
+  enrage's two go every way. The art of all four crystals is
+  `_basis_crystal.py` in the sprite renderer.
+- **Taught before the fight.** Three lenses in the wing use the same rule
+  (`rhai/basis_lens.rhai`): see `docs/planning/game/hylberts-hotel.md`.
 - **The basis, drawn.** Ghostly threads (the `ghost` line look, never
   lightning: lightning is the fight's attacks) run from his core to each
   live crystal: the basis vectors. A faint fan from his core fills the

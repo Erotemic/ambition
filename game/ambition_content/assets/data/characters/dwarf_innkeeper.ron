@@ -1,0 +1,18 @@
+(
+    characters: {
+        "dwarf_innkeeper": (
+            display_name: "Dwarf Innkeeper",
+            manifest: "sprites/full/dwarf_innkeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(47.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
+            hall_dialogue_id: Some("hall_dwarf_innkeeper"),
+            max_health: Some(6),
+            barks: (hall: ["Leave wet boots by the hearth. I have stew enough for everyone."]),
+        ),
+    },
+)

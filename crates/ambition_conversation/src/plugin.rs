@@ -67,7 +67,7 @@ impl Plugin for ConversationPlugin {
         // Conversation owns the authored-command narrative writer; the lower execution layer cannot
         // depend upward on this ledger.
         app.add_plugins(NarrativeInputPlugin::<
-            ambition_platformer2d_shared_tangle::authored_logic::RunAuthoredCommand,
+            ambition_authored_logic::RunAuthoredCommand,
         >::default());
 
         // Projection must run before completion detection: a newly opened runner is inactive until
@@ -96,7 +96,7 @@ impl Plugin for ConversationPlugin {
         // Who is in the conversation: authored joins and leaves, a threat
         // breaking in, then the continuity rule over every member.
         {
-            use ambition_platformer2d_shared_tangle::authored_logic::{PublishCommand, PublishCondition};
+            use ambition_authored_logic::{PublishCommand, PublishCondition};
             app.publish_condition(super::membership::has_descriptor(), super::membership::has);
             app.publish_command(super::membership::join_descriptor(), super::membership::join);
             app.publish_command(super::membership::leave_descriptor(), super::membership::leave);

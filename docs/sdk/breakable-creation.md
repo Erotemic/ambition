@@ -60,7 +60,7 @@ Each object has these fields:
 | `pogo_refresh` | Native pogo refresh policy. Defaults to false. |
 | `look` | Optional prop sheet identity, at most 128 UTF-8 bytes. Missing or unavailable art uses the ordinary breakable fallback. |
 | `material` | Optional profile ID from the room's fracture catalog. |
-| `fracture` | Optional `automatic`, `authored_cuts`, `authored_presentation`, or `particles_only`. Omit it to use the look's style. |
+| `fracture` | Optional `automatic`, `authored_cuts`, `authored_presentation`, `particles_only`, `sever`, or `sever_parts`. The two sever styles apply to a cut; for any other break, `sever` acts as `automatic` and `sever_parts` as `particles_only`. Omit it to use the look's style. |
 | `progress` | `none` (default), `cracks`, or `depletion`. |
 | `reward` | `none` (default), `currency`, `health`, or `item`. |
 | `reward_amount` | Currency or health quantity from 1 to 999. Defaults to 1. |

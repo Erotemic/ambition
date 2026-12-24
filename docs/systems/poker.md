@@ -161,7 +161,7 @@ players together, and `war.<table>.winner` has `player` or a character id.
 
 `game/ambition_poker/src/tables.rs` holds the personalities. Each
 character's name and table talk come from its row in
-`game/ambition_content/assets/data/character_catalog.ron`: the lines under
+`game/ambition_content/assets/data/characters/`: the lines under
 `barks.occasions` for each reaction (`poker.won`, `poker.big_win`,
 `poker.all_in`, `poker.big_bet`, `poker.folded`, `poker.lost`,
 `poker.faced_big_bet`, `poker.considering`, `poker.strong_reveal`,
@@ -195,7 +195,7 @@ read only their observations, never the picture.
 ### Scout's poker face
 
 Scout can switch its visor off: the screen goes black, with no eyes. Press
-V (pad R3) or the Poker face button on Scout's nameboard; press it again to
+V (pad right trigger) or the Poker face button on Scout's nameboard; press it again to
 switch the visor on. Scout puts a hand to its headphone, the eyes squash
 into one bright line, the line becomes a dot and the dot goes out. Switched
 on, the screen lights from a dot to a line to the eyes. While the visor is

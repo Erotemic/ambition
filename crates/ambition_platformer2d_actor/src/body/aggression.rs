@@ -112,6 +112,7 @@ pub fn apply_actor_stimuli(
                 };
                 let room = rooms.of(entity);
                 vfx.write_in(room, VfxMessage::SpeechBubble {
+                    speaker: Some(entity),
                     pos: crate::body::movement::bark_anchor(kin),
                     text: text.to_string(),
                 });
@@ -134,6 +135,7 @@ pub fn apply_actor_stimuli(
                 // A peaceful body without a conversation can still react to
                 // an accepted strike. Only its authored hit pool answers.
                 vfx.write_in(rooms.of(entity), VfxMessage::SpeechBubble {
+                    speaker: Some(entity),
                     pos: crate::body::movement::bark_anchor(kin),
                     text: line.to_string(),
                 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Does drawing characters from parts load the hall of characters faster?
-(`docs/planning/engine/mary-o-part-realization.md`; one metric among several,
+(`docs/systems/rigged-sprites.md`; one metric among several,
 the rest in `scripts/measure/measure_part_flipbook_cost.py`.)
 
 Interleaved A/B of one `capture_scene` run per arm per rep in a room (default

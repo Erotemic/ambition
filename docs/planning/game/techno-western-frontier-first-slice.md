@@ -4,7 +4,7 @@ The [Iron Road](world-composition.md#western-capital) now connects Halfway
 Siding to the Western capital. The freight stands over the desert road.
 The record below describes the first assembly.
 
-**Status:** Implementation handoff, not approved canon. The intent and ownership notes live in the separate private story repo (`2026-11-20-hobford-gates-and-frontier.md`); this repo does not assume that repo is cloned. This task is separate from the cowboy robot chicken boss already under construction.
+**Status:** the first assembly is built. The [Western queue](../queues/western.md) has the open work. Not approved canon. The intent and ownership notes live in the separate private story repo (`2026-11-20-hobford-gates-and-frontier.md`); this repo does not assume that repo is cloned. This task is separate from the cowboy robot chicken boss already under construction.
 
 ## Goal
 
@@ -96,9 +96,9 @@ cars is a `HazardBlock` that puts the player back at the room's start.
 (`leadensaddle.md`), keeps the Rustler's tender and shoots at anyone who
 comes up the train.
 
-**Missing or deferred.** The robbery is staged, not played: one outlaw
-fights (Peyote Lean), the Rustler's grapples do not move, Scout is not knocked off the
-trestle (the player drops through the planks). Sprocket Row's workshops are
-shut and the ordinary mechanic has nothing to do yet. No new gate-sickness
+**The robbery (2026-12-23).** The fall from the trestle, the fight with Rocq and
+the repair in Fia's workshop play (`cutscenes/west.ron`).
+
+**Missing or deferred.** The Rustler's grapples do not move. No new gate-sickness
 or dialer rule. The trestle is one room: the train is not seen passing under
 it.

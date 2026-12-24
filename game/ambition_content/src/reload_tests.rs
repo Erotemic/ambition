@@ -5154,7 +5154,7 @@ fn a_candidate_that_changes_only_item_art_restates_ambitions_rows() {
 fn pack_with_the_goblin_retimed_and_mechanical(invalid: bool) -> Result<ambition_content_pack::PreparedContentPack, String> {
     let (mut retimed, mut tagged) = (false, false);
     let pack = crate::pack::compile_pack_with(|declared, text| {
-        if declared == "data/character_catalog.ron" {
+        if declared == "data/characters/goblin.ron" {
             let row = text.find("\n        \"goblin\": (").expect("the shipped catalog has a goblin row");
             let tags = row + text[row..].find("tags: [\"enemy\", \"base\", \"goblin\"]").expect("the goblin row's tags");
             let mut edited = text.clone();

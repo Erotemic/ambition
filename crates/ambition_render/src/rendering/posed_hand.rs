@@ -166,6 +166,12 @@ impl PosedHands<'_, '_> {
         let (draws, animator) = self.draws.get(self.root(holder)).ok()?;
         posed_hand_facing(draws, holder.hand, animator.is_some_and(|animator| animator.draws_mirror_row()))
     }
+
+    /// The far hand of `holder`'s frame: the one on the neck of an instrument.
+    pub fn fretting(&self, holder: &ItemHolder) -> Option<PosedHand> {
+        let (draws, animator) = self.draws.get(self.root(holder)).ok()?;
+        posed_hand_facing(draws, GestureHand::Far, animator.is_some_and(|animator| animator.draws_mirror_row()))
+    }
 }
 
 /// The presentation of held and wielded items: the in-hand and over-hand
@@ -245,6 +251,7 @@ mod tests {
             wielder_height: 48.0,
             room: None,
             ranged: true,
+            played: false,
             holder: ItemHolder {
                 body: Entity::PLACEHOLDER,
                 feature: None,

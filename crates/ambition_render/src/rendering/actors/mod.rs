@@ -670,7 +670,7 @@ pub fn sync_visuals(
             };
             publish_body_order(&mut commands, entity, order, block);
             let corpse_depth = if view.hp_max > 0 && !view.alive {
-                -super::primitives::OCCURRENCE_SPAN
+                super::primitives::CORPSE_DEPTH
             } else {
                 0.0
             };

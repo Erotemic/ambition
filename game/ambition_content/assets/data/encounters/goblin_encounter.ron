@@ -8,8 +8,8 @@
 //
 // A mob answers three questions with three fields, and until 2026-08-09 it had
 // only two: `character` is WHO it is (a `character_catalog.ron` id, resolved to
-// sheet / body geometry / barks), `kind` is HOW IT THINKS (a
-// `character_archetypes.ron` size-and-role row), and the wave director mints
+// sheet / body geometry / barks), `kind` is HOW IT THINKS (the
+// `CharacterBrain::Custom` key), and the wave director mints
 // WHICH instance at spawn. Without `character` the spawner had nowhere to put
 // the first, so every mob here wore its own instance id as a costume, no sheet
 // resolved, and the whole encounter drew unclaimed-body placeholders.
@@ -180,6 +180,31 @@
     // (`encounter.cleared`). Coordinates are in the room; the floor of each
     // room is y=608.
     //
+    // The turndown service of Hylbert's spectral wing. The floor is at y 704.
+    "spectral_turndown": [
+        (
+            label: "wave 1 — turndown service",
+            mobs: [
+                (kind: "decomposing_specter", character: Some("decomposing_specter"), spawn: (760.0, 668.0), size: (36.0, 70.0), delay: 0.0),
+                (kind: "decomposing_specter", character: Some("decomposing_specter"), spawn: (1180.0, 668.0), size: (36.0, 70.0), delay: 0.6),
+            ],
+        ),
+        (
+            label: "wave 2 — every guest moves one room along",
+            mobs: [
+                (kind: "shift_operator", character: Some("shift_operator"), spawn: (940.0, 440.0), size: (48.0, 78.0), delay: 0.0),
+                (kind: "eigenghost", character: Some("eigenghost"), spawn: (1240.0, 560.0), size: (48.0, 60.0), delay: 0.8),
+            ],
+        ),
+        (
+            label: "wave 3 — the whole floor complains",
+            mobs: [
+                (kind: "spectral_perturbation", character: Some("spectral_perturbation"), spawn: (700.0, 420.0), size: (64.0, 62.0), delay: 0.0),
+                (kind: "decomposing_specter", character: Some("decomposing_specter"), spawn: (520.0, 668.0), size: (36.0, 70.0), delay: 0.4),
+                (kind: "shift_operator", character: Some("shift_operator"), spawn: (1180.0, 440.0), size: (48.0, 78.0), delay: 1.4),
+            ],
+        ),
+    ],
     // The scullery: the cooks of the temple are pirates (the chosen people of
     // the Flying Spaghetti Monster).
     "noodly_scullery_brawl": [

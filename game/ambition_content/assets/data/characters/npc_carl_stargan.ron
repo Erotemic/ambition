@@ -1,0 +1,43 @@
+(
+    characters: {
+        "npc_carl_stargan": (
+            display_name: "Carl Stargan",
+            tumbles: true,
+            cast: (importance: Primary),
+            manifest: "sprites/full/carl_stargan_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "",
+            //  2026-08-16: he authors a sixteen-move repertoire
+            // (`carl_stargan_moveset`). An ability and a repertoire are
+            // different questions — *may this body attack* versus *what the
+            // attack is* — and a `peaceful` row answered the first one NO, so
+            // the table could never reach a fighter.
+            default_action_set: "carl_swipe",
+            // Its strikes draw its own sheet (`carl_stargan_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("carl_stargan_strike_fx"),
+            // THE BODY. Carl walks and can fight; friendliness and standing still are
+            // placement or controller policy, not limits on the body. Walking is stated:
+            // do not infer flight from art, role or body kind.
+            locomotion: Some((run_speed: 210.0, move_style: Walk)),
+            // Controller behavior; a placement may override it.
+            autonomous_profile: Some((
+                template: Smash,
+                aggro_radius: 420.0,
+                attack_range: 110.0,
+                patrol_effort: 0.45,
+                chase_effort: 1.0,
+            )),
+            max_health: Some(4),
+            tags: ["story", "science_communicator", "cosmic_storyteller", "skeptic", "peaceful"],
+        barks: (
+            idle: ["Billions and billions of rooms, and only one of them has you in it.", "Look up. The ceiling is a temporary opinion."],
+            hall: ["Billions and billions of pedestals, and you chose to inspect mine. I am flattered.", "That pale blue dot on the horizon holds everyone you have ever respawned as.", "Extraordinary platforming claims require extraordinary evidence.", "You are made of starstuff. Mostly the part that falls."],
+        ),
+        hall_dialogue_id: Some("hall_npc_carl_stargan"),
+        ),
+    },
+)

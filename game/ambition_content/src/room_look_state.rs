@@ -19,7 +19,7 @@
 //! `Switch` authors it in `on_activate`.
 
 use ambition_persistence::save::AmbitionGameSave;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
 };
 use bevy::prelude::{App, Plugin, World};
@@ -106,7 +106,7 @@ pub fn cycle_descriptor() -> CommandDescriptor {
 /// `world.set_flag` does, and for the same reason: that request is cleared on
 /// a rollback, applied in `GameplayEffects`, and mirrored to quests. A write
 /// to the save from here would be a second road for a flag.
-pub fn cycle(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+pub fn cycle(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(room) = args[0].as_name() else {
         return CommandOutcome::refused("`room` must be a name");
     };
@@ -139,10 +139,10 @@ pub struct RoomLookStatePlugin;
 
 impl Plugin for RoomLookStatePlugin {
     fn build(&self, app: &mut App) {
-        app.publish_deferred_command(cycle_descriptor(), cycle, ambition_platformer2d_shared_tangle::authored_logic::Deferred {
+        app.publish_deferred_command(cycle_descriptor(), cycle, ambition_authored_logic::Deferred {
             outcomes: FLAGS_WRITTEN,
             // The effect bus checks the ticket before it writes.
-            cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
+            cancel: ambition_authored_logic::DeferredCancel::PendingTicket,
         });
     }
 }

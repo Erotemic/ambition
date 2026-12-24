@@ -86,7 +86,7 @@ def declaration_kinds(source_by_file: dict[str, str], ty: str) -> list[str]:
 
 
 def stale_mood(items: list[dict]) -> list[str]:
-    """Ledger prose stating an imperative about a campaign `queue.md` calls done.
+    """Ledger prose stating an imperative about a campaign `campaigns.json` calls done.
 
     ⛔⛤ **THE LEDGER IS JSON, AND THE GUARD THAT CATCHES THIS SCANS `.md` ONLY.**
     MEASURED 2026-09-16: `PUB-ROOM-REPLACEMENT`'s CENSUS row already said *"a
@@ -104,20 +104,20 @@ def stale_mood(items: list[dict]) -> list[str]:
     campaign and uses a BARE imperative is invisible here.** `ROAD-DEV-RELOAD`
     said *"Make this use the same prepare -> validate -> publish -> retire road
     as other replacements"* — already true, and it tripped nothing, because the
-    rule needs a row id `queue.md` marks finished within reach of a verb. Two
+    rule needs a row id `campaigns.json` marks finished within reach of a verb. Two
     items have been found that way and both took READING the source behind the
     claim. Do not read a clean run here as "every hypothesis is live".
     """
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from scripts.checks import check_discharged_holds_are_rewritten as holds
 
-    queue = REPO / "docs/planning/queue.md"
+    queue = REPO / "docs/planning/consolidation/campaigns.json"
     if not queue.exists():
-        raise SystemExit("⛔⛔ queue.md is not there; this rule has no authority")
+        raise SystemExit("⛔⛔ campaigns.json is not there; this rule has no authority")
     done = holds.rows_marked_done(queue)
     if not done:
         raise SystemExit(
-            "⛔⛔ `queue.md` marks NO row done, so this rule can never fire. That "
+            "⛔⛔ `campaigns.json` marks NO row done, so this rule can never fire. That "
             "is a claim about the parser, not about the ledger."
         )
     out = []
@@ -126,7 +126,7 @@ def stale_mood(items: list[dict]) -> list[str]:
             text = str(item.get(field) or "")
             for _, name, line in holds.stale_gates(text + "\n", done):
                 out.append(
-                    f"    {item['id']}.{field}: names {name}, which `queue.md` "
+                    f"    {item['id']}.{field}: names {name}, which `campaigns.json` "
                     f"marks finished\n      {line.strip()[:96]}"
                 )
     return out

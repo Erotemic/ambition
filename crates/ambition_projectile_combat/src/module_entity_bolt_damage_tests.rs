@@ -2,10 +2,10 @@
 //! native sentry; the sentry is now a procedural module on the module-entity
 //! ports, 2026-10-01).
 //!
-//! It lives HERE because it chains the projectile request through
+//! It lives HERE because this crate owns `step_projectiles`, the last system in
+//! the chain. The request goes through
 //! `materialize_projectiles_for_this_tick` → `stamp_attack_allegiance`
-//! → `step_projectiles`, and the last two are the KERNEL's. A test that needs
-//! two crates belongs where both are visible.
+//! → `step_projectiles`.
 //!
 //! The turret comes from the production seam
 //! (`ambition_abilities::module_entity::spawn_module_entity`). The request is

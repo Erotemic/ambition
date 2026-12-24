@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_hokusai": (
+            display_name: "Katsushika Hokusai",
+            // Katsushika Hokusai (1760-1849), painter and printmaker of Edo, as an old man in a plain dark kimono, with a brush.
+            manifest: "sprites/full/history_hokusai_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 155 cm.
+            standing_height: Some(60.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "edo", "peaceful"],
+            barks: (
+                idle: ["From the age of six I had a mania for drawing.", "*he draws without looking up*", "Not yet. Not good enough yet."],
+                hall: ["I made the Thirty-six Views of Mount Fuji when I was past seventy. The wave is the one people know. They sold it for the price of a double bowl of noodles.", "I moved house 93 times; my daughter and I never cleaned. At 88 I said: if heaven gives me five more years, I will become a real painter. It did not."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_hokusai"),
+        ),
+    },
+)

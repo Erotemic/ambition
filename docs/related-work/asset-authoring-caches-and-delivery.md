@@ -169,7 +169,7 @@ selection and publication boundaries, rather than a competing asset runtime.
 
 ## What the code review adds to the comparison
 
-The [implementation review](../planning/engine/asset-library-implementation-review.md)
+The [asset library plan](../planning/engine/asset-library-editor-and-delivery.md)
 identifies which parts of these engines Ambition has already implemented.
 
 | Ambition seam | Relevant engine design | Specific decision |

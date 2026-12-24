@@ -1,6 +1,5 @@
 # The final boss: the bossofthegame on the shoulders of a giant (started 2026-11-12)
 
-**Queue row:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
 **Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--standing-on-shoulders),
 [GNU-ton as a fighter](gnu-ton-fighter.md)): a rider who is the boss, on a
 giant that is a mount and a stage.
@@ -125,7 +124,7 @@ written by `game/ambition_map_assets/ambition_content/generators/boss_stage/make
 | --- | --- |
 | `boss_lobby` | The arrival. The gate ring (address **LEGACY**), a ticket booth, the tour posters ("THE BOSSOFTHEGAME — FINAL TOUR"), tiered steps up to the stage door. |
 | `boss_main_stage` | The arena. A wide concert stage with tiered risers, two speaker towers and a lighting truss. Full Stack stands at the centre; the Boss stands on its right shoulder, beside its head. A sign over the show reads *THE BOSSOFTHEGAME - FINAL TOUR*. |
-| `boss_green_room` | Behind the stage, past the grille that opens on `boss.cleared boss_stage.bossofthegame`. The Early Early Access scene plays here. A door leads back to the lobby. |
+| `boss_green_room` | Behind the stage, past the grille that opens on `boss.cleared boss_stage.bossofthegame`. The Early Early Access scene plays here. He stands a few steps from the way in. The way home is back over the stage. |
 
 **The gate address is `LEGACY`** (Λ Ε Γ Α Χ Υ, all on the ring). It dials
 straight to the lobby ring, one door from the stage. The address is

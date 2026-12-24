@@ -32,6 +32,8 @@ mod lantern;
 pub mod metal_detector;
 mod portal_sword_glow;
 mod portal_gun;
+mod power_field;
+mod warp_signs;
 mod passing_moon;
 mod sky;
 mod shock;
@@ -89,9 +91,11 @@ impl Plugin for AmbitionPresentationPlugin {
         metal_detector::install(app);
         portal_sword_glow::install(app);
         portal_gun::install(app);
+        power_field::install(app);
         shock::install(app);
         passing_moon::install(app);
         sky::install(app);
+        warp_signs::install(app);
         // Idle barks fire on the pack's cadence (`boss_idle_bark`) while a
         // boss is in an attacking phase, so the scholar feels alive between
         // strikes. Ambition's bosses, so only in Ambition's rooms.

@@ -7,12 +7,12 @@ in play (§8); every one of them is data now.
 **Owner:** platformer movement kernel, with existing combat, authoring and
 navigation owners at their respective boundaries.
 **Related:** [unified movement kernel](unified-movement-kernel.md),
-[scale-relative gameplay](scale-relative-gameplay.md),
+[scale-relative gameplay](../../concepts/movement-collision.md#bodies-at-another-scale),
 [environmental collision profiles](environmental-collision-profiles.md),
 [authored technique admission](authored-technique-admission.md),
 [platformer navigation and reachability](platformer-navigation-and-reachability.md),
 [Smash parity inventory](../demos/smash-parity-inventory.md).
-**Scheduling:** [queue](../queue.md) is the execution ledger; this is the focused
+**Scheduling:** the [work queues](../queues/README.md) are the execution ledger; this is the focused
 owner document, not a second queue or a new binding ADR.
 
 ## 1. Product goal and decisions

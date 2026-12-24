@@ -1,0 +1,18 @@
+(
+    characters: {
+        "ghost_noodle": (
+            display_name: "Holy Ghost Noodle",
+            cast: (importance: Secondary, roles: {"story": ["deity"], "encounter": ["boss"]}),
+            manifest: "sprites/full/ghost_noodle_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(96.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain", "noodle"],
+            barks: (idle: ["Boo. I mean, blessed be.", "I am the sauce you cannot see."], hall: ["Boo. I mean, blessed be.", "I am the sauce you cannot see."]),
+            hall_dialogue_id: Some("hall_ghost_noodle"),
+        ),
+    },
+)

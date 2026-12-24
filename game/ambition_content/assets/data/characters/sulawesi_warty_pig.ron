@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The Sulawesi warty pig: a small wild pig found only on Sulawesi and
+        // its near islands, with warts on the face and a tuft on the crown.
+        // People painted it on cave walls at least 45,500 years ago.
+        "sulawesi_warty_pig": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Sulawesi Warty Pig",
+            manifest: "sprites/full/sulawesi_warty_pig_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "sulawesi_warty_pig_charge",
+            locomotion: Some((run_speed: 230.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 480.0,
+                attack_range: 76.0,
+                patrol_effort: 0.5,
+                chase_effort: 0.9,
+                attack_cooldown_s: 0.60,
+                tactics: (notice_s: 0.4, flinch_back_s: 0.3),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "history", "sulawesi", "beast"],
+        barks: (
+            on_hit: ["SQUEEE!", "*an offended grunt*"],
+            provoked: ["*it lowers its warty head and paws the ground*"],
+            idle: ["*snuffle snuffle*", "*it roots for a fallen fruit*", "Oink. Locally."],
+            hall: ["I am the oldest model in the world. A painter put me on a cave wall over 45,000 years ago, and I have not changed my look since.", "People call it a hunting scene. I call it a portrait."],
+        ),
+        hall_dialogue_id: Some("hall_sulawesi_warty_pig"),
+        ),
+    },
+)

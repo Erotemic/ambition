@@ -6,13 +6,13 @@ planned and remain separately selectable.
 The proposed [settlement extension](#settlement-routines-and-activities) uses
 Hobford to test routines and activities across a map redesign.
 This page owns the plan for
-[RADIANT-NPC-HTN](../queue.md#radiant-npc-htn--authored-npc-lives-and-replaceable-planning---done-2026-11-17).
+RADIANT-NPC-HTN.
 **Related:** [agentic character runtime](agentic-character-runtime.md) (the
 layering: facts → observations → goals → policy → typed action),
 [world facts, observations and memory](world-facts-observations-and-memory.md),
 [navigation and reachability](platformer-navigation-and-reachability.md),
-[instance lifetime and persistence](instance-lifetime-provenance-and-persistence.md),
-[hosted world experiment](hosted-world-networking-experiment.md) (which
+[instance lifetime and persistence](../../systems/construction-and-session-lifetimes.md#lifetimes),
+[hosted world experiment](../../systems/hosted-multiplayer.md) (which
 machine simulates an NPC).
 
 ## The question
@@ -118,12 +118,12 @@ Rules the boundary keeps:
 6. **Change a policy without a host compile.** Edit the domain file (a new
    task, a moved time) and reload; the NPC follows the new plan in the
    running build. This is the acceptance's no-compile clause.
-7. **Hosted authority.** Once the [authority experiment](hosted-world-networking-experiment.md)
+7. **Hosted authority.** Once the [authority experiment](../../systems/hosted-multiplayer.md)
    chooses, NPC plans run where the world is authoritative. Under GGRS the
    plan state is rollback state already (slice 2's sync test); under a hosted
    world the guest receives the NPC's body and current task, not the planner.
    Done: the experiment chose the hybrid (NA-4), and the plan row is this
-   slice ([plan row, 2026-11-13](hosted-world-networking-experiment.md#an-npc-lifes-plan-row-2026-11-13),
+   slice ([plan row, 2026-11-13](../../systems/hosted-multiplayer.md),
    witness `a_hosted_guest_holds_the_hosts_lives`).
 
 ## Slice 1 result (2026-11-10): a standalone core
@@ -480,7 +480,7 @@ between a predicted fact and a settled local outcome.
 
 This review recorded the following behavior before the correction:
 
-| Owner in [`body::life`](../../../crates/ambition_platformer2d_actor/src/body/life.rs) | Current decision |
+| Owner in [`ambition_npc_lives::life`](../../../crates/ambition_npc_lives/src/life.rs) | Current decision |
 | --- | --- |
 | `carry_out`, `hold` | A walk needs a valid place and `VisitOutcome::Arrived`; a timed step completes only when due |
 | `live_lives` | A new hour replaces the old plan before `carry_out` settles it |
@@ -527,7 +527,7 @@ Replace whole-plan upfront booking with admitted-prefix booking. Keep the
 current deterministic actor order and aggregate-hours rule. This is still
 not a timetable or a claim of exact equivalence to all live interleavings.
 Shared booking authority remains with
-[causal world commit](causal-world-commit.md); do not add another ledger or
+[causal world commit](../../systems/hosted-multiplayer.md#consequences-that-leave-a-room); do not add another ledger or
 extend shared-store subtraction as the solution.
 
 Set one exact-boundary convention: a completion due at the hour cut settles
@@ -607,7 +607,7 @@ owns the larger suspension/reconstruction choice.
 The [Hobford pilot](../game/hobford-polish.md#resident-routines) uses a
 place registry for home and workplace assignments. A place supplies an
 arrival anchor and its preferred activity slots. A role can follow another
-resident's assignment. [Autonomous character travel](autonomous-character-travel.md)
+resident's assignment. [Autonomous character travel](../../systems/character-journeys.md)
 carries a `Journey` across rooms with `Visit` and native crossings.
 The same systems must support other settlements.
 

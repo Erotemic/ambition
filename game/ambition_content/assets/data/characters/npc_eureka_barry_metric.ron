@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_barry_metric": (
+            display_name: "Barry Metric",
+            // QED-TV's weatherman.
+            manifest: "sprites/full/eureka_barry_metric_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Pressure is falling. Not mine. The air's.", "The wall is green. On television it is weather."],
+                hall: ["I do the weather for QED-TV. At the top of the tether the forecast never changes: none.", "A barometer measures air pressure. Tonight it is falling."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_barry_metric"),
+        ),
+    },
+)

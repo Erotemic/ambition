@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_king_sejong": (
+            display_name: "King Sejong",
+            // King Sejong the Great (1397-1450), fourth king of Joseon, who made the Korean alphabet, with a bound book.
+            manifest: "sprites/full/history_king_sejong_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "joseon", "peaceful"],
+            barks: (
+                idle: ["A king's work is to let his people speak.", "*he turns a page, and nods*", "Twenty-eight letters. Learn them by lunch."],
+                hall: ["Our speech is not Chinese, so Chinese letters do not fit it, and many of my people had something to say and could not write it. So I made twenty-eight letters, easy to learn, for every day.", "Each consonant is a picture of the mouth that says it: the tongue, the lips, the teeth, the throat. Korea keeps a day for the letters: 9 October in the South, 15 January in the North."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_king_sejong"),
+        ),
+    },
+)

@@ -399,6 +399,20 @@
         "npc_alice": (relationships: {"npc_bob": Friend}),
         "npc_bob": (relationships: {"npc_alice": Friend}),
     },
+    // A player who breaks these in the owner's sight owes for them. Mae keeps
+    // no bill for the brawl of the date (`cutscenes/west.ron`): the sharks left
+    // their chips.
+    property: {
+        "frontier_wet_whistle": (
+            owner: "npc_frontier_barkeep",
+            worth: {
+                "whistle_mug": 1, "whistle_egg_jar": 2, "whistle_chair": 3, "whistle_bottles": 4,
+                "whistle_card_table": 6, "whistle_pane": 6, "whistle_mirror": 40,
+            },
+            limit: 12,
+            excused: Some(("west_whistle_fight", "west_date_over")),
+        ),
+    },
     friend_groups: {
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
@@ -675,6 +689,18 @@
                 "npc_hobford_gordon": "@salt_mine_rally_3",
                 "npc_hobford_jean_claude": "@salt_mine_rally_4",
             },
+            // Once Bob has the outpost open, the party goes by the high road
+            // and meets in the freight yard first.
+            open_road: Some((
+                when: "world.flag_set hobford_barrier_lifted",
+                stop: {
+                    "npc_hobford_duckworth": "@outpost_party_0",
+                    "npc_hobford_cricket": "@outpost_party_1",
+                    "npc_fantasy_knight": "@outpost_party_2",
+                    "npc_hobford_gordon": "@outpost_party_3",
+                    "npc_hobford_jean_claude": "@outpost_party_4",
+                },
+            )),
             prep_rows: {"npc_hobford_cricket": "think", "npc_hobford_duckworth": "interact"},
             site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {
@@ -701,14 +727,21 @@
             arrival: "@twin_stage_arrival",
             instruments: ["twin_stage_drums", "twin_stage_guitar", "twin_stage_bass"],
         ),
+        // The saloon in Dry Dock (`frontier_wet_whistle`).
+        "wet_whistle_stage": (
+            arrival: "@whistle_stage_arrival",
+            instruments: ["whistle_stage_piano", "whistle_stage_drums", "whistle_stage_bass"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
+        "agnes_home": (arrival: "@kit_home_arrival", beds: ["agnes_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
         "tuppence_counter": (arrival: "@tuppence_counter"),
         "rusk_mill": (arrival: "@rusk_mill_door"),
         "mutton_flock": (arrival: "@meadow_flock"),
-        "meadow_bothy": (arrival: "@bothy_hearth"),
-        "forge_home": (arrival: "@forge_home_arrival"),
+        "meadow_bothy": (arrival: "@bothy_hearth", beds: ["bothy_bed_2", "bothy_bed_1", "bothy_bed_0"]),
+        "forge_home": (arrival: "@forge_home_arrival", beds: ["anvil_bed"]),
+        "goose_home": (arrival: "@goose_kitchen", beds: ["goose_bed"]),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
         "town_office": (arrival: "@town_office_arrival"),
@@ -739,6 +772,31 @@
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
                  activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        // The Wet Whistle's trio plays from noon to midnight.
+        "whistle_pianist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_piano"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_drummer": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_bassist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -830,7 +888,7 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
-                (id: "home_at_night", hours: (22, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (22, 5), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
                  activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
@@ -854,6 +912,7 @@
                  activity: Visit("inn_common_table_work"), linger: Some("use"), remain: Some("$inn")),
                 (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
                  activity: Visit("$home_table"), remain: Some("$home_table")),
+                (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         "retired_smith_day": (
@@ -865,6 +924,7 @@
                 (id: "checked_forge", hours: (10, 16), activity: Visit("$forge"), remain: Some("$forge")),
                 (id: "home_for_supper", hours: (16, 21), at: Some("$home"),
                  activity: Visit("forge_family_table_place"), remain: Some("forge_family_table_place")),
+                (id: "slept", hours: (21, 5), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         // The grocer's day (the story's `hobford-residents.md`): his stall in
@@ -940,7 +1000,8 @@
                  greeting: Some("wool"), linger: Some("use"), then: Some("$flock"), remain: Some("$flock")),
                 (id: "watched_the_flock", hours: (10, 17), activity: Visit("$flock"), remain: Some("$flock")),
                 (id: "by_the_inn_door", hours: (17, 20), activity: Visit("$inn"), remain: Some("$inn")),
-                (id: "home_to_the_bothy", hours: (20, 23), activity: Visit("$bothy"), remain: Some("$bothy")),
+                (id: "home_to_the_bothy", hours: (20, 21), activity: Visit("$bothy"), remain: Some("$bothy")),
+                (id: "slept", hours: (21, 5), at: Some("$bothy"), activity: Sleep(["$bothy"])),
             ],
         ),
         "smith_day": (
@@ -980,6 +1041,18 @@
         "npc_hobford_bard_sable": (
             domain: "inn_bard_sable",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
+        ),
+        "npc_frontier_pianist": (
+            domain: "whistle_pianist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_pianist_rest" },
+        ),
+        "npc_frontier_drummer": (
+            domain: "whistle_drummer",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_drummer_rest" },
+        ),
+        "npc_frontier_bassist": (
+            domain: "whistle_bassist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_bassist_rest" },
         ),
         // The hood is up while they are out in an occupied dimension.
         "npc_wren": (
@@ -1129,12 +1202,12 @@
         "npc_hobford_agnes": (
             domain: "inn_shift_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"home": "$npc_hobford_kit.home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
+            places: {"home": "agnes_home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
             activity_rows: {"use": "interact"},
         ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
-            places: {"home": "@goose_kitchen", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
+            places: {"home": "goose_home", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
                      "stage": "drovers_music_loft",
                      "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),
@@ -1258,6 +1331,13 @@
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano_triangle", requires: ["inn_stage_piano", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+        (cue: "flat_since_spring", state: "trio", requires: ["whistle_stage_piano", "whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_piano", requires: ["whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_bass", requires: ["whistle_stage_piano", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_drums", requires: ["whistle_stage_piano", "whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "piano", requires: ["whistle_stage_piano"]),
+        (cue: "flat_since_spring", state: "bass", requires: ["whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "drums", requires: ["whistle_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_full", requires: ["twin_stage_guitar", "twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_guitar", requires: ["twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_bass", requires: ["twin_stage_guitar", "twin_stage_drums"]),
@@ -1282,6 +1362,9 @@
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
         "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+        "whistle_stage_piano": Seated(row: "band_piano"),
+        "whistle_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "whistle_stage_bass": Portable(item: "whistle_loose_bass", row: "band_bass"),
         "twin_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
         "twin_stage_guitar": Portable(item: "hotel/guest/8675309#twin_loose_guitar", row: "band_guitar"),
         "twin_stage_bass": Portable(item: "hotel/guest/8675309#twin_loose_bass", row: "band_bass"),
@@ -1293,6 +1376,8 @@
     seated_rows: {
         "npc_hobford_bard_mara": "chair_sit_idle",
         "npc_hobford_bard_roan": "chair_sit_idle",
+        "npc_frontier_pianist": "chair_sit_idle",
+        "npc_frontier_drummer": "chair_sit_idle",
         "npc_quine_roger_tailor": "chair_sit_idle",
         "npc_twin_connie_composite": "chair_sit_idle",
         "npc_hotel_58008_reyes": "chair_sit_idle",

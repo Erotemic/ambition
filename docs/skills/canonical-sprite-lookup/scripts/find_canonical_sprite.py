@@ -15,6 +15,8 @@ root = Path(
         capture_output=True, text=True, check=True,
     ).stdout.strip()
 )
+sys.path.insert(0, str(root / "scripts/lib"))
+from content_tables import catalog_text  # noqa: E402
 
 if len(sys.argv) < 2:
     sys.exit("usage: find_canonical_sprite.py <character id, display name, or search>")
@@ -32,7 +34,7 @@ def catalog_candidates(query):
     tokens = [t for t in re.split(r"\W+", query.lower()) if t]
     if not tokens:
         return []
-    catalog = (root / "game/ambition_content/assets/data/character_catalog.ron").read_text()
+    catalog = catalog_text(root / "game/ambition_content/assets/data/character_catalog.ron")
     blocks = re.split(r"^\s*(?=\"?[a-z0-9_]+\"?\s*:\s*\()", catalog, flags=re.M)
     found = []
     for block in blocks:

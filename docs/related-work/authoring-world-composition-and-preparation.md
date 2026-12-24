@@ -8,7 +8,7 @@ where hot reload/validation belong.
 
 Ambition's current construction architecture is intentionally not "build a prefab
 system". The architecture in
-[`immutable-content-and-transactional-construction.md`](../planning/engine/immutable-content-and-transactional-construction.md)
+[`construction-and-session-lifetimes.md`](../systems/construction-and-session-lifetimes.md)
 is:
 
 ```text

@@ -80,6 +80,9 @@ pub struct CharacterSpriteAssets {
     sheets: HashMap<String, CharacterSpriteAsset>,
     /// Per-prop sprite sheets keyed by the LDtk `Prop.kind` field.
     pub props: HashMap<String, CharacterSpriteAsset>,
+    /// The prop kinds that a reader asked for and that are not here. A reader
+    /// has no write access, so the set is behind a lock; only a miss takes it.
+    asked_props: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<String>>>,
     /// What each token names: token to catalog id. Permanent.
     ///
     /// Startup declares the whole roster and decodes none of it. The engine
@@ -304,9 +307,22 @@ impl CharacterSpriteAssets {
         }
     }
 
-    /// Pick a prop spritesheet by its registry key.
+    /// Pick a prop spritesheet by its registry key. A miss asks the loader for
+    /// it ([`Self::asked_props`]).
     pub fn prop_asset_for_kind(&self, kind: &str) -> Option<&CharacterSpriteAsset> {
-        self.props.get(kind)
+        let asset = self.props.get(kind);
+        if asset.is_none() {
+            let mut asked = self.asked_props.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !asked.contains(kind) {
+                asked.insert(kind.to_owned());
+            }
+        }
+        asset
+    }
+
+    /// The prop kinds that readers asked for before they were loaded.
+    pub fn asked_props(&self) -> std::collections::BTreeSet<String> {
+        self.asked_props.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
     /// Number of decoded sheet tokens. Diagnostics and censuses only.

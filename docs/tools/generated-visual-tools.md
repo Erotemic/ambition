@@ -69,6 +69,45 @@ actor page to make a quality variant.
 For character authoring, see [adding a character](../recipes/adding-a-character.md).
 The Hall of Characters is the visual review surface for the roster.
 
+### Authoring families and renderer rules
+
+There are several ways to author a character, and one published contract. No way
+is removed until a replacement that Jon prefers exists.
+
+- A family can be Python drawing, configuration, a rig document, SVG parts or a
+  scene graph. A rig is optional. Do not move a procedural character to a rig only
+  so that all characters agree.
+- Share anatomy, palettes and pose code between related characters only.
+- The small core (`core/`) uses Pillow and the standard library. The editor
+  packages stay in the GUI and the CLI.
+- The renderer measures the `body` and `feet` of each frame and publishes them. The
+  game reads this data and does not guess.
+- A parity run compares pictures with their accepted baseline. A difference is a
+  question for Jon, not a failure. `--strict` makes it a failure.
+
+These rules prevent known faults (paths are in the submodule):
+
+- `ImageDraw.Draw` on a transparent image replaces the alpha that is there. Use
+  `core/draw.blending_draw` for translucent paint and `overlay_draw` for a separate
+  layer. A deliberate raw draw has a `# raw-draw-ok:` comment with its reason.
+- The `*_spritesheet.yaml` file beside a sheet is necessary for discovery, install
+  and tests.
+- The two sheet assemblers crop differently. One crops all frames together, and the
+  other centers each frame. Do not merge them.
+- A larger requested size does not always give new detail. Some sources only resize
+  a picture. A portrait needs a target that can draw at that size.
+- A missing sheet can look like a code fault. Run
+  `scripts/checks/check_published_sheets_are_present.py` first.
+
+### Portraits
+
+Each registered character publishes a portrait sheet with a `default` clip. The
+portrait is drawn from the source at portrait size, not cut from a gameplay sheet. If
+the gameplay frames contain an effect, the portrait must contain it too. A still of
+an animated clip is its first frame, unless the manifest names a `still_clip`. The
+speaker id selects the portrait; do not search for it from the displayed name. See
+[dialogue authoring](../recipes/dialogue-authoring.md).
+
 ### Set the resolution from the size on screen
 
 Set the size in world units first. Check the part of the image that
@@ -104,6 +143,14 @@ width and height. A close camera can still magnify the result.
 - District props report their source density to the publisher.
   Medium keeps at least two samples per world unit when available.
   Quarter keeps at least one. The publisher never enlarges a source.
+- Set `enlarged` in `Piece.foreground` when a room draws the frame
+  larger than its size. Set `ink=INK` for the contour of a foreground
+  object. A backdrop or a tile has no contour.
+- A district prop publishes its density as the `unit` anchor of its
+  sheet. `district_scenery.piece` reads it, so a new density does not
+  move a prop. Publish the prop before you regenerate its room.
+- For flat scenery close to the walk, give its name in `near` to
+  `_incidental_prop_art.targets`. Medium then keeps two samples per unit.
 - For a procedural parallax panel, use the coverage in
   `backgrounds/scenes.py` and a detail fraction for its depth. The
   source grid limits the result. The painter filters the original
@@ -119,14 +166,18 @@ Use the same quality setting and camera for comparison.
 Divide the viewport height in pixels by the visible height in world
 units. This gives the sample density for a one-to-one display.
 Use the camera values from the scene capture. For example, check
-the Medium tier in the cistern with this command.
+the Medium tier in the cistern with this command. It needs the sprite
+renderer's interpreter; the path below is the default one.
 
 ```bash
-python3 scripts/prop_density.py --room noodly_cistern --tier half \
+~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
+    scripts/prop_density.py --room noodly_cistern --tier half \
     --screen-height 720 --view-height 368 --csv /tmp/cistern.csv
 ```
 
-Omit `--room` to check all main game maps. The report reads the
+Omit `--room` to check all main game maps. It also takes a pattern,
+such as `'hobford_*'`. `--near 140` adds the scenery cards at most 140
+units before or behind the walk, at their size in perspective. The report reads the
 current publication, LDtk props and XY cards at zero depth. It uses
 the fitted body for decorations and one cell for repeated art.
 Magnification above 1 means that the camera enlarges the texture.
@@ -287,7 +338,8 @@ select maintained sources or gate rendering.
   and trims), `decor.py` (things on the ground, and their light), `doors.py`,
   `fixtures.py` (ladders, water, blink walls, hazard spikes), `water_backdrops.py`
   (opaque scenes behind authored water volumes), `motes.py`
-  (motes and ground shadows). Published to `assets/room_dressing/`. A look
+  (motes and ground shadows). The publication serves
+  them as `room_dressing/...`. A look
   without the game: `python -m ambition_sprite2d_renderer.terrain preview OUT.png lab cave`.
 
 `./scripts/regen/backgrounds.sh` publishes generated profile backgrounds,
@@ -371,7 +423,7 @@ LDtk work, and unrelated postconditions. Use `--product portraits` or
 For an existing profile directory:
 
 ```bash
-tools/ambition_sprite2d_renderer/.venv/bin/python \
+~/.cache/ambition-tool-venvs/ambition_sprite2d_renderer/bin/python \
     scripts/measure/render_line_profiles.py \
     tools/ambition_sprite2d_renderer/.profiles/<profile-directory>
 ```

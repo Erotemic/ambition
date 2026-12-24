@@ -60,10 +60,11 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
-    let tongues = fire_sheet(app, FLAME_TONGUES);
-    let auras = AURA_SHEETS.map(|(style, path)| (style, fire_sheet(app, path)));
+    let server = app.world().get_resource::<AssetServer>().cloned();
+    let empty = app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent());
+    let auras = AURA_SHEETS.map(|(style, path)| (style, FireSheet::new(path)));
     let solid = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-    app.insert_resource(FlameAtlas { tongues, auras, solid });
+    app.insert_resource(FlameAtlas { server, empty, tongues: FireSheet::new(FLAME_TONGUES), auras, solid });
     app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
@@ -109,8 +110,11 @@ pub(super) fn install(app: &mut App) {
 
 #[derive(Resource)]
 struct FlameAtlas {
-    tongues: Handle<Image>,
-    auras: [(AuraStyle, Handle<Image>); AURA_SHEETS.len()],
+    server: Option<AssetServer>,
+    /// The texture of an app with no asset server.
+    empty: Handle<Image>,
+    tongues: FireSheet,
+    auras: [(AuraStyle, FireSheet); AURA_SHEETS.len()],
     /// One opaque texel: the body a fire bed burns on.
     solid: Handle<Image>,
 }
@@ -125,31 +129,49 @@ const FLAME_TONGUES: &str = "sprites/full/entities/flame_tongues.png";
 /// The authored frames of each style of aura (`targets/props/power_aura.py`):
 /// the shares of a look's edge, middle, core and spark in the four channels.
 /// Read as the tongues are.
-const AURA_SHEETS: [(AuraStyle, &str); 5] = [
+const AURA_SHEETS: [(AuraStyle, &str); 7] = [
     (AuraStyle::Burst, "sprites/full/entities/aura_burst.png"),
     (AuraStyle::Corona, "sprites/full/entities/aura_corona.png"),
     (AuraStyle::Surge, "sprites/full/entities/aura_surge.png"),
     (AuraStyle::Shroud, "sprites/full/entities/aura_shroud.png"),
     (AuraStyle::Instinct, "sprites/full/entities/aura_instinct.png"),
+    (AuraStyle::Drill, "sprites/full/entities/aura_drill.png"),
+    (AuraStyle::Null, "sprites/full/entities/aura_null.png"),
 ];
 
-impl FlameAtlas {
-    fn aura(&self, style: AuraStyle) -> Handle<Image> {
-        self.auras.iter().find(|(named, _)| *named == style).map_or_else(Handle::default, |(_, sheet)| sheet.clone())
+/// A sheet that loads when a fire first draws it, and then stays. Together the
+/// sheets are 8 million pixels, and most rooms burn with none of them.
+struct FireSheet {
+    path: &'static str,
+    image: std::sync::OnceLock<Handle<Image>>,
+}
+
+impl FireSheet {
+    fn new(path: &'static str) -> Self {
+        Self { path, image: Default::default() }
     }
 }
 
-fn fire_sheet(app: &mut App, path: &'static str) -> Handle<Image> {
-    use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
-    match app.world().get_resource::<AssetServer>() {
-        Some(server) => server
-            .load_builder()
-            .with_settings(|settings: &mut ImageLoaderSettings| {
-                settings.is_srgb = false;
-                settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
+impl FlameAtlas {
+    fn aura(&self, style: AuraStyle) -> Handle<Image> {
+        self.auras.iter().find(|(named, _)| *named == style).map_or_else(Handle::default, |(_, sheet)| self.sheet(sheet))
+    }
+
+    fn sheet(&self, sheet: &FireSheet) -> Handle<Image> {
+        use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
+        let Some(server) = &self.server else { return self.empty.clone() };
+        sheet
+            .image
+            .get_or_init(|| {
+                server
+                    .load_builder()
+                    .with_settings(|settings: &mut ImageLoaderSettings| {
+                        settings.is_srgb = false;
+                        settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
+                    })
+                    .load(sheet.path)
             })
-            .load(path),
-        None => app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent()),
+            .clone()
     }
 }
 
@@ -523,16 +545,21 @@ fn source_frame(
 /// `ignition.wgsl` has the same numbers.
 const AURA_CELL: Vec3 = Vec3::new(1.05, 2.05, 0.2);
 const AURA_REACH: f32 = 0.55;
+/// A body slower than this (room units a second) has no wake.
+const WAKE_SPEED: f32 = 180.0;
 
 fn flame_axes(
     body: &Transform,
     source: &Transform,
     gravity: Option<Vec2>,
+    relative_air: Vec2,
     direction: FlameDirection,
 ) -> (Vec2, f32) {
     let body_down = || body.rotation * (Vec3::NEG_Y * body.scale.y.signum());
     let scene_down = match direction {
-        FlameDirection::GravityUp => {
+        // The foot of the flames is the end that goes first.
+        FlameDirection::Wake if relative_air.length() > WAKE_SPEED => Vec3::new(-relative_air.x, relative_air.y, 0.0),
+        FlameDirection::GravityUp | FlameDirection::Wake => {
             gravity.map_or_else(body_down, |down| Vec3::new(down.x, -down.y, 0.0))
         }
         FlameDirection::BodyUp => body_down(),
@@ -579,6 +606,7 @@ fn sample_sprite(
         body.image.transform,
         &source.transform,
         gravity,
+        flames.relative_air,
         flames.look.direction,
     );
     let right = Vec2::new(down.y, -down.x) * sense;
@@ -588,7 +616,12 @@ fn sample_sprite(
     let lean = (flames.look.lean + (local_air.dot(right) / 330.0).clamp(-0.95, 0.95)).clamp(-1.5, 1.5);
     let height = bed_height.or(flames.look.height);
     let full = height.map_or(flames.look.reach, |height| height / physical.y);
-    let reach = full * if bed_height.is_some() { level_height(flames.intensity) } else { flames.intensity };
+    // The body's length along the flames, in frame heights: an aura is sized by
+    // it, so it fits a body that flies level.
+    let along = down.y.abs() + down.x.abs() * aspect;
+    let aura = matches!(flames.look.form, FlameForm::Aura(_));
+    let reach = full * if bed_height.is_some() { level_height(flames.intensity) } else { flames.intensity }
+        * if aura { along } else { 1.0 };
     // A bed is not art: nothing of it shows, so it has no lit edge or glow.
     let surface = if bed_height.is_some() { 0.0 } else { flames.intensity.min(1.0) };
     let square_to_sprite = Vec2::new(1.0 / aspect, 1.0);
@@ -599,7 +632,7 @@ fn sample_sprite(
     } else if matches!(flames.look.form, FlameForm::Aura(_)) {
         let size = reach / AURA_REACH;
         let body_side = 0.5 * (right.x.abs() * aspect + right.y.abs());
-        ((AURA_CELL.y * size - 1.0).max(0.0), (AURA_CELL.x * size - body_side).max(0.0))
+        ((AURA_CELL.y * size - along).max(0.0), (AURA_CELL.x * size - body_side).max(0.0))
     } else {
         (reach, 0.092)
     };
@@ -643,7 +676,7 @@ fn sample_sprite(
             sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers * flames.look.embers),
             flame_sprites: match flames.look.form {
                 FlameForm::Aura(style) => atlas.aura(style),
-                FlameForm::Fire | FlameForm::Candle => atlas.tongues.clone(),
+                FlameForm::Fire | FlameForm::Candle => atlas.sheet(&atlas.tongues),
             },
             shape: [
                 Vec4::new(
@@ -1052,8 +1085,19 @@ mod tests {
     #[test]
     fn downward_gravity_in_simulation_feeds_flame_from_below() {
         let body = Transform::IDENTITY;
-        let (down, sense) = flame_axes(&body, &body, Some(Vec2::Y), FlameDirection::GravityUp);
+        let (down, sense) = flame_axes(&body, &body, Some(Vec2::Y), Vec2::ZERO, FlameDirection::GravityUp);
         assert_eq!((down, sense), (Vec2::Y, 1.0));
+    }
+
+    /// The foot of a wake is the end that goes first, and a body that hangs
+    /// still burns up.
+    #[test]
+    fn a_wake_streams_back_along_the_flight() {
+        let body = Transform::IDENTITY;
+        let wake = |velocity: Vec2| flame_axes(&body, &body, Some(Vec2::Y), -velocity, FlameDirection::Wake).0;
+        assert!(wake(Vec2::new(700.0, 0.0)).abs_diff_eq(Vec2::X, 0.0001));
+        assert!(wake(Vec2::new(0.0, -700.0)).abs_diff_eq(Vec2::NEG_Y, 0.0001));
+        assert_eq!(wake(Vec2::new(20.0, 0.0)), Vec2::Y);
     }
 
     #[test]
@@ -1061,7 +1105,7 @@ mod tests {
         let body = Transform::IDENTITY
             .with_rotation(Quat::from_rotation_z(std::f32::consts::FRAC_PI_2))
             .with_scale(Vec3::new(-1.0, 1.0, 1.0));
-        let (down, sense) = flame_axes(&body, &body, Some(Vec2::X), FlameDirection::GravityUp);
+        let (down, sense) = flame_axes(&body, &body, Some(Vec2::X), Vec2::ZERO, FlameDirection::GravityUp);
         assert!(down.abs_diff_eq(Vec2::Y, 0.0001));
         assert_eq!(sense, -1.0);
     }

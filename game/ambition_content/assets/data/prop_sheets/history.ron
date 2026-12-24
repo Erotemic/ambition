@@ -1,0 +1,370 @@
+// The `history_*` prop sheets. The fields are in `README.md` here.
+{
+    // The Fertile Crescent of the History dimension
+    // (`targets/props/history_crescent_props.py`). The reed bridge is the
+    // LockWall over the canal that the sluice lever (`history_sluice`)
+    // raises: three bundles of reeds bound with cord. A door fills the box
+    // of its wall, 224 by 24.
+    "history_reed_bridge": (),
+    // Its scenery: a sheaf of wheat, the black stele of the code with its
+    // relief and its cuneiform, a stepped ziggurat with its stairs, a date
+    // palm, and a stack and a basket of clay tablets.
+    "history_wheat_sheaf": (),
+    "history_code_stele": (),
+    "history_ziggurat": (),
+    "history_date_palm": (),
+    "history_tablet_basket": (),
+    "history_tablet_stack": (),
+    // The Nile of the History dimension (`targets/props/history_nile_props.py`).
+    // The felucca is the look of the boat that carries you over the river:
+    // a platform look (`platform_looks.ron`); the top of its deck is the
+    // platform and its sail rises over the deck.
+    "history_felucca": (),
+    // Its scenery: an obelisk with a gold cap, a clump of papyrus, the four
+    // canopic jars (a man, a baboon, a jackal and a falcon), and a big
+    // seated statue of a pharaoh who has lost his nose.
+    "history_obelisk": (),
+    "history_papyrus": (),
+    "history_canopic_jars": (),
+    "history_pharaoh_statue": (),
+    // The Classical Shore of the History dimension
+    // (`targets/props/history_classical_props.py`). The stoa gate is a bronze
+    // door between two small columns with a question mark on it: the answer
+    // to Socratease's question (`history_knows_nothing`) opens it. A door
+    // fills the box of its wall.
+    "history_stoa_gate": (),
+    // Its scenery: a marble column, a broken column with a fallen drum, an
+    // aqueduct, three amphorae in a stand, and a bust with a painted moustache.
+    "history_marble_column": (),
+    "history_broken_column": (),
+    "history_aqueduct": (),
+    "history_amphorae": (),
+    "history_bust": (),
+    "history_colosseum_facade": (),
+    // The Silk Road (`targets/props/history_silk_props.py`). The camel
+    // caravan is a platform look (`platform_looks.ron`); the rest is scenery:
+    // rolls of silk on a rack, a paper lantern on a post, sacks of spice, and
+    // a pagoda of five storeys.
+    "history_camel_caravan": (),
+    "history_silk_bolts": (),
+    "history_paper_lantern": (),
+    "history_spice_sacks": (),
+    "history_pagoda": (),
+    // The Mongol Steppe (`targets/props/history_steppe_props.py`). The gate in
+    // the Wall is a heavy wooden door studded with iron in a stone arch; Genghis
+    // Can opens it (`history_can_says_yes`). The scaffold plank is a plank on
+    // bamboo poles, tied with rope; Genghis Can't builds the scaffold over the
+    // Wall (`history_cant_says_maybe`). A door fills the box of its wall (the
+    // gate 32 by 128, the plank 160 by 24).
+    "history_great_wall_gate": (),
+    "history_scaffold_plank": (),
+    // Its scenery: a felt ger with an orange door and smoke from its pipe, a
+    // stretch of the Wall with a watchtower, an ovoo (a cairn with blue silk
+    // scarves) and a tug (a pole with a plume of horse tail).
+    "history_ger": (),
+    "history_great_wall": (),
+    "history_ovoo": (),
+    "history_horse_standard": (),
+    // Timbuktu and the Monsoon Coast (`targets/props/history_monsoon_props.py`).
+    // The dhow is a platform look (`platform_looks.ron`): its deck carries you
+    // over the sea.
+    "history_dhow": (),
+    // Its scenery: slabs of rock salt tied on a frame, a mudbrick tower with
+    // toron and an ostrich egg on its top, a chest of manuscripts, and a heap
+    // of gold with a glint on it.
+    "history_salt_slabs": (),
+    "history_mud_tower": (),
+    "history_manuscripts": (),
+    "history_gold_pile": (),
+    // The Age of Sail of the History dimension
+    // (`targets/props/history_sail_props.py`). The ship's boom is a platform
+    // look (`platform_looks.ron`): a spar with its sail furled on top.
+    "history_ship_boom": (),
+    // Its scenery: a mast with its yards and rigging, crates of the Columbian
+    // exchange, a brass astrolabe on a stand, and a lighthouse whose beam
+    // turns.
+    "history_mast": (),
+    "history_cargo_crates": (),
+    "history_astrolabe": (),
+    "history_lighthouse": (),
+    // The Industrial Age (`targets/props/history_industrial_props.py`). The
+    // factory gate is the door of the railway: the boiler lever of the Cotton
+    // Mill opens it. A door fills the box of its wall. The rail wagon is a
+    // platform look (`platform_looks.ron`): its bed is the platform.
+    "history_factory_gate": (),
+    "history_rail_wagon": (),
+    // Its scenery: a mill chimney that smokes, a beam engine that runs, and
+    // a gas lamp.
+    "history_chimney": (),
+    "history_steam_engine": (),
+    "history_gas_lamp": (),
+    // Africa, the Levant and Sumer in the History dimension, second pass
+    // (`targets/props/history_africa_props.py`). The thorn boma is a LockWall:
+    // a wall of cut thorn branches piled high, as herders build round their
+    // cattle at night. A door fills the box of its wall (32 by 128). The reed
+    // boat is a platform look (`platform_looks.ron`): the top of its deck is
+    // the platform.
+    "history_thorn_boma": (),
+    "history_reed_boat": (),
+    // Its scenery: a campfire in a ring of stones, an umbrella thorn acacia, a
+    // rock face painted with cattle and herders, a stele of Aksum carved as a
+    // tower, and the Laetoli footprints in a slab of volcanic ash.
+    "history_campfire": (),
+    "history_acacia": (),
+    "history_rock_art": (),
+    "history_aksum_stele": (),
+    "history_laetoli_footprints": (),
+    // The History dimension's Europe, second pass
+    // (`targets/props/history_europe_props.py`). The trilithon gate is a
+    // LockWall: two standing stones and a lintel, with a slab of bluestone
+    // in the gap. A door fills the box of its wall, 32 by 128.
+    "history_trilithon_gate": (),
+    // The longship is a platform look (`platform_looks.ron`): its deck
+    // carries you over the fjord.
+    "history_longship": (),
+    // Its scenery: a dome hut of mammoth bones and hides with smoke from its
+    // top, a cave wall with hand stencils and a painted horse, a longhouse of
+    // the first farmers with smoke through its thatch, a standing stone, the
+    // palisade of a hillfort, and a rune stone with a red serpent of runes.
+    "history_mammoth_bone_hut": (),
+    "history_hand_stencils": (),
+    "history_longhouse": (),
+    "history_standing_stone": (),
+    "history_palisade": (),
+    "history_rune_stone": (),
+    // South Asia. The key is a small square seal of white steatite with the
+    // one-horned bull cut in it; a key is drawn a little larger than its box,
+    // as a pickup is. The door it opens is a gate in a citadel wall of red
+    // brick, with the ten-sign board of Dholavira over it and the unicorn seal
+    // on its door. A door fills the box of its wall (32 by 128).
+    "history_unicorn_seal": (scale: 1.4),
+    "history_seal_gate": (),
+    // Its scenery: the Great Bath of Mohenjo-daro with its steps and its row
+    // of pillars, and a mud-brick house of Mehrgarh with smoke from its roof.
+    "history_great_bath": (),
+    "history_mud_hut": (),
+    // East Asia. The bronze gate is a door of green bronze with a taotie face,
+    // in a wall of rammed earth (32 by 128).
+    "history_bronze_gate": (),
+    // Its scenery: oracle bones (an ox shoulder blade and a turtle shell,
+    // cracked and written on), a great square bronze ding with steam, and a
+    // sheaf of rice.
+    "history_oracle_bones": (),
+    "history_bronze_ding": (),
+    "history_rice_sheaf": (),
+    // The Americas and Oceania of the History dimension
+    // (`targets/props/history_americas_oceania_props.py`). The bamboo raft is
+    // a platform look (`platform_looks.ron`): the top of its deck.
+    "history_bamboo_raft": (),
+    // Its scenery: fluted Clovis points on a hide, teosinte beside tall maize
+    // (it sways), a stone terrace of the Andes with potatoes, a tree fern of
+    // the highlands (it sways), a boab tree, and a rock shelter with hand
+    // stencils and the mark of old fires.
+    "history_clovis_points": (),
+    "history_maize_plants": (),
+    "history_andean_terrace": (),
+    "history_tree_fern": (),
+    "history_boab_tree": (),
+    "history_rock_shelter": (),
+    // The Olmec heartland, the Maya city and the Taino islands of the History
+    // dimension, third pass (`targets/props/history_americas_east_props.py`).
+    // The ballcourt gate is a LockWall: a gate of carved stone with a
+    // ballplayer in relief. A door fills the box of its wall (32 by 128). The
+    // dugout canoe is a platform look (`platform_looks.ron`): the top of its
+    // sides is the platform.
+    "history_ballcourt_gate": (),
+    "history_dugout_canoe": (),
+    // Its scenery: a colossal basalt head in a helmet, a heap of rubber balls
+    // by a bowl of latex, a cacao tree with pods on its trunk, a stepped
+    // temple pyramid with a roof comb, a stela of glyphs and bar-and-dot
+    // numbers, a stone ring in the wall of a ballcourt, a round bohio of cane
+    // and thatch, a cotton hammock between two posts (a rebound pad sits on
+    // it), a buren with cassava bread, a barbacoa over embers (its smoke and
+    // embers move), and a ceiba with buttress roots.
+    "history_colossal_head": (),
+    "history_rubber_balls": (),
+    "history_cacao_tree": (),
+    "history_maya_pyramid": (),
+    "history_maya_stela": (),
+    "history_ballcourt_ring": (),
+    "history_bohio": (),
+    "history_hammock": (),
+    "history_buren": (),
+    "history_barbacoa": (),
+    "history_ceiba_tree": (),
+    // Eastern Oceania in the History dimension, third pass
+    // (`targets/props/history_oceania_east_props.py`). The outrigger canoe,
+    // the voyaging canoe and the walking moai are platform looks
+    // (`platform_looks.ron`): the top of the gunwale, of the deck, and of the
+    // moai's pukao.
+    "history_outrigger_canoe": (),
+    "history_voyaging_canoe": (),
+    "history_walking_moai": (),
+    // Its scenery: a Lapita pot with toothed-stamp patterns, a thatched house
+    // on stilts over the lagoon, a coconut palm (it sways), a star compass of
+    // marker stones on the sand, a breadfruit tree (it sways), a moai on its
+    // ahu with its red pukao, a wooden tablet of rongorongo-like marks (made
+    // up: no real text), and sweet potato plants with a dug tuber.
+    "history_lapita_pot": (),
+    "history_stilt_house": (),
+    "history_coconut_palm": (),
+    "history_star_compass": (),
+    "history_breadfruit_tree": (),
+    "history_moai": (),
+    "history_rongorongo_tablet": (),
+    "history_kumara": (),
+    // Benin City (wave A, `targets/props/history_benin_props.py`): the casters'
+    // furnace, a heap of brass manillas, a brass plaque of the court, a stretch
+    // of the Oba's palace with its turret, the palace gate (a LockWall look) and
+    // the museum case of 1897's loot.
+    "history_brass_furnace": (),
+    "history_manillas": (),
+    "history_benin_plaque": (),
+    "history_benin_palace": (),
+    "history_benin_palace_gate": (),
+    "history_museum_case": (),
+    // Haiti (wave A, `targets/props/history_haiti_props.py`): a plantation's
+    // sugar works, a stand of cane, the pot of soup joumou and the first flag
+    // (1803: blue and red, the white torn out).
+    "history_sugar_works": (),
+    "history_sugarcane": (),
+    "history_soup_pot": (),
+    "history_first_flag": (),
+    // The fort on the Gold Coast (wave A, `targets/props/history_gold_coast_props.py`):
+    // a Fante fishing canoe on the beach and a cannon of the castle.
+    "history_fante_canoe": (),
+    "history_fort_cannon": (),
+    // South America (wave B, `targets/props/history_south_america_props.py`):
+    // potatoes and chuno of the Andes; the quipu, the shicra bags and the
+    // cotton nets of Caral.
+    "history_potatoes": (),
+    "history_chuno": (),
+    "history_quipu": (),
+    "history_shicra_bags": (),
+    "history_cotton_nets": (),
+    // Southeast Asia (wave C, `targets/props/history_southeast_asia_props.py`):
+    // the pig painting and the hand stencils of Sulawesi; the stilt house, the
+    // red-slipped pots of the islands; the bronze drum and the rice of Dong Son.
+    "history_pig_painting": (),
+    "history_sulawesi_hand_stencils": (),
+    "history_bamboo_stilt_house": (),
+    "history_bronze_drum": (),
+    "history_rice_sheaves": (),
+    "history_red_slip_pots": (),
+    // Southeast Asia (wave C2): the jong of Srivijaya and its trade goods; the
+    // ship relief and the bell stupas of Borobudur; the sandstone and the ox
+    // cart of Angkor.
+    "history_jong": (),
+    "history_ship_relief": (),
+    "history_bell_stupa": (),
+    "history_sandstone_blocks": (),
+    "history_ox_cart": (),
+    "history_trade_goods": (),
+    // East Asia's coasts (wave D1, `targets/props/history_east_asia_coast_props.py`):
+    // the pit houses, flame pots and six posts of Sannai-Maruyama; Fengtian
+    // jade; Cheomseongdae, a royal tomb mound and a gold crown of Silla.
+    "history_pit_dwelling": (),
+    "history_flame_pot": (),
+    "history_six_pillars": (),
+    "history_jade_workshop": (),
+    "history_cheomseongdae": (),
+    "history_royal_tumulus": (),
+    "history_gold_crown": (),
+    // Song China, Joseon and Heian Japan (wave D2, the same module): a West
+    // Lake boat, the paper-money press, the south-pointing fish, a folding
+    // screen, an ox carriage, the rain gauge and the self-striking water clock.
+    "history_lake_boat": (),
+    "history_money_press": (),
+    "history_compass_bowl": (),
+    "history_byobu_screen": (),
+    "history_ox_carriage": (),
+    "history_rain_gauge": (),
+    "history_water_clock": (),
+    // Bengal (wave E, `targets/props/history_bengal_props.py`): a country boat,
+    // the air-car of Sultana's Dream, a pit loom and muslin, the Company's
+    // bales, a Serampore press, the Shaheed Minar and a radio of 1971.
+    "history_country_boat": (),
+    "history_air_car": (),
+    "history_pit_loom": (),
+    "history_muslin_bolts": (),
+    "history_company_bales": (),
+    "history_serampore_press": (),
+    "history_shaheed_minar": (),
+    "history_radio_1971": (),
+    // Brazil and Amazonia (wave F, `targets/props/history_brazil_props.py`): a
+    // Victoria lily leaf and a jangada to ride, Marajoara pottery, a house on
+    // a mound, a hut and a forge of Palmares, the Golden Law, a mule tram.
+    "history_victoria_lily": (),
+    "history_jangada": (),
+    "history_marajoara_pots": (),
+    "history_teso_house": (),
+    "history_mocambo_hut": (),
+    "history_village_forge": (),
+    "history_lei_aurea": (),
+    "history_bonde": (),
+    // Japan after Heian (wave D3, `targets/props/history_japan_props.py`): the
+    // Mongol fleet's wreck and bombs, Suenaga's scroll, a print stall of Edo,
+    // a rickshaw and a brick front of Ginza, and the train of 1872.
+    "history_mongol_wreck": (),
+    "history_tetsuhau": (),
+    "history_suenaga_scroll": (),
+    "history_ukiyoe_stall": (),
+    "history_jinrikisha": (),
+    "history_ginza_brick": (),
+    "history_meiji_train": (),
+    // Central Africa (wave G, `targets/props/history_central_africa_props.py`):
+    // the Ishango bone and the Katanda harpoons, Kongo's loom, shells, house and
+    // letter, Ndongo's baobab, chair and war camp, and the Congo Free State's
+    // rubber vine, magic lantern and river steamer.
+    "history_ishango_bone": (),
+    "history_bone_harpoons": (),
+    "history_raffia_loom": (),
+    "history_nzimbu_basket": (),
+    "history_afonso_letter": (),
+    "history_kongo_house": (),
+    "history_kilombo_gate": (),
+    "history_luanda_chair": (),
+    "history_baobab": (),
+    "history_rubber_vine": (),
+    "history_magic_lantern": (),
+    "history_congo_steamer": (),
+    // Australia, Aotearoa, Tonga and Samoa (wave L1,
+    // `targets/props/history_oceania_props.py`): Lake Mungo's footprints and
+    // midden, Aotearoa's kumara store and adze, the Haʻamonga ʻa Maui, ngatu,
+    // fale and kava bowl, Waitangi's house, table and flagstaff, and Sydney
+    // Cove's ship and nawi.
+    "history_mungo_footprints": (),
+    "history_shell_midden": (),
+    "history_rua_pit": (),
+    "history_pounamu_adze": (),
+    "history_haamonga": (),
+    "history_ngatu_board": (),
+    "history_samoan_fale": (),
+    "history_kava_bowl": (),
+    "history_treaty_house": (),
+    "history_treaty_table": (),
+    "history_flagstaff": (),
+    "history_first_fleet_ship": (),
+    "history_nawi": (),
+    // Budj Bim (wave L1, `targets/props/history_budj_bim_props.py`): the eel
+    // weir, the stone house and the smoking tree.
+    "history_eel_weir": (),
+    "history_stone_house": (),
+    "history_smoking_tree": (),
+    // Micronesia (wave L2a, `targets/props/history_micronesia_props.py`): the
+    // Marianas, Nan Madol, the Marshalls, Yap, Nauru and Bikini.
+    "history_latte_house": (),
+    "history_lusong": (),
+    "history_sakman": (),
+    "history_stick_chart": (),
+    "history_basalt_wall": (),
+    "history_sakau_stone": (),
+    "history_rai_big": (),
+    "history_rai_small": (),
+    "history_faluw": (),
+    "history_phosphate_cantilever": (),
+    "history_pinnacles": (),
+    "history_target_ship": (),
+    "history_empty_house": (),
+    "history_fjord_landings": (),
+}

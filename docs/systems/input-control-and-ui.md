@@ -60,12 +60,35 @@ nor a recording. The player brain (`tick_player_brain_from_control`) is where
 the platformer's buttons become body intent.
 
 The standard gamepad uses LT for Shield, RB for Interact, and RT for Dash
-(the shared Burst slot). Right stick press toggles the run or stance modifier.
-Keyboard and touch modifier controls use hold. View/Select opens inventory.
+(the shared Burst slot). Left stick press opens the map, right stick press opens
+the inventory, and View/Select is Reset. The defaults are in
+`opinions/ambition_input_opinions/src/defaults.rs`. The run or stance modifier
+has no default pad button. If a pad button is bound to it, each press toggles
+the modifier. Keyboard and touch modifier controls use hold.
 Menus do not change the toggle. Disconnects and binding changes clear it.
-Reset uses keyboard or touch controls. Saved control changes and game controls
-can replace these defaults. Bodies with Dash show Dash for the Burst slot;
+Saved control changes and game controls can replace these defaults. Bodies with Dash show Dash for the Burst slot;
 bodies that only have Dodge keep that action name.
+
+## The binding table
+
+The engine owns acquisition, contextual routing, participant routing and remapping.
+A participant's recipe composes the shared defaults, the game's rows
+(`GameControls`) and the player's saved overrides into one effective `BindingTable`
+and one acquisition map. Prompts, settings, touch controls and `--explain-bindings`
+read that table. Prefer a row in a table to inference or a second policy.
+
+- A context change routes the rows of that context. Physical press history stops a
+  held button from acting in an interface that has just opened. When a seat's pad
+  changes, a button that the new pad reports as just pressed still makes its edge.
+  A rebind with no pad change suppresses the held buttons.
+- A conflict in one context replaces a binding. The same control in two contexts is
+  intentional. An explicit unbind row removes an inherited binding.
+- Digital movement comes from the same directional rows as the press edges.
+- Engine crates do not depend on `ambition_input_opinions`, in production or in tests.
+- A participant with a recipe does not fall back to raw menu actions when its table
+  is absent. Raw-map injection is only for explicit fixtures.
+- Not built: a player remapping editor for each context, a touch layout editor, and
+  names for presets beyond the four that exist.
 
 ## Local seats and controllers
 
@@ -104,9 +127,32 @@ pads can play with the keyboard in no slot.
 
 Witnesses: `seating::pad_table_tests` and `local_seats::tests` in
 `ambition_input` (run with `--features input`),
-`smash_in_the_host::a_pad_that_disconnects_on_the_select_screen_moves_no_other_hand`
-in `app_it`, and `each_pad_drives_its_own_seat` in `ambition_demo_smash_app`
+and `each_pad_drives_its_own_seat` in `ambition_demo_smash_app`
 (run with `--features input`).
+
+## The admitted input of a tick
+
+Each seat has one input value for a tick. `AdmittedSeatInput` is the point where
+it is complete: after all producers, and before a body interprets it. Recording,
+replay, a room rewind and a peer session all use the value at this point.
+
+- Interpretation changes the working table of this tick only. It never writes
+  into the next proposal.
+- A replay reads the retained value. It does not sample a device or an autopilot
+  again. A replay of one room rewrites only the recorded columns of its seats.
+- A host event that is not in the input cannot change the simulation. A replay or
+  a peer would not see its cause.
+- Several samples in one tick keep one whole attack press
+  (`ControlFrame::qualified_press`): its strength, its source and its direction.
+- `SeatSourceEdges` follows the physical control while an interface owns the
+  seat. A control held through a menu or a rebind is not a new press.
+- `input_interrupted` tells the simulation that a capture occurred. A neutral
+  sample is not a release. A pending charge ends with no shot when its seat is
+  interrupted, its driver leaves or its slot changes. A move that has started
+  stays on its body.
+- A portal or gravity guard acts on the resolved locomotion of the body, not on
+  the raw stick. The aim stick keeps its own direction
+  (`attack_axis_from_aim_stick`).
 
 ## Menus and shell modes
 
@@ -132,15 +178,16 @@ is Enter, which is also Select: outside the open menu it pauses, and the
 opening press confirms nothing underneath; inside the menu it confirms. A
 dedicated Start, such as gamepad Start, also closes the menu.
 
-Menu controls are keyed by pad button and do not move with a gameplay layout
-(`presets::MENU_BUTTONS`): A confirms, B backs out, the bumpers turn pages,
-the D-pad moves. Each keyboard preset binds the key standing in for each
-button (`KeyboardPreset::key_for_button`): the Jump key confirms and the Blink
-key backs out. The keyboard's own keys sit beside them
-(`presets::KEYBOARD_MENU_KEYS`): Enter, numpad Enter and Space confirm, Escape
-and Backspace back out, Q/E and Page Up/Down turn pages, the arrows move. A
-stand-in wins a key both claim, so no key means two things inside a menu.
-Changing a menu control is one row in one of those tables.
+Menu controls have their own binding tables in
+`opinions/ambition_input_opinions/src/defaults.rs`. They do not come from the
+gameplay bindings. On a pad (`GAMEPAD_UI`), A confirms, B backs out, the bumpers
+turn pages and the D-pad moves. All keyboard presets share `KEYBOARD_SESSION`
+and `KEYBOARD_UI`: Enter, numpad Enter and Space confirm, Escape and Backspace
+back out, Page Up/Down turn pages and the arrows move. Each preset also has its
+own table (`CLASSIC_UI`, `JKL_UI`, `QWER_UI`, `UIPO_UI`). In each preset, the
+Jump key confirms and the Blink key backs out. Q and E turn pages, but the QWER
+preset confirms with Q. To change a menu control, change its row in these
+tables. If you change a gameplay key of a preset, also check its menu table.
 
 A prompt names a control as one `ambition_input::NamedControl`: its word,
 its published picture and the control itself, chosen once

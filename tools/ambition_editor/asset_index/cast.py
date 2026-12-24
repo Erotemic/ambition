@@ -242,9 +242,13 @@ def select_packs(repo: Path, scope: str = "hosted", games: Iterable[str] | None 
 
 
 def catalog_rows(path: Path) -> list[tuple[str, int, dict]]:
-    """`(id, line, row)` for each row of a catalog's `characters` map (only that map)."""
+    """`(id, line, row)` for each row of a catalog file's `characters` map (only
+    that map). A file that states only shared presets has none."""
     doc = Document(path.read_text())
-    start, _ = doc.entries(doc.root())["characters"]
+    span = doc.entries(doc.root()).get("characters")
+    if span is None:
+        return []
+    start = span[0]
     if doc[start] != "{":
         raise ValueError(f"{path}: `characters` is not a map")
     return [(cid, doc.line(span[0] - 2), doc.value(span[0])) for cid, span in doc.entries(start).items()]

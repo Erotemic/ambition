@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Southeast Asia (wave C). The pig painter, the word keeper and the
+        // drum caster are original people; Trưng Trắc and Trưng Nhị are the
+        // sisters who led the rising of 40 CE against Han rule.
+        "npc_history_pig_painter": (
+            display_name: "The Pig Painter",
+            // An original painter of Sulawesi, about 51,000 years ago, with red ochre on her hands and a bone tube to blow paint.
+            manifest: "sprites/full/history_pig_painter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 152 cm.
+            standing_height: Some(58.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "sulawesi", "peaceful"],
+            barks: (
+                idle: ["*she spits red ochre round her hand, and lifts it: the hand stays on the rock*", "A pig. Three people. You decide what happens next.", "Mind the wall. It is still drying. For about fifty thousand years."],
+                hall: ["At Leang Karampuang a pig and three figures like people are painted on the wall. It is at least 51,200 years old: the oldest known painted story.", "Nobody walked to this island. It was never joined to the land. Everyone here came by sea, on rafts, long before anyone sailed anywhere else."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_pig_painter"),
+        ),
+    },
+)

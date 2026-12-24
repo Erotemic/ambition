@@ -39,42 +39,13 @@ desktop development persona is `desktop_dev`, with focused opt-ins such as
 `dev_hot_reload` and `profile` when needed. Keep those feature names distinct
 from Cargo's `[profile.dev]`.
 
-```toml
-# Repo-root Cargo.toml (workspace)
-[profile.dev]
-debug = 0
-strip = "debuginfo"
-opt-level = 0
-overflow-checks = true   # leave enabled until profiling justifies disabling
+The profiles are in the repo-root `Cargo.toml`, with
+comments that give the reasons. Read them there; this ADR does not copy them
+(corrected 2026-12-23). The shipping profile is `ship`, through `./run_game.sh --ship`.
 
-[profile.dev.package."*"]
-opt-level = 2            # optimized deps; unoptimized own code
-
-[profile.release]
-opt-level = 3
-panic = "abort"
-debug = 0
-strip = "debuginfo"
-lto = "thin"
-
-[profile.distribution]
-inherits = "release"
-strip = true
-lto = "thin"
-codegen-units = 1
-```
-
-Use a faster linker (`lld` or `mold`) for development. Configure via
-`.cargo/config.toml`:
-
-```toml
-[target.x86_64-unknown-linux-gnu]
-rustflags = ["-C", "link-arg=-fuse-ld=lld"]
-```
-
-`mold` is faster than `lld` on Linux when available and is the
-recommendation for VMs/dev workstations. `lld` is the cross-platform
-default.
+Use a faster linker for development. `.cargo/config.toml` selects
+`scripts/setup/native_linker.sh` for native x86_64 Linux builds. That script
+supplies a managed `mold`.
 
 ### Bevy dynamic linking and hot reload
 
@@ -85,7 +56,7 @@ specific tooling features by name when required:
 ```bash
 cargo run -p ambition_app --bin ambition_game_bin                         # default desktop_dev persona
 cargo run -p ambition_app --bin ambition_game_bin --features dev_hot_reload
-cargo run -p ambition_app --bin ambition_game_bin --release                # final desktop build
+cargo run -p ambition_app --bin ambition_game_bin --release                # optimized desktop build
 ```
 
 Dynamic linking may be revisited as a dedicated, validated feature later, but it
@@ -140,15 +111,10 @@ visible immediately. Keep timing outputs with the optimization-report workflow u
 
 ### Compile-time log level capping
 
-Add to the workspace `Cargo.toml`:
-
-```toml
-log = { version = "0.4", features = ["max_level_debug", "release_max_level_warn"] }
-```
-
-Prevents expensive trace/debug logging from running in production
-builds while keeping development logs available. Distribution builds
-can further disable logging via `release_max_level_off`.
+The intent is to keep expensive trace/debug logging out of production builds
+and available in development. No workspace manifest sets the `log` level
+features now (checked 2026-12-23), so do not assume that a release build removes
+those calls.
 
 ### When evaluating a new crate
 

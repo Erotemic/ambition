@@ -18,7 +18,7 @@
 | [`content_epoch`](src/content_epoch.rs) | Content activation identity and peer-stable content identity. |
 | [`control_buttons`](src/control_buttons.rs) | The numbered buttons of a [`crate::ControlFrame`]. |
 | [`control_frame`](src/control_frame.rs) | Device-agnostic per-frame control vocabulary. |
-| [`crush`](src/crush.rs) | Crushing policy (crushing-and-obstruction-response.md, stage C2): how hard a moving surface pushes, how a body gives way, and the game's rule for both, merged most specific first. |
+| [`crush`](src/crush.rs) | Crushing policy (docs/systems/collision-geometry-and-secondary-physics.md): how hard a moving surface pushes, how a body gives way, and the game's rule for both, merged most specific first. |
 | [`developer_powers`](src/developer_powers.rs) | Developer powers (god mode): what the simulation does differently for a developer playtesting the game. |
 | [`effects`](src/effects.rs) | Timed numeric effects on a body, each owned by its source. |
 | [`frame`](src/frame.rs) | `frame` — the engine-level aperture vocabulary (docs/concepts/movement-collision.md). |
@@ -40,7 +40,7 @@
 | [`rollback_registration`](src/rollback_registration.rs) | The engine floor's own rollback declarations. |
 | [`sim_random`](src/sim_random.rs) | RANDOMNESS THAT SURVIVES A REWIND — and it survives by not existing. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
-| [`solid_lines`](src/solid_lines.rs) | A body is not inside a solid outline ([`SurfaceKind::Solid`]): what a portal pair carries of a block when it turns it is that block's true shape, turned, and a walker's box meets it as it is (`docs/planning/engine/portals-a-body-in-two-places.md`, exact turned solids). |
+| [`solid_lines`](src/solid_lines.rs) | A body is not inside a solid outline ([`SurfaceKind::Solid`]): what a portal pair carries of a block when it turns it is that block's true shape, turned, and a walker's box meets it as it is (`docs/systems/portals.md`). |
 | [`surface_loop`](src/surface_loop.rs) | Attached loops: a full 360° loop a runner enters from a floor and leaves onto the same floor, as one authored fact. |
 | [`walkable_lines`](src/walkable_lines.rs) | A body that walks stands on a slope: the room's surface lines are ground for the ordinary (axis-swept) body too, as one-way floors. |
 | [`world`](src/world.rs) | Generated sandbox room data. |

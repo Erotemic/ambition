@@ -274,7 +274,7 @@ impl DeterministicCaptureSession {
             if app
                 .world()
                 .get_resource::<CaptureProgress>()
-                .is_some_and(|p| p.completed)
+                .is_some_and(|p| p.is_over())
             {
                 done = true;
                 break;

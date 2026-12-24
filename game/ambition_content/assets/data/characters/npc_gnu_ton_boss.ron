@@ -1,0 +1,31 @@
+(
+    characters: {
+        "npc_gnu_ton_boss": (
+            // Display names are unique, and `npc_gnu_ton` is "GNU-ton". The
+            // fight bills him by his placement's name.
+            display_name: "GNU-ton (Boss)",
+            // The drawing his fight wears: the scholar alone, from the
+            // consolidated scholar sheet. The giant he rides is its own
+            // character (`npc_giant_gnu`), with its own stand.
+            manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            // His size in his fight, his primary context: the scholar's body
+            // drawn in the arenas' 54 x 96 BossSpawn.
+            standing_height: Some(105.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "placeholder_brain"],
+        barks: (
+            on_hit: ["Counterfeit.", "You ring false.", "Assayed. Found wanting.", "That was not the expected trajectory.", "Repeat that.", "I allowed for the wrong mass.", "GNU! Mind the shoulders!", "What have I neglected?", "No. I can still account for it."],
+            idle: ["Fall. I have already solved for where.", "A body in motion!", "GNU, turn!", "Let me see that again.", "Let us try a different field.", "I require no prophecy to know your end.", "Every body attracts every other. Unfortunately for you, I am very large.", "You are not escaping. You are tracing a curve.", "Be still. I am observing.", "Hold steady. The experiment requires repetition.", "The prism does not lie.", "Bring the scales.", "The stamp shall reveal your value.", "Fraud always leaves a shaving.", "Lead dreams of gold.", "The furnace corrects all impurities.", "Be transmuted.", "God wrote in number. I learned to read.", "I do not predict. I calculate.", "No more approximations.", "Let the heavens fall inward.", "Now every law acts at once."],
+            hall: ["You're falling toward me right now. Too slowly to be polite about it.", "An apple taught me everything. The apple asked for nothing."],
+        ),
+        // The scholar ON the giant, as one old picture: a look of GNU-ton and
+        // not a second character. The Hall's stand is the scholar
+        // (`npc_gnu_ton`), on a stand of his own.
+        form_of: Some("npc_gnu_ton"),
+        ),
+    },
+)

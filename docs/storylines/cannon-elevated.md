@@ -57,6 +57,11 @@ file unless a specific item is directed.
   bow. The game keeps the answer for very small changes of a line, and otherwise
   writes Scout as "they". ‹Jon, 2026-12-22›
 
+  His offer of practice follows in the same conversation, and Scout can
+  accept or decline. Alice comes in while they talk. If Scout is practising, he
+  says "Oh, hi, Alice. One moment, please." and the lesson goes on.
+  ‹Jon, 2026-12-23›
+
 
 ## F — Factions
 

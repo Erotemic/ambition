@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The war drum: a kettle drum on two stubby legs with mallets for arms.
+        // It keeps time as it walks; it crouches with both mallets high (its
+        // windup row), beats its skin with one and slams the ground in front
+        // with the other.
+        "war_drum": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "War Drum",
+            manifest: "sprites/full/war_drum_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            composition: None,
+            default_action_set: "war_drum_slam",
+            locomotion: Some((run_speed: 90.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 540.0,
+                attack_range: 70.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.8,
+                // Both mallets up for a long beat: the gap after the slam is the opening.
+                attack_cooldown_s: 1.2,
+                tactics: (notice_s: 0.6, footsies: Some((hold_px: 100.0, wait_s: 0.9))),
+            )),
+            max_health: Some(10),
+            mass: Some(6.0),
+            tags: ["enemy", "art", "music", "drum"],
+        barks: (
+            on_hit: ["BOOM!", "Mind the skin!"],
+            provoked: ["*BA-DUM*"],
+            idle: ["Boom. Boom. Boom.", "*it keeps time*", "Left. Left. Left, right, left."],
+            hall: ["I keep the time of the Reach. If you are early, I am louder. If you are late, I am much louder.", "Every march needs a drum. I have looked for a march for a long time. You will do."],
+        ),
+        hall_dialogue_id: Some("hall_war_drum"),
+        ),
+    },
+)

@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Eli, the Barrow Boy: a small ghost outside the Barrows. The D13
+        // playtest rejected the merchant look (ACT0-CAST: a ghost look is
+        // still to come).
+        "npc_moor_eli": (
+            // In the look of `npc_merchant_prototype` until ACT0-CAST.
+            display_name: "Eli",
+            manifest: "sprites/full/barrow_boy_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "moor", "peaceful"],
+            barks: (
+                idle: [
+                    "It's cold by the door. It's always cold by the door.",
+                    "Mind the steps going down.",
+                    "Hello again.",
+                ],
+            ),
+        ),
+    },
+)

@@ -1,5 +1,5 @@
-//! F1's observed-geometry layer (GOBS-1,
-//! `docs/planning/engine/geometry-observability-and-f1.md`).
+//! F1's observed-geometry layer (
+//! `docs/systems/developer-tools.md`).
 //!
 //! It draws whatever the installed geometry observers report for each shown
 //! room ([`ambition_geometry_observation::observe_all`], the same call

@@ -5,7 +5,7 @@
 //!
 //! ⭐ THE FIELD NAMES ITS OWN CONDITION. `gated_by` is an authored condition
 //! LINE — `"inventory.holds axe"` — in exactly the form
-//! [`CommandCatalog::prepare_line`](ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog::prepare_line)
+//! [`CommandCatalog::prepare_line`](ambition_authored_logic::CommandCatalog::prepare_line)
 //! already documents for an authored field: *"a level author writes one string
 //! and the number of arguments is the verb's business rather than the field's."*
 //! ⛔ IT USED TO BE HARDCODED to `world.flag_set` with the field as its only
@@ -36,7 +36,7 @@
 
 use bevy_ecs::prelude::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     ConditionCatalog, ConditionId, ConditionOutcome, PreparedCondition,
 };
 
@@ -140,7 +140,7 @@ impl GatedLockWallVerdicts {
     pub fn why_standing(
         &self,
         wall: &str,
-    ) -> Option<&ambition_platformer2d_shared_tangle::authored_logic::WhyNot> {
+    ) -> Option<&ambition_authored_logic::WhyNot> {
         self.by_wall.get(wall).and_then(ConditionOutcome::why_not)
     }
 }
@@ -423,7 +423,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 // tick two readable entries rather than an apparent repeat.
                 // Asked in its room: a question a room answers as it reads
                 // it (a boss this room saw fall, rewound with it) is.
-                let asked_by = ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+                let asked_by = ambition_authored_logic::AuthoredAsk::new(
                     "lock_wall",
                     cached.wall.id.clone(),
                 );
@@ -546,7 +546,7 @@ fn bodies_in_room(world: &mut World, root: Entity) -> Vec<Entity> {
 pub fn prepare_authored_gate(
     catalog: &ConditionCatalog,
     authored: &str,
-) -> Result<PreparedCondition, ambition_platformer2d_shared_tangle::authored_logic::PreparationError>
+) -> Result<PreparedCondition, ambition_authored_logic::PreparationError>
 {
     catalog.prepare_line(&gate_line(authored))
 }

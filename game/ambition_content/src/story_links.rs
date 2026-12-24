@@ -23,6 +23,7 @@ const FACT_FAMILIES: &[&str] = &[
     "knows.",          // `body::knowledge::learned_flag`: what a resident has learned
     "poker.",          // `ambition_tables::poker`: how a card table ended
     "war.",            // `ambition_tables::war`: how a game of War ended
+    "song.",           // `ambition_tables::band`: how a band's song ended
     "region.",         // `world_facts::region_state_flag`: the state a region is in
 ];
 
@@ -33,6 +34,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../rhai/barrow_king.rhai"),
     include_str!("../rhai/overflow.rhai"),
     include_str!("../rhai/barrow_wheelworks.rhai"),
+    include_str!("../rhai/basis_lens.rhai"),
     include_str!("../rhai/bossofthegame.rhai"),
     include_str!("../rhai/cloud_sheep.rhai"),
     include_str!("../rhai/intro_training.rhai"),
@@ -526,9 +528,9 @@ mod tests {
     #[test]
     fn a_result_that_no_activity_gives_is_a_broken_link() {
         let mut played = story();
-        played.reads.push(("a door".into(), condition("activity.ended song.waltz passed and activity.ended fight.yard lost")));
-        assert!(played.broken_links()[0].contains("`song.waltz.passed`"));
-        played.written.extend(written_by("activity.end song.waltz passed"));
+        played.reads.push(("a door".into(), condition("activity.ended dance.waltz passed and activity.ended fight.yard lost")));
+        assert!(played.broken_links()[0].contains("`dance.waltz.passed`"));
+        played.written.extend(written_by("activity.end dance.waltz passed"));
         assert_eq!(played.broken_links(), Vec::<String>::new());
     }
 

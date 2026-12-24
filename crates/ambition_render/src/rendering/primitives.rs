@@ -234,6 +234,12 @@ pub(super) const fn feature_z(kind: FeatureVisualKind) -> f32 {
     }
 }
 
+/// How far back a dead body is drawn from a living one: under the chests and
+/// the pickups, over the switches. A boss's chest falls where the boss first
+/// stood, and one that dies there lay over its own reward.
+pub(super) const CORPSE_DEPTH: f32 =
+    feature_z(FeatureVisualKind::Chest) - feature_z(FeatureVisualKind::Actor) - OCCURRENCE_SPAN - OCCURRENCE_DEPTH_STEP;
+
 /// How far one depth plane steps a body's z. A plane behind the playable one
 /// (`ae::DepthPlane::BEHIND`, the giant gnu) draws under every actor in it (the
 /// scholar on its shoulders, its own fists) and still over the limb trail

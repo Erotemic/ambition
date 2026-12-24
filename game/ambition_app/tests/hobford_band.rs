@@ -2,7 +2,7 @@
 
 use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::{
-    actors::body::{life::Life, performance::PlayingItem, seating::FurnitureUse},
+    lives::{life::Life, performance::PlayingItem, seating::FurnitureUse},
     characters::actor::CharacterForm,
     held_items::{GroundItem, ItemCustody},
     sprite_sheet::character::PinnedRow,

@@ -64,10 +64,10 @@ impl Plugin for HeldItemSimulationPlugin {
         // listed somewhere central would not be a provider, it would be a case
         // in somebody else's match.
         {
-            use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
+            use ambition_authored_logic::PublishCondition;
             app.publish_condition(conditions::is_held_descriptor(), conditions::is_held);
             app.publish_condition(conditions::held_by_a_player_descriptor(), conditions::held_by_a_player);
-            use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand;
+            use ambition_authored_logic::PublishCommand;
             app.publish_command(delivery::deliver_descriptor(), delivery::deliver);
         }
         // The durable-room ledger (`AuthoredOccurrences`) is NOT installed here:
@@ -2041,7 +2041,7 @@ fn throw_launch(
 // stepped itself: its own raycast against solids, its own body/boss/breakable
 // hit test, its own range gate, its own fireball explosion, its own rollback
 // registration — a second world-collision implementation and a second place
-// anti-tunnelling had to be fixed (K2, `controlled-character-actor-kernel.md`).
+// anti-tunnelling had to be fixed (`docs/planning/engine/control-authority-and-ai-policy.md`).
 // A held item's shot is now an `ActorActionMessage::Ranged`, exactly what a
 // brain's ranged action is, and `spawn_projectiles_from_brain_actions` →
 // `step_projectiles` carry it: swept world contact, the victim ledger, shields

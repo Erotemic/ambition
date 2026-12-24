@@ -1,0 +1,37 @@
+(
+    characters: {
+        // The other goblin heavy (Jon, 2026-10-18: "keep all of these"): a
+        // bare-knuckle bruiser with a stone club, the brute's body and kit.
+        "npc_goblin_bruiser": (
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            display_name: "Goblin Bruiser",
+            tumbles: true,
+            manifest: "sprites/full/goblin_bruiser_club_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // His idle stands 1.18x the goblin's: 48 x 1.18.
+            standing_height: Some(56.8),
+            composition: None,
+            default_action_set: "goblin_bruiser_club",
+            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 300.0,
+                attack_range: 44.0,
+                patrol_effort: 0.65,
+                chase_effort: 1.0,
+                navigates: true,
+                retreat_after_swing_s: 0.18,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(8),
+            tags: ["enemy", "goblin", "heavy"],
+        barks: (
+            on_hit: ["Hrrk!", "Bruiser felt that. A little.", "Do it again. Bruiser dares."],
+            provoked: ["Bruiser's turn!"],
+            hall: ["Club is a rock on a stick. Bruiser improved the stick.", "Brute has hammer. Bruiser has hands. And rock."],
+        ),
+        hall_dialogue_id: Some("hall_npc_goblin_bruiser"),
+        ),
+    },
+)

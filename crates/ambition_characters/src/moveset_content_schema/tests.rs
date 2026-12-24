@@ -668,6 +668,31 @@ fn a_borrow_that_cannot_resolve_is_refused_and_names_its_file() {
     }
 }
 
+/// A form wears its fighter's whole table, and the fighter can be a borrower.
+/// The order of the files does not matter. A form of a form is refused.
+#[test]
+fn a_form_wears_the_whole_table_of_a_fighter_that_borrows() {
+    let form = |id: &str, of: &str| {
+        format!(
+            r#"(schema_version: 1, entities: [(id: "{id}", contracts: (
+                borrows: Some((archetype: "{of}", prefixes: [])),
+            ))])"#
+        )
+    };
+    let worn = form("mimic_form", "mimic");
+    let pack = accept(&[("moves/a_form.ron", &worn), ("moves/duelist.ron", AN_ARCHETYPE), ("moves/mimic.ron", A_BORROWER)]);
+    let table = lowered_movesets(&pack).expect("lowers");
+    assert_eq!(table["mimic_form"], table["mimic"]);
+
+    let twice = form("another_form", "mimic_form");
+    refuse(&[
+        ("moves/a_form.ron", &worn),
+        ("moves/b_form.ron", &twice),
+        ("moves/duelist.ron", AN_ARCHETYPE),
+        ("moves/mimic.ron", A_BORROWER),
+    ]);
+}
+
 /// A borrower with no prefixes and no moves of its own wears the archetype's
 /// table as it is: the same move ids and the same timings.
 ///

@@ -1,0 +1,19 @@
+(
+    characters: {
+        "stegosaurus": (
+            display_name: "Stegosaurus",
+            manifest: "sprites/full/stegosaurus_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(100.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "dinosaur", "stegosaur", "prehistoric", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["prehistoric"]}),
+            barks: (idle: ["*swings its spiked tail, slowly, side to side*"], hall: ["*swings its spiked tail, slowly, side to side*"]),
+            hall_dialogue_id: Some("hall_stegosaurus"),
+            max_health: Some(12),
+        ),
+    },
+)

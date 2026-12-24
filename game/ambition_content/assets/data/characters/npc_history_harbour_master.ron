@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Southeast Asia (wave C2). The harbour master, the relief carver and
+        // the baray engineer are original people; Yijing is the Tang monk who
+        // studied in Srivijaya; Zhou Da-Guide is a parody of Zhou Daguan, the
+        // Yuan envoy who wrote the only eyewitness account of Angkor.
+        "npc_history_harbour_master": (
+            display_name: "Harbour Master of Palembang",
+            // An original harbour master of Srivijaya, about 680 CE, with a balance scale for gold and a palm-leaf tally.
+            manifest: "sprites/full/history_harbour_master_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "srivijaya", "peaceful"],
+            barks: (
+                idle: ["Ship's name, cargo, port. And the toll.", "*the little scale tips, and he smiles*", "Everything stops here. Everything pays a little."],
+                hall: ["Every ship between India and China came through our strait. We kept the pirates off the sea road, and the ships paid us for it.", "About 1400 a prince of Palembang, Parameswara, founded Malacca on the same strait. Whoever holds it, the ships still pay."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_harbour_master"),
+        ),
+    },
+)

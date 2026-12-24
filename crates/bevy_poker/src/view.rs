@@ -11,6 +11,27 @@ use bevy_poker_core::{
     ActionKind, Card, Chips, Decision, HandValue, LegalActions, PokerEvent, Pot, Seat, SessionOutcome,
 };
 
+/// One step of a game where each seat turns cards up from a pile of its own
+/// ([`crate::session::TableGame::Piles`]). The host plays the game and paces
+/// its beats: each is presented when it comes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PileBeat {
+    /// The cards in each seat's pile, as a table opens on them.
+    Piles(Vec<usize>),
+    /// The table is clear for the next round.
+    Round,
+    TurnedUp { seat: Seat, card: Card },
+    LaidDown { seat: Seat, count: usize },
+    /// These seats are level, and go on.
+    Tied { seats: Vec<Seat>, says: String },
+    /// The seat takes every card on the table into its pile.
+    Took { seat: Seat, cards: usize },
+    Out { seat: Seat },
+    Over { winner: Seat },
+    /// The seats whose next card the game waits for.
+    Waits { seats: Vec<Seat> },
+}
+
 /// One step of presentation.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Beat {
@@ -22,6 +43,7 @@ pub enum Beat {
     /// A human seat's turn: the presentation waits for its answer. The
     /// director makes it from the table's `ToAct`.
     Turn(LegalActions),
+    Pile(PileBeat),
 }
 
 impl Beat {
@@ -83,6 +105,13 @@ pub struct TableView {
     /// The hand's awards so far: the winners, the chips, the hand's name.
     awards: Vec<(Vec<Seat>, Chips, Option<String>)>,
     pub session_over: Option<SessionOutcome>,
+    /// The seats have piles of cards in place of chips, and each `stack` is a
+    /// count of cards.
+    pub piles: bool,
+    /// The game waits for the hero to turn its next card up.
+    pub hero_turns_up: bool,
+    /// The cards that each seat has laid on the table in this round.
+    pub laid: Vec<usize>,
 }
 
 impl TableView {
@@ -116,6 +145,58 @@ impl TableView {
             }
             Beat::Turn(legal) => self.turn_to(legal, true),
             Beat::Event(event) => self.apply_event(event),
+            Beat::Pile(beat) => self.apply_pile(beat),
+        }
+    }
+
+    /// "You take", "Fia takes".
+    fn does(&self, seat: Seat, you: &str, other: &str) -> String {
+        if Some(seat) == self.hero { format!("You {you}") } else { format!("{} {other}", self.seats[seat].name) }
+    }
+
+    fn apply_pile(&mut self, beat: &PileBeat) {
+        self.laid.resize(self.seats.len(), 0);
+        let mut lay = |seat: Seat, count: usize, seats: &mut [SeatView]| {
+            self.laid[seat] += count;
+            seats[seat].stack = seats[seat].stack.saturating_sub(count as Chips);
+        };
+        match beat {
+            PileBeat::Piles(counts) => {
+                for (seat, count) in self.seats.iter_mut().zip(counts) {
+                    seat.stack = *count as Chips;
+                    seat.busted = *count == 0;
+                }
+            }
+            PileBeat::Round => {
+                self.laid.fill(0);
+                self.winners.clear();
+                self.result = None;
+            }
+            PileBeat::TurnedUp { seat, .. } => lay(*seat, 1, &mut self.seats),
+            PileBeat::LaidDown { seat, count } => lay(*seat, *count, &mut self.seats),
+            PileBeat::Tied { seats, says } => {
+                self.winners.clone_from(seats);
+                self.result = Some(says.clone());
+            }
+            PileBeat::Took { seat, cards } => {
+                self.seats[*seat].stack += *cards as Chips;
+                self.winners = vec![*seat];
+                self.result = Some(format!("{} {cards} cards", self.does(*seat, "take", "takes")));
+            }
+            PileBeat::Out { seat } => {
+                self.seats[*seat].busted = true;
+                self.result = Some(format!("{} out of cards", self.does(*seat, "are", "is")));
+            }
+            PileBeat::Over { winner } => {
+                self.winners = vec![*winner];
+                self.result = Some(self.does(*winner, "win the game", "wins the game"));
+            }
+            PileBeat::Waits { seats } => {
+                self.hero_turns_up = self.hero.is_some_and(|hero| seats.contains(&hero));
+                for (seat, state) in self.seats.iter_mut().enumerate() {
+                    state.thinking = seats.contains(&seat) && Some(seat) != self.hero;
+                }
+            }
         }
     }
 

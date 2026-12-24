@@ -339,22 +339,35 @@ pub fn faces(pos: bevy_math::Vec2, facing: f32, side: bevy_math::Vec2, target: b
     (target - pos).dot(side) * facing >= 0.0
 }
 
+/// How far under its feet a body talks: to one it stands on (a giant's
+/// shoulders), which its collision box touches and does not overlap. It is
+/// less than the thickness of a floor.
+pub const TALK_UNDERFOOT: f32 = 12.0;
+
 /// The box a body talks from: its collision box, grown by [`TALK_REACH`] on
-/// each end of its side axis.
+/// each end of its side axis and by [`TALK_UNDERFOOT`] at its feet.
 ///
 /// `down` is the body's DOWN. Gravity is cardinal, so the side axis is world
 /// x unless `down` is on world x; a zero `down` (a body with no turn) is world
-/// x. Only the side axis grows, so a body does not talk through a floor to a
-/// body on the floor above.
+/// x, with no feet. Nothing grows at its head, so a body does not talk through
+/// a floor to a body on the floor above.
 pub fn talk_reach(collision_box: Aabb, down: bevy_math::Vec2) -> Aabb {
-    let grow = if down.x.abs() > down.y.abs() {
+    let sideways = down.x.abs() > down.y.abs();
+    let grow = if sideways {
         bevy_math::Vec2::new(0.0, TALK_REACH)
     } else {
         bevy_math::Vec2::new(TALK_REACH, 0.0)
     };
+    let feet = if down == bevy_math::Vec2::ZERO {
+        down
+    } else if sideways {
+        bevy_math::Vec2::new(TALK_UNDERFOOT.copysign(down.x), 0.0)
+    } else {
+        bevy_math::Vec2::new(0.0, TALK_UNDERFOOT.copysign(down.y))
+    };
     Aabb {
-        min: collision_box.min - grow,
-        max: collision_box.max + grow,
+        min: collision_box.min - grow + feet.min(bevy_math::Vec2::ZERO),
+        max: collision_box.max + grow + feet.max(bevy_math::Vec2::ZERO),
     }
 }
 
@@ -362,10 +375,10 @@ pub fn talk_reach(collision_box: Aabb, down: bevy_math::Vec2) -> Aabb {
 mod tests {
     use super::*;
 
-    /// The reach grows on the side axis of the body's frame and not across
-    /// it: level, flipped, sideways, and with no turn.
+    /// The reach grows on the side axis of the body's frame and at its feet,
+    /// and not at its head: level, flipped, sideways, and with no turn.
     #[test]
-    fn talk_reach_grows_only_on_the_side_axis() {
+    fn talk_reach_grows_at_the_sides_and_the_feet() {
         use bevy_math::Vec2;
         let body = Aabb {
             min: Vec2::new(0.0, 0.0),
@@ -375,14 +388,15 @@ mod tests {
             min: Vec2::new(-TALK_REACH, 0.0),
             max: Vec2::new(24.0 + TALK_REACH, 48.0),
         };
-        assert_eq!(talk_reach(body, Vec2::new(0.0, 1.0)), level);
-        assert_eq!(talk_reach(body, Vec2::new(0.0, -1.0)), level);
+        let feet = Vec2::new(0.0, TALK_UNDERFOOT);
+        assert_eq!(talk_reach(body, Vec2::new(0.0, 1.0)), Aabb { max: level.max + feet, ..level });
+        assert_eq!(talk_reach(body, Vec2::new(0.0, -1.0)), Aabb { min: level.min - feet, ..level });
         assert_eq!(talk_reach(body, Vec2::ZERO), level);
         assert_eq!(
             talk_reach(body, Vec2::new(1.0, 0.0)),
             Aabb {
                 min: Vec2::new(0.0, -TALK_REACH),
-                max: Vec2::new(24.0, 48.0 + TALK_REACH),
+                max: Vec2::new(24.0 + TALK_UNDERFOOT, 48.0 + TALK_REACH),
             }
         );
     }

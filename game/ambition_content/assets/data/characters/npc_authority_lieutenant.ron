@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_authority_lieutenant": (
+            display_name: "GA Lieutenant",
+            manifest: "sprites/full/authority_lieutenant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 175 cm.
+            standing_height: Some(67.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "military", "humanoid", "ga_rank_lieutenant", "ga_duty_enforcement"],
+            barks: (
+                idle: ["Carry on. That was an order, not a suggestion.", "I sign the forms the captain does not want to read."],
+                hall: ["Lieutenant. Halfway up, and the view is mostly forms.", "I was told leadership is lonely. It is mostly meetings."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_lieutenant"),
+        ),
+    },
+)

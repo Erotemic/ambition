@@ -466,6 +466,37 @@ impl TableLayout {
             .with_scale(Vec3::splat(self.board_card_scale))
     }
 
+    /// In a game of piles the cards are all there is to watch, so they are
+    /// larger than a board's.
+    fn pile_card_scale(&self, seat: usize) -> f32 {
+        if self.seats[seat].hero { self.hero_card_scale * 0.72 } else { self.board_card_scale * 1.15 }
+    }
+
+    /// Where a seat's own pile of cards stands.
+    pub fn pile_pose(&self, seat: usize) -> Transform {
+        let mut pose = self.seat_card(seat, 0);
+        pose.rotation = Quat::from_rotation_z(-0.05);
+        pose.scale = Vec3::splat(self.pile_card_scale(seat));
+        pose
+    }
+
+    /// The place of the `index`th card that a seat lays in a round. Each lies
+    /// over the last, a step along. The other seats lay toward the middle, and
+    /// the hero lays beside its pile, clear of the result line.
+    pub fn laid_card(&self, seat: usize, index: usize) -> Transform {
+        let s = &self.seats[seat];
+        let pile = self.pile_pose(seat).translation.truncate();
+        let scale = self.pile_card_scale(seat);
+        let middle = Vec2::new(self.felt_center.x, self.board[2].y);
+        let along = if pile.x <= middle.x { 1.0 } else { -1.0 };
+        let base = if s.hero { pile + Vec2::new(CARD_SIZE.x * scale * 1.2 * along, 0.0) } else { pile.lerp(middle, 0.42) };
+        let step = Vec2::new(CARD_SIZE.x * scale * 0.3 * along, -CARD_SIZE.y * scale * 0.05);
+        let at = base + step * index as f32;
+        Transform::from_xyz(at.x, at.y, depth::CARDS_ON_TABLE + 1.0 + index as f32 * 0.1)
+            .with_rotation(Quat::from_rotation_z(((seat * 7 + index * 5) % 5) as f32 * 0.03 - 0.06))
+            .with_scale(Vec3::splat(scale))
+    }
+
     pub fn deck_pose(&self) -> Transform {
         Transform::from_xyz(self.deck.x, self.deck.y, depth::CARDS_ON_TABLE + 5.0)
             .with_rotation(Quat::from_rotation_z(-0.06))

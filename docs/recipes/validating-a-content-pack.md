@@ -10,8 +10,7 @@ it.
 cargo build -p ambition_content_check --bin ambition_content_check
 
 # then run it again after each content edit
-./target/debug/ambition_content_check game/ambition_content/assets \
-    --asset-root game/ambition_content_library/generated/runtime
+./target/debug/ambition_content_check game/ambition_content/assets
 ```
 
 `ambition_content_check` is the content CLI with Ambition's own schemas
@@ -28,10 +27,10 @@ schema set the running game installs; `ambition_content_check
 built validator can be checked against the runtime it claims to match.
 `--list-schemas` ends with that identity too.
 
-⚠ **pass that `--asset-root`.** Ambition's binary payloads live in the engine's
-asset tree, not beside `pack.ron`, so the pack-root-only default can report
-shared sprites and music tracks as missing. That is the asset check working
-— it is looking where you told it to — but it is not the invocation you want.
+**Ambition needs no `--asset-root`.** The validator looks in the pack directory
+and in each content library that `pack.ron` selects. `--asset-root <dir>`
+replaces the pack directory in that search, so use it only for a pack whose
+own assets are somewhere else.
 
 The manifest changes as content grows. Do not use old source counts, content
 identity totals, or historical timings as a validator acceptance criterion.
@@ -41,7 +40,7 @@ also serve as a CI gate.
 
 ## Add a character
 
-1. Open `game/ambition_content/assets/data/character_catalog.ron`.
+1. Open a file in `game/ambition_content/assets/data/characters/`.
 2. Pick a `brain_presets` key and an `action_set_presets` key that already
    exist — presets are shared on purpose (`peaceful`, `striker_swipe`), and one
    preset per character is the thing to avoid.

@@ -1,0 +1,47 @@
+(
+    characters: {
+        // ===== Pirate cove (Pirate Cove faction).
+        "npc_pirate_admiral": (
+            sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
+            display_name: "R. Badely",
+            cast: (importance: Primary),
+            tumbles: true,
+            manifest: "sprites/full/pirate_admiral_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 185 cm.
+            standing_height: Some(71.6),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "pirate_pistol",
+            // Its strikes draw its own sheet (`pirate_admiral_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("pirate_admiral_strike_fx"),
+            // It ships as `melee_brute_striker`, whose chase speed is absolute, so
+            // this speed changes nothing a player sees; it makes the body complete.
+            locomotion: Some((run_speed: 110.0, move_style: Walk)),
+            // It can board a shark. Jon: "Yes the admiral could fly on a shark in
+            // ambition… right now the admiral doesn't ride the shark, but they should
+            // have the ability to mount them if there is a shark mount amenable to
+            // being mounted." Every road that builds the admiral grants this, so the
+            // summoned shark can be boarded from the character-select grid too.
+            // Which shark it may board is `MountReservedFor`.
+            mount: Some((pilotable_classes: ["shark"])),
+            provoked_profile: Some("pirate_boarder"),
+            max_health: Some(6),
+            tags: ["pirate", "faction_leader"],
+            // SCAFFOLD exemplar (catalog-first overrides the legacy npcs.rs
+            // table). on_hit/provoked migrated from features::npcs.
+            barks: (
+                on_hit: [
+                    "Belay that, ye barnacle!",
+                    "Mind the epaulettes, scallywag!",
+                    "Avast!",
+                    "Mind where you're swinging!",
+                ],
+                provoked: ["Broadside, ye bilge rat!"],
+                hall: ["Bess wants more powder. What's she firing at now?", "Weather looks good for sailing."],
+            ),
+            hall_dialogue_id: Some("hall_pirate_admiral"),
+        ),
+    },
+)

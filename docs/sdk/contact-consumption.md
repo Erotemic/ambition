@@ -98,6 +98,6 @@ The [loaded fixture](../../game/ambition_app/tests/scripted_contact_consumption.
 uses one Rhai library with separate host records for support claims and head
 contact purchases. It exercises actual native movement and object state.
 
-The [local cost observation](../../dev/benchmark-candidates/scripted-contact-consumption-cost.md)
+The [local cost observation](../../dev/measurement-logs/scripted-contact-consumption-cost.md)
 records backend and invocation time, including replay calls. It excludes native
 movement, contact collection, and transaction application.

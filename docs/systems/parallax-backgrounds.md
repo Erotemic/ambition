@@ -56,7 +56,8 @@ than the generic parallax controller.
 Perspective shows backdrop cards from the side of the play plane. Each
 finite card has a center, an extent and a depth in room units. The room
 center is (0, 0) and positive Y points up. Positive depth is behind the
-play plane. The card's texture fills its extent.
+play plane. This sign is opposite to the sign for
+[spatial scenery cards](#spatial-scenery-cards) and props. The card's texture fills its extent.
 
 Set `spatial` on a backdrop recipe in `room_themes.json`. Each key is a
 backdrop layer such as `near_background`. Set `center` and `extent` as
@@ -115,7 +116,8 @@ into `RoomSpec::scenery`. A card has a prop-sheet `kind`, a box, a physical `dep
 haze, a repeat, a clip and an optional idle loop. It is presentation only:
 it has no collision and no interaction, and its box can lie outside the
 room (a mountain range behind a valley). Positive depth is toward the
-camera.
+camera, opposite to a backdrop recipe's `depth`. A prop's `scenery_depth` uses
+the same sign as a scenery card.
 
 The box is the whole logical frame of the art, untrimmed and repeated. The
 published sheet can trim a frame to its opaque pixels; the renderer draws

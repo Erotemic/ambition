@@ -150,6 +150,61 @@ pub struct Mountable {
     pub drive: Option<ambition_characters::actor::intrinsics::GroundDrive>,
 }
 
+/// Attached to a mount whose rider is inside it, out of sight (a ship). An
+/// intrinsic fact of the character, as its [`Mountable`] is.
+///
+/// The rider has the vehicle's `controls` and none of its own actions. A game
+/// that changes them (an upgrade that is fitted) derives them again on each
+/// tick, before the control gate, so they are no rollback state.
+#[derive(Component, Clone, Debug, Default)]
+pub struct EnclosesRider {
+    pub controls: ambition_characters::action_scheme::VehicleControls,
+    /// How fast it goes at full stick. The rider only points: how fast the
+    /// rider runs says nothing about the vehicle.
+    pub speed: f32,
+}
+
+/// The vehicles that bodies are inside now.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Cabins<'w, 's> {
+    rides: ActiveRides<'w, 's>,
+    vehicles: Query<'w, 's, &'static EnclosesRider>,
+}
+
+impl Cabins<'_, '_> {
+    /// Every body that is inside a vehicle.
+    pub fn riders(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.rides.pairs().filter(|(_, mount)| self.vehicles.contains(*mount)).map(|(rider, _)| rider)
+    }
+
+    /// The controls of the vehicle that `body` is inside, if it is in one.
+    pub fn controls_of(&self, body: Entity) -> Option<&ambition_characters::action_scheme::VehicleControls> {
+        self.vehicles.get(self.rides.mount_of(body)?).ok().map(|vehicle| &vehicle.controls)
+    }
+}
+
+/// A body inside a vehicle is out of the world's reach: nothing hits, grabs,
+/// targets, possesses or talks to it, and it does none of these
+/// ([`ae::DepthPlane::INSIDE`], which the one participation rule reads). It is
+/// back in play when it gets out, however the ride ended.
+pub fn keep_riders_inside(
+    cabins: Cabins,
+    planes: Query<(Entity, &ae::DepthPlane)>,
+    mut commands: Commands,
+) {
+    let inside: std::collections::BTreeSet<Entity> = cabins.riders().collect();
+    for (body, plane) in &planes {
+        if *plane == ae::DepthPlane::INSIDE && !inside.contains(&body) {
+            commands.entity(body).remove::<ae::DepthPlane>();
+        }
+    }
+    for body in inside {
+        if planes.get(body).is_err() {
+            commands.entity(body).insert(ae::DepthPlane::INSIDE);
+        }
+    }
+}
+
 /// A summoned motor keeps its course after the rider leaves.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct MotorRun {
@@ -894,6 +949,7 @@ pub fn steer_mount_from_rider(
             &mut ambition_characters::control::ActorControl,
             Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
             bevy::prelude::Has<ambition_characters::control::CommandedMove>,
+            Option<&EnclosesRider>,
         ),
         With<MountSlot>,
     >,
@@ -908,7 +964,7 @@ pub fn steer_mount_from_rider(
         if active_mount(rider, Some(riding), |mount| slots.get(mount).ok().copied()).is_none() {
             continue;
         }
-        let Ok((mountable, mut mount_control, mount_motion, walked)) = mounts.get_mut(riding.mount) else {
+        let Ok((mountable, mut mount_control, mount_motion, walked, cabin)) = mounts.get_mut(riding.mount) else {
             continue;
         };
         if mountable.control_grant != ControlGrant::Total {
@@ -970,6 +1026,11 @@ pub fn steer_mount_from_rider(
             jump_released: rider_frame.jump_released,
             ..ambition_characters::actor::control::ActorControlFrame::neutral()
         };
+        if let Some(cabin) = cabin.filter(|cabin| cabin.speed > 0.0) {
+            let basis = mount_motion.map_or(ae::AccelerationFrame::new(ae::Vec2::Y), |motion| motion.basis());
+            let stick = rider_frame.locomotion.vec().clamp_length_max(1.0);
+            mount_frame.velocity_target = ae::WorldVec2(basis.to_world(stick) * cabin.speed);
+        }
         if let Some(cruise) = mountable.cruise {
             let down = mount_motion.map_or(ae::Vec2::Y, |motion| motion.basis().down);
             let side = ae::Vec2::new(down.y, -down.x);
@@ -1050,7 +1111,7 @@ pub fn steer_mount_from_rider(
         // mount derives the gesture the way any body does.
     }
     for (entity, run, _) in &motors {
-        if let Ok((_, mut control, _, false)) = mounts.get_mut(entity) {
+        if let Ok((_, mut control, _, false, _)) = mounts.get_mut(entity) {
             let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
             frame.locomotion.x = run.heading;
             frame.facing = run.heading;
@@ -2872,7 +2933,7 @@ pub fn install_mount_simulation_systems(
     app: &mut bevy::prelude::App,
     schedule: impl bevy::ecs::schedule::ScheduleLabel + Clone,
 ) {
-    use bevy::prelude::IntoScheduleConfigs as _;
+    use bevy::prelude::{IntoScheduleConfigs as _, SystemCondition as _};
     app.configure_sets(
         schedule.clone(),
         (MountsCommandeered, MountsBoarded, RideLeasesTicked, DismountRequestsApplied)
@@ -2883,6 +2944,15 @@ pub fn install_mount_simulation_systems(
     app.add_systems(
         schedule.clone(),
         enforce_mount_rider_link.in_set(MountRiderLinkEnforced),
+    );
+    // Not with the sets under it: the last vehicle can be gone, and its rider
+    // still has to come back into play.
+    app.add_systems(
+        schedule.clone(),
+        keep_riders_inside.after(DismountRequestsApplied).run_if(
+            bevy::prelude::any_with_component::<EnclosesRider>
+                .or_else(bevy::prelude::any_with_component::<ae::DepthPlane>),
+        ),
     );
     app.add_systems(schedule.clone(), board_reserved_mounts.in_set(MountsBoarded));
     app.add_systems(schedule.clone(), tick_ride_leases.in_set(RideLeasesTicked));

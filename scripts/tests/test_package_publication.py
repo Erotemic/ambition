@@ -122,7 +122,9 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     inputs.assets["__libraries/shared/sprites/full/alternate.png"] = {"probe:logical_name"}
     monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: inputs)
     contract, files = guard.build_contract(tmp_path, profile, strict_pack_assets=True)
-    assert set(files) == {packaged, "__libraries/shared/__art/" + selected["sprites/full/body_spritesheet.ron"]["path"]}
+    # The Android app holds the sprite tables in its binary.
+    table = "__libraries/shared/__art/" + selected["sprites/full/body_spritesheet.ron"]["path"]
+    assert set(files) == {packaged} | (set() if profile == "android" else {table})
     assert {guard.PACK_ASSET_ORIGIN + name for name in ("probe:publication_address", "probe:logical_name")} <= contract.entries[packaged].origins
     assert sum(origin.startswith("source:") for origin in contract.entries[packaged].origins) == 2
     assert files[packaged].source.read_bytes() == b"accepted pixels"
@@ -185,7 +187,7 @@ def test_published_music_products_resolve_from_the_manifest_directory(tmp_path, 
         guard.build_contract(tmp_path, "android")
 
 
-def test_android_keeps_gameplay_records_and_only_replaces_complete_visual_sets(tmp_path, monkeypatch):
+def test_android_omits_embedded_tables_and_only_replaces_complete_visual_sets(tmp_path, monkeypatch):
     (tmp_path / guard.CONTENT_ASSET_ROOT).mkdir(parents=True)
     manifest = tmp_path / "library.json"
     manifest.write_text(json.dumps({
@@ -214,15 +216,37 @@ def test_android_keeps_gameplay_records_and_only_replaces_complete_visual_sets(t
                 pack.dependencies[root + name + suffix] = {source}
     pack.assets["sprites/full/hero_spritesheet.png"] = {"game:item/icon"}
     monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: pack)
+    # The app holds these in its binary.
+    tables = {root + f"sprites/{tier}/hero_{table}.ron"
+              for tier in ("full", "half", "quarter", "potato") for table in ("spritesheet", "parts")}
     _, desktop = guard.build_contract(tmp_path, "steamdeck")
     _, mobile = guard.build_contract(tmp_path, "android")
-    assert desktop.keys() - mobile.keys() == {
+    assert desktop.keys() - mobile.keys() == tables | {
         root + "sprites/full/hero_parts.png",
         root + "sprites/full/hero_parts.1.png",
         root + "sprites/full/hero_spritesheet.1.png",
         root + "backgrounds/parallax_layers/full/sky.png",
     }
-    assert root + base in mobile
+
+    # A prop has no owner in the pack. Its loader takes the texture scale too.
+    pack.assets.clear()
+    publish("sprites/full/hero_actor.ron")
+    publish("sprites/full/hero_spritesheet.yaml")
+    _, desktop = guard.build_contract(tmp_path, "steamdeck")
+    _, prop = guard.build_contract(tmp_path, "android")
+    assert desktop.keys() - prop.keys() == tables | {
+        root + "sprites/full/hero_parts.png",
+        root + "sprites/full/hero_parts.1.png",
+        root + "sprites/full/hero_spritesheet.png",
+        root + "sprites/full/hero_spritesheet.1.png",
+        root + "sprites/full/hero_actor.ron",
+        root + "sprites/full/hero_spritesheet.yaml",
+        root + "backgrounds/parallax_layers/full/sky.png",
+    }
     pack.resolved_metadata.remove(root + "sprites/half/hero_parts.ron")
     _, fallback = guard.build_contract(tmp_path, "android")
-    assert desktop.keys() - fallback.keys() == {root + "backgrounds/parallax_layers/full/sky.png"}
+    assert desktop.keys() - fallback.keys() == tables | {
+        root + "sprites/full/hero_actor.ron",
+        root + "sprites/full/hero_spritesheet.yaml",
+        root + "backgrounds/parallax_layers/full/sky.png",
+    }

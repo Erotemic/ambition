@@ -170,7 +170,7 @@ impl Plugin for PlatformerAssetsPlugin {
             &libraries,
             &config,
             &character_catalog,
-            &boss_catalog,
+            boss_catalog.sprite_filenames(),
             &music,
             &self.worlds,
         );

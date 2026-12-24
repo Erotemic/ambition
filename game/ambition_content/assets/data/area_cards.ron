@@ -28,6 +28,8 @@
     (name: "Gradient Ascent", rooms: ["gradient_ascent", "gradient_summit_chamber"]),
     (name: "The Military Tower", rooms: ["military_tower", "military_gate_annex"]),
 
+    (name: "The Comet", subtitle: Some("Population: one"), rooms: ["comet_*"]),
+
     // ---- the intro ----
     (name: "Hobford", subtitle: Some("The hill country"), rooms: [
         "intro_wake_room", "intro_woods", "intro_high_meadow", "hobford_lower_meadow",

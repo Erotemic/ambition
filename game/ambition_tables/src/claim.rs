@@ -12,7 +12,7 @@ use ambition_platformer2d::combat::death_rules::OutOfPlay;
 use ambition_platformer2d::engine_core::{ActivityPress, BodyKinematics};
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
 use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
-use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, CommandContext};
+use ambition_platformer2d::authored_logic::{AuthoredArg, CommandContext};
 use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d::platformer::sim_id::SimId;
 use bevy::ecs::system::SystemParam;
@@ -40,6 +40,11 @@ pub struct AtActivity {
 }
 
 impl AtActivity {
+    /// The claim of a body at `spot` in `room`.
+    pub(crate) fn here(activity: String, seat: u8, room: Option<LiveRoomInstance>, spot: Vec2) -> Self {
+        Self { activity, seat, room, spot }
+    }
+
     pub(crate) fn probe(&self) -> u64 {
         ambition_platformer2d::engine_core::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
     }
@@ -48,9 +53,9 @@ impl AtActivity {
 /// Whether an authored argument names the body `id`, of the character `form`.
 pub(crate) fn names(who: &AuthoredArg, id: &SimId, form: Option<&str>) -> bool {
     match who {
-        AuthoredArg::Reference(wanted) => wanted == id,
         AuthoredArg::Name(character) => form == Some(character.as_str()),
-        _ => false,
+        // A conversation in a live room names the body and its room.
+        who => who.as_reference() == Some(id),
     }
 }
 

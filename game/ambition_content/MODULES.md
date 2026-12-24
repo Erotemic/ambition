@@ -27,6 +27,7 @@
 | [`gate_terminal`](src/gate_terminal.rs) | The gate terminal's model: what a terminal shows and what a press on it asks of the simulation. |
 | [`health_plates`](src/health_plates.rs) | Health plates (story: "Temper's health upgrade", opening-handoff.md): Temper fits a plate to Scout's frame, and each one in the bag raises a player body's health pool by [`PLATE_HEALTH`] over its catalog pool. |
 | [`hotel`](src/hotel/mod.rs) | Hylbert's Hotel: an effectively infinite hotel of numbered rooms, resolved by address through the engine's room sources (`docs/planning/game/hylberts-hotel.md`). |
+| [`imagination_ship`](src/imagination_ship.rs) | Scout's Ship of the Imagination: the menu's Use of its item brings the ship out beside Scout in a burst of stars, and sends it away again. |
 | [`input_techniques`](src/input_techniques.rs) | Ambition's motion techniques: the pack's `data/motion_techniques.ron`. |
 | [`intro`](src/intro/mod.rs) | Intro sequence story content. |
 | [`inventory_layout`](src/inventory_layout.rs) | Ambition's pause-menu equipment page layout, as an App resource. |
@@ -43,7 +44,7 @@
 | [`presentation`](src/presentation/mod.rs) | Content-owned presentation plugins — named Ambition looks layered onto the reusable renderer's PUBLIC seams. |
 | [`primeval`](src/primeval.rs) | Swallows fetch coconuts from the primeval trail and release them over prey. |
 | [`projectiles`](src/projectiles.rs) | Ambition's projectile looks: the pack's `data/projectile_visuals.ron`. |
-| [`prop_sheets`](src/prop_sheets.rs) | Ambition's prop sheets (the pack's `data/prop_sheets.ron`) and its platform looks (`data/platform_looks.ron`). |
+| [`prop_sheets`](src/prop_sheets.rs) | Ambition's prop sheets (the pack's `data/prop_sheets/`) and its platform looks (`data/platform_looks.ron`). |
 | [`provider`](src/provider.rs) | Reusable Ambition gameplay provider. |
 | [`quest`](src/quest.rs) | Ambition's authored quests + their completion payouts. |
 | [`quests`](src/quests/mod.rs) | Named Ambition quest content registration. |
@@ -57,7 +58,7 @@
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_50 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_51 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

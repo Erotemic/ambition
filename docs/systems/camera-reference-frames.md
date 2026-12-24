@@ -19,16 +19,21 @@ Ambition supports two gameplay camera reference-frame policies:
   reference frame so gravity/orientation changes can appear as world rotation.
 
 The setting is exposed to the player as **Camera Frame**. World-fixed remains the
-default.
+default. A room can replace the player's setting for its views and sticks with
+`RoomMetadata::view_frame`. Rust room sources set this field. The LDtk
+conversion does not.
 
 ## Authority boundary
 
 Camera rotation is presentation policy. It does not mutate simulation geometry,
 gravity, movement or aiming.
 
-Input control has its own frame policy. A product may deliberately pair a
-subject-relative camera with body-relative input, but camera code does not make
-that gameplay decision by rotating authoritative input after the fact.
+Input control has its own frame policy (`InputFrameMode`), but the camera policy
+limits it. `InputFrameMode::under_camera` gives the mode that applies. With a
+world-fixed camera, the selected mode applies. With a subject-relative camera,
+every movement and aim mode becomes `BodyRelativeStrict`. The rule reads the
+camera policy, never the eased camera rotation. Camera code does not rotate
+authoritative input after the fact.
 
 ## Per-view state
 

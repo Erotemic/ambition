@@ -14,7 +14,7 @@ been removed. Follow Duckworth through the current workshop exit.
 
 1. [Leave the Plough and cottage](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
    while residents move through town. Check the first press.
-2. [Follow Duckworth from the workshop](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+2. [Follow Duckworth from the workshop](../../systems/live-rooms.md#crossings).
    Compare his feet and body with the two travelers on the surface.
 3. Listen to [overheard speech](act-zero.md#sound-for-nonblocking-dialogue)
    before and during a join. Check both cast pairs.
@@ -76,8 +76,10 @@ read recent lines.
 
 Alice sends the digital map to Scout at their first meeting. Bob adds his
 survey. Return to Alice after delivery, or decline twice, to learn about
-the charger. To end the day, select the night control at the charger or
-confirm the rest choice with Garrett. Alice must walk out before night.
+the charger. To end the day, press Interact once at the charger, or
+confirm the rest choice with Garrett. The charger ends the day after Scout has
+met Alice, unless Scout still carries her map for Bob. The screen shows "NEXT
+MORNING" and the raid comes at first light, within about 15 seconds.
 
 Bob's survey pass opens the freight lift and both outpost barriers. The
 forest road over Pine Ridge is open to anyone from the start. Enter by the freight booth. Pass the ring and the gate
@@ -216,7 +218,7 @@ arrival facts from both journeys (`7e2735e6f5`). Scout accepts passage
 at the inn before the cartographers walk to the precinct.
 
 The opening playthroughs cover both orders. Check that Scout gets the map
-only after agreeing to take it to Bob. The reload
+to keep, also when Scout does not agree to take word to Bob. The reload
 check follows Bob from an unloaded leg of the journey to the inn and
 checks his original placement identity (`4dc045a63f`). Keep the arrival
 facts tied to completion of the corresponding journeys.

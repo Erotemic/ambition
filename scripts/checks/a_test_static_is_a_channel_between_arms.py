@@ -100,6 +100,17 @@ def _without_thread_locals(text: str) -> str:
 #: that the sharing is harmless. Read the uses before adding one.
 ADJUDICATED: dict[tuple[str, str], str] = {
     (
+        "game/ambition_app/tests/a_player_sits_in_with_the_band.rs",
+        "PLAY",
+    ): "a function pointer for the two `fn` items a peer's script must be: it is "
+    "inside one test, set once from that test's own closure, and no other arm "
+    "can name it",
+    (
+        "game/ambition_app/tests/common/mod.rs",
+        "ROOMS",
+    ): "a memo of the authored Hall world, read once from its file and only "
+    "borrowed: no arm can change what another reads",
+    (
         "crates/ambition_platformer2d_session/src/data.rs",
         "TEST_FIXTURE_MUSIC_REGISTRY",
     ): "an immutable fixture: the game's authored music registry, read once "

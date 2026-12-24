@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .ldtk import default_character_catalog, default_sprite_assets_dir
+from .ldtk import catalog_text, default_character_catalog, default_sprite_assets_dir
 
 CATALOG_PATH = default_character_catalog()
 SPRITES_DIR = default_sprite_assets_dir()
@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from .ron_parse import load as ron_load
 
-    catalog = ron_load(args.catalog.read_text(encoding="utf8"))
+    catalog = ron_load(catalog_text(args.catalog))
     from .ldtk.paths import published_runtime_files
     files = published_runtime_files(args.catalog) if args.sprites_dir is None else None
     sprites_dir = args.sprites_dir or SPRITES_DIR

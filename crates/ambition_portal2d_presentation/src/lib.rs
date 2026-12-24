@@ -375,7 +375,7 @@ pub struct PortalTransitView {
 /// its [`PortalTransitView`] (a giant's arm, drawn by the giant): what went
 /// through is the part past the plane, under the opening, and no deeper than
 /// this (world units, the limb's reach); the rest of the picture is where it
-/// is (`docs/planning/engine/portals-a-body-in-two-places.md`). A body has
+/// is (`docs/systems/portals.md`). A body has
 /// none: all of it past the plane went through.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct PortalHostReach(pub f32);

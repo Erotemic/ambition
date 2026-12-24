@@ -527,6 +527,7 @@ fn a_root_whose_sheet_loses_its_flipbook_draws_itself_again() {
     insert_live_room_component(app.world_mut(), geometry);
     app.init_resource::<HostileWieldedItemsView>();
     app.insert_resource(HeldItemView(vec![HeldItemFact {
+        played: false,
         hand_world: Vec2::new(50.0, 50.0),
         support: None,
         pos: Vec2::new(100.0, 200.0),
@@ -3590,7 +3591,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         frame_px: [100.0, 60.0],
         span_px: [2.0, 98.0],
         top_px: 40.0,
-        faces_right: true,
+        authored_faces_left: false,
         front_row: Some("rail".into()),
         rim_px: Some(12.0),
     })])))

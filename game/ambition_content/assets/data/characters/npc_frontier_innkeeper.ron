@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_innkeeper": (
+            display_name: "Pearl Featherstone",
+            // A pigeon, who keeps The Lie-Down Inn.
+            manifest: "sprites/full/frontier_innkeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Lie down or move along, dear.", "A bucket with every cot."],
+                hall: ["I keep an inn for the gate-sick. They come in green and go out pink.", "Rooms by the hour. Nobody has ever wanted a second hour."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_innkeeper"),
+        ),
+    },
+)

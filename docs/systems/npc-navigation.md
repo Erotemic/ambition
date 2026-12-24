@@ -49,21 +49,20 @@ at the body's top speed (`run_speed` in its `locomotion`).
   basement has no route to them, so the dog roams.
 - In a playful mood (`playful`) it runs four places with no rest.
 - It sits down when it has stood idle for 1.5 s, and it is on its feet at once
-  when it moves. This is presentation (`CharacterAnimator::note_idle`): each
-  sheet with `sit_down`, `sit_idle` and `stand_up` rows does it, and the dog's
-  is the only one.
+  when it moves. This is presentation (`CharacterAnimator::note_idle`). A sheet
+  does it when it has `sit_down`, `sit_idle` and `stand_up` rows and sets
+  `sits_on_ground`. Without `sits_on_ground`, the body does not sit by itself.
 
 ## A hostile body
 
 A `MeleeBrute` can go to a foe on another surface by the same routes. Set
 `navigates: true` on its brain profile (`autonomous_profiles` in the
 catalog), which is the road a hostile or provoked body's brain is built by.
-A `MeleeBrute` catalog preset also accepts `navigates`. In the current
-`character_catalog.ron`, the Fascist Enforcer, Swordsman, Clubman, Failed
-Prototype, Attack Hound and Spectral Wolf enable it in their inline
-`autonomous_profile` definitions. The separate `pirate_boarder_heavy` named
-preset does **not** enable it; add the field there if that preset should
-navigate.
+A `MeleeBrute` catalog preset also accepts `navigates`. A character can enable
+it in its inline `autonomous_profile` or use a named profile that enables it.
+To find these profiles, search `character_catalog.ron` and `characters/` for `navigates: true`.
+The named preset `pirate_boarder_heavy` does **not** enable it; add the field
+there if that preset should navigate.
 
 A brute routes toward a foe it is already chasing, when the target is on a
 different reachable surface. Without a route it falls back to its normal
@@ -96,7 +95,7 @@ The basement of the central hub has twelve one-way stones in 64 px steps for
 this; the three lowest are two tiles wide, to fit between the doors (`central_hub_basement` in `sandbox.ldtk`).
 
 Three more dogs roam test rooms off the basement, each with the companion
-dog's `Roam` preset (the placements are `tools/ambition_ldtk_tools/specs/dog_*.yaml`):
+dog's `Roam` preset (the placements are in these rooms of `sandbox.ldtk`):
 
 | Dog | Room | Its places |
 |---|---|---|

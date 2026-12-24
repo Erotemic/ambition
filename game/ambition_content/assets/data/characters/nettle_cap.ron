@@ -1,0 +1,20 @@
+(
+    characters: {
+        "nettle_cap": (
+            display_name: "Nettle Cap",
+            manifest: "sprites/full/nettle_cap_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(46.1),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "civilian", "nettle_hood"],
+            authoring_description: "A crouching grotesque with a serrated living nettle canopy, glossy dark eyes, leaf whiskers, dangling seed catkins and a perforated seed-pod pouch.",
+            barks: (hall: ["Don't pat the hood. It stings. It doesn't mean to."]),
+            hall_dialogue_id: Some("hall_nettle_cap"),
+        ),
+    },
+)

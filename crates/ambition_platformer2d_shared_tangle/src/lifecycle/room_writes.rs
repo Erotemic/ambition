@@ -1,6 +1,6 @@
 //! World records written from a room, and their retraction when the room
-//! rewinds (SIMULATION-ISLANDS ISL-2d,
-//! `docs/planning/engine/island-rollback-and-compact-peer-input.md`).
+//! rewinds (
+//! `docs/systems/hosted-multiplayer.md`).
 //!
 //! What lives on a room's entities rewinds with the room. A world store a
 //! room writes to (the record of grants since the checkpoint, a save flag)

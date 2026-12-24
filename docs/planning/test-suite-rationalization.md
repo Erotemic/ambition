@@ -6,13 +6,12 @@ tests, not merely too many slow tests").
 included where practical, with strong coverage of the engine's consequential
 contracts. Confidence per unit of engineering cost, not test count.
 **Policy:** [testing and validation](../concepts/testing-and-validation.md).
-**Earlier plan:** [the 2026-10-26 consolidation plan](test-suite-consolidation-action-plan-2026-10-26.md)
-asked for a written record before each probe deletion. This effort replaces
-that rule with the grouped record below.
+**Record rule:** the grouped record below. The earlier 2026-10-26 plan, which
+asked for a record before each probe deletion, is in Git history.
 
 ## Local edit feedback (SA1)
 
-The [semantic authorability campaign](engine/semantic-authorability.md) adds
+The semantic authorability work (done 2026-12-10) added
 an edit-loop objective alongside, not instead of, the routine under-20-minute
 lane. Extend the existing `select_tests.py` / `scripts/lib/test_selection.py`
 and established runner/preflight. First measure a no-op and a small real
@@ -63,6 +62,27 @@ A crate built alone unifies only its own features, so its first local run
 compiles shared dependencies again (Cargo keeps both builds); after that a
 local edit is incremental. The local mode does not replace `--changed`,
 `required_checks.py` or the full run.
+
+## Protect these behaviors throughout the campaign
+
+- Rollback registration coverage and poison controls in `rollback_coverage.rs`.
+- Changed state across a real rewind in `rollback_exit_oracle.rs`,
+  `rollback_populated_timeline.rs`, and the active save-mirror tests.
+- Room re-entry, replay, and saved state in `canonical_reconstitution.rs`.
+- Checkpoint death and item custody in `death_restores_the_checkpoint.rs` and
+  `carried_item_crosses_rooms.rs`.
+- Cross-game session cleanup in `shell_host_lifecycle.rs` and
+  `shell_host_rendered.rs`.
+- Actual input-to-action and composition paths in `smash_in_the_host.rs` and
+  `an_edit_reaches_the_shipped_game.rs`.
+- Scheduler order and cycle detection in `update_schedule_census.rs`.
+- Two peers and two live rooms in `two_peers.rs` and
+  `two_players_two_live_rooms.rs`.
+- The test discovery guard in `app_it_sync.rs`.
+
+Protect the **failure mechanisms**, not the current file size or helper design.
+An extracted helper must not remove a test's premise or make its assertion
+vacuous. A passing test that never enters its intended world is not evidence.
 
 ## Baseline
 

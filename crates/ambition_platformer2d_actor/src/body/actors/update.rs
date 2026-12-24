@@ -1353,7 +1353,7 @@ fn integrate_actor_body(
 /// by footstool semantics. The snapshot is cleared every tick before republishing.
 ///
 /// A body in a portal pair is in two places
-/// (`docs/planning/engine/portals-a-body-in-two-places.md`): it blocks with
+/// (`docs/systems/portals.md`): it blocks with
 /// each of its pieces, the part through the pair where it is, at the far
 /// end, moving as the pair carries it. Its own entry is its whole box, first.
 pub fn snapshot_body_contact(
@@ -2835,6 +2835,7 @@ fn build_enemy_brain_snapshot(
             guided_shot: pb.guided_shot(),
             spec: pb.spec.clone(),
             contact: pb.contact(),
+            next_note: pb.next_note(),
         }),
         crowding,
         terrain: None,
@@ -2998,6 +2999,7 @@ pub fn tick_npc_idle_barks(
         };
         let anchor = kin.pos + ae::Vec2::new(0.0, -kin.size().y * 0.72 - 16.0);
         vfx.write_in(room, ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            speaker: Some(entity),
             pos: anchor,
             text: line.to_string(),
         },

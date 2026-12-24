@@ -1,0 +1,30 @@
+(
+    characters: {
+        // ===== Residents of the valley village under the gate (level 1, 2026-11-14):
+        // made by the character generator (`targets/characters/townsfolk.py`,
+        // `valley_*`). They go by their trades, so a rename of the village
+        // (its name is a placeholder: `docs/planning/game/hobford-polish.md`)
+        // touches none of them; their talk is `intro.yarn`.
+        "npc_valley_miller": (
+            display_name: "Rusk",
+            // The miller, floured to the elbows. Flour, feed, no credit.
+            manifest: "sprites/full/valley_miller_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 181 cm.
+            standing_height: Some(70.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            tags: ["developed", "townsfolk", "valley_village", "peaceful"],
+            barks: (
+                idle: ["Mind the sacks.", "I'll grease the wheel before I shut up.", "Shouldn't be much left to grind today."],
+                on_hit: ["Ow!", "Get out of the way!"],
+                provoked: ["Get out of my mill!"],
+                hall: ["Flour, feed, no credit.", "It's a fine bearing. Never had a better one."],
+            ),
+            hall_dialogue_id: Some("hall_npc_valley_miller"),
+        ),
+    },
+)

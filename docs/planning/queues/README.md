@@ -1,7 +1,7 @@
 # Work queues
 
 **State:** LIVE since 2026-12-23. These five pages select the work.
-[`queue.md`](../queue.md) keeps old rows for their detail and selects nothing.
+[`queue.md`](../queue.md) is empty; its old rows are in Git.
 
 **Target:** a player can play the first act from start to end. The act ends
 with Western independence. Story and world work go together. The place comes
@@ -15,9 +15,7 @@ first: it must be good to play with no story in it.
 | 4 | [Tables and bands](tables-and-bands.md) | Poker, War and playable songs in the world, alone or together |
 | 5 | [Engine and release](engine-and-release.md) | Less contention between agents, and a build that we can trust |
 
-**Staffed now:** agents 1, 2 and 4 (Jon, 2026-12-23). Pages 3 and 5 have
-no agent. If your item waits for one of them, do the blocking part yourself:
-write it in the **In hand** line of that page first.
+**Staffed now:** agents 1 to 5 (Jon, 2026-12-24).
 
 ## You are agent N
 
@@ -92,7 +90,7 @@ work is on `origin/main` and the files are quiet.
 
 | Work | Files |
 |---|---|
-| Wolfenstein, the shared danger marks, and fighter training tools (this checkout, 2026-12-23) | boss scripts, `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
+| The shared danger marks and fighter training tools (this checkout, 2026-12-23) | `attack_mark*`, fighter brains, `game/ambition_demo_smash` |
 | Outer space travel: agent 1's items 11 to 13 (session "Ambition_story missing engine mechanics") | the files of the [space design](../engine/continuous-space-travel-spike.md) |
 
 ## Rules
@@ -127,7 +125,7 @@ problem, it is a new item.
 | Scene, quest and fact schemas | Agent 2 | Ask for a field. Do not add a second format. |
 | Encounter in a room | Agent 1 | Agent 3 supplies the fight. |
 | Song and table activities | Agent 4 | A story calls a command and reads the result. |
-| `character_catalog.ron`, `prop_sheets.ron` | Agent 5 | Keep edits small until the split lands. |
+| `data/characters/`, `data/prop_sheets/` | The agent whose character or prop it is | Use one file for each character, and one for each prop family. `pack.ron` lists each file. The shared presets stay in `character_catalog.ron`. |
 
 ## Work that no queue selects
 

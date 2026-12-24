@@ -704,11 +704,21 @@ struct InHand<'a> {
     ranged: bool,
     aim: Option<Vec2>,
     swing: Option<ambition_sim_view::ItemSwingFact>,
+    played: bool,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     holder: &'a ambition_sim_view::ItemHolder,
     /// The item's physical scale in the hand (`HeldItemFact::material`).
     scale: f32,
 }
+
+/// Where the strap holds a played instrument, from the middle of the body:
+/// behind it and below it, in world units.
+const PLAYED_BEHIND: f32 = 1.0;
+const PLAYED_BELOW: f32 = -3.0;
+/// How far under the hand on the neck the strap is, in lengths of the
+/// instrument. A drawn body is often taller than the body that collides, so
+/// the middle of the body alone is too low for the hand that plays.
+const PLAYED_UNDER_NECK: (f32, f32) = (0.08, 0.28);
 
 /// How far under its hand part an item in a hand of the art is drawn: half
 /// the depth between two of the body's draws (`SLOT_DEPTH_STEP`), so it is
@@ -801,6 +811,7 @@ pub(crate) fn sync_held_item_visual(
             ranged: held.ranged,
             aim: held.aim,
             swing: held.swing,
+            played: held.played,
             room: held.room,
             holder: &held.holder,
             scale: held.material.scale(),
@@ -822,6 +833,7 @@ pub(crate) fn sync_held_item_visual(
                 ranged: fact.ranged,
                 aim: Some(aim),
                 swing: None,
+                played: fact.played,
                 room: fact.room,
                 holder: &fact.holder,
                 // The over-hand road sizes an item to its wielder.
@@ -859,7 +871,26 @@ pub(crate) fn sync_held_item_visual(
 
         // A living holder aims a ranged item or an item with aiming art.
         let aim = held.aim.filter(|_| held.ranged || entry.as_ref().is_some_and(|entry| entry.aims));
-        let (rotation, flip_x, flip_y) = if let Some(aim) = aim {
+        let (rotation, flip_x, flip_y) = if let (true, Some((grip, length))) = (held.played, posed_grip) {
+            // It hangs on its strap before the body, under the near hand, and
+            // its neck goes to the far hand when that is up at it.
+            let mut strap = ambition_platformer2d_core::config::world_to_bevy(&world.0, held.root, 0.0).truncate()
+                + Vec2::new(-facing * PLAYED_BEHIND, PLAYED_BELOW);
+            let fretting = hands.fretting(held.holder);
+            if let Some(hand) = &fretting {
+                let (least, most) = PLAYED_UNDER_NECK;
+                strap.y = strap.y.clamp(hand.at.y - most * length, hand.at.y - least * length);
+            }
+            let neck = fretting.map(|hand| hand.at - strap)
+                .filter(|neck| neck.x * facing > length * 0.25 && neck.y.abs() < length * 0.75)
+                .unwrap_or_else(|| {
+                    let rest = super::posed_hand::ITEM_REST_ANGLE.to_radians();
+                    Vec2::new(facing * rest.cos(), rest.sin()) * length * 0.5
+                });
+            let rotation = Quat::from_rotation_z(neck.y.atan2(neck.x));
+            translation = (strap + neck).extend(translation.z) + rotation * Vec3::new((0.5 - grip) * length, 0.0, 0.0);
+            (rotation, false, facing < 0.0)
+        } else if let Some(aim) = aim {
             let aim = if aim.length_squared() > 1e-4 {
                 aim.normalize()
             } else {
@@ -1325,6 +1356,7 @@ mod tests {
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(), geometry);
         let body = app.world_mut().spawn_empty().id();
         let row = |facing: f32| ambition_sim_view::HeldItemFact {
+            played: false,
             hand_world: Vec2::new(50.0, 50.0),
             support: None,
             pos: ambition_platformer2d_core::Vec2::new(100.0, 200.0),

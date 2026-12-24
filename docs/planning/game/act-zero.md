@@ -47,7 +47,7 @@ for checks that follow one save through the opening.
   `adventures/barrows-and-hobford.md`, `characters/bear.md`,
   `continuity.md` and `progression.md`. Read the relevant character
   profiles and `authoring/approved-examples.md` before writing dialogue.
-  This plan uses story revision `89a0e30` and Jon's joint boss and visible
+  This plan uses story revision `89a0e30` and Jon's joint boss and visible <!-- cite-ok: ambition_story commit -->
   dial damage direction. Keep private background knowledge out of the
   player's dialogue and recent log.
 - [Level 1](level-1.md) maps the current rooms and facts.
@@ -207,7 +207,7 @@ lists assignments for a smaller model.
 - **Duckworth at the mail tram** (`6b9d82ade0`, `7518124e0c`). A straight
   path between two levels could put a traveler under the hill. Use the
   body dimensions and the supporting surface for an offscreen sample.
-  Run `duckworth_stays_above_the_hill` at the workshop exit to check the [arrival fix](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+  Run `duckworth_stays_above_the_hill` at the workshop exit to check the [arrival fix](../../systems/live-rooms.md#crossings).
 - **Map** (`bcffaaa8f9`, `b3604145e0`). The chart collapsed several exits into one
   line between room centers. Keep each named landing and mark the path
   height. Check `two_passages_on_one_side_keep_their_own_landings`.
@@ -280,7 +280,7 @@ generic lever or bright button if the prop already provides that control.
 | Current placement | Art and response to deliver |
 |---|---|
 | `workshop_overnight_rest` beside `workshop_recharge` | Make the control part of Garrett's charging dock. Connect the cable and cradle. Show unavailable, ready, charging and full. Give the first night a distinct confirmation. Keep the wake cart separate. |
-| `hobford_barrier_lever` | Put a real handle in the gatekeeper's housing. Show the linkage lifting the arm, a latch sound and a clear open road. Repeated use must agree with the barrier's actual state. |
+| `hobford_gate_reader` | Done (2026-12-23): the lever is gone. A GA reader (`ga_access_panel`) is a prop with an interaction on it. Its screen is red while the outpost is shut and green when it is open. |
 | `hobford_gate_terminal` | Use the triangular console's own press plate. Show intact, impact, damaged idle, freight selection and engaged states. Preserve the hand position and the working part after impact. |
 | `barrow_counterweight` and `barrow_sluice` | Inspect the existing gantry and handwheel art. Turn the correct wheel at its axle. Move the corresponding weight or water. Let the player see or hear what opened and trace it back. |
 | `intro_freight_yard_fight_again` | Use a platform bell with a rope, swinging clapper and audible ring. Make the repeat encounter an explicit choice. |
@@ -781,6 +781,8 @@ gait. Try a hand against the wall, an unsteady first step and a pause
 before walking. Give Alice and Bob sick portrait expressions for the
 arrival and recovery lines. Preserve their individual expressions and
 mouth motion. Use the same recovery state in the world and dialogue.
+Each has a `sick` portrait, and one check of the save selects it and the
+pale world tint (`presentation/gate_sickness.rs`).
 Check both travelers apart, seated and after reload. Clear the signs
 when each recovers. Keep unaffected Scout responsive.
 
@@ -794,14 +796,24 @@ or Fantasy encounter. Stop before the train plot.
 
 ## How to accept the opening
 
+### The hour in the valley
+
+The valley's sky follows the day clock, so the raid comes at first light and
+residents go to bed after dark. `day_cycle.rs` lists the themes that are
+under the sky and how deep the night is in each one. The valley's night is
+less deep than the town of the Math dimension, because its art is dark wood
+and dark green.
+
 ### Route review
 
 Both routes ran from the startup card to a fresh load at the Lie-Down
 Inn at Medium quality. The delivery route took 46 crossings. The
 rescue-first route took 35. Both used normal travel and allowed time
 to read. Both found Alice and Bob at the inn after the reload.
-The walks use keyboard input and the starting kit. They omit the optional
-lesson. Check that exercise separately with `intro_training`.
+The walks use keyboard input and the `story` start profile: the bag holds
+the sword only, and god mode is off, because its Every Item opens each verb.
+Fly, Shield and Ranged have no item, so a room that does not withhold them
+still offers them. They omit the optional lesson. Check that exercise separately with `intro_training`.
 
 On Linux, select a new directory for each recording. The last command
 starts with the party at the gate. It plays the fight with normal damage.

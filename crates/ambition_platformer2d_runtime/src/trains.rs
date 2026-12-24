@@ -33,7 +33,7 @@
 //! A passenger is an NPC whose placement `rides` a car: the first tick that
 //! has the body puts it on the car, wherever the timetable has it.
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor,
     ConditionId, ConditionOutcome, ParamKind, ParamSpec,
 };
@@ -127,7 +127,7 @@ pub fn train_stopped(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
     }
     ConditionOutcome::from_bool(moving == 0, || {
-        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+        ambition_authored_logic::WhyNot::new(
             "world.train_stopped",
             train,
             "a car of the train moves",
@@ -254,7 +254,9 @@ pub fn start_placed_bodies(
             .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == ride.platform));
         if let Some(platform) = platform {
             let top = platform.pos.y - platform.size.y * 0.5;
-            kin.pos = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let seat = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let from_its_marker = seat - kin.pos;
+            ae::movement::carry_body(&mut kin, None, from_its_marker);
             // A talk that came over the edge reads the box on this tick.
             if let Some(mut bounds) = bounds {
                 bounds.center = kin.pos;

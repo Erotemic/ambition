@@ -55,6 +55,10 @@ pub enum WorldLabelFamily {
     Speech,
 }
 
+/// How far over the top of the picture a line can start and still be brought
+/// down into it: about the height of a boss's head over its body box.
+const SPEECH_OVER_TOP: f32 = 140.0;
+
 impl WorldLabelFamily {
     /// The scale of a label of this family in a view that shows `zoom` times
     /// the height of the shipped default view.
@@ -119,6 +123,14 @@ pub struct WorldLabel {
     /// Where the owner wants the label, in Bevy world space, including Z. The
     /// pass always places from here, never from the current transform.
     pub anchor: Vec3,
+    /// The place beside the speaker of a line, from the anchor: half the
+    /// speaker's width, and its sign is the side with room. A line that the
+    /// top of the picture pushes down goes there, off the speaker's face.
+    /// `0.0` for a label that nobody says.
+    pub aside: f32,
+    /// The line is always beside its speaker: over their head is the face of
+    /// the mount they ride.
+    pub beside: bool,
     /// Keep the text inside these room bounds when they are set.
     pub(super) bounds: Option<Rect>,
     /// The opacity the owner asked for (a nameplate's rank fade; 1.0 for
@@ -138,6 +150,8 @@ impl WorldLabel {
             owner_id: owner_id.into(),
             family,
             anchor,
+            aside: 0.0,
+            beside: false,
             bounds: None,
             owner_opacity: 1.0,
             style: WorldLabelStyle::plain(Color::WHITE),
@@ -649,8 +663,22 @@ pub fn layout_world_labels(
                 let one_line = font_px * settings.fallback_line_ratio * scale;
                 let said_at = anchor;
                 anchor.y += ((size.y - one_line) * 0.5).max(0.0);
-                // Someone at the edge of the picture is still read whole.
-                anchor = bounded_anchor(anchor, size, picture.filter(|picture| picture.contains(said_at)));
+                // Someone at the edge of the picture is still read whole. A tall
+                // speaker under the top of it has their line over the top.
+                let heard = |picture: &Rect| Rect { max: picture.max + Vec2::Y * SPEECH_OVER_TOP, ..*picture }.contains(said_at);
+                let picture = picture.filter(heard);
+                let free = anchor;
+                anchor = bounded_anchor(anchor, size, picture);
+                // Pushed down on the speaker: aside by as much as it is down,
+                // so a speaker that bobs at the top does not make it hop. Half
+                // a line down is on a crown already.
+                let down = ((free.y - anchor.y) / (one_line * 0.5)).clamp(0.0, 1.0);
+                let down = if label.beside { 1.0 } else { down };
+                if down > 0.0 && label.aside != 0.0 {
+                    let step = label.aside + label.aside.signum() * (size.x * 0.5 + settings.padding_px);
+                    anchor.x = free.x + step * down;
+                    anchor = bounded_anchor(anchor, size, picture);
+                }
             }
             placements.push(LabelPlacement {
                 owner_id: label.owner_id.clone(),
@@ -773,6 +801,7 @@ fn sync_world_label_outlines(
     labels: Query<(
         Entity, &WorldLabel, Option<&WorldLabelStyle>, &Text2d, &TextFont,
         &TextBounds, &TextLayout, &Anchor, Option<&Children>,
+        Option<&bevy::camera::visibility::RenderLayers>,
     ), Without<WorldLabelOutline>>,
     mut outlines: Query<(
         &mut Text2d, &mut TextFont, &mut TextBounds, &mut TextLayout,
@@ -784,7 +813,7 @@ fn sync_world_label_outlines(
         Vec2::new(-0.7, -0.7), Vec2::new(0.7, -0.7),
         Vec2::new(-0.7, 0.7), Vec2::new(0.7, 0.7),
     ];
-    for (entity, label, style, text, font, bounds, layout, anchor, children) in &labels {
+    for (entity, label, style, text, font, bounds, layout, anchor, children, layers) in &labels {
         let mut existing = children.into_iter().flat_map(|children| children.iter())
             .filter(|child| outlines.contains(*child));
         let Some(stroke) = style.unwrap_or(&label.style).stroke else {
@@ -822,10 +851,13 @@ fn sync_world_label_outlines(
                 tint.set_if_neq(color);
                 at.set_if_neq(place);
             } else {
-                commands.spawn((
+                let mut edge = commands.spawn((
                     text.clone(), font.clone(), *bounds, *layout, *anchor, color, place,
                     WorldLabelOutline, ChildOf(entity),
                 ));
+                if let Some(layers) = layers {
+                    edge.insert(layers.clone());
+                }
             }
         }
     }

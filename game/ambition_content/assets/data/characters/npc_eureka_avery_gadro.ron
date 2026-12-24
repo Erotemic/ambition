@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_eureka_avery_gadro": (
+            display_name: "Avery Gadro",
+            // Produces QED-TV's evening news.
+            manifest: "sprites/full/eureka_avery_gadro_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "eureka", "peaceful"],
+            barks: (
+                idle: ["Ninety seconds to air. I counted them.", "Who typed on the teleprompter again?"],
+                hall: ["I produce the QED-TV evening news. Roughly six times ten to the twenty-third things go wrong a night.", "He reads whatever is on the prompter. I have learned to type carefully."],
+            ),
+            hall_dialogue_id: Some("hall_npc_eureka_avery_gadro"),
+        ),
+    },
+)

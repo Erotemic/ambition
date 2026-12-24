@@ -9,11 +9,11 @@ use bevy::{
     prelude::{Commands, Entity, Res, World},
 };
 
-pub(crate) fn in_reach(feet: ae::Vec2, floor: ae::Vec2) -> bool {
+pub fn in_reach(feet: ae::Vec2, floor: ae::Vec2) -> bool {
     feet.distance(floor) <= 12.0
 }
 
-pub(crate) fn face_point(commands: &mut Commands, body: Entity, from: ae::Vec2, point: ae::Vec2) {
+pub fn face_point(commands: &mut Commands, body: Entity, from: ae::Vec2, point: ae::Vec2) {
     let side = point.x - from.x;
     if side.abs() > f32::EPSILON {
         commands.queue(move |world: &mut World| {
@@ -25,18 +25,18 @@ pub(crate) fn face_point(commands: &mut Commands, body: Entity, from: ae::Vec2, 
 }
 
 #[derive(SystemParam)]
-pub(crate) struct PropContacts<'w> {
+pub struct PropContacts<'w> {
     sheets: Option<Res<'w, PropSheets>>,
     sprites: Option<Res<'w, SpriteContent>>,
 }
 
-pub(crate) struct PlacedContacts<'a> {
+pub struct PlacedContacts<'a> {
     frame: PropContactFrame<'a>,
     prop: &'a PropSpec,
 }
 
 impl PropContacts<'_> {
-    pub(crate) fn named<'a>(
+    pub fn named<'a>(
         &'a self,
         room: &'a RoomSpec,
         name: &str,
@@ -45,6 +45,10 @@ impl PropContacts<'_> {
             .props
             .iter()
             .find(|prop| prop.name == name || prop.id == name)?;
+        self.placed(prop)
+    }
+
+    pub fn placed<'a>(&'a self, prop: &'a PropSpec) -> Option<PlacedContacts<'a>> {
         let frame = self.sheets.as_ref()?.contact_frame(
             self.sprites.as_deref()?,
             &prop.kind,
@@ -56,7 +60,7 @@ impl PropContacts<'_> {
 }
 
 impl PlacedContacts<'_> {
-    pub(crate) fn point(&self, name: &str) -> Option<ae::Vec2> {
+    pub fn point(&self, name: &str) -> Option<ae::Vec2> {
         let local = self.frame.point(name, [self.prop.flip_x, self.prop.flip_y])?;
         Some(self.prop.pos + ae::Vec2::from_angle(self.prop.rotation_radians).rotate(local))
     }

@@ -5,7 +5,7 @@
 
 use super::*;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -18,7 +18,7 @@ use crate::rooms::{insert_room_set, RoomSet, RoomSpec};
 #[derive(Resource, Default)]
 struct Bell(Vec<String>);
 
-fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn ring(world: &mut World, args: &[AuthoredArg], _context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(note) = args[0].as_name() else {
         return CommandOutcome::refused("not a name");
     };
@@ -85,7 +85,7 @@ fn rings(chamber_live: bool, line: &str, ticks: usize) -> Vec<String> {
         (
             prepare_authored_room_commands,
             request_authored_room_commands,
-            ambition_platformer2d_shared_tangle::authored_logic::commands::run_requested_authored_commands,
+            ambition_authored_logic::commands::run_requested_authored_commands,
         )
             .chain(),
     );

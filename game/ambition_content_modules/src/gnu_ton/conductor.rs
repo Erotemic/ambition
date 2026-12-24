@@ -1910,7 +1910,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // body is where its fist (its hoof) is, posed as if there were no portal:
     // past the near line while the limb is in it, and the pair carries the
     // body, its strike and the giant's picture of it to the far line
-    // (`docs/planning/engine/portals-a-body-in-two-places.md`). A limb that
+    // (`docs/systems/portals.md`). A limb that
     // is not on its way through waits inside the giant. Its own sheet draws
     // nothing. The limbs carry the strike through the pair.
     let near = v(c.punch_near);

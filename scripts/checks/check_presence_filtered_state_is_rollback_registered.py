@@ -107,6 +107,41 @@ MIN_INTERSECTION = 5
 SITE_LIFT = "the hotel lift's presentation (`content/src/presentation/hotel_lift.rs`, installed in `Update`)"
 
 WAIVERS = {
+    "CharacterColorShift": (
+        "a UI image's palette shift; the one filter is `shifted_image.rs`, which "
+        "draws UI images in the host frame. No sim system names it (read "
+        "2026-12-24)"
+    ),
+    "DrawnBent": (
+        "the mark on a prop whose picture the sky draws bent "
+        "(`presentation/sky.rs`): spawned and filtered only by `Update` "
+        "presentation systems of one file (read 2026-12-24)"
+    ),
+    "SkyPart": (
+        "a drawn piece of a sky (`presentation/sky.rs`): spawned and filtered "
+        "only by `Update` presentation systems of one file (read 2026-12-24)"
+    ),
+    "PassingMoon": (
+        "the drawn moon of a Western sky (`presentation/passing_moon.rs`): "
+        "spawned and filtered only by `Update` presentation systems of one file "
+        "(read 2026-12-24)"
+    ),
+    "FieldLayer": (
+        "a drawn layer of a power field (`presentation/power_field.rs`): spawned "
+        "and filtered only by `Update` presentation systems of one file (read "
+        "2026-12-24)"
+    ),
+    "PortalSwordGlowGrant": (
+        "the mark that a glow came from the portal sword "
+        "(`presentation/portal_sword_glow.rs`): spawned and filtered only by "
+        "`Update` presentation systems of one file (read 2026-12-24)"
+    ),
+    "EnclosesRider": (
+        "what a ship is, inserted with the body by actor spawn and never removed, "
+        "so a rewind that rebuilds the body gives it back. The filters are the "
+        "passage view and the warp signs, both presentation; the mount reads it "
+        "as an option of a body it already has (read 2026-12-24)"
+    ),
     # Hobford's instruments, 2026-12-18.
     "PlayedInstrument": (
         "the mark on an instrument prop that a seated performer plays, added and removed by "

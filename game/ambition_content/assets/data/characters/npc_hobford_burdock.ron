@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_hobford_burdock": (
+            // The farmer, the mayor's brother (`hobford-community.md`), in the look of `badger`.
+            display_name: "Burdock",
+            manifest: "sprites/full/hobford_burdock_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(22.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
+            locomotion_preset: Some("hall_walk"),
+            tags: ["developed", "intro", "hobford"],
+            barks: (
+                idle: ["That wants mending.", "Barley's early this year.", "Who let the hens in the barley?"],
+                on_hit: ["Oi!", "Get off my field!"],
+                provoked: ["Right. Off my land."],
+                hall: ["My brother makes the speeches. I make the lunch.", "You can't hurry a cabbage."],
+            ),
+        ),
+    },
+)

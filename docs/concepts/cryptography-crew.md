@@ -7,13 +7,15 @@ aliases:
   - cryptography NPCs
   - crypto roster
 implemented_by:
-  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/toon_side.py
-  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/eve_eavesdropper.py
-  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/configs/review/
-  - crates/ambition_platformer2d_actor/assets/sprites/
+  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/crypto_crew.py
+  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/alice_v2.py
+  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/bob.py
+  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/eve_sculpted.py
+  - tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/mallory_analyst.py
+  - game/ambition_content/assets/data/characters
 related_docs:
   - docs/concepts/llm-spatial-authoring-discipline.md
-last_verified: 2026-09-03
+last_verified: 2026-12-23
 ---
 
 # Cryptography crew
@@ -29,8 +31,8 @@ inspiration shows up in name, palette, prop, and dialog rather than in
 literal job titles.
 
 All thirteen are entries in
-`game/ambition_content/assets/data/character_catalog.ron` and have spritesheet
-art. Alice and Bob also have movesets and dialogue.
+`game/ambition_content/assets/data/characters` and have spritesheet
+art. Alice, Bob, Eve and Mallory also have authored movesets.
 
 ## Anti-stereotype rule
 
@@ -53,10 +55,8 @@ Lean into the names as character ideas, not as job descriptions.
 
 ## Batch 1
 
-These six have review configs in `configs/review/` and render into
-`crates/ambition_platformer2d_actor/assets/sprites/` via `draw-runtime-npcs`. Bob, Alice,
-Eve, and Trent now use bespoke Python targets; Mallory and Judy remain on the
-shared toon target.
+The tables in this page record the design intent for each character. The
+renderer source owns the current art. See [Templates](#templates).
 
 | Name | Silhouette read | Prop | Palette signal |
 |---|---|---|---|
@@ -106,14 +106,10 @@ Current spread (skin → hair):
 - Peggy: rich brown `#97694A` → black ponytail
 - Sybil: deep brown `#6B4530` → black braids
 
-## Batch 2 (toon sketches)
+## Batch 2
 
-Seven first-pass sketches on the toon template. Each may be
-promoted to a bespoke template (like trent_elder /
-alice_cryptographer) when a story room calls for it. The sketches
-fix the canonical names + phenotype + prop + outfit in place so
-later refinements can iterate on geometry without re-deriving
-identity.
+These seven complete the cast. Keep the name, phenotype and role when you change
+the art.
 
 | Name | Silhouette read | Prop | Palette signal |
 |---|---|---|---|
@@ -125,105 +121,31 @@ identity.
 | **Walter** | Stern warden; tricorn hat over silver hair, deep navy long coat, brass-trimmed handheld lantern | Lantern | Deep navy + brass + silver hair |
 | **Olivia** | Veiled oracle in a lavender layered robe; hands hidden in long sleeves, no held prop | none (hands in sleeves) | Lavender veil + silver-pale skin + platinum hair |
 
-## Promotion criteria
-
-A batch-2 sketch should be promoted out of toon (i.e. given a
-bespoke target like trent_elder / alice_cryptographer)
-when:
-
-- The story room needs multi-view rendering (front pose for dialog,
-  side profile for walking).
-- The character's silhouette would be hard to reach by tweaking
-  toon primitives — e.g. Olivia's veiled drape, Sybil's many-braid
-  textured hair, or characters who'd carry both hands forward.
-- A specific gesture or animation can't be expressed in toon's
-  `idle / walk / talk / interact / hit / death` vocabulary.
-
-Promote into a new file `targets/<name>_<role>.py` + new adapter,
-following the trent_elder / alice_cryptographer file conventions.
-
 ## Templates
 
-Five renderer targets serve the landed crew today (Bob's is a rig, not a template):
+The renderer modules are in
+`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/`.
+The `manifest` of each `npc_*` row in the character catalog selects the sheet
+that the game uses.
 
-- **`toon`** (`targets/characters/toon_side.py`) — the shared cartoon
-  template that still ships Mallory, Judy, and the batch-2 sketches. Its
-  construction underneath is capsule limbs + oval head + applied
-  hair/outfit/prop dispatch tables. Easy to add new characters by
-  authoring a preset; harder to escape the "everyone is basically
-  the same body under the costume" read.
-- **`eve_eavesdropper`** (`targets/characters/eve_eavesdropper.py`) —
-  bespoke cloak-first target for Eve. The hood, mantle, split drape, satchel,
-  sleeves, hands, and oversized brass ear trumpet are independently layered.
-  Idle scans for sound, walk protects the horn across the chest, talk lowers it
-  for a free-hand gesture, and interact commits to a two-handed listening lean.
-  It never paints a ground ellipse, drop shadow, blur, or glow.
-- **`trent_elder`** (`targets/trent_elder.py`) — bespoke template
-  for Trent. Robe-first composition (no capsule limbs poking out),
-  elongated head with a jaw extension that gives the beard a real
-  triangular base, two-tone draped fabric, no shared dispatch
-  tables. Single archetype today; the geometry vocabulary (head +
-  jaw + beard + robe + side-fringe + chain-of-office) is documented
-  so a future "council batch" character can be added by overriding
-  the palette and a few proportions.
-- **`bob`** (`targets/characters/bob.py`) — an SVG-rigged fighter, not a
-  procedural template. `data/characters/bob/bob.svg` (in the renderer package) owns the art and marks
-  every joint; `rigged/bob/bob_side.rig.json` owns the skeleton and the clips,
-  authored as key poses by `tools/ambition_sprite2d_renderer/scripts/build_bob_rig.py`; the rows and their
-  fighter-category coverage are in `_bob_motion.py`. The target owns only the
-  effects, the hit volumes and publication.
-- **`alice_cryptographer`** (`targets/alice_cryptographer.py`) —
-  bespoke template for Alice, third scaffold after Trent and Bob.
-  Silhouette philosophy: a knee-length cinched traveling coat over
-  an OTP-checker tabard with ankle-cuffed leggings + ankle boots
-  showing beneath the flared coat hem — distinct from Trent
-  (fully-draped robe) and Bob (workshop vest with belt-tools).
-  Layered hair construction is the key new pattern: hair is a
-  stack of FOUR primitives (back mass + cheek curtains + bangs +
-  forward braid), each its own polygon so the front fringe doesn't
-  fight the back mass. Multi-view: 3/4 (idle/talk/interact) +
-  side (walk/idle_side); front is queued. Cleaner face geometry:
-  smaller pupils with iris + sclera + outer-corner eyelash tick,
-  no chin shadow (per the feminine-archetype rule). Carries a
-  ribbon-tied cipher scroll. Single archetype today; the hair
-  primitive vocabulary (back / curtain / bangs / braid) is
-  documented so future long-haired characters can reuse it.
+- **`crypto_crew.py`** has one target for each member except Alice and Bob. All
+  its people use the shared `_person_rig`. Each person has a different height,
+  head, clothes, stance and role gesture.
+- **`alice_v2.py`** and **`bob.py`** are the targets for Alice and Bob.
+- **`eve_sculpted.py`** and **`mallory_analyst.py`** are the targets that the
+  catalog selects for Eve and Mallory.
 
-The expectation going forward: any character whose silhouette
-genuinely doesn't fit the toon template gets a bespoke template
-file. Don't keep stretching the toon target to handle every
-silhouette — the per-character template cost is real (~500
-lines), but each one delivers a quality jump that's hard to get
-from preset tuning alone.
+Give a character its own target when the shared rig cannot show the silhouette
+or the action that it needs.
 
 ## Pipeline notes
 
-- The toon PRESETS live in
-  `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/toon_side.py`.
-  They mix existing primitives (body plans, the `hood` hair, the
-  `tablet`/`medals`/`scarf`/`satchel` props) with new ones added in
-  the same patch: hairs `tousled_crop`, `long_side_braid`,
-  `forward_braid`, `clean_bald`, `barrister_wig` (and the original
-  `chignon` / `undercut_braid` kept for opt-in androgynous reads);
-  outfits `vest_over_shirt`, `tabard`, `cinched_tabard`,
-  `eavesdrop_cloak`, `field_jacket`, `cinched_field_jacket`,
-  `formal_robe`, `judicial_robe`; props `key_ring`,
-  `cipher_scroll`, `listening_horn`, `balance_scales`, `gavel`;
-  accessory `jabot_collar`.
-- Trent's bespoke template lives in `targets/trent_elder.py` with a
-  one-line registration in `adapters.py`. His review config sets
-  `target: trent_elder` instead of `target: toon`.
-- Review configs in `configs/review/{alice,bob,eve,judy,mallory,trent}.yaml`
-  are added to `RUNTIME_REVIEW_NPCS` in `cli.py`; Eve selects
-  `target: eve_eavesdropper` so the bespoke Python rig is used when
-  `draw-runtime-npcs` installs them with the rest of the toon roster.
-- `python -m ambition_sprite2d_renderer draw-character configs/review/<name>.yaml --out-dir /tmp/preview`
-  to iterate on one character without overwriting the live assets.
-- Per the repo's "never commit binary/generated data" rule, the
-  spritesheet + canonical PNGs are gitignored under
-  `crates/ambition_platformer2d_actor/assets/sprites/.gitignore` (`*.png`). The
-  manifest YAMLs (`*_spritesheet.yaml`) ARE committed because they
-  carry the frame/animation metadata the runtime reads. PNGs
-  regenerate deterministically from the seed in the review YAML, so
-  a fresh checkout runs `python -m ambition_sprite2d_renderer
-  draw-runtime-npcs` once to populate them.
+- Preview the publication plan, then publish a target:
+
+  ```bash
+  ./scripts/regen/sprites.sh --plan --target trent
+  ./scripts/regen/sprites.sh --target trent
+  ```
+
+- Do not commit the published sheets. They are generated output. See
+  [sprite publication](../tools/sprite-publication.md).

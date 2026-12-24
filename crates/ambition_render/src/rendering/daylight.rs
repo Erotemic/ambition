@@ -78,7 +78,10 @@ pub struct DaylightStyle {
     /// `(hour, colour)` in any order; the veil at an hour between two is
     /// their mix, round midnight too.
     pub keys: Vec<(f32, Color)>,
-    pub sunlit: Vec<ParallaxTheme>,
+    /// Each theme under the sky, and how deep the hour's light falls there:
+    /// the power on the multiplier. One is the keys' own light. Less keeps
+    /// the hue and leaves dark art (wood, a forest) readable at night.
+    pub sunlit: Vec<(ParallaxTheme, f32)>,
 }
 
 impl DaylightStyle {
@@ -429,11 +432,15 @@ pub fn light_the_world(
 
     for (view, (frame, bounds)) in views {
         let sunlit = rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition))
-            .filter(|spec| ParallaxTheme::named_by_room_metadata(&spec.metadata)
-                .is_some_and(|theme| style.sunlit.contains(&theme)));
-        let tint = sunlit.map_or(Color::NONE, |_| hour_tint);
-        let light = multiplier(tint);
-        let light = Vec4::new(light.red, light.green, light.blue, 1.0);
+            .and_then(|spec| {
+                let theme = ParallaxTheme::named_by_room_metadata(&spec.metadata)?;
+                let (_, depth) = style.sunlit.iter().find(|(named, _)| *named == theme)?;
+                Some((spec, *depth))
+            });
+        let tint = sunlit.map_or(Color::NONE, |(_, depth)| hour_tint.with_alpha(hour_tint.alpha() * depth));
+        let light = sunlit.map_or(LinearRgba::WHITE, |_| multiplier(hour_tint));
+        let depth = sunlit.map_or(1.0, |(_, depth)| depth);
+        let light = Vec3::new(light.red, light.green, light.blue).powf(depth).extend(1.0);
         let shown = if assets.mesh.is_some() { light != Vec4::ONE } else { tint.alpha() > 0.0 };
         if !shown {
             if let Some(slot) = retained.0.get(&view) {
@@ -457,7 +464,7 @@ pub fn light_the_world(
         }
         if let Some(shading) = &mut slot.shading {
             let mut lamps = LampsUniform::default();
-            if let Some(spec) = sunlit.filter(|_| lamps_drawn && light.truncate().min_element() < DAY_BRIGHT) {
+            if let Some((spec, _)) = sunlit.filter(|_| lamps_drawn && light.truncate().min_element() < DAY_BRIGHT) {
                 if rooms.set_is_changed() {
                     shading.solid = None;
                     shading.last = None;
@@ -493,7 +500,7 @@ mod tests {
                 (12.0, Color::srgba(0.0, 0.0, 0.0, 0.0)),
                 (0.0, Color::srgba(0.0, 0.0, 0.5, 0.5)),
             ],
-            sunlit: vec![ParallaxTheme::new("math_town")],
+            sunlit: vec![(ParallaxTheme::new("math_town"), 1.0)],
         }
     }
 

@@ -7,7 +7,7 @@ S2 and S3 are built: turn on flight in any outdoor room of
 the Western, go up into space, and come down on the Western, on Eureka (the
 science dimension's planet) or on the little moon, where the aliens live. S4
 (space from a chart, with rocks to break) and the warp of S5 are built too.
-The voyages of S5 are content and wait for the ship. An agent judges each step
+The first voyage of S5 is built; the others are content. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
@@ -128,7 +128,7 @@ are the loading zones the story asks to avoid.
   asteroids, dust, stars) with a density and a seed. The rest is generated in
   cells as the ship nears them. A cell is a room with an address, resolved
   through the `RoomSource` that Hylbert's Hotel uses
-  ([addressable worlds](addressable-worlds-and-procedural-generation.md)), so
+  ([addressed rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms)), so
   the same address always gives the same cell, on every peer and after a
   rewind.
 - **Each world keeps its own level file and its flat ground,** and its
@@ -172,7 +172,7 @@ work is in steps that each give the game something and can each be the last:
 | **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | **[Built](#s2-the-sky-over-the-whole-ring)** |
 | **S3. Space and a second planet** | Sky to space to another sky | **[Built](#s3-space-and-a-second-planet)** |
 | **S4. Space from a chart** | A large place to fly in | **[Built](#s4-space-from-a-chart)** |
-| **S5. Warp and voyages** | The Society's expeditions | **[Warp is built](#s5-warp-and-voyages);** the voyages are content |
+| **S5. Warp and voyages** | The Society's expeditions | **[Warp](#s5-warp-and-voyages) and [the first voyage](#the-first-voyage) are built** |
 
 ### The first slice
 
@@ -230,20 +230,26 @@ What it does not answer:
 
 ### The ship
 
-Not needed for the first slice. What exists (checked 2026-12-22):
+**Scout's ship is built** (`imagination_ship.rs`, item `imaginationship`).
 
-| Piece | State |
-|---|---|
-| Art | Published for both ships: `ship_of_the_imagination` (Carl's and Anne's) and `scout_ship_of_the_imagination`, each with `idle`, `flight`, `summon`, `dismiss`, `hatch_open` and `hatch_close` rows and a stated body box. Concept sheets, with the interiors and later forms of Scout's ship, are in `assets/concept_art/misc/vehicles-props/` |
-| In the game | Nothing. No catalog row, item or placement names either ship |
-| Summon and board | The pattern exists: the Pirate Admiral's up special calls a flying shark that takes him on and that the player steers (`smash.summon_ride`, ADR 0020 mounts). It lasts a limited time and is a recovery, so its rules do not fit as they are |
-| Learn it | An item can grant a move or an ability to its wearer, as the sword stances do. Carl teaches it midway through the Society's arc |
-| Interior | Drawn as a concept; its art and room are not made. It is a separate room behind the hatch, not part of the flying ship |
+- The menu's Use brings the ship out beside Scout with its `summon` row. Use
+  sends it away again with `dismiss`, but not while a rider is in it.
+- Interact boards it and gets out, with the hatch rows. It is a mount
+  (ADR 0020) that states `encloses`, so its rider is not drawn.
+- Inside, Scout has the ship's controls and none of Scout's own: no attack, no
+  item, and Interact only gets out (`EnclosesRider::controls`). The control gate
+  and the on-screen prompt read the same scheme.
+- Inside, Scout is out of the world's reach (`DepthPlane::INSIDE`): nothing
+  hits, grabs, targets or talks to Scout, and Scout does none of these. The ship
+  is neutral, so nobody attacks it.
+- The rider's stick flies it. It goes up through a sky and across space as
+  Scout's own flight does.
+- A ship that is left in a room is gone. Scout can call it again.
+- The development starting bag has the item. In the story, Carl teaches it
+  midway through the Society's arc; that is not authored.
 
-To build, after S3 is worth keeping: a catalog row for Scout's ship as a
-flying mount, a "Ship of the Imagination" ability that plays `summon`, boards
-through the hatch and sends it away with `dismiss`, and flight that lasts
-until the player lands. God Mode can always summon it.
+Not built: the interior (a concept only, a separate room behind the hatch),
+and the Society's own ship, which has art but no catalog row.
 
 **Start with Western.** Its ring exists, its road is outdoors, and its sky is
 already the point of the view: the gas giant. S2 there is one sky file over
@@ -376,12 +382,44 @@ it can have effectively no consequences for the game."
 
 ## S5, warp and voyages
 
-**Warp is built (2026-12-23),** `sky/warp.rs`. There is no button: a body that
-flies toward a planet, outside every pull, goes faster and faster, up to ten
-times its speed, and is at its own speed again when that planet's pull begins.
-To turn away ends it. The arrow that the player flies at is the destination.
-It is a timed effect on the body (`NumericAttribute::Flight`), so it rewinds.
-Between the planets nothing pulls, so a body whose flight is off drifts.
+**Warp is built (2026-12-23),** `sky/warp.rs`. It is an upgrade of Scout's
+ship: the item `warpdrive` puts a Warp button on Dash, inside the ship only.
+One press starts warp and the next one ends it. In warp the ship goes faster
+the way it is steered: up to 1.6 times its speed in a room, 3 in a sky and 10
+in space, where it slows before the pull of a planet ahead. The screen names
+the button while the ship can warp, and streaks go by in warp. God mode's
+Every Item always fits the drive. The first version had no button: a body
+that flew toward a planet went faster by itself, and nobody could tell how to
+travel fast. Warp is a timed effect on the ship (`NumericAttribute::Flight`),
+so it rewinds. Between the planets nothing pulls, so a body whose flight is
+off drifts. It keeps its last down there (`KeptDown`), and the next planet turns it
+only when the stick is let go: a held stick goes one way all the way across.
+The story gives the drive at the end of [the first voyage](#the-first-voyage).
 
-**Not built: the voyages.** They are the Society's expeditions, which are
-content, and they need the ship ([above](#the-ship)).
+### The first voyage
+
+**The Man Who Lives on a Comet** is the first of the Society's voyages, from the
+story repo's `arcs/stargan-voyages.md`. That page lists it as a pitch that is
+not selected. An agent picked it on 2026-12-24 as the smallest one that uses the
+flight between planets, and the maintainer can put another in its place.
+
+- **The comet** is a fourth planet of the chart, with a tail. Its two rooms are
+  in `comet.ldtk`, from `generators/comet/make_specs.py`.
+- **The story** is in `dialogue/sandbox/comet.yarn` and the quest is
+  `comet_dinner`. Carl tells of a house on a comet. Its owner wants three
+  guests: one from the Western, one from Eureka and one from the little moon.
+  They come when all three have said yes.
+- **The thanks for it is the Warp Drive,** so the first voyage is flown without
+  one. A new story game still needs a way to get the ship: see
+  [the ship](#the-ship).
+- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation.
+
+| Not done | Now |
+|---|---|
+| A guest is in two places | Until dinner is over, each guest also stands at home. Each home placement needs a `present_when` |
+| The ship in a new story game | Carl teaches it midway through the Society's arc, which is not authored |
+
+**The engine part of this plan ends here.** The story page states no number of
+voyages and selects none, so each later one is a story choice of the maintainer,
+and then content of the same parts: a planet of the chart, its rooms, a
+dialogue file and a quest.

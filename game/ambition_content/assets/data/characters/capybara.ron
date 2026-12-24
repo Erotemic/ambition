@@ -1,0 +1,35 @@
+(
+    characters: {
+        // The capybara: the largest rodent in the world, calm, half aquatic,
+        // with webbed toes.
+        "capybara": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Capybara",
+            manifest: "sprites/full/capybara_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(36.0),
+            composition: None,
+            default_action_set: "capybara_charge",
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 400.0,
+                attack_range: 80.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.7,
+                attack_cooldown_s: 0.66,
+                tactics: (notice_s: 0.58, flinch_back_s: 0.3),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "history", "amazonia", "brazil", "beast"],
+        barks: (
+            on_hit: ["*a small, offended whistle*", "*it sits down, then thinks better of it*"],
+            provoked: ["*it lowers its big square head*"],
+            idle: ["*it chews, calmly*", "*a bird lands on its back. It allows this.*"],
+            hall: ["I am the largest rodent in the world. I can stay under water for five minutes. Can you?", "Birds ride on my back and eat my ticks. Monkeys sit on me. I am very calm. Usually."],
+        ),
+        hall_dialogue_id: Some("hall_capybara"),
+        ),
+    },
+)

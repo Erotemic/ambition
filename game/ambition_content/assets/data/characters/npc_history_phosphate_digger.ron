@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_phosphate_digger": (
+            display_name: "Phosphate Digger",
+            // An original Chinese contract labourer on Nauru in the 1930s, with a shovel.
+            manifest: "sprites/full/history_phosphate_digger_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "nauru", "peaceful"],
+            barks: (
+                idle: ["Dig, fill, carry. Again.", "*he leans on the shovel for a moment*", "Three years, then home."],
+                hall: ["Phosphate is old bird droppings, turned to rock. Farmers in Australia and New Zealand spread it on their fields.", "Between the pinnacles there is nothing left. The Nauruans watched their island go away by ship."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_phosphate_digger"),
+        ),
+    },
+)

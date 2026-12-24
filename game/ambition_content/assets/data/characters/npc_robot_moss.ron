@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_moss": (
+            display_name: "Moss",
+            manifest: "sprites/full/robot_moss_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(44.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "civic_robot_head_shove",
+            locomotion: Some((run_speed: 75.0, move_style: Walk, baseline_free_flight: Some(false))),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            tags: ["machine", "civilian_robot", "peaceful", "tripod_robot", "garden"],
+            cast: (importance: Background),
+            authoring_description: "Groundskeeper. Proposed objective: Tend assigned gardens and maintain healthy public greenery.",
+        ),
+    },
+)

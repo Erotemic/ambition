@@ -180,6 +180,13 @@ title: eureka_patent_clerk
 Patent Clerk: Application received. Please take a number. Numbers are issued in the order they are observed.
 -> What are you stamping?
     Patent Clerk: Claims. A perpetual motion machine, a faster elevator, and a hat that thinks. Two rejections and one request for a better drawing.
+-> You are invited to dinner on a comet. <<if verdict("world.flag_set", "comet_dinner_on") == "satisfied" and verdict("world.flag_set", "comet_clerk_coming") == "not_satisfied">>
+    Patent Clerk: At what hour? Measured from where?
+    Patent Clerk: There is no clock. (He puts the stamp down.) Then nobody can be late. I have waited my whole career for that invitation.
+    <<command "world.set_flag" "comet_clerk_coming" true>>
+    <<if verdict("world.flag_set", "comet_elias_coming") == "satisfied" and verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
+        <<command "world.set_flag" "comet_guests_ready" true>>
+    <<endif>>
 -> Is this where you work now?
     Patent Clerk: An office is an office. This one has a window on the cable. When I watch the car go up, my clock and the operator's disagree. I file that too.
 -> What do you think of the elevator?
@@ -192,6 +199,15 @@ title: eureka_stargan
 ---
 <<portrait_clip "wonder">>
 Carl Stargan: Look up. No, further. That pale dot just above the cable is the station. Everyone you have met up there lives on that dot.
+-> Have you found anything new? <<if verdict("world.flag_set", "comet_dinner_over") == "not_satisfied">>
+    <<portrait_clip "wonder">>
+    Carl Stargan: A comet. It has a head, a tail, and a lawn.
+    <<portrait_clip "skeptical">>
+    Carl Stargan: Also a house. I measured it four times. I took the telescope apart to look for a picture of a house.
+    Carl Stargan: An extraordinary claim needs extraordinary evidence. Somebody should fly up there and knock.
+    <<portrait_clip "explaining">>
+    Carl Stargan: Straight up from here, and keep going. If there is company, Anne and I will bring a pie, and anyone who needs a lift.
+    <<command "world.set_flag" "comet_sighted" true>>
 -> What do you study here?
     <<portrait_clip "explaining">>
     Carl Stargan: The sky. Billions and billions of stars, and on a clear night the elevator's cable cuts right through the middle of them.

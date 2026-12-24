@@ -6,7 +6,7 @@
 //!
 //! - `actor.walk_to <character> <place> <brain>`: each body of the character
 //!   in the asking room goes to the place and stays there. The place is any
-//!   name [`place_named`](super::life::place_named) knows in the body's room
+//!   name [`place_named`](super::place::place_named) knows in the body's room
 //!   (a sign, a placement, a prop, a zone). `<brain>` is the brain preset the
 //!   body walks with (`keeps_to_its_tasks` walks; a roam preset with
 //!   `playful: 1.0` runs); it is switched through the one brain authority
@@ -77,9 +77,10 @@
 //! surface under the place, and the body walks there with its own movement.
 //! A place no route reaches refuses the visit, and the body stays.
 
+use super::interact::WorldInTalk;
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, Deferred,
     DeferredCancel,
     ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
@@ -855,7 +856,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "the nearest player in the room talks to this body, entering a dialogue node",
             params: &[CHARACTER, NODE],
         },
-        talk_to,
+        |world, args, context| talk_to(world, args, context, WorldInTalk::Waits),
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "talk_alongside"),
+            summary: "as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)",
+            params: &[CHARACTER, NODE],
+        },
+        |world, args, context| talk_to(world, args, context, WorldInTalk::GoesOn),
     );
     app.publish_command(
         CommandDescriptor {
@@ -1121,7 +1130,7 @@ fn cast_of(world: &mut World, who: Who, room: Option<LiveRoomInstance>) -> Resul
     }
 }
 
-pub(super) fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomInstance>) -> Result<SimId, String> {
+pub fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomInstance>) -> Result<SimId, String> {
     let who = Who::of(arg).ok_or("expected a character or a bound body")?;
     match cast_of(world, who, room)?.as_slice() {
         [(_, id, _)] => Ok(id.clone()),
@@ -1131,7 +1140,7 @@ pub(super) fn individual(world: &mut World, arg: &AuthoredArg, room: Option<Live
 
 /// The one body a condition's bound argument names, by the same rules as
 /// [`cast_of`]: `room` (the invocation's) tells apart two bodies carrying it.
-pub(super) fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
+pub fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
     match carrying_in(world, id, room).as_slice() {
         [] => Err(ConditionOutcome::Unanswerable(format!("no body is `{id}`: it retired"))),
         [(body, _, alive)] => Ok((*body, *alive)),
@@ -1195,7 +1204,7 @@ fn place_of(world: &mut World, body: Entity, name: &str, zone_only: bool) -> Opt
         let zone = room.loading_zones.iter().find(|zone| zone.id == name)?;
         return Some(here.clamp(zone.aabb.min, zone.aabb.max));
     }
-    super::life::place_named(room, name, here)
+    super::place::place_named(room, name, here)
 }
 
 fn send(
@@ -1292,11 +1301,18 @@ fn cancel_fight(world: &mut World, body: Entity) {
     }
 }
 
+/// Direction has just taken `entity` over: a walk, a pose, a journey. Whatever
+/// moved it by its own plan (a resident's life) stops that plan now.
+#[derive(bevy::prelude::EntityEvent, Clone, Copy, Debug)]
+pub struct TakenOver {
+    pub entity: Entity,
+}
+
 /// A direction takes `body` over for new work: the one place a scene's or a
 /// script's command replaces what the body was doing. The work it held ends
 /// (a reply it owed is answered `*_replaced`, [`cancel_replaced`]), its
 /// journey ends with its record (no rebuilt body takes it up again), its
-/// life yields (`life::yield_to_direction`), it is bound to direction, and
+/// own plan stops ([`TakenOver`]), it is bound to direction, and
 /// where it goes is kept (`KeepsItsWhereabouts`). The caller then gives it
 /// the new work.
 fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
@@ -1307,12 +1323,10 @@ fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
     entity.remove::<(Errand, Departed, super::journey::Journey, Visit, Leaving)>();
     // Where direction takes the body, the world keeps.
     entity.insert(ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts);
-    if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-        super::life::yield_to_direction(&mut life);
-    }
+    world.trigger(TakenOver { entity: body });
 }
 
-fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(item), Some(preset)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("actor.fetch needs a body, an item placement and a brain");
     };
@@ -1337,7 +1351,7 @@ fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
-fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.depart needs a bound body");
     };
@@ -1356,7 +1370,7 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 }
 
 
-fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_characters::control::DrivingParticipant;
     let Some(who @ Who::Body(..)) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.retire needs a bound body");
@@ -1378,7 +1392,7 @@ fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 /// in a room, which can be another room (`body/journey.rs`). The journey goes
 /// on when the body is not live, and the arrival writes `fact` (`-` for
 /// none).
-fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(character), Some(room_id), Some(place), Some(brain), Some(fact)) =
         (Who::of(&args[0]), args[1].as_name(), args[2].as_name(), args[3].as_name(), args[4].as_name())
     else {
@@ -1392,7 +1406,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         let Some(destination) = specs.rooms().definition_by_id(room_id) else {
             return CommandOutcome::refused(format!("no room `{room_id}`"));
         };
-        if super::life::place_named(destination.spec(), place, ae::Vec2::ZERO).is_none() {
+        if super::place::place_named(destination.spec(), place, ae::Vec2::ZERO).is_none() {
             return CommandOutcome::refused(format!("room `{room_id}` has no place named `{place}`"));
         }
     }
@@ -1438,7 +1452,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
     CommandOutcome::Done
 }
 
-fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences;
     use super::journey::{Whereabouts, canonical_occurrence, end_journey_of, place_feet, whereabouts_of};
 
@@ -1476,7 +1490,7 @@ fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_platfor
     CommandOutcome::Done
 }
 
-pub(crate) fn direct_journey(
+pub fn direct_journey(
     world: &mut World, body: Entity, live: LiveBodyId, journey: super::journey::Journey,
 ) {
     let brain = journey.brain.clone();
@@ -1487,7 +1501,7 @@ pub(crate) fn direct_journey(
 }
 
 /// Use a snapshot of the destination. A visit does not chase a moving target.
-fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(target), Some(distance), Some(brain)) =
         (Who::of(&args[0]), Who::of(&args[1]), args[2].as_number(), args[3].as_name())
     else {
@@ -1525,7 +1539,7 @@ fn approach(world: &mut World, args: &[AuthoredArg], context: &ambition_platform
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
-fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
 }
@@ -1537,7 +1551,7 @@ const PLAYERS_APART_PX: f32 = 44.0;
 /// script walks it ([`CommandedMove`](ambition_characters::control::CommandedMove)).
 /// The scene that lets go of the body ends the walk
 /// (`ambition_cutscene_playback`), so a body that no scene holds is refused.
-fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_characters::control::{CommandedMove, ControlHold, ControlHolds, DrivingParticipant};
     use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
     let (Some(place), Some(speed)) = (args[0].as_name(), args[1].as_number().map(|speed| speed as f32)) else {
@@ -1566,17 +1580,17 @@ fn walk_players_to(world: &mut World, args: &[AuthoredArg], context: &ambition_p
     CommandOutcome::Done
 }
 
-fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "leave_through", Some(false), 0.0, context.reply.clone())
 }
 
-fn exit_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn exit_through(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "exit_through", Some(true), 0.0, context.reply.clone())
 }
 
-fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(spacing) = args[2].as_number().map(|value| value as f32).filter(|value| value.is_finite()) else {
         return CommandOutcome::refused("actor.form_up needs finite spacing in pixels");
@@ -1588,7 +1602,7 @@ fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
 fn stand_down(
     world: &mut World,
     args: &[AuthoredArg],
-    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+    context: &ambition_authored_logic::CommandContext,
 ) -> CommandOutcome {
     let Some(who) = Who::of(&args[0]) else {
         return CommandOutcome::refused("actor.stand_down needs a fighter");
@@ -1607,7 +1621,7 @@ fn stand_down(
     CommandOutcome::Done
 }
 
-fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(character) = Who::of(&args[0]) else {
         return CommandOutcome::refused("`actor.release` takes a character");
@@ -1635,7 +1649,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     CommandOutcome::Done
 }
 
-fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let Some(character) = Who::of(&args[0]) else {
         return CommandOutcome::refused("`actor.heal` takes a character");
     };
@@ -1652,7 +1666,7 @@ fn heal(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     CommandOutcome::Done
 }
 
-fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(way)) = (Who::of(&args[0]), Who::of(&args[1])) else {
         return CommandOutcome::refused("`actor.face` takes a character and a way");
@@ -1702,7 +1716,7 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
 /// How many turns a second a launched body spins, at 1000 px/s.
 const LAUNCH_SPIN_PER_KPX: f32 = 2.2;
 
-fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let number = |arg: &AuthoredArg| arg.as_number().map(|n| n as f32).filter(|n| n.is_finite());
     let (Some(who), Some(vx), Some(vy), Some(seconds)) = (Who::of(&args[0]), number(&args[1]), number(&args[2]), number(&args[3])) else {
         return CommandOutcome::refused("`actor.launch` takes a character, two finite speeds and finite seconds");
@@ -1788,7 +1802,7 @@ pub fn fly_launched_bodies(
     }
 }
 
-fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(plane)) = (Who::of(&args[0]), args[1].as_name()) else {
         return CommandOutcome::refused("`actor.plane` takes a character and a plane");
     };
@@ -1812,9 +1826,9 @@ fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     CommandOutcome::Done
 }
 
-fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext, around: WorldInTalk) -> CommandOutcome {
     let (Some(talker), Some(node)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return CommandOutcome::refused("`actor.talk_to` takes a character and a node");
+        return CommandOutcome::refused("a talk takes a character and a node");
     };
     let cast = match cast_of(world, talker, context.room) {
         Ok(cast) => cast,
@@ -1823,13 +1837,13 @@ fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     let [(body, ..)] = cast.as_slice() else {
         return CommandOutcome::refused(format!("{} bodies are {talker} in the asking room; name one with a role", cast.len()));
     };
-    match super::interact::talk_to(world, *body, node) {
+    match super::interact::talk_to(world, *body, node, around) {
         Ok(()) => CommandOutcome::Done,
         Err(why) => CommandOutcome::refused(why),
     }
 }
 
-fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(row), Some(mode)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("`actor.pose` takes a character, a row and `loop`, `hold` or `scene`");
@@ -1855,9 +1869,8 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
         remember_autonomous_source(&mut entity);
         // A takeover, as a walk is: the life stops its plan, and its own walk
         // ends so the body stands in the pose (TR3).
-        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-            super::life::yield_to_direction(&mut life);
-        }
+        world.trigger(TakenOver { entity: body });
+        let mut entity = world.entity_mut(body);
         // A journey's leg stops too; the journey waits for the pose to end
         // and gives the body its leg again (`journey::drive_journeys`).
         if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. } | VisitOwner::Journey)) {
@@ -1869,7 +1882,7 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
 }
 
 
-fn push(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn push(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(character), Some(vx), Some(vy)) = (Who::of(&args[0]), args[1].as_number(), args[2].as_number()) else {
         return CommandOutcome::refused("`actor.push` takes a character and a velocity");
     };
@@ -1898,7 +1911,7 @@ const SHOVE_LIFT: f32 = 280.0;
 /// How long a shoved actor reels before it acts again.
 const SHOVE_STUN_S: f32 = 0.45;
 
-fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let (Some(character), Some(radius)) = (Who::of(&args[0]), args[1].as_number()) else {
         return CommandOutcome::refused("`actor.shove` takes a character and a radius");
@@ -1915,7 +1928,7 @@ enum Shove {
     Directed { target: Entity, speed: f32, vy: f32 },
 }
 
-fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn knock_back(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     let (Some(source), Some(target)) = (Who::of(&args[0]), Who::of(&args[1])) else {
         return CommandOutcome::refused("actor.knock_back needs an attacker and a target");
     };
@@ -2029,14 +2042,14 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
     CommandOutcome::Done
 }
 
-fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     direct_fight(world, args, context, FightRole::Ordinary, None)
 }
 
 fn direct_fight(
     world: &mut World,
     args: &[AuthoredArg],
-    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+    context: &ambition_authored_logic::CommandContext,
     role: FightRole,
     defend: Option<u8>,
 ) -> CommandOutcome {
@@ -2171,7 +2184,7 @@ fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::Unanswerable(format!("{id} has no position"));
     };
     let Some(at) = ambition_platformer2d_world::rooms::live_room_definition_in(world, room)
-        .and_then(|definition| super::life::place_named(definition.spec(), mark, kin.pos))
+        .and_then(|definition| super::place::place_named(definition.spec(), mark, kin.pos))
     else {
         return ConditionOutcome::Unanswerable(format!("no floor mark {mark} in the room of {id}"));
     };
@@ -2278,104 +2291,69 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     }
 }
 
-/// Draw scene poses and timed activities on their own clocks. A scene pose
-/// has priority over an activity. Both can replace the rest row. Other
-/// writers keep their pins.
+/// Draw scene poses on their own clocks. A pose replaces the rest row and an
+/// activity's row ([`ACTIVITY_ROW_WRITER`]). Other writers keep their pins.
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
-    book: Option<bevy::prelude::Res<super::life::LifeBook>>,
-    ledger: Option<bevy::prelude::Res<super::life::LifeLedger>>,
-    clock: Option<bevy::prelude::Res<ambition_time::DayClock>>,
-    cycle: Option<bevy::prelude::Res<ambition_time::DayCycle>>,
-    landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks>,
     mut bodies: Query<
-        (
-            Entity,
-            Option<&Posed>,
-            Option<(&super::seating::FurnitureUse, &CharacterForm, &ae::BodyKinematics)>,
-            Option<(
-                &super::life::Life, &CharacterForm, &SimId, &ae::BodyGroundState, &ae::BodyKinematics,
-                &ambition_characters::actor::BodyHealth,
-                Option<&ambition_characters::actor::BodyCombat>,
-                Option<&ambition_combat::components::ActorDisposition>,
-                Option<&super::journey::Journey>,
-                Option<&super::performance::PlayingItem>,
-            )>,
-            Option<&mut ambition_sprite_sheet::character::PinnedRow>,
-        ),
+        (Entity, Option<&Posed>, Option<&mut ambition_sprite_sheet::character::PinnedRow>),
         bevy::prelude::Or<(
             bevy::prelude::With<Posed>,
-            bevy::prelude::With<super::life::Life>,
-            bevy::prelude::With<super::seating::FurnitureUse>,
             bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>,
         )>,
     >,
     mut commands: Commands,
 ) {
-    use ambition_sprite_sheet::character::PinnedRow;
     const TICK_S: f32 = 1.0 / 60.0;
-    for (body, posed, chair, life, pinned) in &mut bodies {
-        let pose = posed.map(|posed| {
-            (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping, ae::Vec2::ZERO)
-        }).or_else(|| {
-            let (chair, character, kin) = chair?;
-            let row = chair.posture.idle(book.as_deref()?, character.id())?;
-            let landmarks = landmarks.as_ref()?;
-            let slide = chair.slide(landmarks, body, kin);
-            if let Some((gesture, elapsed)) = chair.gesture() {
-                if let Some(contact) = chair.posture.contact(landmarks, body, gesture) {
-                    let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
-                    return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
-                }
-            }
-            let row = chair.performance_row.as_deref().filter(|_| chair.settled_for().is_some()).unwrap_or(row);
-            let contact = chair.posture.contact(landmarks, body, row)?;
-            let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?, slide);
-            let (row, elapsed, looping) = chair.pose(row);
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
-        }).or_else(|| {
-            let (life, character, id, ground, motion, health, combat, disposition, journey, playing) = life?;
-            if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
-                || combat.is_some_and(|combat| combat.is_knocked())
-                || disposition.is_some_and(|disposition| disposition.is_hostile())
-            {
-                return None;
-            }
-            let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
-            if let Some((playing, started)) = playing.filter(|playing| life.uses_slot(super::life::PLAY, &playing.slot))
-                .and_then(|playing| Some((playing, playing.started?)))
-            {
-                let elapsed = (super::life::day_seconds(clock, cycle) - started).max(0.0) as f32;
-                return Some((ACTIVITY_ROW_WRITER, playing.row.as_str(), elapsed, true, ae::Vec2::ZERO));
-            }
-            let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);
-            let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
-                ledger.expeditions.activity_pose(book, id, character.id(), clock, cycle)
-                    .map(|(row, elapsed)| (row, elapsed, true))
-            });
-            let (row, elapsed, looping) = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, ae::Vec2::ZERO))
+    for (body, posed, pinned) in &mut bodies {
+        let pose = posed.map(|posed| PinnedPose {
+            row: &posed.row,
+            elapsed: tick.get().saturating_sub(posed.since) as f32 * TICK_S,
+            looping: posed.looping,
+            offset: ae::Vec2::ZERO,
         });
-        let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);
-        match (pose, pinned) {
-            (Some((writer, row, elapsed, looping, offset)), None) => {
-                let mut pin = PinnedRow::default();
-                pin.pin_as(writer, &[row], elapsed, looping);
-                pin.world_offset = offset;
-                commands.entity(body).try_insert(pin);
-            }
-            (Some((writer, row, elapsed, looping, offset)), Some(mut pinned))
-                if owns(&pinned)
-                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
-                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::HELD_ROW_WRITER)
-                    || !pinned.is_pinned() =>
-            {
-                pinned.pin_as(writer, &[row], elapsed, looping);
-                pinned.world_offset = offset;
-            }
-            (None, Some(mut pinned)) if owns(&pinned) => pinned.clear(),
-            _ => {}
+        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER], pose);
+    }
+}
+
+/// A row to draw on a body, at `elapsed` seconds of its clock.
+pub struct PinnedPose<'a> {
+    pub row: &'a str,
+    pub elapsed: f32,
+    pub looping: bool,
+    pub offset: ae::Vec2,
+}
+
+/// Pin `pose` as `writer`, or take `writer`'s pin off when there is none. It
+/// replaces a rest row, a held row and the pins of the writers in `over`.
+pub fn pin_pose(
+    commands: &mut Commands,
+    body: Entity,
+    pinned: Option<bevy::prelude::Mut<ambition_sprite_sheet::character::PinnedRow>>,
+    writer: &'static str,
+    over: &[&'static str],
+    pose: Option<PinnedPose<'_>>,
+) {
+    use ambition_sprite_sheet::character::{rest_row, PinnedRow};
+    match (pose, pinned) {
+        (Some(pose), None) => {
+            let mut pin = PinnedRow::default();
+            pin.pin_as(writer, &[pose.row], pose.elapsed, pose.looping);
+            pin.world_offset = pose.offset;
+            commands.entity(body).try_insert(pin);
         }
+        (Some(pose), Some(mut pinned))
+            if pinned.written_by(writer)
+                || over.iter().any(|other| pinned.written_by(other))
+                || pinned.written_by(rest_row::REST_ROW_WRITER)
+                || pinned.written_by(rest_row::HELD_ROW_WRITER)
+                || !pinned.is_pinned() =>
+        {
+            pinned.pin_as(writer, &[pose.row], pose.elapsed, pose.looping);
+            pinned.world_offset = pose.offset;
+        }
+        (None, Some(mut pinned)) if pinned.written_by(writer) => pinned.clear(),
+        _ => {}
     }
 }
 

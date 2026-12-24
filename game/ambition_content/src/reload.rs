@@ -768,9 +768,7 @@ struct PackDerivedFamily {
 const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     PackDerivedFamily {
         domain: ambition_vfx::ignition::SCHEMA,
-        publish: |world, pack| ambition_platformer2d::content::publish_ignition_looks(
-            world, ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, pack,
-        ),
+        publish: publish_ignition_looks,
     },
     PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
@@ -839,6 +837,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     PackDerivedFamily {
         domain: ambition_persistence::story::MILESTONES_SCHEMA,
         publish: publish_milestones,
+    },
+    PackDerivedFamily {
+        domain: ambition_content_schemas::start_profiles::START_PROFILES_SCHEMA,
+        publish: publish_start_profile,
     },
     PackDerivedFamily {
         domain: ambition_content_schemas::npc_lives::NPC_LIVES_SCHEMA,
@@ -1498,6 +1500,25 @@ pub(crate) fn publish_flag_chains(
     world.insert_resource(crate::intro::route_state::FlagChains(chains));
 }
 
+/// The run keeps the profile that it began with, as the candidate now states
+/// it, and the gate directory reads it again. The start room and the starting
+/// bag are the inputs of a new process: a run that has begun does not get them
+/// again. A profile that the candidate does not state stays as it was.
+pub(crate) fn publish_start_profile(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    use crate::start_profile::AppliedStartProfile;
+    let Some(name) = world.get_resource::<AppliedStartProfile>().map(|applied| applied.name.clone()) else { return };
+    let Some(profile) = ambition_content_schemas::start_profiles::lowered_start_profiles(pack)
+        .and_then(|profiles| profiles.select(Some(&name)).cloned())
+    else {
+        return;
+    };
+    world.insert_resource(AppliedStartProfile { name, profile });
+    publish_gate_directory(world, pack);
+}
+
 /// Absent in the candidate means a story with no milestones, as at startup.
 pub(crate) fn publish_milestones(
     world: &mut bevy::ecs::world::World,
@@ -1521,6 +1542,28 @@ pub(crate) fn publish_voice_catalog(
             world.remove_resource::<ambition_sfx::voice::DialogueVoiceCatalog>();
         }
     }
+}
+
+/// The mode of the platform-fighter stages where Ambition's cast are guests.
+pub const GUEST_STAGE_MODE: &str = "smash";
+
+/// State the fires of Ambition's rooms, and the auras of its cast on the
+/// stages where they are guests: a stage states no look for a fighter that it
+/// does not own. Its props stay its own.
+pub(crate) fn publish_ignition_looks(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    use ambition_vfx::ignition::{IgnitionLooks, SCHEMA};
+
+    ambition_platformer2d::content::publish_ignition_looks(world, RulesScope::UntaggedRooms, pack);
+    let cast = ambition_content_pack::lowered_rules::<IgnitionLooks>(pack, SCHEMA).map(|looks| IgnitionLooks {
+        default: looks.default.clone(),
+        looks: looks.looks.clone(),
+        characters: looks.characters.clone(),
+        ..Default::default()
+    });
+    world
+        .get_resource_or_init::<DeclaredRules<IgnitionLooks>>()
+        .restate(RulesScope::Mode(GUEST_STAGE_MODE), cast);
 }
 
 /// Absent in the candidate means remove, not keep. See

@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_unfinished_geppetto_builder": (
+            display_name: "Geppetto (Builder)",
+            // A small instance of Geppetto. Fits components with a hammer and steel bracket.
+            manifest: "sprites/full/unfinished_geppetto_builder_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["Hold that thought."],
+                hall: ["I have built everything in the plan except the parts marked TBD."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_geppetto_builder"),
+        ),
+    },
+)

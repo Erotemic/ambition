@@ -2,7 +2,7 @@
 
 **State:** the overlay mechanism, every species' knobs and the one-sided
 details' left-facing rows are built (2026-11-19), under
-[CHARGEN-SPECIES](../queue.md#chargen-species--species-parameters-and-asymmetric-overlay-views---done-2026-11-19).
+CHARGEN-SPECIES.
 The renderer's `chargen` modules own implementation; this page owns the design.
 
 ## As built: overlays (renderer `chargen/overlay.py`)

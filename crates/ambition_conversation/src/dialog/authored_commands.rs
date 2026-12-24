@@ -11,7 +11,7 @@
 use bevy::prelude::*;
 use bevy_yarnspinner::prelude::DialogueRunner;
 
-use ambition_platformer2d_shared_tangle::authored_logic::{
+use ambition_authored_logic::{
     AuthoredArg, CommandCatalog, CommandDescriptor, CommandId, ParamKind, ParamSpec,
     RunAuthoredCommand,
 };
@@ -104,7 +104,7 @@ fn request_authored_command(
             // `run_requested_authored_commands` drains the channel every
             // requester looks the same. The node is the source an author can
             // find in a script.
-            ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+            ambition_authored_logic::AuthoredAsk::new(
                 "dialogue",
                 node.unwrap_or_else(|| "<no live conversation>".to_string()),
             ),
@@ -176,7 +176,7 @@ fn prepare_one(id: &CommandId, param: &ParamSpec, text: &str) -> Result<Authored
             param.name,
         ));
     }
-    ambition_platformer2d_shared_tangle::authored_logic::prepare_authored_arg(
+    ambition_authored_logic::prepare_authored_arg(
         id.as_str(),
         param,
         text,

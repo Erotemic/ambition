@@ -35,59 +35,35 @@ _Hand-written notes live here and survive regeneration: the crate's authoritativ
 
 ### ⛔ What is deliberately NOT here
 
-**`possession`, `teleport`, `trapdoor`, `flyline`** stayed in
-`ambition_platformer2d_actor::abilities`. They share that directory name
-and nothing else: their systems are registered by
-`ambition_platformer2d_runtime`, not by the item-pickup family, and `possession`
-is named 87 times outside the directory (`teleport` 61 — counted WITHIN the
-actor monolith, `grep -rn <name> --include=*.rs
-crates/ambition_platformer2d_actor/src` minus its own `abilities/`; the
-same grep across `crates` and `game` gives 256 and 603, so the scope is part of
-the figure) by `body_custody`,
-`control::authority`, `features::ecs::dormancy` and `control::input_systems`.
-That is control authority. Moving it here would give this crate a home the
-RUNTIME registers systems out of and the KERNEL depends on for `PossessionState`
-— the coupling renamed rather than reduced.
+**`teleport`, `trapdoor`, `flyline`** are in
+`ambition_platformer2d_actor::abilities::traversal`, and **`possession`** is
+`ambition_platformer2d_actor::control::possession`. They are control authority.
+`ambition_platformer2d_runtime` registers their systems, and the actor kernel
+depends on `PossessionState`. A move to this crate would rename that coupling,
+not reduce it. See
+[the decomposition plan](../../docs/planning/engine/actor-monolith-decomposition.md#what-the-kernel-keeps).
 
-**`thrown::puppy_slug_gun`** stayed because it SPAWNS A BODY, through the
-kernel-private `features::spawn_runtime_minion`. The cross-crate seam already
-exists — `ambition_vfx::Effect::Summon` carrying a `SummonSpec`, which
-`ambition_combat` emits and the kernel's construction executor materialises into
-`ActorConstructionParams::SummonedMinion` — so the gun is the one caller
-BYPASSING the canonical construction model, not a caller missing an abstraction.
-Routing it needs `SummonSpec` to carry the summon's `ActorAggression` and the
-ally marker inserted after the spawn: a behaviour change, and this carve was
-behaviour-neutral.
+### Two edges to other crates, on purpose
 
-`docs/planning/engine/actor-monolith-decomposition.md` carries both arguments
-with their numbers, so neither gets carved by line count later.
-
-### Two edges that point kernel-ward, on purpose
-
-- **The three-variant `.chain()` is the KERNEL's.** It orders
+- **`ambition_platformer2d_items::pickup` owns the three-variant `.chain()`.** It orders
   `ItemPickupSet::CoreHeldItems` (owned by `ambition_held_items`) against this
   crate's two, so neither owner can name both sides.
   `schedule_tests::the_chain_is_not_ours` fails if it appears here — and it
   asserts ABSENCE from the graph, not an empty set, because a set no plugin
   names is not in the graph at all.
-- **`teleport.rs` reaches `blink_target` across the line.** Teleport stayed,
-  blink moved, and they share the one destination-clamping rule.
+- **Teleport and blink share one destination rule**,
+  `ambition_platformer2d_core::movement::blink_target`.
 
-### The one test that moved the other way
+### A related test in another crate
 
-`a_module_entitys_bolt_damages_the_enemy_it_was_fired_at` lives in
-`ambition_platformer2d_actor::projectile::module_entity_bolt_damage_tests`
-(it was the native sentry's until the sentry became a module, 2026-10-01). It
-chains a module entity's request → `materialize_projectiles_for_this_tick` →
-`stamp_new_projectile_allegiance` → `step_projectiles`, and the last two are the
-kernel's. A test needing two crates belongs where both are visible; keeping it
-here would have required the edge this carve removed.
+`a_module_entitys_bolt_damages_the_enemy_it_was_fired_at` is in
+`ambition_projectile_combat` (`module_entity_bolt_damage_tests`), because that
+crate owns `step_projectiles`, the last system in the test's chain.
 
 ### Schedule
 
 `AbilitySimulationPlugin` configures `ItemPickupSet::ThrownItemEffects` and
 `ItemPickupSet::WieldedAbilities` — their nesting in `PlayerSimulation` — and
-registers all 10 members (the procedural-module abilities run in the extension
-host, not as members). `src/schedule_tests.rs` pins that by SHAPE on a bare
-`App`: 5 and 5 direct members, both variants inside the phase.
-
+registers their members. The procedural-module abilities run in the extension
+host, not as members. `src/schedule_tests.rs` pins the number of direct members
+of each set and their place inside the phase, on a bare `App`.

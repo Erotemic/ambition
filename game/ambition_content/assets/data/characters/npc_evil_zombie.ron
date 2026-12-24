@@ -1,0 +1,41 @@
+(
+    characters: {
+        // The Risen Conscript: a dead soldier of the regime, raised in the
+        // castle lab. The first and the easiest enemy of Castle Godwin (Jon,
+        // 2026-10-18: "slow and lumbering and a good easy enemy for the
+        // start"): slow, one heart a bite, three hits to put down.
+        "npc_evil_zombie": (
+            display_name: "Risen Conscript",
+            tumbles: true,
+            manifest: "sprites/full/evil_zombie_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm, stooped.
+            standing_height: Some(67.0),
+            composition: None,
+            default_action_set: "evil_zombie_bite",
+            locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 34.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.6,
+                attack_cooldown_s: 0.9,
+                shares_sightings: false,
+                // Relentless and slow: it never backs off, but a horde spreads out,
+                // and it waits under a ledge you stand on, groaning, to one side.
+                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "evil", "undead", "minion"],
+            cues: (notice: Some("enemy.zombie.notice"), tell: Some("enemy.zombie.tell"), swing: Some("enemy.zombie.swing"), hit: Some("enemy.zombie.hit")),
+        barks: (
+            on_hit: ["*a wet grunt*", "Hhhrk."],
+            idle: ["*a long, wet groan*", "Hhhrrr... or... ders..."],
+            hall: ["*teeth click*", "Hhhh... papers... please..."],
+        ),
+        hall_dialogue_id: Some("hall_npc_evil_zombie"),
+        ),
+    },
+)

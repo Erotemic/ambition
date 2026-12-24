@@ -2,7 +2,7 @@
 //!
 //! The props the intro rooms author (the cart, the creator lab's props, the
 //! cut-rope arena's props, the gate ring and its portal) are rows of the
-//! pack's `data/prop_sheets.ron`, keyed by `Prop.kind`, as every other prop
+//! pack's `data/prop_sheets/`, keyed by `Prop.kind`, as every other prop
 //! of the game is.
 
 // There is no intro NPC sprite table. Every `NpcSpawn` in `fantasy.ldtk`

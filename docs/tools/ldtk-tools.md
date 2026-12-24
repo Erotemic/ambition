@@ -130,8 +130,8 @@ is visible in play.
 ### Discovering the grammar
 
 ```bash
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools vocabulary \
-  --ldtk game/ambition_content/assets/worlds/sandbox.ldtk list --identifier EnemySpawn
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools vocabulary list \
+  --ldtk game/ambition_content/assets/worlds/sandbox.ldtk --identifier EnemySpawn
 ```
 
 `vocabulary list` now prints the contract's grammar beside the census of what the

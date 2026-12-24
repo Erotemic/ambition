@@ -18,7 +18,7 @@ use ambition_platformer2d::characters::actor::{BodyWallet, CharacterForm};
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_str, put_u64};
 use ambition_platformer2d::engine_core::ActivityPress;
-use ambition_platformer2d::platformer::authored_logic::{
+use ambition_platformer2d::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand as _, PublishCondition as _, WhyNot,
 };
@@ -26,7 +26,7 @@ use ambition_platformer2d::platformer::sim_id::SimId;
 use ambition_platformer2d::time::SimTick;
 use bevy::prelude::*;
 use bevy_poker_core::{
-    pace, Chips, Decision, LegalActions, Observation, Personality, PersonalityStrategy, PlayerAction, PokerEvent, Seat, SeatConfig,
+    best_hand, pace, AuthoredDeal, Card, Chips, Decision, LegalActions, Observation, Personality, PersonalityStrategy, PlayerAction, PokerEvent, Seat, SeatConfig,
     SessionEnd, SessionLimits, Stakes, Strategy, Table, TableConfig, TablePhase,
 };
 use serde::Deserialize;
@@ -66,6 +66,12 @@ pub struct TableDef {
     /// limit the seat checks, or folds. `None`: no limit.
     #[serde(default)]
     pub turn_seconds: Option<u32>,
+    /// A story's table, with `max_hands`: the last hand goes to a player or
+    /// to one of these characters. Only the cards of that hand are chosen; the
+    /// player can win it, and the earlier hands are as they fall. Nobody goes
+    /// out before it: who has no chips gets a new stack.
+    #[serde(default)]
+    pub last_hand_among: Vec<String>,
 }
 
 /// Every table, from `assets/data/poker.ron`.
@@ -94,6 +100,7 @@ pub fn personality(character: &str) -> Option<Personality> {
         "npc_fia" => Personality::conservative(),
         "player_robot_v3" => Personality::loose(),
         "card_shark" => Personality::aggressive(),
+        "loan_shark" => Personality::loose(),
         _ => return None,
     })
 }
@@ -201,6 +208,31 @@ pub struct PokerGame {
     buy_in: u32,
     stack: Chips,
     turn_seconds: Option<u32>,
+    /// The seat of the house that the last hand is dealt to (`last_hand_among`).
+    last_hand_to: Option<Seat>,
+}
+
+/// The cards of hand `hand` in which the best cards of the house are in one of
+/// the seats `among`, and that seat: the first such deal of a seeded sequence.
+/// A player's seat gets what falls, which can be better still.
+fn dealt_to(seed: u64, hand: u32, seats: usize, players: &[Seat], among: &[Seat]) -> Option<(AuthoredDeal, Seat)> {
+    use bevy_poker_core::rand_chacha::{rand_core::{RngCore, SeedableRng}, ChaCha8Rng};
+    let mut rng = ChaCha8Rng::seed_from_u64(seed ^ 0x1a57_0000_0000);
+    rng.set_stream(u64::from(hand));
+    (0..1000).find_map(|_| {
+        let mut deck: Vec<u8> = (0..52).collect();
+        let mut draw = || {
+            let at = (rng.next_u64() % deck.len() as u64) as usize;
+            Card::from_index(deck.swap_remove(at)).expect("a card of the deck")
+        };
+        let hole: Vec<[Card; 2]> = (0..seats).map(|_| [draw(), draw()]).collect();
+        let board: Vec<Card> = (0..5).map(|_| draw()).collect();
+        let score = |seat: &Seat| best_hand(&[&hole[*seat][..], &board].concat()).map(|hand| hand.score());
+        let house = || (0..seats).filter(|seat| !players.contains(seat));
+        let best = house().max_by_key(score)?;
+        let alone = house().all(|seat| seat == best || score(&seat) < score(&best));
+        (alone && among.contains(&best)).then(|| (AuthoredDeal { hole: hole.iter().copied().map(Some).collect(), board }, best))
+    })
 }
 
 /// Every table in play, by its id.
@@ -235,13 +267,23 @@ impl PokerGame {
         let chairs: Vec<Chair> = std::iter::once(Chair { character: character.to_owned(), sitter: Sitter::Player { body, settled: false } })
             .chain(def.characters.iter().filter(|id| *id != character).filter_map(house))
             .collect();
+        let among: Vec<Seat> = (0..chairs.len()).filter(|&seat| def.last_hand_among.contains(&chairs[seat].character)).collect();
+        let last = def.max_hands.filter(|_| !among.is_empty()).and_then(|hands| hands.checked_sub(1));
+        let arranged = last.and_then(|hand| Some((hand, dealt_to(seed, hand, chairs.len(), &[0], &among)?)));
+        let mut deals = Vec::new();
+        let mut last_hand_to = None;
+        if let Some((hand, (deal, seat))) = arranged {
+            deals.resize(hand as usize, AuthoredDeal::default());
+            deals.push(deal);
+            last_hand_to = Some(seat);
+        }
         let table = Table::new(TableConfig {
             seats: chairs.iter().map(|chair| SeatConfig { name: name(&chair.character), stack: def.stack }).collect(),
             stakes: Stakes { small_blind: def.stakes.0, big_blind: def.stakes.1 },
             seed,
             first_button: Some((seed % chairs.len() as u64) as Seat),
-            deals: Vec::new(),
-            limits: SessionLimits { heroes: vec![0], end_when_heroes_bust: true, max_hands: def.max_hands, hero_target: def.target },
+            deals,
+            limits: SessionLimits { heroes: vec![0], end_when_heroes_bust: last_hand_to.is_none(), max_hands: def.max_hands, hero_target: def.target },
         })
         .map_err(|error| error.to_string())?;
         Ok(Self {
@@ -256,7 +298,13 @@ impl PokerGame {
             buy_in: def.buy_in,
             stack: def.stack,
             turn_seconds: def.turn_seconds,
+            last_hand_to,
         })
+    }
+
+    /// The hand in play is the last one, and it is dealt to a seat.
+    fn on_the_last_hand(&self) -> bool {
+        self.last_hand_to.is_some() && self.table.config().limits.max_hands == Some(self.table.hands_dealt())
     }
 
     /// Seats of players who still have chips in the game.
@@ -309,7 +357,8 @@ impl PokerGame {
         let mut rng = ChaCha8Rng::seed_from_u64(self.table.config().seed ^ 0x5eed_0000_0000);
         rng.set_stream(u64::from(self.table.hands_dealt()) << 16 | self.table.history().len() as u64);
         let mut decision = PersonalityStrategy::new(personality.clone()).decide(&Observation::of(&self.table, seat), legal, &mut rng);
-        if !legal.allows(decision.action) {
+        let keeps = self.last_hand_to == Some(seat) && self.on_the_last_hand() && decision.action == PlayerAction::Fold;
+        if keeps || !legal.allows(decision.action) {
             decision.action = if legal.can_check { PlayerAction::Check } else { PlayerAction::Call };
         }
         decision
@@ -332,6 +381,18 @@ impl PokerGame {
             }
             self.chairs[seat] = Chair { character: character.clone(), sitter: Sitter::Player { body, settled: false } };
             self.show(tick, TableBeat::Reseated { seat, character, stack: self.stack });
+        }
+        if self.last_hand_to.is_some() {
+            for seat in 0..self.chairs.len() {
+                if self.table.stacks()[seat] == 0 {
+                    let character = self.chairs[seat].character.clone();
+                    if let Err(error) = self.table.reseat(seat, name(&character), self.stack) {
+                        warn!("poker: {character} could not get new chips: {error}");
+                        continue;
+                    }
+                    self.show(tick, TableBeat::Reseated { seat, character, stack: self.stack });
+                }
+            }
         }
         self.table.set_heroes(self.players().collect());
         match self.table.start_hand() {
@@ -429,6 +490,22 @@ pub(crate) fn publish(app: &mut App) {
         },
         can_sit,
     );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("poker", "in_play"),
+            summary: "true while a player has a seat at a poker table, also after the last hand until it gets up",
+            params: &[TABLE],
+        },
+        in_play,
+    );
+}
+
+fn in_play(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(id) = args[0].as_name().filter(|id| world.get_resource::<PokerTables>().is_some_and(|tables| tables.get(id).is_some())) else {
+        return ConditionOutcome::unanswerable("`poker.in_play` takes a poker table");
+    };
+    let open = world.get_resource::<PokerGames>().is_some_and(|games| games.0.contains_key(id));
+    ConditionOutcome::from_bool(open, || WhyNot::new("poker.in_play", id.to_owned(), "nobody sits there"))
 }
 
 fn can_sit(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
@@ -565,7 +642,7 @@ pub(crate) fn play(
             let chips = game.table.stacks()[seat];
             // Settle when the last chips have been seen to move.
             let over = game.wait <= 0.0
-                && (matches!(game.table.phase(), TablePhase::Over(_)) || (*game.table.phase() == TablePhase::BetweenHands && chips == 0));
+                && (matches!(game.table.phase(), TablePhase::Over(_)) || (*game.table.phase() == TablePhase::BetweenHands && chips == 0 && game.last_hand_to.is_none()));
             if !settled && (leaves || over) {
                 let change = game.worth(chips) - game.worth(game.stack);
                 let mut body = None;
@@ -594,7 +671,8 @@ pub(crate) fn play(
         }
         let shown = game.next_serial;
         game.advance(tick, &name);
-        let won = game.shown.iter().rev().take_while(|beat| beat.serial >= shown).find_map(|beat| match &beat.what {
+        // The main pot, which is the first one paid.
+        let won = game.shown.iter().filter(|beat| beat.serial >= shown).find_map(|beat| match &beat.what {
             TableBeat::Event(PokerEvent::PotAwarded { shares, .. }) => shares.iter().max_by_key(|(_, chips)| *chips).map(|(seat, _)| *seat),
             _ => None,
         });
@@ -612,4 +690,51 @@ pub(crate) fn play(
         // The house does not play on without a guest.
         someone
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A story's table gives its last hand to the player or to one of the
+    /// characters that it names, whether the player calls, folds or goes all in.
+    #[test]
+    fn the_last_hand_of_a_story_goes_to_one_of_its_people() {
+        let tables = PokerTables::load();
+        let def = tables.get("wet_whistle_date").unwrap();
+        let mut wins = BTreeMap::<String, u32>::new();
+        for seed in 0..60u64 {
+            let mut game = PokerGame::new(def, SimId::player_slot(0), DEFAULT_CHARACTER, str::to_owned, seed).unwrap();
+            for tick in 0..200_000 {
+                game.wait = 0.0;
+                if matches!(game.table.phase(), TablePhase::Over(_)) {
+                    break;
+                }
+                match game.waits_for() {
+                    Some(legal) => {
+                        let ask = match seed % 3 {
+                            0 if legal.can_check => PlayerAction::Check,
+                            0 => PlayerAction::Call,
+                            1 => PlayerAction::AllIn,
+                            _ => PlayerAction::Fold,
+                        };
+                        let ask = if legal.allows(ask) { ask } else if legal.can_check { PlayerAction::Check } else { PlayerAction::Call };
+                        game.act(tick, legal.seat, ask);
+                    }
+                    None => game.advance(tick, &str::to_owned),
+                }
+            }
+            assert_eq!(game.table.hands_dealt(), 4, "seed {seed}: every hand is played");
+            let from = game.shown.iter().rposition(|beat| matches!(beat.what, TableBeat::Event(PokerEvent::HandStarted { .. }))).unwrap();
+            let winner = game.shown[from..].iter().find_map(|beat| match &beat.what {
+                TableBeat::Event(PokerEvent::PotAwarded { shares, .. }) => shares.iter().max_by_key(|(_, chips)| *chips).map(|(seat, _)| *seat),
+                _ => None,
+            });
+            let winner = game.chairs[winner.unwrap()].character.clone();
+            assert!([DEFAULT_CHARACTER, "npc_fia", "npc_galwah"].contains(&winner.as_str()), "seed {seed}: {winner} won the last hand");
+            *wins.entry(winner).or_default() += 1;
+        }
+        assert_eq!(wins.len(), 3, "each of the three can win it: {wins:?}");
+        eprintln!("last hands: {wins:?}");
+    }
 }

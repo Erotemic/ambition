@@ -924,7 +924,7 @@ impl Port for LimbBlowPort {
 ///   while it is asked for each tick: a box not asked for in a tick is let
 ///   go, and a new `generation` replaces it. The box follows the limb, and a
 ///   portal pair the limb is in cuts it as it cuts the limb
-///   (`docs/planning/engine/portals-a-body-in-two-places.md`): a fist through
+///   (`docs/systems/portals.md`): a fist through
 ///   a pair hurts at the far end. Each body it reaches is hit once per
 ///   generation.
 /// * **Owner** — `ambition_boss_encounter::conduct`, which keeps the limb's

@@ -5,7 +5,7 @@ rooms, coordinate in chat, search/explore independently and receive benefits for
 company-operated central server must never be required for play. A peer may temporarily host the
 world, but the concrete authority, host migration, isolation and replication protocols remain
 open. Per-room rollback is a candidate only where causal boundaries can be enforced. See [engine
-reassessment](../engine/architecture-reassessment-and-composable-multiplayer.md) and [ADR
+reassessment](../../adr/0035-distributed-multiplayer-without-required-services.md) and [ADR
 0035](../../adr/0035-distributed-multiplayer-without-required-services.md).
 **State:** OPEN product plan. Ambition remains the main game.
 
@@ -56,7 +56,7 @@ policy hooks and view-index model.
 ### Local co-op behavior decided in the 2026-10-24 playtest
 
 These decisions apply to Ambition. Generic presentation and input contracts
-remain in [`../engine/local-coop-integration.md`](../engine/local-coop-integration.md).
+remain in [`local-multiplayer-and-views.md`](../../systems/local-multiplayer-and-views.md).
 
 - **Layout choice:** `Adaptive` remains the default. Add `Always Split`: with
   two joined local participants, each always has an independent half-screen
@@ -91,14 +91,14 @@ remain in [`../engine/local-coop-integration.md`](../engine/local-coop-integrati
   on the shared input timeline without a global hold/rebase (2026-11-04).
   The remaining acceptance covers broader peer/feature verification,
   distinct checkpoint/rebuild barriers, and real external transport; see
-  [peer room commits](../engine/peer-room-commit-protocol.md).
+  [peer room commits](../../systems/peer-rollback.md#a-room-crossing-between-peers).
 - **Debugging:** F1 diagnostics must use the viewed room and participant, not
   the primary player's room. Developer-only graphics must obey the same
   room/view isolation rules as gameplay graphics.
 
 These are product rules, not a request for `player2` variants of engine
 systems. The executable work is the `MULTIPLAYER-SEAMS` row in
-[`../queue.md`](../queue.md).
+[the work queues](../queues/README.md).
 
 ## Configurable party travel
 
@@ -143,7 +143,7 @@ selected group once; a follower cannot cross a forbidden edge; all-member
 agreement cancels on departure; conflicting exits do not commit; replay and
 peer confirmation preserve the same group, room state, and item ownership.
 
-The completed [PARTY-TRAVEL-POLICIES receipt](../queue.md#party-travel-policies--configurable-group-crossings-and-a-leader-view)
+The completed PARTY-TRAVEL-POLICIES receipt
 records the implementation. Do not requeue its acceptance as if it were unbuilt.
 
 ### Gate connection lifetime
@@ -181,10 +181,10 @@ These are product questions, not reasons to block the engine architecture:
   default is independent players in one persistent world, and each
   participant respawns by the single-player respawn-location policy, for
   itself; respawning beside a living partner is an optional, configurable
-  policy (queue rows COOP-RECOVERY, PARTNER-RECOVERY). Joining is ruled (Q153, 2026-10-19):
+  policy (built: the Gameplay setting "Respawn Beside Partner"). Joining is ruled (Q153, 2026-10-19):
   solo by default, with every device on Player 1; an opt-in setting accepts
   a second player through an explicit join gesture, and a menu action
-  removes them (queue row LOCAL-PLAY-MODES);
+  removes them (built);
 - inventory transfer/trading rules between controlled bodies;
 - save ownership and join/leave policy for remote participants;
 - how far shared quest/world causality extends when players explore separately.
@@ -267,7 +267,7 @@ seat, so this is not a regression; it is now written down.
 - **Developer view isolation fixed (`0e0099f0e`).** The debug presenters
   now use native room/view-owned retained drawings for grids, labels and
   portal diagnostics, with separate-room GPU witnesses. See
-  [local co-op integration](../engine/local-coop-integration.md#source-findings-and-confidence).
+  [local co-op integration](../../systems/local-multiplayer-and-views.md).
   The rollback observatory's cross-room ghost presentation and any untested
   debug overlay paths need their own evidence; do not revive the old
   default-gizmo-group diagnosis as a current failure.

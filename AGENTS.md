@@ -318,7 +318,7 @@ animated limbs and other possession-specific features optional. Functional
 hardware must make sense before possession (e.g. a vacuum hose connects to
 its intake and docks in a storage clip, a toaster has normal feet). Preserve
 physical chirality in the ordinary artwork too. Register ordinary scenery in
-`game/ambition_content/assets/data/prop_sheets.ron`, not as a hostile or
+`game/ambition_content/assets/data/prop_sheets/`, not as a hostile or
 peaceful copy of the enemy. A single baked idle frame is appropriate for
 static scenery; it does not replace the runtime part rig of the haunted actor.
 Review both forms together before publication. See the shared appliances in
@@ -350,8 +350,9 @@ check available space before a substantial build.
 
 Build one profile: the one your work needs. Do not build a second one, or keep a
 binary fresh, in case Jon copies it. He usually does not run the game from a VM.
-Build a release copy for him (`scripts/run_vm_recent.sh`) only when he asks for
-one in this session.
+Build a release copy for him only when he asks for one in this session: build
+`ambition_app` with `--release` on this VM. `scripts/run_vm_recent.sh` does not
+build. Jon runs it on his host to copy and start the executable.
 
 ## Test placement
 

@@ -5,7 +5,7 @@ Source inspected at `0d59e3965472`, sprite renderer `6baf9c6`, with the
 [related-work page](../../related-work/modular-character-rendering-and-equipment.md)
 added separately. The dwarf and brute-family overlays motivate the examples;
 this plan does not require those overlays to establish the engine contracts.
-The [queue](../queue.md) selects execution order. This page is the owner of
+The [work queues](../queues/README.md) select execution order. This page is the owner of
 open equipment-appearance work, not a second execution ledger.
 
 ## 1. Goal and limits
@@ -48,13 +48,13 @@ cyclops, troll or other authored rigs with a generic humanoid for convenience.
 | --- | --- | --- |
 | Held item, transfer, physical occurrence | [`HeldItem`](../../../crates/ambition_combat/src/held_items.rs), [`ambition_held_items`](../../../crates/ambition_held_items/src/lib.rs), [item custody](item-custody-and-accounting.md) | Read the admitted hand and item; keep the existing pickup, drop, throw and restore paths. |
 | Worn state, modifiers, grants, hit consumption | [`EquipmentRow`, `WornEquipment`](../../../crates/ambition_characters/src/equipment.rs), [ability loadout](../game/ability-loadout.md) | Resolve appearance from actual worn rows; do not add an appearance-owned equipped set. |
-| Action admission and prepared repertoire | [Prepared facets](capability-linking-and-prepared-facets.md), [body actions](body-action-execution.md), [binding resolution](binding-resolution-boundary.md) | Resolve the semantic action and its permitted equipment before presentation. |
+| Action admission and prepared repertoire | [Prepared facets](capability-linking-and-prepared-facets.md), [body actions](../../systems/body-action-execution.md), [binding resolution](binding-resolution-boundary.md) | Resolve the semantic action and its permitted equipment before presentation. |
 | Semantic pose, named row and clock | [Runtime rigged animation](runtime-rigged-sprite-animation.md), [`rigged.rs`](../../../crates/ambition_sprite_sheet/src/character/rigged.rs) | Use the current semantic-row binding and sample path. Select compatible visual motion without adding another action clock. |
 | Attachment points and accepted material | [Body anchors](body-anchor-bindings.md), [directional anatomy](directional-anatomy-and-chirality.md) | Extend the existing point/frame contract. Keep anatomical identity, view and physical reflection separate. |
 | Presentation facts | [`HeldItemView`, `HostileWieldedItemsView`, `ItemHolder`](../../../crates/ambition_sim_view/src/facts.rs) | Project the admitted worn/held identity and any required contact roles to the reader. Do not make the renderer query or mutate inventory. |
 | Held art | [`HeldItemArtEntry`](../../../crates/ambition_platformer2d_shared_tangle/src/held_item_art.rs), [provider art data](../../../game/ambition_content/assets/data/held_item_art.ron), [`posed_hand.rs`](../../../crates/ambition_render/src/rendering/posed_hand.rs) | Extend the existing provider/renderer binding. Generalize the grip frame only where the current normalized image-x grip is insufficient. |
-| Part identity, drawing and composition | [Semantic parts](semantic-part-rendering-and-ragdolls.md), [`PartSetDraws`](../../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs) | Add resolved attachments to the same appearance; preserve readers, ordering, effects and retirement. |
-| Authoring, publication, quality | [Part-first publication](part-first-publication.md), [sprite renderer](sprite-renderer.md), [asset preparation](asset-preparation-and-residency.md) | Prepare fit variants and shared pages. Retain swappable part boundaries. |
+| Part identity, drawing and composition | [Rigged sprites](../../systems/rigged-sprites.md), [`PartSetDraws`](../../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs) | Add resolved attachments to the same appearance; preserve readers, ordering, effects and retirement. |
+| Authoring, publication, quality | [Sprite publication](../../tools/sprite-publication.md#characters-that-draw-from-parts), [sprite tool rules](../../tools/generated-visual-tools.md#authoring-families-and-renderer-rules), [asset preparation](asset-preparation-and-residency.md) | Prepare fit variants and shared pages. Retain swappable part boundaries. |
 | 2D and optional 2.5D | [Presentation order and 2.5D](presentation-order-and-25d-rendering.md) | Add equipment to the shared sampled appearance, not a new scene-order or view authority. |
 
 Existing facts that constrain the first delivery:
@@ -263,7 +263,7 @@ weapon source, follow that source until the existing authority changes it.
 If it is interrupted, removed, or brandished, follow the accepted fact and
 clock cut. Neither an unavailable texture nor a view switch may prolong an
 attack or display a stale weapon as if it were still held. Review the
-existing move-source policy with [body actions](body-action-execution.md)
+existing move-source policy with [body actions](../../systems/body-action-execution.md)
 before adding a mechanical two-hand action.
 
 ### 4.3 Two hands and offhand occupancy
@@ -464,7 +464,7 @@ format, motion records, the number of pieces and GPU allocation matter.
   `part` or `page` index in `RiggedSpriteAsset` cannot serve as a global item
   identity. Do not bind by index after a different atlas or rig is admitted.
 - Use the existing [part page experiment](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_page_sharing.py)
-  as evidence for exact raster reuse, and [part-first publication](part-first-publication.md)
+  as evidence for exact raster reuse, and [part-first publication](../../tools/sprite-publication.md#characters-that-draw-from-parts)
   for demand and crop rules. Pixel deduplication alone cannot remove a
   duplicated motion table or guarantee a compatible fit. Compare trimmed
   bytes, page bytes, draw metadata and GPU residency separately. Preserve

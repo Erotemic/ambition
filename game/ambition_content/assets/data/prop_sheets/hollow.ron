@@ -1,0 +1,9 @@
+// The `hollow_*` prop sheets. The fields are in `README.md` here.
+{
+    "hollow_star_heap": (),
+    "hollow_star_rib": (),
+    "hollow_star_heap_east": (),
+    "hollow_shaft_light_west": (),
+    "hollow_shaft_light_east": (),
+    "hollow_star_roots": (),
+}

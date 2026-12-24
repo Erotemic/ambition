@@ -466,6 +466,19 @@ impl RoomTransitionApplication<'_, '_> {
                 _ => None,
             };
             if let Some(mut at) = transfer.arrival.point().or(through) {
+                // A walk through a side of the room keeps the body's place in the
+                // opening. For a room of the catalog the detector does this.
+                if let (true, Some(far)) = (intent.edge_exit(), transfer.arrival.through_zone()) {
+                    let member = &members[index];
+                    let near = self.definitions.iter().find(|(_, definition)| definition.id() == member.left)
+                        .and_then(|(_, definition)| definition.spec().loading_zones.iter().find(|zone| Some(zone.id.as_str()) == intent.source_zone()))
+                        .filter(|near| near.is_side_exit());
+                    let zones = &plan.spec().loading_zones;
+                    let body = self.bodies.clusters.get(member.subject).expect("the member was checked");
+                    if let (Some(near), Some(far)) = (near, zones.iter().find(|zone| zone.id == far)) {
+                        at = world_rooms::edge_crossing_arrival(&plan.spec().world, zones, near, far, body.kinematics.aabb()).unwrap_or(at);
+                    }
+                }
                 if continuous && matches!(transfer.arrival, ambition_platformer2d_session::lifecycle_commit::RoomArrival::At(_)) {
                     // What it stands on took it on while the room was
                     // prepared (`carry_crossing_bodies`).

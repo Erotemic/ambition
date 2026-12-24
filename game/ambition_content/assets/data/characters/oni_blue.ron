@@ -1,0 +1,20 @@
+(
+    characters: {
+        "oni_blue": (
+            display_name: "Blue Oni",
+            tumbles: true,
+            manifest: "sprites/full/oni_blue_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(101.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
+            hall_dialogue_id: Some("hall_oni_blue"),
+            max_health: Some(6),
+            barks: (hall: ["One horn is plenty. Two would only make doorways worse."]),
+        ),
+    },
+)

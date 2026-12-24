@@ -161,6 +161,7 @@ dependencies = [
 name = "ambition_abilities"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_combat_port",
@@ -204,6 +205,7 @@ dependencies = [
  "ambition_platformer2d",
  "ambition_poker",
  "ambition_rhythm",
+ "ambition_riff_track",
  "ambition_sim_harness",
  "ambition_sprite_part_format",
  "ambition_tables",
@@ -276,6 +278,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambition_authored_logic"
+version = "0.1.0"
+dependencies = [
+ "ambition_extension_sdk",
+ "ambition_platformer2d_core",
+ "ambition_platformer2d_shared_tangle",
+ "bevy",
+ "serde",
+ "tracing",
+]
+
+[[package]]
 name = "ambition_binding"
 version = "0.1.0"
 dependencies = [
@@ -301,6 +315,7 @@ dependencies = [
 name = "ambition_boss_encounter"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_body_seed",
  "ambition_boss_special_port",
  "ambition_characters",
@@ -343,6 +358,7 @@ dependencies = [
 name = "ambition_breakables"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_damage",
@@ -458,6 +474,7 @@ name = "ambition_content"
 version = "0.1.0"
 dependencies = [
  "ambition_audio",
+ "ambition_authored_logic",
  "ambition_body_seed",
  "ambition_boss_encounter",
  "ambition_boss_special_port",
@@ -473,6 +490,7 @@ dependencies = [
  "ambition_conversation",
  "ambition_cutscene",
  "ambition_dialog",
+ "ambition_durable_sections",
  "ambition_encounter",
  "ambition_encounter_features",
  "ambition_entity_catalog",
@@ -596,6 +614,7 @@ dependencies = [
 name = "ambition_conversation"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_dialog",
@@ -624,6 +643,7 @@ dependencies = [
 name = "ambition_cutscene_playback"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_cutscene",
@@ -840,9 +860,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambition_durable_sections"
+version = "0.1.0"
+dependencies = [
+ "ambition_persistence",
+ "ambition_platformer2d_shared_tangle",
+ "bevy",
+]
+
+[[package]]
 name = "ambition_encounter"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_content_pack",
  "ambition_extension_sdk",
  "ambition_interaction",
@@ -861,6 +891,7 @@ name = "ambition_encounter_features"
 version = "0.1.0"
 dependencies = [
  "ambition_asset_manager",
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_encounter",
@@ -1019,6 +1050,7 @@ dependencies = [
 name = "ambition_held_items"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
@@ -1045,9 +1077,11 @@ dependencies = [
 name = "ambition_hosted_world"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
+ "ambition_npc_lives",
  "ambition_platformer2d_actor",
  "ambition_platformer2d_actor_spawn",
  "ambition_platformer2d_construction",
@@ -1216,6 +1250,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambition_npc_lives"
+version = "0.1.0"
+dependencies = [
+ "ambition_authored_logic",
+ "ambition_characters",
+ "ambition_combat",
+ "ambition_conversation",
+ "ambition_damage",
+ "ambition_durable_sections",
+ "ambition_held_items",
+ "ambition_life_planning",
+ "ambition_persistence",
+ "ambition_platformer2d_actor",
+ "ambition_platformer2d_actor_spawn",
+ "ambition_platformer2d_construction",
+ "ambition_platformer2d_core",
+ "ambition_platformer2d_interaction",
+ "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
+ "ambition_sprite_sheet",
+ "ambition_time",
+ "ambition_vfx",
+ "bevy",
+ "ron 0.11.0",
+ "serde",
+]
+
+[[package]]
 name = "ambition_persistence"
 version = "0.1.0"
 dependencies = [
@@ -1236,6 +1298,7 @@ dependencies = [
  "ambition_abilities",
  "ambition_asset_manager",
  "ambition_audio",
+ "ambition_authored_logic",
  "ambition_body_seed",
  "ambition_boss_encounter",
  "ambition_breakables",
@@ -1273,6 +1336,7 @@ dependencies = [
  "ambition_match",
  "ambition_menu",
  "ambition_mount",
+ "ambition_npc_lives",
  "ambition_persistence",
  "ambition_platformer2d_actor",
  "ambition_platformer2d_actor_spawn",
@@ -1324,6 +1388,7 @@ version = "0.2.0"
 dependencies = [
  "ambition_abilities",
  "ambition_audio",
+ "ambition_authored_logic",
  "ambition_body_seed",
  "ambition_boss_encounter",
  "ambition_breakables",
@@ -1334,6 +1399,7 @@ dependencies = [
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_dialog",
+ "ambition_durable_sections",
  "ambition_entity_catalog",
  "ambition_extension_sdk",
  "ambition_gameplay_trace",
@@ -1342,7 +1408,6 @@ dependencies = [
  "ambition_input",
  "ambition_interaction",
  "ambition_items",
- "ambition_life_planning",
  "ambition_match",
  "ambition_mount",
  "ambition_persistence",
@@ -1396,7 +1461,6 @@ version = "0.1.0"
 dependencies = [
  "ambition_asset_manager",
  "ambition_audio",
- "ambition_boss_encounter",
  "ambition_characters",
  "ambition_combat",
  "ambition_match",
@@ -1526,10 +1590,12 @@ dependencies = [
 name = "ambition_platformer2d_items"
 version = "0.1.0"
 dependencies = [
+ "ambition_authored_logic",
  "ambition_characters",
  "ambition_combat",
  "ambition_cutscene",
  "ambition_damage",
+ "ambition_durable_sections",
  "ambition_encounter",
  "ambition_entity_catalog",
  "ambition_extension_host",
@@ -1671,6 +1737,7 @@ dependencies = [
  "ambition_abilities",
  "ambition_asset_manager",
  "ambition_audio",
+ "ambition_authored_logic",
  "ambition_binding",
  "ambition_body_seed",
  "ambition_boss_encounter",
@@ -1702,6 +1769,7 @@ dependencies = [
  "ambition_match",
  "ambition_menu",
  "ambition_mount",
+ "ambition_npc_lives",
  "ambition_persistence",
  "ambition_platformer2d_actor",
  "ambition_platformer2d_actor_spawn",
@@ -1782,7 +1850,6 @@ dependencies = [
  "ambition_binding",
  "ambition_extension_sdk",
  "ambition_hit_spec",
- "ambition_persistence",
  "ambition_platformer2d_core",
  "ambition_projectile_spec",
  "ambition_registry_core",
@@ -1814,6 +1881,7 @@ name = "ambition_platformer2d_world"
 version = "0.1.0"
 dependencies = [
  "ambition_asset_manager",
+ "ambition_authored_logic",
  "ambition_entity_catalog",
  "ambition_geometry_observation",
  "ambition_platformer2d_core",
@@ -2000,12 +2068,22 @@ version = "0.1.0"
 dependencies = [
  "ambition_input_opinions",
  "ambition_platformer2d",
+ "ambition_tables",
  "bevy",
  "bevy_kira_audio",
  "bevy_note_highway",
  "leafwing-input-manager",
  "ron 0.11.0",
  "serde",
+]
+
+[[package]]
+name = "ambition_riff_track"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy_note_highway",
 ]
 
 [[package]]
@@ -2083,6 +2161,7 @@ dependencies = [
  "ambition_input",
  "ambition_interaction",
  "ambition_mount",
+ "ambition_npc_lives",
  "ambition_persistence",
  "ambition_platformer2d_actor",
  "ambition_platformer2d_actor_spawn",
@@ -2157,6 +2236,7 @@ version = "0.1.0"
 dependencies = [
  "ambition_platformer2d",
  "bevy",
+ "bevy_note_highway_core",
  "bevy_poker_core",
  "bevy_war_core",
  "ron 0.11.0",
@@ -3685,7 +3765,6 @@ dependencies = [
 name = "bevy_note_highway_core"
 version = "0.1.0"
 dependencies = [
- "ron 0.11.0",
  "serde",
 ]
 

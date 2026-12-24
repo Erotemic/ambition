@@ -1,0 +1,29 @@
+// The `household_*` prop sheets. The fields are in `README.md` here.
+{
+    // Ordinary (unpossessed) appliances, sharing art with the Barrows enemies.
+    // Opposite views are independently projected to preserve physical chirality.
+    "household_toaster": (),
+    "household_toaster_left": (),
+    "household_vacuum": (),
+    "household_vacuum_left": (),
+    "household_blender": (),
+    "household_blender_left": (),
+    "household_hair_dryer": (),
+    "household_hair_dryer_left": (),
+    "household_sewing_machine": (),
+    "household_sewing_machine_left": (),
+    "household_table_lamp": (),
+    "household_table_lamp_left": (),
+    "household_ceramic_lamp": (),
+    "household_ceramic_lamp_left": (),
+    "household_floor_lamp": (),
+    "household_floor_lamp_left": (),
+    "household_washing_machine": (),
+    "household_washing_machine_left": (),
+    "household_refrigerator": (),
+    "household_refrigerator_left": (),
+    "household_refrigerator_open": (),
+    "household_refrigerator_open_left": (),
+    "household_microwave": (),
+    "household_microwave_left": (),
+}

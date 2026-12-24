@@ -124,9 +124,9 @@ system that ends the holding (the throw) must also mark the press spent.
 **Movement is one phase.** Every body integrates in `integrate_sim_bodies`
 (`ambition_platformer2d_actor/src/body/actors/update.rs`). There
 is no separate route for the controlled body.
-`player_body_tick_is_not_the_gameplay_movement_route`
-(`game/ambition_app/tests/unified_body_movement.rs`) forbids a separate
-home-body movement system.
+`home_body_and_actor_body_move_through_the_same_integration_phase`
+(`game/ambition_app/tests/unified_body_movement.rs`) moves both bodies in the
+real app. Do not add a separate home-body movement system.
 
 **Brain decision and body integration stay separate systems on purpose.**
 `tick_actor_brains` decides and `integrate_sim_bodies` moves. What is shared is
@@ -165,13 +165,36 @@ The authoritative prose for each is on its definition. This table maps them.
 `InitialBodyPolicy::NoInitialBody` lowers no home avatar, so every reader must be
 correct at a count of zero. The failure shape is `single()` + `else { return }`,
 which disables a whole subsystem (clock, camera, moving platforms) for every
-entity. Read `crates/ambition_platformer2d_shared_tangle/src/markers.rs` before
-you add a reader; it classifies each site.
+entity. Read the definitions in
+`crates/ambition_platformer2d_shared_tangle/src/markers.rs` before you add a
+reader.
 
 **Generic simulation consults none of the six.** A body decides, moves, fights
 and rides because of its capabilities and its control authority. A body-generic
 system that needs one of these names is usually asking "which body" (an
 `Entity`) or "which seat" (a `PlayerSlot`).
+
+## Body, form, skin, possession and body mode
+
+These five are distinct (ruling Q159).
+
+- The **physical body** is the world instance: position, collision geometry, health,
+  custody and identity.
+- The **form** (`CharacterForm`) is the authored physical and mechanical
+  configuration. A change of form updates the same body.
+- The **skin** (`WornSkin`) is presentation only.
+- **Possession** moves a participant's control to another existing body. It changes
+  no form, and the original body stays in the world.
+- The **body mode** (`BodyMode`) is a posture of the same body and form.
+
+A change of form resolves the requested look against `SessionCast` before it writes
+anything. A look that the running session does not hold is refused whole, with the
+old body and its beats intact. Construction and a change of form use the same value,
+`IntrinsicForm`, for ability verbs, flight, gravity response and air tuning, so a
+transformed body matches a fresh one. The change keeps momentum, pending launches,
+damage, controller and custody. It withdraws only what the previous application
+recorded, never by a lookup of the old ID in a newer cast. A role or a seat keeps the
+terms that it stated (`FlightStatedByRole`, `FormOwners`).
 
 ## Next
 

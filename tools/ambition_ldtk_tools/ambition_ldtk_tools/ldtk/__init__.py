@@ -12,6 +12,7 @@ from .issues import Issue, format_issue_lines, has_errors
 from .io import load_project, write_project, write_project_json
 from .layers import ensure_entities_layer_def, ensure_entities_layer_instance
 from .paths import (
+    catalog_text,
     default_character_catalog,
     default_content_assets_dir,
     default_hall_ldtk,
@@ -53,6 +54,7 @@ __all__ = [
     "PatchResult",
     "alloc_uid",
     "format_issue_lines",
+    "catalog_text",
     "default_character_catalog",
     "default_content_assets_dir",
     "default_field_value",

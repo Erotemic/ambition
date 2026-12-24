@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_clio": (
+            display_name: "Clio",
+            // The Muse of History, the host of the dimension; an original character.
+            manifest: "sprites/full/history_clio_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "crescent", "peaceful"],
+            barks: (
+                idle: ["Walk east. It gets later.", "Please do not skip to the end. Everybody skips to the end.", "Footnote. Footnote. Oh, that one is good."],
+                hall: ["History is not a list of kings. It is mostly barley, and then somebody writes down who owes the barley.", "I have written down everything that ever happened. Nobody reads the middle."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_clio"),
+        ),
+    },
+)

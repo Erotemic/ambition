@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_bikini_elder": (
+            display_name: "Bikini Elder",
+            // An original woman of Bikini in 1946, packing to leave.
+            manifest: "sprites/full/history_bikini_elder_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 154 cm.
+            standing_height: Some(59.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bikini", "peaceful"],
+            barks: (
+                idle: ["Everything rolls up small.", "*she ties a rolled mat*", "Remember the island's name for what it was."],
+                hall: ["They sent us to Rongerik, and we nearly starved. Then Kili, with no lagoon. Then home in 1968, and away again in 1978.", "Our children grew up far from Bikini."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_bikini_elder"),
+        ),
+    },
+)

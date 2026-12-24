@@ -1,8 +1,7 @@
 //! A body is not inside a solid outline ([`SurfaceKind::Solid`]): what a
 //! portal pair carries of a block when it turns it is that block's true shape,
 //! turned, and a walker's box meets it as it is
-//! (`docs/planning/engine/portals-a-body-in-two-places.md`, exact turned
-//! solids). The box is swept against boxes and stands on lines; an outline it
+//! (`docs/systems/portals.md`). The box is swept against boxes and stands on lines; an outline it
 //! ends a step inside puts it out the shortest way (separating axes: the two
 //! world axes and each edge's normal) and takes the speed it had into it.
 //! Its edges that face up are ground the way a slope's are (`walkable_lines`).

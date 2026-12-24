@@ -143,6 +143,9 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     // What a body sits down to in the world. Simulation, so every
     // composition has it, with a picture or without one.
     app.add_plugins(ambition_tables::TablesPlugin);
+    // The band's track is 3D. A build that cannot draw it offers no instrument.
+    #[cfg(all(feature = "render", not(feature = "card_view")))]
+    app.insert_resource(ambition_platformer2d::lives::performance::SitInSlots::default());
     // Hold'em at the saloon: a route of its own, and the picture of the
     // tables in the world.
     #[cfg(feature = "render")]
@@ -153,6 +156,7 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     #[cfg(feature = "card_view")]
     if installs("rhythm") {
         app.add_plugins(ambition_rhythm::AmbitionRhythmPlugin);
+        app.add_plugins(ambition_rhythm::tavern::TavernPlugin);
     }
 
     // The versus stage. Registered AFTER the providers because its fighters are

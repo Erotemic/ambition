@@ -958,11 +958,23 @@ pub fn show_speech_bubbles(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_combat_port::SpeechBubble>>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bodies: Query<&ae::BodyKinematics>,
 ) {
+    // How far over the top of a body its own line can start.
+    const OVER_HEAD: f32 = 160.0;
     for submitted in requests {
         let bubble = submitted.value;
-        vfx.for_room(rooms.of(submitted.scope))
-            .write(ambition_vfx::vfx::VfxMessage::SpeechBubble { pos: ae::Vec2::from(bubble.at), text: bubble.text });
+        let pos = ae::Vec2::from(bubble.at);
+        // A line over the head of the body the entry ran for is that body's: it
+        // goes with the body, and takes the place of the last thing it said. A
+        // line at another point (a mount's growl, a word on the floor) is not.
+        let speaker = bodies.get(submitted.scope).is_ok_and(|body| {
+            let over = body.pos.y - body.size().y * 0.5 - pos.y;
+            (pos.x - body.pos.x).abs() <= body.size().x * 0.5 && (0.0..OVER_HEAD).contains(&over)
+        });
+        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            speaker: speaker.then_some(submitted.scope), pos, text: bubble.text,
+        });
     }
 }
 
@@ -1389,15 +1401,16 @@ pub fn lower_bursts(
 
 /// Lower `ambition.feedback.lightning` (a bolt that shows, not one that
 /// hurts: that is a ray) into `VfxMessage::Lightning`: a body end follows the
-/// asking body, and the lease key is scoped to it.
-pub fn lower_lightning(
+/// asking body, and the lease key is scoped to it. A room script has no body:
+/// its bolts have world ends, and the key is scoped to the room.
+pub fn lower_lightning<P: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     use ambition_combat_port::{LightningPort, Spot};
     use ambition_vfx::{LightningEnd, LightningKey, LightningLook};
-    for submitted in outbox.drain::<LightningPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
+    for submitted in outbox.drain::<LightningPort>(&P::PHASE) {
         let bolt = submitted.value;
         let Some(mut look) = LightningLook::named(&bolt.look) else {
             warn!("extension entry {} asked for lightning that looks {:?}; refused", submitted.entry, bolt.look);
@@ -1955,7 +1968,7 @@ mod launch_and_bubble_tests {
         assert_eq!(written.len(), 1);
         assert_eq!(written[0].room, Some(LiveRoomInstance::ACTIVATION));
         match &written[0].vfx {
-            ambition_vfx::vfx::VfxMessage::SpeechBubble { pos, text } => {
+            ambition_vfx::vfx::VfxMessage::SpeechBubble { pos, text, .. } => {
                 assert_eq!((*pos, text.as_str()), (ae::Vec2::new(900.0, 700.0), "Eureka!"));
             }
             other => panic!("not a speech bubble: {other:?}"),

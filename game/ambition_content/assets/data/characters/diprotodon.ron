@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The diprotodon: the giant wombat of Sahul, as big as a hippo. Heavy
+        // and slow: it rocks back with its head low (its windup row), shoves
+        // forward a long way and butts, then stands a long moment: the opening.
+        "diprotodon": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Diprotodon",
+            manifest: "sprites/full/diprotodon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(70.0),
+            composition: None,
+            default_action_set: "diprotodon_shove",
+            locomotion: Some((run_speed: 90.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 70.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.7,
+                // Slow between shoves: the gap is the opening.
+                attack_cooldown_s: 1.2,
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(10),
+            mass: Some(7.0),
+            tags: ["enemy", "history", "sahul", "marsupial"],
+        barks: (
+            on_hit: ["HUFF.", "*a deep, offended grunt*"],
+            provoked: ["*it lowers its great head*"],
+            idle: ["*snuffle* *snuffle*", "*munch*", "*it scratches its side on nothing*"],
+            hall: ["I am the biggest marsupial that ever lived. I had a pouch. You do not want to know how big the pouch was.", "Wombats are my little cousins. They have cube-shaped droppings. We do not talk about it at reunions."],
+        ),
+        hall_dialogue_id: Some("hall_diprotodon"),
+        ),
+    },
+)

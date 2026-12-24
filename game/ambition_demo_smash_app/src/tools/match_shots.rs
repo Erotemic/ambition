@@ -43,6 +43,7 @@ struct Shots {
     /// Start the burst on the tick a knockout is published rather than at
     /// `--after`.
     on_ko: bool,
+    on_move: Option<String>,
 }
 
 impl Default for Shots {
@@ -59,6 +60,7 @@ impl Default for Shots {
             size: UVec2::new(960, 540),
             character: ambition_demo_smash::SMASH_GEORGE_BOOUL.to_string(),
             on_ko: false,
+            on_move: None,
         }
     }
 }
@@ -89,6 +91,9 @@ pub struct MatchShotsArgs {
     /// `--after`.
     #[arg(long)]
     pub on_ko: bool,
+    /// Start the burst when a fighter starts the move with this id.
+    #[arg(long, conflicts_with = "on_ko")]
+    pub on_move: Option<String>,
 }
 
 /// Refuse zero instead of rounding it up, so the value the caller typed is
@@ -122,6 +127,7 @@ impl From<MatchShotsArgs> for Shots {
             size: a.size,
             character: a.character,
             on_ko: a.on_ko,
+            on_move: a.on_move,
         }
     }
 }
@@ -251,6 +257,12 @@ pub fn run(args: MatchShotsArgs) {
             }
         }
     }
+    if let Some(id) = &shots.on_move {
+        if !step_until_a_move(&mut app, id) {
+            eprintln!("match_shots: nobody started '{id}' in this match");
+            std::process::exit(1);
+        }
+    }
     let mut written = 0u32;
     for index in 0..shots.frames {
         // The first shot of an `--on-ko` burst is the knockout's own frame, so
@@ -270,13 +282,13 @@ pub fn run(args: MatchShotsArgs) {
         let mut settled = false;
         for _ in 0..240 {
             app.update();
-            if app.world().resource::<CaptureProgress>().completed {
+            if app.world().resource::<CaptureProgress>().is_over() {
                 settled = true;
                 break;
             }
         }
-        let progress = app.world().resource::<CaptureProgress>();
-        if !settled || progress.failed {
+        let progress = *app.world().resource::<CaptureProgress>();
+        if !settled || progress == CaptureProgress::Failed {
             eprintln!(
                 "match_shots: shot {index} did not land at {}",
                 path.display()
@@ -309,6 +321,16 @@ fn step_until_a_knockout(app: &mut App) -> Option<String> {
         }
     }
     None
+}
+
+/// Step the match until a fighter plays the move `id`, or the match is over.
+fn step_until_a_move(app: &mut App, id: &str) -> bool {
+    use ambition_platformer2d::combat::moveset::MovePlayback;
+    let mut playing = app.world_mut().query::<&MovePlayback>();
+    (0..12_000).any(|_| {
+        app.update();
+        playing.iter(app.world()).any(|play| play.spec.id == id)
+    })
 }
 
 /// The knockout intents standing this frame, drained through this tool's own

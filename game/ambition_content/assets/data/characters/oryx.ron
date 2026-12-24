@@ -1,0 +1,19 @@
+(
+    characters: {
+        "oryx": (
+            display_name: "Gemsbok",
+            manifest: "sprites/full/oryx_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(60.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "antelope", "horns", "savanna", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*lowers its long straight horns, politely*"], hall: ["*lowers its long straight horns, politely*"]),
+            hall_dialogue_id: Some("hall_oryx"),
+            max_health: Some(5),
+        ),
+    },
+)

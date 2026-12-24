@@ -146,8 +146,8 @@ pub struct TerrainKeepOut(pub Vec<(Vec2, Vec2)>);
 
 /// The tops of a room's sloped ground (its filled chains), a segment each,
 /// and the floor its earth goes down to, in the coordinates of the room. A
-/// block's side that this earth is against is not an open edge. One for each
-/// room with a slope, on its terrain entity.
+/// block's side or top that this earth is against is not an open edge. One for
+/// each room with a slope, on its terrain entity.
 #[derive(Component, Clone, Debug, Default)]
 pub struct SlopedGround {
     pub tops: Vec<(Vec2, Vec2)>,
@@ -170,6 +170,38 @@ impl SlopedGround {
                 }
             })
         })
+    }
+
+    /// The earth on the top of `block`: a sliver over each part of the top
+    /// that is under the slope's line. A cave has a roof of `blocks` between
+    /// the line and its floor, and that floor stays open.
+    fn over(&self, block: &TerrainSurface, blocks: &[TerrainSurface]) -> Vec<TerrainSurface> {
+        let past = block.min.y - CONTACT;
+        self.tops
+            .iter()
+            .filter(|(a, b)| a.x < b.x && a.x < block.max().x && block.min.x < b.x)
+            .flat_map(|(a, b)| {
+                let height = |x: f32| a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+                let (mut from, mut to) = (a.x.max(block.min.x), b.x.min(block.max().x));
+                if a.y != b.y {
+                    let level = a.x + (past - a.y) * (b.x - a.x) / (b.y - a.y);
+                    if b.y < a.y { from = from.max(level) } else { to = to.min(level) }
+                } else if a.y >= past {
+                    to = from;
+                }
+                let roofs = blocks.iter().filter(|other| other.covers_edges() && other.max().y <= past).filter_map(move |other| {
+                    let (x0, x1) = (other.min.x.max(from), other.max().x.min(to));
+                    (x0 < x1 && height(x0).max(height(x1)) < other.max().y).then_some((x0, x1))
+                });
+                open_spans(from, to, roofs)
+            })
+            .map(|(x0, x1)| TerrainSurface {
+                theme: block.theme,
+                kind: TerrainSurfaceKind::Cover,
+                min: Vec2::new(x0, past - CONTACT * 0.5),
+                size: Vec2::new(x1 - x0, CONTACT),
+            })
+            .collect()
     }
 }
 
@@ -1421,7 +1453,9 @@ pub fn lay_room_terrain(
         let parts = |part| skins.get(theme, part).map(|_| role_sizes.get(&part).copied().unwrap_or(Vec2::ZERO));
         let mut ground = laid.clone();
         if let Ok(slopes) = slopes.get(root) {
-            ground.extend(laid.iter().flat_map(|(_, surface, _)| slopes.beside(surface)).map(|earth| (root, earth, true)));
+            let blocks: Vec<TerrainSurface> = laid.iter().map(|(_, surface, _)| *surface).collect();
+            let earth = blocks.iter().flat_map(|block| slopes.beside(block).chain(slopes.over(block, &blocks)));
+            ground.extend(earth.map(|earth| (root, earth, true)));
         }
         let (block_skins, quads) = lay_room_skin(&ground, Some(&*keep_out), density.spacing_in(terrain.scatter_decor), &parts);
         // Each picture the quads show must be loaded: its size places the

@@ -321,13 +321,15 @@ pub fn install_for_body_contact(app: &mut App) {
 }
 
 /// Install the velocity request in `actor_think`: a custom brain's hop. The
-/// body integrates it this tick.
+/// body integrates it this tick. Install the burst there too: a room script's
+/// sparks.
 pub fn install_for_actor_think(app: &mut App) {
     app.install_extension_submitted_request::<SetVelocityPort, _>(
         ACTOR_THINK,
         "ambition_abilities",
         lower_velocities::<InActorThink>,
     );
+    app.install_extension_submitted_request::<BurstPort, _>(ACTOR_THINK, "ambition_abilities", lower_bursts::<InActorThink>);
 }
 
 /// The bodies that hold an item an entry of `port` is bound to, in an order
@@ -968,7 +970,7 @@ fn lower_effects<L: LowersIn>(
 fn lower_bursts<L: LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
-    rooms: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     for submitted in outbox.drain::<BurstPort>(&L::PHASE) {
         let burst = submitted.value;
@@ -976,8 +978,8 @@ fn lower_bursts<L: LowersIn>(
             warn!("extension entry {} asked for a burst of {:?}; refused", submitted.entry, burst.kind);
             continue;
         };
-        // Drawn in the live room of the body.
-        vfx.for_room(rooms.get(submitted.scope).ok().map(|stamp| stamp.0)).write(
+        // Drawn in the live room of the body, or in the room of a room script.
+        vfx.for_room(rooms.of(submitted.scope)).write(
             ambition_vfx::vfx::VfxMessage::Burst {
                 pos: Vec2::from(burst.at),
                 count: burst.count,

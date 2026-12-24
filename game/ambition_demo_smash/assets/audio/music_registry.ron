@@ -1,7 +1,7 @@
 // The scores written for this demo, rendered from
 // `tools/ambition_music_renderer/scores/active/super_smash_siblings_*.music.yaml`.
 //
-// All three are declared, not only the one that plays: a track here is one the
+// All are declared, not only the one that plays: a track here is one the
 // experience may play (radio, stage select, winner card). The default plays
 // when nobody asks. A track with no `asset_path` plays
 // `audio/music/generated/<id>/full.ogg`, which is the renderer's layout.
@@ -13,5 +13,12 @@
         // What plays over the character select (`SMASH_SELECT_TRACK`).
         (id: "super_smash_siblings_character_select", display_name: "Choose Your Fighter"),
         (id: "super_smash_siblings_grand_symphony", display_name: "Super Smash Siblings — Grand Symphony"),
+        // The winner's fanfares (`winner_music` in `smash_rules.ron`).
+        (id: "smash_victory_house", display_name: "Victory (House)", one_shot: true),
+        (id: "smash_victory_rock", display_name: "Victory (Rock)", one_shot: true),
+        (id: "smash_victory_shanty", display_name: "Victory (Shanty)", one_shot: true),
+        (id: "smash_victory_scholars", display_name: "Victory (Scholars)", one_shot: true),
+        (id: "smash_victory_machines", display_name: "Victory (Machines)", one_shot: true),
+        (id: "smash_victory_shadow", display_name: "Victory (Shadow)", one_shot: true),
     ],
 )

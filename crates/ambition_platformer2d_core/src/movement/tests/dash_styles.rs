@@ -129,3 +129,38 @@ fn a_phase_dash_is_unhittable_and_stops_at_the_run() {
     assert!(ticks as f32 * DT < TEST_TUNING.params().abilities.dash_time, "the phase ran {ticks} ticks, as long as the plain dash");
     assert!(scratch.kinematics.vel.x <= run + 1.0, "the phase ended at {:.0}, past the run", scratch.kinematics.vel.x);
 }
+
+/// Holding the guard's button and right, with a burst press or without one.
+fn guarded_right(burst: bool) -> InputState {
+    let base = if burst { right_and(crate::MovementAction::Burst) } else { InputState::with_axes(1.0, 0.0) };
+    InputState { shield_held: true, ..base }
+}
+
+/// The plain dash that takes the ground burst (`burst_dash`) leaves the roll to
+/// the guard's button: guard and a direction rolls, the bare burst dashes, and
+/// a body whose dash is withheld rolls on the bare burst too.
+#[test]
+fn the_guard_button_rolls_a_body_whose_burst_is_its_dash() {
+    let world = test_world();
+    let first_op = |dash: bool, dodge: bool, input: InputState| {
+        let mut kit = AbilitySet::sandbox_all();
+        kit.burst_dash = true;
+        (kit.dash, kit.dodge) = (dash, dodge);
+        let mut scratch = BodyClusterScratch::new_with_abilities(world.spawn, kit);
+        for _ in 0..40 {
+            update_player_with_tuning_scratch(&world, &mut scratch, InputState::default(), DT, TEST_TUNING);
+        }
+        assert!(scratch.ground.on_ground, "the fixture never landed");
+        update_player_with_tuning_scratch(&world, &mut scratch, input, DT, TEST_TUNING);
+        (scratch.axis().dodge_roll_timer > 0.0, scratch.axis().dash_timer > 0.0)
+    };
+    const ROLLS: (bool, bool) = (true, false);
+    const DASHES: (bool, bool) = (false, true);
+    const NEITHER: (bool, bool) = (false, false);
+    let burst = right_and(crate::MovementAction::Burst);
+    assert_eq!(first_op(true, true, guarded_right(false)), ROLLS, "guard and a direction");
+    assert_eq!(first_op(true, true, guarded_right(true)), ROLLS, "guard and the burst press");
+    assert_eq!(first_op(true, true, burst), DASHES, "the bare burst");
+    assert_eq!(first_op(true, false, guarded_right(false)), NEITHER, "no roll, and no dash in its place");
+    assert_eq!(first_op(false, true, burst), ROLLS, "a withheld dash takes no press");
+}

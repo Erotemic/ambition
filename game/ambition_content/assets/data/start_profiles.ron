@@ -18,7 +18,8 @@
         "development": (),
         // A new story game: Scout wakes in Garrett's workshop with the sword
         // and the single jump (story: progression.md, starting kit). No
-        // dash, projectile, blink, held tool, lantern or known address. Every
+        // dash, projectile, blink, flight, shield, roll, grab, held tool, lantern
+        // or known address. Every
         // run has the Ship of the Imagination (Jon, 2026-12-24).
         "story": (
             entry_room: Some("intro_wake_room"),

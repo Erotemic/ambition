@@ -518,6 +518,10 @@ pub struct ResolvedCombatTuning {
     pub grab_hold_per_damage: f32,
     /// See [`CombatRules::grab_hold_max_seconds`].
     pub grab_hold_max_seconds: f32,
+    /// The tallest body a grab can hold, as a multiple of its captor's own
+    /// height. `0.0` = no limit, which is what a declared ruleset has: its cast
+    /// is chosen to fight each other. An undeclared world has giants in it.
+    pub grab_height_limit: f32,
     /// See [`CombatRules::grab_mash_seconds`].
     pub grab_mash_seconds: f32,
     pub friendly_fire: bool,
@@ -619,6 +623,10 @@ pub enum DownwardHitStyle {
     Spike,
 }
 
+/// The tallest body that a grab holds in a world with no ruleset, as a multiple
+/// of its captor's height ([`ResolvedCombatTuning::grab_height_limit`]). A
+/// person is held and thrown; a giant is not.
+pub const UNDECLARED_GRAB_HEIGHT_LIMIT: f32 = 2.0;
 /// A grab in a room without combat rules has no damage bonus.
 pub const FLAT_GRAB_HOLD_SECONDS: f32 = 1.5;
 /// Five presses in half a second can beat a pummel and a delayed throw.
@@ -759,6 +767,7 @@ impl ResolvedCombatTuning {
                 grab_hold_base_seconds: rules.grab_hold_base_seconds,
                 grab_hold_per_damage: rules.grab_hold_per_damage,
                 grab_hold_max_seconds: rules.grab_hold_max_seconds,
+                grab_height_limit: 0.0,
                 grab_mash_seconds: rules.grab_mash_seconds,
                 friendly_fire: rules.friendly_fire,
                 participant_friendly_fire: None,
@@ -817,6 +826,7 @@ impl ResolvedCombatTuning {
                 grab_hold_base_seconds: FLAT_GRAB_HOLD_SECONDS,
                 grab_hold_per_damage: 0.0,
                 grab_hold_max_seconds: FLAT_GRAB_HOLD_SECONDS,
+                grab_height_limit: UNDECLARED_GRAB_HEIGHT_LIMIT,
                 grab_mash_seconds: FLAT_GRAB_MASH_SECONDS,
                 friendly_fire: baseline_ff,
                 participant_friendly_fire: None,
@@ -1225,6 +1235,7 @@ mod tests {
                 grab_hold_base_seconds: FLAT_GRAB_HOLD_SECONDS,
                 grab_hold_per_damage: 0.0,
                 grab_hold_max_seconds: FLAT_GRAB_HOLD_SECONDS,
+                grab_height_limit: UNDECLARED_GRAB_HEIGHT_LIMIT,
                 grab_mash_seconds: FLAT_GRAB_MASH_SECONDS,
                 friendly_fire: false,
                 participant_friendly_fire: None,

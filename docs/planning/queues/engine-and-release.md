@@ -1,7 +1,9 @@
 # Agent 5: engine and release
 
 **In hand:** the look and layout of the valley rooms, one room at a time
-(2026-12-24, the main checkout). Western Falls is done; the moor is next.
+(2026-12-24, the main checkout). Done: Western Falls, the
+Eastern Pass, the High Pass and the bothy. A door in rock needs a mountain behind it (Jon).
+The other doors were checked. Then item 3, the pictures.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.

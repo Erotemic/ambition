@@ -19,7 +19,7 @@ use ambition_platformer2d::session::AmbitionGameSaveData;
 use bevy::prelude::Entity;
 
 /// The save at the milestone `id`, with `facts` added.
-fn story_at(id: &str, facts: &[&str]) -> AmbitionGameSaveData {
+pub(crate) fn story_at(id: &str, facts: &[&str]) -> AmbitionGameSaveData {
     let manifest = ambition_content::worlds::world_manifest();
     let vocabulary = ambition_platformer2d::ldtk_map::LdtkVocabulary::engine();
     let (rooms, _) = ambition_platformer2d::ldtk_map::LdtkProject::load_default_for_dev(&manifest)

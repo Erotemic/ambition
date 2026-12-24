@@ -139,7 +139,7 @@ pub struct ItemMeta {
     /// ([`OwnedItems::starter`]). `0` (the default): none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub starting: u32,
-    /// Verbs (`AbilitySet` field names) that a controlled body has only while
+    /// Verbs (`AbilitySet` field names) that a player's own body has only while
     /// the bag holds this item: a story progression that starts weaker. A
     /// verb that several items name is open while the bag holds any of them.
     /// The limit is an authored access limit, so the developer's All

@@ -61,6 +61,8 @@
         dodge_roll_time: 0.22,
         dodge_roll_speed: 530.0,
         dodge_roll_cooldown: 0.42,
+        // Guard and down: dodge in place.
+        spot_dodge_time: 0.25,
         parry_window_time: 0.15,
         // Jon, 2026-10-13: the shield of Ambition plays like the shield of
         // Smash. It is a resource: it drains while it is up, each blocked hit
@@ -85,6 +87,7 @@
             // attack and you can't"). A raised guard lets out a jump, a dodge
             // and an up special, and each drops it. No grab either: shield and
             // attack is the grab of Smash, and it read as an attack here. The
+            // grab has its own button. The
             // bubble special is the guard itself and is not refused.
             out_of_shield: Some((
                 jump: true,

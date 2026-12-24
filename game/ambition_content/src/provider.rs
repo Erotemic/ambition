@@ -58,11 +58,15 @@ impl AmbitionPreparedWorld {
                 ])
                 .expect("one declared pool is a valid layout"),
             )
-            // Morph Ball is this game's progression, granted to its home body;
-            // the character seated anywhere else does not curl.
+            // Morph Ball and the grab are this game's progression, granted to
+            // its home body; the character seated anywhere else does not have
+            // them. A body grabs only with a moveset that authors one.
             .with_home_body_abilities(
                 ambition_platformer2d::session::HomeBodyAbilities::granting(
-                    ambition_platformer2d::engine_core::AbilityGrant::MorphBall.to_set(),
+                    ambition_platformer2d::engine_core::AbilitySet::compose(&[
+                        ambition_platformer2d::engine_core::AbilityGrant::MorphBall,
+                        ambition_platformer2d::engine_core::AbilityGrant::Grab,
+                    ]),
                 ),
             )
             .with_installed_ldtk_index(self.ldtk_index.clone())

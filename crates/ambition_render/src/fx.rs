@@ -21,6 +21,7 @@ use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::fx::AuthoredEffect;
 use ambition_vfx::FxId;
 
+use ambition_persistence::settings::ParticleDetail;
 use crate::rendering::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 // The VFX message vocabulary lives in `ambition_vfx`, so a sim system can
@@ -132,6 +133,7 @@ pub struct FireworkBurstSpec {
 #[derive(Component)]
 pub struct SpeechBubbleVisual {
     pos: ae::Vec2,
+    speaker: Option<Entity>,
     age: f32,
     duration: f32,
 }
@@ -337,6 +339,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     time: Res<Time>,
     mut fault_episodes: Local<portal_fault::FaultEpisodes>,
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
+    // Counts the bursts, so two from one spot do not throw the same rays.
+    mut bursts: Local<usize>,
     mut defeat_accents: Local<std::collections::BTreeMap<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, i32, i32), f64>>,
 ) {
     let session_scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
@@ -355,6 +359,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     let mut dust_left = (48.0 * dust_scale) as usize;
     let mut defeat_left = (24.0 * dust_scale).ceil() as usize;
     for message in messages.read() {
+        *bursts = bursts.wrapping_add(1) % 997;
         let Some(room) = message.room.or_else(|| rooms.sole()) else {
             continue;
         };
@@ -374,7 +379,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     slot.insert(now + 0.28);
                     defeat_left -= count;
                     spawn_burst(&mut commands, spawn_scope, world, pos, count, 105.0,
-                        [0.84, 0.93, 1.0, 0.62], ParticleKind::Spark);
+                        [0.84, 0.93, 1.0, 0.62], ParticleKind::Spark, *bursts);
                 }
             }
             VfxMessage::Fracture(fracture) => {
@@ -417,6 +422,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     speed,
                     color,
                     kind,
+                    *bursts,
                 );
             }
             VfxMessage::Jet {
@@ -545,8 +551,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             }
             // Drawn across the screen by the HUD (`hud::show_view_captions`).
             VfxMessage::Caption { .. } => {}
-            VfxMessage::SpeechBubble { pos, text } => {
-                spawn_speech_bubble(&mut commands, spawn_scope, world, pos, &text, &bubble_font, bubble_quotes);
+            VfxMessage::SpeechBubble { speaker, pos, text } => {
+                spawn_speech_bubble(&mut commands, spawn_scope, world, speaker, pos, &text, &bubble_font, bubble_quotes);
             }
             // Drawn by `rendering::actors::animation::start_bark_poses`.
             VfxMessage::BarkGesture { .. } => {}
@@ -773,9 +779,10 @@ fn draw_effect_clip(
 }
 
 impl SpeechBubbleVisual {
-    fn new(pos: ae::Vec2, duration: f32) -> Self {
+    fn new(speaker: Option<Entity>, pos: ae::Vec2, duration: f32) -> Self {
         Self {
             pos,
+            speaker,
             age: 0.0,
             duration,
         }
@@ -828,18 +835,38 @@ pub fn update_speech_bubbles(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
+    owners: Query<&ambition_sim_view::presented_pose::PresentedPose>,
     mut query: Query<(
         Entity,
         &mut SpeechBubbleVisual,
         &mut crate::rendering::label_layout::WorldLabel,
+        Option<&mut RidesBody>,
     )>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut bubble, mut label) in &mut query {
+    // The youngest line of each speaker: a body says one thing at a time.
+    let mut newest = std::collections::HashMap::<Entity, (f32, Entity)>::new();
+    for (entity, bubble, ..) in &query {
+        if let Some(speaker) = bubble.speaker {
+            let line = newest.entry(speaker).or_insert((bubble.age, entity));
+            if bubble.age < line.0 {
+                *line = (bubble.age, entity);
+            }
+        }
+    }
+    for (entity, mut bubble, mut label, rides) in &mut query {
         bubble.age += dt;
-        if bubble.age >= bubble.duration {
+        let replaced = bubble.speaker.is_some_and(|speaker| newest[&speaker].1 != entity);
+        if replaced || bubble.age >= bubble.duration {
             commands.entity(entity).despawn();
             continue;
+        }
+        if let Some(mut rides) = rides {
+            if let Ok(body) = owners.get(rides.owner) {
+                let at = body.presented();
+                let offset = *rides.offset.get_or_insert(bubble.pos - at);
+                bubble.pos = at + offset;
+            }
         }
         // Each bubble is placed by its own live room.
         if let Some(world) = world.of(entity) {
@@ -924,11 +951,25 @@ pub fn update_particles(
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     pace: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
+    // Without the asset stores (a headless test) every particle is flat.
+    images: Option<ResMut<Assets<Image>>>,
+    layouts: Option<ResMut<Assets<TextureAtlasLayout>>>,
+    mut drawn_art: Local<Option<particle_art::ParticleArt>>,
     mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, WorldSpriteRaster, Option<&FractureVisual>)>,
 ) {
+    let detail = quality.map_or(ParticleDetail::Flat, |quality| quality.budget.particles.detail);
+    if detail != ParticleDetail::Flat && drawn_art.is_none() {
+        if let (Some(mut images), Some(mut layouts)) = (images, layouts) {
+            *drawn_art = Some(particle_art::ParticleArt::draw(&mut images, &mut layouts));
+        }
+    }
+    let drawn_art = drawn_art.as_ref().filter(|_| detail != ParticleDetail::Flat);
     for (entity, mut p, mut transform, mut art, fracture) in &mut query {
         let dt = time.delta_secs() * fracture.map_or(1.0, |_| pace.scale_of(entity));
-        p.age += dt;
+        // Drawn smoke hangs and tears; a square has nothing to show for it.
+        let hangs = drawn_art.is_some() && p.kind == ParticleKind::Dust;
+        p.age += if hangs { dt / particle_art::SMOKE_LINGERS } else { dt };
         if p.age >= p.lifetime {
             commands.entity(entity).despawn();
             continue;
@@ -940,12 +981,27 @@ pub fn update_particles(
         p.vel *= drag;
         let velocity = p.vel;
         p.pos += velocity * dt;
+        if let Some(drawn) = drawn_art.filter(|_| particle_art::covers(p.kind)) {
+            let seed = entity.to_bits() as u32;
+            let look = particle_art::dress(&p, seed, screen_angle(p.vel), detail);
+            if let Some(world) = world.of(entity) {
+                transform.translation = world_to_bevy(&world.0, p.pos, WORLD_Z_FX)
+                    + particle_art::curl(&p, seed).extend(0.0);
+            }
+            transform.rotation = bevy::math::Quat::from_rotation_z(look.turn);
+            art.edit(|sprite| {
+                drawn.bind(sprite, look.cell);
+                sprite.custom_size = Some(look.size);
+                sprite.color = look.color;
+            });
+            continue;
+        }
         let t = (p.age / p.lifetime).clamp(0.0, 1.0);
         let alpha = p.rgba[3] * (1.0 - t);
         let size = match p.kind {
             ParticleKind::Spark => p.radius * (1.0 - 0.35 * t),
             ParticleKind::Dust => p.radius * (1.0 + 0.70 * t),
-            ParticleKind::Shard => p.radius * (1.0 - 0.15 * t),
+            ParticleKind::Shard | ParticleKind::Coin => p.radius * (1.0 - 0.15 * t),
             // Swells in, then holds its size as it fades.
             ParticleKind::Heart => p.radius * (0.6 + 0.4 * (t * 5.0).min(1.0)),
             ParticleKind::Streak => p.radius * (1.0 - 0.5 * t),
@@ -1094,6 +1150,7 @@ pub fn spawn_speech_bubble(
     commands: &mut Commands,
     session_scope: Option<SessionSpawnScope>,
     world: &ae::World,
+    speaker: Option<Entity>,
     // The speaker's head, in world space. The placement pass decides where
     // the line is drawn, on its next pass.
     pos: ae::Vec2,
@@ -1118,7 +1175,7 @@ pub fn spawn_speech_bubble(
     };
     use crate::rendering::label_layout::{WorldLabel, WorldLabelFamily, WorldLabelStyle};
 
-    let visual = SpeechBubbleVisual::new(pos, SPEECH_BUBBLE_DURATION);
+    let visual = SpeechBubbleVisual::new(speaker, pos, SPEECH_BUBBLE_DURATION);
     let text_color = Color::srgba(1.0, 1.0, 1.0, SPEECH_BUBBLE_TEXT_ALPHA);
     let outline_color = Color::srgba(0.0, 0.0, 0.0, SPEECH_BUBBLE_OUTLINE_ALPHA);
     let mut bubble = commands.spawn_session_scoped(
@@ -1154,6 +1211,9 @@ pub fn spawn_speech_bubble(
         label,
         visual,
     ));
+    if let Some(owner) = speaker {
+        bubble.insert(RidesBody { owner, offset: None });
+    }
 }
 
 pub fn spawn_impact(
@@ -1198,6 +1258,7 @@ pub fn spawn_reset_effects(
             180.0,
             [0.32, 0.48, 0.70, 0.52],
             ParticleKind::Dust,
+            0,
         );
     }
     spawn_burst(
@@ -1209,6 +1270,7 @@ pub fn spawn_reset_effects(
         280.0,
         [0.55, 0.85, 1.0, 0.90],
         ParticleKind::Spark,
+        0,
     );
     spawn_impact(commands, session_scope, world, to);
 }
@@ -1224,6 +1286,8 @@ const fn particle_drag(kind: ParticleKind) -> f32 {
         ParticleKind::Spark => 3.4,
         ParticleKind::Dust => 4.7,
         ParticleKind::Shard => 1.8,
+        // A coin arcs; it does not drift to a halt in the air.
+        ParticleKind::Coin => 0.0,
         ParticleKind::Heart => 0.9,
         ParticleKind::Streak => 2.6,
     }
@@ -1235,6 +1299,7 @@ const fn particle_gravity(kind: ParticleKind) -> f32 {
         ParticleKind::Spark => 300.0,
         ParticleKind::Dust => 120.0,
         ParticleKind::Shard => 650.0,
+        ParticleKind::Coin => 900.0,
         // Negative: a heart keeps rising (world y is down-positive).
         ParticleKind::Heart => -30.0,
         // A streak is a line of light: it does not fall.
@@ -1267,6 +1332,9 @@ pub fn spawn_burst(
     speed: f32,
     color_rgba: [f32; 4],
     kind: ParticleKind,
+    // Turns the ring and reshuffles its speeds: a burst a tick is otherwise a
+    // set of dotted rails.
+    salt: usize,
 ) {
     let Some(session_scope) = session_scope else {
         return;
@@ -1276,7 +1344,8 @@ pub fn spawn_burst(
     // letting individual gameplay emitters interpret quality profiles.
     let count = count.max(1);
     for i in 0..count {
-        let t = i as f32 / count as f32;
+        let t = i as f32 / count as f32 + salt as f32 * 0.618;
+        let i = i + salt * 3;
         let wobble = ((i * 37 + 17) as f32).sin() * 0.22;
         let angle = TAU * t + wobble;
         let strength = speed * (0.45 + 0.55 * ((i * 13 + 5) % 11) as f32 / 10.0);
@@ -1378,7 +1447,7 @@ pub fn spawn_coin_pop(
     pos: ae::Vec2,
 ) {
     const RISE_SPEED: f32 = 260.0;
-    const FALL: f32 = 900.0;
+    const FALL: f32 = particle_gravity(ParticleKind::Coin);
     const RADIUS: f32 = 5.0;
     const GOLD: [f32; 4] = [1.0, 0.84, 0.22, 1.0];
 
@@ -1394,7 +1463,7 @@ pub fn spawn_coin_pop(
             ).with_plane(),
             Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
             ParticleVisual {
-                kind: ParticleKind::Shard,
+                kind: ParticleKind::Coin,
                 pos,
                 // Negative y is up: world y is down-positive.
                 vel: ae::Vec2::new(0.0, -RISE_SPEED),
@@ -1404,8 +1473,7 @@ pub fn spawn_coin_pop(
                 radius: RADIUS,
                 rgba: GOLD,
                 gravity: FALL,
-                // No drag: a coin arcs, it does not drift to a halt in the air.
-                drag: 0.0,
+                drag: particle_drag(ParticleKind::Coin),
             },
         ),
     );
@@ -1732,6 +1800,7 @@ pub fn update_blink_preview(
     }
 }
 
+mod particle_art;
 mod portal_fault;
 pub use portal_fault::PortalFaultGlyphVisual;
 
@@ -1947,6 +2016,7 @@ mod tests {
             self.app
                 .world_mut()
                 .write_message(ambition_vfx::VfxInRoom { room: None, vfx: ambition_vfx::VfxMessage::SpeechBubble {
+                    speaker: None,
                     pos,
                     text: text.into(),
                 } });

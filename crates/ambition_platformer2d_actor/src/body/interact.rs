@@ -454,6 +454,7 @@ pub fn interact_ecs_actors_and_switches(
                 );
                 acting.consume_interact(subject);
                 vfx.write_in(live_rooms.of(actor_entity), VfxMessage::SpeechBubble {
+                    speaker: Some(actor_entity),
                     pos,
                     text: line.to_string(),
                 });

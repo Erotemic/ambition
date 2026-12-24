@@ -849,9 +849,10 @@ pub fn tick_active_cutscene(
                             }
                         }
                     }
-                    match (vfx.as_mut(), speaker.map(|(_, body)| body)) {
-                        (Some(vfx), Some(body)) => vfx.for_room(room.map(LiveRoomInstance::from_ordinal)).write(
+                    match (vfx.as_mut(), speaker) {
+                        (Some(vfx), Some((actor, body))) => vfx.for_room(room.map(LiveRoomInstance::from_ordinal)).write(
                             ambition_vfx::vfx::VfxMessage::SpeechBubble {
+                                speaker: Some(actor),
                                 pos: body.pos - ambition_platformer2d_core::Vec2::new(0.0, body.size().y * 0.5 + 20.0),
                                 text,
                             },

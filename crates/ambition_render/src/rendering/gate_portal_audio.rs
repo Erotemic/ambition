@@ -37,8 +37,8 @@ pub struct GateAudioMemory {
     phases: HashMap<Gate, GatePortalPhase>,
     /// Gates whose hum is held.
     humming: HashSet<Gate>,
-    /// How many bodies each gate was taking in (`swallow`) or giving out (`emit`).
-    ripples: HashMap<(Gate, &'static str), usize>,
+    /// The bodies each gate was taking in (`swallow`) or giving out (`emit`).
+    ripples: HashSet<(Gate, &'static str, Entity)>,
 }
 
 /// The loop key of a gate's hum: one hum per drawn gate.
@@ -123,24 +123,23 @@ pub fn sync_gate_portal_audio(
     }
     memory.phases = drawn.iter().map(|(gate, (phase, _))| (gate.clone(), *phase)).collect();
 
-    let mut ripples: HashMap<(Gate, &'static str), usize> = HashMap::new();
-    for (room, zone, row, _) in passages.as_deref().map(|views| views.gates.as_slice()).unwrap_or_default() {
-        *ripples.entry(((*room, zone.clone()), *row)).or_default() += 1;
-    }
-    for ((gate, row), count) in &ripples {
-        let before = memory.ripples.get(&(gate.clone(), *row)).copied().unwrap_or(0);
+    let ripples: HashSet<(Gate, &'static str, Entity)> = passages
+        .as_deref()
+        .map(|views| views.gates.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .map(|ripple| ((ripple.room, ripple.zone.clone()), ripple.row, ripple.body))
+        .collect();
+    for started in ripples.difference(&memory.ripples) {
+        let (gate, row, _) = started;
         let id = match *row {
             "swallow" => ids::WORLD_WORMHOLE_ENTER,
             "emit" => ids::WORLD_WORMHOLE_EXIT,
             _ => continue,
         };
-        if *count > before {
-            let Some((_, emitter)) = drawn.get(gate) else { continue };
-            if let Some(sfx) = sfx.as_mut() {
-                for _ in before..*count {
-                    sfx.write(SfxMessage::Play { id, emitter: *emitter });
-                }
-            }
+        let Some((_, emitter)) = drawn.get(gate) else { continue };
+        if let Some(sfx) = sfx.as_mut() {
+            sfx.write(SfxMessage::Play { id, emitter: *emitter });
         }
     }
     memory.ripples = ripples;
@@ -149,6 +148,7 @@ pub fn sync_gate_portal_audio(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_sim_view::GateRipple;
     use ambition_sfx::{AudioContextOwner, OwnedSfxLoopMessage, OwnedSfxMessage, SfxId, SfxLoopRequest};
     use bevy::ecs::message::Messages;
 
@@ -293,16 +293,22 @@ mod tests {
         app.update();
         played(&mut app);
 
-        let ripple = |app: &mut App, row: Option<&'static str>, k: f32| {
-            app.world_mut().resource_mut::<PassageViews>().gates =
-                row.map(|row| vec![(None, ZONE.to_string(), row, k)]).unwrap_or_default();
+        let (first, second) = (app.world_mut().spawn_empty().id(), app.world_mut().spawn_empty().id());
+        let ripple_of = |app: &mut App, body: Entity, row: Option<&'static str>, progress: f32| {
+            app.world_mut().resource_mut::<PassageViews>().gates = row
+                .map(|row| vec![GateRipple { room: None, zone: ZONE.to_string(), row, progress, body }])
+                .unwrap_or_default();
         };
+        let ripple = |app: &mut App, row: Option<&'static str>, progress: f32| ripple_of(app, first, row, progress);
         ripple(&mut app, Some("swallow"), 0.0);
         app.update();
         assert_eq!(played(&mut app), vec![ids::WORLD_WORMHOLE_ENTER]);
         ripple(&mut app, Some("swallow"), 0.5);
         app.update();
         assert!(played(&mut app).is_empty(), "one body, one enter");
+        ripple_of(&mut app, second, Some("swallow"), 0.0);
+        app.update();
+        assert_eq!(played(&mut app), vec![ids::WORLD_WORMHOLE_ENTER], "a body that follows with no gap is heard");
 
         ripple(&mut app, None, 0.0);
         app.update();

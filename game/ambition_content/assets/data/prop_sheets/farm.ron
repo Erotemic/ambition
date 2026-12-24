@@ -3,6 +3,9 @@
     "farm_pump_tower": (),
     "farm_pump_wheel": (),
     "farm_hay_wagon": (),
+    "farm_hay_barn": (),
+    "farm_hay_sling": (),
+    "farm_sling_rope": (),
     "farm_scarecrow": (),
     "farm_fish_leap": (),
 }

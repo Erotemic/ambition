@@ -11,6 +11,7 @@ struct ScreenEffectSettings {
     grain_and_vignette: vec4<f32>,
     robot: vec4<f32>,
     underwater: vec4<f32>,
+    vision: vec4<f32>,
     view: vec4<f32>,
 }
 
@@ -434,6 +435,38 @@ fn shade(view_uv: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 
+// The colorblind setting. What the eye cannot see is the difference between
+// the colour and its simulation (Machado, Oliveira and Fernandes 2009, full
+// severity, linear RGB); the filter moves that difference into the channels
+// that the eye can see. A grey stays the same grey.
+fn aid_vision(rgb: vec3<f32>, mode: f32) -> vec3<f32> {
+    if mode > 3.5 {
+        // High contrast: a steeper curve about the middle grey.
+        let shown = linear_to_srgb(rgb);
+        return srgb_to_linear(clamp((shown - 0.5) * 1.35 + 0.5, vec3<f32>(0.0), vec3<f32>(1.0)));
+    }
+    var seen: vec3<f32>;
+    if mode < 1.5 {
+        seen = vec3<f32>(
+            dot(rgb, vec3<f32>(0.152286, 1.052583, -0.204868)),
+            dot(rgb, vec3<f32>(0.114503, 0.786281, 0.099216)),
+            dot(rgb, vec3<f32>(-0.003882, -0.048116, 1.051998)));
+    } else if mode < 2.5 {
+        seen = vec3<f32>(
+            dot(rgb, vec3<f32>(0.367322, 0.860646, -0.227968)),
+            dot(rgb, vec3<f32>(0.280085, 0.672501, 0.047413)),
+            dot(rgb, vec3<f32>(-0.011820, 0.042940, 0.968881)));
+    } else {
+        seen = vec3<f32>(
+            dot(rgb, vec3<f32>(1.255528, -0.076749, -0.178779)),
+            dot(rgb, vec3<f32>(-0.078411, 0.930809, 0.147602)),
+            dot(rgb, vec3<f32>(0.004733, 0.691367, 0.303900)));
+    }
+    let lost = rgb - seen;
+    let moved = select(vec3<f32>(0.0, lost.r * 0.7, lost.r * 0.7), vec3<f32>(lost.b * 0.7, lost.b * 0.7, 0.0), mode > 2.5);
+    return clamp(rgb + moved, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let view_uv = (in.uv - settings.view.xy) / settings.view.zw;
@@ -443,6 +476,9 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         return textureLoad(screen_texture, vec2<i32>(in.position.xy), 0);
     }
     var colour = shade(view_uv);
+    if settings.vision.x > 0.5 {
+        colour = vec4<f32>(aid_vision(colour.rgb, settings.vision.x), colour.a);
+    }
     let direction = settings.underwater.w;
     if abs(direction) > 0.5 {
         // The vertical sweep starts after the horizontal line has formed.

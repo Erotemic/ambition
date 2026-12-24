@@ -79,7 +79,7 @@ pub use local_view::{
 };
 #[cfg(feature = "simulation")]
 pub use local_view::split_views_by_live_room;
-pub use passage_view::{PassageLookView, PassageViews};
+pub use passage_view::{GateRipple, PassageLookView, PassageViews};
 pub use tall_mount::TallMounts;
 #[cfg(feature = "simulation")]
 use passage_view::rebuild_passage_views;

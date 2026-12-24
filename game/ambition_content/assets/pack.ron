@@ -1278,6 +1278,7 @@
         (path: "data/prop_sheets/ga.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/garden.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/gate.ron", schema: "prop_sheets", version: 1),
+        (path: "data/prop_sheets/goblin.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/gravity.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/hamlet.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/hanoi.ron", schema: "prop_sheets", version: 1),

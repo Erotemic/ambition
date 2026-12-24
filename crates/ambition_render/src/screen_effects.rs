@@ -11,7 +11,7 @@ use bevy::{
     render::{extract_component::ExtractComponent, render_resource::ShaderType},
 };
 
-use ambition_persistence::settings::{ScreenShaderSettings, UserSettings};
+use ambition_persistence::settings::{video::ColorblindMode, ScreenShaderSettings, UserSettings};
 
 use crate::screen_pass::{view_in_target, ScreenPass, ScreenPassPlugin, ScreenPassStage, WHOLE_TARGET};
 
@@ -56,6 +56,8 @@ pub struct ScreenEffectSettings {
     pub robot: Vec4,
     /// x = underwater distortion, y = full-screen deep-dream strength, z = display progress, w = direction (+1 on, -1 off).
     pub underwater: Vec4,
+    /// x = the colour-vision filter (`vision_filter`), 0 for none.
+    pub vision: Vec4,
     /// Origin and size of the viewport as fractions of the render target.
     pub view: Vec4,
 }
@@ -136,8 +138,22 @@ impl ScreenEffectSettings {
                 0.0,
                 0.0,
             ),
+            vision: Vec4::ZERO,
             view: WHOLE_TARGET,
         }
+    }
+}
+
+/// The filter that `screen_effects.wgsl` runs for a colour-vision setting.
+/// It is an aid and not an effect, so neither the strength slider nor the
+/// quality tier turns it down.
+fn vision_filter(mode: ColorblindMode) -> f32 {
+    match mode {
+        ColorblindMode::Off => 0.0,
+        ColorblindMode::Protanopia => 1.0,
+        ColorblindMode::Deuteranopia => 2.0,
+        ColorblindMode::Tritanopia => 3.0,
+        ColorblindMode::HighContrast => 4.0,
     }
 }
 
@@ -174,8 +190,10 @@ fn sync_screen_effect_settings_from_video_settings(
             .strength
             .min(quality.budget.shaders.screen_shader_scale);
     }
-    let filters = draws_anything(&shaders);
-    let next = ScreenEffectSettings::for_shader_settings(&shaders, time.elapsed_secs());
+    let vision = vision_filter(settings.video.colorblind);
+    let filters = draws_anything(&shaders) || vision > 0.0;
+    let mut next = ScreenEffectSettings::for_shader_settings(&shaders, time.elapsed_secs());
+    next.vision.x = vision;
     for (camera, current, space, view, output) in &mut cameras {
         let power = active.as_ref().filter(|_| display_enabled).and_then(|scenes| {
             scenes.iter().find_map(|scene| {
@@ -311,6 +329,28 @@ mod tests {
             "turning the last effect back down must take the camera out of the \
              filter again, not leave a no-op pass running for the rest of the run"
         );
+    }
+
+    /// The colorblind setting reaches the filter with every effect off and on
+    /// the tier that turns effects off, and leaves with the setting.
+    #[test]
+    fn a_colorblind_mode_filters_the_view_at_each_tier() {
+        let mut app = App::new();
+        app.init_resource::<Time>().init_resource::<UserSettings>()
+            .add_systems(Update, sync_screen_effect_settings_from_video_settings);
+        let mut potato = crate::quality::ResolvedVisualQuality::default();
+        potato.budget.shaders.screen_shader_scale = 0.0;
+        app.insert_resource(potato);
+        let camera = app.world_mut().spawn(ScreenEffectCamera).id();
+        let mut seen = Vec::new();
+        for mode in ColorblindMode::ALL {
+            app.world_mut().resource_mut::<UserSettings>().video.colorblind = mode;
+            app.update();
+            let filter = app.world().get::<ScreenEffectSettings>(camera).map(|effect| effect.vision.x);
+            assert_eq!(filter.is_none(), mode == ColorblindMode::Off, "{mode:?}");
+            assert!(!seen.contains(&filter), "{mode:?} has the filter of another mode");
+            seen.push(filter);
+        }
     }
 
     /// A camera without the marker is never enrolled, however loud the settings.

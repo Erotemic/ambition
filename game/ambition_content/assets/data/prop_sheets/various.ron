@@ -171,4 +171,11 @@
     "shadow_dojo_hall": (),
     "canopy_west_tree": (),
     "tavern_upright_piano": (),
+    // A camp's small things, in the raiders' camp.
+    "incidental_bedroll_canvas": (),
+    "incidental_bedroll_quilted": (),
+    "incidental_camp_firewood_pile": (),
+    // The hollow under the mountain path.
+    "incidental_cave_crystals": (),
+    "incidental_cave_mushrooms": (),
 }

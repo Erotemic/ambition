@@ -24,9 +24,19 @@ fn advance_partial_step_is_deterministic() {
     // Half the transition window → exactly 0.5 wetness.
     env.advance(env.transition_secs * 0.5);
     assert!((env.wetness - 0.5).abs() < 1e-5, "got {}", env.wetness);
-    // Another quarter → 0.5 + 0.25 = 0.75 (saturating step).
     env.advance(env.transition_secs * 0.25);
-    assert!(((env.wetness - 0.625).abs() < 1e-5), "got {}", env.wetness);
+    assert!((env.wetness - 0.75).abs() < 1e-5, "got {}", env.wetness);
+}
+
+#[test]
+fn the_transition_is_the_same_at_each_frame_rate() {
+    let after = |frames: u32| {
+        let mut env = AudioEnvironment { target: AudioEnvironmentMode::Underwater, ..AudioEnvironment::default() };
+        let dt = env.transition_secs * 0.6 / frames as f32;
+        (0..frames).for_each(|_| env.advance(dt));
+        env.wetness
+    };
+    assert!((after(1) - after(60)).abs() < 1e-4, "{} against {}", after(1), after(60));
 }
 
 #[test]

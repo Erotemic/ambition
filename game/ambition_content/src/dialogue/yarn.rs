@@ -74,7 +74,7 @@ pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
     use bevy_yarnspinner::prelude::{YarnFile, YarnFileSource, YarnSpinnerPlugin};
     static FILES: std::sync::OnceLock<Vec<YarnFile>> = std::sync::OnceLock::new();
     let files = FILES.get_or_init(|| {
-        let files: Vec<YarnFile> = yarn_sources().iter().map(|(name, text)| YarnFile::new(*name, *text)).collect();
+        let files = parse_yarn_files(yarn_sources());
         // The project compiles these files on its first frames, which was most
         // of the first long frame of play (2026-12-08). Compiled now, beside the
         // rest of the launch, those frames find it done. A target without
@@ -89,6 +89,35 @@ pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
         files
     });
     YarnSpinnerPlugin::with_yarn_sources(files.iter().cloned().map(YarnFileSource::InMemory))
+}
+
+/// `YarnFile::new` of each source, in order. Each file is parsed alone, so
+/// some threads share them, the longest file first.
+#[cfg(feature = "ui")]
+fn parse_yarn_files(sources: &[(&str, &str)]) -> Vec<bevy_yarnspinner::prelude::YarnFile> {
+    use bevy_yarnspinner::prelude::YarnFile;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    if cfg!(target_arch = "wasm32") {
+        return sources.iter().map(|(name, text)| YarnFile::new(*name, *text)).collect();
+    }
+    const WORKERS: usize = 6;
+    let mut order: Vec<usize> = (0..sources.len()).collect();
+    order.sort_by_key(|index| std::cmp::Reverse(sources[*index].1.len()));
+    let next = AtomicUsize::new(0);
+    let parse = || {
+        let mut parsed = Vec::new();
+        while let Some(&index) = order.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let (name, text) = sources[index];
+            parsed.push((index, YarnFile::new(name, text)));
+        }
+        parsed
+    };
+    let mut parsed: Vec<(usize, YarnFile)> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..WORKERS.min(sources.len())).map(|_| scope.spawn(parse)).collect();
+        workers.into_iter().flat_map(|worker| worker.join().expect("a Yarn file parses")).collect()
+    });
+    parsed.sort_by_key(|(index, _)| *index);
+    parsed.into_iter().map(|(_, file)| file).collect()
 }
 
 /// The flags a `<<command "world.set_flag" "<id>" true>>` in the game's Yarn

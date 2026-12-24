@@ -118,6 +118,10 @@ pub enum RoomDressingPart {
     Trailing,
     /// A motif in the middle of a large wall face (a sigil, a crest).
     Motif,
+    /// What lies in the ground far from its edges (a boulder, a thick root,
+    /// old bones): a strip of [`BURIED_VARIANTS`] cells. It breaks the pattern
+    /// of the fill in a large mass.
+    Buried,
     /// An upright of a built structure (a timber post, a steel column, a
     /// stilt): it repeats down the post and is stretched to its width.
     StructurePost,
@@ -132,6 +136,9 @@ pub enum RoomDressingPart {
 /// How many squares the [`RoomDressingPart::LedgeEnd`] and
 /// [`RoomDressingPart::Trailing`] pictures of a theme have, side by side.
 pub const LEDGE_END_VARIANTS: u32 = 3;
+/// How many cells the [`RoomDressingPart::Buried`] picture of a theme has,
+/// side by side.
+pub const BURIED_VARIANTS: u32 = 6;
 /// The widest block that is a pillar, in world units.
 pub const PILLAR_MAX_WIDTH: f32 = 48.0;
 /// A pillar is higher than this, in world units.
@@ -153,11 +160,11 @@ impl RoomDressingPart {
             Self::WaterClearMotion, Self::WaterMurkyMotion, Self::WaterSurfaceMotion, Self::WaterMurkySurfaceMotion,
             Self::BlinkSoft, Self::BlinkHard, Self::BlinkEdge, Self::HazardFill, Self::HazardEdge,
             Self::DecorGlow, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing,
-            Self::Motif, Self::StructurePost, Self::StructureBeam, Self::StructureRail];
+            Self::Motif, Self::Buried, Self::StructurePost, Self::StructureBeam, Self::StructureRail];
 
     /// The structural roles: the parts the game lays by the size of their
     /// picture, so a theme draws each at the size it wants.
-    pub const ROLES: &'static [Self] = &[Self::SideTrim, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing, Self::Motif];
+    pub const ROLES: &'static [Self] = &[Self::SideTrim, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing, Self::Motif, Self::Buried];
 
     pub const fn key(self) -> &'static str {
         match self {
@@ -194,6 +201,7 @@ impl RoomDressingPart {
             Self::LedgeEnd => "ledge_end",
             Self::Trailing => "trailing",
             Self::Motif => "motif",
+            Self::Buried => "buried",
             Self::StructurePost => "structure_post",
             Self::StructureBeam => "structure_beam",
             Self::StructureRail => "structure_rail",

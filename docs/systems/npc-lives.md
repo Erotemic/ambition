@@ -53,6 +53,7 @@ planner inside the actor.
 | `sit` | Use the claimed seat at the body's feet, face the named focus, and release the seat after standing up or leaving |
 | `sleep` | Approach a bed, align the head with its pillow, and release the bed after waking or leaving |
 | `work` | Use the claimed workstation and perform its contact pose before completing the task |
+| `play` | Use a claimed slot from `instruments`: play at a seated instrument, or take up a portable one, for the activity's time |
 | `use`, `rest`, or another declared `holds` verb | Spend the authored amount of game time, then apply its facts; **no underlying object interaction is performed** |
 | Unknown undeclared verb | Refuse during validation or stop with `Unsupported` |
 

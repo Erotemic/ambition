@@ -1,8 +1,10 @@
 # Developer hotkeys
 
-`crates/ambition_platformer2d_shared_tangle/src/developer_hotkeys.rs` owns the
-physical bindings. It maps exact key chords to `DeveloperAction`; consumers
+`crates/ambition_platformer2d_host/src/developer_keys.rs` owns the physical
+bindings. It maps exact key chords to `DeveloperAction`; consumers
 match the semantic action rather than reading function keys independently.
+`crates/ambition_platformer2d_shared_tangle/src/developer_hotkeys.rs` defines
+the actions and names no key.
 
 ## Default bindings
 
@@ -27,7 +29,8 @@ match the semantic action rather than reading function keys independently.
 
 These bindings are defaults, not an additional gameplay input layer. Add or
 change chords in `DeveloperHotkeyBindings::default`; the plugin validates
-uniqueness. Exact matching prevents a modified chord from also firing its
+uniqueness. The player's settings (`controls.developer_keys`) can replace a
+chord. If the settings assign one chord twice, the defaults apply. Exact matching prevents a modified chord from also firing its
 unmodified counterpart. File-writing diagnostics run outside rollback.
 
 Display mode and portal mapping convention are separate configuration choices;

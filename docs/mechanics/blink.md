@@ -57,7 +57,8 @@ surface is blink-soft/hard, and visual/audio treatment.
 
 ## Developer wall bypass
 
-Open the pause menu, then System → Developer → God Blink. This grants blink,
+Open the pause menu, then System → Developer → God Mode → Blink. This power is
+God Blink. It applies only while the God Mode master switch is on. It grants blink,
 precision aim, and passage through solid walls, blink walls, and encounter
 barriers to controlled bodies. The cursor has no range or room limit. Any
 requested destination is allowed, including inside solid geometry. Normal body

@@ -11,6 +11,7 @@
 use ambition_app::rl_sim::{AmbitionSim as _, Platformer2dSimHarness, TimestepMode};
 use ambition_content::sky::{height, Planet, GROUND_Y, PLANETS, SPACE, WESTERN};
 use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::world::rooms::RoomSet;
 use ambition_sim_harness::AgentAction;
@@ -125,8 +126,8 @@ fn a_flight_leaves_from_a_town() {
     goes_there("frontier_main_street");
 }
 
-/// From the Western to the other planet: a quarter of the way round, up out of
-/// the sky, across, and down. Every room on the way, and the largest step of
+/// From the Western to the other planet in Scout's ship: a quarter of the way
+/// round, up out of the sky, across at warp, and down. Every room on the way, and the largest step of
 /// the body's place in space on one tick.
 fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let mut options =
@@ -140,8 +141,9 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let way = east.at() - west.at();
     let side = west.home_x() + way.x.atan2(-way.y) * west.radius();
     let mut last: Option<ae::Vec2> = None;
-    let mut in_space = 0;
-    let mut act = AgentAction { fly_toggle: true, ..base() };
+    sim.try_step(AgentAction { fly_toggle: true, ..base() }).expect("a tick");
+    crate::the_ship_of_the_imagination::board_the_ship(&mut sim);
+    let mut act = base();
     for tick in 0..6000 {
         let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
         if rooms.last() != Some(&seen.active_room) {
@@ -150,21 +152,19 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
         let world = sim.world_mut();
         let body = world.query_filtered::<Entity, PrimaryPlayerOnly>().iter(world).next().expect("a primary body");
         let pos = world.get::<ae::BodyKinematics>(body).expect("the body lives").pos;
+        let down = world.get::<ResolvedMotionFrame>(body).expect("the body has a frame").down();
         // One place in space for the skies and for space: a crossing from one
         // to the other does not move the body.
+        let warping = crate::the_ship_of_the_imagination::warping(&mut sim);
         let place = match seen.active_room.as_str() {
             SPACE => pos,
             WESTERN => west.to_space(pos),
             sky if sky == east.sky => east.to_space(pos),
             _ => {
-                assert!(in_space < 60 * 20, "{in_space} ticks in space: it did not warp");
+                assert!(tick < 60 * 30, "{tick} ticks from sky to ground: a trip at warp takes 30 seconds at most");
                 return rooms;
             }
         };
-        // Between the planets it warps: much faster than it flies.
-        if seen.active_room == SPACE {
-            in_space += 1;
-        }
         if let Some(last) = last.replace(place) {
             assert!((place - last).length() < 150.0, "tick {tick} in {}: {last:?} to {place:?}", seen.active_room);
         }
@@ -175,16 +175,13 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
             WESTERN => toward(0.0, -1.0),
             SPACE => {
                 // The stick is in the body's own frame, as the view is.
-                let pulled = PLANETS.iter().find_map(|planet| {
-                    let inward = planet.at() - pos;
-                    (inward.length() < planet.pull()).then(|| inward.normalize())
-                });
-                let down = pulled.unwrap_or(ae::Vec2::Y);
                 let way = (east.at() - pos).normalize();
                 toward(way.dot(ae::Vec2::new(down.y, -down.x)), way.dot(down))
             }
             _ => toward(0.0, 1.0),
         };
+        // One press of the ship's Warp button.
+        act.dash = !warping && tick % 8 == 0;
     }
     panic!("the trip does not end: {rooms:?}, last at {last:?}");
 }

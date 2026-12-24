@@ -45,7 +45,7 @@ pub const SPACE: &str = "sky/space";
 pub struct Planet {
     /// The address of its sky.
     pub sky: &'static str,
-    title: &'static str,
+    pub title: &'static str,
     /// Which authored rooms are its country. An interior is left out later.
     is_land: fn(&str) -> bool,
     /// The room whose music and look the sky takes.

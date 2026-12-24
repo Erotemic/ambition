@@ -530,6 +530,7 @@ fn position_frame_axis_glyphs(
     placement: Res<crate::placement::TouchControlPlacement>,
     gravity: Option<Res<ambition_platformer2d_shared_tangle::gravity::GravityField>>,
     user_settings: Option<Res<ambition_persistence::settings::UserSettings>>,
+    viewed: ambition_sim_view::camera_snapshot::ViewedStick,
     mut glyphs: Query<(&FrameAxisGlyph, &mut Node, &mut TextFont)>,
 ) {
     use ambition_geometry::{AccelerationFrame, InputFrameMode};
@@ -540,6 +541,7 @@ fn position_frame_axis_glyphs(
         .map_or(InputFrameMode::DEFAULT_MOVEMENT, |s| {
             s.gameplay.resolved_movement_frame_mode()
         });
+    let mode = viewed.mode(mode);
     let frame = AccelerationFrame::new(gdir);
     let scale = placement.movement_scale;
     let layout = movement_joystick_layout().scaled(scale);

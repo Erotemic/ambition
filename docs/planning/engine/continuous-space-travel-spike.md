@@ -236,6 +236,12 @@ What it does not answer:
   sends it away again with `dismiss`, but not while a rider is in it.
 - Interact boards it and gets out, with the hatch rows. It is a mount
   (ADR 0020) that states `encloses`, so its rider is not drawn.
+- Inside, Scout has the ship's controls and none of Scout's own: no attack, no
+  item, and Interact only gets out (`EnclosesRider::controls`). The control gate
+  and the on-screen prompt read the same scheme.
+- Inside, Scout is out of the world's reach (`DepthPlane::INSIDE`): nothing
+  hits, grabs, targets or talks to Scout, and Scout does none of these. The ship
+  is neutral, so nobody attacks it.
 - The rider's stick flies it. It goes up through a sky and across space as
   Scout's own flight does.
 - A ship that is left in a room is gone. Scout can call it again.
@@ -376,12 +382,18 @@ it can have effectively no consequences for the game."
 
 ## S5, warp and voyages
 
-**Warp is built (2026-12-23),** `sky/warp.rs`. There is no button: a body that
-flies toward a planet, outside every pull, goes faster and faster, up to ten
-times its speed, and is at its own speed again when that planet's pull begins.
-To turn away ends it. The arrow that the player flies at is the destination.
-It is a timed effect on the body (`NumericAttribute::Flight`), so it rewinds.
-Between the planets nothing pulls, so a body whose flight is off drifts.
+**Warp is built (2026-12-23),** `sky/warp.rs`. It is an upgrade of Scout's
+ship: the item `warpdrive` puts a Warp button on Dash, inside the ship only.
+One press starts warp and the next one ends it. In warp the ship goes faster
+the way it is steered: up to 1.6 times its speed in a room, 3 in a sky and 10
+in space, where it slows before the pull of a planet ahead. The screen names
+the button while the ship can warp, and streaks go by in warp. God mode's
+Every Item always fits the drive. The first version had no button: a body
+that flew toward a planet went faster by itself, and nobody could tell how to
+travel fast. Warp is a timed effect on the ship (`NumericAttribute::Flight`),
+so it rewinds. Between the planets nothing pulls, so a body whose flight is
+off drifts. It keeps its last down there (`KeptDown`), and the next planet turns it
+only when the stick is let go: a held stick goes one way all the way across. Where the story gives the drive is not authored.
 
 **Not built: the voyages.** They are the Society's expeditions, which are
 content, and they need the ship ([above](#the-ship)).

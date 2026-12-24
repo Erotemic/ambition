@@ -112,6 +112,8 @@ pub fn gate_body_control(
     driven: ambition_platformer2d_world::governing_rules::RulesOf<
         ambition_characters::action_scheme::DrivenTechniques,
     >,
+    // A body inside a vehicle has the vehicle's controls, and not its own.
+    cabins: ambition_mount::Cabins,
     mut bodies: Query<(
         Entity,
         bevy::prelude::Ref<ActionSet>,
@@ -161,8 +163,23 @@ pub fn gate_body_control(
         is_driven,
     ) in &mut bodies
     {
+        let cabin = cabins.controls_of(entity);
+        if let Some(controls) = cabin {
+            let scheme = controls.scheme();
+            let unroutable = resolve_control_slots(&scheme, &mut control.0, &mut *edges, false);
+            debug_assert!(unroutable.is_empty(), "a vehicle's control is on a slot the gate cannot route: {unroutable:?}");
+            control.0 = control.0.travel_only();
+            if derived.scheme.as_ref() != Some(&scheme) || !derived.present[3] {
+                *derived = ambition_characters::action_scheme::DerivedActionScheme {
+                    scheme: Some(scheme),
+                    driven: None,
+                    present: [false, false, false, true],
+                };
+            }
+            continue;
+        }
         let driven_here = if is_driven { driven.of(entity) } else { None };
-        let present = [moveset.is_some(), techniques.is_some(), worn.is_some()];
+        let present = [moveset.is_some(), techniques.is_some(), worn.is_some(), false];
         // The authorities change at loading, a pickup or a re-wear, not each
         // tick (findings F16): a quiet tick reuses the scheme.
         let stale = derived.scheme.is_none()

@@ -142,7 +142,8 @@ fn build(app: &mut App) {
 }
 
 /// A mistake of his, and the hand on the record, over everything else.
-const MISSED_NOTE: &str = "show.missed_note";
+/// Two takes of a missed note, in turn.
+const MISSED_NOTES: [&str; 2] = ["show.missed_note", "show.missed_note.02"];
 const RECORD_STOP: &str = "show.record_stop";
 const RECORD_START: &str = "show.record_start";
 
@@ -329,7 +330,7 @@ fn follow_the_fight(
     // note, and then a hole where his part was.
     let mistakes = fight.map_or(0, |(_, show, _)| show.mistakes);
     if mistakes > *heard_mistakes {
-        play(&mut sfx, MISSED_NOTE);
+        play(&mut sfx, MISSED_NOTES[mistakes as usize % MISSED_NOTES.len()]);
         *spoiled_until = time.elapsed_secs_f64() + MISTAKE_S;
     }
     *heard_mistakes = mistakes;

@@ -11,7 +11,6 @@
         (path: "../../../../game/ambition_content/assets/data/dialogue_voiceprints.ron", schema: "dialogue_voiceprints", version: 1),
         (path: "../../../../game/ambition_content/assets/data/projectile_visuals.ron", schema: "projectile_visuals", version: 1),
         (path: "../../../../game/ambition_content/assets/data/motion_techniques.ron", schema: "motion_techniques", version: 1),
-        (path: "../../../../game/ambition_content/assets/data/prop_sheets.ron", schema: "prop_sheets", version: 1),
         (path: "../../../../game/ambition_content/assets/data/boss_art_keys.ron", schema: "boss_art_keys", version: 1),
         (path: "../../../../game/ambition_content/assets/data/platform_looks.ron", schema: "platform_looks", version: 1),
         (path: "worlds.ron", schema: "world_manifest", version: 1),

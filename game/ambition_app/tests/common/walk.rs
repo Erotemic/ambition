@@ -104,6 +104,12 @@ impl Walker for Pad<'_> {
 /// frames, as a player taps it to creep.
 pub struct Keys<'a> {
     pub app: &'a mut bevy::app::App,
+    hands: Hands,
+}
+
+/// What [`Keys`] holds from one frame to the next.
+#[derive(Default)]
+pub struct Hands {
     held: Vec<bevy::input::keyboard::KeyCode>,
     /// The part of a frame of arrow owed, from the stick of the frames before.
     duty: f32,
@@ -118,25 +124,35 @@ pub struct Keys<'a> {
 
 impl<'a> Keys<'a> {
     pub fn new(app: &'a mut bevy::app::App) -> Self {
-        Self { app, held: Vec::new(), duty: 0.0, jump_owed: false, pressed_before: false }
+        Self::resume(app, Hands::default())
+    }
+
+    /// Go on with the keys that `hands` hold.
+    pub fn resume(app: &'a mut bevy::app::App, hands: Hands) -> Self {
+        Self { app, hands }
+    }
+
+    /// Give back the app with the keys still held.
+    pub fn pause(mut self) -> Hands {
+        std::mem::take(&mut self.hands)
     }
 
     fn hold(&mut self, key: bevy::input::keyboard::KeyCode, down: bool) {
         use leafwing_input_manager::prelude::Buttonlike;
-        let held = self.held.contains(&key);
+        let held = self.hands.held.contains(&key);
         if down && !held {
             Buttonlike::press(&key, self.app.world_mut());
-            self.held.push(key);
+            self.hands.held.push(key);
         } else if !down && held {
             Buttonlike::release(&key, self.app.world_mut());
-            self.held.retain(|other| *other != key);
+            self.hands.held.retain(|other| *other != key);
         }
     }
 }
 
 impl Drop for Keys<'_> {
     fn drop(&mut self) {
-        for key in std::mem::take(&mut self.held) {
+        for key in std::mem::take(&mut self.hands.held) {
             leafwing_input_manager::prelude::Buttonlike::release(&key, self.app.world_mut());
         }
     }
@@ -153,13 +169,13 @@ impl Walker for Keys<'_> {
 
     fn step(&mut self, press: Press) {
         use bevy::input::keyboard::KeyCode;
-        self.duty += press.axis.abs().min(1.0);
-        let arrow = self.duty >= 1.0;
+        self.hands.duty += press.axis.abs().min(1.0);
+        let arrow = self.hands.duty >= 1.0;
         if arrow {
-            self.duty -= 1.0;
+            self.hands.duty -= 1.0;
         }
         if press.axis == 0.0 {
-            self.duty = 0.0;
+            self.hands.duty = 0.0;
         }
         self.hold(KeyCode::ArrowLeft, arrow && press.axis < 0.0);
         self.hold(KeyCode::ArrowRight, arrow && press.axis > 0.0);
@@ -175,17 +191,17 @@ impl Walker for Keys<'_> {
         self.hold(KeyCode::Space, press.confirm);
         // Attack is a press, so the key is up again on the next frame.
         self.hold(KeyCode::KeyX, press.attack);
-        let jump_is_held = self.held.contains(&KeyCode::KeyZ);
-        if self.jump_owed {
-            self.jump_owed = false;
+        let jump_is_held = self.hands.held.contains(&KeyCode::KeyZ);
+        if self.hands.jump_owed {
+            self.hands.jump_owed = false;
             self.hold(KeyCode::KeyZ, true);
-        } else if press.jump_pressed && jump_is_held && !self.pressed_before {
-            self.jump_owed = true;
+        } else if press.jump_pressed && jump_is_held && !self.hands.pressed_before {
+            self.hands.jump_owed = true;
             self.hold(KeyCode::KeyZ, false);
         } else {
             self.hold(KeyCode::KeyZ, press.jump_pressed || press.jump_held);
         }
-        self.pressed_before = press.jump_pressed;
+        self.hands.pressed_before = press.jump_pressed;
         self.app.update();
     }
 }
@@ -587,6 +603,14 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
             .and_then(|wall| wall.on_wall.then_some(wall.wall_normal_x.signum()));
         let feet = kinematics.pos + graph.ground.frame.down * graph.ground.half.y;
         let mut press = Press::default();
+        // A body with a kit that catches ledges can hang from one it passes:
+        // hold up to pull up on it, and choose the way again from there.
+        if world.get::<ae::movement::BodyMotionFacts>(player).is_some_and(|facts| facts.ledge.is_some()) {
+            leg = None;
+            press.up = true;
+            walker.step(press);
+            continue;
+        }
         // A flight that no leg steers (a fight can end in the air of a Fly
         // leg): turn it off, and land. A leg starts from the ground.
         if leg.is_none() && world.get::<ae::BodyFlightState>(player).is_some_and(|flight| flight.fly_enabled) {

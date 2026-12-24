@@ -15,6 +15,14 @@ use crate::the_barrow_king_keeps_a_cartographer::set_flags;
 const LAWN: &str = "comet_lawn";
 const TO_WESTERN: &str = "A man on a comet wants dinner guests.";
 
+/// Where each guest with a home in the game stands when there is no dinner.
+const HOMES: [(&str, &str); 4] = [
+    ("frontier_wet_whistle", "npc_frontier_prospector"),
+    ("eureka_patent_office", "special_patent_clerk"),
+    ("eureka_observatory", "npc_carl_stargan"),
+    ("alien_moon_flats", "green_alien_mechanic"),
+];
+
 fn go(app: &mut App, room: &str) {
     let body = primary_body(app);
     cross(app, body, PlayerSlot::PRIMARY, room);
@@ -24,7 +32,7 @@ fn flag(app: &App, id: &str) -> bool {
     app.world().resource::<AmbitionGameSave>().data().flag(id)
 }
 
-/// The people on the lawn who do not live there.
+/// The dinner guests who stand in the live room.
 fn guests(app: &mut App) -> Vec<String> {
     let world = app.world_mut();
     let own = ["npc_carl_stargan", "npc_anne_druid", "npc_frontier_prospector", "special_patent_clerk", "green_alien_mechanic"];
@@ -69,6 +77,11 @@ fn three_guests_come_to_dinner_on_a_comet() {
 
     go(&mut app, LAWN);
     assert_eq!(guests(&mut app).len(), 5, "three guests, and Carl and Anne");
+    for (room, away) in HOMES {
+        go(&mut app, room);
+        assert!(!guests(&mut app).iter().any(|id| id == away), "`{away}` is at dinner, not in `{room}`");
+    }
+    go(&mut app, LAWN);
     let said = converse(&mut app, "npc_weird_hermit", &["Let's eat."]);
     assert!(said.iter().any(|line| line.contains("At what time was this?")), "{said:?}");
     assert!(flag(&app, "comet_dinner_over"));
@@ -78,7 +91,10 @@ fn three_guests_come_to_dinner_on_a_comet() {
     assert!(flag(&app, "comet_dinner_reward_granted"), "the host gives the warp drive");
 
     // They go home, and the hermit has the next one planned.
-    go(&mut app, "alien_moon_flats");
+    for (room, back) in HOMES {
+        go(&mut app, room);
+        assert!(guests(&mut app).iter().any(|id| id == back), "`{back}` is back in `{room}`");
+    }
     go(&mut app, LAWN);
     assert!(guests(&mut app).is_empty(), "{:?}", guests(&mut app));
     converse(&mut app, "npc_weird_hermit", &["When is it?"]);

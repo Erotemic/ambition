@@ -72,6 +72,10 @@ pub(crate) mod the_zeno_aqueduct;
 /// Run when you change the rooms, people or show of Hylbert's Hotel.
 pub(crate) mod hylberts_hotel;
 
+/// Run when you change the rooms, lenses or boss of the spectral wing, or to
+/// watch it (`scripts/dev/film_play.sh spectral_wing`).
+pub(crate) mod the_spectral_wing_is_played;
+
 /// Run when you change the interiors of Math town.
 pub(crate) mod math_town_interiors;
 

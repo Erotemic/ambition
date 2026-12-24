@@ -634,7 +634,10 @@ fn scout_defends_the_workshop_at_night() {
     let mut app = workshop(false);
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
     app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(crate::common::walk::REST_REQUESTED, true);
+    let hens = |app: &mut App| app.world_mut().query::<&ambition_platformer2d::characters::actor::CharacterForm>().iter(app.world()).filter(|form| form.id() == "farm_hen").count();
+    assert_eq!(hens(&mut app), 2, "the hens are in the yard on the first day");
     through_the_raid(&mut Keys::new(&mut app)).expect("Scout fights off the raid");
+    assert_eq!(hens(&mut app), 0, "no hen walks through Garrett's last scene");
     assert!(take_beats(&mut app, |app| flag(app, "intro_creator_fragment_seen"), 60 * 120));
     assert!(flag(&app, "intro_dennis_wounded") && flag(&app, "intro_case_in_transit"));
 }

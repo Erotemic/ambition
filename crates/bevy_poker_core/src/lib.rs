@@ -13,13 +13,13 @@
 
 pub mod cards;
 pub mod deal;
-pub mod dice;
 pub mod hand;
 pub mod observation;
 pub mod pace;
 pub mod strategy;
 pub mod table;
 
+pub use bevy_cards_core::dice;
 pub use cards::{Card, Rank, Suit};
 pub use deal::AuthoredDeal;
 pub use hand::{best_hand, describe_holding, HandCategory, HandValue};

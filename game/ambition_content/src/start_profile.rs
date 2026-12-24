@@ -118,7 +118,7 @@ mod tests {
         let profiles = lowered_start_profiles(crate::pack::shipped()).expect("the pack states start profiles");
         let story = profiles.select(Some("story")).expect("a story profile");
         assert_eq!(story.entry_room.as_deref(), Some("intro_wake_room"));
-        assert_eq!(story.starting_items.as_deref(), Some(&[("swordstance".to_string(), 1)][..]));
+        assert_eq!(story.starting_items.as_deref(), Some(&[("swordstance".to_string(), 1), ("imaginationship".to_string(), 1)][..]));
         assert_eq!(story.reveal_map, Some(false));
         assert_eq!(story.map_item.as_deref(), Some("fieldsurvey"));
         assert_eq!(

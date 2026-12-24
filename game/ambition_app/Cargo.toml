@@ -57,7 +57,7 @@ desktop_player = [
 # Swap the game binary's global allocator to mimalloc. Opt-in so profiling
 # can A/B it: `./run_game.sh --features mimalloc_alloc`.
 mimalloc_alloc = ["dep:mimalloc"]
-card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o/card_view", "ambition_poker?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
+card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card_view", "ambition_demo_mary_o/card_view", "ambition_cards?/card_view", "dep:ambition_rhythm", "dep:ambition_riff_track"]
 
 # What draws: the engine renderer, the portal presentation, and each
 # provider's looks. Both drawing personas include it; `rl_sim` alone does not,
@@ -74,7 +74,7 @@ render = [
     "ambition_demo_smash/render",
     "ambition_demo_mary_o/render",
     # The saloon's poker table draws; a stepping command has none.
-    "dep:ambition_poker",
+    "dep:ambition_cards",
 ]
 
 visible = [
@@ -151,7 +151,7 @@ rl_sim = ["dep:ambition_sim_harness"]
 # The visible app as a hosted world's host or guest (`--host-world PORT`,
 # `--join-world ADDRESS`; NET-AUTHORITY-EXPERIMENT). Off by default: a shipped
 # build links no networking yet.
-hosted_world = ["dep:ambition_hosted_world"]
+hosted_world = ["dep:ambition_hosted_world", "ambition_tables/hosted_world"]
 # The per-crate feature jobs kept the unit tests honest, which is why this looked
 # fine: `ambition_causal --features bevy` and the monolith's `causal` job both
 # pass. They exercise the substrate, never the app.
@@ -227,7 +227,7 @@ ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 ambition_demo_sanic = { path = "../ambition_demo_sanic" }
 ambition_demo_mary_o = { path = "../ambition_demo_mary_o" }
 ambition_demo_smash = { path = "../ambition_demo_smash" }
-ambition_poker = { path = "../ambition_poker", optional = true }
+ambition_cards = { path = "../ambition_cards", optional = true }
 # The card tables of the world, as simulation: a headless run has them too.
 ambition_tables = { path = "../ambition_tables" }
 ambition_rhythm = { path = "../ambition_rhythm", optional = true }
@@ -359,6 +359,7 @@ path = "tests/app_it.rs"
 [dev-dependencies]
 # The hosted world's replication prototype (NET-AUTHORITY-EXPERIMENT): a test
 # links a host App and a guest App through it.
+ambition_tables = { path = "../ambition_tables", features = ["hosted_world"] }
 ambition_hosted_world = { path = "../../crates/ambition_hosted_world", features = ["renet"] }
 # `test_item_catalog`: the shipped `items.ron` as a test fixture.
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["test-support", "capture"] }

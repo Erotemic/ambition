@@ -78,6 +78,7 @@ pub fn compose_hosted_world(app: &mut App, launch: HostedLaunch) {
         RepliconPlugins.set(ServerPlugin::new(PostUpdate)),
         udp::RepliconRenetPlugins,
         HostedWorldPlugin { role },
+        ambition_tables::hosted::HostedTablesPlugin { role },
     ));
     app.insert_resource(launch);
     match role {

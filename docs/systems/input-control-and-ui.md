@@ -49,7 +49,7 @@ number from `ControlButton::game`.
 
 A game with no body declares its verbs the same way and reads them with
 `VerbReader` (the rhythm game's lanes, `game/ambition_rhythm/src/controls.rs`).
-The poker table does not: `bevy_poker` has no engine dependency, one of its
+The card table does not: `bevy_cards` has no engine dependency, one of its
 buttons has a different meaning at each moment, and it is also played inside
 Ambition, whose controls are then in force. It takes only the seat's devices
 and the names of the controls from here.

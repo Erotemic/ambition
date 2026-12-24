@@ -5,8 +5,8 @@ the hosted world (MG5), MG6 and MG7.
 
 This document owns the design of a minigame that players enter from the
 world or from a launcher route: alone, with other players on the same
-screen, or with friends online. Poker (`crates/bevy_poker`,
-`game/ambition_poker`) is the first customer. The document also lists the
+screen, or with friends online. Poker (`crates/bevy_cards`,
+`game/ambition_cards`) is the first customer. The document also lists the
 engine pieces that the minigame must use or extract, so that the next
 minigame costs less than the first.
 
@@ -86,15 +86,15 @@ an independent menu. The online pause rule is not decided.
 
 | Concern | Now | Where |
 |---|---|---|
-| Players | One human seat (`hero: Option<Seat>`). A command names no seat. | `PokerSession`, `PokerCommand` in `crates/bevy_poker/src/session.rs` |
-| State | One resource outside any simulation holds the full table. | `PokerSession` |
+| Players | One human seat (`hero: Option<Seat>`). A command names no seat. | `CardSession`, `TableCommand` in `crates/bevy_cards/src/session.rs` |
+| State | One resource outside any simulation holds the full table. | `CardSession` |
 | Determinism | The rules engine (`chironaut`) shuffles with `thread_rng` in each new hand; `crates/bevy_poker_core/src/deal.rs` replaces the deck after it. The core depends on `rand`, which the determinism policy bans in a simulation crate (`tests/ambition_workspace_policy/policies/determinism.toml`). | `crates/bevy_poker_core/Cargo.toml` |
-| Input | Reads the bindings table `PokerBindings` from the devices that `PokerInputSource` names. Ambition names the primary seat's keyboard and pads, and stops the reader while a menu, a conversation or a cutscene has that seat's input (MG0, 2026-12-17). | `crates/bevy_poker/src/input.rs`, `game/ambition_poker/src/controls.rs` |
-| Prompts | Ambition names each control with the glyph of the player's device (MG0, 2026-12-17). The plugin alone prints its bindings ("F · pad B"). | `crates/bevy_poker/src/prompts.rs`, `game/ambition_poker/src/prompts.rs` |
-| Views | One fixed 1920 by 1080 canvas, one 2D camera (and one 3D camera in depth), one render layer, full screen. | `crates/bevy_poker/src/layout.rs`, `crates/bevy_poker/src/scene.rs` |
-| What the viewer saw | One `TableView`. | `crates/bevy_poker/src/view.rs` |
-| In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant, below the pause menu (MG0): a seated player can pause. | `game/ambition_poker/src/in_world.rs` |
-| Results | Flags, written from `Update`. Not a confirmed world operation. | `game/ambition_poker/src/in_world.rs` |
+| Input | Reads the bindings table `TableBindings` from the devices that `TableInputSource` names. Ambition names the primary seat's keyboard and pads, and stops the reader while a menu, a conversation or a cutscene has that seat's input (MG0, 2026-12-17). | `crates/bevy_cards/src/input.rs`, `game/ambition_cards/src/controls.rs` |
+| Prompts | Ambition names each control with the glyph of the player's device (MG0, 2026-12-17). The plugin alone prints its bindings ("F · pad B"). | `crates/bevy_cards/src/prompts.rs`, `game/ambition_cards/src/prompts.rs` |
+| Views | One fixed 1920 by 1080 canvas, one 2D camera (and one 3D camera in depth), one render layer, full screen. | `crates/bevy_cards/src/layout.rs`, `crates/bevy_cards/src/scene.rs` |
+| What the viewer saw | One `TableView`. | `crates/bevy_cards/src/view.rs` |
+| In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant, below the pause menu (MG0): a seated player can pause. | `game/ambition_cards/src/in_world.rs` |
+| Results | Flags, written from `Update`. Not a confirmed world operation. | `game/ambition_cards/src/in_world.rs` |
 | Local seats | Ambition offers two local seats (`AMBITION_SEATS`); the engine has four input slots. | `game/ambition_content/src/provider.rs` |
 
 The rules core already keeps information apart. `Observation::of` gives one
@@ -117,7 +117,7 @@ only.
 | Pause | `MenuPauseHold` is the session-wide adapter. `NetworkMenuPause` asks the host, which needs every guest to agree. | A minigame must not add a third pause. |
 
 Most of these pieces live in crates that depend on the platformer core.
-`bevy_poker` must not depend on Ambition, so today only the Ambition glue
+`bevy_cards` must not depend on Ambition, so today only the Ambition glue
 can use them. D9 names the pieces to extract.
 
 ## Design
@@ -154,12 +154,12 @@ for the others.
 
 ### D2. The minigame plugin names seats, not players
 
-`bevy_poker` must stay free of Ambition types. It sees seats and viewers,
+`bevy_cards` must stay free of Ambition types. It sees seats and viewers,
 never a participant.
 
 - A session has a set of human seats, not one hero. Computer players fill
   the other seats.
-- `PokerCommand::Act` names the seat that acts. The table refuses an action
+- `TableCommand::Act` names the seat that acts. The table refuses an action
   from a seat that is not to act, and an action that is not legal.
 - A standalone app maps the keyboard to one seat.
 
@@ -249,7 +249,7 @@ host simulates and the world state replicates to guests.
 - **Correctness.** Chip conservation, legal-action checks and determinism
   have tests: the existing core tests, plus a GGRS sync test with a table in
   play.
-- **Composition.** `bevy_poker` stays free of Ambition. It exposes the step
+- **Composition.** `bevy_cards` stays free of Ambition. It exposes the step
   that advances a table as systems that the host schedules: Ambition puts
   them in its simulation schedule; a standalone app puts them in `Update`.
 
@@ -269,7 +269,7 @@ host simulates and the world state replicates to guests.
 ### D7. Input and prompts come from the seat
 
 - In Ambition, the glue turns off the plugin's own input reader
-  (`PokerInputDefaults`). It reads each seated player's menu input from
+  (`TableInputDefaults`). It reads each seated player's menu input from
   `SeatMenuFrames`, or from registered semantic actions, and writes seat
   commands.
 - The plugin takes prompt content for each viewer from the host: for each
@@ -298,8 +298,8 @@ the platformer without a reason.
 |---|---|---|
 | Per-player input without the platformer: seats, semantic actions, controller style, glyph names and glyph images | `crates/ambition_input` (it depends on `ambition_platformer2d_core`), `ControlGlyphImages` in `crates/ambition_render` | Every minigame needs rebindable per-seat input and correct prompts. |
 | An activity contract: a per-seat activity record in the simulation, its claim, its viewer placement, its intents, forced departure | The gate terminal and poker each have their own | The gate terminal and poker are its first two users; a shop or a crafting bench has the same shape. |
-| Sprite-to-card drawing for 2.5D: quads for atlas, sliced and tiled sprites, the card material, the mesh cache, the paint-order hook for blended cards, the off-axis projection | `crates/ambition_render/src/rendering/card_view.rs`, `crates/ambition_render/src/rendering/card_view/paint_order.rs`, `crates/bevy_poker/src/spatial.rs` | Poker has a smaller copy of each. Two paint-order overrides of one render phase can conflict when both run in one app. |
-| Presentation motion: tweens, a presentation clock with speed and skip | `crates/bevy_poker/src/motion.rs`; the repository has about fifteen private copies of an ease function | Extract when a second minigame needs it, not before. |
+| Sprite-to-card drawing for 2.5D: quads for atlas, sliced and tiled sprites, the card material, the mesh cache, the paint-order hook for blended cards, the off-axis projection | `crates/ambition_render/src/rendering/card_view.rs`, `crates/ambition_render/src/rendering/card_view/paint_order.rs`, `crates/bevy_cards/src/spatial.rs` | Poker has a smaller copy of each. Two paint-order overrides of one render phase can conflict when both run in one app. |
+| Presentation motion: tweens, a presentation clock with speed and skip | `crates/bevy_cards/src/motion.rs`; the repository has about fifteen private copies of an ease function | Extract when a second minigame needs it, not before. |
 
 The poker glue uses these now, with no new dependency (done in MG0):
 
@@ -326,7 +326,7 @@ its page in the [work queues](../queues/README.md) when it starts.
 
 - **MG0. One player, done right.** Done (2026-12-17): prompts with the
   controller glyph icons from the host (D7); the music reads `TableView`,
-  not sound cues; input from the seat's own devices (`PokerInputSource`,
+  not sound cues; input from the seat's own devices (`TableInputSource`,
   with the device rules of `SeatDeviceOwners`); the poker claim below the
   pause menu, with the table's cameras under the HUD camera while a menu has
   the input (`TableCameraOrder`, the camera layer registry); the glue items
@@ -339,7 +339,7 @@ its page in the [work queues](../queues/README.md) when it starts.
   once; a route session at 4× with a skip, where 57 sounds play with none
   refused, a character speaks a catalog line, and every character stays
   drawn.
-- **MG1. Seats and viewers in `bevy_poker`.** D2 and D3, with the layout for
+- **MG1. Seats and viewers in `bevy_cards`.** D2 and D3, with the layout for
   each view size. Done (2026-12-17): D2. The core's `SessionLimits` names
   several heroes; any seat can leave, and the session ends for every seat
   (the engine has no empty seat: D6 in MG4). Commands that concern a seat
@@ -384,7 +384,7 @@ its page in the [work queues](../queues/README.md) when it starts.
   *Check:* a test that no viewer's `TableView` holds another seat's face-up
   hole cards before the showdown in peek mode, and that no computer player
   reads more than its `Observation`; the intermediate acceptance below.
-  Met (2026-12-23): `bevy_poker/src/peek.rs`. A player on a touch screen has
+  Met (2026-12-23): `bevy_cards/src/peek.rs`. A player on a touch screen has
   an open hand. One poker table is drawn at a time on one machine.
 - **MG4. The table in the simulation.** D5 and D6: the core's own
   deterministic deal, rollback registration, actions as seat input,
@@ -420,7 +420,7 @@ that player's world state, and every peer's checksums agree.
 
 ## Forbidden regressions
 
-- `bevy_poker` and `bevy_poker_core` gain no Ambition dependency.
+- `bevy_cards` and `bevy_poker_core` gain no Ambition dependency.
 - No `GameMode` change stands for one player's activity.
 - A computer player never reads more than its seat's `Observation`, unless
   a named character exception says so.

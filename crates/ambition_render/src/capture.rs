@@ -67,14 +67,24 @@ pub fn install_capture_cameras(app: &mut App) {
 }
 
 /// How far along the capture is. A caller owns the policy; this is the record.
-#[derive(Resource, Debug, Default)]
-pub struct CaptureProgress {
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CaptureProgress {
+    /// No readback has been asked for.
+    #[default]
+    Idle,
     /// A readback has been asked for — do not ask twice.
-    pub requested: bool,
-    /// The readback arrived and the file was written (or failed).
-    pub completed: bool,
+    Requested,
+    /// The file is on disk.
+    Written,
     /// Something went wrong; no image was written, and the exit code says so.
-    pub failed: bool,
+    Failed,
+}
+
+impl CaptureProgress {
+    /// The capture is over, with a file or without one.
+    pub fn is_over(self) -> bool {
+        matches!(self, Self::Written | Self::Failed)
+    }
 }
 
 /// Build the offscreen texture. Camera adoption is a separate step and may
@@ -187,13 +197,13 @@ pub fn request_capture(
     target: &CaptureTarget,
     progress: &mut CaptureProgress,
 ) {
-    if progress.requested || progress.completed {
+    if *progress != CaptureProgress::Idle {
         return;
     }
     commands
         .spawn(Readback::texture(target.image.clone()))
         .observe(save_readback_to_disk);
-    progress.requested = true;
+    *progress = CaptureProgress::Requested;
 }
 
 /// Copy the GPU readback into a PNG on disk.
@@ -218,8 +228,7 @@ fn save_readback_to_disk(
             "capture: readback returned {} bytes, expected at least {expected}",
             event.data.len()
         );
-        progress.failed = true;
-        progress.completed = true;
+        *progress = CaptureProgress::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
@@ -233,8 +242,7 @@ fn save_readback_to_disk(
 
     let Some(image) = image::RgbaImage::from_raw(width, height, pixels) else {
         eprintln!("capture: failed to build PNG buffer");
-        progress.failed = true;
-        progress.completed = true;
+        *progress = CaptureProgress::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     };
@@ -243,12 +251,11 @@ fn save_readback_to_disk(
             "capture: failed to save '{}': {error}",
             settings.output.display()
         );
-        progress.failed = true;
-        progress.completed = true;
+        *progress = CaptureProgress::Failed;
         commands.write_message(AppExit::from_code(1));
         return;
     }
-    progress.completed = true;
+    *progress = CaptureProgress::Written;
 }
 
 /// Exit successfully once the file is on disk.
@@ -261,7 +268,7 @@ pub fn finish_after_capture(
     settings: Res<CaptureSettings>,
     progress: Res<CaptureProgress>,
 ) {
-    if !progress.completed || progress.failed {
+    if *progress != CaptureProgress::Written {
         return;
     }
     println!(

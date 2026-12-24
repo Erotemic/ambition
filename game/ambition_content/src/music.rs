@@ -173,7 +173,7 @@ mod tests {
             let state_of = |id: &str| cue.states.iter().find(|state| state.id == id).unwrap_or_else(|| panic!("no state `{id}`"));
             let state = state_of(&binding.state);
             if let Some(cue) = prepared.cue(&binding.cue_id) {
-                assert!(cue.section(&state.section_id).is_some_and(|section| section.looped), "{room} does not use a loop");
+                assert!(cue.section(&state.section_id).is_some_and(|section| section.looping), "{room} does not use a loop");
             } else {
                 assert!(prepared.ungenerated().any(|(id, _)| id == binding.cue_id));
             }

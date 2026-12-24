@@ -135,7 +135,7 @@ fn main() {
         if app
             .world()
             .get_resource::<ambition_platformer2d::render::capture::CaptureProgress>()
-            .is_some_and(|p| p.completed)
+            .is_some_and(|p| p.is_over())
         {
             done = true;
             break;

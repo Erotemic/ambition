@@ -294,6 +294,11 @@ const SHAKE_TEAR: f32 = 6.0;
 const ALLY_BESIDE: f32 = 70.0;
 const ALLY_OVER: f32 = 30.0;
 const ALLY_WALL: f32 = 220.0;
+/// For its finish you are close on it, so there is no room between you: she
+/// comes this far off its side, and this far across from you. A line over
+/// your body is dimmed, and hers tells you to strike.
+const SEALER_OFF_IT: f32 = 90.0;
+const SEALER_OFF_YOU: f32 = 120.0;
 const DISPEL_S: f32 = 0.9;
 /// She comes when it has stalked you to within this across (world px): her
 /// spell, its ward breaking and you are in one picture.
@@ -968,6 +973,22 @@ fn seal_ring(inv: &mut Invocation<'_>, fx: &str, at: Vec2, half: Vec2) -> Result
     inv.submit::<EffectPort>(Effect { at: Place::World(at.into()), fx: fx.into(), scale, angle: 0.0 })
 }
 
+/// Where she comes for its finish, across: clear of the head at `it` (`half`
+/// of it across) and of `you`, on your side of it, or on the other side where
+/// `walls` leave no room on yours.
+fn sealer_x(it: f32, half: f32, you: f32, walls: (f32, f32)) -> f32 {
+    let yours = if you < it { -1.0 } else { 1.0 };
+    let place = |side: f32| {
+        let off_it = it + side * (half + SEALER_OFF_IT);
+        // Where you are too near that, she is on the far side of you.
+        if (off_it - you).abs() < SEALER_OFF_YOU { you + side * SEALER_OFF_YOU } else { off_it }
+    };
+    [place(yours), place(-yours)]
+        .into_iter()
+        .find(|x| (walls.0..=walls.1).contains(x))
+        .unwrap_or_else(|| within(place(yours), walls.0, walls.1))
+}
+
 /// Her ring holds round it, drawn again each time its loop comes round,
 /// once the ring has closed (`sealed` seconds ago, `dt` this tick).
 fn hold_seal(inv: &mut Invocation<'_>, sealed: f32, dt: f32, at: Vec2, half: Vec2) -> Result<(), Fault> {
@@ -1640,9 +1661,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         inv.submit::<BossStagePort>(BossStage { lit: SPIRIT_LIT, flash: flash_after(t, 0.6), card: 0.0 })?;
         if crossed(FINISH_CALL_S) {
-            // She comes back, beside you, and casts her great seal.
-            let toward_it = if pos.x < target.x { -1.0 } else { 1.0 };
-            let x = within(target.x + toward_it * ALLY_BESIDE, hall.left + ALLY_WALL, hall.right - ALLY_WALL);
+            // She comes back, clear of you both, and casts her great seal.
+            let x = sealer_x(pos.x, half.x, target.x, (hall.left + ALLY_WALL, hall.right - ALLY_WALL));
             let y = within(target.y - ALLY_OVER, top, hall.floor - 80.0);
             inv.submit::<BossSummonPort>(BossSummon {
                 label: "morinu_great_seal".into(),
@@ -2188,5 +2208,20 @@ mod tests {
         assert_eq!(howl_cue(1.0), "boss.inugami.howl");
         assert_eq!(howl_cue(SWELL_FRENZIED), "boss.inugami.howl_large");
         assert_eq!(howl_cue(SWELL_ENRAGED), "boss.inugami.howl_giant");
+    }
+
+    /// For its finish she stands clear of the head and of you, wherever you
+    /// are about it, and between the walls: her line is not over your body.
+    #[test]
+    fn the_sealer_stands_clear_of_the_head_and_of_you() {
+        let (half, walls) = (116.0, (220.0, 1380.0));
+        for it in [320.0, 700.0, 1000.0, 1405.0] {
+            for you in (0..=16).map(|k| k as f32 * 100.0) {
+                let x = sealer_x(it, half, you, walls);
+                assert!((walls.0..=walls.1).contains(&x), "in the hall: it {it}, you {you}, she {x}");
+                assert!((x - it).abs() >= half + SEALER_OFF_IT - 0.1, "off the head: it {it}, you {you}, she {x}");
+                assert!((x - you).abs() >= SEALER_OFF_YOU - 0.1, "off you: it {it}, you {you}, she {x}");
+            }
+        }
     }
 }

@@ -25,7 +25,7 @@ pub struct MusicMediaSection {
     pub id: String,
     pub form: Vec<String>,
     #[serde(rename = "loop")]
-    pub looped: bool,
+    pub looping: bool,
     pub lead_in: Option<String>,
     pub tail: Option<String>,
     pub lead_in_start_seconds: Option<f64>,

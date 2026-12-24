@@ -330,7 +330,7 @@ mod provider_registry_tests {
                         sections: vec![MusicSectionSpec {
                             id: "loop".to_owned(),
                             duration_beats: 4.0,
-                            looped: true,
+                            looping: true,
                             sources: vec![MusicLayerSourceSpec {
                                 layer_id: "full".to_owned(),
                                 path: path.to_owned(),

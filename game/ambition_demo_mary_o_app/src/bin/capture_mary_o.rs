@@ -403,7 +403,7 @@ fn report_body_against_sprite(
     // warmup".
     //
     // ⇒ Mirroring the three conditions would be a SECOND copy of the shutter rule,
-    // which is how the two come to disagree again. `CaptureProgress::requested` is
+    // which is how the two come to disagree again. `CaptureProgress::Requested` is
     // what `request_capture` sets, so asking IT is asking the shutter.
     if target.is_none_or(|target| target.adopted == 0) {
         return;

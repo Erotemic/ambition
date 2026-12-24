@@ -19,7 +19,7 @@ fn catalog() -> PreparedMusicCatalog {
                 .map(|id| MusicSectionSpec {
                     id: id.into(),
                     duration_beats: 4.0,
-                    looped: id == "song",
+                    looping: id == "song",
                     sources: vec![MusicLayerSourceSpec {
                         layer_id: "full".into(),
                         path: format!("{id}.wav"),

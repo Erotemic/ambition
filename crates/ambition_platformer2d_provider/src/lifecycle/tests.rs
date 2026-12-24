@@ -405,7 +405,7 @@ fn cue_only_preparation_does_not_report_deliberate_silence() {
             cues: [(
                 id: "ambient", relative_volume: 1.0,
                 media: Inline(asset_root: "audio", bpm: 120.0, beats_per_bar: 4.0,
-                    sections: [(id: "song", duration_beats: 4.0, looped: true,
+                    sections: [(id: "song", duration_beats: 4.0, looping: true,
                         sources: [(layer_id: "full", path: "ambient.ogg")])]),
                 layers: [(id: "full", slot: 0)],
                 states: [(id: "song", section_id: "song", gains: [(layer_id: "full", gain: 1.0)])],

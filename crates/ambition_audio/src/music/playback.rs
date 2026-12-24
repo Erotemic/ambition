@@ -130,7 +130,7 @@ pub(crate) struct MusicPlaybackRequest {
     pub state_id: Option<String>,
     pub phase_policy: MusicPhasePolicy,
     pub voices: Vec<MusicVoiceSource>,
-    pub looped: bool,
+    pub looping: bool,
     /// The incoming group's entrance.
     pub fade_seconds: f32,
     /// The retirement of the group this one replaces. It equals the entrance
@@ -150,7 +150,7 @@ impl MusicPlaybackRequest {
     fn can_continue(&self, other: &Self) -> bool {
         self.same_use(other)
             && self.start_after == other.start_after
-            && self.looped == other.looped
+            && self.looping == other.looping
             && self.voices.len() == other.voices.len()
             && self
                 .voices
@@ -612,7 +612,7 @@ impl MusicPlayback {
                 group.submitted_at = now;
             }
             if group.phase == MusicGroupPhase::Submitted
-                && !group.request.looped
+                && !group.request.looping
                 && group
                     .transport_origin
                     .zip(transport_now)
@@ -786,7 +786,7 @@ impl MusicPlayback {
                     matches!(state, VoiceObservation::Absent | VoiceObservation::Stopped)
                 });
                 if terminal {
-                    let complete = !group.request.looped
+                    let complete = !group.request.looping
                         && observations
                             .iter()
                             .all(|state| matches!(state, VoiceObservation::Stopped));
@@ -945,7 +945,7 @@ impl MusicPlayback {
             .iter()
             .map(|source| MusicVoice {
                 shape: None,
-                handle: output.submit(occurrence, &source.source, request.looped),
+                handle: output.submit(occurrence, &source.source, request.looping),
                 gain: source.gain,
                 last_gain: None,
                 applied_gain: None,
@@ -1022,7 +1022,7 @@ trait MusicVoiceOutput {
         &mut self,
         id: MusicPlaybackOccurrence,
         source: &Handle<KiraAudioSource>,
-        looped: bool,
+        looping: bool,
     ) -> Handle<AudioInstance>;
     fn observe(&self, handle: &Handle<AudioInstance>) -> VoiceObservation;
     fn shape(
@@ -1040,7 +1040,7 @@ trait MusicVoiceOutput {
 struct RecordedVoice {
     started: Option<f64>,
     shape: MusicSourceShape,
-    looped: bool,
+    looping: bool,
     stopped: bool,
 }
 
@@ -1136,7 +1136,7 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
         &mut self,
         id: MusicPlaybackOccurrence,
         source: &Handle<KiraAudioSource>,
-        looped: bool,
+        looping: bool,
     ) -> Handle<AudioInstance> {
         self.recording.submitted += 1;
         if self.mode.emits_to_device() {
@@ -1145,7 +1145,7 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
                 id,
                 &handle,
                 self.decoded.get(source).expect("decoded before submission"),
-                looped,
+                looping,
             ) {
                 self.instances
                     .insert(handle.id(), instance)
@@ -1160,7 +1160,7 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
                 RecordedVoice {
                     started: None,
                     shape: MusicSourceShape::decoded(asset),
-                    looped,
+                    looping,
                     stopped: false,
                 },
             );
@@ -1177,11 +1177,11 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
                     None => VoiceObservation::Paused,
                     Some(started) if self.now < started => VoiceObservation::Waiting,
                     Some(started)
-                        if !voice.looped && self.now - started >= voice.shape.seconds() =>
+                        if !voice.looping && self.now - started >= voice.shape.seconds() =>
                     {
                         VoiceObservation::Stopped
                     }
-                    Some(started) => VoiceObservation::Playing(if voice.looped {
+                    Some(started) => VoiceObservation::Playing(if voice.looping {
                         (self.now - started).rem_euclid(voice.shape.seconds())
                     } else {
                         self.now - started
@@ -1337,7 +1337,7 @@ pub fn advance_music_playback(
                         cue.outro_state.is_some() && cue.outro_state == group.request.state_id
                     }) {
                         MusicDirectorMode::AdaptiveOutro
-                    } else if group.request.looped {
+                    } else if group.request.looping {
                         MusicDirectorMode::AdaptiveLoop
                     } else {
                         MusicDirectorMode::AdaptiveIntro

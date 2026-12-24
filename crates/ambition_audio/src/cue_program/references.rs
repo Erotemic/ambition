@@ -169,7 +169,7 @@ pub(super) fn cue_reference_errors(
                     linked
                         .sections
                         .iter()
-                        .any(|section| section.id == state.section_id && section.looped)
+                        .any(|section| section.id == state.section_id && section.looping)
                 });
             if field == "entry_state" && loops {
                 errors.push(format!(

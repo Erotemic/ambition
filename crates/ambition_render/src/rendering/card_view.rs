@@ -2771,7 +2771,7 @@ mod tests {
                 frame_px: [80.0, 60.0],
                 span_px: [4.0, 76.0],
                 top_px: 32.0,
-                faces_right: true,
+                authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
                 hum: None,

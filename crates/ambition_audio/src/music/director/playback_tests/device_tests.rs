@@ -196,7 +196,7 @@ fn a_native_short_continuation_finishes_once_between_host_observations() {
             if let MusicCueMedia::Inline { sections, .. } = &mut cue.media {
                 sections[0].duration_beats = 2.0;
                 sections[1].duration_beats = 0.02;
-                sections[1].looped = false;
+                sections[1].looping = false;
             }
         }
         let catalog = MusicCueCatalog::prepare(authored, &Default::default()).unwrap();

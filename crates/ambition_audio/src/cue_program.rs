@@ -58,7 +58,7 @@ pub struct PreparedMusicSection {
     pub clock: PreparedMusicClock,
     pub markers: Vec<crate::music_media::MusicFrameMarker>,
     pub retained_material: Option<crate::music_media::MusicRetainedMaterial>,
-    pub looped: bool,
+    pub looping: bool,
     pub sources: Vec<PreparedMusicSource>,
 }
 
@@ -91,7 +91,7 @@ impl PreparedMusicSection {
             return None;
         }
         let pass = self
-            .looped
+            .looping
             .then_some(asset_seconds.or(self.musical_duration_seconds))
             .flatten();
         let position = pass.map_or(position, |period| position.rem_euclid(period));
@@ -108,7 +108,7 @@ impl PreparedMusicSection {
             MusicExitRule::MusicalEnd => until(self.musical_duration_seconds?),
             MusicExitRule::Bars(bars) => {
                 let delay = self.clock.delay_to_boundary(position, *bars, pass)?;
-                if !self.looped
+                if !self.looping
                     && self
                         .musical_duration_seconds
                         .is_some_and(|end| position + delay > end + 1e-9)

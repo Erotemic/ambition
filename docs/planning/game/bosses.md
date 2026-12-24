@@ -23,7 +23,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | T-rex | `fight_discovery` balance run and human playtest |
 | Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
-| Inugami Wolfenstein | **next: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
+| Inugami Wolfenstein | **built: [the fight and the shared aura](wolfenstein-fight-and-aura.md)**; `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |

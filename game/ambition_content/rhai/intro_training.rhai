@@ -75,12 +75,14 @@ fn lesson() {
         this.scene("intro_charger");
         return;
     }
-    if !("intro_training_active" in room.flags) {
-        // The raid started (`intro_raiders_coming`, set inside the arrival
-        // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
-        // taken between them brings the raiders back with the room, and the
-        // arrival plays again to stage and release them.
-        let called = "intro_raid_ready" in room.flags || "intro_raiders_coming" in room.flags;
+    // The raid started (`intro_raiders_coming`, set inside the arrival
+    // scene) is not the arrival done (`intro_raid_arrival_seen`): a save
+    // taken between them brings the raiders back with the room, and the
+    // arrival plays again to stage and release them.
+    let called = "intro_raid_ready" in room.flags || "intro_raiders_coming" in room.flags;
+    // The raid ends a lesson. Scout can accept one in a talk that was still
+    // open when the day ended.
+    if called || !("intro_training_active" in room.flags) {
         if !room.busy && called && !("intro_raid_arrival_seen" in room.flags) && !("intro_creator_fragment_seen" in room.flags) {
             this.scene("intro_raid_at_the_door");
             // The door scene gives the first group its approach order.

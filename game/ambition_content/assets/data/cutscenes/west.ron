@@ -852,4 +852,82 @@
             Command(line: "actor.talk_to @fia ride_after"),
         ],
     ),
+    // A HOME. After either outing, and a while in town, Oiler asks Scout up to
+    // supper. All of them are on the loft for it, and Fia has built a cot.
+    (
+        id: "west_a_day_in_town",
+        starts_in: ["frontier_capital_market", "frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_front_door"),
+        holds: Cast,
+        beats: [SetFlag(id: "west_day_in_town", on: true)],
+        seen_flag: Some("west_day_after_the_whistle"),
+    ),
+    (
+        id: "west_another_day_in_town",
+        starts_in: ["frontier_capital_market", "frontier_capital_salvage"],
+        starts_when: Some("world.flag_set west_ride_told"),
+        holds: Cast,
+        beats: [SetFlag(id: "west_day_in_town", on: true)],
+        seen_flag: Some("west_day_after_the_ride"),
+    ),
+    (
+        id: "west_the_invitation",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_day_in_town and not world.flag_set west_dinner_asked and actor.count_is npc_oiler 1 and actor.within @scout @oiler 240 and not conversation.has npc_oiler and not conversation.has npc_fia"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler"))],
+        beats: [
+            Attempt(line: "actor.approach @oiler @scout 72 keeps_to_its_tasks", seconds_at_most: 6.0, if_late: Cancel),
+            Command(line: "actor.face @oiler @scout"),
+            Command(line: "actor.talk_to @oiler home_invitation"),
+        ],
+    ),
+    (
+        // Galwah comes from the market, by the door, and the light comes back on
+        // the four of them at the table. The walk itself is a minute long.
+        id: "west_up_to_supper",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_dinner_agreed and actor.count_is npc_fia 1 and not conversation.has npc_oiler"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler")), ("fia", Character("npc_fia"))],
+        beats: [
+            // He is at the door already, unless somebody sees him in the market.
+            Attempt(line: "actor.stage_offscreen npc_galwah frontier_capital_market capital_market_shop", seconds_at_most: 1.0),
+            Command(line: "actor.travel_to npc_galwah frontier_capital_workshop home_galwah keeps_to_its_tasks -"),
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.8),
+            Command(line: "world.wait_until evening"),
+            WaitFor(condition: "actor.count_is npc_galwah 1", seconds_at_most: 20.0),
+            Command(line: "actor.ride npc_galwah shop_loft 0.483"),
+            Command(line: "actor.ride players shop_loft 0.619"),
+            Command(line: "actor.ride @fia shop_loft 0.7125"),
+            Command(line: "actor.ride @oiler shop_loft 0.8167"),
+            Command(line: "actor.travel_to @oiler frontier_capital_workshop home_oiler keeps_to_its_tasks -"),
+            Command(line: "actor.travel_to @fia frontier_capital_workshop home_fia keeps_to_its_tasks -"),
+            Command(line: "actor.face @scout @fia"),
+            Wait(seconds: 0.6),
+            Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.8),
+        ],
+        seen_flag: Some("west_went_up"),
+    ),
+    (
+        id: "west_supper",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_went_up and not world.flag_set west_supper_over and actor.count_is npc_galwah 1 and actor.near @scout home_fia 190 and actor.near @fia home_fia 60 and actor.near @oiler home_oiler 60 and actor.near @galwah home_galwah 60 and not conversation.has npc_fia and not conversation.has npc_oiler"),
+        roles: [("scout", Character("player_robot_v3")), ("oiler", Character("npc_oiler")), ("fia", Character("npc_fia")), ("galwah", Character("npc_galwah"))],
+        beats: [
+            Command(line: "actor.face @galwah @fia"),
+            Command(line: "actor.face @oiler @scout"),
+            Command(line: "actor.face @fia @scout"),
+            Command(line: "actor.talk_to @fia home_supper"),
+        ],
+    ),
+    (
+        id: "west_good_night",
+        starts_in: ["frontier_capital_workshop"],
+        starts_when: Some("world.flag_set west_supper_over and actor.count_is npc_galwah 1 and not conversation.has npc_fia"),
+        roles: [("galwah", Character("npc_galwah"))],
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to @galwah frontier_capital_market market_galwah keeps_to_its_tasks -"),
+        ],
+        seen_flag: Some("west_galwah_said_good_night"),
+    ),
 ]

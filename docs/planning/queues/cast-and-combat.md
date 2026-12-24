@@ -1,7 +1,8 @@
 # Agent 3: cast and combat
 
 **In hand:** item 5, the warrant fight and the gate guards, in a practice room
-(2026-12-23, the main checkout).
+(2026-12-23, the main checkout). Files: `sandbox.ldtk`, its new generator
+`gate_guard_practice/`, and the three Authority guard rows of the catalog.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.

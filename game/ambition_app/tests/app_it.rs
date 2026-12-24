@@ -19,6 +19,7 @@ mod playtest_ability_access;
 mod lightning_is_authored_in_rhai;
 mod ignition_feedback;
 mod story_mechanics_land;
+mod the_capital_is_a_climb;
 mod the_western_line;
 mod the_ship_of_the_imagination;
 mod the_man_who_lives_on_a_comet;

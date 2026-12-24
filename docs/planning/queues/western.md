@@ -135,4 +135,9 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-None.
+- **Put the gate guards at a gate** (agent 3's fight; the story's gate
+  operation). Copy the three `EnemySpawn` rows and the drain from the practice
+  room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
+  guard notices a body up to 360 px away, through walls, and the one at the
+  post up to 480 px. The post guard stands at the lip of the post, or its shots
+  end in the post.

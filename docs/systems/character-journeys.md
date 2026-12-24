@@ -50,7 +50,8 @@ on each tick.
 
 A character with no live body walks its legs in simulation time. A leg fixes its
 room, hop, end points and time estimate when it starts. The pace is the pace of its
-brain, so a traveler is not faster unseen than seen. A clear, level path uses the
+brain, with one exception: a dormant traveler moves four
+times faster when its destination room is live and its arrival writes a fact. A clear, level path uses the
 walking pace; another path adds time. The whereabouts row samples the leg, so a room
 that opens builds the body at about the correct position. Dormant travel does not
 simulate fights, falls, jumps or solids in a room.

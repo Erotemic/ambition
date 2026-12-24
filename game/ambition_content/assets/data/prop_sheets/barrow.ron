@@ -24,10 +24,10 @@
     // its box, as the temple keys are.
     "barrow_ward_key": (scale: 1.4),
     // Loose remains and funerary props. Enable breakage on each placement.
-    "barrow_loose_skull": (),
-    "barrow_loose_femur": (),
-    "barrow_loose_rib": (),
-    "barrow_loose_vertebra": (),
+    "barrow_loose_skull": (resident: true),
+    "barrow_loose_femur": (resident: true),
+    "barrow_loose_rib": (resident: true),
+    "barrow_loose_vertebra": (resident: true),
     "barrow_ash_urn": (),
     "barrow_funeral_urn": (),
     "barrow_ossuary_jar": (),

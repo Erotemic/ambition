@@ -1,8 +1,8 @@
 // The `space_*` prop sheets. The fields are in `README.md` here.
 {
     // The rocks of the space chart (`src/sky/chart.ron`).
-    "space_asteroid_potato": (),
-    "space_asteroid_shard": (),
-    "space_asteroid_round": (),
-    "space_asteroid_lobed": (),
+    "space_asteroid_potato": (resident: true),
+    "space_asteroid_shard": (resident: true),
+    "space_asteroid_round": (resident: true),
+    "space_asteroid_lobed": (resident: true),
 }

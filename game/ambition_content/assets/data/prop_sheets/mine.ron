@@ -13,7 +13,7 @@
     "mine_lock_screen": (),
     "mine_cage": (),
     "mine_ore_cart": (),
-    "mine_fault_wave": (),
+    "mine_fault_wave": (resident: true),
     "mine_falling_crystal": (),
     "mine_lamp": (),
     "mine_air_line": (),

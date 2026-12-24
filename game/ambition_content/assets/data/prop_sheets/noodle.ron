@@ -8,9 +8,9 @@
     "noodle_hank_linguine": (),
     "noodle_hank_spaghetti": (),
     // Standalone kitchen utensils; the same sheets can be used for held art.
-    "noodle_colander": (),
-    "noodle_spaghetti_fork": (),
-    "noodle_pasta_tongs": (),
+    "noodle_colander": (resident: true),
+    "noodle_spaghetti_fork": (resident: true),
+    "noodle_pasta_tongs": (resident: true),
     // Whole ingredients and prepared food pieces for the Noodle dimension.
     "noodle_ingredient_carrot": (),
     "noodle_ingredient_carrot_coin": (),

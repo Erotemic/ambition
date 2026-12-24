@@ -22,10 +22,10 @@
     "automaton_arena_ring": (),
     "automaton_failure_log": (),
     // Cellular fixtures. The fracture profile dissolves the displayed cells.
-    "automaton_cache_crate": (),
-    "automaton_register_stack": (),
-    "automaton_logic_console": (),
-    "automaton_tape_spool": (),
-    "automaton_latch_canister": (),
-    "automaton_lattice_lantern": (),
+    "automaton_cache_crate": (resident: true),
+    "automaton_register_stack": (resident: true),
+    "automaton_logic_console": (resident: true),
+    "automaton_tape_spool": (resident: true),
+    "automaton_latch_canister": (resident: true),
+    "automaton_lattice_lantern": (resident: true),
 }

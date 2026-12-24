@@ -1,8 +1,8 @@
 // Prop sheets of small families. The fields are in `README.md` here.
 {
-    "rescue_parcel_prop": (scale: 1.4),
+    "rescue_parcel_prop": (resident: true, scale: 1.4),
     "breakable_wood_crate": (),
-    "fracture_olive_jar": (),
+    "fracture_olive_jar": (resident: true),
     "fracture_glass_flask": (),
     "fracture_stave_barrel": (),
     // Reusable bronze instruments, supports, and padded striker.
@@ -11,7 +11,7 @@
     "bell_with_stand": (integrated_control: Some((cue: Some("boss.clockwork_warden.time_bell")))),
     "gong_stand": (),
     "gong_with_stand": (),
-    "gong_mallet": (),
+    "gong_mallet": (resident: true),
     "evil_thorn_bush": (),
     // Wolfenstein's slab: he lies on it under his sheet until he wakes
     // (`wolfenstein` rows `bench_sleep`, `bench_wake`); it stays after.
@@ -30,7 +30,7 @@
     // The cut-rope arena.
     "cut_rope_rope": (frame_sample_inset: 2),
     "cut_rope_anvil": (frame_sample_inset: 2),
-    "cut_rope_piano": (frame_sample_inset: 2),
+    "cut_rope_piano": (resident: true, frame_sample_inset: 2),
     "hub_gallery_plaques": (),
     "biome_gallery_signs": (),
     "gram_reaper_hall_plaque": (),
@@ -42,7 +42,7 @@
     // its own kind with `ring` made `glyphs`.
     "triangle_gate_ring": (sheet: Some("triangle_gate_ring"), frame_sample_inset: 2),
     "triangle_gate_portal": (sheet: Some("triangle_gate_portal"), frame_sample_inset: 2),
-    "triangle_gate_glyphs": (sheet: Some("triangle_gate_glyphs"), frame_sample_inset: 2),
+    "triangle_gate_glyphs": (resident: true, sheet: Some("triangle_gate_glyphs"), frame_sample_inset: 2),
     // Magical's portal arch (`targets/props/starlit_arch.py`): the same
     // assembly in pale starlit stone with gold stars set in it.
     "starlit_arch_ring": (sheet: Some("starlit_arch_ring"), frame_sample_inset: 2),
@@ -115,9 +115,9 @@
     "river_fireflies": (),
     "hobford_gate_viaduct": (),
     // Botanical traps, plus existing severable vegetation and puffball art.
-    "incidental_thorn_bramble_barrier": (),
-    "incidental_hanging_vine_curtain": (),
-    "incidental_puffballs": (),
+    "incidental_thorn_bramble_barrier": (resident: true),
+    "incidental_hanging_vine_curtain": (resident: true),
+    "incidental_puffballs": (resident: true),
     // The catacombs under the moor (Evil).
     "catacombs_west": (),
     "catacombs_east": (),

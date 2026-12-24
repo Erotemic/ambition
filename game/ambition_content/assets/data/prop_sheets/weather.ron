@@ -9,7 +9,7 @@
     "weather_sand_front_left": (),
     "weather_snow_front": (),
     "weather_snow_front_left": (),
-    "weather_hail_1": (),
-    "weather_hail_2": (),
-    "weather_hail_3": (),
+    "weather_hail_1": (resident: true),
+    "weather_hail_2": (resident: true),
+    "weather_hail_3": (resident: true),
 }

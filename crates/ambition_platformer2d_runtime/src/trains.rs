@@ -254,7 +254,9 @@ pub fn start_placed_bodies(
             .find_map(|(_, set)| set.0.iter().find(|platform| platform.id == ride.platform));
         if let Some(platform) = platform {
             let top = platform.pos.y - platform.size.y * 0.5;
-            kin.pos = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let seat = ae::Vec2::new(platform.pos.x + ride.along, top - kin.size().y * 0.5);
+            let from_its_marker = seat - kin.pos;
+            ae::movement::carry_body(&mut kin, None, from_its_marker);
             // A talk that came over the edge reads the box on this tick.
             if let Some(mut bounds) = bounds {
                 bounds.center = kin.pos;

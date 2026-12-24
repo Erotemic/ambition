@@ -1840,7 +1840,7 @@ watch_paths = ["crates/ambition_input/src/lib.rs"]
 rationale = "ambition_input keeps the old import path as a compat re-export"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-contains = ["pub use ambition_platformer2d_core::ControlFrame"]
+contains = ["pub use ambition_platformer2d_core::{ControlButton, ControlButtons, ControlFrame}"]
 file = "crates/ambition_input/src/lib.rs"
 
 

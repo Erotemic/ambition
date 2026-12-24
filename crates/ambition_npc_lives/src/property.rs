@@ -58,7 +58,7 @@ pub(crate) fn see_what_broke(
     book: Res<PropertyBook>,
     mut witnesses: ResMut<ResidentWitnesses>,
     save: Option<Res<AmbitionGameSave>>,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
     tick: Option<Res<SimTick>>,
     senses: SenseExtent,
     rooms: LiveRooms,
@@ -106,7 +106,7 @@ pub(crate) fn see_what_broke(
     for (room, (enough, owner)) in remarks {
         let Ok((_, form, at, _)) = owners.get(owner) else { continue };
         let occasion = if enough > 0 { "property.enough" } else { "property.broken" };
-        let line = catalog.as_ref().and_then(|catalog| catalog.occasion_line(form.id(), occasion, (now / 60) as u32));
+        let line = catalog.occasion_line(form.id(), occasion, (now / 60) as u32);
         if let Some(line) = line {
             vfx.write(ambition_vfx::vfx::VfxInRoom {
                 room: Some(room),

@@ -53,6 +53,12 @@ the main player leaves, the song continues for the other.
 
 ## Requests
 
+- From the main checkout (2026-12-24): `rollback_schema_baseline::the_rollback_schema_matches_its_recorded_baseline`
+  fails since `c9d4db0cee`. `PokerGames`, `WarGames` and `BandSongs` became room
+  components, and the session checksum no longer reads them: two peers can
+  disagree about a card and nothing reports it. Give the three their checksum
+  again, or say why they need none. Then run
+  `python3 scripts/regen/rollback_schema.py`.
 - From agent 2 (2026-12-23): when a song or a game of War ends, record its
   result with `ambition_persistence::story::activity_ended`, or with the command
   `activity.end <activity> <result>`. A story then asks

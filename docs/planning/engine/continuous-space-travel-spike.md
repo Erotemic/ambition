@@ -245,8 +245,8 @@ What it does not answer:
 - The rider's stick flies it. It goes up through a sky and across space as
   Scout's own flight does.
 - A ship that is left in a room is gone. Scout can call it again.
-- The development starting bag has the item. In the story, Carl teaches it
-  midway through the Society's arc; that is not authored.
+- Every run starts with the item (Jon, 2026-12-24). No event in the world has
+  to give it.
 
 Not built: the interior (a concept only, a separate room behind the hatch),
 and the Society's own ship, which has art but no catalog row.
@@ -410,14 +410,12 @@ flight between planets, and the maintainer can put another in its place.
   guests: one from the Western, one from Eureka and one from the little moon.
   They come when all three have said yes.
 - **The thanks for it is the Warp Drive,** so the first voyage is flown without
-  one. A new story game still needs a way to get the ship: see
-  [the ship](#the-ship).
-- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation.
-
-| Not done | Now |
-|---|---|
-| A guest is in two places | Until dinner is over, each guest also stands at home. Each home placement needs a `present_when` |
-| The ship in a new story game | Carl teaches it midway through the Society's arc, which is not authored |
+  one.
+- **A guest is in one place.** From the time that all three are asked until
+  dinner is over, Elias, the Patent Clerk, the mechanic and Carl are not at home
+  (`present_when` on each home placement).
+- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation
+  and looks for each guest at home, at dinner and at home again.
 
 **The engine part of this plan ends here.** The story page states no number of
 voyages and selects none, so each later one is a story choice of the maintainer,

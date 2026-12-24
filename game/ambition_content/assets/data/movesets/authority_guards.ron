@@ -1,0 +1,99 @@
+// The Gate Authority's guards at a gate: two who strike in turn, and one who
+// holds a raised post with a sidearm. The aim is the warning of the shot.
+(
+    schema_version: 1,
+    entities: [
+    (
+        id: "npc_authority_soldier",
+        contracts: (moveset: Some((
+            verbs: {"attack": "trooper_shove"},
+            moves: [(
+                id: "trooper_shove",
+                display_name: Some("Trooper Shove"),
+                clip: (clip: "attack_side"),
+                duration_s: 0.76,
+                windows: [
+                    (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: []),
+                    (start_s: 0.36, end_s: 0.46, tag: Active, volumes: [(
+                        shape: Rect(offset: (22.0, 4.0), half_extents: (11.0, 13.0)),
+                        damage: 1, knockback: 150.0, launch_dir: Some((1.0, -0.10)),
+                        depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.46, end_s: 0.76, tag: Recovery, volumes: []),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.36, kind: Sfx(cue: "swing.light")),
+                ],
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    ),
+    (
+        id: "npc_authority_patrol",
+        contracts: (moveset: Some((
+            verbs: {"attack": "patrol_swing"},
+            moves: [(
+                id: "patrol_swing",
+                display_name: Some("Baton Swing"),
+                clip: (clip: "item_swing"),
+                duration_s: 0.62,
+                windows: [
+                    (start_s: 0.0, end_s: 0.28, tag: Startup, volumes: []),
+                    (start_s: 0.28, end_s: 0.36, tag: Active, volumes: [(
+                        shape: Rect(offset: (20.0, 8.0), half_extents: (11.0, 12.0)),
+                        damage: 1, knockback: 96.0, launch_dir: Some((1.0, -0.10)),
+                        depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.36, end_s: 0.62, tag: Recovery, volumes: []),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.28, kind: Sfx(cue: "swing.light")),
+                ],
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    ),
+    (
+        id: "npc_authority_soldier_female",
+        contracts: (moveset: Some((
+            verbs: {"ranged": "trooper_sidearm", "attack": "trooper_shove"},
+            moves: [(
+                id: "trooper_sidearm",
+                display_name: Some("Sidearm"),
+                clip: (clip: "aim"),
+                duration_s: 0.9,
+                windows: [
+                    (start_s: 0.0, end_s: 0.6, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.6, end_s: 0.9, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.6, kind: Ranged),
+                ],
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+            ), (
+                id: "trooper_shove",
+                display_name: Some("Trooper Shove"),
+                clip: (clip: "attack_side"),
+                duration_s: 0.76,
+                windows: [
+                    (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: []),
+                    (start_s: 0.36, end_s: 0.46, tag: Active, volumes: [(
+                        shape: Rect(offset: (22.0, 4.0), half_extents: (11.0, 13.0)),
+                        damage: 1, knockback: 150.0, launch_dir: Some((1.0, -0.10)),
+                        depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.46, end_s: 0.76, tag: Recovery, volumes: []),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.36, kind: Sfx(cue: "swing.light")),
+                ],
+                gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    ),
+    ],
+)

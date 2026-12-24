@@ -356,6 +356,18 @@ impl RoomSet {
         true
     }
 
+    /// Whether every way from `room` to the room at `address` goes through a
+    /// [`Boundary`](super::LoadingZonePresentation::Boundary): a flight up to
+    /// the sky, and no walk.
+    pub fn only_across_a_boundary(&self, room: &LiveRoomDefinition, address: &str) -> bool {
+        let mut ways = room.exits().iter().filter(|exit| exit.to_room == address).peekable();
+        ways.peek().is_some()
+            && ways.all(|exit| {
+                zone_in(room.spec(), &exit.zone)
+                    .is_some_and(|zone| zone.presentation == super::LoadingZonePresentation::Boundary)
+            })
+    }
+
     /// The addresses one hop out from `room`, each once: what a transition
     /// INTO `room` will prefetch, and therefore what a room commit keeps
     /// resident. Catalog rooms come first in catalog order, then addresses a
@@ -490,6 +502,11 @@ impl RoomSet {
             let Some(zone) = room.spec().loading_zones.iter().find(|zone| zone.id == exit.zone) else {
                 continue;
             };
+            // The way up to the sky is over a player everywhere. It comes
+            // after the rooms that a walk leads to.
+            if zone.presentation == super::LoadingZonePresentation::Boundary {
+                continue;
+            }
             let distance = standing
                 .iter()
                 .map(|at| zone.aabb.closest_point(*at).distance(*at))

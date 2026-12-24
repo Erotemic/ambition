@@ -91,6 +91,9 @@ pub(crate) fn rebuild_passage_views(
         Option<&PassageLookView>,
     )>,
     stale: Query<Entity, (With<PassageLookView>, Without<ZonePassage>)>,
+    // A rider inside its mount is not drawn.
+    riders: Query<(Entity, &ambition_mount::RidingOn), Without<ZonePassage>>,
+    enclosing: Query<&ambition_mount::MountSlot, With<ambition_mount::EnclosesRider>>,
     rooms: LiveRooms,
 ) {
     let mut next = PassageViews::default();
@@ -125,7 +128,18 @@ pub(crate) fn rebuild_passage_views(
             }
         }
     }
-    for entity in &stale {
+    let inside: Vec<Entity> = riders
+        .iter()
+        .filter(|(rider, riding)| enclosing.get(riding.mount).is_ok_and(|slot| slot.rider == Some(*rider)))
+        .map(|(rider, _)| rider)
+        .collect();
+    for rider in &inside {
+        let unseen = PassageLookView { scale: 1.0, alpha: 0.0, shade: 0.0, transit: 0.0 };
+        if !stale.contains(*rider) {
+            commands.entity(*rider).try_insert(unseen);
+        }
+    }
+    for entity in stale.iter().filter(|entity| !inside.contains(entity)) {
         commands.entity(entity).try_remove::<PassageLookView>();
     }
     if *views != next {

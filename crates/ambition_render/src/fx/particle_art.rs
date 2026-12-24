@@ -5,9 +5,12 @@
 //! particle's own colour tints it. `None` ([`ParticleDetail::Flat`]) is the
 //! plain square, and moves exactly as it always has.
 
-use ambition_persistence::settings::ParticleDetail;
+use ambition_persistence::settings::{ParticleDetail, ResolvedVisualQuality};
+use bevy::ecs::system::SystemParam;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
+
+use crate::rendering::sprite_frame::WorldSpriteRasterItem;
 
 use super::{ParticleKind, ParticleVisual, STREAK_SECONDS};
 
@@ -18,9 +21,11 @@ const PUFFS: usize = 3;
 const ROWS: usize = PUFFS + 2;
 /// After the puffs: shard shapes, the spark, the streak, then the coin.
 const SHARDS: usize = 4;
-const SPARK: usize = PUFFS * COLUMNS + SHARDS;
+pub(super) const SPARK: usize = PUFFS * COLUMNS + SHARDS;
 const STREAK: usize = SPARK + 1;
 const COIN: usize = STREAK + 1;
+/// An expanding ring with a soft inner wash: a blow with no authored mark.
+pub(super) const FLASH: usize = COIN + 1;
 
 /// The spark's halo is drawn at this brightness and its tint is raised to
 /// match, so the core saturates to white-hot and the halo keeps the colour.
@@ -29,7 +34,7 @@ const HALO: f32 = 0.5;
 /// How many times as long as its square a drawn puff stays up.
 pub(super) const SMOKE_LINGERS: f32 = 1.8;
 
-#[derive(Clone)]
+#[derive(Resource)]
 pub struct ParticleArt {
     image: Handle<Image>,
     layout: Handle<TextureAtlasLayout>,
@@ -44,7 +49,7 @@ pub struct Dressing {
 }
 
 impl ParticleArt {
-    pub fn draw(images: &mut Assets<Image>, layouts: &mut Assets<TextureAtlasLayout>) -> Self {
+    fn new(images: &mut Assets<Image>, layouts: &mut Assets<TextureAtlasLayout>) -> Self {
         Self {
             image: images.add(atlas_image()),
             layout: layouts.add(TextureAtlasLayout::from_grid(
@@ -57,14 +62,56 @@ impl ParticleArt {
         }
     }
 
-    pub fn bind(&self, sprite: &mut Sprite, cell: usize) {
-        if sprite.image != self.image {
-            sprite.image = self.image.clone();
-            sprite.texture_atlas = Some(TextureAtlas { layout: self.layout.clone(), index: cell });
-        } else if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = cell;
-        }
+    /// Draw one cell of the atlas as this sprite.
+    pub fn draw(&self, art: &mut WorldSpriteRasterItem, cell: usize, size: BVec2, color: Color) {
+        art.edit(|sprite| {
+            if sprite.image != self.image {
+                sprite.image = self.image.clone();
+                sprite.texture_atlas = Some(TextureAtlas { layout: self.layout.clone(), index: cell });
+            } else if let Some(atlas) = &mut sprite.texture_atlas {
+                atlas.index = cell;
+            }
+            sprite.custom_size = Some(size);
+            sprite.color = color;
+        });
     }
+}
+
+/// The drawn art, for a system that has a flat road as well.
+#[derive(SystemParam)]
+pub struct DrawnParticles<'w> {
+    quality: Option<Res<'w, ResolvedVisualQuality>>,
+    art: Option<Res<'w, ParticleArt>>,
+}
+
+impl DrawnParticles<'_> {
+    /// `None` where this quality, or a host with no image store, draws flat.
+    pub fn look(&self) -> Option<(&ParticleArt, ParticleDetail)> {
+        let detail = self.quality.as_ref()?.budget.particles.detail;
+        (detail != ParticleDetail::Flat).then_some(())?;
+        Some((self.art.as_deref()?, detail))
+    }
+}
+
+/// Draw the atlas the first time a quality asks for it.
+pub(super) fn draw_particle_art(
+    mut commands: Commands,
+    quality: Option<Res<ResolvedVisualQuality>>,
+    images: Option<ResMut<Assets<Image>>>,
+    layouts: Option<ResMut<Assets<TextureAtlasLayout>>>,
+) {
+    let (Some(quality), Some(mut images), Some(mut layouts)) = (quality, images, layouts) else {
+        return;
+    };
+    if quality.budget.particles.detail != ParticleDetail::Flat {
+        commands.insert_resource(ParticleArt::new(&mut images, &mut layouts));
+    }
+}
+
+/// The tint that gives a light its white-hot core and leaves its halo `color`.
+pub(super) fn lit(color: Color) -> Color {
+    let c = color.to_srgba();
+    Color::srgba(c.red / HALO, c.green / HALO, c.blue / HALO, c.alpha)
 }
 
 /// Whether the drawn art covers this kind. A heart brings its own picture.
@@ -119,16 +166,15 @@ pub(super) fn dress(p: &ParticleVisual, seed: u32, heading: f32, detail: Particl
         },
         ParticleKind::Spark | ParticleKind::Streak => {
             let streak = p.kind == ParticleKind::Streak;
-            let hot = 1.0 / HALO;
-            let width = if streak { p.radius * 2.2 * (1.0 - 0.6 * t) } else { p.radius * 1.9 * (1.0 - 0.5 * t) };
+            let width = if streak { p.radius * 2.2 * (1.0 - 0.6 * t) } else { p.radius * 2.6 * (1.0 - 0.6 * t) };
             let glow = if detail == ParticleDetail::Rich { 1.35 } else { 1.0 };
-            let reach = if streak { STREAK_SECONDS * 1.6 } else { STREAK_SECONDS * 1.2 };
+            let reach = if streak { STREAK_SECONDS * 1.6 } else { STREAK_SECONDS * 1.6 };
             // A twinkle, faster as the spark dies.
             let flicker = 0.82 + 0.18 * (p.age * 70.0 + vary(seed, 6) * 6.0).sin();
             Dressing {
-                size: BVec2::new((speed * reach).max(width * 1.4), width) * glow,
+                size: BVec2::new((speed * reach).max(width), width) * glow,
                 turn: heading,
-                color: Color::srgba(r * hot, g * hot, b * hot, a * (1.0 - t * t) * flicker),
+                color: lit(Color::srgba(r, g, b, a * (1.0 - t * t) * flicker)),
                 cell: if streak { STREAK } else { SPARK },
             }
         }
@@ -226,19 +272,27 @@ fn coin(x: f32, y: f32) -> (f32, f32) {
     (shade, 1.0 - smoothstep(0.88, 0.95, d))
 }
 
+fn flash(x: f32, y: f32) -> (f32, f32) {
+    let d = x.hypot(y);
+    let ring = (-((d - 0.78) / 0.09).powi(2)).exp();
+    (1.0, (ring + 0.22 * d * (1.0 - smoothstep(0.7, 0.8, d))).min(1.0) * (1.0 - smoothstep(0.92, 1.0, d)))
+}
+
 /// A hot core in a coloured halo. A streak is the same light drawn out, with
 /// its head at `+x`.
 fn light(x: f32, y: f32, streak: bool) -> (f32, f32) {
-    let (core, halo) = if streak {
+    // How far out from the middle of the light, with 1 the last lit texel.
+    let (d, body) = if streak {
         let along = ((x + 1.0) * 0.5).clamp(0.0, 1.0);
-        let body = along.powf(0.8) * (1.0 - smoothstep(0.82, 1.0, along));
-        let across = y.abs() / (0.22 + 0.55 * along);
-        (body * (1.0 - smoothstep(0.1, 0.45, across)), body * (1.0 - across).clamp(0.0, 1.0).powi(2))
+        (y.abs() / (0.16 + 0.70 * along), 1.5 * along.powf(0.9) * (1.0 - smoothstep(0.80, 1.0, along)))
     } else {
-        let d = x.hypot(y);
-        (1.0 - smoothstep(0.16, 0.42, d), (1.0 - d).clamp(0.0, 1.0).powi(2))
+        (x.hypot(y), 1.0)
     };
-    (HALO + (1.0 - HALO) * core, (core + halo * 0.8).min(1.0))
+    // One smooth fall from the core to nothing: a step between the two draws
+    // a pill inside a ring once the light is stretched.
+    let out = (1.0 - d).clamp(0.0, 1.0);
+    let core = (-d * d * 9.0).exp() * body;
+    (HALO + (1.0 - HALO) * core, ((core + 0.35 * out) * out * body).min(1.0))
 }
 
 fn atlas_image() -> Image {
@@ -264,6 +318,8 @@ fn atlas_image() -> Image {
                     light(x, y, cell == STREAK)
                 } else if cell == COIN {
                     coin(x, y)
+                } else if cell == FLASH {
+                    flash(x, y)
                 } else {
                     (0.0, 0.0)
                 };

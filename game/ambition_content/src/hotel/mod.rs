@@ -55,7 +55,7 @@ pub fn validate(world: &RoomSet, locked_zone: &dyn Fn(&str) -> bool) -> Vec<Stri
     ];
     // The named guests' rooms.
     addresses.extend(
-        source::authored::RESIDENTS.iter().map(|(number, _)| guest_address(&RoomNumber::from_u64(*number).expect("not zero"))),
+        source::authored::RESIDENTS.iter().map(|(number, _)| guest_address(&RoomNumber::parse_canonical(number).expect("the numbers are canonical"))),
     );
     // Each ordinary template, as the seed chooses one.
     let hotel = HylbertHotel::new(HOTEL_SEED);

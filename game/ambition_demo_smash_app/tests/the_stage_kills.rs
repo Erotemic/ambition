@@ -784,19 +784,19 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     let cues = match_cues();
     let results = [&cues.winner, &cues.draw].map(|cue| ambition_platformer2d::sfx::SfxId::new(cue));
     assert_eq!(sounds.iter().filter(|id| results.contains(id)).count(), 1, "the result sounds once");
-    let lines = app
+    let card = app
         .world()
         .resource::<ambition_platformer2d::presentation::HudReadouts>()
-        .get(&ambition_demo_smash::SMASH_RESULTS_HUD_SLOT.into())
-        .map(ambition_platformer2d::presentation::HudReadout::text)
-        .unwrap_or_default();
-    println!("{lines}");
+        .get(&ambition_demo_smash::SMASH_ANNOUNCE_HUD_SLOT.into())
+        .and_then(|readout| readout.results_of().cloned())
+        .expect("a decided match shows its results card");
     let active = app.world().resource::<ambition_platformer2d::versus_match::ActiveMatch>().clone();
     let tally = app.world().resource::<ambition_platformer2d::versus_match::MatchTally>().seats(&active).to_vec();
-    assert_eq!(lines.lines().count(), 2, "{lines}");
-    assert_eq!(tally.iter().map(|seat| seat.falls).sum::<u32>(), 1, "{lines}");
-    assert!(tally.iter().map(|seat| seat.knockouts).sum::<u32>() <= 1, "{lines}");
-    assert!(tally.iter().any(|seat| seat.damage_dealt > 0), "nobody's damage was counted: {lines}");
+    assert_eq!(card.rows.len(), 2, "{card:?}");
+    assert!(card.winner.is_some(), "one fighter is left: {card:?}");
+    assert_eq!(tally.iter().map(|seat| seat.falls).sum::<u32>(), 1, "{card:?}");
+    assert!(tally.iter().map(|seat| seat.knockouts).sum::<u32>() <= 1, "{card:?}");
+    assert!(tally.iter().any(|seat| seat.damage_dealt > 0), "nobody's damage was counted: {card:?}");
 }
 
 /// This demo's own CPU roster is seatable by its own composition.

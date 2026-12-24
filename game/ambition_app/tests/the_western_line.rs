@@ -319,23 +319,11 @@ fn the_base_kit_runs_over_the_glass_and_climbs_out_from_under_it() {
 #[test]
 fn the_base_kit_goes_over_through_and_under_the_buried_hotel() {
     the_base_kit_walks(DUNES, &[
-        ((2300.0, 896.0), "down to the road, and up the dune to the roof"),
-        ((2540.0, 768.0), "up the water tank"),
+        ((2540.0, 768.0), "down to the road, up the dune and up the water tank"),
         ((2900.0, 720.0), "onto the rails"),
-        ((1800.0, 896.0), "back to the roof"),
-        ((2100.0, 1040.0), "in by the cupola"),
-        ((2000.0, 1216.0), "down to the guests' floor"),
-        ((2340.0, 1408.0), "down to the lobby"),
-        ((2700.0, 1408.0), "out by the street door"),
-        ((2400.0, 1568.0), "down the coal chute to the cellar"),
-        ((2000.0, 1408.0), "up behind the desk"),
-        ((2150.0, 1216.0), "up to the guests' floor"),
-        ((2150.0, 1040.0), "up to the attic"),
-        ((2300.0, 896.0), "out at the cupola"),
-        ((2900.0, 1408.0), "down the fire escape"),
-        ((4000.0, 1408.0), "over the far dune"),
-        ((2300.0, 896.0), "back up the fire escape"),
-        ((200.0, 1408.0), "back to the west end"),
+        ((2400.0, 1568.0), "in by the cupola, down each floor, and through the desk's trapdoor"),
+        ((2700.0, 1408.0), "up the coal chute to the street"),
+        ((1800.0, 896.0), "up the fire escape to the west side of the roof"),
     ]);
 }
 

@@ -11,7 +11,7 @@ related_adrs:
 related_docs:
   - AGENTS.md
 related_memory:
-  - dev/journals/lessons_learned.md
+  - dev/journals/build-and-tooling.md
   - dev/benchmark-candidates/overlay-stale-feature-events-api-question-2026-05-12.md
 last_verified: 2026-10-02
 ---

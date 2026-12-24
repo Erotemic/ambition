@@ -19,7 +19,7 @@
 //! freeze is saved with the clock: while one room is live it stops the shared
 //! clock, and a connect the replay takes back takes its freeze back too.
 //! The measurements and witnesses are in
-//! `docs/planning/engine/island-rollback-and-compact-peer-input.md`.
+//! `docs/systems/hosted-multiplayer.md`.
 
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;

@@ -9,7 +9,7 @@ and the scanner below is the single authority.
 
 ⭐ A7'S HOLD, in its own words: *"after A1, enumerate item
 occurrence, holder, inventory and checkpoint baseline writers"*
-(`docs/planning/engine/actor-monolith-work-frontier.md`, A7). The packet says the
+(`docs/planning/engine/actor-monolith-decomposition.md#ownership-packets-a1-a12`, A7). The packet says the
 census comes BEFORE any type moves, so this is the deliverable, not a step
 toward one.
 

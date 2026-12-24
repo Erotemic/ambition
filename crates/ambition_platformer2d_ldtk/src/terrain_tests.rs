@@ -289,7 +289,7 @@ fn a_track_lowers_only_its_top_so_you_can_jump_up_through_it() {
         .all(|pair| !(pair[0].y == 48.0 && pair[1].y == 48.0)));
 }
 
-/// TN1 (`docs/planning/engine/dark-rooms-and-tunnels.md`): ground painted in
+/// Terrain (`docs/systems/camera-and-visual-profiles.md`): ground painted in
 /// the `Terrain` layer, lowered as a room's is, is ground the navigation graph
 /// plans over. A low floor, a 22.5° rise and a high floor, with no block: a
 /// walker stands on both floors and walks between them.

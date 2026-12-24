@@ -218,6 +218,35 @@ its last process exits. A run stops before discovery if joining would leave
 a group with its own limit. The kernel can stop a process if the scope runs
 out of memory.
 
+## Characters that draw from parts
+
+A character with a part flipbook publishes parts and draws. It publishes no
+baked sheet page. Its sheet record keeps the rows, times, boxes and feet, and it
+gets them from the recorded draws.
+
+- The publisher records each draw. It paints a whole frame only where something
+  reads the picture: one sample of each clip, the canonical frame and the
+  portraits. The sample must match the replay of the draws.
+- Art that reads its own painted pixels (a trail made from earlier frames) must
+  paint its frames to record them. Draw through the shared rig functions. A
+  direct `ImageDraw` call on the frame is not recorded, and the sample refuses it.
+- To paint each frame for review, use `--reference --target <name>`. To check
+  each frame against its paint, set `AMBITION_PART_FIRST_AUDIT=1`.
+- `baked_pages` in `authored/sprites.yaml` names each sheet that must keep its
+  pages, and the reason.
+- Quality tiers crop and reduce each part. They never reduce a packed page.
+- The publisher compares the cost of parts and pages (`realization_by_cost`).
+  Do not convert a character only to use parts. The Art cast kit
+  (`_art_cast_kit.py`) keeps its pages: its shapes bend in each frame, and its
+  parts used more texels than its trimmed pages.
+- A clip moves between its keys only when an oracle of its own rig accepts the
+  middle poses (`devtools/tween_oracle.py`, `tween_rows` in the policy). Two
+  draws that pair are not sufficient evidence: limbs went to wrong places.
+- An optimization can join or split a named track. The point and box readers use
+  `track_geometry`, which keeps the geometry from before the optimization.
+- An alternate-facing row uses the same clock, tween rows and reflection plane as
+  its source row (`mirror_of`).
+
 ## Accepted files
 
 The default store is

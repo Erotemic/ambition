@@ -525,8 +525,8 @@ pub struct PortalSchema {
 }
 
 /// How an authored portal's connection chooses its map convention
-/// (`docs/planning/engine/portal-pair-identity-and-aperture.md`, "The
-/// connection owns its map convention"). Rotation unless the author says
+/// (`docs/systems/portals.md`, "Connections, channels
+/// and held pairs"). Rotation unless the author says
 /// otherwise (maintainer decision 2026-08-08).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PortalConventionSpec {

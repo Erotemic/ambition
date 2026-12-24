@@ -14,7 +14,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 bevy = { version = "0.19.1", default-features = false }
-# The last line for Bevy 0.19 (engine/hosted-world-networking-experiment.md,
+# The last line for Bevy 0.19 (docs/systems/hosted-multiplayer.md,
 # "Library evaluation"). No I/O of its own: the link is the caller's.
 bevy_replicon = { version = "0.44", default-features = false, features = ["client", "server"] }
 serde = { workspace = true }

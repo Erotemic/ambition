@@ -15,7 +15,7 @@
 //! * `missed`   the swing missed and nothing answered it.
 //!
 //! The question it answers is the tactical-intent experiment's fixture A
-//! (`docs/planning/engine/fighter-tactical-intent.md`): with the window
+//! (`docs/planning/engine/fighter-brain.md#tactical-intent-experiment-deferred-not-active-brain-work`): with the window
 //! there (`scripts/measure/smash_punish_windows.py`), does the CPU take it?
 //!
 //! ```bash

@@ -1,4 +1,4 @@
-//! Crushing C3 (crushing-and-obstruction-response.md): a moving platform's
+//! Crushing (docs/systems/collision-geometry-and-secondary-physics.md): a moving platform's
 //! advance is a proposal. Before it commits, the bodies its leading face
 //! would push are read: each can be pushed as far as its own clearance
 //! against the room's solids, and no further without being overconstrained.

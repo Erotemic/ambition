@@ -1,5 +1,5 @@
 //! A defeat that no hit caused (CR3 in
-//! `docs/planning/engine/combat-reception-and-injury.md`).
+//! `docs/systems/hit-reception.md`).
 //!
 //! A scene's `Fall` and a world that takes a body (Mary-O's lava) defeat an
 //! ordinary actor with no strike. Each zeroed health with its own

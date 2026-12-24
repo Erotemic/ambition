@@ -81,7 +81,7 @@ Because the game should be architecturally honest.
 
 ## Scheduling facts for architectural moves
 
-Every [migration packet](actor-monolith-work-frontier.md) names the producer,
+Every [migration packet](actor-monolith-decomposition.md#ownership-packets-a1-a12) names the producer,
 consumer, clock, public phase ancestry and deferred-visibility boundary of its
 per-frame facts. A public set name alone does not prove that a reader sees this
 tick's commands or that an early-return population is unchanged.

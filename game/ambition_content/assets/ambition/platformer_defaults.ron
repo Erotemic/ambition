@@ -123,7 +123,7 @@
             refresh_on_catch: true,
         ),
     ),
-    // Crushing (crushing-and-obstruction-response.md, C6). Trains and
+    // Crushing (docs/systems/collision-geometry-and-secondary-physics.md). Trains and
     // crushers keep their schedule (the default); a lift is a passenger car
     // with a safety stop and halts on a body in its way. Scout is rigid and
     // takes damage by the pixel of a pinch, a point a pixel and at most 4 a

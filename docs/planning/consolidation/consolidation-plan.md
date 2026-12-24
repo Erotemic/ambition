@@ -5,7 +5,7 @@ not wait for C03 session-state cleanup. This is not permission to merge crates: 
 candidate against [ADR 0039](../../adr/0039-evidence-based-crate-boundaries.md), real resolved
 consumer closures, ownership, optional GGRS/Avian absence, and a reversible branch experiment.
 The new [architecture
-reassessment](../engine/architecture-reassessment-and-composable-multiplayer.md) supersedes the
+reassessment](../../adr/0039-evidence-based-crate-boundaries.md) supersedes the
 earlier implication that historical carve ordering is a permanent dependency.
 This plan ranks the work that removes independent truths. The ranking is by
 authority and lifetime leverage, not by LOC. A campaign can move down when a new

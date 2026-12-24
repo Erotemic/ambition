@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Where do published part flipbooks waste texels?
-(`docs/planning/engine/mary-o-part-realization.md`; the cost census is
+(`docs/systems/rigged-sprites.md`; the cost census is
 `scripts/measure/measure_part_flipbook_cost.py`, this asks WHY a page is big.)
 
 Reads each shipped `<target>_parts.ron` with its pages and splits its part

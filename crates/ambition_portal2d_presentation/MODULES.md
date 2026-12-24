@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`camera_continuity`](src/camera_continuity.rs) | Optional portal camera continuity: presentation-only viewpoint mapping for the camera while a controlled body straddles a portal. |
-| [`carry`](src/carry.rs) | A portal pair carries what is drawn into its entry out of its exit: every kind of drawable, by one road (`docs/planning/engine/portals-a-body-in-two-places.md`, "One road for every drawable"). |
+| [`carry`](src/carry.rs) | A portal pair carries what is drawn into its entry out of its exit: every kind of drawable, by one road (`docs/systems/portals.md`, "Rendering"). |
 | [`clip_material`](src/clip_material.rs) | Textured portal pieces with complete mesh clipping. |
 | [`effects`](src/effects.rs) | Runtime selection between the compiled-in portal transit visual effects, for live A/B comparison and profiling (the view windows cost extra render passes; on constrained targets the host needs to measure that against the bare baseline, in the SAME session). |
 | [`glow`](src/glow.rs) | The portal's line of light: where the opening of an aperture is. |

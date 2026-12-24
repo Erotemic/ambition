@@ -5,7 +5,7 @@ rooms, coordinate in chat, search/explore independently and receive benefits for
 company-operated central server must never be required for play. A peer may temporarily host the
 world, but the concrete authority, host migration, isolation and replication protocols remain
 open. Per-room rollback is a candidate only where causal boundaries can be enforced. See [engine
-reassessment](../engine/architecture-reassessment-and-composable-multiplayer.md) and [ADR
+reassessment](../../adr/0035-distributed-multiplayer-without-required-services.md) and [ADR
 0035](../../adr/0035-distributed-multiplayer-without-required-services.md).
 **State:** OPEN product plan. Ambition remains the main game.
 
@@ -56,7 +56,7 @@ policy hooks and view-index model.
 ### Local co-op behavior decided in the 2026-10-24 playtest
 
 These decisions apply to Ambition. Generic presentation and input contracts
-remain in [`../engine/local-coop-integration.md`](../engine/local-coop-integration.md).
+remain in [`local-multiplayer-and-views.md`](../../systems/local-multiplayer-and-views.md).
 
 - **Layout choice:** `Adaptive` remains the default. Add `Always Split`: with
   two joined local participants, each always has an independent half-screen
@@ -91,7 +91,7 @@ remain in [`../engine/local-coop-integration.md`](../engine/local-coop-integrati
   on the shared input timeline without a global hold/rebase (2026-11-04).
   The remaining acceptance covers broader peer/feature verification,
   distinct checkpoint/rebuild barriers, and real external transport; see
-  [peer room commits](../engine/peer-room-commit-protocol.md).
+  [peer room commits](../../systems/peer-rollback.md#a-room-crossing-between-peers).
 - **Debugging:** F1 diagnostics must use the viewed room and participant, not
   the primary player's room. Developer-only graphics must obey the same
   room/view isolation rules as gameplay graphics.
@@ -267,7 +267,7 @@ seat, so this is not a regression; it is now written down.
 - **Developer view isolation fixed (`0e0099f0e`).** The debug presenters
   now use native room/view-owned retained drawings for grids, labels and
   portal diagnostics, with separate-room GPU witnesses. See
-  [local co-op integration](../engine/local-coop-integration.md#source-findings-and-confidence).
+  [local co-op integration](../../systems/local-multiplayer-and-views.md).
   The rollback observatory's cross-room ghost presentation and any untested
   debug overlay paths need their own evidence; do not revive the old
   default-gizmo-group diagnosis as a current failure.

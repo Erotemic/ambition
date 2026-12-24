@@ -7,7 +7,7 @@ S2 and S3 are built: turn on flight in any outdoor room of
 the Western, go up into space, and come down on the Western, on Eureka (the
 science dimension's planet) or on the little moon, where the aliens live. S4
 (space from a chart, with rocks to break) and the warp of S5 are built too.
-The voyages of S5 are content and wait for the ship. An agent judges each step
+The voyages of S5 are content, and are not built. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
@@ -128,7 +128,7 @@ are the loading zones the story asks to avoid.
   asteroids, dust, stars) with a density and a seed. The rest is generated in
   cells as the ship nears them. A cell is a room with an address, resolved
   through the `RoomSource` that Hylbert's Hotel uses
-  ([addressable worlds](addressable-worlds-and-procedural-generation.md)), so
+  ([addressed rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms)), so
   the same address always gives the same cell, on every peer and after a
   rewind.
 - **Each world keeps its own level file and its flat ground,** and its
@@ -230,20 +230,20 @@ What it does not answer:
 
 ### The ship
 
-Not needed for the first slice. What exists (checked 2026-12-22):
+**Scout's ship is built** (`imagination_ship.rs`, item `imaginationship`).
 
-| Piece | State |
-|---|---|
-| Art | Published for both ships: `ship_of_the_imagination` (Carl's and Anne's) and `scout_ship_of_the_imagination`, each with `idle`, `flight`, `summon`, `dismiss`, `hatch_open` and `hatch_close` rows and a stated body box. Concept sheets, with the interiors and later forms of Scout's ship, are in `assets/concept_art/misc/vehicles-props/` |
-| In the game | Nothing. No catalog row, item or placement names either ship |
-| Summon and board | The pattern exists: the Pirate Admiral's up special calls a flying shark that takes him on and that the player steers (`smash.summon_ride`, ADR 0020 mounts). It lasts a limited time and is a recovery, so its rules do not fit as they are |
-| Learn it | An item can grant a move or an ability to its wearer, as the sword stances do. Carl teaches it midway through the Society's arc |
-| Interior | Drawn as a concept; its art and room are not made. It is a separate room behind the hatch, not part of the flying ship |
+- The menu's Use brings the ship out beside Scout with its `summon` row. Use
+  sends it away again with `dismiss`, but not while a rider is in it.
+- Interact boards it and gets out, with the hatch rows. It is a mount
+  (ADR 0020) that states `encloses`, so its rider is not drawn.
+- The rider's stick flies it. It goes up through a sky and across space as
+  Scout's own flight does.
+- A ship that is left in a room is gone. Scout can call it again.
+- The development starting bag has the item. In the story, Carl teaches it
+  midway through the Society's arc; that is not authored.
 
-To build, after S3 is worth keeping: a catalog row for Scout's ship as a
-flying mount, a "Ship of the Imagination" ability that plays `summon`, boards
-through the hatch and sends it away with `dismiss`, and flight that lasts
-until the player lands. God Mode can always summon it.
+Not built: the interior (a concept only, a separate room behind the hatch),
+and the Society's own ship, which has art but no catalog row.
 
 **Start with Western.** Its ring exists, its road is outdoors, and its sky is
 already the point of the view: the gas giant. S2 there is one sky file over

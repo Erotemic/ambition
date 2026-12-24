@@ -318,8 +318,9 @@ fn dismiss_basis(generation, n) {
 //
 // Phase I's three crystals all break, and every two of them make a line his
 // core can reach. Later formations add ANCHORED crystals: they never break,
-// so the only way in is a line through them; struck, one slides along its
-// track, which swings their line, until it is a line he can cross.
+// so the only way in is a line through them; struck, one slides away from the
+// blow, which swings their line, until it is a line he can cross. Its ring
+// shows which ways it slides: level, up and down, or both.
 
 // His core where the frame on screen draws it: the sheet's `core` point.
 // Without one (the first tick, before the conductor has drawn a row; a
@@ -400,8 +401,9 @@ fn formation(cx, c, w, s, count) {
         // well clear of both.
         3 => [[cx + s*w*0.74, c - 40.0], [cx - s*w*0.80, c + 55.0], [cx + s*w*0.06, c + 25.0]],
         // Phase II: two anchored crystals low on the near side, their line
-        // too level to reach his core: bring them together and it tilts up
-        // into his reach. Three crystals that break, off their track rows.
+        // too level to reach his core: raise the one that rises, or bring the
+        // other to it, and it tilts up into his reach. Three crystals that
+        // break, off their tracks.
         5 => [[cx - s*w*0.80, c + 55.0], [cx + s*w*0.10, c + 40.0],
               [cx - s*w*0.82, c - 3.0], [cx + s*w*0.32, c - 7.0], [cx - s*w*0.23, c - 39.0]],
         // Enrage: a falling line of three, anchored at its ends, and three
@@ -415,12 +417,31 @@ fn formation(cx, c, w, s, count) {
     }
 }
 
-// Which of a formation's crystals are anchored.
-fn formation_anchors(count) {
+// How each of a formation's crystals slides when it is struck: "level",
+// "rise" (up and down) or "both". "" is a crystal that breaks. Phase II has
+// one of each kind, so raising one tilts the line and moving the other slides
+// where it crosses. The enrage's two go every way.
+fn formation_axes(count) {
     switch count {
-        5 => [true, true, false, false, false],
-        6 => [true, false, true, false, false, false],
-        _ => [false, false, false],
+        5 => ["level", "rise", "", "", ""],
+        6 => ["both", "", "both", "", "", ""],
+        _ => ["", "", ""],
+    }
+}
+
+// Which of a formation's crystals are anchored: the ones that slide.
+fn formation_anchors(count) {
+    let anchors = [];
+    for axis in formation_axes(count) { anchors.push(axis != ""); }
+    anchors
+}
+
+fn crystal_character(axis) {
+    switch axis {
+        "level" => "gram_reaper_basis_anchor",
+        "rise" => "gram_reaper_basis_anchor_rise",
+        "both" => "gram_reaper_basis_anchor_free",
+        _ => "gram_reaper_basis_node",
     }
 }
 
@@ -805,37 +826,52 @@ fn severed_links(boss, positions, progress) {
     requests
 }
 
-// How far one blow shoves an anchored crystal along its track, in px, and
-// how quickly it eases there (per second).
-fn push_px() { 44.0 }
+// How far one blow shoves an anchored crystal, in px, level and upright, and
+// how quickly it eases there (per second). A crystal's height tilts the line
+// more than its place across does, so an upright shove is the shorter.
+fn push_px(upright) { if upright { 30.0 } else { 44.0 } }
 fn slide_rate() { 14.0 }
 
+// The heights a crystal can be shoved between, over the floor: low enough to
+// strike from below, high enough to strike from above.
+fn rise_floor_px() { 36.0 }
+fn rise_top_px() { 172.0 }
+
 // An anchored crystal struck (its health dropped since last seen) is shoved
-// along its horizontal track, away from whoever struck it: the player, whom
-// he hunts. It stops short of the hall's walls (room to get behind it) and
-// of a crystal in its row. Each tick it eases toward where it was shoved,
-// and is held on its row: the conductor places it.
+// away from whoever struck it: the player, whom he hunts. A crystal that
+// slides level goes left or right, one that rises goes up when struck from
+// below and down when struck from above, and one that does both goes the way
+// the blow came at it most. It stops at the hall's edges (room to get behind
+// it) and short of another crystal. Each tick it eases toward where it was
+// shoved, and is held there: the conductor places it.
 fn push_anchors(basis, boss, roster, slots, dt) {
     let requests = [];
     let n = slots.len();
     if basis.anchored.len() != n { return #{ basis: basis, requests: requests }; }
     let health = basis_health(roster, basis.generation, n);
+    let axes = formation_axes(n);
     let b = basis_bounds(boss);
     for i in 0..n {
         if !basis.anchored[i] || slots[i] == () || health[i] == () { continue; }
         let at = slots[i];
         if health[i] < basis.struck[i] {
-            let from = if boss.target_body != () { boss.target_body.position[0] } else { boss.position[0] };
-            let dir = if at[0] >= from { 1.0 } else { -1.0 };
-            let to = max(b.left + 40.0, min(b.right - 40.0, basis.track[i][0] + dir*push_px()));
+            let from = if boss.target_body != () { boss.target_body.position } else { boss.position };
+            let away = [at[0]-from[0], at[1]-from[1]];
+            // `k` is the part of a position the shove changes: 0 across, 1 up.
+            let k = if axes[i] == "rise" || (axes[i] == "both" && abs(away[1]) > abs(away[0])) { 1 } else { 0 };
+            let across = 1 - k;
+            let dir = if away[k] >= 0.0 { 1.0 } else { -1.0 };
+            let low = if k == 1 { b.floor - rise_top_px() } else { b.left + 40.0 };
+            let high = if k == 1 { b.floor - rise_floor_px() } else { b.right - 40.0 };
+            let track = basis.track[i];
+            let to = max(low, min(high, track[k] + dir*push_px(k == 1)));
             for j in 0..n {
-                if j == i || slots[j] == () || abs(slots[j][1] - at[1]) >= 46.0 { continue; }
-                if dir > 0.0 && slots[j][0] > at[0] { to = min(to, slots[j][0] - 50.0); }
-                if dir < 0.0 && slots[j][0] < at[0] { to = max(to, slots[j][0] + 50.0); }
+                if j == i || slots[j] == () || abs(slots[j][across] - at[across]) >= 46.0 { continue; }
+                if dir > 0.0 && slots[j][k] > at[k] { to = min(to, slots[j][k] - 50.0); }
+                if dir < 0.0 && slots[j][k] < at[k] { to = max(to, slots[j][k] + 50.0); }
             }
             // Never back past where it stands: a blocked shove is no shove.
-            let track = basis.track[i];
-            track[0] = if dir > 0.0 { max(at[0], to) } else { min(at[0], to) };
+            track[k] = if dir > 0.0 { max(at[k], to) } else { min(at[k], to) };
             basis.track[i] = track;
             requests.push(request("burst", #{ at: at, count: 8, speed: 150.0,
                 color: [0.62, 0.78, 1.0, 1.0], kind: "streak" }));
@@ -843,14 +879,17 @@ fn push_anchors(basis, boss, roster, slots, dt) {
         }
         basis.struck[i] = health[i];
         let to = basis.track[i];
-        let gap = to[0] - at[0];
-        if abs(gap) > 0.25 || abs(to[1] - at[1]) > 0.05 {
-            let x = if abs(gap) < 0.5 { to[0] } else { at[0] + gap*min(1.0, slide_rate()*dt) };
+        if abs(to[0]-at[0]) > 0.05 || abs(to[1]-at[1]) > 0.05 {
             requests.push(request("place_summon", #{ label: "reaper_basis",
-                serial: [basis.generation, i], position: [x, to[1]] }));
+                serial: [basis.generation, i], position: [eased(at[0], to[0], dt), eased(at[1], to[1], dt)] }));
         }
     }
     #{ basis: basis, requests: requests }
+}
+
+fn eased(at, to, dt) {
+    let gap = to - at;
+    if abs(gap) < 0.5 { to } else { at + gap*min(1.0, slide_rate()*dt) }
 }
 
 // The basis vectors themselves: a ghostly thread from his drawn core to
@@ -871,13 +910,20 @@ fn basis_links(boss, slots, basis, stand_core) {
     let span = span_area(core, points);
     requests += span_fan(core, span);
     requests += collapse_line(boss, points, stand_height(boss, stand_core), roam_x(boss, basis.positions));
-    // An anchored crystal's track: a short, faint rail through it, level,
-    // the only way it moves.
+    // An anchored crystal's track: a short, faint rail through it along each
+    // way it moves.
+    let axes = formation_axes(slots.len());
     for i in 0..slots.len() {
         if slots[i] == () || basis.anchored.len() <= i || !basis.anchored[i] { continue; }
         let at = slots[i];
-        requests.push(ghost_link("basis.rail." + i, [at[0]-64.0, at[1]], [at[0]+64.0, at[1]],
-            [0.50, 0.72, 1.0, 0.22]));
+        if axes[i] != "rise" {
+            requests.push(ghost_link("basis.rail." + i, [at[0]-64.0, at[1]], [at[0]+64.0, at[1]],
+                [0.50, 0.72, 1.0, 0.22]));
+        }
+        if axes[i] != "level" {
+            requests.push(ghost_link("basis.rise." + i, [at[0], at[1]-64.0], [at[0], at[1]+64.0],
+                [0.50, 0.72, 1.0, 0.22]));
+        }
     }
     // A spanning pair of 200 px vectors at right angles guards fully.
     let strength = if span == () { 0.0 } else { min(1.0, span.area / 20000.0) };
@@ -980,6 +1026,7 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         if basis.positions.len() >= 3 {
             basis.generation += 1;
             let anchored = formation_anchors(basis.positions.len());
+            let axes = formation_axes(basis.positions.len());
             basis.anchored = anchored;
             basis.struck = [];
             basis.track = [];
@@ -990,7 +1037,7 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
                 // shows as a drop in it, and shoves it along its track.
                 requests.push(request("boss_summon", #{ label: "reaper_basis", serial: [basis.generation,i],
                     position: basis.positions[i], half_size: if anchored[i] { [23.0,23.0] } else { [21.0,21.0] },
-                    character_id: if anchored[i] { "gram_reaper_basis_anchor" } else { "gram_reaper_basis_node" },
+                    character_id: crystal_character(axes[i]),
                     health: if anchored[i] { 9999 } else { 2 }, side: "boss", keeps_contact_damage: false }));
             }
             basis.stage = "await";

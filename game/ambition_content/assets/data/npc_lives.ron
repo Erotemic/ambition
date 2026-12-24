@@ -713,6 +713,11 @@
             arrival: "@twin_stage_arrival",
             instruments: ["twin_stage_drums", "twin_stage_guitar", "twin_stage_bass"],
         ),
+        // The saloon in Dry Dock (`frontier_wet_whistle`).
+        "wet_whistle_stage": (
+            arrival: "@whistle_stage_arrival",
+            instruments: ["whistle_stage_piano", "whistle_stage_drums", "whistle_stage_bass"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "agnes_home": (arrival: "@kit_home_arrival", beds: ["agnes_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
@@ -753,6 +758,31 @@
             windows: [
                 (id: "evening_set", hours: (16, 22), at: Some("$stage"),
                  activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        // The Wet Whistle's trio plays from noon to midnight.
+        "whistle_pianist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_piano"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_drummer": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "whistle_bassist": (
+            windows: [
+                (id: "the_set", hours: (12, 24), at: Some("$stage"),
+                 activity: Play(["whistle_stage_bass"]),
                  fallback: Some("$rest"), remain: Some("$rest")),
             ],
             otherwise: Some("$rest"),
@@ -997,6 +1027,18 @@
         "npc_hobford_bard_sable": (
             domain: "inn_bard_sable",
             places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
+        ),
+        "npc_frontier_pianist": (
+            domain: "whistle_pianist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_pianist_rest" },
+        ),
+        "npc_frontier_drummer": (
+            domain: "whistle_drummer",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_drummer_rest" },
+        ),
+        "npc_frontier_bassist": (
+            domain: "whistle_bassist",
+            places: { "stage": "wet_whistle_stage", "rest": "@whistle_bassist_rest" },
         ),
         // The hood is up while they are out in an occupied dimension.
         "npc_wren": (
@@ -1275,6 +1317,13 @@
         (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
         (cue: "shoulders_at_rest", state: "inn_piano_triangle", requires: ["inn_stage_piano", "inn_stage_triangle"]),
         (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+        (cue: "flat_since_spring", state: "trio", requires: ["whistle_stage_piano", "whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_piano", requires: ["whistle_stage_bass", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_bass", requires: ["whistle_stage_piano", "whistle_stage_drums"]),
+        (cue: "flat_since_spring", state: "no_drums", requires: ["whistle_stage_piano", "whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "piano", requires: ["whistle_stage_piano"]),
+        (cue: "flat_since_spring", state: "bass", requires: ["whistle_stage_bass"]),
+        (cue: "flat_since_spring", state: "drums", requires: ["whistle_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_full", requires: ["twin_stage_guitar", "twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_guitar", requires: ["twin_stage_bass", "twin_stage_drums"]),
         (cue: "jenny_moved_up_one", state: "twin_no_bass", requires: ["twin_stage_guitar", "twin_stage_drums"]),
@@ -1299,6 +1348,9 @@
         "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
         "inn_stage_bass": Portable(item: "inn_loose_bass", row: "band_bass"),
         "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+        "whistle_stage_piano": Seated(row: "band_piano"),
+        "whistle_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "whistle_stage_bass": Portable(item: "whistle_loose_bass", row: "band_bass"),
         "twin_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
         "twin_stage_guitar": Portable(item: "hotel/guest/8675309#twin_loose_guitar", row: "band_guitar"),
         "twin_stage_bass": Portable(item: "hotel/guest/8675309#twin_loose_bass", row: "band_bass"),
@@ -1310,6 +1362,8 @@
     seated_rows: {
         "npc_hobford_bard_mara": "chair_sit_idle",
         "npc_hobford_bard_roan": "chair_sit_idle",
+        "npc_frontier_pianist": "chair_sit_idle",
+        "npc_frontier_drummer": "chair_sit_idle",
         "npc_quine_roger_tailor": "chair_sit_idle",
         "npc_twin_connie_composite": "chair_sit_idle",
         "npc_hotel_58008_reyes": "chair_sit_idle",

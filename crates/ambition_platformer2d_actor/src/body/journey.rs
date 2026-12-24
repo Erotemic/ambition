@@ -1,5 +1,5 @@
 //! A journey: a body sent to a place in a room, which can be another room
-//! (`docs/planning/engine/autonomous-character-travel.md`).
+//! (`docs/systems/character-journeys.md`).
 //!
 //! The sibling of a [`Visit`] (a place in the body's room) and of an
 //! `Errand` (an item). A journey owns no movement and no crossing. While the

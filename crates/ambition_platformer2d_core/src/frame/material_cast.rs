@@ -228,8 +228,7 @@ impl<'a> MaterialCast<'a> {
     /// a miss blocks and never tunnels. The bounds are inflated, never
     /// tightened, so a link the material can reach is not left out.
     ///
-    /// Two rules keep that promise (portal-parts-similarity-and-chirality.md,
-    /// P4). A link is revisited by any region it has not already carried: a
+    /// Two rules keep that promise (docs/systems/portals.md). A link is revisited by any region it has not already carried: a
     /// visited endpoint is not a visited state, and material that comes back
     /// to a link by another path lands somewhere new. And a turning end
     /// carries a point round the aperture, so its image orbits at the point's

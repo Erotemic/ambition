@@ -26,8 +26,8 @@ use ambition_time::{ClockDomain, ClockObserver, ClockState};
 /// bodies hold instead (`RoomPace::held_until`, read through `RoomFreeze`).
 /// And bullet time slows Player 1's room, not every room: the shared clock
 /// runs at 1 and Player 1's room eases toward the bullet scale in its root's
-/// `RoomPace::clock_scale`, at the shared clock's ramp rates (ISL-1b,
-/// `docs/planning/engine/island-rollback-and-compact-peer-input.md`).
+/// `RoomPace::clock_scale`, at the shared clock's ramp rates (
+/// `docs/systems/hosted-multiplayer.md`).
 pub fn emit_primary_observer_time_intent(
     drivers: Query<(Entity, &DrivingParticipant)>,
     bodies: Query<(

@@ -14,7 +14,7 @@ logs. A case fails when:
   reports none built (the split-room cases: the guest does not hold the host's
   room, so the bodies there reach it only as rows).
 
-The owner is `docs/planning/engine/hosted-world-networking-experiment.md`.
+The owner is `docs/systems/hosted-multiplayer.md`.
 
 Usage::
 

@@ -34,6 +34,30 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        // A gate guard on the road. The guards stand close enough that a
+        // stranger wakes them together. They come in one at a time, and step
+        // back after a strike. A body outside the radius (each guard's own is
+        // up to a fifth more or less) goes past them.
+        "gate_guard": (
+            template: MeleeBrute,
+            aggro_radius: 300.0,
+            attack_range: 34.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.85,
+            attack_cooldown_s: 0.7,
+            // Far enough to put it behind the next guard, whose turn it is then.
+            retreat_after_swing_s: 0.9,
+            navigates: true,
+            shares_sightings: true,
+            tactics: (notice_s: 0.45, waits_its_turn: true, lurk_px: 90.0, backs_out_of_melee_gap: true),
+        ),
+        // The guard on the raised post holds it, and shoots with a long aim.
+        "gate_guard_post": (
+            template: Sniper,
+            aggro_radius: 480.0,
+            attack_range: 480.0,
+            shares_sightings: true,
+        ),
         "godwin_hound": (
             template: MeleeBrute,
             aggro_radius: 820.0,
@@ -1164,6 +1188,18 @@
             ))),
         ),
         "multi_armed_bandit_punch": (move_style: WalkHeavy),
+        "authority_guard_strike": (move_style: Walk),
+        "authority_guard_sidearm": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Pistol,
+                speed: 360.0,
+                damage: 1,
+                visual: Some("pistol_round"),
+                discharge: Some((muzzle: Offset(x: 0.24, y: -0.16), recoil: 0.0, fire_sfx: Some("enemy.pirate.pistol_shoot"))),
+                refire_s: 1.2,
+            ))),
+        ),
         // First impressions: one halo that splits and curls into a horn-first charge.
         "halo_horns_charge": (
             move_style: Float,
@@ -8036,10 +8072,126 @@
             mass: Some(2.0),
             tags: ["spectral", "math", "boss_part"],
         ),
+        "hylbert_basis_crystal": (
+            display_name: "Loose Crystal",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_node_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // A crystal of the spectral wing's lenses. The room's script moves
+            // it (`rhai/basis_lens.rhai`); two blows break it.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 320.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(2),
+            mass: Some(40.0),
+            tags: ["spectral", "math"],
+        ),
+        "hylbert_basis_crystal_level": (
+            display_name: "Level Crystal",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_anchor_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // A crystal of the spectral wing's lenses. The room's script moves
+            // it (`rhai/basis_lens.rhai`) and no blow breaks it.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 320.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(9999),
+            mass: Some(40.0),
+            tags: ["spectral", "math"],
+        ),
+        "hylbert_basis_crystal_rise": (
+            display_name: "Rising Crystal",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_anchor_rise_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // A crystal of the spectral wing's lenses. The room's script moves
+            // it (`rhai/basis_lens.rhai`) and no blow breaks it.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 320.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(9999),
+            mass: Some(40.0),
+            tags: ["spectral", "math"],
+        ),
+        "hylbert_basis_crystal_free": (
+            display_name: "Free Crystal",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_anchor_free_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // A crystal of the spectral wing's lenses. The room's script moves
+            // it (`rhai/basis_lens.rhai`) and no blow breaks it.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 320.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(9999),
+            mass: Some(40.0),
+            tags: ["spectral", "math"],
+        ),
         "gram_reaper_basis_anchor": (
             display_name: "Anchored Basis",
             nameplate: false,
             manifest: "sprites/full/gram_reaper_basis_anchor_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // Its `autonomous_profile` is its brain; no preset beside it. It
+            // never moves itself: the Reaper's conductor slides it along its
+            // track when it is struck, and never lets it break.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 0.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(9999),
+            mass: Some(6.0),
+            tags: ["spectral", "math", "boss_part"],
+        ),
+        "gram_reaper_basis_anchor_rise": (
+            display_name: "Rising Basis",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_anchor_rise_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(42.0),
+            composition: None,
+            // Its `autonomous_profile` is its brain; no preset beside it. It
+            // never moves itself: the Reaper's conductor slides it along its
+            // track when it is struck, and never lets it break.
+            default_brain: "",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 0.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
+            max_health: Some(9999),
+            mass: Some(6.0),
+            tags: ["spectral", "math", "boss_part"],
+        ),
+        "gram_reaper_basis_anchor_free": (
+            display_name: "Free Basis",
+            nameplate: false,
+            manifest: "sprites/full/gram_reaper_basis_anchor_free_spritesheet.ron",
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             tier: Basement,
             body_kind: Floating,
@@ -22377,6 +22529,66 @@
             ),
             hall_dialogue_id: Some("hall_npc_frontier_prospector"),
         ),
+        "npc_frontier_pianist": (
+            display_name: "Bea Flatt",
+            // An elephant, who plays the piano at the Wet Whistle.
+            manifest: "sprites/full/frontier_pianist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.5),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "musician", "peaceful"],
+            barks: (
+                idle: ["The keys are celluloid. I checked.", "Flat since spring. The piano, not me."],
+                hall: ["I play the piano at the Whistle, noon to midnight.", "Four bullets in the case so far. It holds its tune about as well as before."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_pianist"),
+        ),
+        "npc_frontier_bassist": (
+            display_name: "Low Tom",
+            // A tomcat with a deep voice, who plays the bass there.
+            manifest: "sprites/full/frontier_bassist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "musician", "peaceful"],
+            barks: (
+                idle: ["Low and slow.", "The piano went flat, so I went down to meet it."],
+                hall: ["I tune to the piano. Nobody else will.", "I sing low. By August I'll be under the floor."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_bassist"),
+        ),
+        "npc_frontier_drummer": (
+            display_name: "High Hattie",
+            // A rabbit in a top hat, who plays the drums there.
+            manifest: "sprites/full/frontier_drummer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.1),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "musician", "peaceful"],
+            barks: (
+                idle: ["One, two, a-one two three four!", "Mind the hat."],
+                hall: ["I came out of a hat act. I kept the hat.", "Quarter to twelve is when the shots start. I play over them."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_drummer"),
+        ),
         "npc_frontier_foreman": (
             display_name: "Ruth Harlan",
             // A dog, the refinery's night-shift foreman.
@@ -22984,7 +23196,10 @@
             standing_height: Some(69.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Move along. Slowly is also along.", "Papers are a courtesy. The checkpoint is not."],
@@ -23000,7 +23215,10 @@
             standing_height: Some(67.5),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_sidearm",
+            provoked_profile: Some("gate_guard_post"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Eyes front. Mine, I mean. Yours can wander.", "Nothing to see. That is the job, done well."],
@@ -23048,7 +23266,10 @@
             standing_height: Some(69.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
             tags: ["authority", "military", "humanoid"],
             barks: (
                 idle: ["Same route, every hour. The route has never complained.", "Evening. It is always evening on the night shift."],

@@ -69,6 +69,45 @@ actor page to make a quality variant.
 For character authoring, see [adding a character](../recipes/adding-a-character.md).
 The Hall of Characters is the visual review surface for the roster.
 
+### Authoring families and renderer rules
+
+There are several ways to author a character, and one published contract. No way
+is removed until a replacement that Jon prefers exists.
+
+- A family can be Python drawing, configuration, a rig document, SVG parts or a
+  scene graph. A rig is optional. Do not move a procedural character to a rig only
+  so that all characters agree.
+- Share anatomy, palettes and pose code between related characters only.
+- The small core (`core/`) uses Pillow and the standard library. The editor
+  packages stay in the GUI and the CLI.
+- The renderer measures the `body` and `feet` of each frame and publishes them. The
+  game reads this data and does not guess.
+- A parity run compares pictures with their accepted baseline. A difference is a
+  question for Jon, not a failure. `--strict` makes it a failure.
+
+These rules prevent known faults (paths are in the submodule):
+
+- `ImageDraw.Draw` on a transparent image replaces the alpha that is there. Use
+  `core/draw.blending_draw` for translucent paint and `overlay_draw` for a separate
+  layer. A deliberate raw draw has a `# raw-draw-ok:` comment with its reason.
+- The `*_spritesheet.yaml` file beside a sheet is necessary for discovery, install
+  and tests.
+- The two sheet assemblers crop differently. One crops all frames together, and the
+  other centers each frame. Do not merge them.
+- A larger requested size does not always give new detail. Some sources only resize
+  a picture. A portrait needs a target that can draw at that size.
+- A missing sheet can look like a code fault. Run
+  `scripts/checks/check_published_sheets_are_present.py` first.
+
+### Portraits
+
+Each registered character publishes a portrait sheet with a `default` clip. The
+portrait is drawn from the source at portrait size, not cut from a gameplay sheet. If
+the gameplay frames contain an effect, the portrait must contain it too. A still of
+an animated clip is its first frame, unless the manifest names a `still_clip`. The
+speaker id selects the portrait; do not search for it from the displayed name. See
+[dialogue authoring](../recipes/dialogue-authoring.md).
+
 ### Set the resolution from the size on screen
 
 Set the size in world units first. Check the part of the image that

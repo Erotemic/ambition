@@ -244,6 +244,15 @@ impl BagUsesInRooms {
     }
 }
 
+/// A body used a vehicle's item ([`ambition_items::ItemCategory::Vehicle`]):
+/// its `character` is to come out beside `by`, or to go. Raised in the
+/// simulation, on the tick of the use.
+#[derive(Event, Clone, Debug)]
+pub struct VehicleCalled {
+    pub by: Entity,
+    pub character: String,
+}
+
 /// Use what a menu asked to use. (sim)
 ///
 /// The item is spent and its effect applied on one tick, so the bag and the
@@ -272,6 +281,14 @@ pub fn apply_item_uses(
                 if let Some(mut queue) = world.get_resource_mut::<ambition_cutscene::CutsceneTriggerQueue>() {
                     queue.request(scene);
                 }
+            }
+            continue;
+        }
+        // A vehicle is called out, or sent away, and is kept. The game that
+        // has the vehicle answers.
+        if let Some(character) = ambition_items::item_catalog(world).calls(item).map(str::to_owned) {
+            if owned || every_item {
+                world.trigger(VehicleCalled { by: body, character });
             }
             continue;
         }

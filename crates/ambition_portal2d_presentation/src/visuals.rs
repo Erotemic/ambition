@@ -91,6 +91,7 @@ pub fn sync_portal_visuals(
     portals: Query<(Entity, &PlacedPortal)>,
     projectiles: Query<(Entity, &PortalShot)>,
     presented_time: Option<Res<crate::PortalPresentedTime>>,
+    debug: Option<Res<crate::PortalDebugOverlay>>,
 ) {
     use shot_visuals::{PortalVisualDrawn, PortalVisualLook};
     let mut wanted: Vec<(PortalVisualDrawn, Transform)> = Vec::new();
@@ -99,6 +100,13 @@ pub fn sync_portal_visuals(
     for (source, portal) in crate::presented_portals(portals.iter(), presented_time.as_deref()) {
         let portal = &portal;
         if portal.opening.is_some() { continue; }
+        // A generated channel has a number for a name (`c128`), which tells a
+        // player nothing: it is drawn in the debug view only.
+        let numbered = matches!(
+            portal.channel,
+            ambition_portal2d::PortalChannel::Authored(ambition_portal2d::PortalChannelColor::Indexed(_))
+        );
+        if numbered && !debug.as_ref().is_some_and(|debug| debug.enabled) { continue; }
         let Some(placement) = frames.of(source) else {
             continue;
         };

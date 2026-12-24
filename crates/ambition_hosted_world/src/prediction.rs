@@ -30,7 +30,7 @@
 //! shrinks stays ahead: its inputs arrive earlier than they need to.
 //!
 //! The measurements are in
-//! `docs/planning/engine/hosted-world-networking-experiment.md`.
+//! `docs/systems/hosted-multiplayer.md`.
 
 use std::collections::BTreeMap;
 

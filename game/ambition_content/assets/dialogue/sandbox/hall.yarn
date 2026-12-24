@@ -5792,6 +5792,29 @@ Mae: Water's two. Coffee's three.
     Mae: Black coffee. He tells me to put it on the office tab. His friend the coyote pays for his own.
 ===
 
+title: hall_npc_frontier_pianist
+---
+Bea: Bea Flatt. I play the piano at the Wet Whistle.
+-> Is it a good piano?
+    Bea: It has four holes in it and it's flat. It's been flat since spring. I play the black keys and hope.
+-> Does the crowd listen?
+    Bea: They stop shouting for the slow ones. Somebody always buys Tom a coffee.
+===
+
+title: hall_npc_frontier_bassist
+---
+Low Tom: Low Tom. Bass.
+-> Why so low?
+    Low Tom: The piano went flat and I went after it. We've both been going down since.
+===
+
+title: hall_npc_frontier_drummer
+---
+Hattie: High Hattie! One, two, a-one two three four!
+-> What's in the hat?
+    Hattie: Ears. And one spare stick.
+===
+
 title: hall_npc_frontier_prospector
 ---
 Elias: Forty years in this pass.

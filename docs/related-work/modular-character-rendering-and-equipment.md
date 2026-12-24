@@ -39,8 +39,8 @@ can still have the wrong cartoon silhouette.
 | Part realization | [Rigged character format](../../crates/ambition_sprite_sheet/src/character/rigged.rs) and [part-set reader](../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs) separate part draws and transforms. | Which track names, insertion points and part boundaries need to remain stable across equip changes? |
 | Authoring and atlas reuse | [Rig document](../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/rigdoc.py), [part flipbook](../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py), and [part-page sharing experiment](../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_page_sharing.py). The latter compares exact RGBA rasters by size and digest and packs common and private pages. | Can independent anatomy and equipment assets reuse parts and atlas pages while preserving the required draw order? |
 
-The [part-first publication plan](../planning/engine/part-first-publication.md)
-and [semantic parts and ragdolls](../planning/engine/semantic-part-rendering-and-ragdolls.md)
+The [sprite publication guide](../tools/sprite-publication.md#characters-that-draw-from-parts)
+and [rigged sprites](../systems/rigged-sprites.md)
 own existing publication and part-identity concerns. Do not create a second
 source of truth for these contracts. The [asset authoring and delivery](asset-authoring-caches-and-delivery.md)
 and [asset addressing and profiles](asset-addressing-runtime-profiles-and-publication.md)

@@ -317,7 +317,7 @@ not the engine, and the games are to move to their own repository so the
 engine's is dedicated. The tier rule is already stated
 ([architecture](../engine/architecture.md#converged-shape): engine crates in
 `crates/`, named games in `game/`), and an author outside the engine
-repository is the [runtime-authoring target](../engine/runtime-authoring-audit-2026-11-14/execution-plan.md).
+repository is the [project road](../engine/extension-model.md).
 Shared conventions sit between the two as opinions (`opinions/`, as the
 input bindings did on 2026-11-24). About 2 400 lines of gate code live in
 engine crates today (`ambition_platformer2d_world::rooms::{gate_network,

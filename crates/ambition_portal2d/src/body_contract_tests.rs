@@ -262,7 +262,7 @@ fn a_body_standing_past_an_openings_end_does_not_open_it() {
 /// A body whose pose an owner holds (a boss's arm) is posed in its own chart:
 /// the pair does not move it, however far into the opening it is posed, and it
 /// is in the pair while it reaches into it from the front, so its pieces are
-/// at the far end (`docs/planning/engine/portals-a-body-in-two-places.md`).
+/// at the far end (`docs/systems/portals.md`).
 #[test]
 fn a_posed_body_is_in_the_pair_it_reaches_into_and_is_not_moved() {
     let mut app = transit_app();

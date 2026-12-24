@@ -87,6 +87,49 @@ title: frontier_barkeep
     <<stop>>
 <<endif>>
 ===
+title: frontier_pianist
+---
+<<present_speaker "npc_frontier_pianist">>
+<<if condition_pair("activity.ended", "song.wet_whistle", "great")>>
+    Bea: You. You played like the piano was in tune. I nearly believed it.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "good")>>
+    Bea: You kept up. The last one who sat in got as far as the bass solo and went for a drink.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "rough")>>
+    Bea: Well, you finished it. So did we, a little after you.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "left")>>
+    Bea: You left in the middle of the tune. In here that means a gunfight, so we all got under the piano.
+<<else>>
+    Bea: Bea Flatt. Yes, I know. My mother played the clarinet.
+<<endif>>
+-> When do you play?
+    Bea: Noon to midnight. The Marshal takes his coffee at noon and likes something under it.
+-> Could I sit in?
+    Bea: Take any seat with somebody in it. We don't mind. My feet hurt.
+    Bea: Four lanes, and hit the note when it gets to you. If you miss, the whole room hears it, so don't.
+-> What are the keys made of?
+    Bea: Celluloid. I asked before I took the job. I asked twice.
+-> ‹go›
+===
+title: frontier_bassist
+---
+<<present_speaker "npc_frontier_bassist">>
+Low Tom: The piano's been flat since spring. I tune down to it every week.
+-> How far down are you?
+    Low Tom: There's one string I can only feel in the floor. Mae says it shakes the coffee.
+-> Can't somebody tune it?
+    Low Tom: There's a tuner on the train. She gets as far as the yard, and then the train goes back.
+-> ‹go›
+===
+title: frontier_drummer
+---
+<<present_speaker "npc_frontier_drummer">>
+Hattie: Hattie! High Hattie. Watch the hat, it's holding up the ears.
+-> Were you always a drummer?
+    Hattie: I was in a magic act. Twice nightly, out by the ears. One night I stayed in the hat and kept time on the brim.
+-> Does anyone ever shoot at the stage?
+    Hattie: They used to. Then Mae put the sign up, and now they shoot at the sign.
+-> ‹go›
+===
 title: frontier_mechanical_bull
 ---
 <<present_speaker "mechanical_bull">>

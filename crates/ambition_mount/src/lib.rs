@@ -150,6 +150,11 @@ pub struct Mountable {
     pub drive: Option<ambition_characters::actor::intrinsics::GroundDrive>,
 }
 
+/// Attached to a mount whose rider is inside it, out of sight (a ship). An
+/// intrinsic fact of the character, as its [`Mountable`] is.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct EnclosesRider;
+
 /// A summoned motor keeps its course after the rider leaves.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct MotorRun {

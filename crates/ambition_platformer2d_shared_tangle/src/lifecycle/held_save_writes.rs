@@ -1,5 +1,5 @@
 //! Save writes from rooms that rewind alone, held until their tick is
-//! confirmed (CW3, `docs/planning/engine/causal-world-commit.md`).
+//! confirmed (`docs/systems/hosted-multiplayer.md`).
 //!
 //! A room that rewinds alone does not write the shared save from a tick it
 //! may simulate again: its write of a save flag or a save switch is held

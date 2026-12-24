@@ -1,4 +1,4 @@
-//! Portal M2a (portals-are-moving-frames.md): the kernel interrupts a step
+//! Portals (docs/systems/portals.md): the kernel interrupts a step
 //! where the body's root crosses a pair and continues it in the exit's chart.
 
 use super::super::*;

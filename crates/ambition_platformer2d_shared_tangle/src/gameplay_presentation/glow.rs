@@ -54,7 +54,7 @@ pub struct GlowPulse {
 }
 
 /// A light this entity casts into a dark room's light map
-/// (docs/planning/engine/dark-rooms-and-tunnels.md, DR2), at its place.
+/// (docs/systems/camera-and-visual-profiles.md), at its place.
 /// Presentation only: no simulation fact reads it. Drawn at the tiers that
 /// draw a light map; a glow already draws itself elsewhere.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]

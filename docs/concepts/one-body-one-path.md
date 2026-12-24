@@ -174,6 +174,28 @@ and rides because of its capabilities and its control authority. A body-generic
 system that needs one of these names is usually asking "which body" (an
 `Entity`) or "which seat" (a `PlayerSlot`).
 
+## Body, form, skin, possession and body mode
+
+These five are distinct (ruling Q159).
+
+- The **physical body** is the world instance: position, collision geometry, health,
+  custody and identity.
+- The **form** (`CharacterForm`) is the authored physical and mechanical
+  configuration. A change of form updates the same body.
+- The **skin** (`WornSkin`) is presentation only.
+- **Possession** moves a participant's control to another existing body. It changes
+  no form, and the original body stays in the world.
+- The **body mode** (`BodyMode`) is a posture of the same body and form.
+
+A change of form resolves the requested look against `SessionCast` before it writes
+anything. A look that the running session does not hold is refused whole, with the
+old body and its beats intact. Construction and a change of form use the same value,
+`IntrinsicForm`, for ability verbs, flight, gravity response and air tuning, so a
+transformed body matches a fresh one. The change keeps momentum, pending launches,
+damage, controller and custody. It withdraws only what the previous application
+recorded, never by a lookup of the old ID in a newer cast. A role or a seat keeps the
+terms that it stated (`FlightStatedByRole`, `FormOwners`).
+
 ## Next
 
 The unified action/ability timeline (cancel windows, movement locks,

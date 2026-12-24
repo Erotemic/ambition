@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What does drawing a character from parts cost, against its baked sheet?
-(`docs/planning/engine/mary-o-part-realization.md`.)
+(`docs/systems/rigged-sprites.md`.)
 
 Two halves, written to the measurements repo so a finding is read back rather
 than re-derived (`dev/ambition_dev_measurements/part_flipbook_cost.jsonl`):

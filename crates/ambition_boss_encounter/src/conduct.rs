@@ -1389,15 +1389,16 @@ pub fn lower_bursts(
 
 /// Lower `ambition.feedback.lightning` (a bolt that shows, not one that
 /// hurts: that is a ray) into `VfxMessage::Lightning`: a body end follows the
-/// asking body, and the lease key is scoped to it.
-pub fn lower_lightning(
+/// asking body, and the lease key is scoped to it. A room script has no body:
+/// its bolts have world ends, and the key is scoped to the room.
+pub fn lower_lightning<P: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     use ambition_combat_port::{LightningPort, Spot};
     use ambition_vfx::{LightningEnd, LightningKey, LightningLook};
-    for submitted in outbox.drain::<LightningPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
+    for submitted in outbox.drain::<LightningPort>(&P::PHASE) {
         let bolt = submitted.value;
         let Some(mut look) = LightningLook::named(&bolt.look) else {
             warn!("extension entry {} asked for lightning that looks {:?}; refused", submitted.entry, bolt.look);

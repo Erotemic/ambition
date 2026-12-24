@@ -180,7 +180,7 @@ impl BodyContactSnapshot {
 
     /// A blocker only `body` meets: another body at the far end of the pair
     /// `body` is in, mapped back into `body`'s chart, as the walls there are
-    /// (`docs/planning/engine/portals-a-body-in-two-places.md`).
+    /// (`docs/systems/portals.md`).
     pub fn push_seen_by(
         &mut self,
         body: Entity,

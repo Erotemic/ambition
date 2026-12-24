@@ -207,7 +207,7 @@ lists assignments for a smaller model.
 - **Duckworth at the mail tram** (`6b9d82ade0`, `7518124e0c`). A straight
   path between two levels could put a traveler under the hill. Use the
   body dimensions and the supporting surface for an offscreen sample.
-  Run `duckworth_stays_above_the_hill` at the workshop exit to check the [arrival fix](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+  Run `duckworth_stays_above_the_hill` at the workshop exit to check the [arrival fix](../../systems/live-rooms.md#crossings).
 - **Map** (`bcffaaa8f9`, `b3604145e0`). The chart collapsed several exits into one
   line between room centers. Keep each named landing and mark the path
   height. Check `two_passages_on_one_side_keep_their_own_landings`.

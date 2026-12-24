@@ -8,14 +8,14 @@ rollback is a candidate, not a commitment to automatic per-room GGRS sessions.
 
 **2026-11-10:** the maintainer set the direction for the Ambition metroidvania: a hybrid model,
 with rollback kept inside one live room (the island) while it is easy to maintain and its
-room-level cost measured, and hosted authority around the rooms. The plan
-and the ISL-1 census are in
-[the owner plan](../planning/engine/island-rollback-and-compact-peer-input.md#isl-1-result-2026-11-10-what-has-a-room).
+room-level cost measured, and hosted authority around the rooms. The current contract is in
+[hosted multiplayer](../systems/hosted-multiplayer.md).
 
 **2026-12-23 note:** rollback of one live room is implemented in
-`crates/ambition_hosted_world/src/room_rollback.rs`. The
-[island plan](../planning/engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15)
-closed on 2026-12-15. The app feature `hosted_world` enables the hosted path and is off by default.
+`crates/ambition_hosted_world/src/room_rollback.rs`. The plan
+closed on 2026-12-15. A live room is the island. A consequence that leaves a room waits until
+its tick is confirmed; it is not undone after another room has read it, because an undo cannot
+take back the decisions of that reader. The app feature `hosted_world` enables the hosted path and is off by default.
 The GGRS host still uses one App-wide timeline, as the Context says. This note does not claim the
 other mechanisms in the proposed decision.
 
@@ -65,4 +65,4 @@ explicit compensation protocol.
 - Measure memory, scheduler overhead, physics compatibility and snapshot cost of isolated worlds
   versus scoped snapshots before choosing one.
 
-See [ADR 0035](0035-distributed-multiplayer-without-required-services.md) and [regional architecture investigation](../planning/engine/architecture-reassessment-and-composable-multiplayer.md).
+See [ADR 0035](0035-distributed-multiplayer-without-required-services.md) and [hosted multiplayer](../systems/hosted-multiplayer.md).

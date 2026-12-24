@@ -1,6 +1,6 @@
 //! Each admitted connection owns its map convention
-//! (`docs/planning/engine/portal-pair-identity-and-aperture.md`, "The
-//! connection owns its map convention").
+//! (`docs/systems/portals.md`, "Connections, channels
+//! and held pairs").
 //!
 //! A portal states a [`PortalConventionPolicy`]; a connection resolves one
 //! [`MapConvention`] from its two ends' policies when it is established and

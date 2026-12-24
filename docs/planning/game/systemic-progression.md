@@ -13,7 +13,7 @@ to "why can I go there now?" is something the simulation can explain.
 ## Ambition progression sources
 
 Engine gate families are owned by
-[`../engine/capability-progression-and-world-gating.md`](../engine/capability-progression-and-world-gating.md).
+[`../../systems/gates-and-body-abilities.md`](../../systems/gates-and-body-abilities.md).
 
 | progression source | engine gate family |
 |---|---|

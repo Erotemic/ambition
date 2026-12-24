@@ -56,5 +56,5 @@ unresolved dependency cycle. Do not treat deletion of a crate as a success metri
 - One independent migration and one rollback path documented before committing to the
   consolidation.
 
-See [crate/capability planning](../planning/engine/architecture-reassessment-and-composable-multiplayer.md) and
+See [crate/capability planning](../planning/engine/capability-and-runtime-composition.md) and
 [public compatibility](0031-public-facade-is-the-compatibility-boundary.md).

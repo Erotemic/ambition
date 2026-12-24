@@ -51,7 +51,7 @@ work.
 | Story flags, one-time scenes, durable fates | `world_facts.rs`, `save_data.rs`, scene `seen_flag`, `RespawnPolicy` |
 | Nonblocking barks during a fight | cutscene `Say` beat, catalog bark pools |
 | Resident work, meals, sleep; a day clock | [NPC lives](../../systems/npc-lives.md), `ambition_time::day` |
-| Lantern soft gate in dark places | [dark rooms](../engine/dark-rooms-and-tunnels.md) |
+| Lantern soft gate in dark places | [dark rooms](../../systems/camera-and-visual-profiles.md#room-level-visual-fields) |
 | Keys, barred doors, shortcuts after a boss | `door_locks.rs`, `door_locks.ron` |
 | Blink with range and wall tiers | `line_teleport.rs`, `BlinkWallTier` |
 | Double jump, wall climb, dash tiers, grapple, Mark/Recall | `abilities.rs`, `items.ron` |
@@ -224,7 +224,7 @@ These block the next story slice after Act Zero.
      riders keep their position relative to the car.
   2. **T2, across rooms.** A train and its riders cross a room edge as
      one unit through
-     [cross-room travel and custody](../engine/cross-room-travel-and-custody.md).
+     [cross-room travel and custody](../../systems/live-rooms.md#crossings).
      A body that falls off lands in the room under the point where it
      fell.
   3. **T3, speed.** A speed command that a script or the locomotive
@@ -256,7 +256,7 @@ These block the next story slice after Act Zero.
 - **Done when.** A test loses a scripted fight, the player wakes at the
   anchor, and a save and load during the black screen does not repeat
   or lose the move.
-- **Owner.** [mortality and death styles](../engine/mortality-and-death-styles.md);
+- **Owner.** [mortality and death styles](../../systems/mortality-and-death-styles.md);
   presentation in [Act Zero](act-zero.md#act0-power--scouts-picture-and-sound).
 
 ### SM3 — teachers grant abilities
@@ -297,7 +297,7 @@ These block the next story slice after Act Zero.
 - **Done when.** A companion follows the player across three rooms and a
   door, fights on the way, and rejoins after the player leaves it two
   rooms behind.
-- **Owner.** [autonomous character travel](../engine/autonomous-character-travel.md).
+- **Owner.** [autonomous character travel](../../systems/character-journeys.md).
 
 ### SM5 — per-character knowledge
 
@@ -361,7 +361,7 @@ These block the next story slice after Act Zero.
 - **Done when.** Remove an NPC, a crate and a wall cell; save and load;
   restore all three with their identity.
 - **Owner.** A new engine page, `engine/erasure-and-restoration.md`,
-  with [instance lifetime](../engine/instance-lifetime-provenance-and-persistence.md)
+  with [instance lifetime](../../systems/construction-and-session-lifetimes.md#lifetimes)
   for tombstones.
 
 ### SM8 — gate authority and gate sickness

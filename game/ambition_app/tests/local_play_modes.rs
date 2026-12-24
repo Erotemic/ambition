@@ -298,10 +298,10 @@ fn two_players_talk_at_once_each_in_its_own_box() {
     let (app, pads) = session(2, true);
     let (mut app, pads) = player_two_dialogue_at_choices(app, pads, true);
     let alices_choice = app.world().resource::<DialogState>().selected_option();
-    // Player one walks up to a hen and talks to it while player two is at Bob's choices.
+    // Player one walks up to a sheep and talks to it while player two is at Bob's choices.
     let one = the_primary(&mut app);
-    let hen = npc(&mut app, "chicken_hen");
-    let at = app.world().get::<BodyKinematics>(hen).unwrap().pos;
+    let sheep = npc(&mut app, "npc_fell_sheep");
+    let at = app.world().get::<BodyKinematics>(sheep).unwrap().pos;
     put_body_at(&mut app, one, at);
     for _ in 0..10 { app.update(); }
     tap(&mut app, pads[0], GamepadButton::RightTrigger);
@@ -310,25 +310,25 @@ fn two_players_talk_at_once_each_in_its_own_box() {
     let live = world.resource::<ambition_platformer2d::conversation::ActiveConversation>().conversations().count();
     assert_eq!(live, 2, "player one's talk opened beside player two's");
     let mut slots = world.query::<&DialogSlot>();
-    let hens = slots.iter(world).find(|slot| slot.0.active()).expect("player one's talk runs on a slot of its own");
-    assert_eq!(hens.0.input_owner(), Some(InputOwner::Participant(ParticipantId(0))));
+    let sheeps = slots.iter(world).find(|slot| slot.0.active()).expect("player one's talk runs on a slot of its own");
+    assert_eq!(sheeps.0.input_owner(), Some(InputOwner::Participant(ParticipantId(0))));
     let mut roots = world.query_filtered::<&ambition_platformer2d::render::dialog_ui::DialogBoxSource,
         With<ambition_platformer2d::render::dialog_ui::DialogOverlayRoot>>();
     assert_eq!(roots.iter(world).count(), 2, "a box for each conversation");
-    // Player one's presses move only the hen's talk: Bob's box keeps its choice.
+    // Player one's presses move only the sheep's talk: Bob's box keeps its choice.
     for _ in 0..40 {
         tap(&mut app, pads[0], GamepadButton::South);
         let world = app.world_mut();
         if !world.query::<&DialogSlot>().iter(world).any(|slot| slot.0.active()) { break; }
     }
     let world = app.world_mut();
-    assert!(!world.query::<&DialogSlot>().iter(world).any(|slot| slot.0.active()), "player one could not finish the hen's talk");
+    assert!(!world.query::<&DialogSlot>().iter(world).any(|slot| slot.0.active()), "player one could not finish the sheep's talk");
     let alice = world.resource::<DialogState>();
     assert!(alice.active(), "player two's talk goes on");
     assert_eq!(alice.selected_option(), alices_choice, "player one's presses did not reach player two's box");
     let mut roots = world.query_filtered::<&ambition_platformer2d::render::dialog_ui::DialogBoxSource,
         With<ambition_platformer2d::render::dialog_ui::DialogOverlayRoot>>();
-    assert_eq!(roots.iter(world).map(|source| source.0).collect::<Vec<_>>(), vec![None], "the hen's box went with its talk");
+    assert_eq!(roots.iter(world).map(|source| source.0).collect::<Vec<_>>(), vec![None], "the sheep's box went with its talk");
 }
 
 fn player_two_dialogue_at_choices(mut app: App, pads: Vec<Entity>, together: bool) -> (App, Vec<Entity>) {
@@ -341,11 +341,11 @@ fn player_two_dialogue_at_choices(mut app: App, pads: Vec<Entity>, together: boo
     for _ in 0..6 { app.update(); }
     let two = seat_one_bodies(&mut app)[0];
     let one = the_primary(&mut app);
-    cross(&mut app, two, PlayerSlot(1), "intro_wake_room");
+    cross(&mut app, two, PlayerSlot(1), crate::alices_reading_reaches_bob::BOB);
     if together {
-        cross(&mut app, one, PlayerSlot(0), "intro_wake_room");
+        cross(&mut app, one, PlayerSlot(0), crate::alices_reading_reaches_bob::BOB);
     }
-    // Bob measures the bank in the lane.
+    // Bob measures the bank in the meadow.
     let bob = npc(&mut app, "npc_bob");
     let at = app.world().get::<BodyKinematics>(bob).unwrap().pos;
     put_body_at(&mut app, two, at);

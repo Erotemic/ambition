@@ -3,7 +3,7 @@
 ## Status
 
 **Accepted; implemented** (2026-07-18). This records Milestone A of
-[`immutable-content-and-transactional-construction.md`](../planning/engine/immutable-content-and-transactional-construction.md).
+[`construction-and-session-lifetimes.md`](../systems/construction-and-session-lifetimes.md).
 The milestone that followed, explicit provenance and `ConstructionPlan`, is
 complete ([ADR 0030](0030-spawn-provenance-is-data.md)).
 

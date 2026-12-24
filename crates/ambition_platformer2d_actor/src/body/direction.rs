@@ -2042,13 +2042,7 @@ fn apply_shove(world: &mut World, character: Who<'_>, room: Option<LiveRoomInsta
         state.apply(world);
         world.write_message(ambition_vfx::vfx::VfxInRoom {
             room: at,
-            vfx: ambition_vfx::vfx::VfxMessage::Burst {
-                pos: center,
-                count: 22,
-                speed: 260.0,
-                color: [0.86, 0.78, 0.62, 0.9],
-                kind: ambition_vfx::vfx::ParticleKind::Dust,
-            },
+            vfx: ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::Shove, center)),
         });
     }
     CommandOutcome::Done

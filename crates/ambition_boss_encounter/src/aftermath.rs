@@ -12,7 +12,7 @@ use ambition_platformer2d_core::{BodyKinematics, Vec2};
 use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use ambition_vfx::vfx::{AttackMarks, ParticleKind, VfxMessage, VfxWriter};
+use ambition_vfx::vfx::{AttackMarks, VfxMessage, VfxWriter};
 use bevy::prelude::*;
 
 use crate::{BossConfig, BossEncounter, BossEncounterPhase};
@@ -42,8 +42,8 @@ pub(crate) fn clear_what_a_fallen_boss_sent(
     rooms: LiveRooms,
     mut vfx: VfxWriter,
 ) {
-    let mut puff = |body: Entity, pos: Vec2, count: u32, kind: ParticleKind, color: [f32; 4]| {
-        vfx.for_room(rooms.of(body)).write(VfxMessage::Burst { pos, count: count as _, speed: 150.0, color, kind });
+    let mut puff = |body: Entity, pos: Vec2, cue: ambition_vfx::ParticleCue| {
+        vfx.for_room(rooms.of(body)).write(VfxMessage::Cue(ambition_vfx::CueAt::new(cue, pos)));
     };
     if let Some(mut marks) = marks {
         let warns = |owner: Entity| bosses.get(owner).is_ok_and(|(.., status)| falling(status));
@@ -55,7 +55,7 @@ pub(crate) fn clear_what_a_fallen_boss_sent(
         let mut gone: Vec<_> = shots.iter().filter(|(_, owner, _)| owner.0 == boss).map(|(shot, _, kin)| (shot, kin.pos)).collect();
         gone.sort_by_key(|(shot, _)| *shot);
         for (shot, pos) in gone {
-            puff(shot, pos, 5, ParticleKind::Spark, [1.0, 0.92, 0.72, 0.8]);
+            puff(shot, pos, ambition_vfx::ParticleCue::BossShotGone);
             commands.entity(shot).despawn();
         }
         let mut gone: Vec<_> = minions
@@ -68,7 +68,7 @@ pub(crate) fn clear_what_a_fallen_boss_sent(
             .collect();
         gone.sort_by_key(|(minion, _)| *minion);
         for (minion, pos) in gone {
-            puff(minion, pos, 14, ParticleKind::Dust, [0.86, 0.84, 0.9, 0.8]);
+            puff(minion, pos, ambition_vfx::ParticleCue::BossMinionGone);
             commands.entity(minion).despawn();
         }
     }

@@ -138,6 +138,7 @@ impl Plugin for AmbitionContentPlugin {
         crate::reload::declare_pack_rules(app.world_mut(), &pack);
 
         crate::reload::publish_ignition_looks(app.world_mut(), &pack);
+        crate::reload::publish_particle_looks(app.world_mut(), &pack);
 
         // Ambition's people are on the player's side (Jon, 2026-10-30: "NPCs in
         // dangerous areas that are aligned with you need to help you fight").

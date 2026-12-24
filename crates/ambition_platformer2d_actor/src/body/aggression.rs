@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_combat::events::GameplayBanner;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage, VfxWriter};
+use ambition_vfx::vfx::{VfxMessage, VfxWriter};
 
 use ambition_combat::components::{
     ActorAggression, ActorDisposition, ActorInteraction, AggressionMode, Grudge,
@@ -117,13 +117,7 @@ pub fn apply_actor_stimuli(
                     text: text.to_string(),
                 });
                 if provokes {
-                    vfx.write_in(room, VfxMessage::Burst {
-                        pos: kin.pos,
-                        count: 16,
-                        speed: 230.0,
-                        color: [0.84, 0.95, 1.0, 0.82],
-                        kind: ParticleKind::Spark,
-                    });
+                    vfx.write_in(room, VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::Provoked, kin.pos - ambition_platformer2d_core::Vec2::new(0.0, kin.size().y * 0.5))));
                     banner.show_in(room, format!("{} turns hostile", identity.name), 2.6);
                 }
             } else if let Some(line) = worn.and_then(|form| {

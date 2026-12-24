@@ -12,7 +12,7 @@ use ambition_combat::events::{GameplayBanner, SetFlagsRequested};
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_sfx::{SfxMessage, SfxWriter};
 use ambition_vfx::vfx::VfxWriter;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+use ambition_vfx::vfx::VfxMessage;
 use bevy::prelude::*;
 
 /// Open ECS-owned static chests from the same interaction buffer used by doors
@@ -258,13 +258,7 @@ pub fn open_ecs_chests(
                 }
             }
             let pos = aabb.center;
-            vfx.for_room(rooms.of(entity)).write(VfxMessage::Burst {
-                pos,
-                count: 16,
-                speed: 230.0,
-                color: [0.84, 0.95, 1.0, 0.82],
-                kind: ParticleKind::Spark,
-            });
+            vfx.for_room(rooms.of(entity)).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ChestOpen, pos)));
             sfx.in_space(ambition_vfx::sfx_space(rooms.of(entity))).write(SfxMessage::Play {
                 id: ambition_sfx::ids::WORLD_TREASURE_CHEST_OPEN,
                 emitter: (pos).into(),

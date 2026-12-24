@@ -5574,6 +5574,14 @@ Loan Shark: Ah. A prospective borrower.
 -> Is there an early repayment penalty?
     Loan Shark: There is a penalty for asking that question.
 ===
+title: hall_patent_troll
+---
+Patent Troll: You looked at me. Looking is Claim 4.
+-> What did you invent?
+    Patent Troll: Invent? I'm far too busy owning.
+-> Don't trolls live under bridges?
+    Patent Troll: Rent, my friend. I licensed the concept of "under".
+===
 title: hall_hedge_fund
 ---
 Hedge Fund: I'm a growth fund.

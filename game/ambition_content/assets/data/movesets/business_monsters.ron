@@ -32,6 +32,57 @@
             ))),
         ),
         (
+            // The volumes follow the block of the stamp (`patent_troll.stamp_hitbox`).
+            id: "patent_troll",
+            contracts: (moveset: Some((
+                verbs: {"attack": "stamp_of_claim", "attack_dash": "served_notice"},
+                moves: [(
+                    id: "stamp_of_claim",
+                    display_name: Some("Stamp of Claim"),
+                    clip: (clip: "slam", fallbacks: ["idle"]),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.675, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.675, end_s: 0.750, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 40.0), half_extents: (9.0, 11.0)),
+                            damage: 3, knockback: 226.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.750, end_s: 0.825, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (23.5, 48.0), half_extents: (11.0, 6.0)),
+                            damage: 3, knockback: 226.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.825, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.675, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "served_notice",
+                    display_name: Some("Served Notice"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.325, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.325, end_s: 0.520, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (59.5, 18.0), half_extents: (6.0, 10.0)),
+                            damage: 2, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.520, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.325, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "hedge_fund",
             contracts: (moveset: Some((
                 verbs: {"attack": "branch_swipe"},

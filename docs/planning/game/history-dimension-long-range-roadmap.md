@@ -3,7 +3,7 @@
 **State:** PROPOSED WORLD DESIGN (2026-11-03). This is a companion to
 [`history-dimension.md`](history-dimension.md), not a replacement for that
 built-world record. It does not select engineering work or change
-[`docs/planning/queue.md`](../queue.md). Its room and story suggestions are
+[the work queues](../queues/README.md). Its room and story suggestions are
 candidates, not approved canon. Do not treat a missing room as a defect in the
 current game.
 

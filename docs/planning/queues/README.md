@@ -1,7 +1,7 @@
 # Work queues
 
 **State:** LIVE since 2026-12-23. These five pages select the work.
-[`queue.md`](../queue.md) keeps old rows for their detail and selects nothing.
+[`queue.md`](../queue.md) is empty; its old rows are in Git.
 
 **Target:** a player can play the first act from start to end. The act ends
 with Western independence. Story and world work go together. The place comes

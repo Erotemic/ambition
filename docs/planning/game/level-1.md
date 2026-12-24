@@ -9,7 +9,7 @@ Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
 are part of the opening valley. The Barrows extend east of the fell. The
 High Road starts above the workshop and crosses west to Brackenford. A new
 game starts in the sandbox hub (D3). Queue row
-[LEVEL-1](../queue.md#level-1--the-lab-raid-and-the-first-level-after-it)
+LEVEL-1
 holds what remains. The workshop raid's simulation and staging plan is
 [workshop raid](workshop-raid-simulation-and-staging.md).
 

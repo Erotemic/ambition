@@ -129,7 +129,7 @@ crate. Dependency direction does not dictate message flow or simulation order.
 
 ## Dependency-first extraction sequence
 
-[AP14](../queue.md#ap14--actor-kernel-decomposition) selects when the work
+[AP14](../queues/engine-and-release.md#items) selects when the work
 proceeds. The remaining candidate is the **resident-life group** in `body`:
 `life`, `journey`, `expedition`, `social`, `gathering`, `seating`, `condition`,
 `prop_contacts`, `direction`, and the later `delight`, `erasure`, `follow` and

@@ -8,7 +8,6 @@ portal joins are open.
 states how the renderers work now.
 [Parallax backgrounds](../../systems/parallax-backgrounds.md) owns room scenery.
 [Characters from parts](../../systems/rigged-sprites.md) owns the body sample.
-**Execution:** [PRESENTATION-COMPOSITION](../queue.md#presentation-composition--order-appearances-and-add-a-25d-view).
 
 ## Perspective-first rollout (selected 2026-12-11)
 

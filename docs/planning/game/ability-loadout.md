@@ -1,7 +1,7 @@
 # The ability loadout: equipped variants in the inventory grid (started 2026-10-29)
 
 **Execution:** LOADOUT-AUTHORITY, ITEM-CONTENT and ABILITY-VARIANTS in the
-[live queue](../queue.md) own the remaining work. A7 owns bomb pocketing's
+[the work queues](../queues/README.md) own the remaining work. A7 owns bomb pocketing's
 custody and checkpoint contract. The unlock/cursor work from `c0c091931` is
 already merged; do not repeat its old landing instructions.
 
@@ -328,6 +328,6 @@ standing row is no longer drawn on a crouched box
 
 The maintainer requested removal of Javelin, Axe, Map Fragment and Sealed Note
 on 2026-10-30. All four are gone from the grid, the catalog, the dialogue and
-the tests that granted them; see [ITEM-CONTENT](../queue.md#item-content--remove-retired-items-without-letting-fixtures-retain-them---done-2026-11-17)
+the tests that granted them; see ITEM-CONTENT
 for the replacements and the usage list. The held object `javelin` (not the
 grid item) remains as the portal similarity lab's asymmetric gauge.

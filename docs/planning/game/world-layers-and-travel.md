@@ -1,7 +1,7 @@
 # World layers and travel
 
 **State:** done 2026-11-18; the row was
-[WORLD-LAYERS](../queue.md#world-layers--fold-the-remaining-long-dimensions-into-connected-regions---done-2026-11-18).
+WORLD-LAYERS.
 Travel portal mechanics are built (`c818c0801`); Magical's sky and arches
 are authored (MG-1, MG-2, 2026-11-14); the Jungle is folded (JL-1) and
 its arches are authored (JL-2, 2026-11-18). Their counts and bounds were

@@ -4,7 +4,7 @@
 not playtested yet. None of it gates other work.
 Feature/parity implementation belongs to [the Smash inventory](smash-parity-inventory.md);
 CPU policy and engagement to [the fighter brain](../engine/fighter-brain.md) and
-[BRAIN](../queue.md#brain--finish-truthful-fighter-attack-selection);
+[BRAIN](../engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated);
 combat rules and authored strike reach to [the combat model](../engine/combat-model.md).
 The original audit was read from `2cda058a4` on 2026-10-29. Its intermediate
 measurements and superseded R/P implementation diary are in Git history. The
@@ -176,7 +176,7 @@ self-KO sources, but some Sanic and Stargan left-ledge falls remained. On the
 lower difficulty rung, 300 ms old foe motion could also cause dash-dance and
 charged haymaker misses. Revalidate against current AI before selecting work:
 these are [fighter-brain](../engine/fighter-brain.md) F0 and
-[queue BRAIN](../queue.md#brain--finish-truthful-fighter-attack-selection)
+[queue BRAIN](../engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)
 inputs, not an independent Smash-feel execution campaign. Distinguish true
 stale-view decision mistakes from an opponent changing trajectory after the
 last perceived frame. Do not enforce a uniform reach floor or specific duel

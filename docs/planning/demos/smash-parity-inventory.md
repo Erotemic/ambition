@@ -2,7 +2,7 @@
 
 This is the standing feature truth for the Smash demo: what ships, what is
 partial, what is absent, and the clean implementation seam for each gap. It is
-also the Smash execution order; [`queue.md`](../queue.md) row D72 points here.
+also the Smash execution order.
 Product intent is in [`super-smash-siblings.md`](super-smash-siblings.md).
 Body-generic combat ownership is in
 [`../engine/combat-model.md`](../engine/combat-model.md). Do not copy open rows
@@ -70,7 +70,7 @@ knockback-threshold variant remains deferred, as recorded in
 
 The next pass checks action continuity and actual recovery before additional
 CPU move-use scoring or roster breadth. See [§17](#17-current-implementation-order).
-UI lifecycle receipts remain with [SMASH-DEFECTS](../queue.md#smash-defects--select-screen-respawn-and-result-lifecycle).
+UI lifecycle receipts remain with SMASH-DEFECTS (closed 2026-11-10; its text is in the Git history of `queue.md`).
 
 ## Scope and implementation rules
 

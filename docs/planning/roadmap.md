@@ -40,7 +40,7 @@ in [tracks](tracks.md).
 
 | Edit class | Target loop | Current posture and owner |
 | --- | --- | --- |
-| Authored gameplay data (moves, characters, rules, items, quests, dialogue, encounters, audio registry) | Save source -> compile/validate pack -> admit -> reconstruct affected session -> observe; **no Cargo or host link** | Implemented for many families; coverage and duplicate Rust readers remain. [Content generation](engine/content-generation-and-reload.md), [I2/I3](engine/fast-iteration-implementation.md), [content-as-data queue](queue.md#content-as-data--content-still-written-as-rust) |
+| Authored gameplay data (moves, characters, rules, items, quests, dialogue, encounters, audio registry) | Save source -> compile/validate pack -> admit -> reconstruct affected session -> observe; **no Cargo or host link** | Implemented for many families; coverage and duplicate Rust readers remain. [Content generation](engine/content-generation-and-reload.md), [I2/I3](engine/fast-iteration-implementation.md), [content-as-data queue](engine/fast-iteration-implementation.md) |
 | LDtk rooms and spatial relationships | Edit -> semantic validation -> candidate world rebuild -> observe; **no host link** | World reload and semantic tools exist; field authorability, typed references, diagnostics and integration with other candidate changes remain. [LDtk tools](engine/ldtk-authoring-and-world-tools.md) |
 | Images, sprite rigs, music, SFX and shaders | Produce/choose local asset -> select -> restart or safe visual refresh; **no host link** | Published assets and some live restatement exist; selected-file/tool agreement and inexpensive publish/preview remain. [Asset library](engine/asset-library-editor-and-delivery.md), [asset preparation](engine/asset-preparation-and-residency.md) |
 | Custom gameplay algorithm with new state | Build **small independent** Rust/WASM module -> admit -> run/rebase -> observe; **no host link**, but the module still compiles | The [Pulse Forge project](../../examples/projects/pulse_forge/README.md) proves the selected Linux project through Rhai, WASM and linked Rust, with documented limits. New services extend the existing domain contract. |
@@ -70,8 +70,8 @@ implementation track.
    [FI1-FI10](engine/fast-iteration-implementation.md#acceptance-fixtures). This gate is partially met;
    do not reschedule successful fixtures.
 2. **G1 — Finish the cheap content and asset loop.** Close concrete
-   [CONTENT-AS-DATA](queue.md#content-as-data--content-still-written-as-rust)
-   readers and [I2/I3](queue.md#i2i3--finish-independent-content-authoring-and-safe-reload)
+   [CONTENT-AS-DATA](engine/fast-iteration-implementation.md)
+   readers and [I2/I3](engine/extension-model.md)
    customers; make selected-file resolution agree across runtime, editor and
    packager; avoid old-bundle hashing on ordinary publication and release
    auditing during local preview. Retain usable stale artifacts as diagnostics,
@@ -159,7 +159,7 @@ work.
 The [architecture owner](engine/architecture.md#distinctions-to-keep)
 changes the implementation path through the gates above. Its evidence comes
 from source at `6895e5168638`. Each owner records which parts have landed.
-[ARCHITECTURE-COMPOSITION](queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries)
+[ARCHITECTURE-COMPOSITION](engine/actor-effects-and-modifier-composition.md)
 keeps the detail; no queue selects it now.
 
 | Architectural result | Revision to the existing roadmap |
@@ -201,7 +201,7 @@ remains in force.
 
 The deeper source review at `b91b29d35935` proposes a bounded completion of
 existing spatial authority. The detail and state are in
-[PORTAL-SIMILARITY](queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals).
+[PORTAL-SIMILARITY](engine/portal-parts-similarity-and-chirality.md).
 Canonical material and moving-frame algebra exist. Their callers still need
 one accepted operation with scope, topology/time selection and retained path.
 
@@ -313,7 +313,7 @@ schemas (quests, cutscenes, music cues, room bindings).
 
 Remaining work: one prepare/admit/publish contract across every reloadable
 registry, and procedural modules with shared rollback state. The owners are the
-I2/I3 row in [the queue](queue.md) and the
+[extension model](engine/extension-model.md) and the
 [extension model](engine/extension-model.md). Do not wait for a mod marketplace,
 every demo, or a whole actor-monolith carve.
 
@@ -349,7 +349,7 @@ Where P2 stands:
   match-item provenance and other lifetime residuals. The selected
   `LOADOUT-AUTHORITY` queue row fixes the separate menu-equipment write path.
   See [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md)
-  and [`queue.md`](queue.md#loadout-authority--equipment-changes-enter-through-simulation-input).
+  and [the ability loadout](game/ability-loadout.md#open-for-bombs).
 - **Occurrence lifetime.** An occurrence enters the whereabouts ledger through
   custody, and the ledger enforces it, so a room unload cannot silently erase a
   persistent instance.

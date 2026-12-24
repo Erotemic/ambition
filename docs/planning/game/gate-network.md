@@ -273,7 +273,7 @@ address a dialogue teaches to the catalog.
 Jon reports wormhole flicker on desktop and Steam Deck. Warmed High and Ultra
 captures show one opening flare, then continuous steady rendering. Cold startup
 remains unverified. Capture the first incorrect frame before changing the art
-or shader. [GATE-STARTUP-FLICKER](../queue.md#gate-startup-flicker--diagnose-the-wormhole-at-startup)
+or shader. GATE-STARTUP-FLICKER
 owns this issue.
 
 **A tier landing broke the loop (fixed 2026-11-11).** At startup the art

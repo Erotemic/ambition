@@ -98,7 +98,7 @@ remain in [`local-multiplayer-and-views.md`](../../systems/local-multiplayer-and
 
 These are product rules, not a request for `player2` variants of engine
 systems. The executable work is the `MULTIPLAYER-SEAMS` row in
-[`../queue.md`](../queue.md).
+[the work queues](../queues/README.md).
 
 ## Configurable party travel
 
@@ -143,7 +143,7 @@ selected group once; a follower cannot cross a forbidden edge; all-member
 agreement cancels on departure; conflicting exits do not commit; replay and
 peer confirmation preserve the same group, room state, and item ownership.
 
-The completed [PARTY-TRAVEL-POLICIES receipt](../queue.md#party-travel-policies--configurable-group-crossings-and-a-leader-view)
+The completed PARTY-TRAVEL-POLICIES receipt
 records the implementation. Do not requeue its acceptance as if it were unbuilt.
 
 ### Gate connection lifetime

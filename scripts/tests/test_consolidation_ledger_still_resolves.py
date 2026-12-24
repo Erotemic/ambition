@@ -133,7 +133,7 @@ def test_that_sweep_imports_its_pattern_rather_than_restating_it():
             "consolidation_hypothesis": "A10 should make this one publication.",
         }
     ]
-    assert holds.rows_marked_done(guard.REPO / "docs/planning/queue.md")
+    assert holds.rows_marked_done(guard.REPO / "docs/planning/consolidation/campaigns.json")
     assert guard.stale_mood(planted), "the imported pattern no longer fires"
 
 

@@ -1,6 +1,6 @@
 # Boss cinematics, GNU2's finale and the giant's motion
 
-**Owner of:** [BOSS-CINEMATIC-COVERAGE](../queue.md#boss-cinematic-coverage--give-every-boss-a-wolfenstein-class-name-intro---done-2026-11-17), [GNUTON-GNU2-FINALE](../queue.md#gnuton-gnu2-finale--summon-a-second-gnu-through-a-real-portal---done-2026-11-19), [GNU-MOTION-PARTS](../queue.md#gnu-motion-parts--diagnose-and-fix-non-smooth-giant-motion).
+**Owner of:** BOSS-CINEMATIC-COVERAGE, GNUTON-GNU2-FINALE, GNU-MOTION-PARTS.
 **Related:** [bosses](bosses.md) (the fights' design), [GNU-ton's debts](gnu-ton-fight-debts.md), [rigged sprites](../../systems/rigged-sprites.md).
 
 ## Name cards (BOSS-CINEMATIC-COVERAGE)

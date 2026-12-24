@@ -43,7 +43,7 @@ links to.
 
 - [`queues/README.md`](queues/README.md) — live execution order: five queues,
   one for each agent, and how the agents work together.
-- [`queue.md`](queue.md) — old rows, kept for detail until they close. It
+- [`queue.md`](queue.md) — empty; its old rows are in Git. It
   selects no work.
 - [`status.md`](status.md) — orientation snapshot.
 - [`tracks.md`](tracks.md) — standing backlog and trigger-based work.

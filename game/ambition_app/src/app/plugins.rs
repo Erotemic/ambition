@@ -221,7 +221,7 @@ pub fn add_presentation_plugins(app: &mut App) {
     // The note highway over the final boss's stage.
     #[cfg(feature = "card_view")]
     app.add_plugins(ambition_rhythm::final_boss::FinalBossHighwayPlugin);
-    app.add_plugins(ambition_rhythm::riff::RiffPlugin);
+    app.add_plugins(ambition_riff_track::RiffPlugin);
 }
 
 /// Visible-side resources, registered types, and presentation child

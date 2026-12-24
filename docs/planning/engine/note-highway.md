@@ -177,18 +177,16 @@ BUILT 2026-12-24. A move can have notes that its player can press
 what a press on it does. Any press plays any lane. The move does its usual
 damage without them.
 
-`ambition_rhythm::riff` shows the notes of any such move on a `HighwayTrack`.
+`ambition_riff_track` shows the notes of any such move on a `HighwayTrack`.
 The track goes into the background, and its near end is the ground that the
-move hits. The host app adds `RiffPlugin`; the standalone Smash app does not.
+move hits. The host app adds `RiffPlugin`. Ambition does; the standalone
+Smash game has no fighter with a riff. A CPU presses the notes as well as its execution noise lets it.
 
 - The Director's grounded down special, *Guitar Solo*
   (`movesets/director.ron`).
 - The held item `toy_guitar`, with the same notes, for any body
   (`MeleeActionSpec::Riff`). It is in the Boss's lobby and on his practice
   stage.
-
-Left: a CPU does not press the notes, and the standalone Smash app does not
-draw the track.
 
 ## References
 

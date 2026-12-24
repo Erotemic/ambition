@@ -52,7 +52,7 @@ pub const ACTIVITY_RENDER_LAYER: usize = 10;
 pub const ACTIVITY_VIEWS: usize = 4;
 
 /// Render layer of the private cameras that film a fighter's note track into
-/// the picture on the floor before them (`ambition_rhythm::riff`). Track `i`
+/// the picture on the floor before them (`ambition_riff_track`). Track `i`
 /// is on `RIFF_RENDER_LAYER + i`, for `i` below [`RIFF_VIEWS`].
 pub const RIFF_RENDER_LAYER: usize = 14;
 

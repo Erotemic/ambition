@@ -10,10 +10,9 @@
 //! ⭐⭐ THE SPLIT, NOT A MOVE. `ambition_characters` keeps
 //! `tick_simple_state_machine` for the nine ordinary NPC arms — its own business,
 //! implemented in its own file — and reports whether it answered. This function
-//! is the outer match, and it dispatches the three big arms to wherever they end
-//! up living. Today they are all still in `ambition_characters`; the point is
-//! that moving one is now an edit to THIS file plus a `Cargo.toml`, instead of a
-//! design problem.
+//! is the outer match, and it dispatches the three big arms to their owners:
+//! `Smash` and `Fighter` are in `ambition_combat`, and `BossPattern` is in
+//! `ambition_characters`. To move one, edit THIS file and a `Cargo.toml`.
 //!
 //! The boss pattern's tick moved down beside its vocabulary
 //! (`ambition_characters::brain::boss_pattern`), so this dispatch names no

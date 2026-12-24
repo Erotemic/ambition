@@ -3,7 +3,7 @@
 //! ⭐⭐ THE OTHER HALF OF `ambition_entity_catalog::smash_teleport`. The key and its
 //! params are what a MOVESET authors; resolving a destination against the
 //! collision world is engine work, and it belongs HERE rather than in a game
-//! crate because [`blink_target`](super::blink::blink_target) is already the one
+//! crate because [`blink_target`](ambition_platformer2d_core::movement::blink_target) is already the one
 //! teleport rule every controller shares. A second implementation of "how far
 //! does a teleport actually go" is exactly the shape this repository keeps
 //! paying for.

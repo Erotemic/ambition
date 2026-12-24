@@ -8,7 +8,7 @@
 //!
 //! A build script closes it without committing a byte. The image is emitted
 //! into this crate's own asset tree, which is exactly the tree
-//! `layered_asset_source` resolves `game://` against, so the generated file
+//! the consumer's `game://` source reads, so the generated file
 //! travels the same path a third party's real art would.
 //!
 //! ## Why a PNG encoder lives in a fixture

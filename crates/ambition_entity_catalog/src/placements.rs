@@ -617,11 +617,14 @@ impl SpawnDisposition {
 
 /// Authored rule for when a defeated actor reappears.
 ///
-/// `DeadStaysDead` is the default; respawning must be selected explicitly per archetype/placement.
+/// `DeadStaysDead` is the default of this enum. An enemy placement that states no
+/// policy does not use it: it respawns on room re-entry
+/// (`ambition_platformer2d_actor_spawn`'s `UNDESCRIBED_BODY_RESPAWN`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub enum RespawnPolicy {
     /// Dead stays dead, forever (only an explicit save reset brings it back).
-    /// The default: named and unique actors get it implicitly.
+    /// The enum default. NPC placements always get it; state it explicitly on a
+    /// unique enemy.
     #[default]
     DeadStaysDead,
     /// Stays dead until the player rests at a save point

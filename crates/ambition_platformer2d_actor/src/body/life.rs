@@ -153,6 +153,7 @@ pub struct LifeSpec {
     pub wears: Option<String>,
 }
 
+impl LifeBook {
     /// The row and elapsed time for the current activity.
     pub(crate) fn activity_pose<'a>(
         &'a self,

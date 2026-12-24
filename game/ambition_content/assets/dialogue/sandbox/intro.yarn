@@ -877,6 +877,29 @@ Gherkin: Thirty-eight pounds! Go on, pick it up!
 -> ‹go›
 ===
 
+title: hobford_burdock
+---
+<<present_speaker "npc_hobford_burdock">>
+<<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    Burdock: I'm sorry about Garrett. He put the new gears in that pump. It hasn't squeaked since.
+<<else>>
+    Burdock: Mind the hens. They think they own the place.
+<<endif>>
+-> Is the mayor your brother?
+    Burdock: He is. He makes the speeches and I bring the lunch. It works out.
+-> What does the wind pump do?
+    Burdock: Brings the pond up to the barley. You get a good view from the top, if you don't mind heights.
+-> Does the scarecrow work?
+    Burdock: On people, yes. The crow comes every morning to keep it company.
+-> ‹go›
+===
+
+title: hobford_cow
+---
+The cow looks at you. It goes on chewing.
+-> ‹go›
+===
+
 title: hobford_widdershins
 ---
 <<present_speaker "npc_hobford_widdershins">>

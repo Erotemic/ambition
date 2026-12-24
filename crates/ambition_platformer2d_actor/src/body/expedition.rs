@@ -765,9 +765,9 @@ fn step(
     site_minutes: u64,
     spec: Option<&Expedition>,
 ) {
-    if trip.phase == Phase::Preparing && minute >= trip.deadline
-        && let Some(road) = spec.and_then(|spec| spec.open_road.as_ref()).filter(|road| road.is_open(world))
-    {
+    let setting_out = trip.phase == Phase::Preparing && minute >= trip.deadline;
+    let road = spec.and_then(|spec| spec.open_road.as_ref());
+    if let Some(road) = road.filter(|road| setting_out && road.is_open(world)) {
         for member in &mut trip.party {
             if let Some(stop) = road.stop.get(&member.resident) {
                 member.rally = Some(stop.clone());

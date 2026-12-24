@@ -32,10 +32,10 @@ Use an ADR when a decision:
 - [0016: Unify NPCs, enemies, hazards, and interactables as actor-like ECS data](0016-actor-unification.md)
 - [0017: Rust holds behavior; RON authors content; LDtk authors space](0017-rust-behavior-ron-content-ldtk-space.md)
 - [0018: Enemy cluster variation — per-actor jitter is mandatory at every brain-spawn site](0018-enemy-cluster-variation.md)
-- [0019: Pluginized platformer runtime via same-crate proto-boundaries](0019-pluginized-platformer-runtime.md)
+- [0019: Pluginized platformer runtime via same-crate proto-boundaries](0019-pluginized-platformer-runtime.md) — **Historical migration technique; see 0039 (Proposed) for crate boundaries**
 - [0020: Mounts and vehicles — two linked actors, control-deferral, independent hurtboxes](0020-mounts-and-vehicles.md)
 - [0021: Authoring-backend-agnostic world IR](0021-authoring-backend-agnostic-world-ir.md)
-- [0022: Respawn policy — dead stays dead by default; respawning is authored](0022-respawn-policy.md)
+- [0022: Respawn policy — dead stays dead by default; respawning is authored](0022-respawn-policy.md) — an enemy placement with no policy uses `OnRoomReenter`
 - [0023: Same-build determinism is a contract, enforced by lints](0023-same-build-determinism.md)
 - [0024: One frame-aware movement kernel with explicit swappable policies](0024-frame-aware-unified-movement-kernel.md)
 - [0025: Character actions — device-shaped input slots, deterministic sim-side action resolution](0025-character-actions-input-ownership.md)
@@ -47,10 +47,10 @@ Use an ADR when a decision:
 - [0031: The public facade is the compatibility boundary, and it is enforced](0031-public-facade-is-the-compatibility-boundary.md) — **Accepted (scope amended)**
 - [0032: Authoring is declarative — content is a value, capability is declared, only the engine lowers into `App`](0032-authoring-is-declarative.md) — **Accepted**
 - [0033: Death is a state the ruleset resolves, not an event the world resolves](0033-death-is-a-state-the-ruleset-resolves.md) — **Accepted**
-- [0034: Perception is bounded by attention, and belief is the only durable part](0034-perception-is-bounded-by-attention.md) — **Proposed**
+- [0034: Perception is bounded by attention, and belief is the only durable part](0034-perception-is-bounded-by-attention.md) — **Proposed; increments 1 to 3 implemented**
 - [0035: Multiplayer must not depend on a company-operated service](0035-distributed-multiplayer-without-required-services.md) — **Proposed design; product constraint explicit**
 - [0036: Synchronization and rollback are optional game capabilities](0036-synchronization-is-an-optional-game-capability.md) — **Proposed design**
-- [0037: Investigate causally isolated simulation islands](0037-causally-isolated-simulation-islands.md) — **Proposed research**
+- [0037: Investigate causally isolated simulation islands](0037-causally-isolated-simulation-islands.md) — **Proposed research; one-room rollback implemented behind a feature that is off by default**
 - [0038: Persistent physical objects do not require a full physics backend](0038-persistent-objects-and-optional-physics.md) — **Proposed design**
 - [0039: Keep only crate boundaries with demonstrated architectural value](0039-evidence-based-crate-boundaries.md) — **Proposed governance**
-- [0040: Correctness by construction, permissive composition, and player-first execution](0040-correctness-by-construction-and-permissive-composition.md) — **Accepted direction; migration deferred**
+- [0040: Correctness by construction, permissive composition, and player-first execution](0040-correctness-by-construction-and-permissive-composition.md) — **Accepted direction; startup plan authorized**

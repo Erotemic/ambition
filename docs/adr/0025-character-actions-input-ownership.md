@@ -36,8 +36,14 @@ Landed:
   one-writer/one-reader property, now shared with the shell's startup and
   launcher cues.)
 
-Remaining (tracked in the plan doc): **P1** (`ActiveBindings` source-of-truth +
-the live preset-split bug), **P5** (remap UX + gamepad glyphs + gamepad Special),
+2026-12-23 note: parts of the remaining work exist. `BindingTable` is in
+`crates/ambition_input/src/table.rs`, rebinding is in
+`crates/ambition_input/src/rebind.rs`, and the menu rows are in
+`game/ambition_app/src/menu/bindings.rs`. No type is named `ActiveBindings`. This
+note does not say that P1, P5 or P6 is complete; that is not confirmed.
+
+Remaining when this list was written (tracked in the plan doc): **P1**
+(`ActiveBindings` source-of-truth + the live preset-split bug), **P5** (remap UX + gamepad glyphs + gamepad Special),
 **P6** (cast authoring + `MoveSpec.display_name` + icons).
 
 ## Context
@@ -63,7 +69,8 @@ could disagree with what actually fired.
    form toggle). **Streaming resolved actions is forbidden.**
 
 2. **`InputAction` is the slot vocabulary** (device-free semantic buttons).
-   The physical-input → slot binding (`ActiveBindings`, planned) is the input
+   The physical-input → slot binding (planned as `ActiveBindings`, now
+   `BindingTable`) is the input
    layer's concern; one binding source must feed both the live `InputMap` and
    the on-screen glyphs.
 
@@ -130,13 +137,13 @@ could disagree with what actually fired.
 
 ## Guardrails (landed)
 
-- The derived types (`ActorActionScheme`, `ResolvedTechniqueEdges`,
+- The derived types (`DerivedActionScheme`, `ResolvedTechniqueEdges`,
   `ControlPrompt`, and the `ActiveUiCues` that superseded `MenuConfirmPrompt`)
   are recorded in the snapshot-coverage ledger as reviewed derived debt — a NEW
   unregistered type is a review event, not a silent stream of resolved actions
   (the `ControlFrame`-is-POD invariant).
 - The scheme⇔behavior derivation guard (a slot is in the scheme iff the authority
-  that gates its behavior provides it) — `ambition_platformer2d_actor::action_scheme`.
+  that gates its behavior provides it) — `ambition_characters::action_scheme`.
 - The shared-resolver same-tick no-drift test: the real gate and the real prompt,
   run together across a kit swap, keep the visible slot and the executable verb in
   lockstep — `ambition_sim_view::control_prompt`.
@@ -156,7 +163,7 @@ could disagree with what actually fired.
 
 - Treat `ControlFrame` as device/slot intent; do not stream, persist, or author
   resolved character actions.
-- Derive `ActorActionScheme` from the controlled body's live capabilities,
+- Derive `DerivedActionScheme` from the controlled body's live capabilities,
   moveset, equipment, and authorities. Do not add a second catalog of advertised
   actions.
 - Route gameplay and `ControlPrompt` through the same slot resolver so visible

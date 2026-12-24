@@ -3,9 +3,17 @@
 ## Status
 
 Proposed (2026-09-01). Direction set by Jon; this ADR settles only the
-rollback/replay question that blocks the first increment. The design and the
+rollback/replay question that blocked the first increment. The design and the
 implementation status of each increment live in
 `docs/planning/engine/bounded-perception-and-attention.md`.
+
+**2026-12-23 note:** the decision status stays Proposed, but increments 1 to 3
+are implemented. `PerceptionRequirement` (`None`, `TargetBelief`,
+`TacticalWorld`) and the attention limit `TACTICAL_ATTENTION` are in
+`crates/ambition_characters/src/perception.rs`. The gate is in
+`crates/ambition_platformer2d_actor/src/body/actors/update.rs`. Increment 4, the
+bounded crowd representation, is open. The Context below describes the code
+before this work.
 
 ## Context
 
@@ -15,7 +23,7 @@ Jon, on a room full of tactical fighters:
 > the crowd summary, not linearly increase the amount of cognition supplied to
 > every brain.
 
-Today every perceiving body builds an exact view of every peer. The first
+When this ADR was written (2026-09-01), every perceiving body built an exact view of every peer. The first
 increment — let a brain **declare** the resolution it needs, and build only that
 — reads like a local optimization, and it is not, because one of the things it
 would stop writing is canonically checksummed state:
@@ -50,7 +58,7 @@ ggrs skips the entire save path at `check_distance: 0`
 (`sync_test_session.rs:155`), which is what `local_session.rs:40` configures.
 Ordinary play saves nothing.
 
-The measured cognition cost is small today, but it is not small *and useful* —
+The cognition cost measured then was small, but it was not small *and useful* —
 it is small and **entirely unread**. All 129 hall NPCs carry
 `brain_override: "stand_still"`, and `tick_simple_state_machine` takes no
 `perception` argument at all, so those bodies cannot read the view built for
@@ -115,8 +123,8 @@ written into it is a replay-compatibility change.**
 
 ## Consequences
 
-- The first increment is schedulable: it needs a baseline move, and the baseline
-  move is the whole of its risk.
+- The first increment needed a baseline move, and the baseline move was the
+  whole of its risk. It is now implemented.
 - Cognition cost stops tracking room population, which is the point. Wire cost
   was never tracking it.
 - A brain that declares `None` gets an empty belief store rather than one
@@ -125,8 +133,9 @@ written into it is a replay-compatibility change.**
 
 ## Current implications for agents
 
-- ⛔ Do not gate perception construction as a performance change. It moves the
-  schema baseline; land it as one.
+- The `None` gate exists. ⛔ Do not change what a gate writes to
+  `PerceptionMemory` as a performance change. It moves the schema baseline;
+  land it as one.
 - ⛔ Do not argue for or against this work from a per-frame rollback cost. There
   isn't one at `check_distance: 0`. Argue from cognition cost and from the
   attention seam.

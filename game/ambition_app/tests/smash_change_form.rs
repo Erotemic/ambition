@@ -133,3 +133,35 @@ fn a_special_cannot_make_a_fighter_somebody_else() {
     }
     assert_eq!(side(&app, body).form, OILER, "a change into another character is refused");
 }
+
+/// Mallory turns to Malice on the first hit she lands or takes. A swing that
+/// meets nobody leaves her as she is.
+#[test]
+fn mallory_turns_on_her_first_hit_and_not_on_her_first_swing() {
+    const MALLORY: &str = "npc_mallory";
+    let roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [MALLORY, OILER]);
+    let mut app = crate::common::smash::live_round(roster);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    let (mallory, rival) = (crate::common::smash::seat(&mut app, 0), crate::common::smash::seat(&mut app, 1));
+    app.world_mut().entity_mut(mallory).insert(Brain::stand_still());
+    for _ in 0..120 {
+        app.update();
+    }
+    let jab = |app: &mut App, gap: f32| {
+        let at = app.world().get::<ae::BodyKinematics>(mallory).expect("she has a body").pos;
+        let facing = app.world().get::<ae::BodyKinematics>(mallory).expect("she has a body").facing;
+        app.world_mut().get_mut::<ae::BodyKinematics>(rival).expect("a rival has a body").pos = at + Vec2::new(gap * facing, 0.0);
+        let jab = app
+            .world()
+            .get::<ActorMoveset>(mallory)
+            .and_then(|moves| moves.0.move_for_verb("attack").cloned())
+            .expect("she has a jab");
+        app.world_mut().entity_mut(mallory).insert(MovePlayback::new(std::sync::Arc::new(jab), 1.0));
+        for _ in 0..40 {
+            app.update();
+        }
+        app.world().get::<CharacterForm>(mallory).expect("she wears a form").id().to_string()
+    };
+    assert_eq!(jab(&mut app, 260.0), MALLORY, "a swing at nobody turned her");
+    assert_eq!(jab(&mut app, 34.0), "npc_mallory_malice", "the first hit she landed did not turn her");
+}

@@ -478,6 +478,12 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             VfxMessage::Impact { pos, blow } => {
                 spawn_hit_marker(&sprite_content, &mut commands, spawn_scope, world, assets.as_deref(), pos, blow)
             }
+            VfxMessage::GroundRings { shape, pos, width, count, seconds, color } => {
+                light::spawn_ground_rings(&mut commands, spawn_scope, world, pos, shape, width, count, seconds, color)
+            }
+            VfxMessage::KickFlash { pos, reach, color } => {
+                light::spawn_kick_flash(&mut commands, spawn_scope, world, pos, reach, color, *bursts)
+            }
             VfxMessage::CoinPop { pos } => spawn_coin_pop(&mut commands, spawn_scope, world, pos),
             VfxMessage::Hearts { pos, count, style } => {
                 let image = images.as_deref_mut().map(|images| {
@@ -1878,6 +1884,7 @@ pub fn update_blink_preview(
     }
 }
 
+mod light;
 mod particle_art;
 mod portal_fault;
 pub use portal_fault::PortalFaultGlyphVisual;
@@ -2416,6 +2423,7 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
             update_beams.run_if(any_with_component::<BeamVisual>),
             update_effects.run_if(any_with_component::<EffectVisual>),
             update_impacts.run_if(any_with_component::<ImpactVisual>),
+            light::update_light_pieces.run_if(any_with_component::<light::LightPiece>),
             update_speech_bubbles.run_if(any_with_component::<SpeechBubbleVisual>),
             portal_fault::update_portal_fault_glyphs.run_if(any_with_component::<PortalFaultGlyphVisual>),
         )
@@ -2456,17 +2464,17 @@ mod install_tests {
         update
             .initialize(app.world_mut())
             .expect("the Update schedule initializes");
-        // Twenty: the twelve registered systems plus the eight
+        // Twenty-two: the thirteen registered systems plus the nine
         // `apply_deferred` sync points Bevy inserts between chained members.
         // They cannot be filtered out, because without the `debug` feature
         // every system name is a placeholder. If Bevy changes its sync-point
         // policy, update this count.
         assert_eq!(
             update.systems_len(),
-            20,
+            22,
             "the FX pipeline lost a stage in the carve: 3 request systems + \
              vfx_spawn_messages + the view captions + the particle atlas + \
-             6 ageing systems, plus 8 \
+             7 ageing systems, plus 9 \
              Bevy sync points"
         );
     }

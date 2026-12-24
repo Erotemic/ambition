@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_first_commissioner": (
             display_name: "First Commissioner",
+            ground_ring: Triangle,
             cast: (importance: Primary),
             manifest: "sprites/full/authority_first_commissioner_spritesheet.ron",
             tier: MainHall,

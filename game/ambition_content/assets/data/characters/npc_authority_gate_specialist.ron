@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_gate_specialist": (
             display_name: "GA Gate Operations Specialist",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_gate_specialist_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

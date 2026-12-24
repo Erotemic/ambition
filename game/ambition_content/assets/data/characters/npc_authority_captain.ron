@@ -2,6 +2,7 @@
     characters: {
         "npc_authority_captain": (
             display_name: "GA Captain",
+            ground_ring: Triangle,
             manifest: "sprites/full/authority_captain_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

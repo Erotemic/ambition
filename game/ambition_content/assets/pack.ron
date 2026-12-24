@@ -260,6 +260,7 @@
         (path: "dialogue/sandbox/pirate_port.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/military_tower.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/ninja_village.yarn", schema: "yarn_dialogue", version: 1),
+        (path: "dialogue/sandbox/comet.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/eureka.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/castle_godwin.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/primeval.yarn", schema: "yarn_dialogue", version: 1),

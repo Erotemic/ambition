@@ -26,7 +26,7 @@ use ambition_render::rendering::{
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
 use crate::sky::chart::chart;
-use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, GROUND_Y, PLANETS, SPACE};
+use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, COMET, GROUND_Y, PLANETS, SPACE};
 
 const STARS_FAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_far.png";
 /// The gas giant, in space.
@@ -57,7 +57,7 @@ struct Look {
 }
 
 /// The look of each of [`PLANETS`], in that order.
-static LOOKS: [Look; 3] = [
+static LOOKS: [Look; 4] = [
     Look {
         day: "backgrounds/parallax_layers/full/frontier_planet_sky_sky.png",
         ground: [
@@ -110,7 +110,49 @@ static LOOKS: [Look; 3] = [
             (190.0, [0.02, 0.10, 0.08, 0.0]),
         ],
     },
+    // Blue-grey ice, and the bright haze round a comet's head.
+    Look {
+        day: "backgrounds/parallax_layers/full/space_ringed_giant_sky_sky.png",
+        ground: [
+            (0.0, [0.12, 0.26, 0.10, 1.0]),
+            (0.06, [0.30, 0.42, 0.50, 1.0]),
+            (0.18, [0.16, 0.24, 0.32, 1.0]),
+            (0.40, [0.075, 0.12, 0.18, 1.0]),
+            (0.69, [0.035, 0.058, 0.10, 1.0]),
+            (1.0, [0.016, 0.028, 0.055, 1.0]),
+        ],
+        air: [
+            (0.0, [0.75, 0.95, 1.0, 0.60]),
+            (60.0, [0.50, 0.80, 1.0, 0.34]),
+            (240.0, [0.25, 0.55, 0.90, 0.14]),
+            (700.0, [0.06, 0.20, 0.45, 0.0]),
+        ],
+    },
 ];
+
+/// The tail of the comet, in space: which way it points, how long it is and
+/// how wide it ends.
+const TAIL: (Vec2, f32, f32) = (Vec2::new(0.86, 0.51), 9000.0, 1500.0);
+
+/// A tail from the origin along x: widest and clear at its end, and clear at
+/// its two sides.
+fn tail(near: f32, long: f32, far: f32) -> Mesh {
+    const ROWS: usize = 16;
+    let mut colors = Vec::with_capacity(ROWS * 3);
+    let mut places = Vec::with_capacity(ROWS * 3);
+    for row in 0..ROWS {
+        let along = row as f32 / (ROWS - 1) as f32;
+        let half = near + (far - near) * along;
+        for side in [-1.0f32, 0.0, 1.0] {
+            places.push([long * along, half * side, 0.0]);
+            let light = (1.0 - along).powi(2) * (1.0 - side.abs());
+            colors.push([0.45, 0.78, 1.0, 0.55 * light]);
+        }
+    }
+    sheet(3, ROWS)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, places)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
+}
 
 /// The marks that find things too small or too far to see: a ring about the
 /// body, and an arrow at the edge of the view toward each planet out of it.
@@ -262,6 +304,25 @@ fn hang_the_sky(
             );
         }
         if in_space {
+            if let Some(comet) = Planet::with_sky(COMET) {
+                let (way, long, far) = TAIL;
+                commands.spawn_session_scoped(
+                    scope,
+                    (
+                        Name::new("Sky: the comet's tail"),
+                        Mesh2d(meshes.add(tail(comet.radius() * 0.9, long, far))),
+                        MeshMaterial2d(materials.add(ColorMaterial { color: Color::WHITE, ..clear_material() })),
+                        Transform::from_translation(world_to_bevy(
+                            &rooms.rooms().spec(definition).world,
+                            comet.at(),
+                            GIANT_Z + 0.01,
+                        ))
+                        .with_rotation(Quat::from_rotation_arc_2d(Vec2::X, way.normalize())),
+                        NoFrustumCulling,
+                        RoomVisual,
+                    ),
+                );
+            }
             let giant = chart().giant;
             let picture = Sprite {
                 image: asset_server.load(GIANT_ART),

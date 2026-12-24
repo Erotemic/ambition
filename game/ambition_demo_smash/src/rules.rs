@@ -48,6 +48,8 @@ pub struct SmashRules {
     pub return_to_select_seconds: f32,
     /// The sounds of the match itself, which no fighter makes.
     pub cues: MatchCues,
+    /// The music of a won match.
+    pub winner_music: WinnerMusic,
     /// Seconds one press burns off a sleep.
     pub sleep_mash_seconds: f32,
     /// Seconds one press burns off a paralysis.
@@ -115,6 +117,24 @@ pub struct MatchCues {
     pub draw: String,
 }
 
+/// What plays over the results card, in place of the stage's song: one-shot
+/// tracks of the demo's music registry.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WinnerMusic {
+    /// For a side of several, and a fighter with no fanfare of its own.
+    pub anyone: String,
+    /// The fanfare of a fighter, by its id.
+    pub fighters: std::collections::BTreeMap<String, String>,
+}
+
+impl WinnerMusic {
+    /// The track for a win by `character`, or by a side with no one fighter.
+    pub fn track(&self, character: Option<&str>) -> &str {
+        character.and_then(|id| self.fighters.get(id)).unwrap_or(&self.anyone)
+    }
+}
+
 /// A copy of a character another pack owns, on this demo's grid.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -157,6 +177,11 @@ impl SmashRules {
         for (index, stand_in) in self.stand_ins.iter().enumerate() {
             if !self.roster.contains(&stand_in.copy) {
                 problems.push(format!("`stand_ins[{index}].copy` (`{}`) is not on the roster", stand_in.copy));
+            }
+        }
+        for id in self.winner_music.fighters.keys() {
+            if !self.roster.contains(id) {
+                problems.push(format!("`winner_music.fighters` names `{id}`, which is not on the roster"));
             }
         }
         if self.stock_choices.is_empty() {

@@ -671,6 +671,71 @@ Fia: Now walk to the door and back, and let me hear that knee.
 <<command "world.set_flag" "west_ride_told" true>>
 <<command "world.set_flag" "west_date_home" true>>
 ===
+title: home_invitation
+---
+<<command "world.set_flag" "west_dinner_asked" true>>
+<<present_speaker "npc_oiler">>
+Oiler: We're having dinner. You coming, Scout?
+-> Nutritional intake is not required.
+    Oiler: Didn't ask if you were eating.
+    <<command "world.set_flag" "west_dinner_agreed" true>>
+-> I'll come up.
+    Oiler: Good. It's Fia's stew. Say something about the carrots, she grew them in a boiler.
+    <<command "world.set_flag" "west_dinner_agreed" true>>
+-> Not this evening.
+    Oiler: It's up the stair when you want it. There's always too much.
+===
+title: home_supper
+---
+<<present_speaker "npc_fia">>
+Fia: Sit anywhere. Not that one, that one breaks.
+<<present_speaker "npc_galwah">>
+Galwah: I came in by the front door.
+<<present_speaker "npc_oiler">>
+Oiler: I heard. It sticks.
+<<present_speaker "npc_galwah">>
+Galwah: Did everybody know that it sticks?
+<<present_speaker "npc_fia">>
+Fia: Everybody who uses it.
+-> Is it a good stew?
+    <<present_speaker "npc_oiler">>
+    Oiler: It's hot.
+    <<present_speaker "npc_fia">>
+    Fia: He means yes.
+-> How do you grow a carrot in a boiler?
+    <<present_speaker "npc_fia">>
+    Fia: You take the fire out first.
+<<present_speaker "npc_galwah">>
+Galwah: Dry Dock's letting me read the freight rates at the town meeting. All of them, out loud.
+<<present_speaker "npc_oiler">>
+Oiler: How many are there?
+<<present_speaker "npc_galwah">>
+Galwah: They charge by the wagon, by the wheel, and by the hour the wheel stands still. I've got forty-one so far.
+<<present_speaker "npc_fia">>
+Fia: You'll put the whole town to sleep.
+<<present_speaker "npc_galwah">>
+Galwah: I'm hoping they wake up angry.
+-> Will that work?
+    <<present_speaker "npc_oiler">>
+    Oiler: It might. It's worth doing properly. I'd still keep a spare.
+    <<present_speaker "npc_fia">>
+    Fia: He keeps a spare of everything. We own nine kettles.
+-> Who are they charging?
+    <<present_speaker "npc_galwah">>
+    Galwah: Everybody who needs a train and doesn't own one.
+<<present_speaker "npc_fia">>
+Fia: Scout. The cot at the end is yours.
+Fia: I built it the day I found you. I didn't mention it, because I wasn't sure you'd wake up.
+-> I don't need to sleep.
+    Fia: Oiler doesn't need nine kettles.
+-> It's red.
+    Fia: It's out of a dining car. The other one had gum on it.
+-> Thank you.
+    Fia: You're welcome. The lead comes off the shop's main, so don't trip on it or we'll all be in the dark.
+<<present_speaker "npc_oiler">>
+Oiler: The rent's the washing up. You're the only one here that can't get scalded.
+<<command "world.set_flag" "west_supper_over" true>>
+===
 title: capital_oiler_settles
 ---
 <<transform "npc_oiler">>
@@ -794,6 +859,10 @@ title: frontier_laundress
 title: capital_dispatcher
 ---
 <<present_speaker "npc_capital_dispatcher">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Nell: That's the nine-forty, and she's late. I'm not at work. I can just hear her from here.
+    <<stop>>
+<<endif>>
 Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
 -> Where does the raised walk go?
     Nell: Terrace Market. Same place as the street, but you'll miss the handcarts. Take the steps beside the platforms.
@@ -808,6 +877,10 @@ Nell: Stand clear of the baggage line. I've a crew due back from the cut and a p
 title: capital_vendor
 ---
 <<present_speaker "npc_capital_vendor">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Rima: I'm shut. I get up at three, so this is the middle of my night. You're all right. Come by the stall.
+    <<stop>>
+<<endif>>
 Rima: Fresh rolls on the left. The ones on the right are for the night shift. They like a crust you can knock on.
 -> What's down the street?
     Rima: Oiler takes repairs under the green roof. Keep going and you get the salvage yard. If you see Merritt, tell him I've put his bread aside.
@@ -818,6 +891,10 @@ Rima: Fresh rolls on the left. The ones on the right are for the night shift. Th
 title: capital_salvager
 ---
 <<present_speaker "npc_capital_salvager">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Merritt: I don't bring work home. That's a lamp. It was a lamp when I found it.
+    <<stop>>
+<<endif>>
 Merritt: Brass on the low rack, steel on the high rack. Keep a hand out of a crate you haven't opened. Springs hold a grudge.
 -> What are you taking apart?
     Merritt: An old sleeper. The bogies go back to the railway. Rima asked for a rack from the galley. I have yet to see what she means to put on it.
@@ -831,6 +908,24 @@ Merritt: Brass on the low rack, steel on the high rack. Keep a hand out of a cra
 title: capital_oiler
 ---
 <<present_speaker "npc_oiler">>
+<<if verdict("world.flag_set", "west_dinner_asked") == "satisfied" && verdict("world.flag_set", "west_dinner_agreed") == "not_satisfied">>
+    Oiler: Supper's at six. It's been at six since Fia could reach the table. Are you coming up?
+    -> I'll come up.
+        <<command "world.set_flag" "west_dinner_agreed" true>>
+        <<stop>>
+    -> Later.
+        Oiler: It keeps.
+        <<stop>>
+<<elseif verdict("world.flag_set", "west_dinner_agreed") == "satisfied" && verdict("world.flag_set", "west_supper_over") == "not_satisfied">>
+    Oiler: Up the stair. Hold the rail, it's there for a reason.
+    <<stop>>
+<<elseif verdict("world.flag_set", "west_supper_over") == "satisfied" && (verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied")>>
+    Oiler: Shop's shut. If it's urgent it'll be louder in the morning.
+    -> What's in the pot?
+        Oiler: Yesterday's, mostly. It's got better.
+    -> ‹go›
+    <<stop>>
+<<endif>>
 Oiler: Set it on the bench when you come in. If it still runs, let me hear it first.
 -> What are you working on?
     Oiler: A carriage pump. Merritt has sent us three worn housings. One will do if I turn a new sleeve for it.
@@ -856,6 +951,16 @@ title: capital_fia
 <<endif>>
 <<if verdict("world.flag_set", "west_bear_in_custody") == "satisfied" && verdict("world.flag_set", "west_rode_the_mary") == "not_satisfied">>
     Fia: The Contrary Mary's running. Hettie says you ride for nothing, out to the dunes and back. Sit on the left. The right side rattles.
+<<endif>>
+<<if verdict("world.flag_set", "west_supper_over") == "satisfied" && (verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied")>>
+    Fia: Is the lead long enough? I can splice in another yard.
+    -> It's long enough.
+        Fia: Tell me if that changes. Things move about up here.
+    -> What are you drawing on the slate?
+        Fia: The same ring in different places. If I turn it the right way round, the gap ought to stay where it is.
+        Fia: It doesn't yet.
+    -> ‹go›
+    <<stop>>
 <<endif>>
 Fia: Give that spool a little room. I want the bearing to run true before I bolt it back in.
 -> Can I help?

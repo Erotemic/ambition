@@ -1,8 +1,7 @@
 # Agent 1: Western
 
-**In hand:** the story part "A home in the capital" (2026-12-24, the main
-checkout). Files: `generators/frontier/capital*.py`, `frontier.ldtk`,
-`npc_lives.ron`, `cutscenes/west.ron`.
+**In hand:** item 8, ways between the levels (2026-12-24, the main checkout).
+Files: `generators/frontier/*.py`, `frontier.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -93,6 +92,13 @@ resident lives, `KinematicPath` and the train code.
   (`platform_looks.ron`: `hum`), two bandits stop the train at Copper Flats, and
   Scout knocks the rust off its damper. Both ways come back to the shop the
   next morning.
+- **Scout has a home** (2026-12-24, milestone `west.at_home`). Oiler's building
+  is the shop, a stair and the family's rooms on a loft
+  (`generators/frontier/capital_home.py`), in pieces that can be moved or
+  repeated. After an outing and a visit to the market or the yard, Oiler asks
+  Scout up to supper, and Fia shows a cot that she built. The shelf over the
+  cot holds a thing from each part of the act. Oiler and Fia then keep hours,
+  and so do three neighbors: Rima, Nell and Merritt (`npc_lives.ron`).
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -131,7 +137,6 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| A home in the capital | nothing | Neighbors who keep hours |
 | The research and the trip for help | 8 | A field site, and Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 

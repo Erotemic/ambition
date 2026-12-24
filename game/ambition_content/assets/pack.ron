@@ -1275,6 +1275,7 @@
         (path: "data/prop_sheets/farm.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/forest.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/frontier.ron", schema: "prop_sheets", version: 1),
+        (path: "data/prop_sheets/frontier_workshop.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/ga.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/garden.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/gate.ron", schema: "prop_sheets", version: 1),

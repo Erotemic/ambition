@@ -350,7 +350,8 @@ fn body_factories_create_contact_rewards_with_native_respawn_and_replay() {
             key: "builder".into(),
             character: "practice_sandbag".into(),
             aabb: ae::Aabb::new(
-                teacher_position - ae::Vec2::Y * 100.0,
+                // Clear of the player's block: each body bonks its own.
+                teacher_position - ae::Vec2::new(80.0, 100.0),
                 ae::Vec2::new(16.0, 24.0),
             ),
             faction: ActorFaction::Neutral,

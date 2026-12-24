@@ -229,7 +229,7 @@ pub fn emit_knockout_beat(
             count: beat.streaks / 2,
             speed: beat.speed * 0.55,
             color: [0.86, 0.82, 0.80, 0.70],
-            kind: ParticleKind::Dust,
+            kind: ParticleKind::Smoke,
         });
         sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
             id: ids::WORLD_EXPLOSION,

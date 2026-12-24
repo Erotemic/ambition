@@ -107,7 +107,7 @@ impl Port for RidingHitboxPort {
 ///
 /// Port card:
 ///
-/// * **Operation** — show `count` particles of `kind` (`"dust"`, `"spark"`)
+/// * **Operation** — show `count` particles of `kind` (`"dust"`, `"smoke"`, `"spark"`)
 ///   bursting from `at` at `speed`, in `color` (RGBA, 0..1). Presentation: no
 ///   simulation state reads it. An unknown kind is refused and logged.
 /// * **Owner** — `ambition_boss_encounter::extension` in `boss_conduct` and

@@ -491,9 +491,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 });
                 spawn_hearts(&mut commands, spawn_scope, world, image, pos, count as usize, style)
             }
-            // The painted skid is a few pixels tall at this size. Drawn puffs
-            // hold up there, and match the smoke of a launch. A move that asks
-            // for a big one gets the painting.
+            // The painted skid is a few pixels tall at this size, where it reads
+            // as a slab. A move that asks for a big one gets the painting.
             VfxMessage::Effect { pos, fx, pose, scale }
                 if fx == SKID_PUFF_FX && scale <= 1.5 * SKID_PUFF_FX_SCALE && particle_art.look().is_some() =>
             {
@@ -986,7 +985,7 @@ pub fn update_particles(
     for (entity, mut p, mut transform, mut art, fracture) in &mut query {
         let dt = time.delta_secs() * fracture.map_or(1.0, |_| pace.scale_of(entity));
         // Drawn smoke hangs and tears; a square has nothing to show for it.
-        let hangs = drawn_art.is_some() && p.kind == ParticleKind::Dust;
+        let hangs = drawn_art.is_some() && p.kind == ParticleKind::Smoke;
         p.age += if hangs { dt / particle_art::SMOKE_LINGERS } else { dt };
         if p.age >= p.lifetime {
             commands.entity(entity).despawn();
@@ -1015,7 +1014,7 @@ pub fn update_particles(
         let alpha = p.rgba[3] * (1.0 - t);
         let size = match p.kind {
             ParticleKind::Spark => p.radius * (1.0 - 0.35 * t),
-            ParticleKind::Dust => p.radius * (1.0 + 0.70 * t),
+            ParticleKind::Dust | ParticleKind::Smoke => p.radius * (1.0 + 0.70 * t),
             ParticleKind::Shard | ParticleKind::Coin => p.radius * (1.0 - 0.15 * t),
             // Swells in, then holds its size as it fades.
             ParticleKind::Heart => p.radius * (0.6 + 0.4 * (t * 5.0).min(1.0)),
@@ -1317,7 +1316,7 @@ const BURST_LIFETIME_SPREAD: f32 = 0.16;
 const fn particle_drag(kind: ParticleKind) -> f32 {
     match kind {
         ParticleKind::Spark => 3.4,
-        ParticleKind::Dust => 4.7,
+        ParticleKind::Dust | ParticleKind::Smoke => 4.7,
         ParticleKind::Shard => 1.8,
         // A coin arcs; it does not drift to a halt in the air.
         ParticleKind::Coin => 0.0,
@@ -1330,7 +1329,7 @@ const fn particle_drag(kind: ParticleKind) -> f32 {
 const fn particle_gravity(kind: ParticleKind) -> f32 {
     match kind {
         ParticleKind::Spark => 300.0,
-        ParticleKind::Dust => 120.0,
+        ParticleKind::Dust | ParticleKind::Smoke => 120.0,
         ParticleKind::Shard => 650.0,
         ParticleKind::Coin => 900.0,
         // Negative: a heart keeps rising (world y is down-positive).
@@ -1726,7 +1725,7 @@ fn spawn_ground_dust(
     size: f32,
     salt: usize,
 ) {
-    const PUFFS: usize = 5;
+    const PUFFS: usize = 3;
     const COLOR: [f32; 4] = [0.90, 0.84, 0.77, 0.72];
     let Some(session_scope) = session_scope else {
         return;

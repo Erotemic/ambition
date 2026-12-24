@@ -42,6 +42,8 @@ const HANDICAP_W: f32 = 64.0;
 const HANDICAP_H: f32 = 28.0;
 /// The team attack button's width: its longest label.
 const TEAM_ATTACK_W: f32 = 136.0;
+/// The hazards button's width: its longest label.
+const HAZARDS_W: f32 = 112.0;
 /// What the prompt keeps of the strip when the team attack button is there:
 /// its longest line.
 const PROMPT_MIN_W: f32 = 440.0;
@@ -344,6 +346,17 @@ impl SelectLayout {
         (fits && self.card_team(0).is_some()).then_some(rect)
     }
 
+    /// The hazards switch, left of the team attack switch, where the prompt
+    /// keeps its room.
+    pub fn hazards_button(&self) -> Option<HitRect> {
+        let attack = self.team_attack_button()?;
+        let rect = HitRect {
+            min: Vec2::new(attack.min.x - GAP - HAZARDS_W, attack.min.y),
+            max: Vec2::new(attack.min.x - GAP, attack.max.y),
+        };
+        (rect.min.x - GAP >= self.control_strip().min.x + PROMPT_MIN_W).then_some(rect)
+    }
+
     pub fn start_button(&self) -> HitRect {
         let strip = self.control_strip();
         HitRect::from_center_size(
@@ -373,7 +386,7 @@ impl SelectLayout {
             min: Vec2::new(left, strip.center().y - 10.0),
             // Short of the match controls, which reach into it on a phone.
             max: Vec2::new(
-                (strip.min.x + 520.0).min(self.team_attack_button().unwrap_or(self.clock_button()).min.x - GAP),
+                (strip.min.x + 520.0).min(self.hazards_button().or(self.team_attack_button()).unwrap_or(self.clock_button()).min.x - GAP),
                 strip.center().y + 10.0,
             ),
         }
@@ -506,6 +519,10 @@ impl SelectLayout {
         // Appended after the teams, by the same contract.
         if let Some(rect) = self.team_attack_button() {
             targets.push((SelectTarget::TeamAttack, rect));
+        }
+        // Appended after team attack, by the same contract.
+        if let Some(rect) = self.hazards_button() {
+            targets.push((SelectTarget::Hazards, rect));
         }
         targets
     }

@@ -346,6 +346,8 @@ pub struct SmashSelect {
     slots: [SlotCard; MAX_SMASH_SEATS],
     /// Do teammates hurt each other in the next match?
     pub team_attack: bool,
+    /// Does the next match leave out its stage's hazards?
+    pub hazards_off: bool,
 }
 
 impl SmashSelect {

@@ -49,6 +49,9 @@
     // Do teammates hurt each other?
     "select.team_attack_off": "Team attack: Off",
     "select.team_attack_on": "Team attack: On",
+    // Are a stage's hazards (the saw of Sawmill) in the match?
+    "select.hazards_off": "Hazards: Off",
+    "select.hazards_on": "Hazards: On",
     // Who sits in a slot.
     "select.not_playing": "NOT PLAYING",
     "select.controller": "CONTROLLER {number}",

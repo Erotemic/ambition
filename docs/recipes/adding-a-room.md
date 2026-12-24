@@ -101,9 +101,26 @@ uv run --project tools/ambition_ldtk_tools python \
   --apply --rooms=<room1>,<room2>
 ```
 
-Without `--rooms=` the generator rebuilds every room in the world. The
-generator validates the whole world before it writes. If it refuses, fix the
-code. Do not edit the LDtk to work around a refusal.
+Without `--rooms=` the generator rebuilds every room in the world. If the
+generator refuses, fix the code. Do not edit the LDtk to work around a refusal.
+
+⚠ **Two generators ignore `--rooms=` and replace every room they make:**
+`noodly_temple` and `hall_of_biomes`. They do not use `make_rooms` from
+`tools/ambition_ldtk_tools/specs/district_kit.py`, which reads the option.
+
+A generator writes its rooms into the world file one at a time, and the kit
+repairs and validates the world after the last room. A failed run can leave
+some rooms written. To change one room safely, use `level regenerate`. It runs
+the generator on a scratch copy of the worlds and installs nothing if another
+room changes:
+
+```bash
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools \
+  level regenerate <room>
+```
+
+⚠ Do not use `level regenerate` for a `hall_of_biomes` room. That generator
+always writes the real `sandbox.ldtk`, not the scratch copy.
 
 ## 7. Verify
 
@@ -111,17 +128,20 @@ Run the checks that cover your change:
 
 ```bash
 # The authored fields and layout are what you intended:
+WORLD=game/ambition_content/assets/worlds/<world>.ldtk
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools diff semantic \
-  HEAD --repo game/ambition_map_assets -- <world path>
+  HEAD:"$WORLD" "$WORLD"
 
-# Geometry and field hygiene:
-python tools/ambition_ldtk_tools/specs/check_flat_map.py <world path>
+# Rooms do not overlap and edge exits line up. Give the file name only. Read
+# the findings: the exit status is always 0.
+python tools/ambition_ldtk_tools/specs/check_flat_map.py <world>.ldtk
 
 # The content pack compiles and validates:
 cargo test -p ambition_content --lib content_validation
 
 # Look at the room:
-scripts/capture_scene <room id> <output.png>
+cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  <room id> player <output.png>
 ```
 
 See [headless room verification](headless-room-verification.md) for gameplay

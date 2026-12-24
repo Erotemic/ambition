@@ -23,7 +23,7 @@ _10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --writ
 
 ## Notes
 
-One file (`src/lib.rs`) plus the `udp` module behind the `renet` feature. The host's world is the only authority: the host writes rows (`BodyRow`, `LifeRow`, `SpawnRow`, `RoomNamed`) from its simulated components, and the guest applies them after replicon's receive. The guest sends two client messages, `GuestInput` (its seat's control frame) and `GuestRoom` (the room definition it holds). `RoomOf` is replicon's visibility filter, so a guest is sent its own room and its own seat's body. The comparison with GGRS is `docs/planning/engine/hosted-world-networking-experiment.md`.
+`src/lib.rs` installs the replication, and the `udp` module is behind the `renet` feature. The host's world is the only authority: the host writes rows (for example `BodyRow`, `LifeRow` and `RoomNamed`) from its simulated components, and the guest applies them after replicon's receive. The guest sends `GuestInput` (its seat's control frame), `GuestRoom` (the room definition it holds) and `GuestPauseVote` (its request to pause). `RoomOf` is replicon's visibility filter, so a guest is sent its own room and its own seat's body. The comparison with GGRS is `docs/planning/engine/hosted-world-networking-experiment.md`.
 
 ## Input ownership
 

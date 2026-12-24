@@ -490,7 +490,8 @@ python3 scripts/checks/check_quality_variants_are_fresh.py
 ```
 
 The quality check reports legacy evidence gaps. Add `--require-evidence` to fail
-on those gaps. Do not run asset publication with a Cargo build.
+on those gaps. Asset publication can run beside a Cargo build, except a
+`static_content` build.
 
 Metadata is sparse. Chargen reports source traits and profile rows. The crypto
 crew and training equipment supply authored concepts and naming classes. The

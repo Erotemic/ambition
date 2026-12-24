@@ -317,7 +317,7 @@ This document states what the architecture is. Forward work belongs in:
 
 - `docs/planning/status.md` for current orientation;
 - `docs/planning/roadmap.md` for strategic ordering;
-- `docs/planning/queue.md` for executable work;
+- `docs/planning/queues/README.md` for executable work;
 - `docs/planning/tracks.md` for deferred work and promotion triggers;
 - focused plans for unresolved design.
 

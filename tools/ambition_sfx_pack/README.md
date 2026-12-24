@@ -8,15 +8,19 @@ Stdlib-only Python; no install required.
 
 ## Usage
 
+To update the bank that the game uses, run `./scripts/regen/sfx.sh`. It renders
+the cues, runs this tool, and publishes the bank.
+
+To pack a bank by hand for inspection:
+
 ```bash
-python3 tools/ambition_sfx_pack/pack.py --dump
+python3 tools/ambition_sfx_pack/pack.py \
+  --input tools/ambition_sfx_renderer/output --output /tmp/sfx.bank --dump
 ```
 
-Defaults:
-
-- input:  `tools/ambition_sfx_renderer/output/`
-- output: `game/ambition_content_library/generated/runtime/audio/sfx.bank`
-- `--dump` also writes `sfx.bank.txt` alongside for diff-friendly inspection.
+- `--input` and `--output` are required. The input must hold rendered cues.
+- `--cue-list` limits the bank to a JSON list of cue IDs.
+- `--dump` also writes `sfx.bank.txt` beside the bank for inspection.
 
 ## Format
 

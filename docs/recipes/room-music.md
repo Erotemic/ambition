@@ -73,7 +73,7 @@ Use LDtk tooling instead of editing its JSON by hand. For example:
 
 ```bash
 PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools.edit.level_set_field \
-    --ldtk game/ambition_content/assets/worlds/sandbox.ldtk \
+    --ldtk game/ambition_content/assets/worlds/hall_of_bosses.ldtk \
     --level mode_collapse_arena \
     --set fight_music_track=crooked_ascent_boss \
     --in-place

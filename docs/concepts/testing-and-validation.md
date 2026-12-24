@@ -254,17 +254,18 @@ Use focused checks when relevant:
 ```bash
 python scripts/checks/check_doc_links.py
 python scripts/generate_agent_index.py
-python -m ambition_ldtk_tools validate <world.ldtk>
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools validate <world.ldtk>
 ```
 
-Other `scripts/check_*.py` that a change often owes:
+Other checks that a change often owes (in `scripts/checks/` unless the row gives
+a path):
 
 | check | when you owe it |
 |---|---|
 | `check_absence_contracts.py` | any carve; the architectural absence contracts, including the capability-footprint ratchet |
 | `check_planning_citations.py` | any commit that MOVES a file a planning doc cites |
 | `check_no_warnings.py` | before a tip: warnings are CI-red under `-D warnings` and the per-crate runs do not see them |
-| `feature_gated_tests.py` | to see what a green default run was silent about |
+| `scripts/measure/feature_gated_tests.py` | to see what a green default run was silent about |
 | `check_disk_headroom.py` | already wired into the runner |
 
 Use the checks that bear on the change. Inspect `./run_tests.sh --list`

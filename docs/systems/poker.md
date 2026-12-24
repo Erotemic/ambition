@@ -195,7 +195,7 @@ read only their observations, never the picture.
 ### Scout's poker face
 
 Scout can switch its visor off: the screen goes black, with no eyes. Press
-V (pad R3) or the Poker face button on Scout's nameboard; press it again to
+V (pad right trigger) or the Poker face button on Scout's nameboard; press it again to
 switch the visor on. Scout puts a hand to its headphone, the eyes squash
 into one bright line, the line becomes a dot and the dot goes out. Switched
 on, the screen lights from a dot to a line to the eyes. While the visor is

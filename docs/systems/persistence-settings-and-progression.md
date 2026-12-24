@@ -37,12 +37,12 @@ NPC-life `LifeLedger` preserves a character's facts and last planned hour.
 save, and restore reconstructs active lives from those values and the authored
 `LifeBook`. See [NPC lives](npc-lives.md).
 
-The **room snapshot prototype** at
-`ambition_platformer2d_runtime/src/rollback/room_snapshot.rs` is a separate,
-experimental mechanism for restoring registered component rows of selected
-entities. It is not yet an independent room rollback host: it does not capture
-resources or checksums. Do not describe experimental simulation-island
-reconstruction as shipped independent rollback. The active GGRS authority and
+The **room snapshot** at
+`ambition_platformer2d_runtime/src/rollback/room_snapshot.rs` is a separate
+mechanism. It restores registered component rows of selected entities. It does
+not capture resources or checksums. The hosted-world owner
+(`ambition_hosted_world/src/room_rollback.rs`) uses it to rewind and replay one
+guest room. See [room replay](room-replay.md). The active GGRS authority and
 save/checkpoint lifecycle remain separate concerns.
 
 ## Settings

@@ -1506,7 +1506,7 @@ Read:
 
 - [`../../crates/ambition_platformer2d_provider/src/lib.rs`](../../crates/ambition_platformer2d_provider/src/lib.rs)
 - [`../../game/ambition_content/src/provider.rs`](../../game/ambition_content/src/provider.rs)
-- provider files in `game/ambition_demo_sanic`, `game/ambition_demo_mary_o`, and `game/ambition_demo_pocket`.
+- `src/provider.rs` in `game/ambition_demo_sanic` and `game/ambition_demo_mary_o`, and `src/lib.rs` in `game/ambition_demo_pocket`.
 
 A provider contributes:
 

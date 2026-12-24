@@ -1401,7 +1401,7 @@
                                                 half_extents: (25.0, 16.25),
                                             ),
                                             damage: 4,
-                                            knockback: 40.0,
+                                            knockback: 170.0,
                                             knockback_growth: Some(0.3),
                                             launch_dir: Some((1.0, -0.15)),
                                             reaction: Some(Autolink((

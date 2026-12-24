@@ -124,6 +124,9 @@ fn workshop(show_startup: bool) -> App {
     app.world_mut().remove_resource::<ambition_content::content_watch::ContentSourceWatch>();
     app.world_mut().remove_resource::<ambition_content::content_watch::YarnSourceWatch>();
     let mut app = the_player_enters(app, false);
+    // God mode reads the bag as holding every item, which opens every verb.
+    app.world_mut().resource_mut::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>().god_mode.enabled = false;
+    app.update();
     assert_eq!(live_room(&mut app), ALICE, "a new game starts in the workshop");
     app
 }
@@ -584,6 +587,10 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
 
     go_route(&mut app, LANE_TO_HOBFORD);
     go_route(&mut app, &[PLOUGH]);
+    // The inn withholds no verb, so this is the bag's answer.
+    let scout = the_player(app.world_mut());
+    let kit = app.world().get::<ambition_platformer2d::engine_core::BodyAbilities>(scout).expect("Scout's abilities").abilities;
+    assert!(!kit.dash && !kit.blink && !kit.double_jump, "the story start lends no later move: {kit:?}");
     assert!(!flag(&app, "intro_alice_search_begun"));
     let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it at the inn: {lines:?}");

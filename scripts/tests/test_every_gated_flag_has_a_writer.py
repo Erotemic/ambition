@@ -84,27 +84,38 @@ DIALOGUE = REPO / "game/ambition_content/assets/dialogue"
 WORLDS = REPO / "game/ambition_content/assets/worlds"
 
 # `condition("world.flag_set", "<flag>")` — the dialogue road.
-YARN_READ = re.compile(r'world\.flag_set"\s*,\s*"([A-Za-z0-9_]+)"')
+YARN_READ = re.compile(r'world\.flag_set"\s*,\s*"([A-Za-z0-9_.]+)"')
 # `<<set_flag "<flag>" true>>` — the dialogue road's writer.
-YARN_WRITE = re.compile(r'(?:set_flag|clear_flag)"?\s+"([A-Za-z0-9_]+)"')
+YARN_WRITE = re.compile(r'(?:set_flag|clear_flag)"?\s+"([A-Za-z0-9_.]+)"')
 # A cutscene's `SetFlag(id: "<flag>", on: true)` beat — the cutscene road's
 # writer (`ambition_cutscene::CutsceneBeat::SetFlag`).
 CUTSCENES = REPO / "game/ambition_content/assets/data/cutscenes"
-CUTSCENE_WRITE = re.compile(r'SetFlag\(\s*id:\s*"([A-Za-z0-9_]+)"\s*,\s*on:\s*true')
+CUTSCENE_WRITE = re.compile(r'SetFlag\(\s*id:\s*"([A-Za-z0-9_.]+)"\s*,\s*on:\s*true')
+# A cutscene's `seen_flag`, set when it has played.
+CUTSCENE_SEEN = re.compile(r'seen_flag:\s*Some\("([A-Za-z0-9_.]+)"\)')
+# A command line `activity.end <activity> <result>` sets `<activity>.<result>`
+# (`story::activity_fact`).
+ACTIVITY_WRITE = re.compile(r'activity\.end\s+([A-Za-z0-9_.]+)\s+([A-Za-z0-9_]+)')
+# Facts that Rust writes for an id from another table, by their first word.
+# The content's own check states them with the writer of each.
+STORY_LINKS = REPO / "game/ambition_content/src/story_links.rs"
+FACT_FAMILIES = tuple(
+    re.findall(r'^    "([a-z._]+)",', STORY_LINKS.read_text().split("const FACT_FAMILIES")[1].split("];")[0], re.M)
+)
 # A script's `story_command` request, `line: "world.set_flag <flag> true"` —
 # the scripting road's writer (`cloud_sheep.rhai` sets `hobford_sheep_clouded`).
 SCRIPTS = REPO / "game/ambition_content/rhai"
-SCRIPT_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
+SCRIPT_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_.]+)\s+true')
 # A journey's `actor.travel_to <who> <room> <place> <brain> <fact>` sets
 # `<fact>` when the traveller arrives (`drive_journeys` for a live one, the
 # dormant `Step::Arrive` for one that is not); `-` names no fact. Any road can
 # submit the command.
-JOURNEY_WRITE = re.compile(r'actor\.travel_to\s+\S+\s+\S+\s+\S+\s+\S+\s+([A-Za-z0-9_]+)')
+JOURNEY_WRITE = re.compile(r'actor\.travel_to\s+\S+\s+\S+\s+\S+\s+\S+\s+([A-Za-z0-9_.]+)')
 # A condition line `world.flag_set <flag>`, in any content text.
-LINE_READ = re.compile(r'world\.flag_set\s+([A-Za-z0-9_]+)')
+LINE_READ = re.compile(r'world\.flag_set\s+([A-Za-z0-9_.]+)')
 # A command line `world.set_flag <flag> true`, in any content text (a
 # `Switch`'s `on_activate`, a cutscene `Command`, a script's request).
-LINE_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
+LINE_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_.]+)\s+true')
 # A script's flag written from a template, and the family prefixes it names.
 TEMPLATE_WRITE = re.compile(r'(?:flag\(`|SetFlag\(id:\s*"|world\.set_flag\s+)[^`"\s]*\$\{')
 FAMILY_PREFIX = re.compile(r'\b([a-z][a-z0-9]*(?:_[a-z0-9]+)*_)(?=[:"`$])')
@@ -177,6 +188,10 @@ def _template_families() -> list[str]:
 #: row that says so. A misspelling is not a reservation, so an entry here must
 #: be the exact name the gate reads.
 RESERVED: dict[str, str] = {
+    "coverage.here": (
+        "the demo scenes of a remote message (`story.ron`); a story scene names "
+        "its own coverage, and `milestones.ron` lists the fact as not yet written"
+    ),
     "hobford_eastern_pass_open": (
         "the rockfall on the eastern pass (`hobford_eastern_pass_rockfall`): "
         "docs/planning/game/level-1.md names 'the closed pass beyond' the "
@@ -189,6 +204,7 @@ def _written(flag: str, writable: set[str], families: list[str]) -> bool:
     return (
         flag in writable
         or flag in RESERVED
+        or flag.startswith(FACT_FAMILIES)
         or any(re.fullmatch(re.escape(prefix) + r"\d+", flag) for prefix in families)
     )
 
@@ -198,13 +214,16 @@ def _writable() -> set[str]:
     for path in sorted(files_under(DIALOGUE, ".yarn")):
         names.update(YARN_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     for path in sorted(CUTSCENES.rglob("*.ron")):
-        names.update(CUTSCENE_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        names.update(CUTSCENE_WRITE.findall(text))
+        names.update(CUTSCENE_SEEN.findall(text))
     for path in sorted(files_under(SCRIPTS, ".rhai")):
         names.update(SCRIPT_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     for path in _content_texts():
         text = path.read_text(encoding="utf-8", errors="replace")
         names.update(JOURNEY_WRITE.findall(text))
         names.update(LINE_WRITE.findall(text))
+        names.update(f"{activity}.{result}" for activity, result in ACTIVITY_WRITE.findall(text))
     for path in sorted(WORLDS.glob("*.ldtk")):
         for value in _entity_strings(path):
             names.update(LINE_WRITE.findall(value))

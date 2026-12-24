@@ -15,10 +15,12 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** The Android APK is about 2.4 GiB by an estimate
-   from the file list (2026-12-24): art 1.4 GiB, music 0.7 GiB. Confirm it with a
-   real build. Lossless WebP makes the art about 18% smaller, but the image
-   loader and the publication must learn it.
+3. **Make the package smaller.** The Android APK set is 2,565 MiB (2026-12-24, a
+   debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
+   music 730, the native library 219. Nobody has run this set on a device. Lossless
+   WebP makes the pictures about 18% smaller, but the image loader and the
+   publication must learn it. The library is 895 MiB before compression, and the
+   sprite part tables are 391 MiB of it.
 4. **Make the dependency chain shorter.** The longest one is 23 packages. A join
    of `actor_spawn` with construction gives 22. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.

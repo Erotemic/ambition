@@ -147,6 +147,12 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
                 "PRODUCER, a helper `update_boss_encounters` calls, so it inherits that "
                 "system's schedule and has no registration of its own (read 2026-09-17)"
             ),
+            "crates/ambition_platformer2d_items/src/narrative.rs::apply_item_uses": (
+                "PRODUCER, an item with a scene that a player uses. It is in the "
+                "sim schedule (`runtime/src/world_schedule.rs`) and reads the "
+                "stamped `ItemUseRequested` through `ReplayMessageReader`, so a "
+                "replay re-produces the request (read 2026-12-24)"
+            ),
             "crates/ambition_cutscene_playback/src/script_port.rs::lower_cutscenes": (
                 "PRODUCER, a module's `PlayCutscenePort` request lowered in "
                 "`ExtensionSet::LowerSubmitted(ACTOR_THINK)`, which the runtime's "

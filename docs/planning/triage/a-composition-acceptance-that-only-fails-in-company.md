@@ -1,7 +1,7 @@
 # A composition acceptance that only fails in company
 
 **Status:** open. Filed 2026-09-10. Owner row: `TEST-LANES` in
-[`../queue.md`](../queue.md).
+[the work queues](../queues/README.md).
 
 ## Finding
 

@@ -6,7 +6,7 @@ Do not start a new portal feature without a request from Jon
 ([work that no queue selects](../queues/README.md#work-that-no-queue-selects)).
 Correct a defect when other work meets it.
 
-**Authority:** [PORTAL-SIMILARITY](../queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals)
+**Authority:** PORTAL-SIMILARITY
 is the row; the ruling is the 2026-11-06 row in
 [maintainer decisions](../maintainer-decisions.md).
 

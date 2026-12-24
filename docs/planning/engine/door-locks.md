@@ -1,6 +1,5 @@
 # Door locks: an engine lock on a door, with a default look a game can replace
 
-**Queue row:** [DOOR-LOCKS](../queue.md#door-locks--lock-a-door-until-a-condition-or-a-key).
 **Direction:** Jon, 2026-12-03.
 
 ## What Jon asked for

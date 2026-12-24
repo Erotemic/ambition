@@ -92,8 +92,9 @@ pub const RIFF_NOTES_S: [f32; 5] = [0.36, 0.58, 0.80, 1.02, 1.34];
 const RIFF_LANES: [u8; 5] = [1, 3, 2, 4, 0];
 const RIFF_NOTE_HIT_S: f32 = 0.06;
 
-/// The knockback whose hitstun is one second: a hit of 150 stuns for 0.24 s.
-const RIFF_HOLD_KNOCKBACK_PER_S: f32 = 625.0;
+/// The knockback whose hitstun is one second, on the heaviest fighters: a hit
+/// stuns a heavy body for less.
+const RIFF_HOLD_KNOCKBACK_PER_S: f32 = 850.0;
 
 /// A five-note riff on the instrument in the hand. The first four notes hold
 /// whoever stands before the player, and the last one sends them away. A press

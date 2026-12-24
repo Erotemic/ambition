@@ -798,6 +798,19 @@ def android_replaced_images(
     return replaced
 
 
+def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
+    """The sprite tables of a library. The app holds each one in its binary
+    (`ambition_content_pack::embed`), and `SheetTexts` reads only those: a
+    library with no embedded table is an error there, not a read of the package.
+    """
+    suffixes = ("_spritesheet.ron", "_parts.ron", "_body_rig.ron", "_portraits.ron")
+    return {
+        path for path, item in files.items()
+        if item.logical_path and item.logical_path.split("/", 2)[2].startswith("sprites/")
+        and item.logical_path.endswith(suffixes)
+    }
+
+
 def build_contract(
     repo: Path,
     profile: str,
@@ -859,7 +872,7 @@ def build_contract(
 
     # Select before deduplication. A retained image can share an omitted image's bytes.
     if profile == "android" and pack is not None:
-        for path in android_replaced_images(source_files, declarations, pack):
+        for path in android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files):
             del source_files[path]
             del entries[path]
     packaged_files = package_sources(source_files, policy=policy)

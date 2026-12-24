@@ -138,8 +138,8 @@ that a step is not confirmed. None was reproduced in a running game.
 - **R23.** The lever `hobford_barrier_lever` is public and opens both outpost
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
 - **R24.** The bear's music stop and impact picture depend on one scene id and one
-  sound name. A rename loses them with no error. `npc_lives.rs:211`,
-  `gate_terminal.rs:186`. (T584, T630)
+  sound name. A rename loses them with no error. `game/ambition_content/src/npc_lives.rs:211`,
+  `game/ambition_content/src/presentation/gate_terminal.rs:186`. (T584, T630)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
 - **R26.** Coulomba can speak in a joint talk between 8 and 10, when her hours
@@ -280,7 +280,7 @@ that a step is not confirmed. None was reproduced in a running game.
 ### Rooms, art and interface
 
 - **White overlay on characters in water.** (T448, T496, open) The water tint is
-  drawn over bodies (`world.rs:819`) and is the main suspect. Hide it in a
+  drawn over bodies (`crates/ambition_render/src/rendering/world.rs:819`) and is the main suspect. Hide it in a
   running game to confirm. Owner: WATER-HIT-LOOK in
   [render, animation and VFX](engine/render-animation-and-vfx.md).
 - **Squeezed background in the gorge.** (T397, partly) The spectral wing is fixed.

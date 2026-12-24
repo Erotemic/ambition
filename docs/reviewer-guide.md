@@ -447,7 +447,7 @@ Remaining:
 Acceptance:
 ```
 
-Do not turn `queue.md` into a chronological worker transcript.
+Do not turn a page of `docs/planning/queues/` into a chronological worker transcript.
 
 A detailed old document is not automatically more authoritative than current code.
 

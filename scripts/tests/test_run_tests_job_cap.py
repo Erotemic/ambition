@@ -54,6 +54,9 @@ def _no_ambient_cap(monkeypatch):
     """
     for name in CAP_VARS:
         monkeypatch.delenv(name, raising=False)
+    # `run` aborts on a full disk before it starts a job. The probe writes
+    # nothing, and these cases are not about the disk.
+    monkeypatch.setattr(run_tests, "free_gb_on_target", lambda: 10 * run_tests.MIN_FREE_GB)
 
 
 def _probe_job():
@@ -68,39 +71,9 @@ def _run(capsys, **kwargs):
     return code, capsys.readouterr().out
 
 
-def _why(code, out):
-    """The assertion message, with the PRECONDITION checked before the subject.
-
-    ⛔⛔ THESE TESTS INHERIT A PRECONDITION THEY ARE NOT ABOUT, AND THE FAILURE
-    TEXT POINTED AWAY FROM IT. `run_tests.run` aborts when `free_gb_on_target()`
-    is under `MIN_FREE_GB`; the probe job then returns non-zero, `assert code == 0`
-    fires, and the captured output printed alongside it is the PREVIOUS case's cap
-    line — so the failure reads as a cap leaking between tests. The fighter lane
-    hit this at 39.0 GB against a 40.0 floor and spent the diagnosis before
-    finding the disk.
-    ⇒ Ask the precondition first and say so, so the next person does not go
-    looking at cap logic for a full disk.
-    """
-    # ⚠ Through `run_tests`, which imported them: this module does not, and the
-    # first version referenced them bare. The suite still passed 6/6, because the
-    # branch only runs on a full disk — a `NameError` hiding behind an untaken
-    # path, in the very helper written to make a rare path legible.
-    free_gb = run_tests.free_gb_on_target()
-    if free_gb < run_tests.MIN_FREE_GB:
-        return (
-            f"run_tests ABORTED on disk headroom, not on caps: "
-            f"{free_gb:.1f} GB free on {run_tests.target_dir()} against a "
-            f"{run_tests.MIN_FREE_GB:.0f} "
-            "GB floor.\n  This test is not about disk; free space and re-run "
-            "(`scripts/maintenance/clean_workspace_crates.sh`, or sweep `debug/incremental`).\n"
-            f"  Captured output follows and may be a PREVIOUS case's:\n{out}"
-        )
-    return out
-
-
 def test_a_cap_reaches_the_child_for_both_compile_and_test_threads(capsys):
     code, out = _run(capsys, job_limit=5)
-    assert code == 0, _why(code, out)
+    assert code == 0, out
     assert "CAP 5 5 5" in out, (
         "the cap did not reach the child; an argv-only cap would look like this"
     )
@@ -112,7 +85,7 @@ def test_without_the_flag_each_consumer_takes_at_most_the_default_cap(capsys):
     no `-j` gave cargo every core: `required_checks.py --run` runs the lanes
     that way."""
     code, out = _run(capsys)
-    assert code == 0, _why(code, out)
+    assert code == 0, out
     cap = min(run_tests.DEFAULT_JOB_CAP, os.cpu_count() or 1)
     assert run_tests.DEFAULT_JOB_CAP == 6
     assert f"CAP {cap} {cap} {cap}" in out, out
@@ -125,7 +98,7 @@ def test_without_the_flag_an_exported_cap_wins(capsys, monkeypatch):
     monkeypatch.setenv("RUST_TEST_THREADS", "64")
     monkeypatch.setenv("NEXTEST_TEST_THREADS", "64")
     code, out = _run(capsys)
-    assert code == 0, _why(code, out)
+    assert code == 0, out
     assert "CAP 64 64 64" in out, out
 
 

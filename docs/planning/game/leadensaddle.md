@@ -1,6 +1,6 @@
 # The Frontier dimension: Dry Dock and Marshal Gallus (started 2026-11-20)
 
-**Queue row:** [LEADENSADDLE](../queue.md#leadensaddle--the-frontier-dimension-and-marshal-gallus).
+**Queue row:** [LEADENSADDLE](../queues/western.md).
 **Gate address:** `LEADENSADDLE` (Λ Ε Α Δ Ε Ν Σ Α Δ Δ Λ Ε, every letter on the ring).
 
 Jon, 2026-11-20 (relayed by the coordinator): a robot chicken boss, "Foghorn

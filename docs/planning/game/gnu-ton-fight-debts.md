@@ -11,7 +11,7 @@ held-pair and light-line ports in debt 2 landed. Debts 3, 6 and 12 retain
 specific presentation/identity residuals. Other debt descriptions remain
 candidates for revalidation rather than automatically accepted tasks. The
 encounter design is in [bosses.md](bosses.md); select implementation through
-[`queue.md`](../queue.md) or [`tracks.md`](../tracks.md).
+[the work queues](../queues/README.md) or [`tracks.md`](../tracks.md).
 The content comes first.
 
 ## What was elegant

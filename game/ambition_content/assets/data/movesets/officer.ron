@@ -164,6 +164,8 @@
                             equips: None,
                             flow: None,
                         ),
+                        // Jon: *"give him a side b that pulls out and shoots a gun."* It is
+                        // his neutral special since the patrol car took the side.
                         // The pistol is part of the hand rig. The flash and shot start together.
                         (
                             id: "officer_the_draw",

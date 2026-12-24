@@ -333,7 +333,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 175.0,
+                                            knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -364,7 +364,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 175.0,
+                                            knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -395,7 +395,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 175.0,
+                                            knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
@@ -426,7 +426,7 @@
                                                 half_extents: (92.0, 30.0),
                                             ),
                                             damage: 2,
-                                            knockback: 235.0,
+                                            knockback: 320.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((

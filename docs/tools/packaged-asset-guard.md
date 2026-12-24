@@ -110,8 +110,10 @@ removes full-size atlas pages of characters, props and effects, and parallax
 layers, that have all three smaller tiers. It omits the build records of a
 sheet (`*_spritesheet.yaml`, `*_actor.ron`). The compiler reports the pages of each sheet and part
 table. Their page counts can differ. An independent image reference keeps
-the original page. The package retains full-size metadata, portraits,
-standalone images and fallback art. See [Android delivery](../recipes/android-build.md).
+the original page. The package retains
+portraits, standalone images and fallback art. The app holds each sprite table
+(`*_spritesheet.ron`, `*_parts.ron`, `*_body_rig.ron`, `*_portraits.ron`) in its
+binary, so the package does not repeat them. See [Android delivery](../recipes/android-build.md).
 
 Steam Deck excludes `fonts/local/`, which is explicitly a local-machine fallback and not a
 distributable font family. Any additional profile exclusion belongs in the

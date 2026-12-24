@@ -280,7 +280,7 @@ pub(crate) fn watch_the_table(
 }
 
 /// What the players press at the table, as input of their seats.
-pub(crate) fn press(
+pub(crate) fn press_at_the_table(
     watched: Res<WatchedTable>,
     director: Res<Director>,
     mut orders: MessageReader<PokerCommand>,

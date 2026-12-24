@@ -144,7 +144,7 @@ impl Plugin for TavernPlugin {
         app.add_systems(
             Update,
             (
-                press.after(ambition_platformer2d::input::InputSet::ResolveContext),
+                press_on_the_stage.after(ambition_platformer2d::input::InputSet::ResolveContext),
                 (show_the_tracks, hear_the_song, write_the_score, name_the_controls).chain().before(HighwaySystems::Play),
             )
                 .run_if(a_song_is_here),
@@ -166,7 +166,7 @@ fn part_of<'a>(slot: PlayerSlot, seated: &Query<(&AtActivity, &DrivingParticipan
 
 /// Send the lanes that each player holds.
 #[allow(clippy::too_many_arguments)]
-fn press(
+fn press_on_the_stage(
     songs: Option<Res<BandSongs>>,
     seated: Query<(&AtActivity, &DrivingParticipant)>,
     local: Option<Res<ambition_platformer2d::rollback::LocalPlayers>>,

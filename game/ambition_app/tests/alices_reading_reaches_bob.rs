@@ -292,16 +292,25 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
     }
     // Someone on a round (Mrs. Tallow between her counter and her table) can
     // pass in front of the player: wait, as a player does, until the press
-    // reaches the speaker. At most five seconds.
+    // reaches the speaker. At most ten seconds.
     let selected = |app: &App| {
         app.world()
             .get_resource::<ambition_platformer2d::interaction_runtime::InteractSelection>()
             .and_then(|selection| selection.of(body))
             .and_then(|selected| selected.target)
     };
-    for _ in 0..60 * 5 {
-        if selected(app) == Some(npc) {
+    // A speaker who walks on to their place in the room is followed.
+    let placed = matches!(approach, Approach::Placed);
+    // Held for a moment, so nobody walking past takes the press.
+    let mut held = 0;
+    for frame in 1..=60 * 10 {
+        held = if selected(app) == Some(npc) { held + 1 } else { 0 };
+        if held >= 20 {
             break;
+        }
+        if placed && frame % 30 == 0 {
+            let at = app.world().get::<BodyKinematics>(npc).expect("a live NPC").pos;
+            put_body_at(app, body, at);
         }
         app.update();
     }

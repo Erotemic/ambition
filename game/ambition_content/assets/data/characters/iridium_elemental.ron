@@ -1,0 +1,32 @@
+(
+    characters: {
+        // Iridium (Ir): the rock that ended the dinosaurs. It leaves its layer.
+        "iridium_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Iridium Elemental",
+            manifest: "sprites/full/iridium_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(44.0),
+            composition: None,
+            default_action_set: "iridium_elemental_impact",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 104.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 400.0,
+                attack_range: 70.0,
+                attack_cooldown_s: 1.05,
+                shares_sightings: false,
+                tactics: (notice_s: 0.4),
+            )),
+            mass: Some(9.0),
+            max_health: Some(8),
+            tags: ["enemy", "science", "elemental", "chemical_element", "iridium", "precious_metal", "meteorite"],
+            barks: (
+                hall: ["They laughed at me too. Sixty-six million years ago."],
+                on_hit: ["*a chip spins off and comes back*"],
+            ),
+        ),
+    },
+)

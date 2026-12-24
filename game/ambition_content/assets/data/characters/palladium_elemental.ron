@@ -1,0 +1,35 @@
+(
+    characters: {
+        // Palladium (Pd): the owl of Pallas. It takes up gas and swells.
+        "palladium_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Palladium Elemental",
+            manifest: "sprites/full/palladium_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "palladium_elemental_bounce",
+            death_traits: Some((corpse: Some(Stay))),
+            locomotion: Some((run_speed: 92.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 400.0,
+                attack_range: 58.0,
+                patrol_effort: 0.32,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.95,
+                shares_sightings: false,
+                tactics: (notice_s: 0.4),
+            )),
+            mass: Some(2.6),
+            max_health: Some(6),
+            tags: ["enemy", "science", "elemental", "chemical_element", "palladium", "precious_metal", "bird", "owl"],
+            barks: (
+                hall: ["*it breathes in, and goes on breathing in*"],
+                on_hit: ["*a small hiss gets out*"],
+            ),
+        ),
+    },
+)

@@ -382,6 +382,13 @@ uranium_elemental
 sodium_elemental
 lead_elemental
 chlorine_elemental
+gold_elemental
+silver_elemental
+platinum_elemental
+palladium_elemental
+rhodium_elemental
+ruthenium_elemental
+iridium_elemental
 npc_mine_foreman
 npc_mine_hand
 npc_mine_geologist

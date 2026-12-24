@@ -1102,8 +1102,10 @@ pub fn update_beams(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
+    particle_art: particle_art::DrawnParticles,
     mut query: Query<(Entity, &mut BeamVisual, &mut Transform, WorldSpriteRaster)>,
 ) {
+    let drawn_art = particle_art.look();
     let dt = time.delta_secs();
     for (entity, mut beam, mut transform, mut art) in &mut query {
         beam.age += dt;
@@ -1118,6 +1120,12 @@ pub fn update_beams(
         let middle = beam.base + beam.toward * (length / 2.0);
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, middle, WORLD_Z_FX + 1.0);
+        }
+        if let Some((drawn, _)) = drawn_art {
+            // The art thins and tears by itself, so the quad only fades late.
+            let color = rgba(beam.rgba[0], beam.rgba[1], beam.rgba[2], beam.rgba[3].max(0.85) * (1.0 - t.powi(3)));
+            drawn.draw_blast(&mut art, t, BVec2::new(length.max(0.5), beam.width * 1.9 * (0.8 + 0.35 * t)), color);
+            continue;
         }
         let alpha = beam.rgba[3] * (1.0 - t) * (1.0 - t);
         art.set_size_and_color(

@@ -143,3 +143,10 @@ Alternate: one railway or place item, one story part.
   guard notices a body up to 360 px away, through walls, and the one at the
   post up to 480 px. The post guard stands at the lip of the post, or its shots
   end in the post.
+- **Put the fight on the moving train in the story** (agent 3's fight). Copy
+  the cars, the outlaws and the strip under the train from
+  `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`
+  scenes from `cutscenes/sandbox.ron`. The scenes set one flag for each ending:
+  `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
+  at 140 px/s: a body in the air does not keep the speed of its car, and Scout
+  has 270 px/s there. Keep the gaps at 72 px.

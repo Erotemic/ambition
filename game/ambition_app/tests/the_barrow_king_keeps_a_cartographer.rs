@@ -244,7 +244,7 @@ fn bob_can_hear_the_news_with_the_key_in_hand() {
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
     cross(&mut app, body, PlayerSlot(0), GAOL);
     give(&mut app, CRYPT_KEY);
-    let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. In the night.", "‹not yet›"]);
+    let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. At first light.", "‹not yet›"]);
     assert!(lines.iter().any(|line| line.contains("She has to hear it from one of us.")), "Bob hears the news: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("stuck behind these bars")), "Bob knows he is still in the cell: {lines:?}");
     assert!(flag(&app, "knows.npc_bob.dennis"));

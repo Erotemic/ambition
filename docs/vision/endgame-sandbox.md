@@ -1,5 +1,10 @@
 # Endgame Sandbox Design Notes
 
+> **Historical design note.** This page records early intent for one movement
+> room. It does not describe the current game or its movement verbs, and its
+> "Do not add yet" list is not a current rule. For direction, read
+> [`planning/vision.md`](../planning/vision.md).
+
 This room exists before the game has a beginning.
 
 It is a laboratory for the **ultimate endgame state**: the state where moving is rewarding even when there is no objective, no story, and no art. It should eventually become a movement instrument.

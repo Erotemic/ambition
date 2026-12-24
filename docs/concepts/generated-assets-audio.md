@@ -25,7 +25,8 @@ logical identity, and reusable runtime loading/playback.
 ## Ownership
 
 - Generator code and source specifications live under `tools/`.
-- Root `regen_*.sh` scripts are the supported orchestration front doors.
+- `scripts/setup/generated_content.sh` updates all generated content. The scripts
+  in `scripts/regen/` update one category each.
 - Generated files remain local/build output until explicitly published into a
   provider's runtime assets.
 - Provider content owns named sprite/music/SFX registrations and IDs.

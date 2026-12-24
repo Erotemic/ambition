@@ -113,6 +113,8 @@ links to.
 - [`game/systemic-progression.md`](game/systemic-progression.md) —
   capability-first progression.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
+- [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
+  long stage, and a train that is a room of its own.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

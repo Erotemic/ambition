@@ -1,6 +1,9 @@
 # Agent 5: engine and release
 
-**In hand:** nothing.
+**In hand:** item 3, for Act Zero: Bob's rescue that can be lost, and the night
+raid test that is red (2026-12-24, a worktree). The Hobford polish that Jon asked
+for lands first. Files: `fantasy.ldtk` and its `intro` generator,
+`dialogue/sandbox/intro.yarn`, `npc_lives.ron`. Then item 1.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -74,3 +77,13 @@ owner page. None has a new failing test yet.
   fall, a rewind of one hosted room ends the table games in the others, and a
   replayed room loses messages.
   Owner: [static review findings](../static-code-review-2026-12-24.md#3-findings).
+- **Tests that are red without a queue's change** (agent 3, 2026-12-24; the
+  first two failed on `f8483579b5` too).
+  - `cargo test -p ambition_app --test app_it one_update_one_tick`: "the match
+    never staged".
+  - The same command with `scout_defends_the_workshop_at_night -- --ignored`:
+    "the raid was not called".
+  - `cargo test -p ambition_workspace_policy`: 8 findings in `engine_policies`.
+  - In the sprite renderer, `tests/test_goblin_fighter.py` (three chair rows
+    with no pose) and `tests/test_goblin_locomotion.py` (the forest spear's
+    grip).

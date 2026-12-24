@@ -131,7 +131,8 @@ struct SceneCaptureConfig {
     switches: Vec<(String, u64)>,
     /// Gate zone, destination address and simulation tick to dial.
     gate_dials: Vec<(String, String, u64)>,
-    /// `--hotel-express DIGITS`: Hylbert's express keypad, open with these digits typed.
+    /// `--hotel-express DIGITS`: Hylbert's express keypad, open with these digits typed
+    /// (`notes`: with its list of notes shown).
     hotel_express: Option<String>,
     /// The hour, day, and sim tick at which to set the clock.
     hour: Option<(f32, u32, u64)>,
@@ -940,13 +941,18 @@ fn open_hotel_express(
         return;
     }
     *done = true;
-    express.open(0, body, false);
+    // `notes` opens the list of notes, with every note.
+    let notes = digits.starts_with("notes");
+    express.open(0, body, ambition_content::hotel::express::room_notes(|_| notes));
     let open = express.open.as_mut().expect("just opened");
     for digit in digits.bytes().filter(u8::is_ascii_digit) {
         open.keypad.type_digit(digit - b'0');
     }
     // As typed digits leave it: on GO, so Enter asks the lift.
     open.keypad.cursor = ambition_content::hotel::express::GO_AT;
+    if notes {
+        open.keypad.press(ambition_content::hotel::express::ExpressKey::Notes);
+    }
     eprintln!("capture_scene: opened the hotel express keypad with {} digits", open.keypad.digits.len());
 }
 

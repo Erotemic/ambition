@@ -43,7 +43,20 @@ use super::lift::{HotelLift, LiftAnswer, LiftPanelReleased, LiftRequested};
 use super::number::{abbreviate, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
 use super::source::{authored, GIRDLE_ROOM};
 
+/// Hylbert gave Girdle's number.
 const GIRDLE_NUMBER_KNOWN: &str = "hotel_girdle_number_known";
+/// Edward and Montgomery shared their secret: a note for each known room.
+const SHARED_SECRET_KNOWN: &str = "hotel_shared_secret_known";
+
+/// A room number on a note, and what the note says about it.
+pub type RoomNote = (&'static str, &'static str);
+
+/// The notes a player has, from what the save knows.
+pub fn room_notes(flag: impl Fn(&str) -> bool) -> Vec<RoomNote> {
+    let secret = flag(SHARED_SECRET_KNOWN);
+    let girdle = (secret || flag(GIRDLE_NUMBER_KNOWN)).then_some((GIRDLE_ROOM, "Girdle"));
+    girdle.into_iter().chain(authored::SHARED_SECRET.into_iter().filter(|_| secret)).collect()
+}
 
 /// The input context of the open keypad: it takes the seat's input from
 /// gameplay and dialogue, below the pause menu.
@@ -63,12 +76,18 @@ pub enum ExpressKey {
     Delete,
     /// Remove every digit.
     Clear,
-    /// Change between going to a floor and finding a room.
-    Mode,
+    /// Go to a floor, or find a room.
+    Mode(PanelMode),
     /// Ask for floor 0.
     Ground,
-    /// Enter the room number on Hylbert's note.
-    Note,
+    /// Open the list of notes.
+    Notes,
+    /// Enter the room number on this note, and go back to the keys.
+    PickNote(usize),
+    /// Show the page of notes this many pages on.
+    NotesPage(i32),
+    /// Close the list of notes, and go back to the keys.
+    Keys,
     /// Ask the lift for the floor (or the room's floor) entered.
     Go,
     /// Put the floor the lift stands at (in Room mode, the room sought, or
@@ -78,22 +97,42 @@ pub enum ExpressKey {
     Close,
 }
 
-/// The keypad's keys, row by row, as a telephone's. A key named in two
-/// columns of a row is one wide key.
-const KEYPAD: [[ExpressKey; 3]; 6] = {
+/// The panel's columns and rows. A key named in two columns of a row is one
+/// wide key.
+pub const COLUMNS: usize = 4;
+pub const ROWS: usize = 5;
+
+/// The panel's keys, row by row: what the digits name, then a telephone's
+/// keys with the edit keys beside them.
+const KEYPAD: [[ExpressKey; COLUMNS]; ROWS] = {
     use ExpressKey::*;
     [
-        [Digit(1), Digit(2), Digit(3)],
-        [Digit(4), Digit(5), Digit(6)],
-        [Digit(7), Digit(8), Digit(9)],
-        [Delete, Digit(0), Go],
-        [Mode, Clear, Ground],
-        [Here, Close, Close],
+        [Mode(PanelMode::Floor), Mode(PanelMode::Room), Close, Close],
+        [Digit(1), Digit(2), Digit(3), Delete],
+        [Digit(4), Digit(5), Digit(6), Clear],
+        [Digit(7), Digit(8), Digit(9), Here],
+        [Ground, Digit(0), Go, Go],
     ]
 };
 
+/// Where the cursor starts on [`KEYPAD`]: the digit 1.
+pub const FIRST_KEY: (usize, usize) = (1, 0);
 /// Where GO is on [`KEYPAD`].
-pub const GO_AT: (usize, usize) = (3, 2);
+pub const GO_AT: (usize, usize) = (4, 2);
+
+/// The list of notes shows this many columns of this many rows on a page.
+pub const NOTE_COLUMNS: usize = 2;
+pub const NOTE_ROWS: usize = 4;
+pub const NOTES_A_PAGE: usize = NOTE_COLUMNS * NOTE_ROWS;
+
+/// What the panel shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PanelView {
+    #[default]
+    Keys,
+    /// The list of notes, with the cursor on note `at`.
+    Notes { at: usize },
+}
 
 /// What the digits name.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -138,11 +177,13 @@ pub enum ExpressEffect {
 /// The keypad's state: the mode, the digits entered, the key under the
 /// cursor, the display's scroll, the last message, and the ticket of the
 /// last request sent.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExpressKeypad {
+    pub view: PanelView,
     pub mode: PanelMode,
     pub digits: String,
-    pub has_room_note: bool,
+    /// The notes the player has ([`room_notes`]).
+    pub notes: Vec<RoomNote>,
     /// Row and column on [`KEYPAD`].
     pub cursor: (usize, usize),
     /// The first display line shown. `None` follows the last digit.
@@ -164,30 +205,64 @@ pub const PANEL_BUSY: &str = "The panel is busy. Press GO again.";
 /// The words when a request has no answer in [`ANSWER_WAIT_TICKS`].
 pub const PANEL_NO_ANSWER: &str = "The panel did not answer. Press GO again.";
 
+impl Default for ExpressKeypad {
+    fn default() -> Self {
+        Self {
+            view: PanelView::default(),
+            mode: PanelMode::default(),
+            digits: String::new(),
+            notes: Vec::new(),
+            cursor: FIRST_KEY,
+            scroll: None,
+            message: None,
+            refused: false,
+            ticket: None,
+            asked_on: None,
+        }
+    }
+}
+
 impl ExpressKeypad {
-    pub fn keys(&self) -> [[ExpressKey; 3]; 6] {
+    pub fn keys(&self) -> [[ExpressKey; COLUMNS]; ROWS] {
         let mut keys = KEYPAD;
-        if self.has_room_note {
-            keys[5][1] = ExpressKey::Note;
+        if !self.notes.is_empty() {
+            keys[0][2] = ExpressKey::Notes;
         }
         keys
     }
 
     /// The key under the cursor.
     pub fn key_under_cursor(&self) -> ExpressKey {
-        self.keys()[self.cursor.0][self.cursor.1]
+        match self.view {
+            PanelView::Keys => self.keys()[self.cursor.0][self.cursor.1],
+            PanelView::Notes { at } => ExpressKey::PickNote(at),
+        }
+    }
+
+    /// The pages in the list of notes.
+    pub fn note_pages(&self) -> usize {
+        self.notes.len().div_ceil(NOTES_A_PAGE).max(1)
+    }
+
+    /// Move the cursor in the list of notes to `at`, or the nearest note.
+    fn note_cursor(&mut self, at: i32) {
+        let last = self.notes.len().saturating_sub(1) as i32;
+        self.view = PanelView::Notes { at: at.clamp(0, last) as usize };
     }
 
     /// Move the cursor by one key. A move along a row steps over the rest
     /// of a wide key.
     pub fn step_cursor(&mut self, rows: i32, columns: i32) {
+        if let PanelView::Notes { at } = self.view {
+            return self.note_cursor(at as i32 + rows * NOTE_COLUMNS as i32 + columns);
+        }
         let keys = self.keys();
         let row = (self.cursor.0 as i32 + rows).rem_euclid(keys.len() as i32) as usize;
         let mut column = self.cursor.1;
         if columns != 0 {
             let from = keys[row][column];
-            for _ in 0..3 {
-                column = (column as i32 + columns.signum()).rem_euclid(3) as usize;
+            for _ in 0..COLUMNS {
+                column = (column as i32 + columns.signum()).rem_euclid(COLUMNS as i32) as usize;
                 if keys[row][column] != from {
                     break;
                 }
@@ -240,11 +315,8 @@ impl ExpressKeypad {
                 self.scroll = None;
                 ExpressEffect::None
             }
-            ExpressKey::Mode => {
-                self.mode = match self.mode {
-                    PanelMode::Floor => PanelMode::Room,
-                    PanelMode::Room => PanelMode::Floor,
-                };
+            ExpressKey::Mode(mode) => {
+                self.mode = mode;
                 if self.mode == PanelMode::Room && self.digits == "0" {
                     self.digits.clear();
                 }
@@ -253,12 +325,32 @@ impl ExpressKeypad {
                 ExpressEffect::None
             }
             ExpressKey::Ground => ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())),
-            ExpressKey::Note => {
-                if self.has_room_note {
+            ExpressKey::Notes => {
+                if !self.notes.is_empty() {
+                    let entered = self.notes.iter().position(|(number, _)| *number == self.digits);
+                    self.view = PanelView::Notes { at: entered.unwrap_or(0) };
+                }
+                ExpressEffect::None
+            }
+            ExpressKey::PickNote(at) => {
+                if let Some((number, words)) = self.notes.get(at).copied() {
+                    self.view = PanelView::Keys;
                     self.mode = PanelMode::Room;
-                    self.fill(GIRDLE_ROOM);
+                    self.fill(number);
+                    self.message = Some(format!("Note: {words}"));
                     self.cursor = GO_AT;
                 }
+                ExpressEffect::None
+            }
+            ExpressKey::NotesPage(pages) => {
+                if let PanelView::Notes { at } = self.view {
+                    let page = (at / NOTES_A_PAGE) as i32 + pages;
+                    self.note_cursor(page.clamp(0, self.note_pages() as i32 - 1) * NOTES_A_PAGE as i32);
+                }
+                ExpressEffect::None
+            }
+            ExpressKey::Keys => {
+                self.view = PanelView::Keys;
                 ExpressEffect::None
             }
             ExpressKey::Go => {
@@ -300,9 +392,12 @@ impl ExpressKeypad {
         }
     }
 
-    /// The back press: remove the last digit, or close when there is none.
+    /// The back press: leave the list of notes, else remove the last digit,
+    /// or close when there is none.
     pub fn back(&mut self) -> ExpressEffect {
-        if self.digits.is_empty() {
+        if self.view != PanelView::Keys {
+            self.press(ExpressKey::Keys)
+        } else if self.digits.is_empty() {
             ExpressEffect::Close
         } else {
             self.press(ExpressKey::Delete)
@@ -440,8 +535,8 @@ impl OpenExpress {
 impl HotelExpress {
     /// Open an empty keypad for `seat`. Tickets go on from the last
     /// keypad's, so an old answer is never taken for a new request.
-    pub fn open(&mut self, seat: u8, body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId, has_room_note: bool) {
-        let keypad = ExpressKeypad { has_room_note, ..default() };
+    pub fn open(&mut self, seat: u8, body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId, notes: Vec<RoomNote>) {
+        let keypad = ExpressKeypad { notes, ..default() };
         self.open = Some(OpenExpress { seat, body, keypad, fresh: true });
     }
 
@@ -592,6 +687,7 @@ pub fn drive_hotel_express(
     let keypad = &mut open.keypad;
     let mut effects = Vec::new();
     for digit in typed {
+        keypad.view = PanelView::Keys;
         keypad.type_digit(digit);
         keypad.cursor = GO_AT;
     }
@@ -599,8 +695,14 @@ pub fn drive_hotel_express(
         effects.push(keypad.press(key));
     }
     let shown = shown.map_or(1, |shown| shown.0.max(1));
+    let turn = |keypad: &mut ExpressKeypad, steps: i32| match keypad.view {
+        PanelView::Keys => keypad.scroll_lines(steps, shown),
+        PanelView::Notes { .. } => {
+            keypad.press(ExpressKey::NotesPage(steps.signum()));
+        }
+    };
     if queued.scroll != 0 {
-        keypad.scroll_lines(queued.scroll, shown);
+        turn(keypad, queued.scroll);
     }
     if let Some(menu) = menu {
         let rows = i32::from(menu.down) - i32::from(menu.up);
@@ -609,7 +711,7 @@ pub fn drive_hotel_express(
             keypad.step_cursor(rows, columns);
         }
         if menu.page_left || menu.page_right {
-            keypad.scroll_lines(if menu.page_left { -1 } else { 1 }, shown);
+            turn(keypad, if menu.page_left { -1 } else { 1 });
         }
         if menu.select {
             effects.push(keypad.press(keypad.key_under_cursor()));
@@ -705,7 +807,7 @@ pub fn open_from_the_lift_panel(
             continue;
         };
         if express.open.as_ref().is_none_or(|open| open.seat != seat || open.body != press.body) {
-            express.open(seat, press.body.clone(), save.as_ref().is_some_and(|save| save.data().flag(GIRDLE_NUMBER_KNOWN)));
+            express.open(seat, press.body.clone(), room_notes(|flag| save.as_ref().is_some_and(|save| save.data().flag(flag))));
         }
     }
 }
@@ -724,6 +826,9 @@ pub(crate) fn register(app: &mut App) {
             .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
     );
     app.add_systems(Update, open_from_the_lift_panel.before(drive_hotel_express));
+    app.world_mut()
+        .get_resource_or_init::<ambition_input::participant::TouchScreenContexts>()
+        .declare(HOTEL_EXPRESS_CONTEXT);
     app.init_resource::<HotelExpress>()
         .init_resource::<ExpressPresses>()
         .init_resource::<ExpressDisplayLines>()
@@ -756,7 +861,7 @@ mod tests {
 
     fn room_mode(digits: &str) -> ExpressKeypad {
         let mut keypad = ExpressKeypad::default();
-        keypad.press(ExpressKey::Mode);
+        keypad.press(ExpressKey::Mode(PanelMode::Room));
         for digit in digits.bytes() {
             keypad.press(ExpressKey::Digit(digit - b'0'));
         }
@@ -841,16 +946,20 @@ mod tests {
     #[test]
     fn the_cursor_moves_round_the_keypad() {
         let mut keypad = ExpressKeypad::default();
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Digit(1));
         keypad.step_cursor(-1, 0);
-        assert_eq!(keypad.key_under_cursor(), ExpressKey::Here);
-        keypad.step_cursor(0, 1);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Mode(PanelMode::Floor));
+        keypad.step_cursor(0, -1);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Close);
         keypad.step_cursor(0, 1);
-        assert_eq!(keypad.key_under_cursor(), ExpressKey::Here, "a step along the row passes the rest of the wide key");
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Mode(PanelMode::Floor));
         keypad.step_cursor(-1, 0);
-        assert_eq!(keypad.key_under_cursor(), ExpressKey::Mode);
-        keypad.step_cursor(-1, 0);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Ground);
         keypad.step_cursor(0, -1);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Go);
+        keypad.step_cursor(0, 1);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Ground, "a step along the row passes the rest of the wide key");
+        keypad.cursor = GO_AT;
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Go);
     }
 
@@ -865,10 +974,56 @@ mod tests {
         let here = keypad.here(&lift);
         keypad.fill(&here);
         assert_eq!(keypad.digits, "288");
-        keypad.press(ExpressKey::Mode);
+        keypad.press(ExpressKey::Mode(PanelMode::Room));
         assert_eq!(keypad.here(&lift), "1729", "the first room of floor 288");
         lift.sought = Some(RoomNumber::from_u64(1732).unwrap());
         assert_eq!(keypad.here(&lift), "1732");
+    }
+
+    /// The shared secret has a note for each room that a number brings with it,
+    /// and for Girdle's. Each note in the list enters its room.
+    #[test]
+    fn the_shared_secret_has_a_note_for_each_known_room() {
+        assert!(room_notes(|_| false).is_empty());
+        assert_eq!(room_notes(|flag| flag == GIRDLE_NUMBER_KNOWN), [(GIRDLE_ROOM, "Girdle")]);
+        let notes = room_notes(|flag| flag == SHARED_SECRET_KNOWN);
+        assert_eq!(notes[0].0, GIRDLE_ROOM);
+        for number in authored::RESIDENTS.iter().map(|(number, _)| *number).chain([authored::NOT_FOUND]) {
+            assert!(notes.iter().any(|(note, _)| *note == number), "no note for room {number}");
+        }
+        for (at, (number, _)) in notes.iter().enumerate() {
+            let mut keypad = ExpressKeypad { notes: notes.clone(), ..default() };
+            keypad.press(ExpressKey::Notes);
+            keypad.press(ExpressKey::PickNote(at));
+            assert_eq!((keypad.mode, keypad.digits.as_str()), (PanelMode::Room, *number));
+            assert_eq!((keypad.view, keypad.key_under_cursor()), (PanelView::Keys, ExpressKey::Go));
+            assert!(RoomNumber::parse_canonical(number).is_some());
+        }
+    }
+
+    /// The list of notes: the cursor stays on a note, a page turn shows the
+    /// next page, and Back returns to the keys with the digits as they were.
+    #[test]
+    fn the_list_of_notes_turns_pages_and_back_returns_to_the_keys() {
+        let mut keypad = ExpressKeypad { notes: room_notes(|_| true), ..typed("12") };
+        keypad.press(ExpressKey::Notes);
+        keypad.step_cursor(-1, 0);
+        assert_eq!(keypad.view, PanelView::Notes { at: 0 });
+        keypad.step_cursor(1, 1);
+        assert_eq!(keypad.view, PanelView::Notes { at: NOTE_COLUMNS + 1 });
+        keypad.press(ExpressKey::NotesPage(1));
+        assert_eq!(keypad.view, PanelView::Notes { at: NOTES_A_PAGE });
+        for _ in 0..9 {
+            keypad.press(ExpressKey::NotesPage(1));
+        }
+        assert_eq!(keypad.view, PanelView::Notes { at: (keypad.note_pages() - 1) * NOTES_A_PAGE });
+        keypad.step_cursor(9, 0);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::PickNote(keypad.notes.len() - 1));
+        assert_eq!(keypad.back(), ExpressEffect::None);
+        assert_eq!((keypad.view, keypad.digits.as_str()), (PanelView::Keys, "12"));
+        let mut none = ExpressKeypad::default();
+        none.press(ExpressKey::Notes);
+        assert_eq!(none.view, PanelView::Keys, "no notes, no list");
     }
 
     /// Girdle's number, typed in full in Room mode, asks for his floor with

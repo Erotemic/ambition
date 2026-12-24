@@ -1624,6 +1624,13 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "a body must face the switch to use it (Q63): its facing, along the run axis of its own frame, points toward the centre. Absent is false."
+        },
+        {
+         "name": "prop",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "lift_panel",
+         "note": "the `name` of the Prop in this area that the switch is worked through. The prop is its art, and the switch draws nothing. Absent draws the lever. A name with no Prop is refused when the area is read."
         }
       ]
     },

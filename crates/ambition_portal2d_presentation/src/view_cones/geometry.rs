@@ -483,6 +483,27 @@ pub(crate) fn came_through(eye: Vec2, partner: &PlacedPortal) -> bool {
     (eye - partner.pos).dot(partner.normal) < 0.0
 }
 
+/// How far the viewer's body is into this opening, 0.0 to 1.0: 0.0 while all
+/// of it is in front of the face, 1.0 when its centre is on the plane.
+///
+/// A window near its viewer covers most of the screen, and that is what makes
+/// a crossing seamless. A portal that a body opens in the open air comes to
+/// the viewer instead: a boss's blow opened one over the player's head, and
+/// the whole screen was the far side while the blow landed. So the window of
+/// a held portal is a funnel, and widens to the whole view by this. It goes
+/// with where the viewer is, not with time or speed, so it is the same on
+/// both sides of a crossing, and a body knocked at the face does not open it.
+pub(crate) fn share_through(viewer: &PortalViewer, enter: &PortalAperture) -> f32 {
+    let from = viewer.eye - enter.frame.origin;
+    let (n, t) = (enter.frame.normal, enter.frame.tangent());
+    let radius = viewer.half_size.dot(n.abs());
+    if radius <= 0.0 || from.dot(t).abs() > enter.half_length {
+        return 0.0;
+    }
+    let share = (radius - from.dot(n).abs()) / radius;
+    smooth01(share.clamp(0.0, 1.0))
+}
+
 /// Below this blend a window that eases shut is shut.
 const BLEND_SHUT: f32 = 0.01;
 
@@ -545,6 +566,18 @@ impl WindowShape {
             depth: depth.min(reach),
             lo: ((local[3].x + h) / d).atan().clamp(-Self::MAX_TURN, Self::MAX_TURN),
             hi: ((local[2].x - h) / d).atan().clamp(-Self::MAX_TURN, Self::MAX_TURN),
+        }
+    }
+
+    /// This shape cut to a short funnel behind the face, for a portal that a
+    /// body holds in the open ([`share_through`]): as deep as the opening
+    /// is long, its sides a little wider than straight back.
+    pub(crate) fn funnelled(self, half_length: f32) -> Self {
+        const TURN: f32 = 0.35;
+        Self {
+            depth: self.depth.min(half_length * 2.0),
+            lo: self.lo.clamp(-TURN, TURN),
+            hi: self.hi.clamp(-TURN, TURN),
         }
     }
 

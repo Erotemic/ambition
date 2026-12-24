@@ -47,8 +47,9 @@ pub fn emit_locomotion_dust(
             fx: crate::fx::SKID_PUFF_FX,
             scale: crate::fx::SKID_PUFF_FX_SCALE,
             // The skid trails the way the body came from: a dash start throws
-            // dust behind the new facing, a turnaround behind the old one.
-            pose: FxPose { mirror: if turn_started { pose.facing < 0.0 } else { pose.facing > 0.0 }, angle: 0.0 },
+            // dust behind the new facing, a turnaround behind the old one. The
+            // art blows to the left, so the mirror is a throw to the right.
+            pose: FxPose { mirror: if turn_started { pose.facing > 0.0 } else { pose.facing < 0.0 }, angle: 0.0 },
         });
     }
     memory.seen = seen_now;

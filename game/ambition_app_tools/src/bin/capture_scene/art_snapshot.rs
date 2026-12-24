@@ -93,7 +93,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         ) {
             let (size, texels) = panel.geometry();
             let layout = entity.get::<SceneryLayout>().map(|layout| match layout {
-                SceneryLayout::Finite { room, depth } => json!({
+                SceneryLayout::Finite { room, depth, .. } => json!({
                     "kind": "finite", "center": room.center().to_array(),
                     "extent": room.size().to_array(), "depth": depth,
                     "uv": [[0., 0.], [1., 1.]],

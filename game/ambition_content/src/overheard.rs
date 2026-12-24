@@ -127,10 +127,10 @@ impl Plugin for OverheardPlugin {
 
 /// Start a scene when the player is within earshot of all its speakers, play
 /// its lines on their typing and reading time, and stop when the player walks
-/// away or a conversation opens.
+/// away or a conversation opens. The pause menu hides the line and holds it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn play_overheard_scenes(
-    time: Res<Time>,
+    (time, mode): (Res<Time>, Option<Res<State<ambition_platformer2d_shared_tangle::schedule::GameMode>>>),
     session: Option<Res<ActiveSessionScope>>,
     save: Option<Res<AmbitionGameSave>>,
     selection: Option<Res<InteractSelection>>,
@@ -150,6 +150,10 @@ pub(crate) fn play_overheard_scenes(
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
 ) {
+    if mode.is_some_and(|mode| *mode.get() == ambition_platformer2d_shared_tangle::schedule::GameMode::Paused) {
+        view.set_if_neq(OverheardView::default());
+        return;
+    }
     let session = session.and_then(|scope| scope.current());
     let gallery = player
         .iter()

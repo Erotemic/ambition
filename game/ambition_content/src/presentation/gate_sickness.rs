@@ -9,11 +9,12 @@ use bevy::prelude::*;
 
 pub(super) fn unwell(save: Option<&AmbitionGameSave>, character: &str) -> bool {
     let (arrival, recovery) = match character {
-        "npc_alice" => ("intro_alice_at_station", "frontier_inn_alice_met"),
-        "npc_bob" => ("intro_bob_at_station", "frontier_inn_bob_met"),
+        "npc_alice" => ("intro_alice_at_station", &["frontier_inn_alice_met"][..]),
+        // He is well when he gets up, with or without a talk.
+        "npc_bob" => ("intro_bob_at_station", &["frontier_inn_bob_met", "west_bob_got_up"][..]),
         _ => return false,
     };
-    save.is_some_and(|save| save.data().flag(arrival) && !save.data().flag(recovery))
+    save.is_some_and(|save| save.data().flag(arrival) && !recovery.iter().any(|flag| save.data().flag(flag)))
 }
 
 pub(super) fn pallor(color: Color) -> Color {

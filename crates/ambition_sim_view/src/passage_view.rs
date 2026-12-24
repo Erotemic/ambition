@@ -80,10 +80,11 @@ impl PassageViews {
 
 #[cfg(feature = "simulation")]
 pub(crate) fn row_of(pose: PassagePose) -> (&'static [&'static str], CharacterAnim) {
+    // A body with no back view walks through. It does not climb.
     match pose {
-        PassagePose::TurnAway => (&["turn_away", "climb"], CharacterAnim::LadderClimb),
-        PassagePose::WalkAway => (&["walk_away", "climb"], CharacterAnim::LadderClimb),
-        PassagePose::BackTo => (&["climb"], CharacterAnim::LadderClimb),
+        PassagePose::TurnAway => (&["turn_away", "idle_back", "walk"], CharacterAnim::LadderClimb),
+        PassagePose::WalkAway => (&["walk_away", "idle_back", "walk"], CharacterAnim::LadderClimb),
+        PassagePose::BackTo => (&["idle_back", "climb"], CharacterAnim::LadderClimb),
         PassagePose::Walk => (&["walk"], CharacterAnim::Walk),
         PassagePose::Jump => (&["jump"], CharacterAnim::Jump),
         PassagePose::Fall => (&["fall"], CharacterAnim::Fall),

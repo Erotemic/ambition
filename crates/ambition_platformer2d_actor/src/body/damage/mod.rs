@@ -759,13 +759,12 @@ pub fn apply_feature_hit_events(
                         &ambition_combat::hit_reaction::hit_response_tuning(&feel, heavy_attacker),
                     ) * event.properties.hitlag_scale
                 };
-                if let Ok((_, mut combat)) = player_combat_q.get_mut(attacker) {
+                // The attacker freezes and flashes for its OWN contact only.
+                if carried {
+                } else if let Ok((_, mut combat)) = player_combat_q.get_mut(attacker) {
                     combat.hitstop_timer = combat.hitstop_timer.max(freeze);
-                    // The attacker flashes for its OWN contact.
-                    if !carried {
-                        combat.hit_flash = combat.hit_flash.max(0.10);
-                    }
-                } else if !carried {
+                    combat.hit_flash = combat.hit_flash.max(0.10);
+                } else {
                     // Any other body: a match seat, or an actor that struck
                     // another actor.
                     if let Ok((_, _, _, mut combat, ..)) = actors.get_mut(attacker) {

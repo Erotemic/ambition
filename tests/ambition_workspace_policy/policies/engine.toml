@@ -1437,12 +1437,13 @@ scope = "engine"
 kind = "forbidden-source-reference"
 owners = ["ambition_characters"]
 watch_paths = ["crates/ambition_characters/src"]
-rationale = "ambition_characters must stay content-free with no upward imports"
+rationale = "ambition_characters must stay content-free with no upward imports (the path of the shipped cast that tests read is exempt)"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
 roots = ["crates/ambition_characters/src"]
 whole_ident = true
 forbid = ["ambition_platformer2d_actor", "ambition_content", "ambition_app", "GnuTon", "gnu_ton", "Mockingbird", "mockingbird", "cut_rope", "CutRope", "Pirate", "BurningFlyingShark", "PuppySlug", "clockwork_warden", "CharacterArchetype"]
+allow_lines = ["../../game/ambition_content/assets"]
 
 
 # was: architecture_boundaries_sim_does_not_import_presentation

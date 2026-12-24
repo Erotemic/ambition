@@ -666,8 +666,9 @@ pub fn layout_world_labels(
                 let free = anchor;
                 anchor = bounded_anchor(anchor, size, picture);
                 // Pushed down on the speaker: aside by as much as it is down,
-                // so a speaker that bobs at the top does not make it hop.
-                let down = ((free.y - anchor.y) / (one_line * 1.5)).clamp(0.0, 1.0);
+                // so a speaker that bobs at the top does not make it hop. Half
+                // a line down is on a crown already.
+                let down = ((free.y - anchor.y) / (one_line * 0.5)).clamp(0.0, 1.0);
                 if down > 0.0 && label.aside != 0.0 {
                     let step = label.aside + label.aside.signum() * (size.x * 0.5 + settings.padding_px);
                     anchor.x = free.x + step * down;

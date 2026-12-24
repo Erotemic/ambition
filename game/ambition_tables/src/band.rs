@@ -66,6 +66,9 @@ fn chart_text(song: &str, layer: &str) -> Option<&'static str> {
         ("shoulders_at_rest", "comp") => include_str!("../assets/charts/shoulders_at_rest.comp.chart.ron"),
         ("shoulders_at_rest", "bass") => include_str!("../assets/charts/shoulders_at_rest.bass.chart.ron"),
         ("shoulders_at_rest", "triangle") => include_str!("../assets/charts/shoulders_at_rest.triangle.chart.ron"),
+        ("flat_since_spring", "piano") => include_str!("../assets/charts/flat_since_spring.piano.chart.ron"),
+        ("flat_since_spring", "bass") => include_str!("../assets/charts/flat_since_spring.bass.chart.ron"),
+        ("flat_since_spring", "drums") => include_str!("../assets/charts/flat_since_spring.drums.chart.ron"),
         _ => return None,
     })
 }

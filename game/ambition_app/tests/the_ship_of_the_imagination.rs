@@ -93,3 +93,29 @@ fn a_second_use_sends_the_ship_away() {
         assert_eq!(ships(&mut sim).len(), expected, "after use {uses}");
     }
 }
+
+/// The menu uses the item while play is paused; the ship comes when play goes on.
+#[test]
+fn a_ship_called_from_the_paused_menu_comes_when_play_goes_on() {
+    use ambition_platformer2d::platformer::schedule::GameMode;
+    use bevy::prelude::{NextState, State};
+    let options = crate::common::sandbox_options()
+        .with_timestep(TimestepMode::fixed_60hz())
+        .with_required_start_room("frontier_belt_sage_basin");
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in the Western");
+    let wait = |sim: &mut Platformer2dSimHarness, ticks: usize| {
+        for _ in 0..ticks {
+            sim.try_step(base()).expect("a tick");
+        }
+    };
+    wait(&mut sim, 30);
+    sim.world_mut().resource_mut::<NextState<GameMode>>().set(GameMode::Paused);
+    wait(&mut sim, 5);
+    assert_eq!(*sim.world_mut().resource::<State<GameMode>>().get(), GameMode::Paused);
+    use_the_item(&mut sim);
+    wait(&mut sim, 30);
+    assert!(ships(&mut sim).is_empty(), "nothing appears behind the menu");
+    sim.world_mut().resource_mut::<NextState<GameMode>>().set(GameMode::Playing);
+    wait(&mut sim, 60);
+    assert_eq!(ships(&mut sim).len(), 1, "the call was kept");
+}

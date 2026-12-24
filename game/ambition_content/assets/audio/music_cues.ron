@@ -307,6 +307,39 @@
             ],
         ),
         (
+            // The Wet Whistle's trio in Dry Dock
+            // (scores/active/flat_since_spring.music.yaml): one layer for each
+            // player.
+            id: "flat_since_spring",
+            media: Inline(
+                asset_root: "audio/music/generated/flat_since_spring",
+                bpm: 108.0,
+                beats_per_bar: 4.0,
+                sections: [
+                    (id: "set", duration_beats: 192.0, looped: true, sources: [
+                        (layer_id: "piano", path: "playback/set/set.piano.ogg"),
+                        (layer_id: "bass", path: "playback/set/set.bass.ogg"),
+                        (layer_id: "drums", path: "playback/set/set.drums.ogg"),
+                    ]),
+                ],
+            ),
+            relative_volume: 0.8,
+            layers: [
+                (id: "piano", slot: 0),
+                (id: "bass", slot: 1),
+                (id: "drums", slot: 2),
+            ],
+            states: [
+                (id: "trio", section_id: "set", gains: [(layer_id: "piano", gain: 1.0), (layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "no_piano", section_id: "set", gains: [(layer_id: "bass", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "no_bass", section_id: "set", gains: [(layer_id: "piano", gain: 1.0), (layer_id: "drums", gain: 1.0)]),
+                (id: "no_drums", section_id: "set", gains: [(layer_id: "piano", gain: 1.0), (layer_id: "bass", gain: 1.0)]),
+                (id: "piano", section_id: "set", gains: [(layer_id: "piano", gain: 1.0)]),
+                (id: "bass", section_id: "set", gains: [(layer_id: "bass", gain: 1.0)]),
+                (id: "drums", section_id: "set", gains: [(layer_id: "drums", gain: 1.0)]),
+            ],
+        ),
+        (
             // The Twin Primes' song (scores/active/jenny_moved_up_one.music.yaml),
             // in room 8675309 of Hylbert's Hotel: one layer for each player.
             id: "jenny_moved_up_one",
@@ -564,7 +597,8 @@
         (room_id: "frontier_landing_pad", cue_id: "leaden_saddle", state: "dry_dock"),
         (room_id: "frontier_main_street", cue_id: "leaden_saddle", state: "dry_dock"),
         (room_id: "frontier_livery", cue_id: "leaden_saddle", state: "dry_dock"),
-        (room_id: "frontier_wet_whistle", cue_id: "leaden_saddle", state: "wet_whistle"),
+        // The trio plays in the saloon from noon to midnight (`npc_lives.ron`).
+        (room_id: "frontier_wet_whistle", cue_id: "leaden_saddle", state: "dry_dock"),
         (room_id: "frontier_refinery", cue_id: "leaden_saddle", state: "refinery_shift"),
         (room_id: "frontier_ore_corral", cue_id: "leaden_saddle", state: "refinery_shift"),
         (room_id: "hall_marshal_gallus_corral", cue_id: "leaden_saddle", state: "refinery_shift"),
@@ -579,7 +613,7 @@
         (room_id: "frontier_siding_rail_station", cue_id: "halfway_siding", state: "platform"),
         (room_id: "frontier_capital_rail_cut", cue_id: "halfway_siding", state: "sprocket"),
         (room_id: "frontier_capital_terminus", cue_id: "halfway_siding", state: "platform"),
-        (room_id: "frontier_capital_market", cue_id: "leaden_saddle", state: "dry_dock"),
+        (room_id: "frontier_capital_market", cue_id: "leaden_saddle", state: "wet_whistle"),
         (room_id: "frontier_capital_salvage", cue_id: "clinker_flats", state: "works"),
         (room_id: "frontier_capital_workshop", cue_id: "halfway_siding", state: "sprocket"),
         (room_id: "frontier_sprocket_row", cue_id: "halfway_siding", state: "sprocket"),

@@ -23,6 +23,10 @@ use bevy::prelude::*;
 pub const SHIP: &str = "scout_ship_of_the_imagination";
 /// What a ship holds from birth until it begins to appear.
 const ARRIVING: &str = "imagination_ship.arriving";
+/// What a body holds from its use of the item until the ship answers. The menu
+/// uses an item while play is paused, and the ship answers when play goes on:
+/// a message would be gone by then.
+const CALLED: &str = "imagination_ship.called";
 /// Half of the ship's body.
 const HALF: [f32; 2] = [104.0, 46.0];
 
@@ -45,52 +49,67 @@ fn places(at: ae::Vec2, facing: f32) -> [ae::Vec2; 4] {
         .map(|(x, y)| at + ae::Vec2::new(x, y))
 }
 
-/// The item was used: bring the ship out, or send it away.
-fn call(
-    called: On<VehicleCalled>,
+/// The item was used: the body holds its call.
+fn call(called: On<VehicleCalled>, mut held: Query<&mut BodyStatuses>, mut commands: Commands) {
+    if called.character != SHIP {
+        return;
+    }
+    match held.get_mut(called.by) {
+        Ok(statuses) if statuses.holds(CALLED) => {}
+        Ok(mut statuses) => statuses.0.push(CALLED.into()),
+        Err(_) => {
+            commands.entity(called.by).insert(BodyStatuses(vec![CALLED.into()]));
+        }
+    }
+}
+
+/// Answer each call: bring the ship out, or send it away.
+fn answer_calls(
     tick: Option<Res<ambition_time::SimTick>>,
-    bodies: Query<(&BodyKinematics, &InRoomInstance)>,
+    mut callers: Query<(Entity, &BodyKinematics, &InRoomInstance, &mut BodyStatuses)>,
     ships: Query<(Entity, &CharacterForm, &InRoomInstance, Option<&MountSlot>)>,
     rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition)>,
     mut summons: MessageWriter<SummonRequest>,
     mut commands: Commands,
 ) {
-    if called.character != SHIP {
-        return;
-    }
-    let Ok((body, room)) = bodies.get(called.by) else { return };
-    if let Some((ship, _, _, slot)) = ships.iter().find(|(_, form, at, _)| form.id() == SHIP && at.0 == room.0) {
-        // Somebody is in it: it stays.
-        if slot.is_none_or(|slot| slot.rider.is_none()) {
-            let since = tick.map_or(0, |tick| tick.0);
-            commands.entity(ship).insert(Posed { row: DISMISS.0.into(), since, looping: false, during_hold: false });
+    for (caller, body, room, mut statuses) in &mut callers {
+        if !statuses.holds(CALLED) {
+            continue;
         }
-        return;
+        statuses.0.retain(|held| held != CALLED);
+        if let Some((ship, _, _, slot)) = ships.iter().find(|(_, form, at, _)| form.id() == SHIP && at.0 == room.0) {
+            // Somebody is in it: it stays.
+            if slot.is_none_or(|slot| slot.rider.is_none()) {
+                let since = tick.as_ref().map_or(0, |tick| tick.0);
+                commands.entity(ship).insert(Posed { row: DISMISS.0.into(), since, looping: false, during_hold: false });
+            }
+            continue;
+        }
+        let Some((_, definition)) = rooms.iter().find(|(live, _)| **live == room.0) else { continue };
+        let world = &definition.spec().world;
+        let fits = |at: &ae::Vec2| ambition_platformer2d_world::rooms::body_fits(world, *at, ae::Vec2::from(HALF) * 2.0);
+        let Some(pos) = places(body.pos, body.facing).into_iter().find(fits) else {
+            info!("no room for the ship at {:?}", body.pos);
+            continue;
+        };
+        summons.write(SummonRequest {
+            owner: caller,
+            reply: None,
+            spec: SummonSpec {
+                id: SHIP.into(),
+                pos,
+                half_size: HALF.into(),
+                character_id: SHIP.into(),
+                encounter_id: SHIP.into(),
+                faction: ActorFaction::Neutral,
+                calling: SummonCalling::Fight,
+                ridden_by_summoner: None,
+                health: None,
+                keeps_contact_damage: false,
+                holds: vec![ARRIVING.into()],
+            },
+        });
     }
-    let Some((_, definition)) = rooms.iter().find(|(live, _)| **live == room.0) else { return };
-    let world = &definition.spec().world;
-    let fits = |at: &ae::Vec2| ambition_platformer2d_world::rooms::body_fits(world, *at, ae::Vec2::from(HALF) * 2.0);
-    let Some(pos) = places(body.pos, body.facing).into_iter().find(fits) else {
-        info!("no room for the ship at {:?}", body.pos);
-        return;
-    };
-    summons.write(SummonRequest {
-        owner: called.by,
-        reply: None,
-        spec: SummonSpec {
-            id: SHIP.into(),
-            pos,
-            half_size: HALF.into(),
-            character_id: SHIP.into(),
-            encounter_id: SHIP.into(),
-            faction: ActorFaction::Neutral,
-            calling: SummonCalling::Fight,
-            ridden_by_summoner: None,
-            health: None,
-            keeps_contact_damage: false,
-            holds: vec![ARRIVING.into()],
-        },
-    });
 }
 
 /// The row a ship holds next, from the one it holds, for how long it has, and
@@ -153,7 +172,7 @@ pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt};
     let sim = app.sim_schedule();
     app.add_observer(call);
-    app.add_systems(sim, play_the_ship.in_set(GameplayGated));
+    app.add_systems(sim, (answer_calls, play_the_ship).chain().in_set(GameplayGated));
 }
 
 #[cfg(test)]

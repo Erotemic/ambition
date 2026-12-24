@@ -27,6 +27,11 @@ const COIN: usize = STREAK + 1;
 /// An expanding ring with a soft inner wash: a blow with no authored mark.
 pub(super) const FLASH: usize = COIN + 1;
 
+/// The column of light, one row for each age of it.
+const BLAST_LENGTH: usize = 256;
+const BLAST_WIDTH: usize = 96;
+const BLAST_AGES: usize = 8;
+
 /// The spark's halo is drawn at this brightness and its tint is raised to
 /// match, so the core saturates to white-hot and the halo keeps the colour.
 const HALO: f32 = 0.5;
@@ -38,6 +43,8 @@ pub(super) const SMOKE_LINGERS: f32 = 1.8;
 pub struct ParticleArt {
     image: Handle<Image>,
     layout: Handle<TextureAtlasLayout>,
+    blast: Handle<Image>,
+    blast_layout: Handle<TextureAtlasLayout>,
 }
 
 /// The size, turn, colour and cell of one particle on one frame.
@@ -59,22 +66,47 @@ impl ParticleArt {
                 None,
                 None,
             )),
+            blast: images.add(blast_image()),
+            blast_layout: layouts.add(TextureAtlasLayout::from_grid(
+                UVec2::new(BLAST_LENGTH as u32, BLAST_WIDTH as u32),
+                1,
+                BLAST_AGES as u32,
+                None,
+                None,
+            )),
         }
+    }
+
+    /// Draw a column of light at age fraction `t`, its base at `-x`.
+    pub(super) fn draw_blast(&self, art: &mut WorldSpriteRasterItem, t: f32, size: BVec2, color: Color) {
+        let age = ((t * BLAST_AGES as f32) as usize).min(BLAST_AGES - 1);
+        draw_cell(art, &self.blast, &self.blast_layout, age, size, lit(color));
     }
 
     /// Draw one cell of the atlas as this sprite.
     pub fn draw(&self, art: &mut WorldSpriteRasterItem, cell: usize, size: BVec2, color: Color) {
-        art.edit(|sprite| {
-            if sprite.image != self.image {
-                sprite.image = self.image.clone();
-                sprite.texture_atlas = Some(TextureAtlas { layout: self.layout.clone(), index: cell });
-            } else if let Some(atlas) = &mut sprite.texture_atlas {
-                atlas.index = cell;
-            }
-            sprite.custom_size = Some(size);
-            sprite.color = color;
-        });
+        draw_cell(art, &self.image, &self.layout, cell, size, color);
     }
+}
+
+fn draw_cell(
+    art: &mut WorldSpriteRasterItem,
+    image: &Handle<Image>,
+    layout: &Handle<TextureAtlasLayout>,
+    cell: usize,
+    size: BVec2,
+    color: Color,
+) {
+    art.edit(|sprite| {
+        if sprite.image != *image {
+            sprite.image = image.clone();
+            sprite.texture_atlas = Some(TextureAtlas { layout: layout.clone(), index: cell });
+        } else if let Some(atlas) = &mut sprite.texture_atlas {
+            atlas.index = cell;
+        }
+        sprite.custom_size = Some(size);
+        sprite.color = color;
+    });
 }
 
 /// The drawn art, for a system that has a flat road as well.
@@ -296,7 +328,6 @@ fn light(x: f32, y: f32, streak: bool) -> (f32, f32) {
 }
 
 fn atlas_image() -> Image {
-    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
     let (width, height) = (CELL * COLUMNS, CELL * ROWS);
     let mut data = Vec::with_capacity(width * height * 4);
     for row in 0..height {
@@ -331,6 +362,44 @@ fn atlas_image() -> Image {
             data.extend_from_slice(&[grey, grey, grey, (cover * 0.25 * 255.0) as u8]);
         }
     }
+    white_art(width, height, data)
+}
+
+/// A column of light that flares out of its base (`x = 0`) and ends in torn
+/// tongues (`x = 1`). `y` is across it, in `-1..1`. The streaks run outward
+/// as it ages, and it goes out by coming apart along them.
+fn blast(x: f32, y: f32, age: f32) -> (f32, f32) {
+    let flow = age * 3.2;
+    let half = (0.34 + 0.58 * smoothstep(0.0, 0.30, x)) * (1.0 - x.powi(4)).max(0.0).sqrt();
+    // Long streaks: slow along the column, quick across it.
+    let streak = noise(x * 3.0 - flow + 40.0, y * 7.0 + 20.0, 3) * 0.6 + noise(x * 7.0 - 2.0 * flow + 60.0, y * 15.0 + 40.0, 4) * 0.4;
+    let ragged = (streak - 0.5) * (0.35 + 1.1 * x + 0.5 * age);
+    let across = y.abs() / half.max(0.02) + ragged * 0.75;
+    let body = 1.0 - smoothstep(0.45, 1.0, across);
+    let tip = 1.0 - smoothstep(0.62, 1.0, x + (streak - 0.5) * 0.7);
+    let lasting = smoothstep(age * 1.25 - 0.55, age * 1.25 - 0.10, streak + 0.35 * (1.0 - y.abs()));
+    let hot = (1.0 - smoothstep(0.0, 0.75, across)) * (1.0 - 0.45 * age) * (0.75 + 0.5 * streak);
+    (HALO + (1.0 - HALO) * hot.clamp(0.0, 1.0), body * tip * lasting)
+}
+
+fn blast_image() -> Image {
+    let (width, height) = (BLAST_LENGTH, BLAST_WIDTH * BLAST_AGES);
+    let mut data = Vec::with_capacity(width * height * 4);
+    for row in 0..height {
+        let age = (row / BLAST_WIDTH) as f32 / (BLAST_AGES - 1) as f32;
+        let y = ((row % BLAST_WIDTH) as f32 + 0.5) / BLAST_WIDTH as f32 * 2.0 - 1.0;
+        for column in 0..width {
+            let (shade, cover) = blast((column as f32 + 0.5) / width as f32, y * 1.04, age);
+            let grey = (shade * 255.0) as u8;
+            data.extend_from_slice(&[grey, grey, grey, (cover.clamp(0.0, 1.0) * 255.0) as u8]);
+        }
+    }
+    white_art(width, height, data)
+}
+
+/// Art in shades of white, for a sprite's colour to tint.
+fn white_art(width: usize, height: usize, data: Vec<u8>) -> Image {
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
     let mut image = Image::new(
         Extent3d { width: width as u32, height: height as u32, depth_or_array_layers: 1 },
         TextureDimension::D2,

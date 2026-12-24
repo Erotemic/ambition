@@ -22,4 +22,16 @@
             "inn_stage_triangle": "triangle",
         },
     ),
+    (
+        id: "wet_whistle",
+        name: "The trio at the Wet Whistle",
+        room: "frontier_wet_whistle",
+        song: "flat_since_spring",
+        section: "set",
+        parts: {
+            "whistle_stage_piano": "piano",
+            "whistle_stage_bass": "bass",
+            "whistle_stage_drums": "drums",
+        },
+    ),
 ]

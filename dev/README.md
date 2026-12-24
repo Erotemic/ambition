@@ -16,6 +16,7 @@ dev/
   SEARCH.md                  # How to search engineering memory
   benchmark-candidates/      # Distilled hard questions from real refactor mistakes
   journals/                  # Lessons by topic: symptom, cause, fix, takeaway
+  measurement-logs/          # Old one-build timing logs, set apart from the benchmark questions
   ambition_dev_measurements/ # SUBMODULE — the append-only cost ledgers (below)
   bevy_ceiling/              # Baseline: the frame cost of an empty Bevy window
   bevy_idle_systems/         # Baseline: the frame cost of idle systems

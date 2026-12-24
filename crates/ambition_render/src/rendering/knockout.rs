@@ -57,7 +57,7 @@ const STOCK_WIDTH: f32 = 90.0;
 const STOCK_SECONDS: f32 = 0.55;
 const STOCK_STREAKS: u32 = 28;
 const STOCK_STREAK_SPEED: f32 = 1300.0;
-const STOCK_GLOW: [f32; 4] = [1.0, 0.80, 0.28, 0.60];
+const STOCK_GLOW: [f32; 4] = [1.0, 0.56, 0.17, 0.60];
 const STOCK_CORE: [f32; 4] = [1.0, 0.99, 0.92, 1.0];
 
 /// The last stock: the largest effect in the match, toward the launch trail's
@@ -217,6 +217,16 @@ pub fn emit_knockout_beat(
             color: beat.core,
             kind: ParticleKind::Spark,
         });
+        // Smoke hangs in the frame after the light is gone.
+        vfx.write(VfxMessage::Jet {
+            pos: base,
+            toward,
+            spread: SPRAY_SPREAD * 0.6,
+            count: beat.streaks / 2,
+            speed: beat.speed * 0.55,
+            color: [0.86, 0.82, 0.80, 0.70],
+            kind: ParticleKind::Dust,
+        });
         sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
             id: ids::WORLD_EXPLOSION,
             emitter: (base).into(),
@@ -337,7 +347,7 @@ mod tests {
             .collect()
     }
 
-    /// The blast is two beams and two jets, all aimed one way, and none of the
+    /// The blast is two beams and three jets, all aimed one way, and none of the
     /// round explosions (no `Burst`, no `Effect`).
     #[test]
     fn a_knockout_is_a_directional_blast_not_a_round_explosion() {
@@ -357,7 +367,7 @@ mod tests {
                 other => panic!("a knockout drew {other:?}, which is not part of the blast"),
             }
         }
-        assert_eq!((beams, jets), (2, 2));
+        assert_eq!((beams, jets), (2, 3));
     }
 
     /// The system reads the camera: with a view, the base is held inside the
@@ -381,6 +391,6 @@ mod tests {
         use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
         let second = LiveRoomInstance::ACTIVATION.next();
         let rooms: Vec<_> = emitted(false, Some(second)).into_iter().map(|m| m.room).collect();
-        assert_eq!(rooms, vec![Some(second); 4]);
+        assert_eq!(rooms, vec![Some(second); 5]);
     }
 }

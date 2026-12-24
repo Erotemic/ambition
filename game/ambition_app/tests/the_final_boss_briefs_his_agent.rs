@@ -144,3 +144,30 @@ fn the_band_talks_when_he_is_gone() {
     let talk = format!("{:?}", sim.world().resource::<ActiveConversation>().clone());
     assert!(talk.contains("full_stack"), "Interact in front of Full Stack: {talk}");
 }
+
+/// A body that stands on a giant's shoulders talks to the giant.
+#[test]
+fn a_giant_answers_from_under_your_feet() {
+    let mut hall = crate::common::fixed_60hz_room_sim("hall_of_boss_characters");
+    hall.step_n(AgentAction::default(), 60);
+    for (giant, right) in [("npc_giant_gnu_whole", 250.0), ("npc_full_stack", 150.0)] {
+        let world = hall.world_mut();
+        let (at, half) = world
+            .query::<(&CharacterForm, &BodyKinematics)>()
+            .iter(world)
+            .find(|(worn, _)| worn.id() == giant)
+            .map(|(_, kin)| (kin.pos, kin.size().y / 2.0))
+            .unwrap_or_else(|| panic!("the hall stands no {giant}"));
+        hall.teleport_player((at.x + right, at.y - half - 40.0));
+        hall.step_n(AgentAction::default(), 40);
+        hall.step(AgentAction { interact: true, interact_held: true, ..Default::default() });
+        hall.step_n(AgentAction::default(), 10);
+        let who = giant.trim_start_matches("npc_").trim_end_matches("_whole");
+        let talk = format!("{:?}", hall.world().resource::<ActiveConversation>().clone());
+        assert!(talk.contains(who), "Interact on the shoulders of {giant}: {talk}");
+        // Out of the talk, for the next giant.
+        for frame in 0..60 * 8 {
+            hall.step(AgentAction { confirm: frame % 20 == 0, ..Default::default() });
+        }
+    }
+}

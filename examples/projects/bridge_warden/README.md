@@ -77,4 +77,4 @@ cargo test -p ambition_app --test app_it -- scripted_bridge_warden --test-thread
   WASM module (`fixtures/extension_fixture_modules/src/bridge_warden.rs`).
 
 The cost of each entry is in
-[`dev/benchmark-candidates/bridge-warden-cost.md`](../../../dev/benchmark-candidates/bridge-warden-cost.md).
+[`dev/measurement-logs/bridge-warden-cost.md`](../../../dev/measurement-logs/bridge-warden-cost.md).

@@ -82,6 +82,10 @@ through. Solid platforms already crush. Not blocking: the current behaviour
 stands until this is ruled. The rules are in
 [obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
 
+**Jon, 2026-12-23:** "I am uncertain what I want to do with moving platforms
+and crushing". Keep the current behaviour. Do not treat the Ambition half of
+Q187 as settled, and do not ask again unless new work depends on the answer.
+
 * **(a) Crush, as Q187 says.** Set `one_way_yields: false` for Ambition and
   check each lift that has a one-way top.
 * **(b) Let the body fall through.** Keep the data, and correct the Q187 row.

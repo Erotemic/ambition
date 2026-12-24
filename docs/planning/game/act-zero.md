@@ -47,7 +47,7 @@ for checks that follow one save through the opening.
   `adventures/barrows-and-hobford.md`, `characters/bear.md`,
   `continuity.md` and `progression.md`. Read the relevant character
   profiles and `authoring/approved-examples.md` before writing dialogue.
-  This plan uses story revision `89a0e30` and Jon's joint boss and visible
+  This plan uses story revision `89a0e30` and Jon's joint boss and visible <!-- cite-ok: ambition_story commit -->
   dial damage direction. Keep private background knowledge out of the
   player's dialogue and recent log.
 - [Level 1](level-1.md) maps the current rooms and facts.

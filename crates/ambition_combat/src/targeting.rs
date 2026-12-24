@@ -282,7 +282,7 @@ pub fn damage_lands_between(
         CombatRelation::Foe | CombatRelation::Neutral => true,
         CombatRelation::Ally => {
             let participants = attacker.driver.is_some() && victim.driver.is_some()
-                && attacker.team.is_none() && victim.team.is_none();
+                && team_allows_damage(attacker.team, victim.team).is_none();
             if participants { policy.participants.unwrap_or(policy.allies) } else { policy.allies }
         }
     }

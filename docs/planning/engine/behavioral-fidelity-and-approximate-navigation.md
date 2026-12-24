@@ -110,7 +110,7 @@ supports them. A slow brain must not lose events.
 - Estimated traversal for more abilities (double jump, dash, wall jump, ledge,
   flight, morph, portal), each with a real customer and honest coverage.
 - A population sweep above 500 actors, and fighting and mixed populations. The
-  [Hall receipt](../../../dev/benchmark-candidates/android-hall-contact-and-perception-work.md#desktop-navigation-demand-sweep)
+  [Hall receipt](../../../dev/measurement-logs/android-hall-contact-and-perception-work.md#desktop-navigation-demand-sweep)
   has the measured part. Do not claim an Android gain from a desktop timing.
 - A comparison of estimated jumps with native results and with what a player
   sees. An exact estimate that gives consistently surgical jumps is still bad

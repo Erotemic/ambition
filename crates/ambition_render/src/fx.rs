@@ -847,6 +847,7 @@ pub fn update_speech_bubbles(
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     owners: Query<&ambition_sim_view::presented_pose::PresentedPose>,
+    bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
     mut query: Query<(
         Entity,
         &mut SpeechBubbleVisual,
@@ -882,6 +883,14 @@ pub fn update_speech_bubbles(
         // Each bubble is placed by its own live room.
         if let Some(world) = world.of(entity) {
             publish_speech_bubble_label(&world.0, &bubble, &mut label);
+            // The side is taken once: a speaker that crosses the middle of the
+            // room does not throw the line over to the other side.
+            if label.aside == 0.0 {
+                if let Some(body) = bubble.speaker.and_then(|speaker| bodies.get(speaker).ok()) {
+                    let side = if bubble.pos.x > world.0.size.x * 0.5 { -1.0 } else { 1.0 };
+                    label.aside = side * body.size().x * 0.5;
+                }
+            }
         }
     }
 }
@@ -1093,8 +1102,10 @@ pub fn update_beams(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
+    particle_art: particle_art::DrawnParticles,
     mut query: Query<(Entity, &mut BeamVisual, &mut Transform, WorldSpriteRaster)>,
 ) {
+    let drawn_art = particle_art.look();
     let dt = time.delta_secs();
     for (entity, mut beam, mut transform, mut art) in &mut query {
         beam.age += dt;
@@ -1109,6 +1120,12 @@ pub fn update_beams(
         let middle = beam.base + beam.toward * (length / 2.0);
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, middle, WORLD_Z_FX + 1.0);
+        }
+        if let Some((drawn, _)) = drawn_art {
+            // The art thins and tears by itself, so the quad only fades late.
+            let color = rgba(beam.rgba[0], beam.rgba[1], beam.rgba[2], beam.rgba[3].max(0.85) * (1.0 - t.powi(3)));
+            drawn.draw_blast(&mut art, t, BVec2::new(length.max(0.5), beam.width * 1.9 * (0.8 + 0.35 * t)), color);
+            continue;
         }
         let alpha = beam.rgba[3] * (1.0 - t) * (1.0 - t);
         art.set_size_and_color(

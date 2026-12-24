@@ -192,6 +192,7 @@ mod effect_quarantine;
 mod enemy_attacks_player;
 mod an_enemy_notices_then_telegraphs;
 mod npcs_fight_beside_you;
+mod scout_and_a_companion_on_the_freight;
 mod the_gate_guards_hold_a_road_as_a_group;
 mod the_western_fights_can_be_won;
 mod the_fight_on_the_train;

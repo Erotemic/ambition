@@ -104,6 +104,9 @@ def read(
                 for name in re.findall(r'"([^"]+)"', moves):
                     TAKEN.setdefault(path.stem, []).append((entity or path.stem, source, name))
             continue
+        # A list on several lines is not read. Refuse it, or the table is short.
+        if re.match(r"^\s*takes: \[", line):
+            raise SystemExit(f"{path.name}: write `takes` on one line for this census")
         a = ARCHETYPE.match(line)
         if a:
             borrow = (a.group(1), [])

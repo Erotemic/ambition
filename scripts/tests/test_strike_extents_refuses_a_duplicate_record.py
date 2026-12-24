@@ -103,10 +103,18 @@ def test_one_move_declared_twice_under_one_entity_is_refused():
     assert "twice" in str(refusal.value), str(refusal.value)
 
 
-def test_a_table_that_takes_moves_from_another_is_refused():
-    """A `takes` list adds moves from another table, which this reader does not
-    resolve. Counting the file without them would report the fighter short, so
-    the reader refuses it until it learns the rule."""
+def test_a_take_joins_the_moves_of_another_table():
+    """The Officer takes Oiler's suplex, so the census counts it for both."""
+    tables = {path.stem: census.read(path) for path in sorted(census.MOVESETS.glob("*.ron"))}
+    census.resolve_borrows(tables)
+    records = tables["officer"][1]
+    suplex = [entity for entity, move in records if move == "bridge_suplex"]
+    assert suplex, "no entity of officer.ron has the move that it takes"
+
+
+def test_a_take_list_that_the_reader_cannot_read_is_refused():
+    """The reader takes a `takes` list on one line. Counting a file without its
+    taken moves would report the fighter short."""
     taker = ONE_ENTITY.replace(
         """            contracts: (
 """,

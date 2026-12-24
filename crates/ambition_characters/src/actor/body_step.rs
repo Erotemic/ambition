@@ -54,6 +54,14 @@ pub fn step_body(
     if let ae::movement::MotionModel::AxisSwept(axis) = model {
         axis.params = axis_tuning.axis_swept_params();
         axis.params.locomotion.scale_speed(combat.move_speed_scale());
+        // The input gate strips a press made in a hit's lock. A press buffered
+        // before the hit would outlive it (hitlag stops the buffer's clock) and
+        // dodge or jump out of the stun, so the lock drops it.
+        if combat.hit_lock_timer() > 0.0 {
+            axis.state.buffer_burst = 0.0;
+            axis.state.buffer_jump = 0.0;
+            axis.state.buffer_blink = 0.0;
+        }
     }
     // Clear retained velocity while out of play so it cannot be spent after respawn or reset.
     if out_of_play {

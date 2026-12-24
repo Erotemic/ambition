@@ -140,9 +140,9 @@ pub fn apply_post_hit_input_gates(
     let hitstun_timer = combat.hitstun_timer;
     // Three facts that remove control outright: the knockback/landing locks the
     // body owns, the dizzy a broken guard owes, and the shieldstun a blocked hit
-    // charges. `shield_held` is not among the verbs stripped below, so a stunned
-    // blocker keeps its guard up — which is the difference between shieldstun
-    // and a break.
+    // charges. `shield_held` is stripped only from a body with no guard up, so a
+    // stunned blocker keeps its guard: the difference between shieldstun and a
+    // break.
     // ⓘ `combat.hard_lock_timer()` now folds a FIFTH cause — a sleep a move
     // applied — beside the recoil and landing locks. It is listed there rather
     // than here because it is a fact the BODY owns, like those two, and not one
@@ -175,6 +175,12 @@ pub fn apply_post_hit_input_gates(
         input.attack_pressed = false;
         input.pogo_pressed = false;
         input.interact_pressed = false;
+        // A guard that is up stays up: a stunned blocker holds it. A body with
+        // no guard up may not start one, and in the air a held shield is the
+        // air dodge, so the hold would escape the stun.
+        if !shield.active {
+            input.shield_held = false;
+        }
     } else if hitstun_timer > 0.0 {
         // Post-recoil hitstun: reduced movement authority and no
         // jump/burst/blink, but the attack verb (and its pogo sibling) is

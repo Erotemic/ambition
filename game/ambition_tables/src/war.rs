@@ -22,7 +22,7 @@ use ambition_platformer2d::time::SimTick;
 use ambition_platformer2d::world::rooms::{live_room_definition_in, live_room_ids};
 use bevy::prelude::*;
 use bevy_war_core::War;
-pub use bevy_war_core::{Card, WarEvent};
+pub use bevy_war_core::{Card, WarEvent, FACE_DOWN};
 use serde::{Deserialize, Serialize};
 
 use crate::claim::{self, AtActivity, Seated};

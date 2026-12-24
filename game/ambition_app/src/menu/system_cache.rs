@@ -33,6 +33,8 @@ pub(crate) struct CachedSystemMenu {
     )>,
     /// The seats the cached model offers to end.
     departures: Option<crate::menu::departure::Departures>,
+    /// The activity's rows in the cached model.
+    activity: Vec<ambition_platformer2d::game_shell::PauseRow>,
     /// The drill-down the cached rows were built for.
     open_entry: Option<SystemMenuEntryId>,
     /// How many times the System model was actually built. An instrument for the
@@ -95,7 +97,9 @@ pub(crate) fn cache_system_menu(
         #[cfg(not(feature = "input"))]
         let bindings_changed = false;
         let departures = snapshot.departures.state(menu);
+        let activity = snapshot.activity.state(menu);
         let stale = cache.model.is_none()
+            || cache.activity != activity
             || cache.departures.as_ref() != Some(&departures)
             || cache.settings.as_ref() != Some(&*settings)
             || cache.radio != radio
@@ -108,6 +112,7 @@ pub(crate) fn cache_system_menu(
                 &settings, &radio, &dev, quality,
             );
             let model = model.with_seat_departure(departures.0, &departures.1);
+            let model = crate::menu::activity::with_rows(model, &activity);
             #[cfg(feature = "input")]
             let model = snapshot.bindings.attach(model, menu);
             #[cfg(not(feature = "input"))]
@@ -117,6 +122,7 @@ pub(crate) fn cache_system_menu(
             cache.settings = Some(settings.clone());
             cache.open_entry = system_nav.open_entry;
             cache.departures = Some(departures);
+            cache.activity = activity;
             cache.model_builds += 1;
             #[cfg(feature = "input")]
             {

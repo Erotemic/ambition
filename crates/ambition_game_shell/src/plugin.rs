@@ -50,6 +50,8 @@ impl Plugin for AmbitionGameShellPlugin {
             // Registered here, not by the pause menu that writes it, so an
             // experience can install its reader in a composition with no menu.
             .add_message::<crate::abandon::ShellAbandonRequested>()
+            .init_resource::<crate::pause_rows::PauseRows>()
+            .add_message::<crate::pause_rows::PauseRowChosen>()
             .add_message::<ambition_platformer2d_shared_tangle::developer_hotkeys::DeveloperAction>(
             )
             .configure_sets(

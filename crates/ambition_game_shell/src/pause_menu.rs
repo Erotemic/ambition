@@ -33,6 +33,7 @@ use bevy::prelude::*;
 
 use crate::abandon::{ShellAbandonOffer, ShellAbandonRequested};
 use crate::audio_controls::ShellAudioControl;
+use crate::pause_rows::{PauseRow, PauseRowChosen, PauseRows};
 use crate::pause_pages::{PublishShellPausePages, ShellPauseOption, ShellPausePageId, ShellPausePages};
 use ambition_persistence::settings::UserSettings;
 use crate::{
@@ -48,6 +49,9 @@ enum PauseEntry {
     /// The row the active experience contributes, e.g. Smash's *Exit Match*.
     /// See [`ShellAbandonOffer`].
     Abandon,
+    /// A row of the activity that the menu's player takes part in, by its id.
+    /// See [`PauseRows`].
+    Activity(&'static str),
     Audio(ShellAudioControl),
     Page(ShellPausePageId),
     Option(ShellPausePageId, String),
@@ -102,6 +106,8 @@ impl PauseEntry {
             Self::Resume => ("Resume".into(), "Return to the game.".into()),
             Self::Abandon => context.abandon().map(|offer| (offer.label.clone(), offer.detail.clone()))
                 .unwrap_or_else(|| ("Exit".into(), "Leave the current game.".into())),
+            Self::Activity(id) => context.activity(menu).into_iter().find(|row| row.id == *id)
+                .map(|row| (row.label.clone(), row.detail.clone())).unwrap_or_default(),
             Self::Audio(control) => (control.label().into(), control.value(settings)),
             Self::Page(id) => (context.pages.get(id).expect("registered pause page").title.into(), String::new()),
             Self::Option(_, id) => context.page(menu).and_then(|page| page.rows.iter().find(|row| row.id == *id))
@@ -215,6 +221,7 @@ struct PauseMenuContext<'w> {
     pages: Res<'w, ShellPausePages>,
     /// What the active experience offers to leave, if it offers anything.
     abandon: Option<Res<'w, ShellAbandonOffer>>,
+    activity: Option<Res<'w, PauseRows>>,
 }
 
 impl PauseMenuContext<'_> {
@@ -239,6 +246,14 @@ impl PauseMenuContext<'_> {
         self.in_session().then(|| self.abandon.as_deref()).flatten()
     }
 
+    /// The activity's rows for the player whose menu is in front.
+    fn activity(&self, menu: &ShellPauseMenu) -> Vec<&PauseRow> {
+        let (Some(rows), Some(owner)) = (self.activity.as_deref(), menu.owner()) else {
+            return Vec::new();
+        };
+        rows.of(ParticipantId(owner)).collect()
+    }
+
     fn page(&self, menu: &ShellPauseMenu) -> Option<&super::pause_pages::PausePage> {
         self.pages.get(menu.page()?)
     }
@@ -261,6 +276,9 @@ impl PauseMenuContext<'_> {
         let index = rows.iter().position(|row| *row == PauseEntry::Audio(ShellAudioControl::Mute))
             .expect("audio rows in the pause menu");
         rows.splice(index..index, self.pages.0.iter().map(|page| PauseEntry::Page(page.id)));
+        // At the top, under Resume.
+        let index = rows.iter().position(|row| *row == PauseEntry::Resume).map_or(0, |resume| resume + 1);
+        rows.splice(index..index, self.activity(menu).into_iter().map(|row| PauseEntry::Activity(row.id)));
         rows
     }
 }
@@ -329,6 +347,7 @@ impl Plugin for ShellPauseMenuPlugin {
             .init_resource::<ShellPauseMenuSuppressed>()
             .init_resource::<ShellPausePages>()
             .add_message::<ShellPauseOption>()
+            .add_message::<PauseRowChosen>()
             .add_message::<PauseRequested>()
             .add_message::<OwnedSfxMessage>()
             .init_resource::<ambition_sfx::SfxEmissionContext>()
@@ -405,6 +424,7 @@ fn drive_shell_pause_menu(
     mut menu: ResMut<ShellPauseMenu>,
     mut shell: MessageWriter<ShellCommand>,
     mut abandon: MessageWriter<ShellAbandonRequested>,
+    mut chosen: MessageWriter<PauseRowChosen>,
     mut settings: Option<ResMut<ambition_persistence::settings::UserSettings>>,
     mut options: MessageWriter<ShellPauseOption>,
     mut sfx: SfxWriter,
@@ -503,6 +523,7 @@ fn drive_shell_pause_menu(
             &mut menu,
             &mut shell,
             &mut abandon,
+            &mut chosen,
             settings.as_deref_mut(),
             &mut options,
             &mut sfx,
@@ -521,6 +542,7 @@ fn shell_pause_menu_pointer(
     mut menu: ResMut<ShellPauseMenu>,
     mut shell: MessageWriter<ShellCommand>,
     mut abandon: MessageWriter<ShellAbandonRequested>,
+    mut chosen: MessageWriter<PauseRowChosen>,
     mut settings: Option<ResMut<ambition_persistence::settings::UserSettings>>,
     mut options: MessageWriter<ShellPauseOption>,
     mut sfx: SfxWriter,
@@ -553,6 +575,7 @@ fn shell_pause_menu_pointer(
             &mut menu,
             &mut shell,
             &mut abandon,
+            &mut chosen,
             settings.as_deref_mut(),
             &mut options,
             &mut sfx,
@@ -560,6 +583,7 @@ fn shell_pause_menu_pointer(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn activate_pause_entry(
     entry: PauseEntry,
     direction: i32,
@@ -567,6 +591,7 @@ fn activate_pause_entry(
     shell: &mut MessageWriter<ShellCommand>,
     // Written here; the experience acts on it. See [`ShellAbandonOffer`].
     abandon: &mut MessageWriter<ShellAbandonRequested>,
+    chosen: &mut MessageWriter<PauseRowChosen>,
     settings: Option<&mut ambition_persistence::settings::UserSettings>,
     options: &mut MessageWriter<ShellPauseOption>,
     sfx: &mut SfxWriter,
@@ -601,6 +626,13 @@ fn activate_pause_entry(
             // the stage stays frozen.
             abandon.write(ShellAbandonRequested);
             menu.close();
+            play(sfx, ids::UI_MENU_ACCEPT);
+        }
+        PauseEntry::Activity(row) => {
+            if let Some(owner) = menu.owner {
+                chosen.write(PauseRowChosen { player: ParticipantId(owner), row });
+            }
+            menu.close_foreground();
             play(sfx, ids::UI_MENU_ACCEPT);
         }
         PauseEntry::QuitToTitle => {

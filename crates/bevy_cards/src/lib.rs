@@ -21,6 +21,7 @@ pub mod motion;
 pub mod peek;
 pub mod prompts;
 pub mod puppet;
+pub mod rules;
 pub mod scene;
 pub mod session;
 pub mod skin;
@@ -40,10 +41,11 @@ pub use layout::{SeatLayout, TableLayout};
 pub use peek::{HoldToPeek, TablePeek};
 pub use prompts::{ControlPrompts, HintPicture, Prompt};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
+pub use rules::{RuleLine, RulesPage, RulesView};
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{TablePresentation, 
     TableCommand, CardSession, CardSessionFinished, CardSessionSpec, ViewSpec, PresenterSpec, SeatKind, SeatSpec,
-    StartCardSession, TableGame,
+    StartCardSession, TableGame, WayOut,
 };
 pub use skin::TableSkin;
 pub use view::{Beat, PileBeat, TableView};
@@ -193,7 +195,7 @@ impl Plugin for CardTablePlugin {
                         scene::show_speech,
                         scene::age_bubbles,
                         ui::update_controls,
-                        ui::scale_controls,
+                        (ui::scale_controls, rules::draw_the_rules).chain(),
                         prompts::draw_hints,
                     )
                         .chain()

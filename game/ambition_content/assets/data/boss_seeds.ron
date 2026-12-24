@@ -228,7 +228,7 @@
             "boss_keystroke_rain", // the bossofthegame: keycaps fall beside you on the beat, in the order of what he types; you can cut them
             "gallus_tumbleweeds", // Marshal Gallus: tumbleweeds bound in from both docks, a pair each wave
             "sl_decree", // the Supreme Leader: reticles under you and either side; shells fall from the ceiling on them
-            "ov_flood", // Overflow: values fall across the room, all but the lane you held when it began
+            "ov_flood", // Overflow: values fall across the room, all but a lane beside you
         ],
         recipes: [
             (

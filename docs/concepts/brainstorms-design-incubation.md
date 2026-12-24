@@ -15,7 +15,7 @@ last_verified: 2026-12-16
 
 ## Definition
 
-Design incubation happens in the maintainer's separate private story repository, not in this repository. This repo once carried an incubation tree (`docs/brainstorms/`); it was removed when design brainstorming moved to the story repo. The story repo is private and may not be cloned or accessible on this machine. Nothing in this repo may depend on reading it.
+Design incubation happens in the maintainer's separate private story repository, not in this repository. This repo once carried an incubation tree (`docs/brainstorms/`); it was removed when design brainstorming moved to the story repo. The story repo (`ambition_story`) is private. Most agents have it as a sibling checkout: read it when story work needs it. Some machines do not have it, so no build, test or script here may depend on it. A story-repo commit cited here does not resolve in this repo; that does not make it stale. For older Ambition commits, see [`repository-history.md`](../planning/repository-history.md).
 
 ## Core invariants
 

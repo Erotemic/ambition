@@ -2059,7 +2059,7 @@ fn report_thrown<'a>(tallies: impl Iterator<Item = &'a Tally>) {
         "blind",
         "h.insd",
     );
-    for (id, row) in rows.iter().take(12) {
+    for (id, row) in rows.iter() {
         println!(
             "  {id:<28} {:>5} {:>5}   {:>5} {:>5}   {:>6} {:>5} {:>6} {:>6} {:>13} {:>5}   {:>3}/{:<3}",
             row.thrown,

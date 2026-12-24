@@ -74,6 +74,8 @@ links to.
   — what is left of Jon's private list, and the defects that its review found.
 - [`static-code-review-2026-12-24.md`](static-code-review-2026-12-24.md) — defects
   found by reading two months of code, each with a confidence and a confirm step.
+- [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
+  — notes from a Silksong playthrough, as proposals for Ambition.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
   restructuring candidates and their triggers.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the

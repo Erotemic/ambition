@@ -68,9 +68,10 @@ images and audio on the build host before packaging.
 
 Android requests at most half-resolution textures, the scale used by Medium.
 High and Ultra keep their other effects. A saved custom setting or a boot
-override uses the same texture limit. The packager keeps the original sheet
-and part records for geometry and animation. It omits full-size character
-pages and parallax layers only when smaller variants can supply them.
+override uses the same texture limit. The packager omits full-size sheet
+pages and parallax layers only when smaller variants can supply them, and it
+omits the sprite tables that the app embeds.
+[The packaged asset guard](../tools/packaged-asset-guard.md) states the rules.
 Direct image references keep their original pixels.
 
 Android exposes all splits through one AssetManager. Each library keeps its

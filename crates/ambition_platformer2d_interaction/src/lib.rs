@@ -256,8 +256,8 @@ pub struct InteractCandidate<Id> {
 ///   the lesser `id`, so the order does not depend on query order.
 /// - Bodies to talk to come before switches, and switches before chests (the
 ///   chest system takes only a press that nothing else took).
-/// - When the nearest switch is nearer than every body to talk to, the
-///   bodies drop out: the switch takes the press. A tie goes to the body.
+/// - The nearest target of all takes the press: the kinds before its kind
+///   drop out. A tie goes to the kind that comes first.
 ///
 /// The executor of each kind revalidates its target and can refuse it (a
 /// conversation with nothing to say); the press then goes to the next target.
@@ -266,11 +266,9 @@ pub fn interact_order<Id: Ord>(candidates: impl IntoIterator<Item = InteractCand
     order.sort_by(|a, b| {
         a.kind.cmp(&b.kind).then(a.preference.total_cmp(&b.preference)).then_with(|| a.id.cmp(&b.id))
     });
-    let nearest = |kind| order.iter().find(|candidate| candidate.kind == kind).map(|candidate| candidate.preference);
-    if let (Some(talk), Some(switch)) = (nearest(InteractKind::Talk), nearest(InteractKind::Activate)) {
-        if switch < talk {
-            order.retain(|candidate| candidate.kind != InteractKind::Talk);
-        }
+    let nearest = order.iter().min_by(|a, b| a.preference.total_cmp(&b.preference).then(a.kind.cmp(&b.kind)));
+    if let Some(kind) = nearest.map(|candidate| candidate.kind) {
+        order.retain(|candidate| candidate.kind >= kind);
     }
     order
 }
@@ -471,5 +469,23 @@ pub struct InteractionDomain;
 impl ambition_platformer2d_core::snapshot::DomainDeclaration for InteractionDomain {
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::{interact_order, InteractCandidate, InteractKind};
+
+    fn first(near: [(InteractKind, f32); 3]) -> InteractKind {
+        interact_order(near.map(|(kind, preference)| InteractCandidate { kind, preference, id: 0 }))[0].kind
+    }
+
+    #[test]
+    fn the_nearest_target_takes_the_press_and_a_tie_goes_to_the_person() {
+        use InteractKind::{Activate, Open, Talk};
+        assert_eq!(first([(Talk, 30.0), (Activate, 20.0), (Open, 10.0)]), Open);
+        assert_eq!(first([(Talk, 30.0), (Activate, 10.0), (Open, 20.0)]), Activate);
+        assert_eq!(first([(Talk, 10.0), (Activate, 20.0), (Open, 15.0)]), Talk);
+        assert_eq!(first([(Talk, 10.0), (Activate, 10.0), (Open, 10.0)]), Talk);
     }
 }

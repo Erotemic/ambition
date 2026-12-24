@@ -6,12 +6,10 @@
 //! catalog/sprite integration without introducing a dependency on the content
 //! crate.
 
-use ambition_characters::actor::character_catalog::{parse_catalog, CharacterCatalog};
+use ambition_characters::actor::character_catalog::{shipped_catalog_for_test, CharacterCatalog};
 
 pub(crate) fn catalog() -> CharacterCatalog {
-    CharacterCatalog::from_data(parse_catalog(include_str!(
-        "../../../game/ambition_content/assets/data/character_catalog.ron"
-    )))
+    CharacterCatalog::from_data(shipped_catalog_for_test())
 }
 
 #[cfg(test)]

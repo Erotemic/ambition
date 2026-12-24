@@ -421,11 +421,32 @@ fn smash_cfg_from_spec(
         // remain authoritative for enforcement.
         can_blink: body.blink,
         blink_cooldown_s: if body.blink { 1.2 } else { 0.0 },
-        can_fly: body.fly || body.fly_toggle,
+        // The toggle limb needs both verbs. A body whose own form is free
+        // flight has nothing to land on: it would ask to land on every tick.
+        can_fly: body.fly && body.fly_toggle && !tuning.is_aerial,
         can_shield: body.shield && profile.raises_guard,
         ..base
     }
     .with_hit_band(ambition_characters::brain::smash::NO_ATTACK_MOVE_HIT_BAND)
+}
+
+#[cfg(test)]
+mod flight_toggle_tests {
+    use super::*;
+
+    /// A body born in free flight is not offered the take-off and landing
+    /// toggle; a body that flies by the toggle is.
+    #[test]
+    fn only_a_body_that_flies_by_its_toggle_is_offered_the_toggle() {
+        let profile = BrainProfile::default();
+        let both = ambition_platformer2d_core::AbilitySet { fly: true, fly_toggle: true, ..ambition_platformer2d_core::AbilitySet::NONE };
+        let offered = |is_aerial, body| {
+            smash_cfg_from_spec(&profile, &ActorTuning { is_aerial, ..Default::default() }, body).can_fly
+        };
+        assert!(offered(false, both));
+        assert!(!offered(true, both));
+        assert!(!offered(false, ambition_platformer2d_core::AbilitySet { fly_toggle: false, ..both }));
+    }
 }
 
 /// **WHO THINKS WHAT — the CPU cognition-stream policy and its one authored

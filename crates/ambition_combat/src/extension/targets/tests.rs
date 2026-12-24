@@ -99,3 +99,26 @@ fn module_foes_follow_control_allegiance_at_both_ends() {
             "source driven={source_driven}, other driven={other_driven}");
     }
 }
+
+/// A provoked NPC keeps its faction and holds a grudge. It is a foe of the body
+/// that its grudge names, by entity or by faction, and of no other body.
+#[test]
+fn a_body_with_a_grudge_is_a_foe_of_the_one_it_names() {
+    use crate::components::{ActorAggression, Grudge};
+    let mut world = World::new();
+    let me = fighter(&mut world, "me", 0.0, "red");
+    let friend = fighter(&mut world, "friend", 5.0, "red");
+    let mut npc = |id: &str, x, grudge| {
+        world.spawn((
+            ae::BodyKinematics { pos: ae::Vec2::new(x, 0.0), ..Default::default() },
+            ActorFaction::Npc,
+            ActorAggression { grudge, ..Default::default() },
+            SimId::placement(id),
+        ));
+    };
+    npc("a_struck", 10.0, Some(Grudge::Body(me)));
+    npc("b_saved", 20.0, Some(Grudge::Faction(ActorFaction::Player)));
+    npc("c_calm", 30.0, None);
+    assert_eq!(positions(&world, me), vec![10.0, 20.0]);
+    assert_eq!(positions(&world, friend), vec![20.0]);
+}

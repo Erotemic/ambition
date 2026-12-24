@@ -1149,10 +1149,7 @@ pub fn ambition_test_fragment(provider: &str) -> BossCatalogFragment {
         "../../../game/ambition_content/assets/data/boss_profiles.ron"
     ))
     .expect("Ambition's boss profiles parse");
-    let characters = ron::from_str::<ambition_characters::actor::character_catalog::CharacterCatalogData>(
-        include_str!("../../../game/ambition_content/assets/data/character_catalog.ron"),
-    )
-    .expect("Ambition's character catalog parses");
+    let characters = ambition_characters::actor::character_catalog::shipped_catalog_for_test();
     BossCatalogFragment::from_prepared_with_characters(
         provider,
         Some("clockwork_warden"),

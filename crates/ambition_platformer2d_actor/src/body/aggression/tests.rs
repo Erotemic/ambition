@@ -418,9 +418,8 @@ fn spawn_flying_npc(app: &mut App) -> bevy::prelude::Entity {
 /// But the engine's default provoked policy is `CharacterBrainTemplate::Smash`, and the Smash brain
 /// branches on `obs.self_aerial` with no `can_fly` gate (`smash/mod.rs`: *"Flyer: the grounded
 /// motor outputs don't apply — discard them and steer a 2D velocity"*). `cfg.can_fly` gates only
-/// the hybrid TAKE-OFF/LANDING toggle, which is exactly right: a baseline flyer never toggles, it
-/// simply flies. And `can_fly` itself is read off the body's own `AbilitySet`
-/// (`smash_cfg_from_spec`), which `ActorBody::from_abilities` sets for an aerial body.
+/// the hybrid TAKE-OFF/LANDING toggle, which a baseline flyer is not offered (`smash_cfg_from_spec`):
+/// it simply flies.
 ///
 /// The brain read that half-body as aerial (`gravity_scale <= 0.001 || fly_enabled`) while the
 /// integrator read it as grounded (`fly_enabled` alone) — so it really did freeze, from the
@@ -496,7 +495,7 @@ fn a_flying_npc_stays_flying_when_it_is_provoked() {
 
     //  THE POISON: "it changed nothing" satisfies every assertion above while
     // describing a provocation that does not provoke. The driver it was handed
-    // must be a real hostile mind that KNOWS this body flies.
+    // must be a real hostile mind.
     let brain = app
         .world()
         .get::<Brain>(npc)
@@ -505,9 +504,9 @@ fn a_flying_npc_stays_flying_when_it_is_provoked() {
         panic!("a provoked body is driven by the engine's default provoked policy");
     };
     assert!(
-        cfg.can_fly,
-        "and that policy was lowered against THIS body's verbs — a driver that \
-         thought it was grounded is how the old body-mutation got justified"
+        !cfg.can_fly,
+        "a body born in flight was offered the landing toggle, so it would ask \
+         to land on every tick near its foe"
     );
 }
 

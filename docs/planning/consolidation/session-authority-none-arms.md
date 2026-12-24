@@ -72,6 +72,15 @@ probe is to convert it and run the lanes; Bevy's validation panic names the syst
 
 <!-- none-arm table: one `none-arm:` line per function; the guard reads these lines -->
 
+none-arm: crates/ambition_conversation/src/membership.rs::has | refuses | With no `ActiveConversation` the condition is unanswerable and says so.
+none-arm: crates/ambition_cutscene_playback/src/lib.rs::clear_session_dialogue | presentation | No session is a change of session: the log of recent speech is cleared.
+none-arm: crates/ambition_platformer2d_actor/src/body/direction/items.rs::let_go_toward | reduced-composition | A composition with no world clock throws with the reference step.
+none-arm: game/ambition_content/src/presentation/passing_moon.rs::hang_the_moon | presentation | No session, no sky: nothing is hung.
+none-arm: game/ambition_content/src/presentation/sky.rs::hang_the_sky | presentation | No session, no sky: nothing is hung.
+none-arm: game/ambition_content/src/presentation/sky.rs::take_the_things | presentation | No session, no sky: no prop is copied.
+none-arm: game/ambition_content/src/presentation/warp_signs.rs::hang_the_signs | presentation | No session, no ship: no sign is hung.
+none-arm: game/ambition_content/src/presentation/warp_signs.rs::pose_the_signs | presentation | No controlled body, no ship of the player: the signs stay clear.
+none-arm: game/ambition_content/src/presentation/warp_signs.rs::pose_the_streaks | presentation | No controlled body, no ship of the player: no streaks.
 none-arm: crates/ambition_platformer2d_physics_debris/src/motion.rs::advance | reduced-composition | A renderer can present fragments without a simulation clock. The collision query uses a 60 Hz reference step in that composition.
 
 none-arm: crates/ambition_boss_encounter/src/systems.rs::update_boss_encounters | reduced-composition | an absent `ActiveSessionScope` means the host installed no `SessionScopePlugin` (a direct-entry or headless host needs no shell scope identity) and spawns process-resident, while a PRESENT one with no current scope means no gameplay experience and sleeps (`SessionSpawnScope::for_optional_active_session`); boss entities then spawn process-resident

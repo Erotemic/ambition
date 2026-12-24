@@ -69,6 +69,12 @@ END = re.compile(r"^\s*end_s: ([-\d.]+),\s*$")
 # then `overlaid_with`), so a census counts the moves the fighter plays.
 ARCHETYPE = re.compile(r'^\s*archetype: "([^"]+)",\s*$')
 PREFIX = re.compile(r'^\s*"([a-z_]+)",\s*$')
+# `takes: [(from: "npc_oiler", moves: ["bridge_suplex"])]`: the entity plays
+# these moves of another entity's table, under their own ids.
+TAKES = re.compile(r"^\s*takes: \[(.*)\],\s*$")
+TAKE = re.compile(r'\(from: "([^"]+)", moves: \[([^\]]*)\]\)')
+#: What each file takes, `[(taker, from, move)]`, filled by [`read`].
+TAKEN: dict[str, list[tuple[str, str, str]]] = {}
 
 
 def read(
@@ -92,10 +98,12 @@ def read(
     borrow: tuple[str, list[str]] | None = None
     in_prefixes = False
     for line in path.read_text().splitlines():
-        # A take joins moves from another table, which this reader does not
-        # resolve. Refuse it rather than count a table short.
-        if re.match(r"^\s*takes: \[", line):
-            raise SystemExit(f"{path.name}: `takes` is not resolved by this census yet")
+        taken = TAKES.match(line)
+        if taken:
+            for source, moves in TAKE.findall(taken.group(1)):
+                for name in re.findall(r'"([^"]+)"', moves):
+                    TAKEN.setdefault(path.stem, []).append((entity or path.stem, source, name))
+            continue
         a = ARCHETYPE.match(line)
         if a:
             borrow = (a.group(1), [])
@@ -226,6 +234,16 @@ def resolve_borrows(tables: dict) -> None:
         whole_verbs, whole_volumes = borrowed(stem, owner, borrow, a_verbs, verbs, a_volumes, volumes)
         _, whole_clocks = borrowed(stem, owner, borrow, a_verbs, verbs, a_clocks, clocks)
         tables[stem] = (whole_verbs, whole_volumes, whole_clocks, None)
+    for stem, takes in TAKEN.items():
+        if stem not in tables:
+            continue
+        _, volumes, clocks, _ = tables[stem]
+        for taker, source, name in takes:
+            found = next((t for t in tables.values() if (source, name) in t[1]), None)
+            if found is None:
+                raise SystemExit(f"{stem}.ron takes `{name}` of `{source}`, which no file authors")
+            volumes.setdefault((taker, name), found[1][(source, name)])
+            clocks.setdefault((taker, name), found[2][(source, name)])
 
 
 def main() -> int:

@@ -3765,7 +3765,6 @@ dependencies = [
 name = "bevy_note_highway_core"
 version = "0.1.0"
 dependencies = [
- "ron 0.11.0",
  "serde",
 ]
 

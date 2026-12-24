@@ -237,7 +237,7 @@ impl Play {
         self.app.world().get::<BodyHealth>(body).filter(|health| health.alive()).map(|health| health.current())
     }
 
-    /// The box of the moving platform `id`: its least corner, and its size.
+    /// The box of the moving platform `id`: its middle, and its size.
     pub fn platform(&mut self, id: &str) -> (ae::Vec2, ae::Vec2) {
         let world = self.app.world_mut();
         let mut rooms = world.query::<&MovingPlatformSet>();

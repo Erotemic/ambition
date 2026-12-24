@@ -6,7 +6,7 @@ a proposal and not a queue. Each page states:
 - **Finding:** what is true and why it matters.
 - **Evidence command:** how to re-measure it.
 - **Owner:** the queue row, track or document that would take it, or "none".
-- **Trigger to promote:** the condition that moves it to `queue.md` or
+- **Trigger to promote:** the condition that moves it to a page in `queues/` or
   `tracks.md`.
 
 A page can go stale. Before you act on it, re-run its evidence command; see
@@ -21,7 +21,8 @@ pages).
   — an `app_it` arm that failed once in a full run and passes alone. Owner:
   `TEST-LANES` in [`../queue.md`](../queue.md).
 - [`gameplay-presentation-profiles.md`](gameplay-presentation-profiles.md) —
-  `DisplaySafeAreaInsets` has no producer, so every layout uses zero insets.
+  `DisplaySafeAreaInsets` has a producer on Android only; other targets use
+  zero insets.
 - [`character-dialogue-from-suggestions.md`](character-dialogue-from-suggestions.md)
   — *interact* reaches a placeholder node while barks use the character's own
   lines. Design settled (2026-07-26); nothing built.
@@ -31,6 +32,7 @@ pages).
 
 ## Dated audit snapshots
 
+- [`2026-11-26-reusable-kernel-abstraction-audit.md`](2026-11-26-reusable-kernel-abstraction-audit.md) — reusable kernels: what landed, and the candidates that remain.
 - [`2026-10-11-integration-source-audit.md`](2026-10-11-integration-source-audit.md) — earlier integration source audit; revalidate any residual against the queue or owner document before selecting it.
 
 ## Design and scope pages

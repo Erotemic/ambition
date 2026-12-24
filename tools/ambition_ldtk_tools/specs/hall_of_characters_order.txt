@@ -400,6 +400,13 @@ npc_tower_ruiz
 [Hylbert's Hotel: guests and staff]
 npc_hotel_bellhop
 npc_hotel_housekeeper
+npc_hotel_hitchhiker
+npc_hotel_edward
+npc_hotel_montgomery
+npc_hotel_grotendeck
+npc_hotel_herman_while
+npc_hotel_prince_fajita
+npc_monster
 npc_twin_perry_prime
 npc_twin_terry_prime
 npc_twin_connie_composite

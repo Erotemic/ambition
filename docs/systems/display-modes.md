@@ -1,6 +1,7 @@
 # Display modes and window scaling
 
-Ambition starts in an ordinary resizable **windowed** mode. The default logical
+Ambition starts in an ordinary resizable **windowed** mode, except on a handheld
+in a gamescope session, where it starts borderless. The default logical
 window size is `1600 x 900` (`ambition_platformer2d_core::config::WINDOW_W` /
 `WINDOW_H`), which matches the authored 16:9 composition.
 
@@ -19,8 +20,10 @@ Fullscreen.
 - `DisplayModeState` is a resource the app inserts and the HUD reads for its
   label. The facade re-exports it.
 
-⚠ No system in `crates/` or `game/` writes a Bevy `WindowMode`. The setting is
-stored and shown, but it does not change the window. Verify with
+⚠ No system applies this setting to the Bevy window. The setting is stored and
+shown, but it does not change the window. The only `WindowMode` write is the
+handheld startup in `fit_initial_window_to_monitor`
+(`game/ambition_app/src/host/platform/desktop.rs`). Verify with
 `rg -n "WindowMode" crates game` before you rely on it.
 
 ## Scaling policy

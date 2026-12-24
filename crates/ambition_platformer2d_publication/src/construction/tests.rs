@@ -815,6 +815,7 @@ mod authored_enemy_reads_its_character {
                 patrol_radius: 0.0,
             },
             requires_facing: false,
+            prop: None,
         };
         let named = npc(Some("npc_pirate_quartermaster"));
         assert_eq!(

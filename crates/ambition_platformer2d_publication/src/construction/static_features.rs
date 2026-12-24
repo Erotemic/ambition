@@ -87,6 +87,7 @@ pub(crate) fn interactable_from_authored(
         aabb: authored.aabb,
         kind: interaction_kind_from_spec(&authored.payload.kind),
         requires_facing: authored.payload.requires_facing,
+        prop: authored.payload.prop.clone(),
     }
 }
 

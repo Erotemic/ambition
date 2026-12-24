@@ -370,11 +370,21 @@ pub fn drawn_in_the_hand(
     !drawn_over_the_hand(disposition, alive)
 }
 
-// The instrument playing row draws the item on the rig.
 #[cfg(feature = "simulation")]
-type DrawSeparateHeldArt = Without<ambition_platformer2d_actor::body::performance::PlayingItem>;
+type Instrument = Option<&'static ambition_platformer2d_actor::body::performance::PlayingItem>;
 #[cfg(not(feature = "simulation"))]
-type DrawSeparateHeldArt = ();
+type Instrument = ();
+
+/// The instrument playing row draws the item on the rig. A performer who
+/// carries the item to its station has it in the hand, like any other item.
+#[cfg(feature = "simulation")]
+fn drawn_by_the_playing_row(item: Option<&ambition_platformer2d_actor::body::performance::PlayingItem>) -> bool {
+    item.is_some_and(|item| item.playing_at().is_some())
+}
+#[cfg(not(feature = "simulation"))]
+fn drawn_by_the_playing_row(_: ()) -> bool {
+    false
+}
 
 #[allow(clippy::type_complexity)]
 pub fn rebuild_held_item_view(
@@ -392,7 +402,8 @@ pub fn rebuild_held_item_view(
         Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
         bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
-    ), DrawSeparateHeldArt>,
+        Instrument,
+    )>,
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
 ) {
     // Include every eligible holder, not only a controlled participant.
@@ -400,10 +411,11 @@ pub fn rebuild_held_item_view(
     // stable SimId to keep drawing order independent of ECS iteration.
     let mut rows: Vec<_> = bodies
         .iter()
-        .filter(|(_, _, _, _, _, _, disposition, health, ..)| {
-            drawn_in_the_hand(disposition.copied(), health.map(|health| health.alive()))
+        .filter(|(_, _, _, _, _, _, disposition, health, .., instrument)| {
+            !drawn_by_the_playing_row(*instrument)
+                && drawn_in_the_hand(disposition.copied(), health.map(|health| health.alive()))
         })
-        .filter_map(|(body, kin, held, control, motion_frame, id, _, health, playback, feature, driven)| {
+        .filter_map(|(body, kin, held, control, motion_frame, id, _, health, playback, feature, driven, _)| {
             let alive = health.is_none_or(|health| health.alive());
             let basis = motion_frame.map_or_else(
                 || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
@@ -782,14 +794,18 @@ pub fn rebuild_hostile_wielded_items_view(
         Option<&BodyHealth>,
         Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
-    ), DrawSeparateHeldArt>,
+        Instrument,
+    )>,
     // Where a wielder holds its item: the simulation's own answer, which the
     // muzzle of a hand weapon also reads, so the prop is drawn where the shot
     // leaves.
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
 ) {
     view.0.clear();
-    for (entity, disposition, held_item, control, kin, motion_frame, health, playback, feature) in &wielders {
+    for (entity, disposition, held_item, control, kin, motion_frame, health, playback, feature, instrument) in &wielders {
+        if drawn_by_the_playing_row(instrument) {
+            continue;
+        }
         let Some(kin) = kin else {
             continue;
         };

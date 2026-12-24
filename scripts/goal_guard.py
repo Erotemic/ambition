@@ -235,8 +235,8 @@ def goal_is_shared(root: Path) -> bool:
 
     ⚠ **a SHARED goal holds every session that finishes a turn in this
     repository**, including the window somebody opened to ask one thing. That is
-    the cost, it is why sharing is an explicit act (`--share`), and it is why
-    `--disown` removes only the session that runs it and leaves the rest held.
+    the cost, and it is why sharing is an explicit act (`--share`). `--disown`
+    clears the whole roster, so it releases every session.
     """
     return shared_path(root).exists()
 
@@ -1449,7 +1449,7 @@ def main() -> int:
             + (", ".join(roster) if roster else "unclaimed")
             + ")\n⚠ that includes a window somebody opened to ask one thing. "
             "`--unshare` narrows it back to the sessions already on the roster; "
-            "`--disown` removes only the session that runs it."
+            "`--disown` releases every session on it."
         )
         return 0
     if args.unshare:

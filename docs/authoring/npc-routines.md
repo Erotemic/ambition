@@ -16,7 +16,7 @@ This part of Goose's schedule gives him a chance to sit at the inn between
     otherwise: Some("$fishing_bank"),
     windows: [
         (id: "visited", hours: (10, 14), at: Some("$inn"),
-         activity: Sit(["inn_common_stool_left", "inn_common_stool_right"]),
+         activity: Sit(["$inn"]),
          then: Some("$fishing_bank")),
     ],
 ),

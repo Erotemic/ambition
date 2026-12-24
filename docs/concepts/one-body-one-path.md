@@ -124,9 +124,9 @@ system that ends the holding (the throw) must also mark the press spent.
 **Movement is one phase.** Every body integrates in `integrate_sim_bodies`
 (`ambition_platformer2d_actor/src/body/actors/update.rs`). There
 is no separate route for the controlled body.
-`player_body_tick_is_not_the_gameplay_movement_route`
-(`game/ambition_app/tests/unified_body_movement.rs`) forbids a separate
-home-body movement system.
+`home_body_and_actor_body_move_through_the_same_integration_phase`
+(`game/ambition_app/tests/unified_body_movement.rs`) moves both bodies in the
+real app. Do not add a separate home-body movement system.
 
 **Brain decision and body integration stay separate systems on purpose.**
 `tick_actor_brains` decides and `integrate_sim_bodies` moves. What is shared is
@@ -165,8 +165,9 @@ The authoritative prose for each is on its definition. This table maps them.
 `InitialBodyPolicy::NoInitialBody` lowers no home avatar, so every reader must be
 correct at a count of zero. The failure shape is `single()` + `else { return }`,
 which disables a whole subsystem (clock, camera, moving platforms) for every
-entity. Read `crates/ambition_platformer2d_shared_tangle/src/markers.rs` before
-you add a reader; it classifies each site.
+entity. Read the definitions in
+`crates/ambition_platformer2d_shared_tangle/src/markers.rs` before you add a
+reader.
 
 **Generic simulation consults none of the six.** A body decides, moves, fights
 and rides because of its capabilities and its control authority. A body-generic

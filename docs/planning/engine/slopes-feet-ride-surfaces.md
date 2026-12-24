@@ -24,7 +24,7 @@ The evidence is current source and small executed Python calculations, not a
 native gameplay result. ECP owns the exact witnesses, deletion conditions and
 implementation boundaries. Its rectangular path remains first-class; later
 ECB or paired-support profiles do not need to block a native ramp repair.
-[The live queue](../queue.md) alone selects implementation order.
+[The work queues](../queues/README.md) alone select implementation order.
 
 [Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md)
 separates grounded appearance from optional curve authoring, continuous

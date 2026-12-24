@@ -9,7 +9,7 @@ environment. No engine build, gameplay run, audio capture or timing probe ran.
 Recorded implementation runs are identified as such below.
 
 This page supersedes `implementation-review-2026-11-23.md`. Git history retains
-that investigation. The [queue](../queue.md) remains the only execution order.
+that investigation. The [work queues](../queues/README.md) hold the only execution order.
 The focused owner documents contain the implementation instructions and
 acceptance cases. This page explains the cross-domain assessment.
 

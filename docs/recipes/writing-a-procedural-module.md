@@ -118,53 +118,59 @@ boss's OWN live room. With two live rooms there is no "the" room.
 
 ## Ports a module can use today
 
+[Ports a script may name](../sdk/script-ports.md) is generated from the source.
+It owns the version and the fields of each port, and it lists ports that this
+table does not. This table adds the Rust type, the phase and usage notes. It is
+not complete. A script cannot name a port that the generated page omits; for
+such a port, read its `PortKey` in the crate that the table names.
+
 | port | role | values |
 |---|---|---|
-| `ambition.boss.special_cast` v5 | trigger | `ambition_boss_special_port::BossCaster` |
-| `ambition.projectiles.spawn` v1 | request | `ambition_projectile_spec::ProjectileSpawn` |
-| `ambition.combat.damage_box` v1 | request | `ambition_combat_port::DamageBox` (its faction is the owner's) |
-| `ambition.combat.held_damage_box` v2 | request | `ambition_combat_port::HeldDamageBox` (held while re-submitted each tick, at the submitted centre; a new generation replaces it) |
-| `ambition.items.wielded_use` v2 | trigger (phase `wielded_use`) | `ambition_combat_port::Wielder` (selector: the held item id) |
-| `ambition.world.spawn_module_entity` v1 | request (phase `wielded_use`) | `ambition_combat_port::ModuleEntitySpawn` (a kind, a place, a lifetime; ask `Wielder::names_spawns` first) |
-| `ambition.world.module_entity_tick` v1 | trigger (phase `module_entity_tick`) | `ambition_combat_port::ModuleEntityTick` (selector: the kind; records are the entity's) |
-| `ambition.world.end_module_entity` v1 | request (phase `module_entity_tick`) | `ambition_combat_port::EndModuleEntity` (end the entity before its lifetime) |
-| `ambition.world.pull_bodies` v1 | request (phase `module_entity_tick`) | `ambition_combat_port::PullBodies` (pull `Enemy`-side bodies toward a point) |
-| `ambition.resources.spend_mana` v1 | request, a cost (`wielded_use`) | `ambition_combat_port::SpendMana` (ask `Wielder::can_pay_mana` first; it is a snapshot, so a refused payment refuses every request of the invocation) |
-| `ambition.feedback.body_sound` v1 | request | `ambition_combat_port::BodySound` (a cue id, as the body) |
-| `ambition.boss.summon` v2 | request | `ambition_boss_special_port::BossSummon` (a boss only; the minion joins its encounter; `on_boss_side` lets the boss's volumes pass it) |
-| `ambition.boss.dismiss_summon` v1 | request | `ambition_boss_special_port::BossDismissSummon` (a boss only; sends away a minion it summoned, by the label and serial it gave it) |
-| `ambition.boss.place_summon` v1 | request | `ambition_boss_special_port::BossPlaceSummon` (a boss only, in `boss_conduct`; puts a minion it summoned at a position and stills it, admitted against solids) |
-| `ambition.boss.perform` v2 | request | `ambition_boss_special_port::BossPerform` (a boss only, in `boss_conduct`; a minion it summoned plays a row of its sheet, out of the fight, until a request with no row lets the same body fight) |
-| `ambition.actor.think` v2 | trigger (phase `actor_think`) | `ambition_combat_port::ActorThink` (selector: the `CharacterBrain::Custom` key the placement authors; one call each tick for each live body the player does not drive; its target where it is now; v2: `placement`, the id of the placement that built it) |
-| `ambition.body.contact` v1 | trigger (phase `body_contact`) | `ambition_combat_port::BodyContact` (selector: the `CharacterBrain::Custom` key the placement authors; one call each tick for each live body that player bodies of its own live room touch, after the bodies integrated and before the shared contact damage; the body and each toucher, in identity order) |
-| `ambition.body.contact_bounce` v1 | request (`body_contact`) | `ambition_combat_port::ContactBounce` (a toucher, by its index, jumps up off the body; with `pogo_cue`, its pogo cue plays) |
-| `ambition.body.defeat` v1 | request (`body_contact`) | `ambition_combat_port::BodyDefeat` (the touched body is defeated now: health zero before the contact damage, then removed; no drops) |
-| `ambition.actor.fire` v1 | request (`actor_think`) | `ambition_combat_port::ActorFire` (a fire direction in the body's control frame, before the control gate; the body's moveset fires it) |
-| `ambition.motion.velocity` v1 | request (`wielded_use`, `actor_think`) | `ambition_combat_port::SetVelocity` (the body's velocity; in `actor_think` the body integrates it this tick) |
-| `ambition.boss.conduct` v13 | trigger (phase `boss_conduct`) | `ambition_boss_special_port::BossConduct` (selector: the boss's behaviour id; one call each tick; v2: `holding` and `minions`; v3: `between_phases`; v4: `room`; v5: `health`, `invulnerable` and `target_body`, the tracked body now; v6: `size`, the boss's own; v7: the `swing` of `target_body`, the move the tracked body plays; v8: `awake`; v9: `predecessor`, the boss it wakes after; v10: `reach`, how far its body can move each way before it meets a solid; v11: the predecessor's `hall`; v12: `points`, the named points of the drawn body (its sheet's `points`, such as `core`) where the frame last drawn puts them; v13: `route`, the points of the room's `KinematicPath` that has the boss's behaviour id) |
-| `ambition.boss.conducted_pose` v2 | request (`boss_conduct`) | `ambition_boss_special_port::ConductedPose` (hold the boss's pose, or release it; the side it faces; v2: no side leaves its facing to whoever drives it) |
-| `ambition.presentation.drawn_row` v5 | request (`boss_conduct`) | `ambition_boss_special_port::DrawnRow` (the sheet row a part is drawn with; v2: the part is the boss, the mount it rides or a limb of that mount, and the names are a fallback list; v3: or a `Layer` over the boss's row on its own clock, which rides its head; v5: one `Layer` in each of three slots, a higher slot over a lower one) |
-| `ambition.boss.mount` v4 | observation (`boss_conduct`) | `ambition_boss_special_port::MountView` (the body the boss rides: its pose, its back, each ledge of its back where it is now, the hall under it, its limbs with their rest, lost health, hold, contact and the bodies their strike hit) |
-| `ambition.boss.limb_pose` v1 | request (`boss_conduct`) | `ambition_boss_special_port::LimbPose` (hold a limb of the ridden mount at a pose, or release it to fall straight down) |
-| `ambition.boss.limb_bond` v1 | request (`boss_conduct`) | `ambition_boss_special_port::LimbBond` (where the bond of a limb of the ridden mount starts, while re-submitted each tick: a trail that is the module's own; a limb not asked for has its bond from its host) |
-| `ambition.boss.limb_opening` v1 | request (`boss_conduct`) | `ambition_boss_special_port::LimbOpening` (a closed limb of the ridden mount refuses damage) |
-| `ambition.boss.limb_blow` v1 | request (`boss_conduct`) | `ambition_boss_special_port::LimbBlow` (heal what a limb lost; with `pass`, the boss takes it unless it refuses damage now) |
-| `ambition.boss.mount_launch` v1 | request (`boss_conduct`) | `ambition_boss_special_port::MountLaunch` (launch the ridden mount through its launch gateway; `flinchless` for a hop) |
-| `ambition.boss.mount_walk` v1 | request (`boss_conduct`) | `ambition_boss_special_port::MountWalk` (walk the ridden mount on the floor to `to_x` at `speed`; a speed of 0 stops it) |
-| `ambition.boss.foe_launch` v1 | request (`boss_conduct`) | `ambition_boss_special_port::FoeLaunch` (launch the body the boss targets through its launch gateway: a clash, a recoil) |
-| `ambition.world.held_force` v2 | request (`boss_conduct`) | `ambition_combat_port::HeldForce` (a field over a box of the room, held while asked: take a part of each body's weight, push it by a force over its mass, and (v2) pull it toward a gravity well, the same acceleration on any mass) |
-| `ambition.boss.wear` v1 | request (`boss_conduct`) | `ambition_boss_special_port::Wear` (put a `worn_gear` row on the boss, its mount or its target, or take it off; see `docs/systems/worn-gear.md`) |
-| `ambition.feedback.speech_bubble` v1 | request (`boss_conduct`) | `ambition_combat_port::SpeechBubble` (text in a bubble, in the body's live room) |
-| `ambition.combat.riding_hitbox` v3 | request (`boss_conduct`) | `ambition_combat_port::RidingHitbox` (a volume that rides its owner, or stays where the owner put it) |
-| `ambition.portal.held_pair` v1 | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::HeldPortalPair` (a linked pair of portals, held while re-submitted each tick at the submitted places; named by its slot; a look index for each end) |
-| `ambition.portal.light_line` v2 | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::LightLine` (a line of a portal's light that is no portal: nothing goes through it and it pushes nothing; drawn while re-submitted each tick; named by its slot; a look index; v2: `on_limb`, the limb whose drawn cut the line is laid on) |
-| `ambition.feedback.burst` v1 | request (`boss_conduct`) | `ambition_combat_port::Burst` (particles) |
-| `ambition.combat.held_ray` v4 | request (`technique_execution`, `boss_conduct`) | `ambition_combat_port::HeldRay` (a strike along a line, cast through portals, drawn as its named look; from `Spot::Part` it leaves a named landmark on the posed art) |
-| `ambition.feedback.lightning` v3 | request (`boss_conduct`) | `ambition_combat_port::Lightning` (a leased bolt that shows and does not hurt) |
-| `ambition.feedback.lightning_aura` v1 | request (`boss_conduct`) | `ambition_combat_port::LightningAura` (a leased aura on the asking body) |
-| `ambition.feedback.camera_shake` v1 | request (`boss_conduct`) | `ambition_combat_port::CameraShake` (an amplitude; the strongest of a frame wins) |
-| `ambition.combat.body_hold` v2 | request (`boss_conduct`) | `ambition_combat_port::BodyHold` (seize a body in a reach, carry it, pummel it, throw it, release it: the engine's capture relation; v2: `hold_at` names the attachment of the owner's body rig that the hold rides, and the engine places it from the rig's pose each tick) |
-| `ambition.body.attachments` v1 | observation (`boss_conduct`) | `ambition_combat_port::BodyAttachments` (each named point of the owner's posed body rig, from its position, in its local frame: where a module puts a sound or a spark. A hold does not use it: a hold names the point) |
+| `ambition.boss.special_cast` | trigger | `ambition_boss_special_port::BossCaster` |
+| `ambition.projectiles.spawn` | request | `ambition_projectile_spec::ProjectileSpawn` |
+| `ambition.combat.damage_box` | request | `ambition_combat_port::DamageBox` (its faction is the owner's) |
+| `ambition.combat.held_damage_box` | request | `ambition_combat_port::HeldDamageBox` (held while re-submitted each tick, at the submitted centre; a new generation replaces it) |
+| `ambition.items.wielded_use` | trigger (phase `wielded_use`) | `ambition_combat_port::Wielder` (selector: the held item id) |
+| `ambition.world.spawn_module_entity` | request (phase `wielded_use`) | `ambition_combat_port::ModuleEntitySpawn` (a kind, a place, a lifetime; ask `Wielder::names_spawns` first) |
+| `ambition.world.module_entity_tick` | trigger (phase `module_entity_tick`) | `ambition_combat_port::ModuleEntityTick` (selector: the kind; records are the entity's) |
+| `ambition.world.end_module_entity` | request (phase `module_entity_tick`) | `ambition_combat_port::EndModuleEntity` (end the entity before its lifetime) |
+| `ambition.world.pull_bodies` | request (phase `module_entity_tick`) | `ambition_combat_port::PullBodies` (pull `Enemy`-side bodies toward a point) |
+| `ambition.resources.spend_mana` | request, a cost (`wielded_use`) | `ambition_combat_port::SpendMana` (ask `Wielder::can_pay_mana` first; it is a snapshot, so a refused payment refuses every request of the invocation) |
+| `ambition.feedback.body_sound` | request | `ambition_combat_port::BodySound` (a cue id, as the body) |
+| `ambition.boss.summon` | request | `ambition_boss_special_port::BossSummon` (a boss only; the minion joins its encounter; `on_boss_side` lets the boss's volumes pass it) |
+| `ambition.boss.dismiss_summon` | request | `ambition_boss_special_port::BossDismissSummon` (a boss only; sends away a minion it summoned, by the label and serial it gave it) |
+| `ambition.boss.place_summon` | request | `ambition_boss_special_port::BossPlaceSummon` (a boss only, in `boss_conduct`; puts a minion it summoned at a position and stills it, admitted against solids) |
+| `ambition.boss.perform` | request | `ambition_boss_special_port::BossPerform` (a boss only, in `boss_conduct`; a minion it summoned plays a row of its sheet, out of the fight, until a request with no row lets the same body fight) |
+| `ambition.actor.think` | trigger (phase `actor_think`) | `ambition_combat_port::ActorThink` (selector: the `CharacterBrain::Custom` key the placement authors; one call each tick for each live body the player does not drive; its target where it is now; `placement`, the id of the placement that built it) |
+| `ambition.body.contact` | trigger (phase `body_contact`) | `ambition_combat_port::BodyContact` (selector: a held status or a `CharacterBrain::Custom` key; one call each tick for each active body with a bound rule, also when nothing touches it, after movement and before the shared contact damage) |
+| `ambition.body.contact_bounce` | request (`body_contact`) | `ambition_combat_port::ContactBounce` (a toucher, by its index, jumps up off the body; with `pogo_cue`, its pogo cue plays) |
+| `ambition.body.defeat` | request (`body_contact`) | `ambition_combat_port::BodyDefeat` (the touched body is defeated now: health zero before the contact damage, then removed; no drops) |
+| `ambition.actor.fire` | request (`actor_think`) | `ambition_combat_port::ActorFire` (a fire direction in the body's control frame, before the control gate; the body's moveset fires it) |
+| `ambition.motion.velocity` | request (`wielded_use`, `actor_think`) | `ambition_combat_port::SetVelocity` (the body's velocity; in `actor_think` the body integrates it this tick) |
+| `ambition.boss.conduct` | trigger (phase `boss_conduct`) | `ambition_boss_special_port::BossConduct` (selector: the boss's behaviour id; one call each tick; `target_body` is the tracked body now; `reach` is how far the boss's body can move each way before it meets a solid; `points` are the named points of the drawn body where the frame last drawn puts them; `route` is the points of the room's `KinematicPath` that has the boss's behaviour id) |
+| `ambition.boss.conducted_pose` | request (`boss_conduct`) | `ambition_boss_special_port::ConductedPose` (hold the boss's pose, or release it; the side it faces; no side leaves its facing to whoever drives it) |
+| `ambition.presentation.drawn_row` | request (`boss_conduct`) | `ambition_boss_special_port::DrawnRow` (the sheet row a part is drawn with; the part is the boss, the mount it rides or a limb of that mount, and the names are a fallback list; or a `Layer` over the boss's row on its own clock, which rides its head; one `Layer` in each of three slots, a higher slot over a lower one) |
+| `ambition.boss.mount` | observation (`boss_conduct`) | `ambition_boss_special_port::MountView` (the body the boss rides: its pose, its back, each ledge of its back where it is now, the hall under it, its limbs with their rest, lost health, hold, contact and the bodies their strike hit) |
+| `ambition.boss.limb_pose` | request (`boss_conduct`) | `ambition_boss_special_port::LimbPose` (hold a limb of the ridden mount at a pose, or release it to fall straight down) |
+| `ambition.boss.limb_bond` | request (`boss_conduct`) | `ambition_boss_special_port::LimbBond` (where the bond of a limb of the ridden mount starts, while re-submitted each tick: a trail that is the module's own; a limb not asked for has its bond from its host) |
+| `ambition.boss.limb_opening` | request (`boss_conduct`) | `ambition_boss_special_port::LimbOpening` (a closed limb of the ridden mount refuses damage) |
+| `ambition.boss.limb_blow` | request (`boss_conduct`) | `ambition_boss_special_port::LimbBlow` (heal what a limb lost; with `pass`, the boss takes it unless it refuses damage now) |
+| `ambition.boss.mount_launch` | request (`boss_conduct`) | `ambition_boss_special_port::MountLaunch` (launch the ridden mount through its launch gateway; `flinchless` for a hop) |
+| `ambition.boss.mount_walk` | request (`boss_conduct`) | `ambition_boss_special_port::MountWalk` (walk the ridden mount on the floor to `to_x` at `speed`; a speed of 0 stops it) |
+| `ambition.boss.foe_launch` | request (`boss_conduct`) | `ambition_boss_special_port::FoeLaunch` (launch the body the boss targets through its launch gateway: a clash, a recoil) |
+| `ambition.world.held_force` | request (`boss_conduct`) | `ambition_combat_port::HeldForce` (a field over a box of the room, held while asked: take a part of each body's weight, push it by a force over its mass, and pull it toward a gravity well, the same acceleration on any mass) |
+| `ambition.boss.wear` | request (`boss_conduct`) | `ambition_boss_special_port::Wear` (put a `worn_gear` row on the boss, its mount or its target, or take it off; see `docs/systems/worn-gear.md`) |
+| `ambition.feedback.speech_bubble` | request (`boss_conduct`) | `ambition_combat_port::SpeechBubble` (text in a bubble, in the body's live room) |
+| `ambition.combat.riding_hitbox` | request (`boss_conduct`) | `ambition_combat_port::RidingHitbox` (a volume that rides its owner, or stays where the owner put it) |
+| `ambition.portal.held_pair` | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::HeldPortalPair` (a linked pair of portals, held while re-submitted each tick at the submitted places; named by its slot; a look index for each end) |
+| `ambition.portal.light_line` | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::LightLine` (a line of a portal's light that is no portal: nothing goes through it and it pushes nothing; drawn while re-submitted each tick; named by its slot; a look index; `on_limb`, the limb whose drawn cut the line is laid on) |
+| `ambition.feedback.burst` | request (`boss_conduct`) | `ambition_combat_port::Burst` (particles) |
+| `ambition.combat.held_ray` | request (`technique_execution`, `boss_conduct`) | `ambition_combat_port::HeldRay` (a strike along a line, cast through portals, drawn as its named look; from `Spot::Part` it leaves a named landmark on the posed art) |
+| `ambition.feedback.lightning` | request (`boss_conduct`) | `ambition_combat_port::Lightning` (a leased bolt that shows and does not hurt) |
+| `ambition.feedback.lightning_aura` | request (`boss_conduct`) | `ambition_combat_port::LightningAura` (a leased aura on the asking body) |
+| `ambition.feedback.camera_shake` | request (`boss_conduct`) | `ambition_combat_port::CameraShake` (an amplitude; the strongest of a frame wins) |
+| `ambition.combat.body_hold` | request (`boss_conduct`) | `ambition_combat_port::BodyHold` (seize a body in a reach, carry it, pummel it, throw it, release it: the engine's capture relation; `hold_at` names the attachment of the owner's body rig that the hold rides, and the engine places it from the rig's pose each tick) |
+| `ambition.body.attachments` | observation (`boss_conduct`) | `ambition_combat_port::BodyAttachments` (each named point of the owner's posed body rig, from its position, in its local frame: where a module puts a sound or a spark. A hold does not use it: a hold names the point) |
 
 A thing that outlives the press (a turret) is a module entity: one entry asks
 for it in `wielded_use`, a second entry bound to its kind runs each tick it

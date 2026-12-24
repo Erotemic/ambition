@@ -84,13 +84,10 @@ pack, so another engine game is inspected the same way (`--profile`,
   **Inventory** reads the sprite publication and the game catalog, as
   described below. A character a pack declares as a Smash fighter
   (a `smash_fighter` source naming it) is tagged `smash-fighter`.
-  The Characters panel also has temporary boss entries from the content tool's
-  boss art bindings, references, and room placements. Select Boss in the
-  Encounter group of the Role filter to see them. Characters that share art
-  keep their own identities and link to each other. Entries with missing art
-  stay visible. Action coverage comes from character catalog rows. This bridge does not change
-  gameplay. Remove it after the
-  [character construction unification](../../docs/planning/engine/boss-character-unification.md).
+  Bosses are catalog characters. Select Boss in the Encounter group of the Role
+  filter to see them. Characters that share art keep their own identities and
+  link to each other. Entries with missing art stay visible. Action coverage
+  comes from character catalog rows.
   Set **Lineage items >** to a whole number to show entries with more than that
   many distinct historical looks. The count includes variations, milestones,
   and earlier lineage branches. It excludes the current published preview and
@@ -490,7 +487,8 @@ python3 scripts/checks/check_quality_variants_are_fresh.py
 ```
 
 The quality check reports legacy evidence gaps. Add `--require-evidence` to fail
-on those gaps. Do not run asset publication with a Cargo build.
+on those gaps. Asset publication can run beside a Cargo build, except a
+`static_content` build.
 
 Metadata is sparse. Chargen reports source traits and profile rows. The crypto
 crew and training equipment supply authored concepts and naming classes. The

@@ -14,9 +14,9 @@
 use ambition_platformer2d_core as ae;
 
 /// Tuning knobs for a [`crate::brain::StateMachineCfg::Smash`] brain. Per-actor
-/// state lives in [`SmashState`]. Designer-facing today — eventually
-/// migrates to data so per-archetype variants live in
-/// `character_archetypes.ron`.
+/// state lives in [`SmashState`]. An authored
+/// [`BrainProfile`](crate::brain::BrainProfile) selects the base tuning with
+/// `smash_base`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SmashCfg {
     /// Maximum sensing distance (px). Outside this radius the brain
@@ -473,10 +473,7 @@ pub enum BroadMode {
     Recover,
 }
 
-/// Per-actor difficulty tuning. Authored today via
-/// [`SmashCfg::difficulty`]; an upcoming pass lifts this into
-/// `character_archetypes.ron` so designers can tune per-archetype
-/// without code edits.
+/// Per-actor difficulty tuning, carried by [`SmashCfg::difficulty`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DifficultyProfile {
     /// Seconds of observation lag on the OPPONENT. `tick_smash` perceives

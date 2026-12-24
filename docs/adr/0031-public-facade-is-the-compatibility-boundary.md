@@ -171,6 +171,9 @@ assembly contexts. Character behavior stays in the character domain, world
 behavior in world, combat in combat. If the facade ever grows a leaf system, it
 has become the next monolith and this ADR has failed.
 
+A small adapter that joins two domain crates may live here when the facade is the
+only crate that depends on both. An adapter holds no rules of its own.
+
 **The durable acceptance surface is consumer behavior plus the dependency
 boundary.** The campaign used blind-agent trials as a discovery instrument, but
 those runs are historical evidence rather than a recurring gate. Current API
@@ -250,3 +253,11 @@ A crate rename should not automatically change semantic imports. Conversely, int
   `scripts/tests/test_sdk_api_reference_is_current.py` cross-checks
   `docs/sdk/api-reference.md` against the facade's exports — extend the doc in
   the same commit that grows the surface.
+
+## Known exception: the autopilot
+
+Delete this section when the autopilot leaves the facade.
+
+`crates/ambition_platformer2d/src/autopilot.rs` is behavior in the facade. It is
+debt, not a precedent: do not add more behavior beside it. It should move to its
+own crate.

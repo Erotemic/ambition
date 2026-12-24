@@ -1,6 +1,6 @@
 # Execution plan for runtime game authoring
 
-**Basis:** static review of `34f03976b639` on 2026-11-14. These are proposed work packets. Select work in the existing [queue](../../queue.md) and update the owner plans when implementation begins. This file is not a second live task ledger.
+**Basis:** static review of `34f03976b639` on 2026-11-14. These are proposed work packets. Select work in the [work queues](../../queues/README.md) and update the owner plans when implementation begins. This file is not a second live task ledger.
 
 ## Product completion condition
 

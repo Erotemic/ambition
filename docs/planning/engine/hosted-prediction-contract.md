@@ -1,10 +1,12 @@
 # Hosted prediction: native state, time and authority
 
-**State:** PLANNED, source audit 2026-11-22. Runtime source:
+**State:** PARTLY IMPLEMENTED. Slices of HP1–HP5 landed 2026-12-04 to
+2026-12-15; each section holds its receipts and its open items. Source audit
+2026-11-22. Audited runtime source:
 `34b4ab0b7f4f5a950a52e6031423e76b5e75f6ac`; planning base:
 `95e3d8dc2a7a`.
-The counterexamples below follow executable source. No new runtime witness,
-build, network measurement or performance result is claimed.
+The audit's counterexamples follow that source and ran no build, witness or
+measurement.
 
 **Execution:** bounded follow-up under
 [NET-AUTHORITY-EXPERIMENT](../queue.md#net-authority-experiment--compare-hosted-world-replication-with-ggrs).

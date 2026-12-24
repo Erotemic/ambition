@@ -18,7 +18,7 @@ the contract; the earlier receipts do not establish them.
 
 **Owners:** capture, mount, possession and item domains own their relations.
 The existing lifecycle/publication owners coordinate accepted endpoint
-changes. [Queue](../queue.md) selects bounded work under
+changes. [The work queues](../queues/README.md) select bounded work under
 ARCHITECTURE-COMPOSITION and A7. This page supplies the shared contract and
 the mount refinement; it does not create a second execution queue.
 
@@ -53,10 +53,10 @@ universal identity type or new per-frame world walk.
 | --- | --- | --- |
 | Capture admission | [`CaptureOccupancy`](../../../crates/ambition_combat/src/capture/mod.rs) and [`lower_body_holds`](../../../crates/ambition_combat/src/extension.rs) reserve both endpoints in declared priority | REL1 is implemented; fighter and module entry policies remain intentionally distinct |
 | Ride admission/end | [`BoardCase`, `ActiveRides`, `apply_dismount_requests`](../../../crates/ambition_mount/src/lib.rs) establish scope, active pair and one accepted end | REL2 is implemented; preserve reset association and its stated remaining limits |
-| Revival rearm | `enforce_mount_rider_link` checks an empty saddle before deferred writes, then grants rider constraints separately | REL7 must condition every rearm effect on the accepted saddle grant |
+| Revival rearm | `enforce_mount_rider_link` picks one revival winner for each empty saddle and refuses the others | REL7 is implemented |
 | Possession in a foreign replay | Native loss cleanup mistakes hidden endpoints for removed ones and commands can still edit them | [Control authority](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay) owns scoped record/component transitions |
 | Transfer | [`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs) and native direct crossing include attachments and settle split relations | REL3's old forward-simulation defects are corrected; hosted split-capture proof is narrower work |
-| Capture grant and terminal verbs | `lower_body_holds` retains new captors without their actual captive; [`apply_capture_throws`](../../../crates/ambition_combat/src/capture/systems.rs) rereads a relation whose removal is deferred | REL5 needs one effective relation state during the operation cut |
+| Capture grant and terminal verbs | `lower_body_holds` keeps each grant as a pair; [`apply_capture_throws`](../../../crates/ambition_combat/src/capture/systems.rs) ends a hold once in a pass | REL5 is implemented |
 | Capture motion | Landed 2026-12-01: `begin_capture` claims `PoseHold::Capture` beside its control hold, and `release_capture` releases it | A held captive spends no buffered maneuver; hit release keeps its launch travel |
 | Held-item continuation | [`restore_custody_to_checkpoint`](../../../crates/ambition_platformer2d_items/src/pickup/mod.rs) and [`CustodyHandoff`](../../../crates/ambition_platformer2d_publication/src/custody_handoffs.rs) | REL4 still owns retained exit placement and scoped endpoint succession; capture does not replace it |
 
@@ -95,7 +95,7 @@ The 2026-11-29 pass finds four source/model failures in three bounded packets:
 | Packet | Failure | Native result to retain |
 | --- | --- | --- |
 | [AC3](native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture) | Hit-grab lowering erases reactions before complete capture admission, including losers of one-captor matching | The winning capture and its first admitted pose may replace only their permitted accepted reaction |
-| [REL5](#rel5--settle-capture-endings-once-at-their-native-cut) | Two throws can consume the same deferred relation; a new grant followed by release is invisible to the release branch | The actual admitted endpoints and the accepted end must be effective within the cut |
+| [REL5](#rel5--settle-capture-endings-once-at-their-native-cut) | Landed 2026-12-01. Two throws had consumed the same deferred relation, and a release had missed a new grant | The actual admitted endpoints and the accepted end must be effective within the cut |
 | [REL6](#rel6--project-capture-motion-ownership-without-changing-hit-policy) | Landed 2026-12-01. Capture had blocked current control but left the buffered-maneuver path enabled | The body step must know that capture owns displacement, with explicit launch disposition |
 
 Preserve completed structure: `CapturedBy` is one stored pair with a derived
@@ -645,7 +645,8 @@ launch travel without changing mount behavior or erasing buffered input.
 
 ## REL7 — rearm only the accepted saddle grant
 
-**Planned; source finding at `c903d99e8c2e`, 2026-11-29.** The normal exclusive
+**LANDED 2026-12-01; native proof 2026-12-04** (both below). The finding, at
+`c903d99e8c2e`: the normal exclusive
 `board` operation applies its pair after final admission. Revival rearm has
 a separate write shape in
 [`enforce_mount_rider_link`](../../../crates/ambition_mount/src/lib.rs):

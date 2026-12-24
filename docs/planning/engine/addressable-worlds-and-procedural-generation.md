@@ -188,7 +188,7 @@ prepared data and native operations where available.
 The maintainer selected this task for a second agent on a different machine.
 [SEMANTIC-AUTHORABILITY](semantic-authorability.md) is independently selected;
 it is not a prerequisite and this campaign is not a replacement for it.
-The [queue](../queue.md) remains the only selection ledger. Keep its other
+The [work queues](../queues/README.md) are the only selection ledger. Keep their other
 product priorities unchanged for other agents.
 
 | Boundary | Assignment |

@@ -210,6 +210,7 @@ and missing bundles and keeps possibly stale ones. A plain run renders those too
 Use `--plan --json` to see definitions and selected builds, and `--audit --json` to inspect old loose
 files. `./scripts/regen/sprites.sh --check-toolchain` checks the renderer setup.
 
+A regen needs no Cargo build and can run beside one.
 ⚠ Do not run a regen concurrently with a `static_content` build or with a
 running test: one writes the files the other is reading.
 
@@ -286,7 +287,7 @@ producer or freshness failure makes setup fail.
 | script | what it rebuilds | notes |
 |---|---|---|
 | `assets.sh` | the umbrella | takes category names; `--help` lists them |
-| `../grab_font_assets.py` | declared fonts and licenses | archive hashes are pinned in library policy |
+| `grab_font_assets.py` | declared fonts and licenses | archive hashes are pinned in library policy |
 | `backgrounds.sh` | procedural background / parallax families | |
 | `sprites.sh` | the sprite suite and shared atlases | the long one |
 | `quality_variants.sh` | reduced-resolution tiers of the above | `--sprites-only`, `--backgrounds-only`, `--tier`, `--target`, `--force` |

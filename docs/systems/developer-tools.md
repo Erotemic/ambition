@@ -8,7 +8,9 @@ last_verified: 2026-11-17
 Developer tools inspect runtime state or request simulation changes through
 explicit commands. They are not a second gameplay authority.
 
-The developer menu has **Unlock all abilities**, enabled by default. It lifts
+The developer menu has a **God Mode** page. Its master switch and its
+**All Abilities** power are on by default. A power applies only while the master
+switch is on. All Abilities lifts
 authored room and equipment access limits for each controlled body's own kit.
 It does not replace that body's kit. Physical limits, portal transit guards,
 and individual developer ability switches still apply. The setting persists
@@ -55,6 +57,7 @@ The collision-world adapter in
 | `combat.strikes` | Live strike volumes used by combat |
 | `combat.contact` | Contact attack volumes for bodies with an eligible target |
 | `combat.move_preview` | Inactive strike volumes for the next active window at the body's current pose |
+| `combat.breakables` | Impact bounds of breakable features |
 | `combat.projectiles` | Live projectile parts and inactive impact-burst previews |
 | `interaction.reach` | Reach (a cut body's admitted parts), facing, candidates, the chosen target, doors and refusal reasons |
 | `portal.apertures` | Openings; an unpaired end is inactive with its reason |

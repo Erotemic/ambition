@@ -74,9 +74,7 @@ links to.
   restructuring candidates and their triggers.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the
   moveset observatory.
-- [`test-corpus-static-audit-phase2.md`](test-corpus-static-audit-phase2.md) — initial static test-corpus inventory and analyzer limits.
-- [`test-corpus-static-audit-findings-2026-10-26.md`](test-corpus-static-audit-findings-2026-10-26.md) — corrected historical test-audit evidence.
-- [`test-suite-consolidation-action-plan-2026-10-26.md`](test-suite-consolidation-action-plan-2026-10-26.md) — selected TEST-LANES fixture and diagnostic cleanup plan.
+- [`test-suite-rationalization.md`](test-suite-rationalization.md) — current owner of the test-suite reduction.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
 - [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
 - [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.
@@ -85,12 +83,24 @@ links to.
 
 - [Act Zero production plan](game/act-zero.md) — opening route, story branches, travel fixes, art, combat and acceptance through Halfway Siding.
 - [Story mechanics](game/story-mechanics.md) — mechanics the story needs after the opening, the engine gap for each, and the build order.
+- [Act Zero continuity](game/act-zero-continuity.md) — checks of the opening across choices and room changes.
+- [`game/level-1.md`](game/level-1.md) — Hobford and the opening rooms: the current build.
+- [`game/hobford-polish.md`](game/hobford-polish.md) — Hobford: polish passes, routes and residents.
+- [`game/workshop-raid-simulation-and-staging.md`](game/workshop-raid-simulation-and-staging.md) — the workshop raid: simulation and staging.
 - [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.
 - [`game/ambition.md`](game/ambition.md) — Ambition as the flagship engine
   customer.
 - [`game/open-world-roadmap.md`](game/open-world-roadmap.md) — open-world
   milestones.
+- [`game/leadensaddle.md`](game/leadensaddle.md) — the Frontier dimension, Dry Dock and Marshal Gallus.
+- [`game/techno-western-frontier-first-slice.md`](game/techno-western-frontier-first-slice.md) — Halfway Siding, the freight and Clinker Flats: rooms and assets.
+- [`game/poker-stakes-and-hobford-war.md`](game/poker-stakes-and-hobford-war.md) — card tables: poker stakes and War.
+- Begun dimensions: [automaton](game/automaton-dimension.md),
+  [business](game/business-dimension.md), [central hub](game/central-hub-dimension.md),
+  [neural](game/neural-dimension.md), [noodle](game/noodle-dimension.md) and
+  [unfinished](game/unfinished-dimension.md).
+- [`game/elemental-mine.md`](game/elemental-mine.md) — the Elemental Mine and Mother Lode.
 - [Fantasy dimension expansion](game/fantasy-expansion.md) — new routes,
   settlements and dungeons beyond the Old Watch.
 - [`game/computational-dimension-design-lab.md`](game/computational-dimension-design-lab.md)
@@ -118,10 +128,15 @@ links to.
 - [`game/history-atlas-report.md`](game/history-atlas-report.md) — dated History coverage and worldbuilding inventory.
 - [`game/world-composition.md`](game/world-composition.md) — game-specific world structure and composition.
 - [`game/world-layers-and-travel.md`](game/world-layers-and-travel.md) — route, layering, and travel semantics.
-- [`game/world-detail-24h.md`](game/world-detail-24h.md) — completed world-detail run and remaining revalidation.
 - [`game/art-and-ambiance.md`](game/art-and-ambiance.md) — backgrounds, terrain
   skins, foregrounds and motes for each biome; the rules of the art lane.
 - [`game/collision-guided-environmental-composition.md`](game/collision-guided-environmental-composition.md) — making platforms read as branches, ledges and masonry: art beyond clean collision (the spectral-wing pilot).
+- [`game/scenery-edge-visibility-audit.md`](game/scenery-edge-visibility-audit.md) — scenery edges that show a straight cut: the `scenery edges` audit.
+- [`game/final-boss.md`](game/final-boss.md) — the bossofthegame on Full Stack.
+- [`game/geppetto.md`](game/geppetto.md) — Geppetto as a stage performer.
+- [`game/smash-fighters-in-ambition.md`](game/smash-fighters-in-ambition.md) — fighters under Ambition's rules.
+- [`game/combat-stances.md`](game/combat-stances.md) — combat stances (built).
+- [`game/grapple.md`](game/grapple.md) — the grapple (built).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
 - [`game/wolfenstein-fight-and-aura.md`](game/wolfenstein-fight-and-aura.md) —
   handoff: the Inugami chase, Wolfenstein's phase, and the shared body aura.
@@ -149,7 +164,7 @@ links to.
   intent.
 - [`engine/mallory-smash.md`](engine/mallory-smash.md) — Mallory's first
   platform-fighting kit: the selectable forms and their probability
-  techniques.
+  techniques; [implementation handoff](engine/mallory-probability-techniques.md).
 
 ### Engine: architecture
 
@@ -223,6 +238,11 @@ links to.
 - [`engine/first-class-procedural-game-authoring.md`](engine/first-class-procedural-game-authoring.md)
   — completed Rhai/WASM/linked-Rust authoring fixture and the gameplay
   composition review, with focused owner corrections and native acceptance.
+- [`engine/script-first-ambition-gameplay.md`](engine/script-first-ambition-gameplay.md)
+  — the script-first capability program, with its
+  [capability census](engine/script-first-capability-census.md).
+- [`engine/scripting-language-bakeoff.md`](engine/scripting-language-bakeoff.md)
+  — Rhai and Luau, measured.
 - [`engine/extension-model.md`](engine/extension-model.md) — the model and its
   tiers.
 - [`engine/extension-state-and-execution.md`](engine/extension-state-and-execution.md)
@@ -251,9 +271,9 @@ links to.
   — CW1/CW2 receipts and remaining acceptance; CW3 merchant deals and CW4
   scoped finality (2026-12-14); CW3 continues through
   domain owners.
-- [`engine/hosted-world-networking-experiment.md`](engine/hosted-world-networking-experiment.md) — selected authoritative-host versus GGRS experiment and per-game synchronization decision.
+- [`engine/hosted-world-networking-experiment.md`](engine/hosted-world-networking-experiment.md) — authoritative host versus GGRS (closed 2026-12-15): results and the per-game synchronization decision.
 - [`engine/hosted-prediction-contract.md`](engine/hosted-prediction-contract.md)
-  — planned native guest continuation, correction revisions, supported
+  — partly built native guest continuation, correction revisions, supported
   environment/assignment scope and world-commit permission (HP1–HP5).
 - [`engine/construction-and-reconstitution.md`](engine/construction-and-reconstitution.md)
 - [`engine/immutable-content-and-transactional-construction.md`](engine/immutable-content-and-transactional-construction.md)
@@ -304,14 +324,15 @@ links to.
 - [`engine/body-action-execution.md`](engine/body-action-execution.md) —
   current action permission, coherent execution time and optional floor
   recovery episodes; shared Ambition/Smash corrections.
-- [`engine/ledge-interaction.md`](engine/ledge-interaction.md) — proposed
-  data-driven ledge grabs, repeated-grab penalties and recovery.
+- [`engine/ledge-interaction.md`](engine/ledge-interaction.md) —
+  data-driven ledge grabs, repeated-grab penalties and recovery (built; the
+  values are open).
 - [`engine/combat-reception-and-injury.md`](engine/combat-reception-and-injury.md) —
   completed native reaction/credit slices, remaining per-hit finalization,
   and the distinct struck surface and health recipient in GNU's limb injury.
 - [`engine/expressive-move-capabilities.md`](engine/expressive-move-capabilities.md)
 - [`engine/mortality-and-death-styles.md`](engine/mortality-and-death-styles.md) —
-  agreed design: authored `mortality` and `death` trees (`When`, `First`,
+  built: authored `mortality` and `death` trees (`When`, `First`,
   `Pick`) over hit tags replace the three mortality switches.
 - [`engine/performer-up-b-the-wire.md`](engine/performer-up-b-the-wire.md) —
   built; feel is open.
@@ -320,7 +341,7 @@ links to.
   buffer and involuntary-launch policy.
 - [`engine/the-art-says-where-a-body-stands.md`](engine/the-art-says-where-a-body-stands.md)
   The debts of the GNU-ton giant (2026-10-11) and the design that pays
-  them: a sheet says each place on its body. Not built.
+  them: a sheet says each place on its body. Standing surfaces are built.
 - [`engine/slopes-feet-ride-surfaces.md`](engine/slopes-feet-ride-surfaces.md)
   Fixed slopes and moving lines are built. SUP1 retains the changing shape
   and its motion interval; see the dated delivery status. ECP owns the new
@@ -351,15 +372,17 @@ links to.
   Canonical material and distinct motion, reach, visibility and art domains.
 - [`engine/portals-one-transit-for-every-mover.md`](engine/portals-one-transit-for-every-mover.md)
   Complete observer charts, ordered handoff, demand and ready capture sources.
+- [`engine/door-locks.md`](engine/door-locks.md) — door locks with a default look.
+- [`engine/dark-rooms-and-tunnels.md`](engine/dark-rooms-and-tunnels.md) — dark rooms and tunnels (built).
 - [`engine/collision-and-ccd.md`](engine/collision-and-ccd.md)
 - [`engine/kinematic-world-objects.md`](engine/kinematic-world-objects.md)
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 - [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
+  — scripted walk lifetime, admitted route execution, shared Visit ownership
+  and native story results; preserves flat walking and preparation reuse.
 - [`engine/autonomous-character-travel.md`](engine/autonomous-character-travel.md)
   — a character's journey over rooms: one occurrence, real crossings, a
   dormant walk while no room of it is live; Alice and Bob in the opening.
-  — scripted walk lifetime, admitted route execution, shared Visit ownership
-  and native story results; preserves flat walking and preparation reuse.
 - [`engine/cross-room-travel-and-custody.md`](engine/cross-room-travel-and-custody.md)
   — native carried groups, current route/arrival admission, dormant
   disposition and the accepted room-history cut for autonomous travel.
@@ -386,10 +409,10 @@ links to.
 - [`engine/world-facts-observations-and-memory.md`](engine/world-facts-observations-and-memory.md)
 - [`engine/agentic-character-runtime.md`](engine/agentic-character-runtime.md)
 - [`engine/radiant-npc-planning.md`](engine/radiant-npc-planning.md) — selected HTN/utility comparison, authored NPC schedules, smart objects and offscreen persistence.
+- [`engine/story-sequences.md`](engine/story-sequences.md) — authored scenes: roles, waits, skips and results.
 - [`engine/dialogue-continuity.md`](engine/dialogue-continuity.md)
 - [`engine/authored-gameplay-logic-and-orchestration.md`](engine/authored-gameplay-logic-and-orchestration.md)
 - [`engine/boss-system.md`](engine/boss-system.md) — actor-local boss behavior.
-- [`engine/boss-character-unification.md`](engine/boss-character-unification.md) — one character body path, optional boss attributes, and multi-character encounters; agent handoff.
 - [`engine/boss-design.md`](engine/boss-design.md) — boss fight quality.
 - [`engine/procedural-dialogue-mumblespeak.md`](engine/procedural-dialogue-mumblespeak.md)
   — speech-like dialogue sounds without recorded lines; deferred.
@@ -414,6 +437,8 @@ links to.
   presentation ownership and body-owned drawables.
 - [`engine/scene-color-refraction.md`](engine/scene-color-refraction.md) —
   ordered scene-color sources, silhouette-masked refraction, and the Eve pilot.
+- [`engine/actor-power-presentation.md`](engine/actor-power-presentation.md) — how an actor's power is drawn: the Mallory pilot.
+- [`engine/ignition-presentation.md`](engine/ignition-presentation.md) — ignition presentation (built).
 - [`engine/optical-camouflage.md`](engine/optical-camouflage.md) —
   Eve's toggleable prismatic transparency and concealment presentation.
 - [`engine/eve-combat-presentation.md`](engine/eve-combat-presentation.md) —
@@ -432,8 +457,6 @@ links to.
   optional Bevy 3D cards/meshes beside current 2D views.
 - [`engine/sprite-renderer.md`](engine/sprite-renderer.md) — renderer contract and
   [remaining sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work).
-- [`engine/external-art-library-migration.md`](engine/external-art-library-migration.md)
-  — shared content libraries and explicit game selection.
 - [`engine/character-texel-density.md`](engine/character-texel-density.md) —
   sheet pixels per world unit; the cast rollout is on hold.
 - [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md)
@@ -443,6 +466,7 @@ links to.
   shared 2D/2.5D appearance (proposed).
 - [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md) —
   Mary-O drawn entirely from parts: gaps, validation, interpolation, phases.
+- [`engine/part-first-publication.md`](engine/part-first-publication.md) — characters are published as parts (built).
 - [`engine/semantic-part-rendering-and-ragdolls.md`](engine/semantic-part-rendering-and-ragdolls.md)
   — body parts drawn without a mandatory whole-body composite; 2D ragdolls.
 - [`engine/svg-component-character-migration.md`](engine/svg-component-character-migration.md)
@@ -460,6 +484,7 @@ links to.
   — what each authoring tool inspects, edits and publishes (surveyed 2026-12-15).
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [Room inspection and relocation](engine/room-inspection-and-relocation.md) — room dependencies, move preparation and route checks.
+- [`engine/in-game-room-editing.md`](engine/in-game-room-editing.md) — edit layout and scenery with Shift+F11.
 - [`engine/level-authoring-loop.md`](engine/level-authoring-loop.md)
   — inspecting and editing rooms, props and dressing for people and agents: room model, dress page, `room edit`, generator overrides, design study, running-game room jump (done 2026-12-18).
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)
@@ -493,6 +518,7 @@ links to.
   — interchangeable bounds-query and unique-lookup operations, with independent
   measurements of preparation, queries and consumption.
 - [`engine/runtime-frame-history.md`](engine/runtime-frame-history.md)
+- [`engine/android-smash-startup-assets.md`](engine/android-smash-startup-assets.md) — image demand at Android Smash startup, with its [profiling handoff](engine/android-smash-startup-handoff-2026-11-08.md).
 - [`engine/project-build-and-distribution.md`](engine/project-build-and-distribution.md)
 - [`engine/godot-class-2d-capability.md`](engine/godot-class-2d-capability.md) —
   capability and expressiveness census.
@@ -533,7 +559,7 @@ Keep observations and decisions separate.
   contradiction; do not edit the observation to fit the design.
 - **What the software must do:** explicit maintainer rulings constrain design.
   The focused owner document records the current engineering decision and its
-  reasons; the queue selects work under that decision. An implementation can
+  reasons; the pages in `queues/` select work under that decision. An implementation can
   violate a ruling but does not overrule it. An architectural recommendation is
   not a maintainer ruling.
 

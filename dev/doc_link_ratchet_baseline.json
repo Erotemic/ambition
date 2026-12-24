@@ -62,7 +62,6 @@
     "ambition_platformer2d_actor": [
       "<no location>: unresolved `ParticipantId`",
       "<no location>: unresolved `PlayerSlot`",
-      "<no location>: unresolved `super::blink::blink_target`",
       "crates/ambition_platformer2d_actor/src/control/authority.rs: unresolved `Brain`",
       "crates/ambition_platformer2d_actor/src/control/components.rs: unresolved `PlayerSlot`"
     ],
@@ -81,7 +80,6 @@
       "crates/ambition_platformer2d_core/src/abilities.rs: unresolved `NONE`",
       "crates/ambition_platformer2d_core/src/body_clusters.rs: unresolved `MotionModel`",
       "crates/ambition_platformer2d_core/src/body_clusters.rs: unresolved `MovementTuning`",
-      "crates/ambition_platformer2d_core/src/ledge_grab/mod.rs: unresolved `LEDGE_HANG_LIMIT`",
       "crates/ambition_platformer2d_core/src/ledge_grab/runtime.rs: unresolved `ledge_boost_for_state`",
       "crates/ambition_platformer2d_core/src/motion_quality.rs: private `reversals -> STILL_PX`",
       "crates/ambition_platformer2d_core/src/motion_quality.rs: private `stalled_ticks -> STILL_PX`",

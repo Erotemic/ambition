@@ -2,7 +2,7 @@
 
 **State:** open.
 **Doctrine:** [agent-native authoring](../../concepts/agent-native-authoring.md).
-**Execution:** [the queue](../queue.md); technique admission/bounds packets A11/A12
+**Execution:** [the work queues](../queues/README.md); technique admission/bounds packets A11/A12
 are in [the frontier](actor-monolith-work-frontier.md). The
 [authored technique protocol](authored-technique-admission.md) owns their exact
 support declaration, visitor, graph limits, clock semantics and activation gate.

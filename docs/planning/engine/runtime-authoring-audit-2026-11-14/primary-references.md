@@ -36,4 +36,4 @@ These references were consulted for the audit on 2026-11-14. They support facts 
 
 The relevant existing plans include `extension-model.md`, `extension-domain-contracts.md`, `extension-state-and-execution.md`, `content-generation-and-reload.md`, `actor-effects-and-modifier-composition.md`, `capability-and-runtime-composition.md`, `public-sdk-1.0.md`, `authoring-and-tools.md`, and `project-build-and-distribution.md` in the parent directory.
 
-`extension-iteration-evidence.md` contains historical iteration receipts. Their measurements are useful background, but are not current benchmark results from this audit. `queue.md` remains the implementation ledger. This dated review adds findings and an execution proposal without replacing those owners.
+`extension-iteration-evidence.md` contains historical iteration receipts. Their measurements are useful background, but are not current benchmark results from this audit. This dated review adds findings and an execution proposal without replacing those owners.

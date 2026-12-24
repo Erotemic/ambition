@@ -8,8 +8,8 @@ implementation steps. [Generation and reload](content-generation-and-reload.md)
 owns candidate publication and incremental preparation. [Domain contracts](extension-domain-contracts.md)
 owns procedural calls. [Acceptance fixtures](fast-iteration-acceptance.md) defines
 the behavioral evidence shared by packets. [Evidence and experiments](extension-iteration-evidence.md)
-separate source facts from outstanding measurements. Only [the queue](../queue.md)
-selects work. These pages do not create another queue or rollback backend.
+separate source facts from outstanding measurements. Only the [work queues](../queues/README.md)
+select work. These pages do not create another queue or rollback backend.
 
 ## Current shape
 

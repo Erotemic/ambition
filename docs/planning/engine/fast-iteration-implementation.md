@@ -1,7 +1,7 @@
 # Fast iteration implementation packets
 
 **Scope:** the packet catalog for fast content and procedural iteration. It is
-not a second queue. [The queue](../queue.md) selects execution. The
+not a second queue. [The work queues](../queues/README.md) select execution. The
 [extension model](extension-model.md) owns decisions, the
 [execution contract](extension-state-and-execution.md) owns state semantics.
 [Generation and reload](content-generation-and-reload.md) and

@@ -386,7 +386,7 @@ fn brain_tick_dispatches_through_enum() {
 /// End-to-end ranged path: a Skirmisher brain ticking past its fire cooldown inside aggro range
 /// produces `frame.fire`, and the resolver translates that — gated by the actor's ranged
 /// `ActionSet` — into a concrete `ActionRequest::Ranged`. Pins the seam shark-rider archetypes rely
-/// on: without it, the `ranged: Some(Bolt(...))` row in `character_archetypes.ron` is silently
+/// on: without it, the `ranged: Some(Bolt(...))` row in the character catalog is silently
 /// inert.
 #[test]
 fn skirmisher_brain_resolves_through_action_set_to_ranged_request() {

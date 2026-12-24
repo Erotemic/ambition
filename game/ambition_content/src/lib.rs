@@ -77,6 +77,7 @@ pub use ambition_content_pack::CandidateGeneration;
 /// provider fragment.
 pub mod provider;
 pub mod world_preparation;
+pub mod imagination_ship;
 pub mod sky;
 pub mod start_profile;
 #[cfg(test)]

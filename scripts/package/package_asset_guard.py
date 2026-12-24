@@ -134,7 +134,8 @@ COMMON_EXCLUDES = (
     "**/*.ipfs",
 )
 PROFILE_EXCLUDES = {
-    "android": (),
+    # Records of a sheet's build. The runtime reads the sheet and its parts.
+    "android": ("**/*_spritesheet.yaml", "**/*_actor.ron"),
     "steamdeck": ("fonts/local/**",),
     # The served-web persona (`build_for_web.sh --served`). Bevy's wasm asset
     # reader fetches `/assets/<path>` over HTTP from the page origin, so the
@@ -771,7 +772,10 @@ def android_replaced_images(
         if not relative.startswith("sprites/full/"):
             continue
         owners = pack.assets.get(relative, set()) | pack.assets.get(logical, set())
-        if not owners or not all(":character/" in owner for owner in owners):
+        # The pack names character sheets. A prop or an effect names its sheet by
+        # target, so it has no owner here. Each of these loaders takes the texture
+        # scale of the device. Another owner can ask for the page itself.
+        if not all(":character/" in owner for owner in owners):
             continue
         parts = logical.removesuffix("_spritesheet.ron") + "_parts.ron"
         tables = [logical, parts] if parts in selected else [logical]

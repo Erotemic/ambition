@@ -191,6 +191,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             ("hobford_freight_barrier", "world.flag_set hobford_barrier_lifted or world.flag_set hobford_ga_survey_pass"),
             ("reliquary_screen", "encounter.cleared intro_barrow_reliquary_watch"),
             ("royal_treasury_grille", "boss.cleared intro_barrow_king_vigil"),
+            ("royal_way_in", "boss.at_rest intro_barrow_king_vigil"),
             ("wheel_lower_gate", "world.switch_on barrow_counterweight"),
             ("wheel_sluice_bolt", "world.switch_on barrow_sluice"),
             ("wheel_sluice_recess", "world.switch_on barrow_counterweight"),

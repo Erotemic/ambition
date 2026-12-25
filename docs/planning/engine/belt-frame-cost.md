@@ -108,6 +108,12 @@ Do this first after stage 1. The largest single stop comes from here.
 
 ## Stage 3: a door that you only pass prepares nothing
 
+**First part BUILT, 2026-12-24** (`door_is_approached`). In a room longer than 7,680 px,
+the room behind a door is prepared only when a player is within 1,280 px of the door
+and not faster than 450 px/s. What is prepared stays while the door is one of the
+four nearest. A door taken at speed uses the covered transition. Unit tested; not
+counted in a crossing of the belt. **Not done:** why art is decoded again.
+
 - `prefetch_neighbor_room_preparation_system` takes the four nearest doors at any
   distance. In a wide room, that is every door on the way. The next room can be
   heavy: `frontier_high_country` has 90 props and a cast.

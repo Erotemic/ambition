@@ -130,12 +130,10 @@ fn advance_moving_platforms(
         // Only a platform that may stall reads the others; a room of
         // unstoppable ones (the default) advances as before, building nothing.
         let any_may_stall = platforms.0.iter().any(|platform| platform.stall_allowance(policy).is_some());
-        let others: Vec<(ae::GeoId, ae::Aabb, bool)> = if !any_may_stall { Vec::new() } else {
-            platforms.0.iter()
-                .map(|platform| { let block = platform.as_collision_block(); (block.id, block.aabb, platform.one_way) })
-                .collect()
+        let others: Vec<(ae::Aabb, bool)> = if !any_may_stall { Vec::new() } else {
+            platforms.0.iter().map(|platform| (platform.aabb(), platform.one_way)).collect()
         };
-        for platform in &mut platforms.0 {
+        for (index, platform) in platforms.0.iter_mut().enumerate() {
             if platform.is_lift() {
                 let ridden = riders.iter().any(|(body, kin, ground, sample, depth)| {
                     depth.is_none_or(|depth| depth.is_playable())
@@ -164,8 +162,9 @@ fn advance_moving_platforms(
                 let along_gravity = delta.normalize_or_zero().dot(down) > 0.5;
                 let mut solids = geometry.map_or_else(Vec::new,
                     |geometry| super::obstruction::pushing_solids(&geometry.0, delta, down, &own));
-                solids.extend(others.iter().filter(|(id, _, one_way)| *id != own && (!*one_way || along_gravity))
-                    .map(|(_, aabb, _)| *aabb));
+                solids.extend(others.iter().enumerate()
+                    .filter(|(other, (_, one_way))| *other != index && (!*one_way || along_gravity))
+                    .map(|(_, (aabb, _))| *aabb));
                 solids
             };
             let mut accepted = bodies.iter()

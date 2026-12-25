@@ -12,14 +12,44 @@ use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
 use ambition_time::PresentationTime;
 use ambition_platformer2d_world::rooms::{GatePortalPhase, GatePortalPhases, GatePortalRegistry};
 
-/// The portal zone whose picture each prop name is: a name is a prop of one
-/// portal (`GatePortalRegistry` refuses a second). A system walks the props of
-/// the live rooms once and looks each up here; the world has many portals.
-fn zones_by_prop<'a>(
-    portals: &'a GatePortalRegistry,
-    name: impl Fn(&'a ambition_platformer2d_world::rooms::GatePortalConfig) -> &'a String,
-) -> bevy::platform::collections::HashMap<&'a str, &'a str> {
-    portals.iter().map(|(zone, config)| (name(config).as_str(), zone.as_str())).collect()
+/// The part of a gate that a prop pictures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GatePart {
+    /// The surface of the wormhole.
+    Membrane,
+    Ring,
+}
+
+/// The props that picture gates, found by name (a name is a prop of one portal:
+/// `GatePortalRegistry` refuses a second). Kept while no prop and no portal
+/// changes: a wide room has hundreds of props and few gates, and each gate
+/// system asks each frame.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct GateProps<'w, 's> {
+    portals: Res<'w, GatePortalRegistry>,
+    changed: Query<'w, 's, (), Changed<PropVisual>>,
+    props: Query<'w, 's, (Entity, &'static PropVisual)>,
+    removed: RemovedComponents<'w, 's, PropVisual>,
+    kept: Local<'s, Vec<(Entity, String)>>,
+}
+
+impl GateProps<'_, '_> {
+    /// Each prop that is `part` of a gate, with the gate's zone. One system asks
+    /// for one part.
+    pub(crate) fn of(&mut self, part: GatePart) -> &[(Entity, String)] {
+        if self.removed.read().count() > 0 || self.portals.is_changed() || !self.changed.is_empty() {
+            let zones: bevy::platform::collections::HashMap<&str, &str> = self.portals.iter()
+                .map(|(zone, config)| (match part {
+                    GatePart::Membrane => config.portal_sprite_name.as_str(),
+                    GatePart::Ring => config.ring_sprite_name.as_str(),
+                }, zone.as_str()))
+                .collect();
+            *self.kept = self.props.iter()
+                .filter_map(|(entity, prop)| Some((entity, (*zones.get(prop.name.as_str())?).to_owned())))
+                .collect();
+        }
+        &self.kept
+    }
 }
 
 /// Hide the portal sprite while its phase is `Off`; show it
@@ -27,13 +57,13 @@ fn zones_by_prop<'a>(
 /// `GatePortalConfig::portal_sprite_name`.
 pub fn sync_portal_sprite_visibility(
     mut commands: Commands,
-    portals: Res<GatePortalRegistry>,
+    mut gates: GateProps,
     phases: Res<GatePortalPhases>,
-    mut sprites: Query<(Entity, &PropVisual, &mut Visibility, Option<&PortalSprite>)>,
+    mut sprites: Query<(&mut Visibility, Option<&PortalSprite>)>,
 ) {
-    let zones = zones_by_prop(&portals, |config| &config.portal_sprite_name);
-    for (entity, prop, mut vis, marker) in &mut sprites {
-        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
+    for (entity, zone_id) in gates.of(GatePart::Membrane) {
+        let entity = *entity;
+        let Ok((mut vis, marker)) = sprites.get_mut(entity) else { continue };
         let target_visibility = if phases.phase(zone_id).portal_sprite_visible() {
             Visibility::Inherited
         } else {
@@ -62,22 +92,17 @@ pub fn sync_portal_sprite_visibility(
 pub fn sync_portal_sprite_animation(
     presentation_time: PresentationTime,
     mut scene: SheetFramePublication,
-    portals: Res<GatePortalRegistry>,
+    mut gates: GateProps,
     phases: Res<GatePortalPhases>,
     // A body going in or coming out ripples the surface (`swallow`, `emit`).
     passages: Option<Res<ambition_sim_view::PassageViews>>,
-    mut sprites: Query<(
-        Entity,
-        &PropVisual,
-        SheetBinding,
-        &mut CharacterAnimator,
-    )>,
+    mut sprites: Query<(SheetBinding, &mut CharacterAnimator)>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     let dt = presentation_time.scaled_dt();
-    let zones = zones_by_prop(&portals, |config| &config.portal_sprite_name);
-    for (entity, prop, mut binding, mut animator) in &mut sprites {
-        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
+    for (entity, zone_id) in gates.of(GatePart::Membrane) {
+        let entity = *entity;
+        let Ok((mut binding, mut animator)) = sprites.get_mut(entity) else { continue };
         let phase = phases.phase(zone_id);
         // The ripple of the gate in this sprite's own room.
         let ripple = passages.as_ref().and_then(|passages| passages.gate_ripple(rooms.of(entity), zone_id));
@@ -110,20 +135,18 @@ pub fn sync_portal_ring_animation(
     mut commands: Commands,
     presentation_time: PresentationTime,
     mut scene: SheetFramePublication,
-    portals: Res<GatePortalRegistry>,
+    mut gates: GateProps,
     phases: Res<GatePortalPhases>,
     mut rings: Query<(
-        Entity,
-        &PropVisual,
         SheetBinding,
         &mut CharacterAnimator,
         Option<&PortalSprite>,
     )>,
 ) {
     let dt = presentation_time.scaled_dt();
-    let zones = zones_by_prop(&portals, |config| &config.ring_sprite_name);
-    for (entity, prop, mut binding, mut animator, marker) in &mut rings {
-        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
+    for (entity, zone_id) in gates.of(GatePart::Ring) {
+        let entity = *entity;
+        let Ok((mut binding, mut animator, marker)) = rings.get_mut(entity) else { continue };
         let phase = phases.phase(zone_id);
         let opening = match phase {
             GatePortalPhase::Opening { .. } => phase.sequence_progress(),
@@ -249,19 +272,19 @@ fn select_ring_overlay(overlay: &RingOverlay, animator: &mut CharacterAnimator) 
 pub fn sync_ring_lit_glyphs(
     mut commands: Commands,
     mut scene: SheetFramePublication,
-    portals: Res<GatePortalRegistry>,
+    mut gates: GateProps,
     overlays: Option<Res<GateRingOverlays>>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
-    rings: Query<(Entity, &PropVisual, Option<&Children>)>,
+    rings: Query<(&PropVisual, Option<&Children>)>,
     mut glyphs: Query<(&GateRingLitGlyph, SheetBinding, &mut CharacterAnimator, Option<&super::actors::BoundSpriteQuality>)>,
 ) {
     let Some(assets) = assets.as_deref() else {
         return;
     };
     let none = Vec::new();
-    let zones = zones_by_prop(&portals, |config| &config.ring_sprite_name);
-    for (ring, prop, children) in &rings {
-        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
+    for (ring, zone_id) in gates.of(GatePart::Ring) {
+        let ring = *ring;
+        let Ok((prop, children)) = rings.get(ring) else { continue };
         let wanted = overlays.as_deref().and_then(|overlays| overlays.by_ring.get(zone_id)).unwrap_or(&none);
         // The glyph sheet of this ring's own shape.
         let Some(asset) = ring_glyphs_kind(&prop.kind).and_then(|kind| assets.characters.prop_asset_for_kind(&kind))

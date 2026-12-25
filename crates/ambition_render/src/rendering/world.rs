@@ -1756,8 +1756,8 @@ pub fn spawn_loading_zone(
             20.0,
             bounds,
         );
-        // Hidden with the zone's picture where a portal or a game draws it
-        // (`hide_portal_loading_zone_visuals`).
+        // Named as the zone's picture is, so a gate shut across the exit hides
+        // both (`sync_lock_wall_visuals`).
         commands.entity(sign).insert(crate::rendering::primitives::LoadingZoneVisual { id: zone.id.clone() });
     }
     if !zone.shows_marker() { return; }

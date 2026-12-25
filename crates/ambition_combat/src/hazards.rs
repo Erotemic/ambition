@@ -106,6 +106,8 @@ pub fn apply_hazard_contacts(
     >,
     hazards: Query<&HazardFeature, With<FeatureSimEntity>>,
 ) {
+    // The bodies that can be hurt, asked once for all hazards.
+    let mut victims: Option<Vec<_>> = None;
     for feature in &hazards {
         let hazard = &feature.hazard;
         // One that strikes hits through its strike volume (`strike_with_hazards`).
@@ -175,16 +177,13 @@ pub fn apply_hazard_contacts(
         // Non-player bodies: same hazard, same rule, pre-resolved victim.
         // Knockback is left to the victim consumer (actor knockback rides the
         // resolver, not the event — see §A2).
-        for (victim, kin, sweep, hurtbox, facts, shield, combat, health) in &actor_victims {
-            if !health.alive()
-                || !crate::util::body_vulnerable(
-                    health.health.invulnerable,
-                    facts.evading_hazards(),
-                    shield,
-                    combat,
-                )
-                || !body_touches(hurtbox, kin.map(|k| k.pos), sweep, hazard.aabb())
-            {
+        let victims = victims.get_or_insert_with(|| actor_victims.iter()
+            .filter(|(_, _, _, _, facts, shield, combat, health)| health.alive()
+                && crate::util::body_vulnerable(health.health.invulnerable, facts.evading_hazards(), shield, combat))
+            .map(|(victim, kin, sweep, hurtbox, ..)| (victim, kin.map(|kin| kin.pos), sweep, hurtbox))
+            .collect());
+        for &(victim, pos, sweep, hurtbox) in victims.iter() {
+            if !body_touches(hurtbox, pos, sweep, hazard.aabb()) {
                 continue;
             }
             // CM8: same hazard strike sound, carried to the victim-side reaction;

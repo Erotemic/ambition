@@ -204,6 +204,7 @@ pub struct EditableMovementTuning {
     pub air_friction: f32,
     pub air_stop_assist: f32,
     pub carried_decay: f32,
+    pub keeps_support_motion: bool,
     /// Carried, not edited: a match rule.
     pub launch_decay: f32,
     pub max_run_speed: f32,
@@ -403,6 +404,7 @@ impl EditableMovementTuning {
             air_friction: self.air_friction,
             air_stop_assist: self.air_stop_assist,
             carried_decay: self.carried_decay,
+            keeps_support_motion: self.keeps_support_motion,
             launch_decay: self.launch_decay,
             max_run_speed: self.max_run_speed,
             max_air_speed: self.max_air_speed,
@@ -550,6 +552,7 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             air_friction: value.air_friction,
             air_stop_assist: value.air_stop_assist,
             carried_decay: value.carried_decay,
+            keeps_support_motion: value.keeps_support_motion,
             launch_decay: value.launch_decay,
             max_run_speed: value.max_run_speed,
             max_air_speed: value.max_air_speed,

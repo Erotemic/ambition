@@ -8,7 +8,7 @@
         "squelch": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Squelch",
-            manifest: "sprites/full/squelch_spritesheet.ron",
+            manifest: "sprites/full/squelch_ambassador_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(48.0),

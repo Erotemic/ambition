@@ -72,8 +72,6 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
-- [`static-code-review-2026-12-24.md`](static-code-review-2026-12-24.md) — the
-  findings of the static review that are still open.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
@@ -124,6 +122,8 @@ links to.
 - [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
   dimension to another.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
+- [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
+  roofs and streets, and storms with lightning.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

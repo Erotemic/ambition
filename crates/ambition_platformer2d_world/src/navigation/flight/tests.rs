@@ -46,6 +46,7 @@ fn map_of(world: &World) -> FlightMap {
     NavGraph::build(world, &flier(), normal_frame())
         .expect("an upright flier has a graph")
         .flight
+        .map(std::sync::Arc::unwrap_or_clone)
         .expect("a body that flies has the air of its room")
 }
 

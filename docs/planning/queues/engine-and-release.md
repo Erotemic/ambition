@@ -38,6 +38,11 @@ story that we can trust.
    sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
    forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
    wardrobes, effects and stages make their names at run time.
+   **2026-12-25, 15:49: 2,486 MiB**, all 30,701 files checked. The republish of that morning stores the parts of
+   most characters finer (about 100 MiB more in the half tier alone). Helmfoot's and Squelch's
+   great forms took most of it for one character each. They now have the limit of the other great forms,
+   which came after this set. Next: 105 whole-figure sheets of characters that have parts, 109 MiB. Find
+   which of them the game loads before one is left out.
 4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
    workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
    `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
@@ -55,15 +60,15 @@ story that we can trust.
 
 | Route | Test | Result |
 | --- | --- | --- |
-| Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-24, 21 min |
-| The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-24, 18 min |
-| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-24 |
-| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-24 |
-| Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-24 |
-| The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-24 |
-| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-24 |
-| Halfway Siding to Dry Dock and back | `the_western_line` (10 tests) | PASS 2026-12-24 |
-| The Western fights | `the_western_fights_can_be_won` (2 tests) | PASS 2026-12-24 |
+| Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-25, 15 min |
+| The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-25, 12 min |
+| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-25 |
+| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-25 |
+| Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-25 |
+| The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-25 |
+| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-25 |
+| Halfway Siding to Dry Dock and back | `the_western_line` (16 tests) | PASS 2026-12-25 |
+| The Western fights | `the_western_fights_can_be_won` (2 tests) | PASS 2026-12-25 |
 
 Run one with `cargo test -p ambition_app --test app_it NAME -- --ignored`. Each
 process uses about 4 GB.
@@ -91,9 +96,7 @@ and Hobford 362 MB in 2,017.
   `[image-census]` lines.
 - The Western room sends 1,402 triangles that are off the screen. It is the
   first place to cut draws.
-- Next: the start of the game. It takes about 65,000 M instructions, and the
-  compile of the Yarn files was the largest part in the profile. The files are now
-  parsed on 6 threads (2026-12-24); measure the start again.
+- The start of the game: a debug build draws its first room 4.4 s after the process starts (2026-12-25, warm files, 12 threads).
 
 ## The frame cost of the belt
 
@@ -174,7 +177,7 @@ owner page. None has a new failing test yet.
 - **A second static review, 2026-12-25.** It read the 2.5D view, the character rigs, the regeneration and package
   scripts, the art publication, the sound renderer and the map tools. Its 14 findings are corrected. Not
   read: the music renderer, the audio backends, `area_authoring.py` in part, the map validation rules, the rig shaders.
-- **Some rules take world +y as down.** No shipped room turns gravity where they
+- **Some rules take world +y as down.** (Not due: no consumer.) No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, the sky edge of `detect_room_transition_system`,

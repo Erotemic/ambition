@@ -382,7 +382,8 @@ pub enum BlowResponse {
 /// A body without it drops what its room's game drops for a defeated enemy;
 /// a body whose death a ruleset owns drops only this. The boss assembly
 /// grants a boss's: its bounty, a heal, and in the story (not a practice
-/// copy) the ability it embodies and its signature weapon.
+/// copy) the ability it embodies and its signature weapon. An enemy whose
+/// placement authors a `reward` has that.
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
 pub struct DefeatDrops {
     /// The id its drops are named by.
@@ -391,7 +392,7 @@ pub struct DefeatDrops {
     pub coins: i32,
     /// The health a dropped heal restores; `0` drops none.
     pub heal: i32,
-    /// The ability pickup it drops, by dialog id.
+    /// The catalog item it drops (an ability or any other), by dialog id.
     pub ability: Option<String>,
     /// The held weapon it drops, by held-item id.
     pub weapon: Option<String>,

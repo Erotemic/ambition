@@ -63,6 +63,7 @@ pub(super) fn convert_encounter_trigger(ctx: &LdtkEntityCtx<'_>) -> Result<RoomE
             min,
             size,
             camera_zoom: field_f32(entity, "camera_zoom"),
+            reward: authored_reward(entity, "EncounterTrigger", &ctx.name)?,
         }],
         ..RoomEmission::default()
     })
@@ -1017,6 +1018,29 @@ pub(super) fn switches_without_their_prop(
         .collect()
 }
 
+/// The `reward` field of a placement that awards something, in the words of a
+/// chest's. Blank is none; a misspelling, which a chest would keep as a kind
+/// that grants nothing, is refused.
+fn authored_reward(
+    entity: &LdtkEntityInstance,
+    identifier: &str,
+    name: &str,
+) -> Result<Option<ambition_platformer2d_world::rooms::PickupKind>, String> {
+    use ambition_platformer2d_world::rooms::PickupKind;
+    let Some(reward) = field_string(entity, "reward").map(|raw| raw.trim().to_owned()).filter(|raw| !raw.is_empty()) else {
+        return Ok(None);
+    };
+    match parse_pickup_kind(&reward) {
+        PickupKind::Item { item_id } if !item_id.trim().is_empty() => Ok(Some(PickupKind::Item { item_id })),
+        PickupKind::StoryFlag { flag } if !flag.trim().is_empty() => Ok(Some(PickupKind::StoryFlag { flag })),
+        kind @ (PickupKind::Health { amount } | PickupKind::Currency { amount }) if amount > 0 => Ok(Some(kind)),
+        _ => Err(format!(
+            "{identifier} `{name}` authors reward `{reward}`, which is not one of \
+             item:<id> / currency:<amount> / health:<amount> / flag:<flag>"
+        )),
+    }
+}
+
 fn authored_id(entity: &LdtkEntityInstance) -> String {
     field_string(entity, "id")
         .map(|value| value.trim().to_string())
@@ -1211,6 +1235,14 @@ pub(super) fn convert_enemy_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
             payload.brain_profile = Some(ambition_entity_catalog::BrainProfileRef::new(profile));
         }
     }
+    // What this one leaves where it is defeated. A flag has no picture to
+    // fall as, so it is refused here.
+    payload.reward = match authored_reward(entity, "EnemySpawn", &name)? {
+        Some(ambition_platformer2d_world::rooms::PickupKind::StoryFlag { .. }) => {
+            return Err(format!("EnemySpawn `{name}` authors a flag as its reward; a defeated enemy leaves item:<id> / currency:<amount> / health:<amount>"));
+        }
+        reward => reward,
+    };
     let mut emission = RoomEmission::enemy_spawn(
         ambition_platformer2d_world::rooms::Authored::new(id.clone(), name, aabb, payload),
     );

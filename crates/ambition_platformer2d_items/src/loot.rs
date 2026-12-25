@@ -247,6 +247,8 @@ pub fn drop_defeat_spoils(
             if let Some(ability_id) = drops.ability.as_deref() {
                 if let Some(name) = items.item_by_dialog_id(ability_id).and_then(|item| items.display_name(item)) {
                     drop_ability_pickup(&mut commands, scope, parent, &drops.source, pos, ability_id, name);
+                } else {
+                    bevy::log::error!("`{}` awards the item `{ability_id}`, which the catalog does not have", drops.source);
                 }
             }
             if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {

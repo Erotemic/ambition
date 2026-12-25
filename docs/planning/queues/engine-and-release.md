@@ -103,8 +103,10 @@ the ratios.
 - **Also corrected:** a dormant traveler with no row searched each placement of
   each room each tick, and its system made new query state each tick (481 us, the
   second largest system). `RoomSet::placement` is the index.
-- **Largest now:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. It reads
-  blocks and hills through an index, so this is the work of the bodies.
+- **Largest:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. A resting body
+  reuses its last step (`SettledMotion`), but water or a ladder anywhere in the
+  room stopped that for each body, and the belt has pools at its east end.
+  Corrected: only a region that touches the body stops it.
   Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.

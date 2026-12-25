@@ -84,6 +84,8 @@ The rules of the joke:
 - Nobody in the town sees a problem. Nobody explains the joke, and no line
   names language models or prompts.
 - A gear turns, and what it turns does nothing.
+- The habits of speech go here too (Jon, 2026-12-25): "it's not X, it's Y", "this
+  matters" and "you're absolutely right". What follows one is empty or plain.
 - The town looks finished. The sky behind it is still a blueprint.
 
 The rooms:

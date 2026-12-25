@@ -1872,6 +1872,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             attack_cooldown_s,
             ranged_volley,
             shares_sightings,
+            watches,
             retreat_after_swing_s,
             tactics,
         } = self;
@@ -1892,6 +1893,7 @@ impl SnapshotState for crate::brain::BrainProfile {
         put_f32(out, *attack_cooldown_s);
         put_option(out, ranged_volley);
         put_bool(out, *shares_sightings);
+        put_bool(out, *watches);
         put_f32(out, *retreat_after_swing_s);
         tactics.encode(out);
     }
@@ -1914,6 +1916,7 @@ impl SnapshotState for crate::brain::BrainProfile {
             attack_cooldown_s: reader.f32()?,
             ranged_volley: read_option(reader)?,
             shares_sightings: reader.bool()?,
+            watches: reader.bool()?,
             retreat_after_swing_s: reader.f32()?,
             tactics: SnapshotState::decode(reader)?,
         })

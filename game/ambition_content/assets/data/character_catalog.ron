@@ -58,6 +58,20 @@
             attack_range: 480.0,
             shares_sightings: true,
         ),
+        // A guard with eyes (`watches`): it notices only what is ahead of it
+        // and in plain sight, so a player can go behind it or behind a wall.
+        "watching_guard": (
+            template: MeleeBrute,
+            aggro_radius: 460.0,
+            attack_range: 50.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.8,
+            retreat_after_swing_s: 0.4,
+            navigates: true,
+            shares_sightings: true,
+            watches: true,
+            tactics: (notice_s: 0.7, waits_its_turn: true, lurk_px: 90.0, backs_out_of_melee_gap: true),
+        ),
         "godwin_hound": (
             template: MeleeBrute,
             aggro_radius: 820.0,

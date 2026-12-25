@@ -614,6 +614,28 @@
                 (id: "march", section_id: "city", gains: [(layer_id: "boots", gain: 0.78), (layer_id: "march_band", gain: 0.78), (layer_id: "march_tune", gain: 0.82), (layer_id: "war", gain: 0.65)]),
             ],
         ),
+        (
+            // Under Springtime's gallery (scores/active/springtime_autumn.music.yaml):
+            // the city's waltz on one clarinet, out of time, and it goes to
+            // the minor that the city cuts off.
+            id: "springtime_autumn",
+            media: Inline(
+                asset_root: "audio/music/generated/springtime_autumn",
+                bpm: 108.0,
+                beats_per_bar: 3.0,
+                sections: [
+                    (id: "basement", duration_beats: 120.0, looping: true, sources: [
+                        (layer_id: "clarinet", path: "playback/basement/basement.clarinet.ogg"),
+                        (layer_id: "piano", path: "playback/basement/basement.piano.ogg"),
+                    ]),
+                ],
+            ),
+            relative_volume: 1.0,
+            layers: [(id: "clarinet", slot: 0), (id: "piano", slot: 1)],
+            states: [
+                (id: "clarinet", section_id: "basement", gains: [(layer_id: "clarinet", gain: 1.0), (layer_id: "piano", gain: 1.0)]),
+            ],
+        ),
     ],
     encounter_bindings: [
         (
@@ -696,16 +718,19 @@
         (room_id: "castle_godwin_tower", cue_id: "tritone_decree", state: "decree"),
         (room_id: "castle_godwin_great_hall", cue_id: "tritone_decree", state: "decree"),
         // Springtime. The flag is `world.set_region springtime war`.
-        (room_id: "evil_springtime_avenue", cue_id: "springtime_for_fuhrer", state: "facade", fight_state: Some("war"),
+        (room_id: "evil_springtime_avenue", cue_id: "springtime_for_fuhrer", state: "facade",
          flag_states: [(flag: "region.springtime.war", state: "war")]),
-        (room_id: "evil_springtime_gardens", cue_id: "springtime_for_fuhrer", state: "waltz", fight_state: Some("war"),
+        (room_id: "evil_springtime_gardens", cue_id: "springtime_for_fuhrer", state: "waltz",
          flag_states: [(flag: "region.springtime.war", state: "war")]),
         (room_id: "evil_springtime_academy", cue_id: "springtime_for_fuhrer", state: "facade",
          flag_states: [(flag: "region.springtime.war", state: "war")]),
         (room_id: "evil_springtime_gallery", cue_id: "springtime_for_fuhrer", state: "waltz",
          flag_states: [(flag: "region.springtime.war", state: "war")]),
-        (room_id: "evil_springtime_cellar", cue_id: "springtime_for_fuhrer", state: "uneasy",
+        // The song follows the guards: the door opens when one sees you.
+        (room_id: "evil_springtime_ministry", cue_id: "springtime_for_fuhrer", state: "facade",
+         alert_states: Some((suspicious: Some("uneasy"), alarmed: Some("war"))),
          flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_cellar", cue_id: "springtime_autumn", state: "clarinet"),
         (room_id: "evil_springtime_works", cue_id: "springtime_for_fuhrer", state: "march"),
     ],
     // A boss's phases choose the state of its cue, for every placement of

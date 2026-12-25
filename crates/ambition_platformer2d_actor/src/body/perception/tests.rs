@@ -203,6 +203,7 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
         damage_taken: 0,
         health_max: 100,
         grudge: None,
+        unseen: Vec::new(),
     }
 }
 
@@ -2583,4 +2584,32 @@ fn a_resolved_hit_makes_an_unseen_striker_a_remembered_foe() {
     assert!(row.hostile_to_self, "the striker is not remembered as a foe");
     assert_eq!(row.pos, ae::Vec2::new(-900.0, 20.0), "the striker is not remembered where it stood");
     assert_eq!(remembered.last_known_hostile().map(|foe| foe.pos), Some(row.pos));
+}
+
+/// A guard that watches notices a foe ahead of it and not at its back, and
+/// when it has noticed, it turns. Something solid hides the foe each time.
+#[test]
+fn a_watching_guard_does_not_see_behind_it_or_through_a_wall() {
+    let mut relations = FactionRelations::default();
+    relations.set_mutual_hostile(ActorFaction::Enemy, ActorFaction::Boss, true);
+    let mut open = arena_world();
+    open.blocks.clear();
+    let mut walled = open.clone();
+    walled.blocks.push(ae::Block::solid("cabinet", ae::Vec2::new(380.0, 100.0), ae::Vec2::new(40.0, 160.0)));
+    let guard = body(ae::Vec2::new(300.0, 180.0), ActorFaction::Enemy);
+    let at = |x: f32| [peer("scout", ae::Vec2::new(x, 180.0), ActorFaction::Boss)];
+    let hidden = |peers: &[PerceptionPeer], world: &ae::World, memory: Option<&PerceptionMemory>| {
+        !super::unseen_foes(&guard, &PeerCandidates::all(peers), &relations, world, memory).is_empty()
+    };
+    assert!(!hidden(&at(500.0), &open, None), "ahead, in the open");
+    assert!(hidden(&at(100.0), &open, None), "at its back");
+    assert!(hidden(&at(500.0), &walled, None), "behind the cabinet");
+
+    let mut noticed = PerceptionMemory::default();
+    noticed.0.update_from_seen(0.0, 0, 0.1, std::iter::once(ambition_characters::perception::SeenActor {
+        id: "scout", pos: ae::Vec2::new(500.0, 180.0), vel: ae::Vec2::ZERO, faction: ActorFaction::Boss,
+        hostile_to_self: true, alive: true,
+    }));
+    assert!(!hidden(&at(100.0), &open, Some(&noticed)), "it turns after a foe it has noticed");
+    assert!(hidden(&at(500.0), &walled, Some(&noticed)), "it still does not see through the cabinet");
 }

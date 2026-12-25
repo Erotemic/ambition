@@ -70,6 +70,7 @@ fn catalog() -> PreparedMusicCatalog {
                 entry_state: Some("intro".into()),
                 fight_state: None,
                 flag_states: Vec::new(),
+                alert_states: None,
             }],
             ..default()
         },

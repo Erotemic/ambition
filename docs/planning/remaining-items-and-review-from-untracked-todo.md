@@ -184,8 +184,6 @@ not use it when it is provoked; it gets the default provoked policy.
   drawn over bodies (`crates/ambition_render/src/rendering/world.rs:819`) and is the main suspect. Hide it in a
   running game to confirm. Owner: WATER-HIT-LOOK in
   [render, animation and VFX](engine/render-animation-and-vfx.md).
-- **Squeezed background in the gorge.** (T397, partly) The spectral wing is fixed.
-  Three river bank rows in `prop_sheets.ron` need a `repeat_width`.
 - **Terrain dressing and foreground.** (T15, T282, T289, T679, partly) All five parts
   exist. More rooms need them. Owner:
   [environmental composition](game/collision-guided-environmental-composition.md).

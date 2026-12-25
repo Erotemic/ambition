@@ -34,6 +34,8 @@ sfx_ids! {
     PLAYER_WALL_CLING => "player.wall_cling",
     PLAYER_LEDGE_GRAB => "player.ledge_grab",
     PLAYER_REBOUND => "player.rebound",
+    /// A fighter knocked off the top winks out in the distance.
+    SHOW_KO_TWINKLE => "show.ko_twinkle",
 
     // Player combat / vitals
     PLAYER_SLASH => "player.slash",

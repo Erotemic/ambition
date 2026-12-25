@@ -186,6 +186,15 @@ bodies of the room for the roles of each one, and then asked its story flags. No
 line that come before its first role are asked first (`PreparedCondition::opening`). CPU time for a tick
 (`headless --bench`, debug build, 4 pairs): median 17.8 ms against 18.1. That is within the noise.
 
+**The tick measured with no picture (2026-12-25).** `headless 2500 --start-room frontier_belt`, profiling
+build with Tracy, 4 cores of the VM: the systems of a frame take 4.2 ms in the belt and 3.1 in
+`frontier_saddle_lookout`, 1.35 times (1.5 in the capture). Most of the difference: `integrate_sim_bodies` 268 us against
+79, `offer_seats` 58 / 15, `select_actor_targets` 33 / 2, `apply_hazard_contacts` 27 / 0, `keep_timetables`
+25 / 3, `tick_actor_brains` 29 / 6. The scene check is now 26 us. Then 1,100 small systems, the same in both rooms.
+**BUILT:** the largest one was not of the simulation: the watch of content files, 320 us a frame on the main
+thread. It now looks on its own thread, 3 us. To repeat: plain `headless` (not `--bench`: it has no log plugin),
+`TRACY_NO_INVARIANT_CHECK=1` and `tracy-capture`.
+
 ## Stage 5: still floors are not platforms (less `T`)
 
 122 of the 183 platforms are hidden floors with a speed of 0: tracks, decks and

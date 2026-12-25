@@ -112,6 +112,18 @@ impl SceneryLayout {
         }
     }
 
+    /// The layout moved by `offset` in the room. A foreground that a portal
+    /// carried is drawn so until it has followed the camera
+    /// (`PortalParallaxCarry`). A repeated texture has no place to move.
+    pub(in crate::rendering) fn moved(self, offset: Vec2) -> Self {
+        match self {
+            Self::Finite { room, depth, with_camera } => Self::Finite {
+                room: Rect::from_center_size(room.center() + offset, room.size()), depth, with_camera,
+            },
+            repeat => repeat,
+        }
+    }
+
     pub fn depth(self) -> f32 {
         match self {
             Self::Finite { depth, .. } | Self::Repeat { depth, .. } => depth,
@@ -247,6 +259,25 @@ mod tests {
         };
         let (short, long) = (sky(4096.0), sky(57_344.0));
         assert!((long[0] / short[0] - 1.0).abs() < 0.05 && long[0] == long[1], "{short:?} {long:?}");
+    }
+
+    /// A portal moves the camera, and the foreground moved by the same way is at
+    /// the same place on the screen.
+    #[test]
+    fn a_foreground_moved_with_the_camera_stays_on_the_screen() {
+        let layout = SceneryLayout::Finite {
+            room: Rect::from_center_size(Vec2::new(30.0, 8.0), Vec2::new(900.0, 400.0)), depth: -140.0, with_camera: Vec2::ZERO,
+        };
+        let (before, carried) = (Vec2::new(-120.0, 15.0), Vec2::new(256.0, -40.0));
+        let on_screen = |layout: SceneryLayout, camera: Vec2| {
+            let seen = Rect::from_center_size(camera, DESIGN_VIEW);
+            let rect = layout.project(HeadOnEye::new(camera, DESIGN_VIEW.y), seen, layout.depth(), None, 0.0).unwrap().rect;
+            (rect.center() - camera, rect.size())
+        };
+        let (at, size) = on_screen(layout, before);
+        let (then, size_then) = on_screen(layout.moved(carried), before + carried);
+        assert!(at.abs_diff_eq(then, 1e-3) && size.abs_diff_eq(size_then, 1e-3), "{at} {then}");
+        assert!(!at.abs_diff_eq(on_screen(layout, before + carried).0, 1.0), "the control: one that is not moved jumps");
     }
 
     #[test]

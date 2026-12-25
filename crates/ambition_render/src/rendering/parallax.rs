@@ -654,6 +654,7 @@ pub fn sync_parallax_layers(
         }
 
         if let Some(layout) = layout {
+            let layout = if seen_through_a_portal(&layer) { *layout } else { layout.moved(carried(drawn_for, camera_xy)) };
             let eye = HeadOnEye::new(camera_xy, sight.size.y);
             #[cfg(feature = "card_view")]
             let (eye, depth) = card_settings.as_deref().map_or((eye, layout.depth()), |settings| {
@@ -881,7 +882,7 @@ fn portal_backdrop_layout(
 /// it, and the main camera draws it over the window already. A capture that
 /// drew it too showed it twice, and the far side's copy jumped to the near
 /// side's at a crossing.
-fn seen_through_a_portal(layer: &ParallaxLayerVisual) -> bool {
+pub(super) fn seen_through_a_portal(layer: &ParallaxLayerVisual) -> bool {
     layer.z < FOREGROUND_PARALLAX_Z
 }
 

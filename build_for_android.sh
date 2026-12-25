@@ -788,7 +788,9 @@ cat > "$APP_DIR/src/main/res/values/styles.xml" <<'EOF'
 </resources>
 EOF
 
-rm -rf "$JNI_OUT/$TARGET_ABI"
+# Every ABI: Gradle packs what is here, and a library that an earlier build for
+# another ABI left (an emulator's, 183 MiB) would go into this APK.
+rm -rf "$JNI_OUT"
 # `rustc --crate-type cdylib`: the manifest declares an rlib only (see its
 # `[lib]`), and Gradle packages the shared library.
 CARGO_NDK_ARGS=(cargo ndk -t "$TARGET_ABI" -P "$MIN_SDK" -o "$JNI_OUT" rustc -p ambition_app --lib --crate-type cdylib)

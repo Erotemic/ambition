@@ -15,18 +15,18 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** *Done 2026-12-25:* a phone no longer gets the
-   separate parts of 124 songs that play only as a whole mix
-   (`unplayed_music_parts`): 375 files, 265 MiB. The files of the package are 2,217 MiB,
-   from 2,482, without the native library. This was read from the packager's own list;
-   no APK was built again. Before it, the Android APK set was 2,565 MiB (2026-12-24, a
-   debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
-   music 730, the native library 219. Nobody has run this set on a device. Lossless
-   WebP makes the full-size pictures 13% smaller and decodes at the same speed
+3. **Make the package smaller.** The Android APK set is 2,390 MiB (2026-12-25, a
+   debug-signed arm64 build on the VM), from 2,565 MiB on 2026-12-24 and 3,181 MiB on
+   2026-12-20: pictures 1,663, music and sound 483, the native library 212. A phone no
+   longer gets the separate parts of 124 songs that play only as a whole mix
+   (`unplayed_music_parts`, 265 MiB). The build script now clears the native libraries of
+   each other ABI: an old emulator library had put 183 MiB into the phone's APK. The
+   packager checked all 30,524 files. **Nobody has run this set on a device.** Next:
+   lossless WebP makes the full-size pictures 13% smaller and decodes at the same speed
    (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
    from the bytes, and the package check compares the hash of each file, so
-   convert before the contract is made. The library is 895 MiB before compression, and the
-   sprite part tables are 391 MiB of it.
+   convert before the contract is made. The library is 866 MiB before compression, and the
+   sprite part tables are 391 MiB of it (2026-12-24).
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.

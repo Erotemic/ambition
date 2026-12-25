@@ -868,3 +868,47 @@ fn saddled_root(mount: &BodyKinematics, seat: ae::Vec2, unmirrored: bool, rider:
     let seat = ambition_platformer2d::mount::seat_in_world(seat, mount, unmirrored).expect("the mount's map evaluates");
     rider.root_placing(ae::Vec2::new(0.0, rider.canonical_size.y * 0.5), seat).expect("the rider's map evaluates")
 }
+
+/// A mount goes through the side of a room at the speed it had, with its rider
+/// (S71): the crossing used to start the ride again from rest.
+#[test]
+fn a_ridden_mount_keeps_its_speed_through_the_side_of_a_room() {
+    use ambition_platformer2d::world::rooms::LoadingZoneActivation;
+    const FROM: &str = "hobford_lower_meadow";
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room(FROM),
+    )
+    .expect("the sim builds in the room");
+    let rider = home_entity(sim.world_mut());
+    let exit = {
+        let world = sim.world_mut();
+        let room = ambition_platformer2d::world::rooms::sole_live_room_definition(world).expect("a live room").spec().clone();
+        room.loading_zones.iter()
+            .find(|zone| zone.activation == LoadingZoneActivation::EdgeExit && zone.aabb.max.x >= room.world.size.x - 1.0)
+            .expect("the room has a way out on its right").aabb
+    };
+    let at = (exit.min.x - 700.0, exit.max.y - 160.0);
+    sim.spawn_enemy_character_at(
+        MOUNT_ID, "Burning Flying Shark", at, (63.0, 26.0),
+        CharacterBrain::Custom("burning_flying_shark".to_string()), "npc_burning_flying_shark",
+    );
+    let mount = entity_by_feature_id(sim.world_mut(), MOUNT_ID);
+    let world = sim.world_mut();
+    let room = *world.get::<ambition_platformer2d::platformer::lifecycle::InRoomInstance>(rider).expect("the rider's room");
+    world.entity_mut(mount).insert((Brain::stand_still(), MountSlot { rider: Some(rider) }, room));
+    world.entity_mut(rider).insert(ambition_platformer2d::mount::rider_of(mount));
+    let velocity = |sim: &Platformer2dSimHarness| sim.world().get::<BodyKinematics>(mount).map(|body| body.vel);
+    let mut before = ae::Vec2::ZERO;
+    for _ in 0..600 {
+        let speed = velocity(&sim).expect("the mount is there");
+        let room = sim.step(AgentAction { move_x: 1.0, ..Default::default() }).active_room;
+        if room != FROM {
+            let after = velocity(&sim).expect("the mount came through");
+            assert!(before.x > 60.0, "setup: the ride was under way: {before}");
+            assert!(after.x > 0.95 * before.x, "the mount had {before} and arrived with {after}");
+            return;
+        }
+        before = speed;
+    }
+    panic!("the ride never left {FROM}: {:?}", pos_of(sim.world_mut(), mount));
+}

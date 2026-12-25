@@ -36,7 +36,7 @@ pub const SIGHT_RANGE: f32 = 520.0;
 
 /// Whether a watcher at `eye`, facing `facing` (+1 right, -1 left), sees a
 /// target at `target` through `solids`.
-pub fn sees(solids: Option<&ae::RoomGeometry>, eye: ae::Vec2, facing: f32, target: ae::Vec2) -> bool {
+pub fn sees(solids: Option<&ae::World>, eye: ae::Vec2, facing: f32, target: ae::Vec2) -> bool {
     let toward = target - eye;
     let distance = toward.length();
     if distance > SIGHT_RANGE {
@@ -48,10 +48,15 @@ pub fn sees(solids: Option<&ae::RoomGeometry>, eye: ae::Vec2, facing: f32, targe
         return false;
     }
     let Some(solids) = solids else { return true };
-    match ae::cast::raycast_solids(&solids.0, eye, toward, distance, false) {
+    match ae::cast::raycast_solids(solids, eye, toward, distance, false) {
         Some((hit, _)) => hit.distance(eye) >= distance - 1.0,
         None => true,
     }
+}
+
+/// The eye of a body: a little above its centre.
+pub fn eye_of(pos: ae::Vec2, size: ae::Vec2) -> ae::Vec2 {
+    pos + ae::Vec2::new(0.0, -size.y * 0.25)
 }
 
 /// A guard's alert, lowest first.
@@ -84,13 +89,12 @@ fn body_sees_a_player(world: &World, body: Entity) -> Option<bool> {
         let mut roots = world.try_query::<(Option<&LiveRoomInstance>, &ae::RoomGeometry)>();
         roots.as_mut().and_then(|roots| roots.iter(world).find(|(at, _)| at.copied() == room).map(|(_, geometry)| geometry))
     };
-    // The eye is a little above the body's centre.
-    let eye = kinematics.pos + ae::Vec2::new(0.0, -kinematics.canonical_size.y * 0.25);
+    let eye = eye_of(kinematics.pos, kinematics.canonical_size);
     Some(
         players
             .iter(world)
             .filter(|(player, _)| *player != body && room_of(*player) == room)
-            .any(|(_, target)| sees(geometry, eye, kinematics.facing.signum(), target.pos)),
+            .any(|(_, target)| sees(geometry.map(|geometry| &geometry.0), eye, kinematics.facing.signum(), target.pos)),
     )
 }
 
@@ -141,6 +145,23 @@ fn alert(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 fn hostile(world: &World, body: Entity) -> bool {
     world.get::<ActorFaction>(body).is_some_and(|faction| faction.is_hostile_side())
         || world.get::<Brain>(body).is_some_and(Brain::is_hostile)
+}
+
+/// The highest alert of the hostile bodies in `room`: the room's own alert,
+/// which its music can follow (`RoomMusicBinding::alert_states`).
+pub fn alert_in_room(world: &World, room: LiveRoomInstance) -> Alert {
+    let Some(mut bodies) =
+        world.try_query_filtered::<(Entity, &InRoomInstance), (With<ae::BodyKinematics>, Without<DrivingParticipant>)>()
+    else {
+        return Alert::Calm;
+    };
+    bodies
+        .iter(world)
+        .filter(|(body, at)| at.0 == room && hostile(world, *body))
+        .filter(|(body, _)| !world.get::<ambition_characters::actor::BodyHealth>(*body).is_some_and(|health| !health.alive()))
+        .map(|(body, _)| alert_of(world, body))
+        .max()
+        .unwrap_or(Alert::Calm)
 }
 
 fn unobserved(world: &World, _: &[AuthoredArg]) -> ConditionOutcome {

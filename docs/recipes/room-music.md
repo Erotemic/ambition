@@ -41,6 +41,10 @@ use the same rule.
   `audio/music_cues.ron`, then validate that pack.
 - To play another mix of a room's cue while a world flag is set, add a row to `flag_states` in its room binding. The first
   row whose flag is set gives the state. `world.set_region` sets one flag for each state of a region.
+- To let a room's song follow its guards, give the room binding `alert_states: Some((suspicious: Some(..), alarmed: Some(..)))`.
+  The alert is the highest of the room's living hostile bodies. It goes up immediately and down one level after three
+  seconds. A set flag has priority. Give the guards a brain profile with `watches: true` if they must see and not only
+  be near.
 - To add or rename a track, edit the authored score/selection policy and run the
   music publication tools. The music registry is generated; do not hand-edit it.
 

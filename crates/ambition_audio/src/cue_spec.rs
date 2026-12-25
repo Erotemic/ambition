@@ -174,6 +174,32 @@ pub struct RoomMusicBinding {
     /// row whose flag is set. A city at war plays another mix of its song.
     #[serde(default)]
     pub flag_states: Vec<FlagMusicState>,
+    /// The states while the room's guards are on the alert, in place of
+    /// `state`. `None`: the song does not follow them.
+    #[serde(default)]
+    pub alert_states: Option<AlertMusicStates>,
+}
+
+/// The states of a room's cue for the alert of the bodies hostile to the
+/// player there. A level with no state keeps the level under it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlertMusicStates {
+    /// One of them remembers a player it does not see now.
+    #[serde(default)]
+    pub suspicious: Option<String>,
+    /// One of them sees a player.
+    #[serde(default)]
+    pub alarmed: Option<String>,
+}
+
+/// How alert a room is, lowest first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum RoomAlert {
+    #[default]
+    Calm,
+    Suspicious,
+    Alarmed,
 }
 
 /// The state of a room's cue while the world flag `flag` is set.
@@ -185,12 +211,26 @@ pub struct FlagMusicState {
 }
 
 impl RoomMusicBinding {
-    /// The state the room holds, given which world flags are set.
-    pub fn state_with(&self, flag_set: impl Fn(&str) -> bool) -> &str {
-        self.flag_states
-            .iter()
-            .find(|row| flag_set(&row.flag))
-            .map_or(&self.state, |row| &row.state)
+    /// The state the room holds, given which world flags are set and how
+    /// alert its guards are. A flag comes first: a city at war is not calm.
+    pub fn state_with(&self, flag_set: impl Fn(&str) -> bool, alert: RoomAlert) -> &str {
+        if let Some(row) = self.flag_states.iter().find(|row| flag_set(&row.flag)) {
+            return &row.state;
+        }
+        let states = self.alert_states.as_ref();
+        let suspicious = states.and_then(|states| states.suspicious.as_ref());
+        match alert {
+            RoomAlert::Calm => None,
+            RoomAlert::Suspicious => suspicious,
+            RoomAlert::Alarmed => states.and_then(|states| states.alarmed.as_ref()).or(suspicious),
+        }
+        .unwrap_or(&self.state)
+    }
+
+    /// Each state that the room can take while it is live, besides `state`.
+    pub fn other_states(&self) -> impl Iterator<Item = &String> {
+        let alert = self.alert_states.iter().flat_map(|states| states.suspicious.iter().chain(&states.alarmed));
+        self.flag_states.iter().map(|row| &row.state).chain(alert)
     }
 }
 

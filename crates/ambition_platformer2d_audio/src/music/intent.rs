@@ -162,6 +162,7 @@ pub struct MusicFacts<'w, 's> {
     boundary: Option<Res<'w, ambition_platformer2d_core::ConfirmedFrameBoundary>>,
     director: Option<Res<'w, MusicDirectorState>>,
     save: Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
+    alerts: Option<Res<'w, ambition_audio::music::RoomAlerts>>,
 }
 
 /// Where the first local listener of `room` stands: the lowest local seat's
@@ -660,7 +661,12 @@ pub fn compute_music_intent(
                     MusicChoice::Cue {
                         id: binding.cue_id.clone(),
                         state: binding
-                            .state_with(|flag| facts.save.as_deref().is_some_and(|save| save.data().flag(flag)))
+                            .state_with(
+                                |flag| facts.save.as_deref().is_some_and(|save| save.data().flag(flag)),
+                                room.zip(facts.alerts.as_deref())
+                                    .and_then(|(room, alerts)| alerts.0.get(&room.ordinal()).copied())
+                                    .unwrap_or_default(),
+                            )
                             .to_owned(),
                         entry: binding.entry_state.clone(),
                     },

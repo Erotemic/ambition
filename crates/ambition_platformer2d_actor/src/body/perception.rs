@@ -176,6 +176,9 @@ pub struct PerceptionBody {
     /// right answer for a fixture that hands in a peer list it built itself, and
     /// it is what every test in this file does.
     pub viewer: Option<bevy::prelude::Entity>,
+    /// The foes in view that a watching body does not see
+    /// ([`unseen_foes`]). Empty for a body that does not watch.
+    pub unseen: Vec<bevy::prelude::Entity>,
 }
 
 /// A candidate other-body the viewer may perceive. Pre-collected (id +
@@ -956,7 +959,31 @@ pub(crate) fn peer_is_visible_to_body(
     peer: &PerceptionPeer,
 ) -> bool {
     Some(peer.entity) != body.viewer
+        && !body.unseen.contains(&peer.entity)
         && (perception.knows_bodies_anywhere() || viewport.contains(peer.pos))
+}
+
+/// The foes near a body that watches (`BrainProfile::watches`) and that it does
+/// not see: behind it while it has noticed nobody, or behind something solid.
+pub(crate) fn unseen_foes(
+    body: &PerceptionBody,
+    peers: &PeerCandidates<'_>,
+    relations: &FactionRelations,
+    world: &ae::World,
+    memory: Option<&ambition_characters::perception::PerceptionMemory>,
+) -> Vec<bevy::prelude::Entity> {
+    let noticed = memory.is_some_and(|memory| memory.0.last_known_hostile().is_some());
+    let eye = super::watch::eye_of(body.pos, body.half_extent * 2.0);
+    peers
+        .iter()
+        .filter(|peer| peer_is_hostile_to_body(body, relations, peer))
+        .filter(|peer| {
+            // It has noticed: it turns, so a foe at its back is seen too.
+            let facing = if noticed { (peer.pos.x - eye.x).signum() } else { body.facing.signum() };
+            !super::watch::sees(Some(world), eye, facing, peer.pos)
+        })
+        .map(|peer| peer.entity)
+        .collect()
 }
 
 /// A foe by faction (`FactionRelations`) OR by a personal grudge against this
@@ -1434,6 +1461,7 @@ pub(crate) fn perception_body_for(
         // is the same entity `peers_seen_by` compared against, and a body with
         // no row in the snapshot has nobody to exclude.
         viewer: self_peer.map(|peer| peer.entity),
+        unseen: Vec::new(),
         captured: capture.captured,
         captured_for: capture.captured_for,
         holding_captive: capture.captive.is_some(),

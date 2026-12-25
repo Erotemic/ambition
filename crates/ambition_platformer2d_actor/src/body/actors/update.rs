@@ -895,7 +895,7 @@ pub fn tick_actor_brains(
                         // snapshot every peer's do — one derivation (`body_phase`), so a
                         // body cannot read itself more precisely than its opponent reads it.
                         let self_peer = perceived.peer(this_actor_entity);
-                        let perception_body = super::super::perception::perception_body_for(
+                        let mut perception_body = super::super::perception::perception_body_for(
                             &body,
                             self_faction,
                             enemy_gravity_dir,
@@ -927,6 +927,15 @@ pub fn tick_actor_brains(
                                 },
                             ),
                         );
+                        if policy.is_some_and(|policy| policy.0.watches) {
+                            perception_body.unseen = super::super::perception::unseen_foes(
+                                &perception_body,
+                                &view_peers,
+                                relations,
+                                feature_world,
+                                perception_memory.as_deref(),
+                            );
+                        }
                         // ⭐ ONE ADMISSION BOUNDARY. `TacticalWorld` folds the
                         // actors its bounded view attends to; `TargetBelief`
                         // keeps the cheap road and builds no view. See

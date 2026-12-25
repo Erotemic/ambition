@@ -565,7 +565,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // stands on, and the part of it that a body in the air took along
 // (`support_run`, `frame_run`).
 // 617 -> 618: A hit's source may be `Drowned`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 618;
+// 618 -> 619: `BrainProfile` says whether its driver notices only what it sees
+// (`watches`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 619;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

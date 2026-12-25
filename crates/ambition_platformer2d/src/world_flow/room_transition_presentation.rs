@@ -359,7 +359,8 @@ pub(crate) fn install_room_transition_presentation(app: &mut App) {
     app.init_resource::<super::music_preparation::RoomMusicPreparation>()
         .add_systems(Update, super::music_preparation::prepare_room_music
             .after(prefetch_neighbor_room_preparation_system)
-            .after(super::first_room_art::prepare_first_room_art_system));
+            .after(super::first_room_art::prepare_first_room_art_system))
+        .add_systems(Update, super::room_alert::rooms_with_alert_songs.pipe(super::room_alert::follow_room_alerts));
 }
 
 /// Synchronize each transaction's cover and loading foreground.

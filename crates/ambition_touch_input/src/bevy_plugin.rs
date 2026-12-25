@@ -1722,6 +1722,25 @@ mod prompt_tests {
         }
     }
 
+    /// A launcher has no session and no rooms. The stick is on the screen
+    /// there, so its letters are apart there too.
+    #[test]
+    fn the_stick_letters_are_placed_with_no_room() {
+        let mut app = App::new();
+        app.init_resource::<crate::placement::TouchControlPlacement>()
+            .add_systems(Update, position_frame_axis_glyphs);
+        let letters = [Vec2::Y, Vec2::NEG_Y, Vec2::X, Vec2::NEG_X].map(|local_axis| {
+            app.world_mut().spawn((FrameAxisGlyph { local_axis }, Node::default(), TextFont::default())).id()
+        });
+        app.update();
+        let at = letters.map(|letter| {
+            let node = app.world().get::<Node>(letter).unwrap();
+            format!("{:?} {:?}", node.left, node.top)
+        });
+        let distinct: std::collections::HashSet<_> = at.iter().collect();
+        assert_eq!(distinct.len(), 4, "{at:?}");
+    }
+
     #[test]
     fn attack_button_relabels_from_the_prompt() {
         let mut app = test_app();

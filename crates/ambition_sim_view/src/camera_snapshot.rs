@@ -2597,7 +2597,8 @@ pub fn resolve_camera_observation(
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct ViewedStick<'w, 's> {
     views: bevy::prelude::Query<'w, 's, (&'static ResolvedCameraSnapshot, Option<&'static crate::local_view::LocalViewId>)>,
-    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
+    /// `None` at a launcher: a system that draws a stick there still runs.
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>>,
 }
 
 impl ViewedStick<'_, '_> {
@@ -2609,8 +2610,7 @@ impl ViewedStick<'_, '_> {
             .filter_map(|(view, id)| Some((view.frame()?, id)))
             .min_by_key(|(_, id)| id.map_or(0, |id| id.0))
             .map(|(frame, _)| frame)
-            .and_then(|frame| self.rooms.definition_in(frame.room))
-            .and_then(|room| room.spec().metadata.view_frame)
+            .and_then(|frame| self.rooms.as_ref()?.definition_in(frame.room)?.spec().metadata.view_frame)
             .map_or(mode, |frame| mode.under_camera(frame))
     }
 }

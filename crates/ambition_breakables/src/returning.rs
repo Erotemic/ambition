@@ -110,8 +110,8 @@ impl ReturningPlace<'_, '_> {
         };
         for ((_, entity, item, _, down), offset) in moving.into_iter().zip(offsets) {
             let Ok((_, mut kin, sweep, ..)) = self.bodies.get_mut(entity) else { continue };
-            kin.pos += offset;
             if item {
+                kin.pos += offset;
                 // At rest in the new place, so the move is no flight that
                 // strikes a body; awake, so it falls if nothing is under it.
                 kin.vel = ae::Vec2::ZERO;
@@ -119,6 +119,8 @@ impl ReturningPlace<'_, '_> {
                     *sweep = ae::SweepSample::at_rest(*kin, down);
                 }
                 commands.entity(entity).remove::<SettledItem>();
+            } else {
+                ae::movement::carry_body(&mut kin, sweep.map(Mut::into_inner), offset);
             }
         }
         true

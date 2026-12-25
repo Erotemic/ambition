@@ -93,15 +93,18 @@ impl FlightMap {
         let mut free = vec![true; (cols * rows) as usize];
         let mut one_way = vec![false; (cols * rows) as usize];
         // Each cell where the centre puts the body within `margin` of the box.
-        let mark = |cells: &mut [bool], min: Vec2, max: Vec2, margin: f32, to: bool| {
+        let near = |min: Vec2, max: Vec2, margin: f32| {
             let lo = min - half - Vec2::splat(margin);
             let hi = max + half + Vec2::splat(margin);
             let first = |lo: f32| ((lo / FLIGHT_CELL - 0.5).floor() as i32 + 1).max(0);
             let last = |hi: f32, n: i32| ((hi / FLIGHT_CELL - 0.5).ceil() as i32 - 1).min(n - 1);
-            for row in first(lo.y)..=last(hi.y, rows) {
-                for col in first(lo.x)..=last(hi.x, cols) {
-                    cells[(row * cols + col) as usize] = to;
-                }
+            let (left, right) = (first(lo.x), last(hi.x, cols));
+            (first(lo.y)..=last(hi.y, rows))
+                .flat_map(move |row| (left..=right).map(move |col| (row * cols + col) as usize))
+        };
+        let mark = |cells: &mut [bool], min: Vec2, max: Vec2, margin: f32, to: bool| {
+            for index in near(min, max, margin) {
+                cells[index] = to;
             }
         };
         for block in &world.blocks {
@@ -125,10 +128,8 @@ impl FlightMap {
                 continue;
             }
             let (min, max) = chain.points.iter().fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
-            let mut candidates = vec![false; free.len()];
-            mark(&mut candidates, min, max, MARGIN, true);
-            for (index, candidate) in candidates.into_iter().enumerate() {
-                if !candidate || !free[index] {
+            for index in near(min, max, MARGIN) {
+                if !free[index] {
                     continue;
                 }
                 let center = cell_center(index as i32 % cols, index as i32 / cols);

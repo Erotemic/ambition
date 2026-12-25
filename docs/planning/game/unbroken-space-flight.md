@@ -1,6 +1,6 @@
 # From the ground to another planet with no cut
 
-**State:** DESIGNED, not started. Each step below is one commit, and each one can be the last.
+**State:** step 1 is BUILT (2026-12-25); the next one is step 2. Each step below is one commit, and each one can be the last.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -61,30 +61,18 @@ with `--at-tick`, `--frames` and `--stride 1` over each boundary. Save a set bef
 
 ## Step 1: the ship keeps its speed
 
-Files: `ambition_platformer2d_core/src/movement/authority.rs`,
-`ambition_platformer2d_publication/src/transaction.rs`, `ambition_mount/src/lib.rs`.
+**BUILT, 2026-12-25.** `arrive_attachments` takes the momentum of the arrival
+(`ArrivalMomentum::carried`). Tests: `a_ridden_mount_keeps_its_speed_as_its_rider_does`
+(`ambition_mount`) and `a_ridden_mount_keeps_its_speed_through_the_side_of_a_room` (a
+real ride on a shark). **Not tested:** the ship itself, its warp, and a boundary that turns.
 
-1. Give `ArrivalMomentum` one function, and use it in `arrive_body_in_room` in place of the `match`:
+**This is for all mounts, not only the ship.** A door still gives `Reset`, so a mount at a
+door arrives at rest. A direct crossing of a body that no player drives (`settle_crossing`)
+also gives `Reset`.
 
-   ```rust
-   /// The velocity that a body with `incoming` arrives with. `None`: at rest.
-   pub fn carried(self, incoming: Vec2) -> Option<Vec2>
-   ```
-2. Give `arrive_attachments` a last parameter `momentum: ArrivalMomentum`. In its loop, replace
-   `TransitVelocity::Zero` with the variant that takes an explicit velocity, from
-   `momentum.carried(before.vel)`, or `Zero` for `None`. Do the same for the body that
-   has kinematics only.
-3. `apply_staged_arrival` gives it `arrival.momentum`.
-
-**This is for all mounts, not only the ship.** A horse that is ridden through a side exit is
-stopped now too (finding S71 of the
-[static review](../static-code-review-2026-12-24.md)). A door still gives `Reset`, so a mount at a door
-still arrives at rest. The home of a possessed body also stays at `Reset`.
-
-**Tests:** in `ambition_mount`, a mount moves on with its rider for `Preserve`, turns for
-`Turned`, and rests for `Reset`. In the flight: the speed of the ship on the first tick after
-each boundary is at least 95% of the last tick before, and the warp does not become less by more
-than the limit of the new room asks (`limit` in `warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
+**Still to test in the flight:** the speed of the ship on the first tick after each boundary
+is at least 95% of the last tick before, and the warp does not become less by more than the limit
+of the new room asks (`limit` in `warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
 
 ## Step 2: a boundary is not an arrival
 

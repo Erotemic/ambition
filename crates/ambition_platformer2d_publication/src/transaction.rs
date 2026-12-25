@@ -1417,7 +1417,7 @@ fn apply_staged_arrival(
         arrival.material,
     );
     let moved_by = clusters.kinematics.pos - before;
-    ambition_mount::arrive_attachments(world, arrival.subject, moved_by, moving);
+    ambition_mount::arrive_attachments(world, arrival.subject, moved_by, moving, arrival.momentum);
     // Each arrival in the batch writes its own bodies' items again, so a
     // holder placed by a later arrival ends at its own arrival.
     ambition_held_items::arrive_carried_items(world, moving);

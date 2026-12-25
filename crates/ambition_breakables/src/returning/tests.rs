@@ -157,6 +157,8 @@ fn a_game_can_push_a_living_body_that_nothing_holds() {
         });
         let body = body(&mut app, 3);
         app.world_mut().get_mut::<ae::BodyKinematics>(body).unwrap().vel = ae::Vec2::new(7.0, 0.0);
+        let kin = *app.world().get::<ae::BodyKinematics>(body).unwrap();
+        app.world_mut().entity_mut(body).insert(ae::SweepSample::at_rest(kin, ae::Vec2::Y));
         if held {
             app.world_mut().entity_mut(body).insert(ae::PoseOwnedExternally::only(ae::PoseHold::Capture));
         }
@@ -164,6 +166,7 @@ fn a_game_can_push_a_living_body_that_nothing_holds() {
         assert_eq!(returned(&app, solid), !held);
         let x = if held { 98.0 } else { 78.0 };
         assert_eq!(at(&app, body), ae::Vec2::new(x, 80.0));
+        assert_eq!(app.world().get::<ae::SweepSample>(body).unwrap().curr, at(&app, body), "its path ends where it is");
         assert_eq!(app.world().get::<ae::BodyKinematics>(body).unwrap().vel.x, 7.0);
     }
 }

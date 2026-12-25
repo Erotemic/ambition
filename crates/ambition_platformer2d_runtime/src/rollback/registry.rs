@@ -561,7 +561,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // opening stance, its fired events and its guided shots.
 // 615 -> 616: `MatchTally` keeps when each seat last fell (`last_fall`), which
 // places the fighters on the results card.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 616;
+// 616 -> 617: `BodyFlightState` keeps the sideways speed of the support a body
+// stands on, and the part of it that a body in the air took along
+// (`support_run`, `frame_run`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 617;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

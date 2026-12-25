@@ -1,0 +1,187 @@
+//! A body keeps the motion of what it leaves (`movement::support_frame`).
+
+use super::super::*;
+use crate::body_clusters::BodyClusterScratch;
+use crate::test_support::*;
+use crate::world::{Block, World};
+use crate::{AbilitySet, Vec2};
+
+const DT: f32 = 1.0 / 60.0;
+/// A train at 600 px/s.
+const TRAIN: f32 = 10.0;
+
+fn keeps() -> TestTuning {
+    let mut tuning = TEST_TUNING;
+    tuning.base.keeps_support_motion = true;
+    tuning
+}
+
+/// A long car over a floor, and a body that has ridden it for half a second.
+fn on_the_roof(car: f32) -> (World, BodyClusterScratch) {
+    let world = World {
+        name: "a train".to_string(),
+        size: Vec2::new(60_000.0, 2000.0),
+        spawn: Vec2::new(2000.0, 360.0),
+        blocks: vec![
+            Block::one_way("roof", Vec2::new(1000.0, 400.0), Vec2::new(2000.0, 16.0)),
+            Block::solid("ground", Vec2::new(0.0, 600.0), Vec2::new(60_000.0, 40.0)),
+        ]
+        .into(),
+        climbable_regions: Vec::new(),
+        chains: (Vec::new()).into(),
+        edges: Default::default(),
+        one_way_yields: true,
+        water_regions: Vec::new(),
+    };
+    let mut run = (world, BodyClusterScratch::new_with_abilities(Vec2::new(2000.0, 370.0), AbilitySet::sandbox_all()));
+    for _ in 0..30 {
+        tick(&mut run, car, InputState::default());
+    }
+    assert!(run.1.ground.on_ground, "the body rides the roof");
+    run
+}
+
+fn tick((world, body): &mut (World, BodyClusterScratch), car: f32, input: InputState) {
+    let roof = &mut world.blocks[0];
+    let size = roof.aabb.max - roof.aabb.min;
+    roof.aabb = crate::geometry::aabb_from_min_size(roof.aabb.min + Vec2::X * car, size);
+    roof.velocity = Vec2::X * car;
+    update_player_with_tuning_scratch(world, body, input, DT, keeps());
+}
+
+/// Where the body is on the roof.
+fn on_roof((world, body): &(World, BodyClusterScratch)) -> f32 {
+    body.kinematics.pos.x - world.blocks[0].aabb.min.x
+}
+
+fn stick(x: f32, jump: bool) -> InputState {
+    let mut input = InputState::with_axes(x, 0.0);
+    if jump {
+        input.movement = crate::ActionEdges::EMPTY.with(crate::MovementAction::Jump, crate::Edge { pressed: true, held: true, released: false });
+    }
+    input
+}
+
+/// A jump with the stick at `x`: how far it goes along the roof, and its ticks.
+fn jump_along(car: f32, x: f32) -> (f32, usize) {
+    let mut run = on_the_roof(car);
+    let from = on_roof(&run);
+    tick(&mut run, car, stick(x, true));
+    assert!(!run.1.ground.on_ground, "she jumps");
+    for n in 1..120 {
+        if run.1.ground.on_ground {
+            return (on_roof(&run) - from, n);
+        }
+        tick(&mut run, car, stick(x, false));
+    }
+    panic!("she never landed: {:?}", run.1.kinematics.pos);
+}
+
+#[test]
+fn a_jump_on_a_moving_roof_is_the_jump_on_still_ground() {
+    for car in [TRAIN, -TRAIN, 1.6] {
+        for x in [0.0, 1.0, -1.0] {
+            let (still, moving) = (jump_along(0.0, x), jump_along(car, x));
+            assert!((still.0 - moving.0).abs() < 8.0 && still.1.abs_diff(moving.1) <= 1,
+                    "stick {x}, car {car} px a tick: {moving:?} on the roof and {still:?} on still ground");
+        }
+    }
+}
+
+#[test]
+fn a_rider_who_lands_stands_on_the_roof() {
+    let mut run = on_the_roof(TRAIN);
+    tick(&mut run, TRAIN, stick(0.0, true));
+    while !run.1.ground.on_ground {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    let at = on_roof(&run);
+    for _ in 0..60 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert!((on_roof(&run) - at).abs() < 1.0, "she slides on the roof: {at} and then {}", on_roof(&run));
+    assert_eq!(run.1.flight.frame_run, 0.0);
+    assert!((run.1.flight.support_run - TRAIN / DT).abs() < 0.1);
+}
+
+/// Over the end of the car: the train's speed as far as the ground, and then
+/// friction stops the body.
+#[test]
+fn a_body_that_leaves_the_train_lands_at_its_speed_and_stops() {
+    let mut run = on_the_roof(TRAIN);
+    let mut seen = 0;
+    while run.1.kinematics.pos.y < 540.0 {
+        // Off the back of the car, against its motion.
+        tick(&mut run, TRAIN, stick(-1.0, false));
+        if run.1.flight.frame_run != 0.0 {
+            seen += 1;
+            assert!(run.1.kinematics.vel.x > TRAIN / DT - 300.0, "she keeps the train's speed: {}", run.1.kinematics.vel.x);
+        }
+        assert!(seen < 600, "she lands");
+    }
+    assert!(seen > 5, "she was in the air");
+    for _ in 0..60 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert!(run.1.ground.on_ground && run.1.kinematics.vel.x.abs() < 1.0, "she stops: {:?}", run.1.kinematics.vel);
+}
+
+/// The train brakes while the rider is in the air over it.
+#[test]
+fn a_rider_in_the_air_brakes_with_the_train() {
+    let mut run = on_the_roof(TRAIN);
+    let from = on_roof(&run);
+    let mut car = TRAIN;
+    tick(&mut run, car, stick(0.0, true));
+    while !run.1.ground.on_ground {
+        // 160 px/s².
+        car -= 160.0 * DT * DT;
+        tick(&mut run, car, InputState::default());
+    }
+    assert!((on_roof(&run) - from).abs() < 8.0, "she lands {} from where she jumped", on_roof(&run) - from);
+}
+
+/// A blink keeps the velocity, and so the train's motion.
+#[test]
+fn a_blink_over_the_roof_does_not_leave_the_train() {
+    let mut run = on_the_roof(TRAIN);
+    let up = run.1.kinematics.pos - Vec2::Y * 90.0;
+    let from = on_roof(&run);
+    {
+        let mut model = crate::MotionModel::axis_swept(keeps().base.axis_swept_params());
+        crate::movement::transit_body(&mut model, &mut run.1.as_mut(), up, crate::movement::TransitVelocity::Keep);
+    }
+    for _ in 0..60 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert!(run.1.ground.on_ground, "she comes down on the roof");
+    assert!((on_roof(&run) - from).abs() < 24.0, "she is {} from where she blinked", on_roof(&run) - from);
+}
+
+/// A wall that does not move takes the kept motion.
+#[test]
+fn a_still_wall_ends_the_motion_that_a_body_kept() {
+    let mut run = on_the_roof(TRAIN);
+    let x = run.1.kinematics.pos.x + 120.0;
+    run.0.blocks.push(Block::solid("signal box", Vec2::new(x, 0.0), Vec2::new(200.0, 600.0)));
+    tick(&mut run, TRAIN, stick(0.0, true));
+    for _ in 0..20 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert_eq!(run.1.flight.frame_run, 0.0);
+    assert!(run.1.kinematics.vel.x.abs() < 1.0, "she does not push on the wall: {}", run.1.kinematics.vel.x);
+}
+
+/// The rule is each game's choice, and off by default.
+#[test]
+fn without_the_rule_a_jump_leaves_the_train_as_before() {
+    let (mut world, mut body) = on_the_roof(TRAIN);
+    for n in 0..20 {
+        let roof = &mut world.blocks[0];
+        let size = roof.aabb.max - roof.aabb.min;
+        roof.aabb = crate::geometry::aabb_from_min_size(roof.aabb.min + Vec2::X * TRAIN, size);
+        roof.velocity = Vec2::X * TRAIN;
+        update_player_with_tuning_scratch(&world, &mut body, stick(0.0, n == 0), DT, TEST_TUNING);
+    }
+    assert!(body.kinematics.vel.x.abs() < 1.0);
+}

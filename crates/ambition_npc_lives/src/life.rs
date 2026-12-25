@@ -414,7 +414,13 @@ pub fn attach_lives(
     // The story takes a person away from a routine; the ledger keeps the row.
     for (body, worn) in &living {
         if book.lives.get(worn.id()).is_some_and(|spec| spec.away_between.is_some() && !life_is_active(spec, save.as_deref())) {
-            commands.entity(body).remove::<Life>();
+            // The errand of the life goes with it. A scene's errand stays.
+            commands.entity(body).queue(|mut body: bevy::prelude::EntityWorldMut| {
+                body.remove::<Life>();
+                if body.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                    body.remove::<Visit>();
+                }
+            });
         }
     }
     for (body, worn, origin) in &bodies {
@@ -1920,6 +1926,33 @@ mod tests {
             activity_ends: BTreeMap::new(),
             wears: None,
         }
+    }
+
+    /// The story takes a person away: the errand of the life ends with the
+    /// life. An errand that a scene gave goes on.
+    #[test]
+    fn a_person_who_is_away_keeps_only_the_errand_of_a_scene() {
+        use bevy::prelude::{App, Update};
+        let mut spec = spec();
+        spec.away_between = Some(("left".into(), "back".into()));
+        let mut book = LifeBook::default();
+        book.lives.insert("walker".into(), spec.clone());
+        let mut app = App::new();
+        app.insert_resource(book).init_resource::<LifeLedger>().init_resource::<AmbitionGameSave>().add_systems(Update, attach_lives);
+        let room = RoomSpec::new("room", ae::World::new("room", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));
+        ambition_platformer2d_world::rooms::insert_room_set(app.world_mut(),
+            ambition_platformer2d_world::rooms::RoomSet::from_parts_or_panic("room", vec![room], Vec::new()));
+        let mut walker = |owner| {
+            let visit = Visit::owned(ae::Vec2::new(300.0, 0.0), owner);
+            app.world_mut().spawn((CharacterForm::new("walker"), Life::new(&spec), visit)).id()
+        };
+        let bodies = [walker(VisitOwner::Life { revision: 1 }), walker(VisitOwner::Direction)];
+        let state = |app: &App| bodies.map(|body| (app.world().get::<Life>(body).is_some(), app.world().get::<Visit>(body).is_some()));
+        app.update();
+        assert_eq!(state(&app), [(true, true); 2]);
+        app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("left", true);
+        app.update();
+        assert_eq!(state(&app), [(false, false), (false, true)]);
     }
 
     #[test]

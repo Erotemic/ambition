@@ -884,14 +884,14 @@
     },
     {
       "id": "switch",
-      "module": "magical_void_props",
-      "target": "bridge_switch",
+      "module": "super_mary_o_construction",
+      "target": "super_mary_o_switch",
       "pos": [
-        1790,
-        -512,
+        1880,
+        -536,
         0
       ],
-      "scale": 0.5,
+      "scale": 0.8333,
       "anchor": [
         0,
         0

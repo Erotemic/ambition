@@ -299,6 +299,7 @@
         (path: "data/characters/npc_art_antoni_gaudy.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_arthur_c_clerk.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_curator.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_art_drew_disguised.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_edgar_allan_crow.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_frida_collage.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_gale_anne_herd.ron", schema: "character_catalog", version: 2),

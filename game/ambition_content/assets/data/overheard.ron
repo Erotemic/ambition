@@ -344,6 +344,21 @@
             ],
         ),
         (
+            id: "mara_competence_slight_adjustment",
+            speakers: ["npc_mara_elara", "npc_mara_voss", "npc_mara_vance"],
+            earshot: 420.0,
+            lines: [
+                ("npc_mara_voss", "The big gear should turn left."),
+                ("npc_mara_vance", "I substantially agree with you, Mara. I would make one slight adjustment."),
+                ("npc_mara_voss", "Go on."),
+                ("npc_mara_vance", "Right."),
+                ("npc_mara_voss", "I substantially agree with you, Mara. I would make one slight adjustment."),
+                ("npc_mara_vance", "Go on."),
+                ("npc_mara_voss", "Left."),
+                ("npc_mara_elara", "Good meeting, everyone."),
+            ],
+        ),
+        (
             id: "mara_competence_at_the_light",
             speakers: ["npc_mara_elias", "npc_mara_warden"],
             earshot: 320.0,

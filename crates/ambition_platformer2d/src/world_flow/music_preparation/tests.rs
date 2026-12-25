@@ -346,3 +346,18 @@ fn an_adaptive_room_prepares_its_entry_and_a_room_fight_override_replaces_the_bo
         BTreeSet::from(["audio/override.wav".into()])
     );
 }
+
+/// A sting is loaded before its game claims it, in a room that names no such
+/// track, and the room does not wait for it.
+#[test]
+fn a_room_prepares_the_stings_of_its_game() {
+    let mut catalog = catalog();
+    let mut sting = catalog.music.as_ref().unwrap().tracks[0].clone();
+    sting.id = "sting".into();
+    sting.asset_path = Some("audio/sting.wav".into());
+    sting.one_shot = true;
+    catalog.music.as_mut().unwrap().tracks.push(sting);
+    let sources = room_music_sources(&catalog, &room("yard"), None, None, None);
+    assert_eq!(sources.opening, BTreeSet::from(["audio/ambient.wav".to_string()]));
+    assert_eq!(sources.anticipated, BTreeSet::from(["audio/sting.wav".to_string()]));
+}

@@ -1,7 +1,8 @@
 # Agent 1: Western
 
-**In hand:** the trip for help (2026-12-24, the main checkout). Files:
-`cutscenes/west.ron`, `frontier.yarn`, `milestones.ron`.
+**In hand:** item 15, stage 1: a rider keeps the train's motion (2026-12-24, the
+main checkout). Files: `ambition_platformer2d_core/src/movement/`,
+`body_clusters.rs`, `snapshot_impls.rs`. After it, the trip for help.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -161,7 +162,7 @@ sword) passes the main way. Better abilities find more.
     Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
     Next are her angry step and the next rooms.
 
-15. **Furniture at the size of the people** (Jon, 2026-12-24: "the scale of
+18. **Furniture at the size of the people** (Jon, 2026-12-24: "the scale of
     things is becoming more and more inconsistent"). The rule is
     [scale](../../authoring/level-design-guide.md#scale): a grown person is 70
     units. Oiler's shop and the home over it are done. Measure the others and

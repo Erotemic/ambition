@@ -76,6 +76,23 @@ one body with `hall_bench --room frontier_belt`, which also selects the method.
 
 ## Stage 2: no route map of the whole room in a tick
 
+**First part BUILT, 2026-12-24.** In a room wider than 7,680 px a map has links only
+in the band of 2,560 px that the body is in and the band on each side
+(`NavBand`). A goal past them still asks for the whole room. Work for one map in the
+belt, `hall_bench --room frontier_belt --route-maps` (debug build, one thread; trials of
+the movement kernel, then time):
+
+| Body | Whole room | Band |
+|---|---|---|
+| camel | 13,649, 50 s | 2,338, 10 s |
+| salt elemental | 6,960, 28 s | 790, 2.9 s |
+| crow | 18,149, 52 s | 603, 1.9 s |
+| wrecker | 21,136, 63 s | 88, 0.6 s |
+
+**Not done:** a map is still built inside one tick, and again in each band. It is
+not timed in a release build. The estimated method takes 0.04 s for the whole room
+and finds a quarter or less of the links, because it refuses the slopes.
+
 Do this first after stage 1. The largest single stop comes from here.
 
 - **Build a map of a part.** A creature of Sage Basin needs the ground near it, not the

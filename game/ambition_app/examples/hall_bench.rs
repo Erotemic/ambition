@@ -32,6 +32,7 @@ fn main() {
     let mut warmup: usize = 300;
     let mut navigation = None;
     let mut full_steps = false;
+    let mut route_maps = false;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -39,6 +40,7 @@ fn main() {
             "--ticks" => ticks = it.next().expect("--ticks N").parse().expect("--ticks N"),
             "--warmup" => warmup = it.next().expect("--warmup N").parse().expect("--warmup N"),
             "--full-steps" => full_steps = true,
+            "--route-maps" => route_maps = true,
             "--navigation" => navigation = Some(match it.next().as_deref() {
                 Some("local") => NavigationMethod::LocalGround,
                 Some("ground") => NavigationMethod::ConnectedGround,
@@ -85,6 +87,11 @@ fn main() {
     assert_eq!(active, room, "after {warmup} ticks the active room is {active:?}, not {room:?}");
     println!("[hall_bench] warmup={warmup} through_warmup_ms={:.1}", entered_at.elapsed().as_secs_f64() * 1000.0);
     report_navigation("after_warmup", sim.world().resource::<RoomNavigation>());
+    if route_maps {
+        use bevy::ecs::system::RunSystemOnce as _;
+        sim.world_mut().run_system_once(time_route_maps).expect("the route maps are timed");
+        return;
+    }
     if full_steps {
         let world = sim.world_mut();
         let entities: Vec<_> = world
@@ -134,6 +141,42 @@ fn main() {
         *statuses.entry(motion.status()).or_insert(0usize) += 1;
     }
     println!("[hall_bench] motion={statuses:?}");
+}
+
+/// Build the route map of each kind of body in the room: of the whole room, and
+/// of the band the body is in.
+fn time_route_maps(
+    geometry: bevy::prelude::Query<&ambition_platformer2d::engine_core::RoomGeometry>,
+    bodies: bevy::prelude::Query<(
+        &ambition_platformer2d::characters::actor::CharacterForm,
+        &ambition_platformer2d::engine_core::movement::MotionModel,
+        &ambition_platformer2d::engine_core::BodyAbilities,
+        &ambition_platformer2d::engine_core::BodyKinematics,
+        &ambition_platformer2d::engine_core::BodyBaseSize,
+        &ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame,
+    )>,
+) {
+    use ambition_platformer2d::world::navigation::{geometry_stamp, NavBand, NavGraphCache, NavGraphKey};
+    let world = &geometry.single().expect("one live room").0;
+    let stamp = geometry_stamp(world, &[]);
+    let mut seen: Vec<NavGraphKey> = Vec::new();
+    for (form, model, abilities, kin, base, frame) in &bodies {
+        let key = NavGraphKey::from_stamp(stamp, model.spec(), abilities.abilities, kin.canonical_size, kin.material, *base, frame.get());
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        let band = NavBand::of(world.size, frame.get().side(), kin.pos, []);
+        let time = |key: NavGraphKey| {
+            let mut cache = NavGraphCache::with_capacity(1);
+            cache.ground(&key, world);
+            let start = Instant::now();
+            let links = cache.get_or_build_measured(key, world, &[], None).map_or(0, |graph| graph.links.len());
+            (start.elapsed().as_secs_f64() * 1000.0, links, cache.preparation_work().rollouts)
+        };
+        println!("[hall_bench] route_map {} fly={} whole={:.1?} band={:.1?} estimated={:.1?}", form.id(), abilities.abilities.fly,
+            time(key), time(key.in_band(band)), time(key.estimated()));
+    }
 }
 
 fn report_navigation(boundary: &str, navigation: &RoomNavigation) {

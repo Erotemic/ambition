@@ -41,6 +41,39 @@ pub struct NavGraphKey {
     /// to a body (found in review, 2026-10-09).
     frame: MotionFrame,
     method: GraphMethod,
+    /// The part of a wide room that has links; `None` is the whole room.
+    band: Option<NavBand>,
+}
+
+/// A part of a wide room: a band along the floor, and the band on each side.
+///
+/// The links of a map are found by moving a body through each one, so a map of
+/// a whole wide room is a long stop in the tick that first asks for it. The
+/// edges of the bands are fixed in the room, so bodies in one band share a map,
+/// and the map stays a function of its key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NavBand(i32);
+
+impl NavBand {
+    /// One band along the floor (px).
+    pub const LENGTH: f32 = 2560.0;
+
+    /// The band for a body at `feet` that wants to get to `goals`. `None`, the
+    /// whole room, when the room is no wider than a band and its two
+    /// neighbours, or when a goal is not in them.
+    pub fn of(room: Vec2, side: Vec2, feet: Vec2, goals: impl IntoIterator<Item = Vec2>) -> Option<Self> {
+        if (room * side).length() <= 3.0 * Self::LENGTH {
+            return None;
+        }
+        let band = Self((feet.dot(side) / Self::LENGTH).floor() as i32);
+        let (from, to) = band.span();
+        goals.into_iter().all(|goal| (from..to).contains(&goal.dot(side))).then_some(band)
+    }
+
+    /// Where the part starts and ends along the floor.
+    pub fn span(self) -> (f32, f32) {
+        ((self.0 - 1) as f32 * Self::LENGTH, (self.0 + 2) as f32 * Self::LENGTH)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,7 +111,12 @@ impl NavGraphKey {
         base_size: BodyBaseSize,
         frame: MotionFrame,
     ) -> Self {
-        Self { room, spec, abilities, size, material: material.scale_only(), base_size, frame, method: GraphMethod::Native }
+        Self { room, spec, abilities, size, material: material.scale_only(), base_size, frame, method: GraphMethod::Native, band: None }
+    }
+
+    /// The key of a map with links only in `band`.
+    pub fn in_band(self, band: Option<NavBand>) -> Self {
+        Self { band, ..self }
     }
 
     pub fn estimated(self) -> Self {
@@ -287,13 +325,14 @@ impl NavGraphCache {
         }
         self.builds += 1;
         let ground = self.ground(&key, world);
+        let span = key.band.map(NavBand::span);
         let graph = ground.and_then(|ground| match key.method {
-            GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &key.probe_body(), key.frame, ground)),
+            GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &key.probe_body(), key.frame, ground, span)),
             GraphMethod::Native => self.motion(&key).and_then(|motion| {
-                NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground)
+                NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground, span)
             }),
             GraphMethod::Estimated => self.motion(&key).map(|motion| {
-                NavGraph::estimate_on_ground(world, exits, key.abilities, &motion.envelope, ground)
+                NavGraph::estimate_on_ground(world, exits, key.abilities, &motion.envelope, ground, span)
             }),
         });
         self.insert(key, graph);
@@ -677,6 +716,35 @@ mod tests {
         assert_eq!(cache.builds(), 18);
         assert!(cache.get(&key(0)).is_none(), "the spare graph stayed");
         assert!(cache.get(&key(1)).is_some());
+    }
+
+    /// The map of a band has the links that the map of the whole room has there,
+    /// and no others. A goal past the band asks for the whole room, and a room
+    /// of ordinary width has no bands.
+    #[test]
+    fn a_wide_room_has_the_same_links_in_the_band_near_the_body() {
+        let floor = 500.0;
+        let mut blocks = vec![ae::Block::solid("floor", Vec2::new(0.0, floor), Vec2::new(20_000.0, 100.0))];
+        blocks.extend((0..20).map(|i| ae::Block::one_way("ledge", Vec2::new(500.0 + 1000.0 * i as f32, floor - 60.0), Vec2::new(200.0, 16.0))));
+        let world = World::new("wide", Vec2::new(20_000.0, 600.0), Vec2::ZERO, blocks);
+        let abilities = AbilitySet { move_horizontal: true, jump: true, ..AbilitySet::NONE };
+        let body = BodyClusterScratch::new_with_abilities(Vec2::ZERO, abilities);
+        let frame = MotionFrame::from_direction(Vec2::Y, ae::movement::GRAVITY);
+        let whole = NavGraphKey::new(&world, &[], body.model.spec(), abilities, body.kinematics.canonical_size,
+            body.kinematics.material, body.base_size, frame);
+        let feet = Vec2::new(10_000.0, floor);
+        let band = NavBand::of(world.size, frame.side(), feet, [feet + Vec2::X * NavBand::LENGTH]).expect("a wide room has bands");
+        let mut cache = NavGraphCache::with_capacity(2);
+        let mut links = |key| cache.get_or_build_measured(key, &world, &[], None).unwrap().clone();
+        let (whole, near) = (links(whole), links(whole.in_band(Some(band))));
+        let expected: Vec<_> = whole.links.iter()
+            .filter(|link| [link.from, link.to].iter().all(|surface| whole.ground.surfaces[*surface].touches(Some(band.span()))))
+            .map(|link| (link.from, link.to, link.leg)).collect();
+        assert!(!expected.is_empty() && expected.len() < whole.links.len());
+        assert_eq!(near.links.iter().map(|link| (link.from, link.to, link.leg)).collect::<Vec<_>>(), expected);
+
+        assert_eq!(NavBand::of(world.size, frame.side(), feet, [Vec2::new(100.0, floor)]), None);
+        assert_eq!(NavBand::of(Vec2::new(3.0 * NavBand::LENGTH, 600.0), frame.side(), feet, []), None);
     }
 
     fn floor() -> ae::Block {

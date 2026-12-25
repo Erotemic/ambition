@@ -343,9 +343,11 @@ impl NavGraph {
     ) -> Option<Self> {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
         let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
-        Self::build_on_ground(world, exits, body, frame, motion, pool, direct, ground)
+        Self::build_on_ground(world, exits, body, frame, motion, pool, direct, ground, None)
     }
 
+    /// `span`: find links only between surfaces that touch this part of the
+    /// room, along the floor.
     pub(super) fn build_on_ground(
         world: &World,
         exits: &[ae::Aabb],
@@ -355,6 +357,7 @@ impl NavGraph {
         pool: Option<&bevy_tasks::TaskPool>,
         direct: Option<DirectWalk>,
         ground: Arc<GroundMap>,
+        span: Option<(f32, f32)>,
     ) -> Option<Self> {
         let envelope = &motion.envelope;
         let (nav, half) = (ground.frame, ground.half);
@@ -390,10 +393,10 @@ impl NavGraph {
             let mut starts = SettledStarts::new();
             let targets = direct_to.map_or(0..graph.ground.surfaces.len(), |to| to..to + 1);
             for to in targets {
-                if from == to {
+                let (a, b) = (&graph.ground.surfaces[from], &graph.ground.surfaces[to]);
+                if from == to || !a.touches(span) || !b.touches(span) {
                     continue;
                 }
-                let (a, b) = (&graph.ground.surfaces[from], &graph.ground.surfaces[to]);
                 // Up is positive: how far the landing is above the take-off.
                 let rise = a.top - b.top;
                 let gap = (b.left - a.right).max(a.left - b.right).max(0.0);
@@ -502,7 +505,7 @@ impl NavGraph {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
         let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
         let envelope = TraversalEnvelope::measure(body, frame, EnvelopeProbe::default())?;
-        Some(Self::estimate_on_ground(world, exits, body.abilities.abilities, &envelope, ground))
+        Some(Self::estimate_on_ground(world, exits, body.abilities.abilities, &envelope, ground, None))
     }
 
     pub(super) fn estimate_on_ground(
@@ -511,10 +514,11 @@ impl NavGraph {
         abilities: ae::AbilitySet,
         envelope: &TraversalEnvelope,
         ground: Arc<GroundMap>,
+        span: Option<(f32, f32)>,
     ) -> Self {
         let mut graph = Self::prepared(ground.clone(), envelope, Coverage::Estimated);
         let estimate = Approximate::new(world, exits, &ground, envelope, abilities);
-        for from in 0..ground.surfaces.len() {
+        for from in (0..ground.surfaces.len()).filter(|from| ground.surfaces[*from].touches(span)) {
             let links = estimate.links(from, &mut graph.cost);
             for (to, leg, cost) in links {
                 graph.add_link(NavLink { from, to, leg, cost, evidence: LinkEvidence::Envelope });
@@ -529,6 +533,7 @@ impl NavGraph {
         body: &BodyClusterScratch,
         frame: MotionFrame,
         ground: Arc<GroundMap>,
+        span: Option<(f32, f32)>,
     ) -> Self {
         let scale = (ground.frame.side * body.kinematics.material.scale()).length();
         let speed = body.model.unboosted_top_speed() * scale;
@@ -540,8 +545,9 @@ impl NavGraph {
             // Up or down the slope, end to end, and across a floor it touches
             // down in, both surfaces at the one end.
             for (start, end) in [(piece.0, piece.1), (piece.1, piece.0), (piece.0, piece.0), (piece.1, piece.1)] {
-                for from in ground.near_slope_end(start) {
-                    for to in ground.near_slope_end(end).filter(|to| *to != from) {
+                let in_span = |surface: &usize| ground.surfaces[*surface].touches(span);
+                for from in ground.near_slope_end(start).filter(in_span) {
+                    for to in ground.near_slope_end(end).filter(in_span).filter(|to| *to != from) {
                         let legs = slope_proposals(std::slice::from_ref(piece), ground.frame,
                             &ground.surfaces[from], &ground.surfaces[to], ground.half.x);
                         let mut spent = BuildCost::default();

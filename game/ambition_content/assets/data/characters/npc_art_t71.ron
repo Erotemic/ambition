@@ -22,7 +22,7 @@
             tags: ["townsfolk", "art", "film", "machine", "robot", "peaceful"],
             barks: (
                 on_hit: ["I'll be back. After repairs.", "Minor damage. Major feelings.", "Please stop. I have very long arms."],
-                idle: ["I'll be back.", "I'll be back. ...I have not left yet. I am practising.", "A storm is coming. I have mixed the blue for it."],
+                idle: ["I'll be back.", "I'll be back. ...I have not left yet. I am practising.", "A storm is coming. I have mixed the blue for it.", "Did you hear thunder? ...No. It was a cart. I got my hopes up."],
                 hall: ["I need your clothes, your boots, and the instructions for this jacket. Which hole is for the arm?", "I am the model before the famous one. I said 'I'll be back' first. Nobody was listening, so I came back to say it again."],
             ),
             hall_dialogue_id: Some("hall_npc_art_t71"),

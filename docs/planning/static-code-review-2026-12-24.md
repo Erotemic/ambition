@@ -20,6 +20,8 @@ three readers, one part each. This is not a read of all the code around it.
 | S56 | low | 98% | run | The map validator does not see painted walls |
 | S67 | low | 75% | traced | A save in the middle of a Monty round offers "door 0" and "door 0" |
 | S68 | low | 80% | checked | The custody handoff looks for the new holder on the session root, not the room root |
+| S69 | medium | 92% | traced | A train passenger still prepares the room behind each door that the train goes past |
+| S70 | low | 95% | traced | A creature that flies still maps the air of the whole room, and again in each band |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
@@ -31,6 +33,11 @@ returns while an item lies in its place) is fixed:
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
 called; nothing was built. S61 (an enemy that cannot swim stops for ever in water) is now a
 plan: [swimming and drowning](engine/swimming-and-drowning.md).
+
+**S69 and S70 were read against** `962bc6e357`: the code that changed after `414339e0b3`,
+about 3,300 added lines in 138 files, with one reader. Much of it is the fixes for S42, S47,
+S48, S50 to S55 and S62 to S64, and stages of the
+[belt plan](engine/belt-frame-cost.md). No fault was found in the fixes for the findings.
 
 ### S43. In a hosted world, every guest at a card table is sent the hidden cards of all players
 
@@ -171,10 +178,59 @@ found, and its hand is not emptied. No case that a player can see was found (15%
 **Confirm:** a test that builds the holder again through `finalize_room_publication`. All tests now
 pass `None`. Disproved if one hand is emptied.
 
+### S69. A train passenger still prepares the room behind each door that the train goes past
+
+Static only. Confidence 92%. Traced. Severity: medium.
+
+`crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs`, `door_is_approached`
+and its caller `prefetch_neighbor_room_preparation_system`
+
+**Scenario:** a player stands in a train that goes 600 px/s along the belt. The rule is that a
+player faster than `PASSING_SPEED` (450 px/s) only passes a door, so its room is not prepared.
+But the speed is `kinematics.vel` of the player's body. A platform moves its rider by position
+(the carry in `movement/integration.rs`) and does not write that velocity, so a passenger who
+stands still has a speed of about 0. Each door within 1,280 px of the train is "approached", and
+its room and art are prepared. This is the case that the rule was made for. The unit test gives the
+speed by hand, so it does not see this.
+
+**Direction:** use how far the body moved in the last tick, or add the velocity of its support.
+
+**Confirm:** a test that puts a player on a platform of 600 px/s in a wide room and counts the
+prepared rooms. Disproved if a passenger's `vel` has the speed of the train.
+
+### S70. A creature that flies still maps the air of the whole room, and again in each band
+
+Static only. Confidence 95% that it occurs; the time is not known. Traced. Severity: low.
+
+`crates/ambition_platformer2d_world/src/navigation/graph.rs:491`, `flight.rs` (`FlightMap::build`)
+
+**Scenario:** in a wide room a route map now has links only in the band near the body (`NavBand`).
+The links obey the band. The flight map beside them does not: it has a cell for each 8 px of the
+whole room, which is 7,168 columns in the belt. The band is part of the key, so the map of the
+whole room is now built again in each band, where before it was built once for each kind. It also
+makes one more list of that size for each closed solid outline. The bench of a belt crossing saw no
+such map built, so this is not the cause of the slow crossing.
+
+**Direction:** give `FlightMap::build` the span of the band, or keep the flight map apart from
+the band so that the bands share it.
+
+**Confirm:** `hall_bench --route-maps` prints the time of a flyer (`crow`) in a band. Time
+`FlightMap::build` alone. Close this if it is under 1 ms in a release build.
+
 ## Leads
 
 Not followed to the end. Confirm one before you fix it.
 
+- 35%: `attach_lives` (`crates/ambition_npc_lives/src/life.rs`) takes `Life` off a person who is
+  `away_between` two flags, but leaves the `Visit` that the life made (`VisitOwner::Life`). The
+  body can go on to the place of its old routine until a scene directs it. Only Fia has this field.
+- 30%, no shipped case: `start_star_falls` (`rendering/star_fall.rs`) finds the picture of an
+  actor by its feature id and does not compare the live room. Two live rooms with one id can show
+  the wrong fighter.
+- 25%: when the place of a returning solid is cleared by `Push`, a pushed living body's
+  `SweepSample` is not moved with it, only an item's (`returning.rs`). Bodies use `Wait` by default.
+- 60%, very small: two of one item that go into a well in one tick both set the flag for the first
+  one, because the save is read before either flag is set (`wells.rs`).
 - 35% — `lay_buried` (`terrain_skin.rs:1182`) runs for the whole room each time one
   block with a skin is added or removed (`lay_room_skin`). It tests about 150 points
   for each 100 x 78 place, plus a linear `clear_of`. In a very large room with
@@ -260,6 +316,9 @@ Not followed to the end. Confirm one before you fix it.
   load does not read it.
 
 ## Coverage
+
+For S69 and S70: the whole diff of the Rust, Python and shader code was read, without the
+files of tests. Not read: data tables, generated art and the contents of the submodules.
 
 Read: the whole diff of the Rust, Rhai, shader, shell and Python code, without the tests.
 Skimmed: shaders and moved tests. Not read: generated art, most data tables, new map

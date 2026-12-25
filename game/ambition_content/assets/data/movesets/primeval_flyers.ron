@@ -1,0 +1,76 @@
+// The beaks and talons contact at the end of each dive.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "stochastic_parrot",
+            contracts: (moveset: Some((
+                verbs: {"attack": "parrot_dive_peck", "attack_air": "parrot_dive_peck"},
+                moves: [(
+                    id: "parrot_dive_peck",
+                    display_name: Some("Beak First"),
+                    clip: (clip: "dive_bomb", fallbacks: ["slash"]),
+                    duration_s: 0.63,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.21, tag: Startup, volumes: []),
+                        (start_s: 0.21, end_s: 0.35, tag: Active, volumes: [(
+                            shape: Rect(offset: (30.0, 5.0), half_extents: (10.0, 10.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)),
+                        )]),
+                        (start_s: 0.35, end_s: 0.63, tag: Recovery, volumes: []),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "owl",
+            contracts: (moveset: Some((
+                verbs: {"attack": "owl_talon_rake", "attack_air": "owl_talon_rake"},
+                moves: [(
+                    id: "owl_talon_rake",
+                    display_name: Some("Talon Rake"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.8,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                        (start_s: 0.30, end_s: 0.50, tag: Active, volumes: [(
+                            shape: Rect(offset: (15.0, 10.0), half_extents: (9.0, 8.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 155.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)),
+                        )]),
+                        (start_s: 0.50, end_s: 0.8, tag: Recovery, volumes: []),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "european_swallow",
+            contracts: (moveset: Some((
+                verbs: {"attack": "swallow_peck", "attack_air": "swallow_peck"},
+                moves: [(
+                    id: "swallow_peck",
+                    display_name: Some("Darting Peck"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.42,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.18, tag: Startup, volumes: []),
+                        (start_s: 0.18, end_s: 0.30, tag: Active, volumes: [(
+                            shape: Rect(offset: (19.0, -6.0), half_extents: (7.0, 6.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 100.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)),
+                        )]),
+                        (start_s: 0.30, end_s: 0.42, tag: Recovery, volumes: []),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "african_swallow",
+            contracts: (borrows: Some((archetype: "european_swallow", prefixes: ["swallow"]))),
+        ),
+    ],
+)

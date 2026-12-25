@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_hotel_edward": (
+            display_name: "Edward",
+            manifest: "sprites/full/hotel_edward_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.0),
+            composition: None,
+            max_health: Some(6),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "math_town", "hotel", "peaceful"],
+            barks: (
+                idle: ["*adds a point to itself*"],
+                hall: ["Montgomery and I are the same curve. I have the better addition."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_edward"),
+        ),
+    },
+)

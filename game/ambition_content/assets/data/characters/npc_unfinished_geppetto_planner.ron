@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_unfinished_geppetto_planner": (
+            display_name: "Geppetto (Planner)",
+            // A small instance of Geppetto. Plans the site and carries a folded blueprint.
+            manifest: "sprites/full/unfinished_geppetto_planner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["The plan is nearly ready."],
+                hall: ["I have divided the work into three tasks. Two of them are making the plan."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_geppetto_planner"),
+        ),
+    },
+)

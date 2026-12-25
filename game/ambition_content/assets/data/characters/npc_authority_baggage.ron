@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_authority_baggage": (
+            display_name: "Bertram",
+            ground_ring: Triangle,
+            // Lost Baggage, under the Concourse: what comes back through a gate is not always what went in.
+            manifest: "sprites/full/authority_baggage_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 176 cm.
+            standing_height: Some(68.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "authority", "peaceful"],
+            barks: (
+                idle: ["Ticket?", "If it's moving, it's not yours."],
+                hall: ["A bag went through the dinosaur gate once. It came back a nest. We kept the egg.", "Organic travellers' bags: declare any sentience. The bag will, if you don't."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_baggage"),
+        ),
+    },
+)

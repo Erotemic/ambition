@@ -1,0 +1,1755 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      -45,
+      -210
+    ],
+    "view_height": 2050,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1600,
+    900
+  ],
+  "background": [
+    "#7799b3",
+    "#e7c6a0"
+  ],
+  "fog_color": "#c8b1a8",
+  "fog_distance": 4000,
+  "fog_max": 0.69,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "planet",
+      "target": "frontier_layer_gas_giant",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky",
+      "pos": [
+        800,
+        830,
+        -3900
+      ],
+      "scale": 2.35,
+      "paint": 0,
+      "opacity": 0.82
+    },
+    {
+      "id": "far-escarpment-west",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -3870,
+        -890,
+        -2400
+      ],
+      "scale": 2.3,
+      "paint": 0,
+      "tint": "#9ca9bb"
+    },
+    {
+      "id": "far-hoodoo",
+      "target": "frontier_terrain_hoodoo_ridge",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -850,
+        -810,
+        -1850
+      ],
+      "scale": 1.85,
+      "paint": 0,
+      "tint": "#b8aaa6"
+    },
+    {
+      "id": "far-escarpment-east",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        1120,
+        -850,
+        -2600
+      ],
+      "scale": 2.2,
+      "paint": 0,
+      "tint": "#aaa6b1"
+    },
+    {
+      "id": "middle-basin",
+      "target": "frontier_terrain_basin_fill",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -2050,
+        -1260,
+        -800
+      ],
+      "scale": 2.65,
+      "paint": 0,
+      "tint": "#b5a08d"
+    },
+    {
+      "id": "middle-butte",
+      "target": "frontier_terrain_split_butte",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        580,
+        -1090,
+        -850
+      ],
+      "scale": 1.5,
+      "paint": 0,
+      "tint": "#c7aa91"
+    },
+    {
+      "id": "middle-bench",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -840,
+        -1150,
+        -660
+      ],
+      "scale": 1.8,
+      "paint": 0,
+      "tint": "#c8a58c"
+    },
+    {
+      "id": "city-mesa",
+      "target": "frontier_mesa_town_city_plateau",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mesa",
+      "pos": [
+        -1700,
+        91,
+        0
+      ],
+      "scale": 1.3,
+      "paint": 0
+    },
+    {
+      "id": "east-mesa",
+      "target": "frontier_biome_plateau_east",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mesa",
+      "pos": [
+        985,
+        108,
+        0
+      ],
+      "scale": 1.2,
+      "paint": 0
+    },
+    {
+      "id": "lower-ground",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -1940,
+        -880,
+        0
+      ],
+      "scale": 3.4,
+      "paint": 1
+    },
+    {
+      "id": "back-house-0",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -1550,
+        164.24,
+        -130
+      ],
+      "scale": 1.18,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "back-house-1",
+      "target": "frontier_biome_rim_house_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -1400,
+        166.6,
+        -130
+      ],
+      "scale": 1.2,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "back-house-2",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -1070,
+        154.8,
+        -130
+      ],
+      "scale": 1.1,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "back-house-3",
+      "target": "frontier_biome_rim_house_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -900,
+        172.5,
+        -130
+      ],
+      "scale": 1.25,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "back-house-4",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -570,
+        160.7,
+        -130
+      ],
+      "scale": 1.15,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "back-house-5",
+      "target": "frontier_biome_rim_house_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -340,
+        154.8,
+        -130
+      ],
+      "scale": 1.1,
+      "paint": 0,
+      "tint": "#b7b7aa"
+    },
+    {
+      "id": "west-tower",
+      "target": "frontier_biome_rim_water_tower",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -45,
+        360,
+        -150
+      ],
+      "scale": 1.5,
+      "paint": 0,
+      "tint": "#bdb3a0"
+    },
+    {
+      "id": "inn",
+      "target": "frontier_lie_down_inn_front",
+      "module": "frontier_slice_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        -1650,
+        480,
+        0
+      ],
+      "scale": 0.5,
+      "paint": 1
+    },
+    {
+      "id": "inn-name",
+      "target": "frontier_layer_inn_lettering",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "preview-room-labels",
+      "pos": [
+        -1302,
+        176,
+        0
+      ],
+      "paint": 3
+    },
+    {
+      "id": "mercantile",
+      "target": "frontier_mercantile_front",
+      "module": "frontier_slice_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        -1060,
+        420,
+        0
+      ],
+      "scale": 0.5,
+      "paint": 1
+    },
+    {
+      "id": "store-name",
+      "target": "frontier_layer_mercantile_lettering",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "preview-room-labels",
+      "pos": [
+        -850,
+        176,
+        0
+      ],
+      "paint": 3
+    },
+    {
+      "id": "telegraph",
+      "target": "frontier_telegraph_front_without_direction_signs",
+      "module": "frontier_slice_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        -690,
+        470,
+        0
+      ],
+      "scale": 0.5,
+      "paint": 1
+    },
+    {
+      "id": "telegraph-name",
+      "target": "frontier_layer_telegraph_lettering",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "preview-room-labels",
+      "pos": [
+        -422,
+        176,
+        0
+      ],
+      "paint": 3
+    },
+    {
+      "id": "windmill",
+      "target": "frontier_siding_windmill",
+      "module": "frontier_slice_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        -771,
+        454,
+        -75
+      ],
+      "scale": 0.47,
+      "paint": 1
+    },
+    {
+      "id": "station",
+      "target": "frontier_mesa_town_station",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        -243,
+        191,
+        0
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "station-track",
+      "target": "frontier_mesa_town_rail_apron",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        -248,
+        18,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    },
+    {
+      "id": "high-span",
+      "target": "frontier_biome_rail_span",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        324,
+        20,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    },
+    {
+      "id": "central-tower",
+      "target": "frontier_biome_cable_tower",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-support",
+      "pos": [
+        789,
+        -49,
+        -0.1
+      ],
+      "scale": 1.5676567656765676,
+      "paint": 1
+    },
+    {
+      "id": "cliff-hoist",
+      "target": "frontier_mesa_town_freight_lift",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        112,
+        150,
+        1
+      ],
+      "scale": 1.25,
+      "paint": 4
+    },
+    {
+      "id": "cliff-landing-upper",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -36,
+        -421,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "cliff-landing-lower",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        86,
+        -683.5,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "mine-mouth",
+      "target": "frontier_mesa_town_adit",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -67,
+        -601.5,
+        0
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "mine-walk",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -110,
+        -683.5,
+        0
+      ],
+      "scale": 1.2,
+      "paint": 3
+    },
+    {
+      "id": "maintenance-landing-0",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -340,
+        -138.2,
+        0
+      ],
+      "scale": 0.95,
+      "paint": 2
+    },
+    {
+      "id": "maintenance-landing-1",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -200,
+        -279.08,
+        0
+      ],
+      "scale": 0.93,
+      "paint": 2
+    },
+    {
+      "id": "maintenance-landing-2",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -320,
+        -443.88,
+        0
+      ],
+      "scale": 0.98,
+      "paint": 2
+    },
+    {
+      "id": "maintenance-landing-3",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -220,
+        -612.6,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 2
+    },
+    {
+      "id": "ore-car-0",
+      "target": "frontier_biome_ore_car",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        475,
+        114,
+        0
+      ],
+      "scale": 1,
+      "paint": 6
+    },
+    {
+      "id": "ore-car-1",
+      "target": "frontier_biome_ore_car",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        697,
+        114,
+        0
+      ],
+      "scale": 1,
+      "paint": 6
+    },
+    {
+      "id": "ore-car-2",
+      "target": "frontier_biome_ore_car",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        919,
+        114,
+        0
+      ],
+      "scale": 1,
+      "paint": 6
+    },
+    {
+      "id": "east-freight",
+      "target": "frontier_mesa_town_freight_shed",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        1300,
+        152,
+        0
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "east-water",
+      "target": "frontier_biome_rim_water_tower",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "town",
+      "pos": [
+        1635,
+        222,
+        0
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "pole-0",
+      "target": "frontier_layer_telegraph_pole",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "utilities",
+      "pos": [
+        -1530,
+        20,
+        -105
+      ],
+      "scale": 0.72,
+      "paint": 0,
+      "tint": "#9d9c8b"
+    },
+    {
+      "id": "wire-0",
+      "target": "frontier_layer_telegraph_wire",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "utilities",
+      "pos": [
+        -1270,
+        246,
+        -105
+      ],
+      "scale": 1,
+      "paint": 0
+    },
+    {
+      "id": "pole-1",
+      "target": "frontier_layer_telegraph_pole",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "utilities",
+      "pos": [
+        -1010,
+        20,
+        -105
+      ],
+      "scale": 0.72,
+      "paint": 0,
+      "tint": "#9d9c8b"
+    },
+    {
+      "id": "wire-1",
+      "target": "frontier_layer_telegraph_wire",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "utilities",
+      "pos": [
+        -750,
+        246,
+        -105
+      ],
+      "scale": 1,
+      "paint": 0
+    },
+    {
+      "id": "pole-2",
+      "target": "frontier_layer_telegraph_pole",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "utilities",
+      "pos": [
+        -490,
+        20,
+        -105
+      ],
+      "scale": 0.72,
+      "paint": 0,
+      "tint": "#9d9c8b"
+    },
+    {
+      "id": "wire-2",
+      "target": "frontier_layer_telegraph_wire",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "utilities",
+      "pos": [
+        -230,
+        246,
+        -105
+      ],
+      "scale": 1,
+      "paint": 0
+    },
+    {
+      "id": "pole-3",
+      "target": "frontier_layer_telegraph_pole",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "utilities",
+      "pos": [
+        30,
+        20,
+        -105
+      ],
+      "scale": 0.72,
+      "paint": 0,
+      "tint": "#9d9c8b"
+    },
+    {
+      "id": "cargo-0",
+      "target": "frontier_mesa_town_cargo",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -1540,
+        37.5,
+        0
+      ],
+      "scale": 0.5,
+      "paint": 7
+    },
+    {
+      "id": "cargo-1",
+      "target": "frontier_mesa_town_cargo",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -675,
+        48.0,
+        0
+      ],
+      "scale": 0.64,
+      "paint": 7
+    },
+    {
+      "id": "cargo-2",
+      "target": "frontier_mesa_town_cargo",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        181,
+        51.0,
+        0
+      ],
+      "scale": 0.68,
+      "paint": 7
+    },
+    {
+      "id": "cargo-3",
+      "target": "frontier_mesa_town_cargo",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        1435,
+        63.75,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 7
+    },
+    {
+      "id": "summit-plant-0",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -1600,
+        168.64,
+        3
+      ],
+      "scale": 0.68,
+      "paint": 7
+    },
+    {
+      "id": "summit-plant-1",
+      "target": "frontier_biome_barrel_cactus",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -1057,
+        42.0,
+        3
+      ],
+      "scale": 0.5,
+      "paint": 7
+    },
+    {
+      "id": "summit-plant-2",
+      "target": "frontier_biome_dry_grass",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -646,
+        39.0,
+        3
+      ],
+      "scale": 0.65,
+      "paint": 7
+    },
+    {
+      "id": "summit-plant-3",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        -245,
+        39.52,
+        3
+      ],
+      "scale": 0.52,
+      "paint": 7
+    },
+    {
+      "id": "summit-plant-4",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-details",
+      "pos": [
+        1312,
+        71.76,
+        3
+      ],
+      "scale": 0.52,
+      "paint": 7
+    },
+    {
+      "id": "basin-plant-0",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -1370,
+        -689.0,
+        5
+      ],
+      "scale": 1.25,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-1",
+      "target": "frontier_biome_ocotillo",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -1175,
+        -825.2,
+        5
+      ],
+      "scale": 1.1,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-2",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -895,
+        -861,
+        5
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-3",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -620,
+        -852.7,
+        5
+      ],
+      "scale": 1.1,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-4",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -450,
+        -923,
+        5
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-5",
+      "target": "frontier_biome_prickly_pear",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        400,
+        -881,
+        5
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-6",
+      "target": "frontier_biome_dry_grass",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        614,
+        -951.0,
+        5
+      ],
+      "scale": 0.8,
+      "paint": 2
+    },
+    {
+      "id": "basin-plant-7",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        1020,
+        -726.2,
+        5
+      ],
+      "scale": 1.1,
+      "paint": 2
+    },
+    {
+      "id": "near-0",
+      "target": "frontier_biome_boulder_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        -1750,
+        -844,
+        220
+      ],
+      "scale": 2,
+      "paint": 8,
+      "tint": "#a48e76"
+    },
+    {
+      "id": "near-1",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        -1580,
+        -847.8,
+        220
+      ],
+      "scale": 1.9,
+      "paint": 8,
+      "tint": "#a48e76"
+    },
+    {
+      "id": "near-2",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        1260,
+        -676.0,
+        220
+      ],
+      "scale": 1.75,
+      "paint": 8,
+      "tint": "#a48e76"
+    },
+    {
+      "id": "near-3",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        1440,
+        -844,
+        220
+      ],
+      "scale": 2,
+      "paint": 8,
+      "tint": "#a48e76"
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        -630,
+        0,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 9
+    },
+    {
+      "id": "maintenance-ladder-0",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -304.255,
+        8.491,
+        0
+      ],
+      "scale": 0.8490566037735849,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-1",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -176.198,
+        -173.396,
+        0
+      ],
+      "scale": 0.660377358490566,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-2",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -167.936,
+        -312.123,
+        0
+      ],
+      "scale": 0.7877358490566038,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-3",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -189.531,
+        -479.311,
+        0
+      ],
+      "scale": 0.7688679245283019,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-4",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -74.86,
+        -646.344,
+        0
+      ],
+      "scale": 0.36556603773584906,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-5",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -6.438,
+        -721.25,
+        0
+      ],
+      "scale": 0.625,
+      "paint": 4
+    },
+    {
+      "id": "maintenance-ladder-6",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -72.097,
+        -853.443,
+        0
+      ],
+      "scale": 0.6556603773584906,
+      "paint": 4
+    },
+    {
+      "id": "basin-stair-landing",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -128,
+        -816,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "mine-cargo",
+      "target": "frontier_mesa_town_cargo",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-infrastructure",
+      "pos": [
+        -105,
+        -688.5,
+        0
+      ],
+      "scale": 0.52,
+      "paint": 7
+    },
+    {
+      "id": "basin-debris-0",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -1650,
+        -802.5,
+        4
+      ],
+      "scale": 1.5,
+      "paint": 3,
+      "tint": "#ddc1a5"
+    },
+    {
+      "id": "basin-debris-1",
+      "target": "frontier_biome_boulder_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        -850,
+        -828.7,
+        4
+      ],
+      "scale": 1.3,
+      "paint": 3,
+      "tint": "#ddc1a5"
+    },
+    {
+      "id": "basin-debris-2",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        460,
+        -854.9,
+        4
+      ],
+      "scale": 1.1,
+      "paint": 3,
+      "tint": "#ddc1a5"
+    },
+    {
+      "id": "basin-debris-3",
+      "target": "frontier_biome_dead_brush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lower-basin",
+      "pos": [
+        1000,
+        -905.85,
+        4
+      ],
+      "scale": 1.15,
+      "paint": 3,
+      "tint": "#ddc1a5"
+    },
+    {
+      "id": "near-bank-west",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        -2060,
+        -1050,
+        180
+      ],
+      "scale": 1.42,
+      "paint": 6,
+      "tint": "#9a7a63"
+    },
+    {
+      "id": "near-bank-east",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        980,
+        -1065,
+        190
+      ],
+      "scale": 1.45,
+      "paint": 6,
+      "tint": "#9a7a63"
+    },
+    {
+      "id": "distant-basin-foot",
+      "target": "frontier_terrain_basin_fill",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -4300,
+        -1800,
+        -1500
+      ],
+      "scale": 5.4,
+      "paint": 0,
+      "tint": "#bb9c82"
+    },
+    {
+      "id": "rear-town-shelf",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "back-street",
+      "pos": [
+        -600,
+        -34,
+        -170
+      ],
+      "scale": 0.8,
+      "paint": 0,
+      "tint": "#ccae92"
+    },
+    {
+      "id": "rear-street-house-0",
+      "target": "frontier_biome_rim_house_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -475,
+        176.2,
+        -169
+      ],
+      "scale": 0.5,
+      "paint": 1,
+      "tint": "#b9b5a2"
+    },
+    {
+      "id": "rear-street-house-1",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        -365,
+        258.4,
+        -169
+      ],
+      "scale": 0.6,
+      "paint": 1,
+      "tint": "#b9b5a2"
+    },
+    {
+      "id": "east-back-town-0",
+      "target": "frontier_biome_rim_house_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        1395,
+        118.3,
+        -110
+      ],
+      "scale": 0.85,
+      "paint": 1,
+      "tint": "#bfb5a2"
+    },
+    {
+      "id": "east-back-town-1",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "back-street",
+      "pos": [
+        1570,
+        124.2,
+        -110
+      ],
+      "scale": 0.9,
+      "paint": 1,
+      "tint": "#bfb5a2"
+    },
+    {
+      "id": "ore-coupling-0",
+      "target": "frontier_mesa_town_coupling",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        667,
+        51,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    },
+    {
+      "id": "ore-coupling-1",
+      "target": "frontier_mesa_town_coupling",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail",
+      "pos": [
+        889,
+        51,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    }
+  ],
+  "supports": []
+}

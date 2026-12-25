@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_raft_builder": (
+            display_name: "Raft Builder",
+            // An original seafarer of the first crossing to Sahul, more than 50,000 years ago.
+            manifest: "sprites/full/history_raft_builder_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "sahul", "peaceful"],
+            barks: (
+                idle: ["Bamboo floats. Bamboo bends. Bamboo is the answer.", "Check the lashings. Then check them again.", "The smoke of fires on the far shore: somebody is there, or something burns."],
+                hall: ["We crossed the open sea out of sight of land, with our children and our grandmothers aboard. Nobody does that by accident.", "When the sea was low there was still water between the islands and Sahul. Every crossing was a choice."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_raft_builder"),
+        ),
+    },
+)

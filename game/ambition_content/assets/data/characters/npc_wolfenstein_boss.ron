@@ -1,0 +1,30 @@
+(
+    characters: {
+        // ===== THE EVIL DIMENSION (Jon, 2026-10-15). Wolfenstein, the boss of
+        // Castle Godwin: Frankenstein's monster with the head of Insanity Wolf,
+        // and the armband of the regime. His fight is `wolfenstein_boss`
+        // (`data/boss_profiles.ron`); this row is his body, his parts and his
+        // place in the hall (at the END of the catalog: see the flock above).
+        "npc_wolfenstein_boss": (
+            display_name: "Wolfenstein",
+            cast: (importance: Secondary, roles: {"encounter": ["boss"]}),
+            manifest: "sprites/full/wolfenstein_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            // Its size in its fight, its primary context (Jon, 2026-11-11): the
+            // boss's arena spawn box (84x140) x its sheet's collision_scale over the
+            // frame, applied to this row's idle body.
+            standing_height: Some(142.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "evil", "monster", "wolf"],
+        barks: (
+            on_hit: ["AWOOO-- what.", "Stitches hold. STITCHES HOLD."],
+            idle: ["*a howl that goes on too long*", "Bolts tight. Teeth out."],
+            hall: ["They sewed a wolf to the order. The order did not ask the wolf.", "Papers? I ATE the papers.", "AWOOOOO. Sorry. Every time."],
+        ),
+        hall_dialogue_id: Some("hall_npc_wolfenstein_boss"),
+        ),
+    },
+)

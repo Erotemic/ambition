@@ -1,0 +1,280 @@
+//! ACTOR-NEUTRAL COMBAT GEOMETRY: how a body's collision box and its damageable
+//! hurtbox are derived from its pose.
+//!
+//! ⭐⭐ IT LIVED IN `ambition_boss_encounter` BECAUSE A BOSS WAS THE RICHEST
+//! IMPLEMENTATION, not because any of it is about bosses. `CombatGeometry`'s own
+//! doc says so: *"Player, NPC, Enemy, and Boss each implement it … another
+//! platformer's actor type unifies onto the same volume math by implementing this
+//! trait."* A trait that says that, in a crate named for one of its four
+//! implementors, is a boundary drawn by whoever needed it first.
+//!
+//! ⛔ WHAT STAYED BEHIND, and it is the whole boss half: `BossVolumeContext` (the
+//! boss's own `CombatGeometry` impl — an impl belongs with the type it is FOR),
+//! `BossAnimationFrameSample`, `active_attack_volumes`, `volumes_for_profile` and
+//! the per-profile strike-geometry table. The split is clean because the universal
+//! half named none of them.
+//!
+//! Moved 2026-08-28 (D117), after `ActorSpriteMetrics` left for
+//! `ambition_sprite_sheet` — which is what made the rest of it nameable here.
+
+use ambition_platformer2d_core as ae;
+use ambition_sprite_sheet::{ActorSpriteMetrics, AnimationBox};
+
+pub use aabb::*;
+
+mod aabb;
+
+/// The currently-playing animation row, resolved for hit/hurt-box sampling:
+/// the ordered candidate row keys to try, the elapsed time within that row
+/// (for deriving a frame from `frame_duration`), and an optional exact frame
+/// index from a live animator that overrides the elapsed derivation.
+///
+/// This is the ONE actor-specific input the shared hurtbox math needs — each
+/// actor knows how it picks its current pose (a boss maps an attack profile to
+/// rows; a player/enemy just reports its current animation), but once resolved
+/// the world-space volume derivation is identical for all of them.
+pub struct AnimationSelection {
+    pub keys: Vec<String>,
+    pub elapsed_s: f32,
+    pub live_frame_index: Option<usize>,
+}
+
+/// Canonical dimensions and authored pose data for hurt-region selection.
+/// Physical placement belongs to the accepted body material.
+pub trait CombatGeometry {
+    fn body_size(&self) -> ae::Vec2;
+    fn facing(&self) -> f32;
+    fn combat_size(&self) -> ae::Vec2 {
+        self.body_size()
+    }
+    fn sprite_metrics(&self) -> Option<&ActorSpriteMetrics>;
+    fn hurtbox_selection(&self) -> AnimationSelection;
+}
+
+/// Publish the physical envelope of canonical body or composite material.
+pub fn publish_body_footprint(
+    out: &mut ae::CenteredAabb,
+    body: &ae::BodyKinematics,
+    canonical_size: ae::Vec2,
+) {
+    out.center = body.pos;
+    out.half_size = body.material.half_extent(canonical_size * 0.5);
+}
+
+/// Reflect each AABB's center across the vertical line `axis_x` when `facing`
+/// is leftward (`< 0`), leaving sizes unchanged. The boss sprite mirrors to
+/// face the player, so an off-center body's hit/hurt boxes must mirror with it;
+/// for a centered body this is a no-op (center already on the axis).
+// ⭐ `pub` for the same reason `world_aabb_from_pixel_rect` is: it was
+// `pub(crate)` where the only caller was in-crate, and the crate boundary moved.
+pub fn mirror_x_if_flipped(
+    mut volumes: Vec<ae::CombatVolume>,
+    axis_x: f32,
+    facing: f32,
+) -> Vec<ae::CombatVolume> {
+    if facing >= 0.0 {
+        return volumes;
+    }
+    for volume in &mut volumes {
+        *volume = volume.mirrored_x(axis_x);
+    }
+    volumes
+}
+
+pub fn canonical_damageable_volumes(g: &impl CombatGeometry) -> Vec<ae::CombatVolume> {
+    mirror_x_if_flipped(damageable_volumes_unmirrored(g), 0.0, g.facing())
+}
+
+/// Select canonical regions before pose facing is applied.
+fn damageable_volumes_unmirrored(g: &impl CombatGeometry) -> Vec<ae::CombatVolume> {
+    // Priority:
+    //   1. Per-animation hurtbox for the currently-playing animation
+    //      (attack frames with extended arms get a wider hurtbox than the
+    //      rest pose; a multi-part actor's per-pose rows carve out body
+    //      pieces — e.g. GNU-ton's head-only descent hurtbox).
+    //   2. Static `body_pixel_parts` (multi-rect body for disjointed actors).
+    //   3. Static `body_pixel_bbox` (single-rect alpha bbox).
+    //   4. `combat_size`-driven fallback (actors without sprite metadata).
+    if let Some(metrics) = g.sprite_metrics() {
+        // Scale pixel rects to the visible sprite size, not the smaller LDtk
+        // spawn AABB. See `sprite_world_size` for the rationale.
+        let world_size = sprite_world_size(metrics, g.body_size());
+        let pos = ae::Vec2::ZERO;
+        // (1) Per-animation hurtbox for the actor's current pose. The actor
+        // resolves which row(s) it is showing; the sampling is uniform.
+        let sel = g.hurtbox_selection();
+        for active_anim in &sel.keys {
+            let Some(entry) = metrics.animations.get(active_anim) else {
+                continue;
+            };
+            let Some(box_) = entry.hurtbox.as_ref() else {
+                continue;
+            };
+            if !box_.is_populated() {
+                continue;
+            }
+            // A live animator frame wins; otherwise derive from elapsed.
+            let frame_index = sel
+                .live_frame_index
+                .or_else(|| animation_frame_index(entry, sel.elapsed_s));
+            let volumes = world_space_animation_box_volumes(
+                box_,
+                frame_index,
+                metrics.frame_width,
+                metrics.frame_height,
+                pos,
+                world_size,
+            );
+            if !volumes.is_empty() {
+                return volumes;
+            }
+        }
+        // (2) Static multi-part body.
+        if !metrics.body_pixel_parts.is_empty() {
+            let mut parts = Vec::with_capacity(metrics.body_pixel_parts.len());
+            for part in &metrics.body_pixel_parts {
+                parts.push(ae::CombatVolume::aabb(world_aabb_from_pixel_rect(
+                    part.rect(),
+                    metrics.frame_width,
+                    metrics.frame_height,
+                    pos,
+                    world_size,
+                )));
+            }
+            return parts;
+        }
+        // (3) Static single-rect body.
+        if let Some(bbox) = metrics.body_pixel_bbox {
+            return vec![ae::CombatVolume::aabb(world_aabb_from_pixel_rect(
+                bbox,
+                metrics.frame_width,
+                metrics.frame_height,
+                pos,
+                world_size,
+            ))];
+        }
+    }
+    vec![ae::CombatVolume::aabb(ae::Aabb::new(
+        ae::Vec2::ZERO,
+        g.combat_size() * 0.5,
+    ))]
+}
+
+/// Body-contact damage AABB at the boss's combat envelope — body contact is
+/// "you ran into the boss", not a discrete strike.
+pub fn body_damage_aabb(pos: ae::Vec2, combat_size: ae::Vec2) -> ae::Aabb {
+    ae::Aabb::new(pos, combat_size * 0.5)
+}
+
+// ⭐ THESE TWO CAME WITH THE MATH, and they were `pub(super)` in the boss crate's
+// `frame` module: choosing a world size to scale pixel rects against, and asking
+// a sheet which frame is showing. Neither mentions a boss. The universal half
+// called them, which is the only reason they looked boss-side.
+
+/// Choose the world-space size to scale sprite-pixel rects against.
+/// Prefer the metrics-captured render size (set at boss construction from the
+/// sheet spec's `collision_scale`). Fall back to `ctx.size` when the snapshot
+/// didn't capture one — test fixtures that build `ActorSpriteMetrics`
+/// by hand can leave `sprite_render_size = Vec2::ZERO` to opt out.
+pub fn sprite_world_size(
+    metrics: &ambition_sprite_sheet::ActorSpriteMetrics,
+    fallback: ae::Vec2,
+) -> ae::Vec2 {
+    if metrics.sprite_render_size.x > 0.0 && metrics.sprite_render_size.y > 0.0 {
+        metrics.sprite_render_size
+    } else {
+        fallback
+    }
+}
+
+pub fn animation_frame_index(
+    entry: &ambition_sprite_sheet::AnimationMetrics,
+    elapsed_s: f32,
+) -> Option<usize> {
+    ambition_sprite_sheet::frame_at(entry, elapsed_s)
+}
+
+/// A named body point (`AnimationMetrics::points`, sprite-frame pixels) in
+/// world units, by the same map as the boxes below, before any mirroring.
+pub fn world_space_animation_point(
+    point: (f32, f32),
+    frame_width: u32,
+    frame_height: u32,
+    world_center: ae::Vec2,
+    world_size: ae::Vec2,
+) -> ae::Vec2 {
+    world_point_from_pixel(point.0, point.1, frame_width, frame_height, world_center, world_size)
+}
+
+/// World-space volumes for one authored animation box, at the frame being shown.
+///
+/// Per-frame data still outranks the coarse per-animation box, so a large moving
+/// part (GNU-ton's head) tracks the drawn pose rather than one average.
+pub fn world_space_animation_box_volumes(
+    box_: &AnimationBox,
+    frame_index: Option<usize>,
+    frame_width: u32,
+    frame_height: u32,
+    world_center: ae::Vec2,
+    world_size: ae::Vec2,
+) -> Vec<ae::CombatVolume> {
+    let hull = |poly: &[(f32, f32)]| {
+        ae::CombatVolume::convex(
+            poly.iter()
+                .map(|(x, y)| {
+                    world_point_from_pixel(
+                        *x,
+                        *y,
+                        frame_width,
+                        frame_height,
+                        world_center,
+                        world_size,
+                    )
+                })
+                .collect(),
+        )
+    };
+    let boxes = |parts: &[ambition_sprite_sheet::NamedPixelRect], bbox| {
+        // A part that authored a hull IS that hull; the rest fall back to their
+        // rects. Mixing the two in one silhouette is normal — a hooded head is
+        // shaped and a shoulder pad is honestly a box.
+        if parts.iter().any(|part| !part.poly.is_empty()) {
+            return parts
+                .iter()
+                .map(|part| {
+                    if part.poly.is_empty() {
+                        ae::CombatVolume::aabb(world_aabb_from_pixel_rect(
+                            part.rect(),
+                            frame_width,
+                            frame_height,
+                            world_center,
+                            world_size,
+                        ))
+                    } else {
+                        hull(&part.poly)
+                    }
+                })
+                .collect::<Vec<_>>();
+        }
+        world_space_body_aabbs_from_parts(
+            parts,
+            bbox,
+            frame_width,
+            frame_height,
+            world_center,
+            world_size,
+        )
+        .into_iter()
+        .map(ae::CombatVolume::aabb)
+        .collect::<Vec<_>>()
+    };
+    // WHICH authored shape this frame shows is `frame_space::sample`'s call, and
+    // the character attack path asks the same question through the same
+    // function — the precedence (per-frame outranks per-animation, hull
+    // outranks rectangles) has one home rather than a copy per consumer.
+    match ambition_sprite_sheet::SampledBox::sample(box_, frame_index) {
+        None => Vec::new(),
+        Some(ambition_sprite_sheet::SampledBox::Poly(poly)) => vec![hull(poly)],
+        Some(ambition_sprite_sheet::SampledBox::Rects(parts, bbox)) => boxes(parts, bbox),
+    }
+}

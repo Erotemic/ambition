@@ -1,0 +1,103 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "cactus_cat",
+            contracts: (moveset: Some((
+                verbs: {"attack": "thorn_pounce"},
+                moves: [(
+                    id: "thorn_pounce",
+                    display_name: Some("Thorn Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.88,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.33, end_s: 0.55, tag: Active, volumes: [(
+                            shape: Rect(offset: (29.0, -4.0), half_extents: (9.0, 10.0)),
+                            damage: 1, knockback: 152.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.55, end_s: 0.88, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.33, kind: Impulse(local: (157.0, 0.0), mode: Set)),
+                        (at_s: 0.33, kind: HoldVelocity(seconds: 0.22)),
+                        (at_s: 0.33, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.55, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "snake_eyes",
+            contracts: (moveset: Some((
+                verbs: {"attack": "coil_bite"},
+                moves: [(
+                    id: "coil_bite",
+                    display_name: Some("Coil Bite"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.432, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.432, end_s: 0.624, tag: Active, volumes: [(
+                            shape: Rect(offset: (24.0, -8.0), half_extents: (9.0, 8.0)),
+                            damage: 1, knockback: 142.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.624, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.432, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true),
+                )],
+            ))),
+        ),
+        (
+            id: "card_shark",
+            contracts: (moveset: Some((
+                verbs: {"attack": "shark_snap", "ranged": "card_flick"},
+                moves: [
+                    (
+                        id: "shark_snap",
+                        display_name: Some("Shark Snap"),
+                        clip: (clip: "attack_bite", fallbacks: ["idle"]),
+                        duration_s: 0.91,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.325, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.325, end_s: 0.52, tag: Active, volumes: [(
+                                shape: Rect(offset: (32.0, 0.0), half_extents: (11.0, 11.0)),
+                                damage: 2, knockback: 166.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                            )], motion_scale: 0.0),
+                            (start_s: 0.52, end_s: 0.91, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.325, kind: Sfx(cue: "swing.light")),
+                        ],
+                        gates: (stance: Grounded, roots_steering: true),
+                    ),
+                    (
+                        id: "card_flick",
+                        display_name: Some("Card Flick"),
+                        clip: (clip: "attack_side", fallbacks: ["idle"]),
+                        duration_s: 0.91,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.39, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.39, end_s: 0.91, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.39, kind: Ranged),
+                        ],
+                        gates: (stance: Grounded, roots_steering: true),
+                    ),
+                ],
+            ))),
+        ),
+    ],
+)

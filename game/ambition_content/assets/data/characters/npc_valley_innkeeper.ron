@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_valley_innkeeper": (
+            display_name: "Mrs. Tallow",
+            // The keeper of the Hobford inn.
+            tumbles: true,
+            manifest: "sprites/full/valley_innkeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            tags: ["developed", "townsfolk", "valley_village", "peaceful"],
+            barks: (
+                idle: ["Come in, love.", "I've still got supper to put on.", "I'll leave the big table free for the regulars."],
+                on_hit: ["What on earth?", "Stop that!"],
+                provoked: ["Out!"],
+                hall: ["If the room's still going round, don't try the stairs.", "Oh, I can always find room for one more at supper."],
+            ),
+            hall_dialogue_id: Some("hall_npc_valley_innkeeper"),
+        ),
+    },
+)

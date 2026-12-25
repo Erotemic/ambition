@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_zheng_hey": (
+            display_name: "Zheng Hey",
+            // Commands the treasure fleet off the Monsoon Coast; a parody of Zheng He.
+            manifest: "sprites/full/history_zheng_hey_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 190 cm.
+            standing_height: Some(73.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["Ow! I have two hundred and fifty ships, you know.", "Hey! Watch the hat. The wings are official."],
+                provoked: ["My flagship is longer than this whole room. Think about that before you try it."],
+                idle: ["Hey. Is that a dhow? Cute.", "Fair wind, full holds."],
+                hall: ["Seven voyages across the Indian Ocean, to Arabia and the coast of Africa. Twenty-eight thousand men. We did not come to conquer. We came to be seen. It worked.", "Envoys from the coast of Africa sent the emperor a giraffe, and I brought it home. The court said it was a qilin, a sign of heaven. I said yes. You do not argue with a giraffe like that.", "My ship is the size of a town. The town has a ship. That is how big it is.", "After me, the court stopped the voyages, and some say it burned the records. All that ocean, and they chose to stay home. Hey. Their loss."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_zheng_hey"),
+        ),
+    },
+)

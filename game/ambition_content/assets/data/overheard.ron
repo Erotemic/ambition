@@ -1,0 +1,278 @@
+// Overheard conversations (`src/overheard.rs`): people nearby talking to each
+// other. A scene plays when the player is within `earshot` px of every
+// speaker in one room; the player keeps control, each line shows in the
+// dialogue box (portrait, name, typed-out words), and walking away
+// stops it. A scene heard to the end does not play again this session.
+//
+// Lines are `(speaker character id, words)`. Every speaker of a line must be
+// in `speakers`. For a joinable scene, give each speaker a Talk node.
+// Interact opens that node. Use the story facts to end the public lines.
+(
+    scenes: [
+        (
+            id: "workshop_crossing",
+            speakers: ["npc_creator", "npc_alice"],
+            requires: ["intro_greeting_started", "alice_at_the_workshop"],
+            unless: ["intro_alice_waited", "alice_met_scout", "alice_left_workshop", "intro_training_active"],
+            joinable: true,
+            earshot: 280.0,
+            lines: [
+                ("npc_creator", "Alice! Come in. How was the crossing?"),
+                ("npc_alice", "Wet. Your bridge is still missing."),
+                ("npc_creator", "I put a plank across the stream."),
+                ("npc_alice", "I found it. Half a mile downstream."),
+                ("npc_creator", "Scout! Come meet Alice."),
+            ],
+        ),
+        (
+            id: "workshop_crossing_after_practice",
+            speakers: ["npc_creator", "npc_alice"],
+            requires: ["intro_alice_waited", "intro_greeting_started", "alice_at_the_workshop"],
+            unless: ["alice_met_scout", "alice_left_workshop", "intro_training_active"],
+            joinable: true,
+            earshot: 280.0,
+            lines: [
+                ("npc_creator", "Sorry to keep you, Alice. How was the crossing?"),
+                ("npc_alice", "Wet. Your bridge is still missing."),
+                ("npc_creator", "I put a plank across the stream."),
+                ("npc_alice", "I found it. Half a mile downstream."),
+                ("npc_creator", "Scout! Come meet Alice."),
+            ],
+        ),
+        (
+            id: "meadow_survey",
+            speakers: ["npc_bob", "npc_hobford_widdershins"],
+            requires: ["intro_survey_meeting_started"],
+            unless: ["survey_joined", "hobford_survey_meeting_done", "intro_raid_ready"],
+            joinable: true,
+            lines: [
+                ("npc_hobford_widdershins", "You've missed a road."),
+                ("npc_bob", "Where?"),
+                ("npc_hobford_widdershins", "See that gap in the hedge? Follow the schoolchildren."),
+                ("npc_bob", "Oh, that goes all the way through? Pass me the green pencil."),
+            ],
+        ),
+        (
+            id: "war_room_briefing",
+            speakers: ["npc_general", "npc_mallory", "npc_tower_brandt"],
+            earshot: 340.0,
+            lines: [
+                ("npc_general", "Brandt. The signal floor lost the eastern relay again."),
+                ("npc_tower_brandt", "Third time this week, sir. The gate keeps dropping its handshake."),
+                ("npc_mallory", "It drops it at the same minute every night. That isn't weather. Someone is listening."),
+                ("npc_general", "Then we change the minute. Mallory, draft me a new schedule."),
+                ("npc_mallory", "Already drafted, sir. It's on the table under your coffee."),
+            ],
+        ),
+        (
+            id: "war_room_sisters",
+            speakers: ["npc_mallory", "npc_eve"],
+            earshot: 260.0,
+            lines: [
+                ("npc_eve", "You moved the relay schedule. I noticed."),
+                ("npc_mallory", "You notice everything. That's what worries me."),
+                ("npc_eve", "Relax. I only read it. I didn't change it."),
+                ("npc_mallory", "This time."),
+            ],
+        ),
+        (
+            id: "workshop_knee_joint",
+            speakers: ["npc_oiler", "npc_fia"],
+            earshot: 320.0,
+            lines: [
+                ("npc_oiler", "Fia, the knee joint. Did you find the fault?"),
+                ("npc_fia", "The bearing was fine. A washer was in backwards. It took me an hour to see it."),
+                ("npc_oiler", "An hour is fast. I once spent a day on a washer."),
+                ("npc_fia", "You told me it was two days."),
+                ("npc_oiler", "It gets longer every time I tell it."),
+            ],
+        ),
+        (
+            id: "starlight_square_tea",
+            speakers: ["teapot", "teacup"],
+            earshot: 260.0,
+            lines: [
+                ("teapot", "You are standing too close to the edge of the saucer again."),
+                ("teacup", "I like the view. The whole square is in it."),
+                ("teapot", "You will chip. Then where will we be?"),
+                ("teacup", "On a shelf, together. That doesn't sound so bad."),
+            ],
+        ),
+        // Hobford (story: hobford-residents.md). Each meets where the
+        // residents' days bring them together (npc_lives.ron).
+        (
+            // Tuppence at Temper's counter at eleven (import_day).
+            id: "hobford_the_new_model",
+            speakers: ["dwarf_smith", "npc_valley_trader"],
+            earshot: 300.0,
+            lines: [
+                ("dwarf_smith", "The hinge springs. Did they come?"),
+                ("npc_valley_trader", "Not yet. But look at this. It folds up. I don't know why you'd want it to, but it does."),
+                ("dwarf_smith", "Spare parts?"),
+                ("npc_valley_trader", "I can get the new model by Thursday."),
+                ("dwarf_smith", "I didn't ask about the new model."),
+            ],
+        ),
+        (
+            // Rusk brings his sister flour at ten (miller_day).
+            id: "hobford_the_good_flour",
+            speakers: ["npc_valley_miller", "npc_valley_innkeeper"],
+            earshot: 300.0,
+            lines: [
+                ("npc_valley_miller", "Six sacks. The coarse one, for the bread."),
+                ("npc_valley_innkeeper", "Six is right. The rest of the kitchen runs on the other."),
+                ("npc_valley_miller", "I saw the sacks in the storeroom."),
+                ("npc_valley_innkeeper", "I know you did. Half the people who eat here are on a carter's wage, Rusk."),
+                ("npc_valley_miller", "I know. My father used to stop the wheel one day a week. I ran it twice last week."),
+            ],
+        ),
+        (
+            // The story's scene seed 6 (hobford-residents.md), at the inn: Mutton
+            // by the door where he can see the sky (shepherd_day), a cloud sheep
+            // drifting over, and nobody explains it. Tallow is at her counter.
+            id: "hobford_one_of_yours",
+            speakers: ["npc_valley_shepherd", "npc_valley_innkeeper"],
+            earshot: 420.0,
+            lines: [
+                ("npc_valley_innkeeper", "Mutton. There's one of yours over the chimney again."),
+                ("npc_valley_shepherd", "That one'll be down when she's hungry."),
+                ("npc_valley_innkeeper", "She was up there yesterday."),
+                ("npc_valley_shepherd", "She was hungry yesterday, too."),
+            ],
+        ),
+        (
+            // The story's scene seed 1 (hobford-residents.md): a customer asks
+            // Temper for a laser sword. In the evening Temper is at the inn's
+            // door (smith_day) and Sir Cumference at the party's table, so he
+            // calls across the common room; the earshot spans it.
+            id: "hobford_a_sword_that_hums",
+            speakers: ["npc_fantasy_knight", "dwarf_smith"],
+            earshot: 420.0,
+            lines: [
+                ("npc_fantasy_knight", "Temper! A word, while I have you. Do you make laser swords?"),
+                ("dwarf_smith", "Do I what."),
+                ("npc_fantasy_knight", "There was one in the catalogue at the gate. A blade of light. It hums."),
+                ("dwarf_smith", "I make swords. Of steel. That you sharpen."),
+                ("npc_fantasy_knight", "Could it hum?"),
+                ("dwarf_smith", "...Come by the counter tomorrow. Bring the catalogue."),
+            ],
+        ),
+        (
+            // Kit at Temper's counter for parts (repair_shop_day): the story's
+            // radio mounting plate, each doing his own job.
+            id: "hobford_the_mounting_plate",
+            speakers: ["npc_hobford_kit", "dwarf_smith"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_kit", "Temper. The radio's mounting plate cracked. Can you cut me another?"),
+                ("dwarf_smith", "Same holes?"),
+                ("npc_hobford_kit", "Same holes. The new receiver sits a finger lower, though."),
+                ("dwarf_smith", "Then I'll file the slot long. You set the board in it."),
+                ("npc_hobford_kit", "I wasn't going to let you near the board."),
+                ("dwarf_smith", "And I wasn't going to let you near the file."),
+            ],
+        ),
+        (
+            // Mutton's wool at Purl's stall in the morning (shepherd_day).
+            id: "hobford_the_grey_ones_fleece",
+            speakers: ["npc_valley_shepherd", "npc_hobford_purl"],
+            earshot: 300.0,
+            lines: [
+                ("npc_valley_shepherd", "Two fleeces. Same as last month."),
+                ("npc_hobford_purl", "This one's the grey ewe. The one that walks into the wind."),
+                ("npc_valley_shepherd", "She does. How did you know?"),
+                ("npc_hobford_purl", "It's coarser on one side."),
+                ("npc_valley_shepherd", "Tuppence wants twice as much next year."),
+                ("npc_hobford_purl", "And what did you tell her?"),
+                ("npc_valley_shepherd", "I'd need twice as many sheep. And somewhere to put them."),
+            ],
+        ),
+        (
+            // Gherkin's vegetables at the inn at noon (grocer_day).
+            id: "hobford_some_of_the_beans",
+            speakers: ["npc_hobford_gherkin", "npc_valley_innkeeper"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_gherkin", "Tallow! The beans came in. Well. Some of them did."),
+                ("npc_valley_innkeeper", "How many is some?"),
+                ("npc_hobford_gherkin", "Eleven. But look at this one. They said these would grow anywhere. I tried anywhere."),
+                ("npc_valley_innkeeper", "I'll take the carrots, Gherkin."),
+            ],
+        ),
+        (
+            // The cabbage at the commons, where the mayor walks (grocer_day).
+            id: "hobford_a_different_category",
+            speakers: ["npc_hobford_gherkin", "npc_hobford_widdershins"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_gherkin", "Thirty-eight pounds! Go on, pick it up!"),
+                ("npc_hobford_widdershins", "Most impressive. How does it taste?"),
+                ("npc_hobford_gherkin", "That's a different category."),
+                ("npc_hobford_widdershins", "This year the show weighs them without the stalk. I've written to the committee."),
+                ("npc_hobford_gherkin", "You are the committee."),
+            ],
+        ),
+        (
+            // Purl at Kit's at noon (tailor_day).
+            id: "hobford_the_winder",
+            speakers: ["npc_hobford_purl", "npc_hobford_kit"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_purl", "The winder you fixed winds."),
+                ("npc_hobford_kit", "Good. Anything else wrong with it?"),
+                ("npc_hobford_purl", "It came with a booklet. I didn't need the booklet."),
+                ("npc_hobford_kit", "Nobody needs the booklet."),
+            ],
+        ),
+        (
+            // Goose and Anvil fish the farm pond in the morning (their days
+            // in npc_lives.ron; story: hobford-community.md).
+            id: "hobford_the_pond",
+            speakers: ["npc_hobford_goose", "npc_hobford_anvil"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_anvil", "You've no bait on that hook."),
+                ("npc_hobford_goose", "I know."),
+                ("npc_hobford_anvil", "Then what are you fishing for?"),
+                ("npc_hobford_goose", "The morning. It's biting very well."),
+            ],
+        ),
+        // The passengers of the Frontier's three lines, one pair to a coach.
+        (
+            id: "the_flat_piano",
+            speakers: ["npc_frontier_piano_tuner", "npc_frontier_seed_salesman"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_seed_salesman", "You've had your hand on that case since the Siding."),
+                ("npc_frontier_piano_tuner", "Forty hammers and two forks. The piano in Dry Dock has been flat since spring."),
+                ("npc_frontier_seed_salesman", "Does anybody there notice?"),
+                ("npc_frontier_piano_tuner", "The singer does. He has been singing low to meet it."),
+                ("npc_frontier_seed_salesman", "I had a customer like that. His beans came up crooked, so he moved the fence."),
+            ],
+        ),
+        (
+            id: "ropes_on_the_line",
+            speakers: ["npc_frontier_schoolteacher", "npc_frontier_shearer"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_shearer", "There go the ropes."),
+                ("npc_frontier_schoolteacher", "I beg your pardon?"),
+                ("npc_frontier_shearer", "They hang over the line in front of a low bridge. Anybody on the roof gets slapped, and gets down."),
+                ("npc_frontier_schoolteacher", "Is there often somebody on the roof?"),
+                ("npc_frontier_shearer", "Listen for a thump. If there isn't one, they knew about the ropes."),
+            ],
+        ),
+        (
+            id: "nine_feet_of_salt",
+            speakers: ["npc_frontier_salt_raker", "npc_frontier_telegraphist"],
+            earshot: 260.0,
+            lines: [
+                ("npc_frontier_telegraphist", "Is the salt really nine feet deep?"),
+                ("npc_frontier_salt_raker", "Where I work. I dropped a shovel down a crack in it and heard it land on Tuesday."),
+                ("npc_frontier_telegraphist", "When did you drop it?"),
+                ("npc_frontier_salt_raker", "Tuesday. It was not much of a crack."),
+                ("npc_frontier_telegraphist", "I'm going to send that to Copper as soon as we stop."),
+            ],
+        ),
+    ],
+)

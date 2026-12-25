@@ -1,0 +1,19 @@
+(
+    characters: {
+        "white_tailed_deer": (
+            display_name: "White-tailed Deer",
+            manifest: "sprites/full/white_tailed_deer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "cervid", "antlered", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*freezes, white tail raised*"], hall: ["*freezes, white tail raised*"]),
+            hall_dialogue_id: Some("hall_white_tailed_deer"),
+            max_health: Some(4),
+        ),
+    },
+)

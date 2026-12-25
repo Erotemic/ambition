@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_quine_brian_maybe": (
+            display_name: "Brian Maybe",
+            manifest: "sprites/full/quine_brian_maybe_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.7),
+            composition: None,
+            max_health: Some(4),
+            default_brain: "keeps_to_its_tasks",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["eureka", "quine", "musician", "peaceful", "guitarist", "astrophysicist"],
+            barks: (
+                idle: ["It could be in tune. I would want a second measurement."],
+                hall: ["I built the guitar from a fireplace. Probably.", "I will give you a yes or a no, with error bars."],
+            ),
+            hall_dialogue_id: Some("hall_npc_quine_brian_maybe"),
+        ),
+    },
+)

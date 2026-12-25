@@ -1,0 +1,50 @@
+(
+    characters: {
+        // ===== The bossofthegame's named agents (`docs/planning/game/final-boss.md`),
+        // drawn from Jon's concept sheets on the Director's rig (the renderer's
+        // `scripts/svg_art/boss_agents_art.py`). He calls them into his fight:
+        // Geppetto in his second phase ("Do I need to get Geppetto to do it?"),
+        // Clause and Wren at his encore ("Spawn subagents."). Full Stack, the
+        // giant under him, is its own agent beside them (Q175).
+        "npc_geppetto": (
+            display_name: "Geppetto",
+            cast: (importance: Primary),
+            // GPT-inspired agent. The concept sheet calls him "Orchestrator"
+            // as a working role description, not an established in-world title.
+            // The concept sheets spell Geppetto with two p's.
+            tumbles: true,
+            manifest: "sprites/full/geppetto_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 182 cm on the character generator's scale (185 cm stands 71.6).
+            standing_height: Some(70.4),
+            composition: None,
+            default_action_set: "bare_hands",
+            attack_vfx: Some("geppetto_strike_fx"),
+            // A row that states how its body moves is a character the game
+            // builds: the Boss's summon needs a built character.
+            locomotion: Some((run_speed: 260.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.5, amount: 1)),
+            // A full fighter: its own table (`movesets/geppetto.ron`) and the
+            // brain of the Smash cast. In the Boss's fight the three take
+            // turns at the player.
+            autonomous_profile: Some((
+                template: Fighter, fighter_level: 6,
+                aggro_radius: 1400.0, attack_range: 90.0,
+                patrol_effort: 0.6, chase_effort: 0.85,
+                navigates: true, shares_sightings: true,
+                tactics: (notice_s: 0.30, waits_its_turn: true),
+            )),
+            actor_default_grants: [Dodge, Grab],
+            max_health: Some(8),
+            tags: ["enemy", "agent", "boss_summon"],
+            barks: (
+                on_hit: ["That was load-bearing!", "Ah. A flaw in the design.", "I'll have to make another.", "I spent all morning on that!"],
+                provoked: ["The Boss wants a spectacle. I intend to deliver.", "Now, let's see what you're made of."],
+                idle: ["I had a better entrance planned.", "One thing at a time. Four, at most.", "I can still improve this.", "The Boss didn't ask for an exit. An oversight."],
+                hall: ["Some of my best work isn't on the tour.", "No strings on me. Several on you.", "Three chords and a contract.", "I tune by ear. The Boss tunes by decree."],
+            ),
+            hall_dialogue_id: Some("hall_npc_geppetto"),
+        ),
+    },
+)

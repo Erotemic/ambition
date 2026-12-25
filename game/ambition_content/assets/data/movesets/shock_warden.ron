@@ -1,0 +1,79 @@
+// The baton sweep lowers the shield. A successful deflection triggers the shield bash.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_shock_warden",
+            contracts: (
+                moveset: Some((
+                    verbs: {
+                        "attack": "warden_baton_sweep",
+                        "special": "shock_warden_shield_bash",
+                    },
+                    moves: [
+                        (
+                            id: "warden_baton_sweep",
+                            display_name: Some("Baton Sweep"),
+                            clip: (clip: "baton_attack"),
+                            duration_s: 1.40,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.75, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.75, end_s: 0.84, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (26.0, -4.0), half_extents: (10.0, 7.0)),
+                                    depicted_by_owner: true,
+                                    damage: 2, knockback: 190.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.22)),
+                                )]),
+                                (start_s: 0.84, end_s: 0.98, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (25.0, 4.0), half_extents: (11.0, 6.0)),
+                                    depicted_by_owner: true,
+                                    damage: 2, knockback: 190.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.22)),
+                                )]),
+                                (start_s: 0.98, end_s: 1.40, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.75, kind: Impulse(local: (115.0, 0.0), mode: Set)),
+                                (at_s: 0.75, kind: HoldVelocity(seconds: 0.12)),
+                                (at_s: 0.87, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
+                            id: "shock_warden_shield_bash",
+                            display_name: Some("Shield Bash"),
+                            clip: (clip: "shield_bash"),
+                            duration_s: 0.85,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.25, end_s: 0.36, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (39.0, 3.0), half_extents: (14.0, 29.0)),
+                                    depicted_by_owner: true,
+                                    damage: 1, knockback: 260.0,
+                                    launch_dir: Some((1.0, -0.4)),
+                                    hit_sfx: Some("player.robot.slash.impact.metal.gong"),
+                                )]),
+                                (start_s: 0.36, end_s: 0.49, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (53.0, 6.0), half_extents: (14.0, 29.0)),
+                                    depicted_by_owner: true,
+                                    damage: 1, knockback: 260.0,
+                                    launch_dir: Some((1.0, -0.4)),
+                                    hit_sfx: Some("player.robot.slash.impact.metal.gong"),
+                                )]),
+                                (start_s: 0.49, end_s: 0.85, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.21, kind: Impulse(local: (260.0, 0.0), mode: SetSide)),
+                                (at_s: 0.21, kind: HoldVelocity(seconds: 0.18)),
+                                (at_s: 0.39, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

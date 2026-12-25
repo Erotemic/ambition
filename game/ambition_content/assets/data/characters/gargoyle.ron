@@ -1,0 +1,36 @@
+(
+    characters: {
+        "gargoyle": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Gargoyle",
+            hall_dialogue_id: Some("hall_gargoyle"),
+            manifest: "sprites/full/gargoyle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            composition: None,
+            default_action_set: "gargoyle_rake",
+            locomotion: Some((run_speed: 102.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 390.0,
+                attack_range: 62.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.80,
+                attack_cooldown_s: 1.10,
+                shares_sightings: false,
+                tactics: (notice_s: 0.52, waits_its_turn: true, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(7),
+            mass: Some(4.5),
+            tags: ["enemy", "fantasy", "monster", "gargoyle", "stone", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it was a drainpipe once. It remembers every storm.*", "*as still as the roof it came off*"],
+                on_hit: ["*chips of granite skitter*"],
+                idle: ["*stone grinds on stone*"],
+            ),
+        ),
+    },
+)

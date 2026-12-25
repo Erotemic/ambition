@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_rani_lakshmibai": (
+            display_name: "Rani Lakshmibai",
+            // Rani Lakshmibai of Jhansi (about 1828-1858), a leader of the rising of 1857, in riding dress with a sheathed sword.
+            manifest: "sprites/full/history_rani_lakshmibai_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bengal", "peaceful"],
+            barks: (
+                idle: ["Jhansi is mine. I will not give it.", "*her hand rests on the hilt*", "Ride well, or do not ride."],
+                hall: ["When my husband died, the Company would not accept our adopted son as heir, and took Jhansi by its 'doctrine of lapse'. I said: I will not give up my Jhansi.", "In 1857 the rising came. In 1858 I died fighting near Gwalior. The British general who fought me is said to have called me the most dangerous of the rebel leaders."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_rani_lakshmibai"),
+        ),
+    },
+)

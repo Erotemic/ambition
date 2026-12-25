@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The golden eagle: a falconer's eagle with its hood pushed back. It
+        // flies, and it dives at you talons first (its windup row lifts its wings
+        // high). It has no shot: a floater that strikes in melee dives, so it is
+        // `Aerial`.
+        "golden_eagle": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Golden Eagle",
+            manifest: "sprites/full/golden_eagle_spritesheet.ron",
+            tier: Basement,
+            body_kind: Floating,
+            standing_height: Some(34.0),
+            composition: None,
+            default_action_set: "golden_eagle_dive",
+            locomotion: Some((run_speed: 170.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 600.0,
+                attack_range: 150.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.4, notice_s: 0.4),
+            )),
+            max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            tags: ["enemy", "history", "steppe", "bird"],
+        barks: (
+            on_hit: ["KREEE!", "Feathers! Those were attached!"],
+            provoked: ["Hood off. Eyes on you."],
+            idle: ["*a long, high whistle*", "*it adjusts its hood, which is not on*"],
+            hall: ["On the steppe the eagle hunters hunt foxes with us, and wolves if the hunter is brave. The hunter is never as brave as I am.", "The hood keeps me calm. It is off now. Draw your own conclusions."],
+        ),
+        hall_dialogue_id: Some("hall_golden_eagle"),
+        ),
+    },
+)

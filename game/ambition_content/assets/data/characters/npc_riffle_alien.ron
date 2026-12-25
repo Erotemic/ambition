@@ -1,0 +1,18 @@
+(
+    characters: {
+        "npc_riffle_alien": (
+            display_name: "Riffle",
+            manifest: "sprites/full/riffle_alien_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(53.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "riffle"],
+            hall_dialogue_id: Some("hall_npc_riffle_alien"),
+            max_health: Some(4),
+            barks: (hall: ["I see you from three sides. Your best side is facing away."]),
+        ),
+    },
+)

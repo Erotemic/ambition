@@ -1,0 +1,242 @@
+#![cfg(feature = "rl_sim")]
+//! A replayed room's bodies are whole on the tick they are rebuilt.
+//!
+//! A replay rebuilds the room inside the transition commit, which runs late in
+//! the tick, after the persona derive. So a body that construction left for the
+//! derive to finish spends a whole tick unfinished on this road, while on a room
+//! load the same derive happens to run after the spawn and hides it. Measured in
+//! the Hall of Characters on 2026-09-25: the four characters placed without
+//! authored locomotion (`mary_o`, `mary_o_tall`, `sanic`, `super_sanic`) were
+//! rebuilt at the unauthored 4 hit points with an empty kit, and became the
+//! 1-hit fighters the room load had built one tick later.
+
+use crate::common::{base, fixed_60hz_room_sim};
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+use ambition_platformer2d::characters::brain::action_set::IdentityKit;
+use ambition_platformer2d::combat::moveset::ActorMoveset;
+use ambition_platformer2d::platformer::sim_id::SimId;
+use bevy::prelude::*;
+use std::collections::BTreeMap;
+
+/// What the persona derive would write, per worn body, keyed by stable id.
+fn persona_facts(world: &mut World) -> BTreeMap<String, (Entity, String, String)> {
+    let mut bodies = world.query::<(
+        Entity,
+        &SimId,
+        &CharacterForm,
+        &BodyHealth,
+        &IdentityKit,
+        &ActorMoveset,
+    )>();
+    bodies
+        .iter(world)
+        .map(|(entity, sim_id, worn, health, kit, moveset)| {
+            (
+                sim_id.as_str().to_string(),
+                (
+                    entity,
+                    worn.id().to_string(),
+                    format!("{:?} {kit:?} {moveset:?}", health.health.max),
+                ),
+            )
+        })
+        .collect()
+}
+
+/// Every worn body's physical facts against its PREPARED character, not
+/// against another construction: "load equals replay" cannot tell both right
+/// from both wrong, and the Hall's mites were built without their death traits
+/// on both roads. Returns how many bodies author death traits, so a caller can
+/// prove the capability arm saw one.
+fn assert_built_as_prepared(world: &mut World, when: &str) -> usize {
+    let mut bodies = world.query::<(
+        &SimId,
+        &CharacterForm,
+        &BodyHealth,
+        &ambition_platformer2d::combat::components::CombatCapabilities,
+    )>();
+    let built: Vec<_> = bodies
+        .iter(world)
+        .map(|(sim_id, worn, health, caps)| {
+            (sim_id.as_str().to_string(), worn.id().to_string(), health.health.max, caps.clone())
+        })
+        .collect();
+    let registry = world.resource::<ambition_platformer2d::character::PreparedCharacterRegistry>();
+    let mut with_traits = 0;
+    for (id, worn, max, caps) in built {
+        let Some(prepared) = registry.get(&worn) else {
+            continue;
+        };
+        with_traits += usize::from(prepared.death_traits.is_some());
+        assert_eq!(
+            caps,
+            prepared
+                .death_traits
+                .as_ref()
+                .map(ambition_platformer2d::combat::components::CombatCapabilities::from)
+                .unwrap_or_default(),
+            "{when}: {id} wearing `{worn}` was built without its authored death traits"
+        );
+        assert_eq!(
+            max,
+            prepared.vitals.max_health.map_or(
+                ambition_platformer2d::characters::actor::DEFAULT_UNAUTHORED_BODY_HEALTH,
+                |max| max.max(1)
+            ),
+            "{when}: {id} wearing `{worn}` was built without its authored health"
+        );
+    }
+    with_traits
+}
+
+/// The Hall's wings split the population: the mites, which author death
+/// traits, stay in the main hall, and `sanic`, a character with vitals and no
+/// locomotion, sits in the wing of main characters.
+#[test]
+fn a_replayed_room_is_rebuilt_with_the_persona_the_room_load_built() {
+    let traits = replay_rebuilds_personas(&crate::common::hall_room_for("npc_exploding_mite"), 5);
+    assert!(
+        traits > 0,
+        "the Hall must place a character that authors death traits (the mites), \
+         or the capability arm is vacuous"
+    );
+    replay_rebuilds_personas(&crate::common::hall_room_for("sanic"), 5);
+}
+
+/// Replay `room` and compare every rebuilt body with the room load; returns
+/// how many bodies author death traits.
+fn replay_rebuilds_personas(room: &str, at_least: usize) -> usize {
+    let mut sim = fixed_60hz_room_sim(room);
+    sim.step_n(base(), 10);
+    let loaded = persona_facts(sim.world_mut());
+    let traits = assert_built_as_prepared(sim.world_mut(), "room load");
+    if room == crate::common::hall_room_for("sanic") {
+        assert!(
+            loaded.values().any(|(_, worn, _)| worn == "sanic"),
+            "the main characters' wing must still place `sanic`, a character with \
+             vitals and no locomotion, or this test is about a different population"
+        );
+    }
+
+    sim.world_mut().write_message(
+        ambition_platformer2d::session::reset::RoomReplayRequested::manual(),
+    );
+    // The first tick on which the room's bodies are new entities.
+    let rebuilt = (0..12)
+        .find_map(|_| {
+            sim.step(base());
+            let now = persona_facts(sim.world_mut());
+            let replaced = now
+                .iter()
+                .any(|(id, (entity, ..))| loaded.get(id).is_some_and(|(old, ..)| old != entity));
+            replaced.then_some(now)
+        })
+        .expect("the replay rebuilt the room within 12 ticks");
+    assert_built_as_prepared(sim.world_mut(), "replay rebuild tick");
+    sim.step_n(base(), 3);
+    let settled = persona_facts(sim.world_mut());
+
+    let mut compared = 0;
+    for (id, (entity, worn, facts)) in &rebuilt {
+        let Some((old_entity, _, loaded_facts)) = loaded.get(id) else {
+            continue;
+        };
+        if old_entity == entity {
+            continue;
+        }
+        compared += 1;
+        assert_eq!(
+            facts, loaded_facts,
+            "{id} wearing `{worn}` was rebuilt with different persona facts than \
+             the room load built (health max, identity kit, moveset)"
+        );
+        assert_eq!(
+            Some(facts),
+            settled.get(id).map(|(_, _, facts)| facts),
+            "{id} wearing `{worn}` changed persona facts after it was rebuilt: \
+             construction left them for a later tick"
+        );
+    }
+    assert!(
+        compared > at_least,
+        "{room}'s worn bodies must be rebuilt by the replay ({compared} compared)"
+    );
+    traits
+}
+
+/// What the decision pass found unattached on one tick.
+#[derive(Resource, Default)]
+struct UnattachedAtDecision {
+    /// Every body the decision pass saw, so the caller can find the rebuilt ones.
+    seen: std::collections::HashSet<Entity>,
+    /// Brained bodies with no belief memory for their senses to update.
+    memoryless: Vec<Entity>,
+}
+
+fn record_unattached_at_decision(
+    mut out: ResMut<UnattachedAtDecision>,
+    brained: Query<
+        (
+            Entity,
+            Has<ambition_platformer2d::characters::perception::PerceptionMemory>,
+        ),
+        (
+            With<ambition_platformer2d::characters::brain::Brain>,
+            With<ambition_platformer2d::platformer::lifecycle::FeatureSimEntity>,
+            Without<ambition_platformer2d::platformer::markers::PlayerEntity>,
+            Without<ambition_platformer2d::boss_encounter::BossConfig>,
+        ),
+    >,
+) {
+    for (entity, has_memory) in &brained {
+        out.seen.insert(entity);
+        if !has_memory {
+            out.memoryless.push(entity);
+        }
+    }
+}
+
+/// A rebuilt body is complete before anything decides for it.
+///
+/// The transition commit rebuilds the room after the first-sight systems of
+/// the tick have run, so a body that waited for one would decide without it.
+/// Nothing is left to wait for. A body's senses and its dormancy are derived
+/// when it decides. Its belief memory is built with its brain (`Brain`
+/// requires it). The physical orientation is part of `BodyKinematics`.
+/// The memory check covers rebuilt bodies at their first decision.
+#[test]
+fn a_rebuilt_body_is_complete_before_anything_decides_for_it() {
+    use ambition_platformer2d::sim::SimScheduleExt;
+    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    {
+        let app = sim.app_mut();
+        let label = app.sim_schedule();
+        app.init_resource::<UnattachedAtDecision>();
+        app.add_systems(
+            label,
+            record_unattached_at_decision
+                .in_set(ambition_platformer2d::platformer::schedule::ActorDecisionSet::Observe),
+        );
+    }
+    sim.step_n(base(), 10);
+    let loaded = std::mem::take(&mut sim.world_mut().resource_mut::<UnattachedAtDecision>().seen);
+
+    sim.world_mut().write_message(
+        ambition_platformer2d::session::reset::RoomReplayRequested::manual(),
+    );
+    sim.step_n(base(), 12);
+
+    let record = sim.world().resource::<UnattachedAtDecision>();
+    let rebuilt = record.seen.difference(&loaded).count();
+    assert!(
+        rebuilt > 5,
+        "the replay must rebuild the Hall's brained bodies and the decision pass \
+         must see them, or this is not about rebuilt bodies ({rebuilt} seen)"
+    );
+    assert!(
+        record.memoryless.is_empty(),
+        "{} brained bodies reached the decision pass with no belief memory: {:?}",
+        record.memoryless.len(),
+        &record.memoryless[..record.memoryless.len().min(5)]
+    );
+}

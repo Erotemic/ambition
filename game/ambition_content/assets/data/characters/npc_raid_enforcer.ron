@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_raid_enforcer": (
+            display_name: "Raid Enforcer",
+            manifest: "sprites/full/raid_enforcer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.8),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            tags: ["enemy"],
+        barks: (
+            on_hit: ["It's fighting back!", "Hold the line!", "Containment breach!"],
+            provoked: ["Secure the room!"],
+            hall: ["Perimeter holding. Perimeter is me, standing here.", "Old habit: secure the room. New problem: the room's already fine."],
+        ),
+        hall_dialogue_id: Some("hall_npc_raid_enforcer"),
+        ),
+    },
+)

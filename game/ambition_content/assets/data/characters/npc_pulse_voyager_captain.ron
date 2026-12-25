@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_pulse_voyager_captain": (
+            sprite_tuning: Some((collision_scale: 1.2, frame_sample_inset: 1)),
+            display_name: "Captain Pulse",
+            manifest: "sprites/full/pulse_voyager_captain_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "faction_leader"],
+        barks: (
+            on_hit: ["Easy on the hull, starling.", "That's not standard docking procedure.", "Pulse shields to angry!"],
+            provoked: ["Red alert, traveler!"],
+            hall: ["Course laid in. Course ignored. Standing here instead.", "Space is mostly waiting. I'm overqualified for this."],
+        ),
+        hall_dialogue_id: Some("hall_npc_pulse_voyager_captain"),
+        ),
+    },
+)

@@ -1,0 +1,1169 @@
+{
+  "version": 1,
+  "resolution": [
+    1800,
+    393
+  ],
+  "camera": {
+    "target": [
+      1920.0,
+      -365
+    ],
+    "view_height": 900,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#888ad2",
+    "#fbd7e9"
+  ],
+  "fog_color": "#e7c9f0",
+  "fog_distance": 3400,
+  "fog_max": 0.37,
+  "cards": [
+    {
+      "id": "moon",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_crescent",
+      "pos": [
+        520,
+        230,
+        -2200
+      ],
+      "scale": 1.38,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "rainbow",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_rainbow",
+      "pos": [
+        3070,
+        -490,
+        -1800
+      ],
+      "scale": 2.1,
+      "band": "sky",
+      "opacity": 0.68
+    },
+    {
+      "id": "stars-west",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_sky_sparks",
+      "pos": [
+        380,
+        120,
+        -2400
+      ],
+      "scale": 1.8,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.72
+    },
+    {
+      "id": "stars-east",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_sky_sparks",
+      "pos": [
+        3250,
+        150,
+        -2450
+      ],
+      "scale": 1.8,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.74
+    },
+    {
+      "id": "cloud-sea-0",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        -660,
+        -315,
+        -1800
+      ],
+      "scale": 1.9569999999999999,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#c6bae5"
+    },
+    {
+      "id": "cloud-sea-1",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_1",
+      "pos": [
+        900,
+        -560,
+        -1750
+      ],
+      "scale": 1.517,
+      "band": "cloud-sea",
+      "flip": true,
+      "opacity": 1,
+      "tint": "#c6bae5"
+    },
+    {
+      "id": "cloud-sea-2",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        2490,
+        -370,
+        -1850
+      ],
+      "scale": 1.75,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#c6bae5"
+    },
+    {
+      "id": "cloud-sea-3",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_1",
+      "pos": [
+        4150,
+        -510,
+        -1820
+      ],
+      "scale": 1.74,
+      "band": "cloud-sea",
+      "flip": true,
+      "opacity": 1,
+      "tint": "#c6bae5"
+    },
+    {
+      "id": "cloud-sea-4",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_1",
+      "pos": [
+        -300,
+        -710,
+        -1240
+      ],
+      "scale": 1.9440000000000002,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#dfc9eb"
+    },
+    {
+      "id": "cloud-sea-5",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        1120,
+        -920,
+        -1100
+      ],
+      "scale": 1.05,
+      "band": "cloud-sea",
+      "flip": true,
+      "opacity": 1,
+      "tint": "#dfc9eb"
+    },
+    {
+      "id": "cloud-sea-6",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_1",
+      "pos": [
+        2650,
+        -650,
+        -1200
+      ],
+      "scale": 1.734,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#dfc9eb"
+    },
+    {
+      "id": "cloud-sea-7",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        4100,
+        -800,
+        -1160
+      ],
+      "scale": 1.6380000000000001,
+      "band": "cloud-sea",
+      "flip": true,
+      "opacity": 1,
+      "tint": "#dfc9eb"
+    },
+    {
+      "id": "cloud-sea-8",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        -200,
+        -950,
+        -650
+      ],
+      "scale": 1.545,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#f8e5f3"
+    },
+    {
+      "id": "cloud-sea-10",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_0",
+      "pos": [
+        2280,
+        -940,
+        -680
+      ],
+      "scale": 1.6740000000000002,
+      "band": "cloud-sea",
+      "flip": false,
+      "opacity": 1,
+      "tint": "#f8e5f3"
+    },
+    {
+      "id": "cloud-sea-11",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_cloud_mass_1",
+      "pos": [
+        3620,
+        -885,
+        -630
+      ],
+      "scale": 1.488,
+      "band": "cloud-sea",
+      "flip": true,
+      "opacity": 1,
+      "tint": "#f8e5f3"
+    },
+    {
+      "id": "constellation-0",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_constellation_0",
+      "pos": [
+        1160,
+        -70,
+        -1520
+      ],
+      "scale": 1.18,
+      "band": "celestial",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.55
+    },
+    {
+      "id": "constellation-1",
+      "module": "magical_dunes_and_clouds",
+      "target": "magical_highland_constellation_1",
+      "pos": [
+        3260,
+        -20,
+        -1700
+      ],
+      "scale": 1.2,
+      "band": "celestial",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.55
+    },
+    {
+      "id": "heights_west_clouds",
+      "module": "heights_star_clouds",
+      "target": "heights_west_clouds",
+      "pos": [
+        576,
+        -412,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "heights_star_clouds",
+      "module": "heights_star_clouds",
+      "target": "heights_star_clouds",
+      "pos": [
+        1968,
+        -232,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "heights_descent_markers",
+      "module": "heights_star_clouds",
+      "target": "heights_descent_markers",
+      "pos": [
+        3410,
+        -530,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "arch",
+      "module": "starlit_arch",
+      "target": "starlit_arch_ring",
+      "pos": [
+        247.66666666666666,
+        -450.6666666666667,
+        0
+      ],
+      "scale": 0.6666666666666666,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 3
+    },
+    {
+      "id": "arch-dialer",
+      "module": "gate_network_props",
+      "target": "gate_dialer_triangle",
+      "pos": [
+        519.4594594594595,
+        -583.4954954954954,
+        0
+      ],
+      "scale": 0.5045045045045045,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 3
+    },
+    {
+      "id": "scout-reference",
+      "module": "player_robot_v3",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        470,
+        -640,
+        0
+      ],
+      "scale": 0.49,
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "paint": 4
+    },
+    {
+      "id": "cloud-deck-0-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        -350,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-0-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        162,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-0-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        674,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-0-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        1186,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-0-tile-4",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        1698,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.13671875,
+        1
+      ]
+    },
+    {
+      "id": "cloud-deck-1-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        1832,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-1-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        2344,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-1-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        2856,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cloud-deck-1-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        3368,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.140625,
+        1
+      ]
+    },
+    {
+      "id": "cloud-deck-2-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        3536,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.21875,
+        1
+      ]
+    },
+    {
+      "id": "cloud-deck-3-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        3712,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.93359375,
+        1
+      ]
+    },
+    {
+      "id": "foreground-cloud-0-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        -350,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee"
+    },
+    {
+      "id": "foreground-cloud-0-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        162,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee"
+    },
+    {
+      "id": "foreground-cloud-0-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        674,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee"
+    },
+    {
+      "id": "foreground-cloud-0-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        1186,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee",
+      "clip_rect": [
+        0,
+        0,
+        0.9453125,
+        1
+      ]
+    },
+    {
+      "id": "foreground-cloud-1-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        1920,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee"
+    },
+    {
+      "id": "foreground-cloud-1-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_0",
+      "pos": [
+        2432,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee"
+    },
+    {
+      "id": "foreground-cloud-1-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        2944,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee",
+      "clip_rect": [
+        0,
+        0,
+        0.79296875,
+        1
+      ]
+    },
+    {
+      "id": "foreground-cloud-2-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_cloud_1",
+      "pos": [
+        3795,
+        -738,
+        100
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e4d1ee",
+      "clip_rect": [
+        0,
+        0,
+        0.771484375,
+        1
+      ]
+    },
+    {
+      "id": "cloud-tower-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_cloud_turrets_0",
+      "pos": [
+        -600,
+        -730,
+        -2100
+      ],
+      "scale": 1.8,
+      "band": "cloud-mountains",
+      "opacity": 1,
+      "flip": false,
+      "tint": "#cbb9e7"
+    },
+    {
+      "id": "cloud-tower-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_cloud_turrets_0",
+      "pos": [
+        2250,
+        -730,
+        -2000
+      ],
+      "scale": 1.9,
+      "band": "cloud-mountains",
+      "opacity": 1,
+      "flip": false,
+      "tint": "#cbb9e7"
+    },
+    {
+      "id": "celestial-trail-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_0",
+      "pos": [
+        780,
+        200,
+        -2150
+      ],
+      "scale": 1.45,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.77
+    },
+    {
+      "id": "celestial-trail-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_1",
+      "pos": [
+        2700,
+        160,
+        -2300
+      ],
+      "scale": 1.5,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.77
+    },
+    {
+      "id": "celestial-trail-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_0",
+      "pos": [
+        4200,
+        90,
+        -2000
+      ],
+      "scale": 1.1,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.77
+    },
+    {
+      "id": "v6-cloud-curl-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_0",
+      "pos": [
+        -75,
+        -735.7683,
+        150
+      ],
+      "scale": 0.39802,
+      "band": "foreground-cloud",
+      "flip": true
+    },
+    {
+      "id": "v6-cloud-curl-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_1",
+      "pos": [
+        430,
+        -733.9677,
+        170
+      ],
+      "scale": 0.38798,
+      "band": "foreground-cloud",
+      "flip": false
+    },
+    {
+      "id": "v6-cloud-curl-3",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_1",
+      "pos": [
+        1470,
+        -751.1856,
+        170
+      ],
+      "scale": 0.4666,
+      "band": "foreground-cloud",
+      "flip": false
+    },
+    {
+      "id": "v6-cloud-curl-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_0",
+      "pos": [
+        2090,
+        -745.6539,
+        145
+      ],
+      "scale": 0.44337,
+      "band": "foreground-cloud",
+      "flip": true
+    },
+    {
+      "id": "v6-cloud-curl-5",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_1",
+      "pos": [
+        2550,
+        -753.4726,
+        168
+      ],
+      "scale": 0.47704,
+      "band": "foreground-cloud",
+      "flip": false
+    },
+    {
+      "id": "v6-cloud-curl-7",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_1",
+      "pos": [
+        3910,
+        -748.2512,
+        170
+      ],
+      "scale": 0.4532,
+      "band": "foreground-cloud",
+      "flip": false
+    },
+    {
+      "id": "v6-high-wisp-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_0",
+      "pos": [
+        120,
+        -20,
+        140
+      ],
+      "scale": 0.8,
+      "band": "foreground-cloud",
+      "flip": false,
+      "opacity": 0.78
+    },
+    {
+      "id": "v6-high-wisp-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_1",
+      "pos": [
+        1340,
+        18,
+        140
+      ],
+      "scale": 0.7,
+      "band": "foreground-cloud",
+      "flip": true,
+      "opacity": 0.78
+    },
+    {
+      "id": "v6-high-wisp-2",
+      "module": "magical_near_landscape",
+      "target": "magical_near_cloud_scroll_0",
+      "pos": [
+        3290,
+        -10,
+        140
+      ],
+      "scale": 0.72,
+      "band": "foreground-cloud",
+      "flip": false,
+      "opacity": 0.78
+    },
+    {
+      "id": "v8-cloud-tower-west",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_cloud_tower_0",
+      "pos": [
+        200,
+        -865,
+        -1250
+      ],
+      "scale": 1.85,
+      "band": "cloud-mountains"
+    },
+    {
+      "id": "v8-cloud-tower-east",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_cloud_tower_0",
+      "pos": [
+        3780,
+        -865,
+        -1250
+      ],
+      "scale": 1.83,
+      "band": "cloud-mountains",
+      "flip": true
+    },
+    {
+      "id": "v8-cloud-tower-far",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_cloud_tower_1",
+      "pos": [
+        2750,
+        -880,
+        -2070
+      ],
+      "scale": 1.38,
+      "band": "cloud-mountains"
+    },
+    {
+      "id": "v9-cool-cloud-bank",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_storm_bank_0",
+      "pos": [
+        600,
+        -815,
+        -760
+      ],
+      "scale": 1.85,
+      "band": "cloud-mountains"
+    },
+    {
+      "id": "v9-cool-cloud-bank-far",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_storm_bank_1",
+      "pos": [
+        180,
+        -570,
+        -1660
+      ],
+      "scale": 1.8,
+      "band": "cloud-mountains"
+    },
+    {
+      "id": "v9-east-cloud-ribbon",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_cloud_ribbon_0",
+      "pos": [
+        2800,
+        -880,
+        -450
+      ],
+      "scale": 1.24,
+      "band": "cloud-sea"
+    },
+    {
+      "id": "v9-near-cloud-west",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_cloud_ribbon_1",
+      "pos": [
+        1070,
+        -754.0822,
+        155
+      ],
+      "scale": 0.65676,
+      "band": "foreground-cloud"
+    },
+    {
+      "id": "v9-near-cloud-east",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_cloud_ribbon_0",
+      "pos": [
+        3100,
+        -753.8,
+        155
+      ],
+      "scale": 0.655,
+      "band": "foreground-cloud"
+    },
+    {
+      "id": "v10-route-cloud-0",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_0",
+      "pos": [
+        70,
+        -741.45,
+        122
+      ],
+      "scale": 0.69,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-cloud-1",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_1",
+      "pos": [
+        490,
+        -741.04,
+        129
+      ],
+      "scale": 0.76,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-cloud-2",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_0",
+      "pos": [
+        930,
+        -742.1,
+        136
+      ],
+      "scale": 0.82,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-cloud-3",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_1",
+      "pos": [
+        1350,
+        -740.88,
+        122
+      ],
+      "scale": 0.72,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-cloud-4",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_0",
+      "pos": [
+        2120,
+        -741.45,
+        129
+      ],
+      "scale": 0.69,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-cloud-5",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_1",
+      "pos": [
+        2510,
+        -741.04,
+        136
+      ],
+      "scale": 0.76,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-cloud-6",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_0",
+      "pos": [
+        2970,
+        -742.1,
+        122
+      ],
+      "scale": 0.82,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-cloud-7",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_1",
+      "pos": [
+        3210,
+        -740.88,
+        129
+      ],
+      "scale": 0.72,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-cloud-8",
+      "module": "magical_route_foreground",
+      "target": "magical_route_cloud_0",
+      "pos": [
+        3950,
+        -741.45,
+        136
+      ],
+      "scale": 0.69,
+      "band": "foreground-cloud",
+      "paint": 2,
+      "flip": false
+    }
+  ]
+}

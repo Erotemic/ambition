@@ -1,0 +1,352 @@
+// Fia starts from the brawler's guard, throws, and directional normals.
+// Her palm strikes are short. Her Dragon Dash enters that range.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_fia",
+            contracts: (
+                borrows: Some((
+                    archetype: "pugnacious_polygon",
+                    prefixes: ["polygon_brawler", "pugnacious_polygon"],
+                )),
+                moveset: Some((
+                    verbs: {"special_forward": "npc_fia_dragon_dash"},
+                    moves: [
+                        (
+                            id: "npc_fia_jab",
+                            display_name: Some("Tap Check"),
+                            clip: (clip: "jab"),
+                            duration_s: 0.25,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.0667, end_s: 0.1167, tag: Active, motion_scale: 0.1, volumes: [(
+                                    shape: Rect(offset: (20.0, -8.0), half_extents: (18.0, 12.0)),
+                                    damage: 3, knockback: 122.0, launch_dir: Some((1.0, -0.38)), vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.1167, end_s: 0.25, tag: Recovery, motion_scale: 0.5),
+                                (start_s: 0.1167, end_s: 0.25,
+                                 tag: Cancelable(into: ["npc_fia_jab2"], condition: OnHit)),
+                            ],
+                            events: [(at_s: 0.05, kind: Sfx(cue: "swing.light"))],
+                            gates: (stance: Grounded),
+                        ),
+                        (
+                            id: "npc_fia_tilt_forward",
+                            display_name: Some("Set Pin"),
+                            clip: (clip: "fia_set_pin", fallbacks: ["attack_side"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.0833, end_s: 0.1667, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (25.0, -8.0), half_extents: (21.0, 16.0)),
+                                    damage: 5, knockback: 74.0, knockback_growth: Some(1.3),
+                                    launch_dir: Some((0.82, -0.57)), vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.1667, end_s: 0.28, tag: Recovery, motion_scale: 0.5),
+                            ],
+                            events: [(at_s: 0.0667, kind: Sfx(cue: "swing.light"))],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
+                            id: "npc_fia_dash_attack",
+                            display_name: Some("Crossfeed"),
+                            clip: (clip: "dash_attack", fallbacks: ["attack_side"]),
+                            duration_s: 0.40,
+                            start_impulse: Some((135.0, 0.0)),
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.0833, end_s: 0.1833, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (27.0, -3.0), half_extents: (23.0, 16.0)),
+                                    damage: 7, knockback: 116.0, knockback_growth: Some(1.38),
+                                    launch_dir: Some((1.0, -0.36)), vfx: Some("slash_arc"),
+                                    geometry: Sprite,
+                                )]),
+                                (start_s: 0.1833, end_s: 0.40, tag: Recovery, motion_scale: 1.0),
+                            ],
+                            events: [(at_s: 0.0667, kind: Sfx(cue: "swing.light"))],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
+                            id: "npc_fia_smash_forward",
+                            display_name: Some("Press Brake"),
+                            clip: (clip: "smash_forward"),
+                            duration_s: 0.50,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2333, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.2333, end_s: 0.3167, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (28.0, -8.0), half_extents: (26.0, 18.0)),
+                                    damage: 16, knockback: 162.0, knockback_growth: Some(3.25),
+                                    launch_dir: Some((1.0, -0.31)),
+                                    vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.3167, end_s: 0.50, tag: Recovery, motion_scale: 1.0),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.75,
+                            move_charge: Some((hold_at_s: 0.1667, max_hold_s: 1.0)),
+                        ),
+                        (
+                            // Both legs drive out on one line at hip height:
+                            // the front foot ahead, the rear heel behind. Strong
+                            // early, weak while the legs stay out.
+                            id: "npc_fia_air_neutral",
+                            display_name: Some("Flywheel"),
+                            clip: (clip: "air_neutral"),
+                            duration_s: 0.33,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.05, tag: Startup, motion_scale: 0.9),
+                                (start_s: 0.05, end_s: 0.1167, tag: Active, motion_scale: 0.9, volumes: [
+                                    (shape: Rect(offset: (21.0, 12.0), half_extents: (18.0, 11.0)),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.5)), vfx: Some("slash_poke")),
+                                    (shape: Rect(offset: (-15.0, 13.0), half_extents: (16.0, 11.0)),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.5)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.1167, end_s: 0.2333, tag: Active, motion_scale: 0.9, volumes: [
+                                    (shape: Rect(offset: (19.0, 13.0), half_extents: (16.0, 10.0)),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6))),
+                                    (shape: Rect(offset: (-13.0, 14.0), half_extents: (14.0, 10.0)),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6))),
+                                ]),
+                                (start_s: 0.2333, end_s: 0.33, tag: Recovery, motion_scale: 0.9),
+                            ],
+                            events: [(at_s: 0.0333, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.1),
+                            autocancel_after_s: Some(0.25),
+                        ),
+                        (
+                            id: "npc_fia_air_forward",
+                            display_name: Some("Press Fit"),
+                            clip: (clip: "air_forward"),
+                            duration_s: 0.43,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
+                                (start_s: 0.15, end_s: 0.25, tag: Active, motion_scale: 0.72, volumes: [(
+                                    shape: Rect(offset: (26.0, 5.0), half_extents: (28.0, 20.0)),
+                                    damage: 8, knockback: 200.0, launch_dir: Some((1.0, -0.28)), vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.25, end_s: 0.43, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [(at_s: 0.1333, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.1667),
+                            autocancel_after_s: Some(0.38),
+                        ),
+                        (
+                            id: "npc_fia_tilt_up",
+                            display_name: Some("Rising Palm"),
+                            clip: (clip: "fia_rising_palm", fallbacks: ["attack_up"]),
+                            duration_s: 0.31,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.0833, end_s: 0.1167, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (15.0, -11.0), half_extents: (18.0, 16.0)),
+                                    damage: 5, knockback: 81.0, knockback_growth: Some(1.6), launch_dir: Some((0.28, -1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.1167, end_s: 0.1833, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (7.0, -32.0), half_extents: (20.0, 19.0)),
+                                    damage: 6, knockback: 95.0, knockback_growth: Some(1.8), launch_dir: Some((0.16, -1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.1833, end_s: 0.31, tag: Recovery, motion_scale: 0.65),
+                            ],
+                            events: [(at_s: 0.0833, kind: Sfx(cue: "swing.light"))],
+                            gates: (stance: Grounded, roots_steering: true),
+                        ),
+                        (
+                            id: "npc_fia_tilt_down",
+                            display_name: Some("Sweep the Bench"),
+                            clip: (clip: "attack_down"),
+                            duration_s: 0.29,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.0833, end_s: 0.1167, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (15.0, 12.0), half_extents: (16.0, 13.0)),
+                                    damage: 4, knockback: 68.0, knockback_growth: Some(1.3), launch_dir: Some((0.40, -0.83)), depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.1167, end_s: 0.1667, tag: Active, motion_scale: 0.4, volumes: [(
+                                    shape: Rect(offset: (33.0, 16.0), half_extents: (18.0, 12.0)),
+                                    damage: 5, knockback: 75.0, knockback_growth: Some(1.3), launch_dir: Some((0.88, -0.46)), depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.1667, end_s: 0.29, tag: Recovery, motion_scale: 0.65),
+                            ],
+                            events: [(at_s: 0.0833, kind: Sfx(cue: "swing.light"))],
+                            gates: (stance: Grounded, roots_steering: true),
+                        ),
+                        (
+                            id: "npc_fia_air_up",
+                            display_name: Some("Lift Check"),
+                            clip: (clip: "air_up"),
+                            duration_s: 0.34,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.85),
+                                (start_s: 0.0833, end_s: 0.1333, tag: Active, motion_scale: 0.85, volumes: [(
+                                    shape: Rect(offset: (15.0, -17.0), half_extents: (18.0, 17.0)),
+                                    damage: 6, knockback: 86.0, knockback_growth: Some(1.55), launch_dir: Some((0.22, -1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.1333, end_s: 0.20, tag: Active, motion_scale: 0.85, volumes: [(
+                                    shape: Rect(offset: (3.0, -36.0), half_extents: (21.0, 19.0)),
+                                    damage: 7, knockback: 92.0, knockback_growth: Some(1.7), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.20, end_s: 0.34, tag: Recovery, motion_scale: 0.9),
+                            ],
+                            events: [(at_s: 0.0833, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.1333),
+                            autocancel_after_s: Some(0.30),
+                        ),
+                        (
+                            id: "npc_fia_air_back",
+                            display_name: Some("Backstop"),
+                            clip: (clip: "air_back"),
+                            duration_s: 0.38,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.8),
+                                (start_s: 0.1333, end_s: 0.1833, tag: Active, motion_scale: 0.8, volumes: [(
+                                    shape: Rect(offset: (-17.0, 8.0), half_extents: (18.0, 15.0)),
+                                    damage: 7, knockback: 120.0, knockback_growth: Some(2.3), launch_dir: Some((1.0, -0.24)), vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.1833, end_s: 0.25, tag: Active, motion_scale: 0.8, volumes: [(
+                                    shape: Rect(offset: (-28.0, 3.0), half_extents: (25.0, 16.0)),
+                                    damage: 9, knockback: 145.0, knockback_growth: Some(2.5), launch_dir: Some((1.0, -0.30)), vfx: Some("slash_poke"),
+                                )]),
+                                (start_s: 0.25, end_s: 0.38, tag: Recovery, motion_scale: 0.85),
+                            ],
+                            events: [(at_s: 0.1167, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.1667),
+                            autocancel_after_s: Some(0.34),
+                        ),
+                        (
+                            id: "npc_fia_air_down",
+                            display_name: Some("Drop Stamp"),
+                            clip: (clip: "air_down"),
+                            duration_s: 0.43,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.7),
+                                (start_s: 0.1333, end_s: 0.1833, tag: Active, motion_scale: 0.7, volumes: [(
+                                    shape: Rect(offset: (6.0, 22.0), half_extents: (16.0, 16.0)),
+                                    damage: 7, knockback: 100.0, knockback_growth: Some(1.7), launch_dir: Some((0.35, -0.7)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.1833, end_s: 0.25, tag: Active, motion_scale: 0.7, volumes: [(
+                                    shape: Rect(offset: (3.0, 37.0), half_extents: (17.0, 18.0)),
+                                    damage: 10, knockback: 126.0, knockback_growth: Some(2.35), launch_dir: Some((0.06, 1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.25, end_s: 0.43, tag: Recovery, motion_scale: 0.85),
+                            ],
+                            events: [(at_s: 0.1333, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.20),
+                            autocancel_after_s: Some(0.40),
+                        ),
+                        (
+                            id: "npc_fia_haymaker",
+                            display_name: Some("Bench Test"),
+                            clip: (clip: "special"),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2333, tag: Startup, motion_scale: 0.25),
+                                (start_s: 0.2333, end_s: 0.3, tag: Active, motion_scale: 0.1, volumes: [(
+                                    shape: Circle(offset: (24.0, 5.0), radius: 28.0),
+                                    damage: 10, knockback: 235.0, launch_dir: Some((1.0, -0.64)),
+                                    // The burst below draws it.
+                                    depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.3, end_s: 0.66, tag: Recovery, motion_scale: 0.45),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
+                            ],
+                        ),
+                        // Her side special, on the ground and in the air: a horizontal
+                        // recovery. She hangs and gathers, then flies level: with no
+                        // range, the dash bends to no foe. It spends the airtime's one
+                        // recovery, so she cannot chain it, and a dash along the floor
+                        // stops at the ledge, where she would have none left.
+                        (
+                            id: "npc_fia_dragon_dash",
+                            display_name: Some("Dragon Dash"),
+                            clip: (clip: "fia_dragon_dash", fallbacks: ["dash_attack"]),
+                            duration_s: 0.85,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.2, end_s: 0.5, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (20.0, 0.0), half_extents: (24.0, 17.0)),
+                                    damage: 9, knockback: 175.0, knockback_growth: Some(2.2), launch_dir: Some((0.9, -0.5)), depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.5, end_s: 0.85, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                                (at_s: 0.0, kind: GravityModifier(scale: 0.0, seconds: 0.5)),
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.2, kind: Effect((key: "smash.homing_dash", params: ({"cone_degrees": 1.0, "duration_s": 0.3, "max_range": 0.0, "speed": 760.0})))),
+                                (at_s: 0.2, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (-20.0, 0.0), scale: 1.0, sfx: Some("vfx.explosion.classic_burst"))),
+                                (at_s: 0.51, kind: Impulse(local: (170.0, 0.0), mode: Set)),
+                            ],
+                            gates: (while_held: Refused, recovery: SpendWithoutFreefall, stops_at_ledge: true),
+                            landing_lag_s: Some(0.2),
+                        ),
+                        (
+                            id: "npc_fia_ground_slam",
+                            display_name: Some("Kickstand"),
+                            clip: (clip: "smash_down"),
+                            duration_s: 0.65,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.2, end_s: 0.2833, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (0.0, 21.0), half_extents: (36.0, 12.0)),
+                                    damage: 9, knockback: 215.0, launch_dir: Some((0.2, -1.0)),
+                                    // The ring below draws it.
+                                    depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.2833, end_s: 0.65, tag: Recovery, motion_scale: 0.38),
+                            ],
+                            events: [(at_s: 0.2, kind: Vfx(effect: "void_collapse_ring", by_form: {"npc_fia": "fia_ground_pulse"}, at: (0.0, 26.0), scale: 1.35, sfx: Some("vfx.explosion.classic_burst")))],
+                            gates: (stance: Grounded),
+                        ),
+                        (
+                            id: "npc_fia_body_drop",
+                            display_name: Some("Drop Test"),
+                            clip: (clip: "fia_body_drop", fallbacks: ["air_down"]),
+                            duration_s: 0.64,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.35),
+                                (start_s: 0.15, end_s: 0.33, tag: Active, motion_scale: 0.18, volumes: [(
+                                    shape: Rect(offset: (2.0, 27.0), half_extents: (21.0, 18.0)),
+                                    damage: 10, knockback: 225.0, launch_dir: Some((0.24, 1.0)), vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.33, end_s: 0.64, tag: Recovery, motion_scale: 0.5),
+                            ],
+                            events: [(at_s: 0.15, kind: Impulse(local: (40.0, 420.0), mode: Set))],
+                            gates: (stance: Airborne),
+                            landing_lag_s: Some(0.26),
+                        ),
+                        (
+                            id: "npc_fia_uppercut",
+                            display_name: Some("Kickstart"),
+                            clip: (clip: "fia_lift", fallbacks: ["jump"]),
+                            duration_s: 0.50,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1167, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.1167, end_s: 0.50, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.1167, kind: Impulse(local: (146.0, -790.0), mode: Set)),
+                                (at_s: 0.1167, kind: Vfx(effect: "void_lift_jet", by_form: {"npc_fia": "fia_lift_pulse"}, at: (0.0, 32.0), scale: 0.95, sfx: Some("vfx.explosion.classic_burst"))),
+                            ],
+                            gates: (recovery: SpendAndFreefall),
+                        ),
+                    ],
+                )),
+            ),
+        ),
+        // Her other forms fight with her own table, as it is.
+        (id: "npc_fia_touched", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_partial_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+        (id: "npc_fia_descent_void", contracts: (borrows: Some((archetype: "npc_fia", prefixes: [])))),
+    ],
+)

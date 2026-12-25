@@ -1,0 +1,206 @@
+title: ninja_village_context
+---
+// The Ninja Village's conversations (gate address SILENT), one node per
+// resident, named `ninja_village_<resident>`. The rooms are written by
+// `tools/ambition_ldtk_tools/specs/ninja_village/make_specs.py`.
+//
+// The village's training beat: the dojo's rank exam, the encounter
+// `ninja_village.rank_exam` (the dummies, then the examiner). Reporting to
+// the teacher after it sets `ninja_village_rank_awarded`; the quest
+// `ninja_village_rank_exam` pays the reward.
+//
+// Never played. No placement names this node; it declares the zone.
+===
+
+title: ninja_village_sato
+---
+Sato: Good morning. Wait a moment, let me sweep these leaves away from the ring.
+-> Do many come through the gate?
+    Sato: Couriers, pilgrims, merchants. Some bow to the ring. Most of them are only dizzy.
+-> Is the ring sacred?
+    Sato: Some of the older villagers leave offerings here. I leave room for them when I sweep.
+-> Do you know Morinu?
+    Sato: The one with the white scarf? Only by reputation. Hayashi says she works alone.
+    Sato: People mention her when they talk about the castle. They usually lower their voices.
+-> Good morning.
+===
+
+title: ninja_village_nagisa
+---
+Nagisa: *tok, tok* Welcome through the SILENT gate. I am Nagisa. I keep it.
+-> What does a gatekeeper do?
+    Nagisa: I keep the ring clear while the terminal is in use, and help arrivals off the platform. Kenji usually needs a hand.
+-> Why is the gate called SILENT?
+    Nagisa: A ninja village does not announce itself. Its address should not either.
+-> What brings an alligator to a mountain village?
+    Nagisa: A river, once. Then the gate. A gate wants someone patient at the door, and nobody waits like a gator.
+-> Has anything strange come through?
+    Nagisa: Kenji's letters to the castle side keep coming back unopened.
+    Nagisa: I checked the address twice with Kenji. They made the crossing. I don't know who turned them away.
+-> Thank you.
+===
+
+title: ninja_village_kenji
+---
+Kenji: Excuse me. I need to stay seated a while. Just came through the ring.
+-> Is the gate always like this?
+    Kenji: About an hour of this every time. Ume has some tea for me. I hope I can keep it down today.
+-> Why not take the mountain road?
+    Kenji: Four days on the road. The gate saves me enough time to get the post sorted before sunset, even if I have to sit here first.
+-> Anything worrying in the post?
+    Kenji: Three letters sent toward the castle side came back unopened. Same handwriting on the back of every one.
+    Kenji: The woman who wrote them asked me to try again tomorrow. I said I would.
+-> Feel better.
+===
+
+title: ninja_village_ume
+---
+Ume: Welcome. Tea for the tired, and for the gate-sick at half price. You do not look gate-sick.
+-> Why do people run on the roofs?
+    Ume: It is quicker than the street, and the dojo marks you for it. After the rice is in, the whole village is up there.
+-> What is it like living next to the dojo?
+    Ume: Sensei Hayashi runs a rank exam on the hour. Daichi has failed it eleven times. He is very proud of the number.
+-> Can anyone get a room here?
+    Ume: I've got two upstairs. One family paid ahead and left before daylight. The little one forgot her shoes.
+    Ume: If they come back, they're under the bed. I'm leaving them there.
+-> Do the students eat here?
+    Ume: Daichi always wants seconds. Ren comes in so late I have to keep something warm for her. Hayashi washes his bowl before he leaves, bless him.
+    Ume: I asked them to leave the roof over my stove alone. Now they land right above the bedroom.
+-> Thank you.
+===
+
+title: ninja_village_daichi
+---
+Daichi: Stand back! I am about to perform the Thousand Leaf Step! ...I am still learning the name of the second part.
+-> What is the rank exam?
+    Daichi: Part one, the dummies. Part two, the examiner. Part three, the forms. I have never seen part three.
+-> Does calling out a move help you learn it?
+    Daichi: How else will anyone know it was a move? A move nobody hears is just exercise.
+-> Have you seen Morinu fight?
+    Daichi: No. Ren says she hunts spirits and never announces her moves.
+    Daichi: I practiced fighting without shouting yesterday. I fell off a roof. Ume heard me land.
+    Daichi: She wanted to know if I was finally practising quietly. I said yes.
+-> Good luck.
+    Daichi: I do not need luck! I need the exam to be on a Tuesday.
+===
+
+title: ninja_village_matsuda
+---
+Matsuda: A visitor. Good. Step up to the line, bow to the pass, and try not to fall off the bridge. It counts as a loss.
+-> What is the board for?
+    Matsuda: The day's bouts. Fifteen so far, all to the clan. The visitors' column has a nought in it. I keep it very tidy.
+-> Are the fights fair?
+    Matsuda: One opponent at a time, and the match ends when I blow my whistle. Some of the younger students get carried away, so stay behind me if you are waiting.
+-> Has anyone ever won?
+    Matsuda: Daichi, once. The duelist slipped on a leaf. Daichi insists it was the Thousand Leaf Step. I wrote it down as a leaf.
+    Matsuda: Ren has asked to see the bout record. I think she wants to find out which duelist she ought to challenge.
+-> I'm ready.
+    Matsuda: Nobody is. Go anyway. I'll keep the chalk handy.
+===
+
+title: ninja_village_tsuru
+---
+Tsuru: Sit, sit, the kettle's on. Ume lets me have the room upstairs every autumn. I bring her a new box of stomach powders and she pretends she doesn't need them.
+-> What do you sell?
+    Tsuru: Medicines. I leave a box with each house on my round: fever, stomach, cuts, sleep. Next autumn I come back, count what was used, and they pay for that.
+    Tsuru: Nobody pays for what they didn't need. It is the most honest trade in the mountains.
+-> Is the round long?
+    Tsuru: Forty-one villages, and every one has a dog that remembers me. Thirty-nine of the dogs are friendly.
+-> Did you see the family who left the sandals?
+    Tsuru: I heard them on the stairs before dawn. The little one asked if the shoes would be lonely. Her mother said Ume would look after them.
+    Tsuru: Ume says she's leaving them there. I've noticed she dusts them.
+-> Do you ever run out of medicine?
+    Tsuru: I did once, in a village with no bridge. The carpenter brought me a bed and I stayed till I could cross. He is the only man on my round who gets a free box.
+-> Enjoy your tea.
+    Tsuru: I always do. It's the one thing on the round I don't have to carry.
+===
+
+title: ninja_village_moriyama
+---
+Moriyama: Downwind of the kiln, please. You are standing in my smoke and I am standing in it for a living.
+-> What are you burning?
+    Moriyama: Cedar. I shut the kiln for three days and three nights and check the smoke. If it gets too hot, I lose the whole batch.
+    Moriyama: The tea house cooks on it. The smith forges on it. The dojo heats its bath on it and says it is training.
+-> Do ninja pass by here?
+    Moriyama: Every one in the clan, sooner or later, sneaking. I see them all. Then they smell of my smoke for a week and everyone else sees them too.
+    Moriyama: Some of the students have started practicing in the smoke. I told Hayashi to keep them away from the kiln vents.
+-> Is there anything up in the branches?
+    Moriyama: The crows keep what they find on the fourth branch. Coins, mostly. A spoon. They will not miss it as much as they say.
+-> How do you keep warm up here?
+    Moriyama: There is a stone by the kiln that stays warm till morning. A cat found it before I did. We have an understanding.
+-> I'll leave you to it.
+    Moriyama: Leave by the windward side.
+===
+
+title: ninja_village_hayashi
+---
+<<if verdict("world.flag_set", "ninja_village_rank_awarded") == "satisfied">>
+Sensei Hayashi: The new rank wears well. Do not let it make you slow.
+-> What comes after this rank?
+    Sensei Hayashi: The next one. It has more forms.
+-> What do the ranks mean outside the village?
+    Sensei Hayashi: Other schools have their own ranks. The Shadow Clan has its own traditions too. You may have to demonstrate what you can do before they accept yours.
+    Sensei Hayashi: Zorlack asked how many students had passed. Then he asked how many could keep their footing on a ship. He can come to the next exam and ask them himself.
+-> Thank you, Sensei.
+<<elseif verdict("world.flag_set", "ninja_village_rank_awarded") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("encounter.cleared", "ninja_village.rank_exam") == "satisfied">>
+Sensei Hayashi: The dummies are broken and the examiner is resting. That is a pass.
+-> Accept the rank.
+    <<command "world.set_flag" "ninja_village_rank_awarded" true>>
+    Sensei Hayashi: Stamped, counter-stamped, and filed. Ren will want to make you her rival. Please let her. It saves time.
+-> Not yet.
+    Sensei Hayashi: The stamp will wait. The stamp has great patience.
+<<elseif verdict("encounter.cleared", "ninja_village.rank_exam") == "not_satisfied">>
+Sensei Hayashi: Welcome to the village dojo. You came to take the rank exam. Everyone who comes in that door came to take the rank exam.
+-> How does the exam work?
+    Sensei Hayashi: Walk onto the exam floor. Part one: break the dummies. Part two: the examiner. If you lose, ring the bell and begin again. There is no shame in the bell.
+-> Can a robot take it?
+    Sensei Hayashi: Of course. Let me know if the examiner uses a hold that is dangerous to your joints.
+-> Does Morinu train here?
+    Sensei Hayashi: No. I've seen what she does with a paper talisman. I wouldn't know where to begin teaching it.
+-> Later.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: ninja_village_ren
+---
+<<if verdict("world.flag_set", "ninja_village_rank_awarded") == "satisfied">>
+Ren: So you passed. Then it is decided: from today you are my rival. I have the form here. Sign it.
+-> Sign the rival form.
+    Ren: Good. Next week I will choose a new rival. Do not take it personally. Take it seriously.
+-> I don't want a rival.
+    Ren: Nobody wants one. That is why the form exists.
+-> Why did you pick me?
+    Ren: You went through the dummies without stopping to bow to them. I would have stopped. It annoyed me.
+<<elseif verdict("world.flag_set", "ninja_village_rank_awarded") == "not_satisfied">>
+Ren: You want to take the exam? Fine. Do not expect me to cheer. I only cheer for rivals.
+-> How do I become your rival?
+    Ren: Pass the exam. Then I will declare it. There is a form.
+-> Any advice?
+    Ren: The examiner waits for you to swing first. So do I.
+-> Why do you want a rival?
+    Ren: Daichi cheers when I land a hit. I'd rather somebody hit me back.
+    Ren: I keep asking Matsuda for the bout records. He won't let me take them home. Says I'd wear out the paper.
+-> Later.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: ninja_village_morinu
+---
+Morinu: The door was not locked. That is the whole welcome.
+-> Who are you?
+    Morinu: Morinu. I hunt the things the regime makes, and I teach when I am here. The dogs do not need an introduction.
+-> The dogs are yours?
+    Morinu: Honey, Roadie, Bezoar. They were here before me and they will judge you before I do.
+-> Do you hunt alone?
+    Morinu: I work alone. The dogs keep me company. That is not the same as a partner.
+-> Are the dogs always this calm?
+    Morinu: Calmer than you. Watch Roadie's ears. That is how she says she agrees.
+-> I should go.
+    Morinu: The door is that way. It was never locked.
+===

@@ -1,0 +1,91 @@
+{
+  "commands": [
+    {
+      "id": "sync_assets",
+      "title": "Synchronize selected generated assets between development machines",
+      "owner": "scripts/regen",
+      "command": "./scripts/sync_assets.sh --help",
+      "help": "./scripts/sync_assets.sh --help",
+      "requires": [
+        "scripts/sync_assets.sh",
+        "scripts/regen/sync_assets.py",
+        "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/publication_store.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "Source selection, selected immutable bundles and image objects; SSH host alias.",
+      "outputs": "Missing immutable payloads, accepted bundles, and an atomically installed destination selection.",
+      "mutation": "Dry-run reads only; objects-only retains selection; normal sync replaces the selected families without deleting historical content.",
+      "build": "No Cargo build or renderer toolchain; requires Python, SSH and rsync on the two hosts.",
+      "status": "active",
+      "cwd": "any"
+    },
+    {
+      "id": "generate_library_content",
+      "title": "Generate library fonts, backgrounds, music, SFX and quality variants",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/generate_library_content.py fonts",
+      "help": "python3 scripts/regen/generate_library_content.py --help",
+      "requires": [
+        "scripts/regen/generate_library_content.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "Selected library manifest, fonts/backgrounds/variants/music/sfx family, and authored sources.",
+      "outputs": "Accepted generated bundles and publication manifest.",
+      "mutation": "Stages and publishes requested content. --check validates without publication.",
+      "build": "No Cargo build. Each producer uses its separate Python environment.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
+      "id": "grab_font_assets",
+      "title": "Preview font asset downloads",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/grab_font_assets.py --dry-run",
+      "help": "python3 scripts/regen/grab_font_assets.py --help",
+      "requires": [
+        "scripts/regen/grab_font_assets.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "Authored font download definitions and cache location.",
+      "outputs": "Download plan; explicit generation produces font files.",
+      "mutation": "--dry-run prints a plan without writing. Normal generation uses the publication owner.",
+      "build": "No Cargo build. Each producer uses its separate Python environment.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
+      "id": "music_provenance",
+      "title": "Check or write each music score's created and composed records",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/music_provenance.py --check",
+      "help": "python3 scripts/regen/music_provenance.py --help",
+      "requires": [
+        "scripts/regen/music_provenance.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "The music renderer's active scores and their Git history (through the design history store when present).",
+      "outputs": "The created: and composed: lines of each score.",
+      "mutation": "--check writes nothing. --fill and --stamp edit score files; no render, no publication.",
+      "build": "No Cargo build. Uses the system Python with PyYAML.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
+      "id": "rollback_schema",
+      "title": "Record the rollback schema baselines",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/rollback_schema.py",
+      "help": "python3 scripts/regen/rollback_schema.py --help",
+      "requires": [
+        "scripts/regen/rollback_schema.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "The live rollback registry (app_it under AMBITION_BLESS=1) and the source's encoded types.",
+      "outputs": "game/ambition_app/tests/rollback_schema_baseline.txt and scripts/baselines/rollback-schema-baseline.json.",
+      "mutation": "Rewrites both baselines. Refuses while a custom checksum projection moved under an unchanged schema version. --no-cargo keeps the recorded dump.",
+      "build": "Cargo test build of app_it (rl_sim) unless --no-cargo.",
+      "status": "active",
+      "cwd": "repository root"
+    }
+  ]
+}

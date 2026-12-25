@@ -1,0 +1,20 @@
+(
+    characters: {
+        "troll_brute": (
+            display_name: "Troll (Brute Family)",
+            tumbles: true,
+            manifest: "sprites/full/troll_brute_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(122.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            provoked_profile: Some("brute_reach_defender"),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["fantasy", "troll", "npc", "heavy"],
+            hall_dialogue_id: Some("hall_troll_brute"),
+            max_health: Some(14),
+            barks: (hall: ["Mind that loose plank. I am waiting for the river to bring me a better one."]),
+        ),
+    },
+)

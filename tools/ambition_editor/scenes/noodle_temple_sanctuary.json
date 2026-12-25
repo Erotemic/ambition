@@ -1,0 +1,783 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      70
+    ],
+    "view_height": 650,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#172b2f",
+    "#4a655d"
+  ],
+  "fog_color": "#55746d",
+  "fog_distance": 1250,
+  "fog_max": 0.58,
+  "card_ambient": [
+    0.77,
+    0.82,
+    0.83
+  ],
+  "card_lights": [
+    {
+      "pos": [
+        0,
+        118,
+        -170
+      ],
+      "radius": 340,
+      "color": "#ffe4a4",
+      "strength": 0.56
+    },
+    {
+      "pos": [
+        -310,
+        40,
+        -50
+      ],
+      "radius": 205,
+      "color": "#ffcf86",
+      "strength": 0.47
+    },
+    {
+      "pos": [
+        310,
+        40,
+        -50
+      ],
+      "radius": 205,
+      "color": "#ffcf86",
+      "strength": 0.47
+    },
+    {
+      "pos": [
+        0,
+        -82,
+        -96
+      ],
+      "radius": 160,
+      "color": "#ffd997",
+      "strength": 0.38
+    }
+  ],
+  "cards": [
+    {
+      "id": "deep-wall",
+      "target": "noodle_cavern_recess_hollow",
+      "module": "noodle_cavern_layers",
+      "pos": [
+        0,
+        -545,
+        -1000
+      ],
+      "scale": 3.5,
+      "band": "far-cavern",
+      "tint": "#6e928b"
+    },
+    {
+      "id": "deep-pasta-ceiling",
+      "target": "noodle_karst_scalloped_aperture",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        0,
+        650,
+        -700
+      ],
+      "scale": 2.1,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#b3b9a0"
+    },
+    {
+      "id": "back-foundation",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -479.47999999999996,
+        -350
+      ],
+      "scale": 1.92,
+      "band": "foundation",
+      "tint": "#829c91"
+    },
+    {
+      "id": "back-foundation-extension-left",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -1324.8,
+        -479.47999999999996,
+        -350
+      ],
+      "scale": 1.92,
+      "band": "foundation",
+      "tint": "#829c91",
+      "paint": -1
+    },
+    {
+      "id": "back-foundation-extension-right",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        1324.8,
+        -479.47999999999996,
+        -350
+      ],
+      "scale": 1.92,
+      "band": "foundation",
+      "tint": "#829c91",
+      "paint": -1
+    },
+    {
+      "id": "back-arch",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -181.1,
+        -350
+      ],
+      "scale": 1.3,
+      "band": "rear-architecture",
+      "tint": "#91aa9e",
+      "paint": 1
+    },
+    {
+      "id": "back-panel-left",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -422,
+        -169.56,
+        -350
+      ],
+      "scale": 0.96,
+      "band": "rear-architecture",
+      "tint": "#94afa5",
+      "paint": 1
+    },
+    {
+      "id": "side-window-left",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -422,
+        118,
+        -350
+      ],
+      "scale": 0.82,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4,
+      "tint": "#b7c6ae"
+    },
+    {
+      "id": "outer-panel-left",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -855,
+        -170.33,
+        -350
+      ],
+      "scale": 1.03,
+      "band": "rear-architecture",
+      "tint": "#8ba89c",
+      "paint": 0
+    },
+    {
+      "id": "back-panel-right",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        422,
+        -169.56,
+        -350
+      ],
+      "scale": 0.96,
+      "band": "rear-architecture",
+      "tint": "#94afa5",
+      "paint": 1
+    },
+    {
+      "id": "side-window-right",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        422,
+        118,
+        -350
+      ],
+      "scale": 0.82,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4,
+      "tint": "#b7c6ae"
+    },
+    {
+      "id": "outer-panel-right",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        855,
+        -170.33,
+        -350
+      ],
+      "scale": 1.03,
+      "band": "rear-architecture",
+      "tint": "#8ba89c",
+      "paint": 0
+    },
+    {
+      "id": "shrine-foundation",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -420.12,
+        -200
+      ],
+      "scale": 1.48,
+      "band": "foundation",
+      "tint": "#d0cbb0"
+    },
+    {
+      "id": "shrine-foundation-extension-left",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -1021.1999999999999,
+        -420.12,
+        -200
+      ],
+      "scale": 1.48,
+      "band": "foundation",
+      "tint": "#d0cbb0",
+      "paint": -1
+    },
+    {
+      "id": "shrine-foundation-extension-right",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        1021.1999999999999,
+        -420.12,
+        -200
+      ],
+      "scale": 1.48,
+      "band": "foundation",
+      "tint": "#d0cbb0",
+      "paint": -1
+    },
+    {
+      "id": "shrine-wall",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -188.08,
+        -200
+      ],
+      "scale": 1.28,
+      "band": "shrine",
+      "paint": 1
+    },
+    {
+      "id": "shrine-oculus",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        258,
+        -200
+      ],
+      "scale": 0.38,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 3,
+      "tint": "#eee6c2"
+    },
+    {
+      "id": "shrine-icon",
+      "target": "noodle_sanctuary_deity_relief",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        79,
+        -200
+      ],
+      "scale": 0.91,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4
+    },
+    {
+      "id": "main-dais",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -462.85,
+        -85
+      ],
+      "scale": 1.65,
+      "band": "foundation",
+      "tint": "#dcd6bc"
+    },
+    {
+      "id": "main-dais-extension-left",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -1138.5,
+        -462.85,
+        -85
+      ],
+      "scale": 1.65,
+      "band": "foundation",
+      "tint": "#dcd6bc",
+      "paint": -1
+    },
+    {
+      "id": "main-dais-extension-right",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        1138.5,
+        -462.85,
+        -85
+      ],
+      "scale": 1.65,
+      "band": "foundation",
+      "tint": "#dcd6bc",
+      "paint": -1
+    },
+    {
+      "id": "main-arch",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -206.7,
+        -85
+      ],
+      "scale": 1.1,
+      "band": "architecture",
+      "paint": 1
+    },
+    {
+      "id": "nave-column-left",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -455,
+        -195.56,
+        -85
+      ],
+      "scale": 1.08,
+      "band": "architecture",
+      "paint": 1
+    },
+    {
+      "id": "nave-banner-left",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -455,
+        166,
+        -85
+      ],
+      "scale": 0.83,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "paint": 4
+    },
+    {
+      "id": "nave-lantern-left",
+      "target": "noodle_temple_wall_lantern",
+      "module": "noodle_temple_architecture",
+      "pos": [
+        -334,
+        9,
+        -85
+      ],
+      "scale": 0.86,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4
+    },
+    {
+      "id": "nave-rosette-left",
+      "target": "noodle_temple_rotelle_medallion",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -334,
+        92,
+        -85
+      ],
+      "scale": 0.3,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4
+    },
+    {
+      "id": "nave-column-right",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        455,
+        -195.56,
+        -85
+      ],
+      "scale": 1.08,
+      "band": "architecture",
+      "paint": 1
+    },
+    {
+      "id": "nave-banner-right",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        455,
+        166,
+        -85
+      ],
+      "scale": 0.83,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "paint": 4
+    },
+    {
+      "id": "nave-lantern-right",
+      "target": "noodle_temple_wall_lantern",
+      "module": "noodle_temple_architecture",
+      "pos": [
+        334,
+        9,
+        -85
+      ],
+      "scale": 0.86,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4
+    },
+    {
+      "id": "nave-rosette-right",
+      "target": "noodle_temple_rotelle_medallion",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        334,
+        92,
+        -85
+      ],
+      "scale": 0.3,
+      "band": "ornament",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 4
+    },
+    {
+      "id": "altar",
+      "target": "noodle_sanctuary_altar",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -197.13,
+        -85
+      ],
+      "scale": 0.83,
+      "band": "shrine",
+      "paint": 1
+    },
+    {
+      "id": "altar-votives",
+      "target": "noodle_sanctuary_votives",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -125.39,
+        -85
+      ],
+      "scale": 0.74,
+      "band": "shrine",
+      "paint": 2
+    },
+    {
+      "id": "front-foundation",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -562.52,
+        0
+      ],
+      "scale": 2.08,
+      "band": "foundation",
+      "tint": "#d4c5a5"
+    },
+    {
+      "id": "front-foundation-extension-left",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -1435.2,
+        -562.52,
+        0
+      ],
+      "scale": 2.08,
+      "band": "foundation",
+      "tint": "#d4c5a5",
+      "paint": -1
+    },
+    {
+      "id": "front-foundation-extension-right",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        1435.2,
+        -562.52,
+        0
+      ],
+      "scale": 2.08,
+      "band": "foundation",
+      "tint": "#d4c5a5",
+      "paint": -1
+    },
+    {
+      "id": "front-flowers-left",
+      "target": "noodle_flora_buttercup_patch",
+      "module": "noodle_flora",
+      "pos": [
+        -210,
+        -224.52,
+        0
+      ],
+      "scale": 0.64,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "front-votives-left",
+      "target": "noodle_sanctuary_votives",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -350,
+        -225.8,
+        0
+      ],
+      "scale": 0.64,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "front-flowers-right",
+      "target": "noodle_flora_buttercup_patch",
+      "module": "noodle_flora",
+      "pos": [
+        210,
+        -224.52,
+        0
+      ],
+      "scale": 0.64,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "front-votives-right",
+      "target": "noodle_sanctuary_votives",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        350,
+        -225.8,
+        0
+      ],
+      "scale": 0.64,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "scout-in-nave",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "module": "player_robot_v3",
+      "pos": [
+        -111,
+        -213.64,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.82,
+      "band": "play-plane",
+      "row": "idle",
+      "frame": 0,
+      "paint": 1
+    },
+    {
+      "id": "foreground-foundation",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        0,
+        -630.5600000000001,
+        122
+      ],
+      "scale": 2.24,
+      "band": "foundation",
+      "tint": "#96917b"
+    },
+    {
+      "id": "foreground-foundation-extension-left",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -1545.6000000000001,
+        -630.5600000000001,
+        122
+      ],
+      "scale": 2.24,
+      "band": "foundation",
+      "tint": "#96917b",
+      "paint": -1
+    },
+    {
+      "id": "foreground-foundation-extension-right",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        1545.6000000000001,
+        -630.5600000000001,
+        122
+      ],
+      "scale": 2.24,
+      "band": "foundation",
+      "tint": "#96917b",
+      "paint": -1
+    },
+    {
+      "id": "foreground-column-left",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        -538,
+        -267.2,
+        122
+      ],
+      "scale": 1.6,
+      "band": "foreground",
+      "tint": "#a29b80",
+      "paint": 1
+    },
+    {
+      "id": "foreground-pilaster-left",
+      "target": "noodle_temple_farfalle_pilaster",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -538,
+        95,
+        122
+      ],
+      "scale": 1.06,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 5,
+      "tint": "#b7ac8d"
+    },
+    {
+      "id": "foreground-column-right",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "pos": [
+        538,
+        -267.2,
+        122
+      ],
+      "scale": 1.6,
+      "band": "foreground",
+      "tint": "#a29b80",
+      "paint": 1
+    },
+    {
+      "id": "foreground-pilaster-right",
+      "target": "noodle_temple_farfalle_pilaster",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        538,
+        95,
+        122
+      ],
+      "scale": 1.06,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paint": 5,
+      "tint": "#b7ac8d"
+    },
+    {
+      "id": "foreground-ceiling",
+      "target": "noodle_karst_near_vault",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        0,
+        625,
+        122
+      ],
+      "scale": 1.68,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#9b9c85",
+      "paint": 7
+    }
+  ]
+}

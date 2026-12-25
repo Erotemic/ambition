@@ -1,0 +1,21 @@
+(
+    characters: {
+        // The living tea vessels (`tea_grotesques.py`): grotesques, not haunted crockery.
+        "teacup": (
+            display_name: "Teacup",
+            manifest: "sprites/full/teacup_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(28.2),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "civilian", "tea_vessel"],
+            authoring_description: "A living porcelain teacup on little legs: a saucer underfoot, a handle like an ear and a face above a surface of tea.",
+            barks: (hall: ["Mind the saucer. It's ticklish."]),
+            hall_dialogue_id: Some("hall_teacup"),
+        ),
+    },
+)

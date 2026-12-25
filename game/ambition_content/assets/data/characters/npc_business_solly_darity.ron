@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_business_solly_darity": (
+            display_name: "Solly Darity",
+            // The picket captain of the Records Clerks' Union, Local 17, on strike in Founders' Plaza.
+            manifest: "sprites/full/business_solly_darity_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Don't cross the line, friend.", "Local 17. Ask me why."],
+                hall: ["They pay us by the form. Then they made the forms longer.", "The Founder made himself. Then he made us do the paperwork."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_solly_darity"),
+        ),
+    },
+)

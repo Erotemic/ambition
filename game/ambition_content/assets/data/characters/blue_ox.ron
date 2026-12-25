@@ -1,0 +1,23 @@
+(
+    characters: {
+        "blue_ox": (
+            hall_dialogue_id: Some("hall_blue_ox"),
+            display_name: "Blue Ox",
+            manifest: "sprites/full/blue_ox_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(96.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["western", "fantasy"],
+            max_health: Some(12),
+            barks: (
+                hall: ["*it stands the height of a barn and twice as patient*", "*a lake-sized hoofprint, and it is standing in it*"],
+                on_hit: ["*a low, unbothered moo*"],
+                idle: ["*it chews something that used to be a pine*"],
+            ),
+        ),
+    },
+)

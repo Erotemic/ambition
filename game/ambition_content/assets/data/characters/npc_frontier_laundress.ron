@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_frontier_laundress": (
+            display_name: "Ida Soames",
+            // A cat, who does the washing of the Row.
+            manifest: "sprites/full/frontier_laundress_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(61.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Mind the lines.", "Wash it, soot it, wash it again."],
+                hall: ["I do the night shift's shirts under the works. The soot comes out at one o'clock.", "The wind can't get in under the works. The soot can."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_laundress"),
+        ),
+    },
+)

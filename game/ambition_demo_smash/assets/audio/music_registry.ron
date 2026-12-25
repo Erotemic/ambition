@@ -1,0 +1,48 @@
+// The scores written for this demo, rendered from
+// `tools/ambition_music_renderer/scores/active/super_smash_siblings_*.music.yaml`.
+//
+// All are declared, not only the one that plays: a track here is one the
+// experience may play (radio, stage select, winner card). The default plays
+// when nobody asks. A track with no `asset_path` plays
+// `audio/music/generated/<id>/full.ogg`, which is the renderer's layout.
+(
+    default_track: "super_smash_siblings_theme",
+    tracks: [
+        // What plays on the stage: the default.
+        (
+            id: "super_smash_siblings_theme",
+            display_name: "Super Smash Siblings",
+            // The chord of each bar (`harmony` of the score), for the sounds
+            // that play along (`tuned` in the SFX registry). Change it with
+            // the score.
+            score: Some((bpm: 152.0, beats_per_bar: 4.0, bars: [
+                "D F A C G", "Bb D F A C E G", "F A C", "C F G",
+                "D F A C G", "Bb D F A C G", "G Bb D F A", "A C# E G",
+                "D F A C G", "Bb D F A C E G", "F A C", "C E G",
+                "D F A C G", "Bb D F A C G", "G Bb D", "A C# E G",
+                "D F A C G", "C E G Bb D F A", "F A C", "Bb D F",
+                "G Bb D F C", "D F A C G Bb", "A C# E G", "A C# E G",
+                "Bb D F A C E G", "C E G A D", "D F A", "A C E",
+                "Bb D F A C E G", "F A C D G", "G Bb D", "A C# E G",
+                "G Bb D F C", "D F A C G", "Bb D F", "F A C",
+                "G Bb D F C", "D F A C G", "A C# E G", "A C# E G",
+                "D F A C G", "Bb D F A C E G", "F A C D G Bb", "C E G A D",
+                "G Bb D F C", "D F A C G Bb", "Bb D F", "A C# E G",
+                "D F A C G", "C E G Bb D F A", "F A C D G Bb", "Bb D F A C E G",
+                "G Bb D F C", "D F A C G Bb", "A C# E G", "D F A",
+                "F A C D", "C E G Bb D F A", "D F A", "Bb D F",
+                "G Bb D F C", "D F A C G Bb", "A C# E G", "D F A",
+            ])),
+        ),
+        // What plays over the character select (`SMASH_SELECT_TRACK`).
+        (id: "super_smash_siblings_character_select", display_name: "Choose Your Fighter"),
+        (id: "super_smash_siblings_grand_symphony", display_name: "Super Smash Siblings — Grand Symphony"),
+        // The winner's fanfares (`winner_music` in `smash_rules.ron`).
+        (id: "smash_victory_house", display_name: "Victory (House)", one_shot: true),
+        (id: "smash_victory_rock", display_name: "Victory (Rock)", one_shot: true),
+        (id: "smash_victory_shanty", display_name: "Victory (Shanty)", one_shot: true),
+        (id: "smash_victory_scholars", display_name: "Victory (Scholars)", one_shot: true),
+        (id: "smash_victory_machines", display_name: "Victory (Machines)", one_shot: true),
+        (id: "smash_victory_shadow", display_name: "Victory (Shadow)", one_shot: true),
+    ],
+)

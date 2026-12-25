@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_gilgamash": (
+            display_name: "Gilgamash",
+            // The first hero of fiction, sad about mortality; a parody of Gilgamesh, king of Uruk.
+            manifest: "sprites/full/history_gilgamash_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 196 cm.
+            standing_height: Some(75.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "crescent", "peaceful"],
+            barks: (
+                idle: ["I wrestled a lion. Then I wore it. It did not help.", "*a deep and very manly sigh*", "Everybody dies. Even me. ESPECIALLY me, apparently."],
+                hall: ["I went to the end of the world for the plant of eternal life. I put it down for one second to have a bath. A snake ate it. Write THAT down.", "Four thousand years later you still read about me. So I am immortal after all. In a way. It is not the way I wanted."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_gilgamash"),
+        ),
+    },
+)

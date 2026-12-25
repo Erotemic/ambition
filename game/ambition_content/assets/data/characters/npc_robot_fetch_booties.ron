@@ -1,0 +1,20 @@
+(
+    characters: {
+        "npc_robot_fetch_booties": (
+            form_of: Some("npc_robot_fetch"),
+            display_name: "Fetch (booties)",
+            manifest: "sprites/full/robot_fetch_booties_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(26.0),
+            default_brain: "companion_dog_roam",
+            default_action_set: "civic_robot_dog_shove",
+            locomotion_preset: Some("civic_dog"),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(3),
+            tags: ["machine", "civilian_robot", "peaceful", "robot_dog", "pet", "quadruped", "dog", "no_hands"],
+            cast: (importance: Background),
+            petting: Some((contact_offset: (0.0, -3.0), affection_effect: CircuitHearts)),
+        ),
+    },
+)

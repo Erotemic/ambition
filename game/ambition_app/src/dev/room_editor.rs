@@ -1,0 +1,1418 @@
+//! Edit the room on screen, in the game (Shift+F11).
+//!
+//! The game is the only picture of a room that is right: its art, parallax,
+//! backdrop and draw order. So the editing happens here. Hover names what is
+//! under the pointer (a scenery card, a prop, a door, a placement), a click
+//! selects it, a drag moves it, Tab steps through what lies under the
+//! pointer, and the panel lists every object with a filter and hides whole
+//! depth bands.
+//!
+//! The game writes nothing itself. Each edit is one `dress` operation (the
+//! one the Ambition Editor's dress page and agents send), posted to the
+//! editor server (`AMBITION_EDITOR_ADDR`, default `127.0.0.1:8767`; started by
+//! `python3 scripts/asset_inspector.py serve`), which writes it to the room's
+//! owner (the world, the overrides its generator keeps, the Scene Composer
+//! recipe of a card) and asks this game to reload. Without the server it runs
+//! `scripts/regen/dress.sh`, slower. While a drag lasts the game shows the
+//! object at its new place at once; the reload then shows what was written.
+//!
+//! Host developer state only: nothing here is rollback-registered, and the
+//! room editor holds the player's input while it is open (`dev/mod.rs`).
+
+use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use ambition_platformer2d::dev_tools::dev_tools::DeveloperTools;
+use ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction;
+use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
+use ambition_platformer2d::render::rendering::retained_drawings::{DrawingScope, RetainedDrawings};
+use ambition_platformer2d::render::rendering::spatial_scenery::{plane_z, SpatialSceneryCard};
+use ambition_platformer2d::render::rendering::{PropVisual, ViewSights};
+use ambition_platformer2d::world::rooms::{PrimaryLiveRoomSpec, SceneryPlane};
+use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
+use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
+
+
+/// Depth bands a developer hides or shows as one, far to near.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+enum Band {
+    /// Sky, mountains and far hills: deeper than [`FAR`].
+    Far,
+    /// Cards behind the play plane.
+    Behind,
+    /// Props, doors and placements on the play plane.
+    Play,
+    /// Cards in front of the play plane, over the cast.
+    Front,
+}
+
+const BANDS: [(Band, &str); 4] =
+    [(Band::Far, "Far cards (sky, mountains)"), (Band::Behind, "Cards behind the play plane"), (Band::Play, "Props, doors, placements"), (Band::Front, "Cards in front")];
+/// A card deeper than this is in the far band.
+const FAR: f32 = -1000.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Card,
+    Prop,
+    Door,
+    Placement,
+}
+
+/// One object of the room as the game shows it now.
+#[derive(Clone, Debug)]
+struct Object {
+    kind: Kind,
+    /// What a `dress` operation names it by: a card's placement id, an
+    /// entity's LDtk iid (or its `id` field).
+    id: String,
+    label: String,
+    band: Band,
+    /// Its place in the 2D view's draw order: larger is on top.
+    rank: (f32, i32, usize),
+    /// Render space, as drawn now.
+    rect: Rect,
+    /// Render units per room unit (a card's head-on scale).
+    scale: f32,
+    /// Opaque regions of a card (normalized, y down), when measured.
+    cover: Vec<[f32; 4]>,
+    flip: bool,
+    entity: Option<Entity>,
+    /// A card's art (its prop sheet kind) and depth, for a copy of it.
+    art: String,
+    depth: f32,
+}
+
+impl Object {
+    fn hit(&self, at: Vec2) -> bool {
+        if !self.rect.contains(at) {
+            return false;
+        }
+        if self.cover.is_empty() {
+            return true;
+        }
+        let size = self.rect.size().max(Vec2::splat(1e-3));
+        let mut u = (at.x - self.rect.min.x) / size.x;
+        let v = (self.rect.max.y - at.y) / size.y;
+        if self.flip {
+            u = 1.0 - u;
+        }
+        self.cover.iter().any(|[x0, y0, x1, y1]| u >= *x0 && u <= *x1 && v >= *y0 && v <= *y1)
+    }
+}
+
+struct Drag {
+    id: String,
+    kind: Kind,
+    start: Vec2,
+    /// The render-space offset so far.
+    offset: Vec2,
+    scale: f32,
+    moved: bool,
+    /// What to put back if the edit is refused.
+    card_min: Option<Vec2>,
+    entity_at: Option<(Entity, Vec3)>,
+}
+
+/// What the room editor shows and holds.
+#[derive(Resource)]
+pub(crate) struct RoomEditor {
+    room: String,
+    objects: Vec<Object>,
+    hovered: Option<usize>,
+    /// Which of the objects under the pointer Tab has reached.
+    cycle: usize,
+    selected: Option<(Kind, String)>,
+    listed: Option<(Kind, String)>,
+    drag: Option<Drag>,
+    hidden: Vec<Band>,
+    outline_all: bool,
+    snap_props: bool,
+    filter: String,
+    status: String,
+    pending: Option<serde_json::Value>,
+    failed: Option<serde_json::Value>,
+    confirm_close: bool,
+    close_after_save: bool,
+    pointer: Option<Vec2>,
+    /// The pointer's place as the panel reports it.
+    where_text: String,
+    room_size: Vec2,
+    replies: Sender<Reply>,
+    inbox: Mutex<Receiver<Reply>>,
+    mode: Mode,
+    add_kind: AddKind,
+    /// The name a new mark takes.
+    mark_name: String,
+    add_filter: String,
+    /// A new card's depth: negative is behind the play plane.
+    card_depth: f32,
+    paint_value: i64,
+    paint_start: Option<Vec2>,
+    /// A right drag in progress: where the cursor was, and the room point
+    /// the camera looked at then.
+    pan: Option<(Vec2, Vec2)>,
+    palette: Option<serde_json::Value>,
+    palette_room: String,
+    fields: Option<FieldsView>,
+    /// The room's own fields (music, darkness, backdrop, ...), as text, and
+    /// a new field's name and value.
+    room_rows: Vec<(String, serde_json::Value, String)>,
+    new_room_field: (String, String),
+    /// The selection whose fields were asked for (asked once).
+    fields_asked: Option<(Kind, String)>,
+    selection_revision: u64,
+    fetched_tx: Sender<Fetched>,
+    fetched_rx: Mutex<Receiver<Fetched>>,
+}
+
+struct Reply {
+    ok: bool,
+    text: String,
+}
+
+/// What the editor asked the server for, and got.
+enum Fetched {
+    /// The kinds, characters and cell values a room can be given.
+    Palette(String, serde_json::Value),
+    /// One entity's fields, for the selection named.
+    Entity(u64, (Kind, String), serde_json::Value),
+    Failed(String),
+}
+
+/// What a click in the room does.
+#[derive(Clone, Debug, PartialEq)]
+enum Mode {
+    Select,
+    /// Put a new prop, character or card where the pointer is.
+    Place { add: AddKind, what: String },
+    /// Drag a rectangle of collision cells.
+    Paint,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AddKind {
+    Prop,
+    Character,
+    Card,
+    /// A named place on the floor (`DebugLabel`): where a routine sends a
+    /// resident (`"@name"` in `npc_lives.ron`).
+    Mark,
+}
+
+/// The selected entity's own fields, as text a developer edits.
+struct FieldsView {
+    key: (Kind, String),
+    iid: String,
+    kind: String,
+    /// Name, the value as the world holds it, and its text in the panel.
+    rows: Vec<(String, serde_json::Value, String)>,
+}
+
+impl Default for RoomEditor {
+    fn default() -> Self {
+        let (replies, inbox) = channel();
+        let (fetched_tx, fetched_rx) = channel();
+        Self {
+            room: String::new(),
+            objects: Vec::new(),
+            hovered: None,
+            cycle: 0,
+            selected: None,
+            listed: None,
+            drag: None,
+            hidden: Vec::new(),
+            outline_all: false,
+            snap_props: true,
+            filter: String::new(),
+            status: "Click to select; drag to move.".into(),
+            pending: None,
+            failed: None,
+            confirm_close: false,
+            close_after_save: false,
+            pointer: None,
+            where_text: String::new(),
+            room_size: Vec2::ZERO,
+            replies,
+            inbox: Mutex::new(inbox),
+            mode: Mode::Select,
+            add_kind: AddKind::Prop,
+            mark_name: String::new(),
+            add_filter: String::new(),
+            card_depth: -60.0,
+            paint_value: 1,
+            paint_start: None,
+            pan: None,
+            palette: None,
+            palette_room: String::new(),
+            fields: None,
+            room_rows: Vec::new(),
+            new_room_field: (String::new(), String::new()),
+            fields_asked: None,
+            selection_revision: 0,
+            fetched_tx,
+            fetched_rx: Mutex::new(fetched_rx),
+        }
+    }
+}
+
+impl RoomEditor {
+    /// Ask the editor server for `path` (a GET); the answer arrives in `fetched_rx`.
+    fn fetch(&self, path: String, wrap: impl FnOnce(serde_json::Value) -> Fetched + Send + 'static) {
+        let reply = self.fetched_tx.clone();
+        std::thread::spawn(move || {
+            let answer = match http("GET", &path, None) {
+                Ok((true, json)) => serde_json::from_str(&json).map(wrap).unwrap_or_else(|e| Fetched::Failed(e.to_string())),
+                Ok((false, json)) => Fetched::Failed(describe(false, &json).text),
+                Err(error) => Fetched::Failed(format!("the editor server is not there ({error}): python3 scripts/asset_inspector.py serve")),
+            };
+            let _ = reply.send(answer);
+        });
+    }
+
+    /// The collision layer's cell size.
+    fn grid(&self) -> f32 {
+        self.palette.as_ref().and_then(|p| p["grid"].as_f64()).unwrap_or(16.0) as f32
+    }
+
+    /// The room point (pixels, y down, from the room's top-left) of a render point.
+    fn room_point(&self, at: Vec2) -> Vec2 {
+        Vec2::new(at.x + self.room_size.x * 0.5, self.room_size.y * 0.5 - at.y)
+    }
+
+    fn find(&self, key: &(Kind, String)) -> Option<&Object> {
+        self.objects.iter().find(|o| o.kind == key.0 && o.id == key.1)
+    }
+
+    fn changed_fields(&self) -> Vec<serde_json::Value> {
+        let changed = |rows: &[(String, serde_json::Value, String)]| {
+            rows.iter().filter(|(_, old, text)| field_text(old) != *text)
+                .map(|(name, old, text)| (name.clone(), field_value(old, text)))
+                .collect::<serde_json::Map<_, _>>()
+        };
+        let mut ops = Vec::new();
+        if let Some(view) = &self.fields {
+            let fields = changed(&view.rows);
+            if !fields.is_empty() {
+                ops.push(serde_json::json!({"op": "set_prop", "iid": view.iid, "fields": fields}));
+            }
+        }
+        let mut fields = changed(&self.room_rows);
+        let (name, value) = &self.new_room_field;
+        if !name.trim().is_empty() {
+            fields.insert(name.trim().to_owned(), field_value(&serde_json::Value::Null, value));
+        }
+        if !fields.is_empty() {
+            ops.push(serde_json::json!({"op": "set_room", "fields": fields}));
+        }
+        ops
+    }
+
+    fn dirty(&self) -> bool {
+        self.failed.is_some() || !self.new_room_field.1.is_empty() || !self.changed_fields().is_empty()
+    }
+
+    fn save(&mut self) {
+        if self.pending.is_some() { return; }
+        if let Some(body) = self.failed.take() {
+            self.submit(body);
+        } else if self.new_room_field.0.trim().is_empty() && !self.new_room_field.1.is_empty() {
+            self.status = "Name the new room field before saving.".into();
+        } else {
+            let ops = self.changed_fields();
+            if !ops.is_empty() {
+                self.submit(serde_json::json!({"action":"apply", "room":self.room, "ops":ops, "reload":false}));
+            }
+        }
+    }
+
+    fn refresh(&mut self) {
+        // A read that started before Save or Discard cannot replace the next draft.
+        let (tx, rx) = channel();
+        self.fetched_tx = tx;
+        self.fetched_rx = Mutex::new(rx);
+        self.palette = None;
+        self.fields = None;
+        self.fields_asked = None;
+        self.new_room_field = Default::default();
+        self.room_rows.clear();
+        self.palette_room.clear();
+        self.failed = None;
+    }
+
+    // Geometry and card operations already save when the gesture ends.
+    fn send(&mut self, action: &str, ops: serde_json::Value) {
+        if self.pending.is_some() || self.dirty() {
+            self.status = "Finish the current edit first.".into();
+            return;
+        }
+        self.submit(serde_json::json!({"action":action, "room":self.room, "ops":ops, "reload":false}));
+    }
+
+    fn submit(&mut self, body: serde_json::Value) {
+        self.pending = Some(body.clone());
+        self.status = if body["action"] == "undo" { "Undoing…".into() } else { "Saving…".into() };
+        let reply = self.replies.clone();
+        std::thread::spawn(move || {
+            let answer = post_dress(&body).unwrap_or_else(|unreachable| run_dress_script(&body, &unreachable));
+            let _ = reply.send(answer);
+        });
+    }
+}
+
+pub(crate) fn install(app: &mut App) {
+    app.init_resource::<RoomEditor>()
+        .add_systems(Last, (open_at_start, report_open_and_close).chain())
+        .add_systems(Update, (survey, point, show_bands, read_replies).chain().run_if(editor_open_or_closing))
+        .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
+        .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
+}
+
+/// `AMBITION_ROOM_EDITOR=1` opens the editor as the game starts.
+fn open_at_start(tools: Option<ResMut<DeveloperTools>>, mut done: Local<bool>) {
+    if *done {
+        return;
+    }
+    let Some(mut tools) = tools else { return };
+    *done = true;
+    if std::env::var_os("AMBITION_ROOM_EDITOR").is_some_and(|v| v != "0") {
+        tools.room_editor_visible = true;
+    }
+}
+
+fn report_open_and_close(mut editor: ResMut<RoomEditor>, tools: Option<ResMut<DeveloperTools>>, mut was: Local<bool>) {
+    let Some(mut tools) = tools else { return };
+    if !tools.room_editor_visible && *was && (editor.dirty() || editor.pending.is_some()) {
+        editor.confirm_close = true;
+        editor.close_after_save = editor.pending.is_some();
+        tools.room_editor_visible = true;
+    }
+    let open = tools.room_editor_visible;
+    if open && !*was && !editor.dirty() && editor.pending.is_none() { editor.refresh(); }
+    if !open && *was {
+        // The camera follows the player again when the editor closes.
+        tools.camera_look_at = None;
+    }
+    if open != *was {
+        eprintln!("[room-editor] {}", if open { "open (Shift+F11 closes)" } else { "closed" });
+        *was = open;
+    }
+}
+
+fn editor_open(tools: Option<Res<DeveloperTools>>) -> bool {
+    tools.is_some_and(|tools| tools.room_editor_visible)
+}
+
+/// Open, or closed since the last frame (to put hidden cards back and clear
+/// the outlines once).
+fn editor_open_or_closing(tools: Option<Res<DeveloperTools>>, mut was: Local<bool>) -> bool {
+    let open = tools.is_some_and(|tools| tools.room_editor_visible);
+    let run = open || *was;
+    *was = open;
+    run
+}
+
+/// Read the room's objects as the game draws them now.
+fn survey(
+    mut editor: ResMut<RoomEditor>,
+    tools: Res<DeveloperTools>,
+    primary: PrimaryLiveRoomSpec,
+    cards: Query<(Entity, &SpatialSceneryCard, &GlobalTransform, Option<&InRoomInstance>)>,
+    props: Query<(Entity, &PropVisual, &GlobalTransform)>,
+) {
+    if !tools.room_editor_visible {
+        return;
+    }
+    let (Some(spec), Some(room)) = (primary.spec(), primary.room()) else { return };
+    if editor.room != spec.id {
+        if editor.pending.is_some() || editor.dirty() {
+            editor.confirm_close = true;
+            return;
+        }
+        editor.refresh();
+        editor.confirm_close = false;
+        editor.selected = None;
+        editor.room = spec.id.clone();
+    }
+    editor.objects.clear();
+    editor.room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
+    let world = &spec.world;
+    let to_render = |p: ae::Vec2| ae::config::world_size_to_bevy(world.size, p, 0.0).truncate();
+    let room_rect = |min: ae::Vec2, max: ae::Vec2| Rect::from_corners(to_render(min), to_render(max));
+    let order: std::collections::HashMap<&str, usize> =
+        spec.scenery.iter().enumerate().map(|(index, card)| (card.id.as_str(), index)).collect();
+    for (entity, card, at, stamp) in &cards {
+        if stamp.is_some_and(|stamp| stamp.0 != room) || card.spec.plane != SceneryPlane::Xy {
+            continue;
+        }
+        let center = at.translation();
+        let scale = at.scale().x;
+        if scale <= 0.0 {
+            continue;
+        }
+        let half = Vec2::new(card.spec.size.x, card.spec.size.y) * scale * 0.5;
+        let depth = card.spec.depth;
+        editor.objects.push(Object {
+            kind: Kind::Card,
+            id: card.spec.id.clone(),
+            label: format!("{} · {} · depth {}", card.spec.id, card.spec.kind, depth),
+            band: if depth < FAR { Band::Far } else if depth < 0.0 { Band::Behind } else { Band::Front },
+            rank: (plane_z(depth), card.spec.paint, order.get(card.spec.id.as_str()).copied().unwrap_or(0)),
+            rect: Rect::from_center_half_size(center.truncate(), half),
+            scale,
+            cover: card.spec.cover.clone(),
+            flip: card.spec.flip_x,
+            entity: Some(entity),
+            art: card.spec.kind.clone(),
+            depth,
+        });
+    }
+    let prop_entities: std::collections::HashMap<&str, (Entity, f32)> =
+        props.iter().map(|(entity, prop, at)| (prop.id.as_str(), (entity, at.translation().z))).collect();
+    for (index, prop) in spec.props.iter().enumerate() {
+        let half = ae::Vec2::new(prop.size.x, prop.size.y) * 0.5;
+        let (entity, z) = prop_entities.get(prop.id.as_str()).map_or((None, 0.0), |(entity, z)| (Some(*entity), *z));
+        let name = if prop.name.is_empty() || prop.name == prop.kind { prop.kind.clone() } else { format!("{} ({})", prop.name, prop.kind) };
+        editor.objects.push(Object {
+            kind: Kind::Prop,
+            id: prop.id.clone(),
+            label: format!("{name} · prop {}", prop.id),
+            band: Band::Play,
+            rank: (z, 0, index),
+            rect: room_rect(prop.pos - half, prop.pos + half),
+            scale: 1.0,
+            cover: Vec::new(),
+            flip: false,
+            entity,
+            art: prop.kind.clone(),
+            depth: 0.0,
+        });
+    }
+    for (index, door) in spec.loading_zones.iter().enumerate() {
+        let name = if door.name.is_empty() { door.id.clone() } else { door.name.clone() };
+        editor.objects.push(Object {
+            kind: Kind::Door,
+            id: door.id.clone(),
+            label: format!("{name} · door {}", door.id),
+            band: Band::Play,
+            rank: (1.0, 0, index),
+            rect: room_rect(door.aabb.min, door.aabb.max),
+            scale: 1.0,
+            cover: Vec::new(),
+            flip: false,
+            entity: None,
+            // A side exit moves with its pair in the room it leads to.
+            art: if door.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::EdgeExit {
+                EDGE_EXIT.to_owned()
+            } else {
+                String::new()
+            },
+            depth: 0.0,
+        });
+    }
+    for (index, placement) in spec.placements.iter().enumerate() {
+        let schema = format!("{:?}", placement.schema);
+        let what = schema.split('(').next().unwrap_or("Placement").to_lowercase();
+        editor.objects.push(Object {
+            kind: Kind::Placement,
+            id: placement.id.as_str().to_owned(),
+            label: format!("{} · {what} {}", if placement.name.is_empty() { placement.id.as_str() } else { placement.name.as_str() }, placement.id.as_str()),
+            band: Band::Play,
+            rank: (2.0, 0, index),
+            rect: room_rect(placement.aabb.min, placement.aabb.max),
+            scale: 1.0,
+            cover: Vec::new(),
+            flip: false,
+            entity: None,
+            art: String::new(),
+            depth: 0.0,
+        });
+    }
+    // Top of the draw order first: the first hit under the pointer is what it shows.
+    editor.objects.sort_by(|a, b| b.rank.partial_cmp(&a.rank).unwrap_or(std::cmp::Ordering::Equal));
+}
+
+/// Hover, select, drag, and the keys.
+#[allow(clippy::too_many_arguments)]
+fn point(
+    mut editor: ResMut<RoomEditor>,
+    mut tools: ResMut<DeveloperTools>,
+    scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    sights: Res<ViewSights>,
+    cameras: Query<&Camera>,
+    mut egui: Query<&mut EguiContext, With<PrimaryEguiContext>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut cards: Query<&mut SpatialSceneryCard>,
+    mut transforms: Query<&mut Transform>,
+
+) {
+    if !tools.room_editor_visible {
+        return;
+    }
+    if editor.pending.is_some() || editor.confirm_close || editor.dirty() { return; }
+    let (over_panel, typing) = egui.iter_mut().next().map_or((false, false), |mut context| {
+        let context = context.get_mut();
+        (context.is_pointer_over_egui() || context.egui_is_using_pointer(), context.egui_wants_keyboard_input())
+    });
+    let window = window.single().ok();
+    let cursor = window.and_then(Window::cursor_position);
+    // The primary view's sight (what the 2D view shows, in render units) over
+    // its rectangle of the window: a gameplay camera draws to its own target,
+    // so the window cursor is mapped through the sight, not the camera.
+    let sight = sights.sight_for(None, None);
+    let at = cursor.zip(window).zip(sight).map(|((cursor, window), sight)| {
+        let frame = cameras
+            .get(sight.view)
+            .ok()
+            .and_then(Camera::logical_viewport_rect)
+            .filter(|rect| rect.width() > 1.0 && rect.height() > 1.0)
+            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()));
+        let t = (cursor - frame.min) / frame.size() - Vec2::splat(0.5);
+        sight.center + Vec2::new(t.x * sight.size.x, -t.y * sight.size.y)
+    });
+    editor.pointer = if over_panel { None } else { at };
+
+    // Look around without moving the player: a right drag pans what the
+    // camera looks at, the wheel zooms, Home follows the player again.
+    let units = cursor.zip(window).zip(sight).map(|((_, window), sight)| {
+        let frame = cameras.get(sight.view).ok().and_then(Camera::logical_viewport_rect)
+            .filter(|rect| rect.width() > 1.0 && rect.height() > 1.0)
+            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()));
+        (sight.size / frame.size(), editor.room_point(sight.center))
+    });
+    if let (Some(cursor), Some((per_pixel, centre))) = (cursor, units) {
+        if mouse.just_pressed(MouseButton::Right) && !over_panel {
+            if tools.camera_look_at.is_none() {
+                tools.camera_look_scale = 1.0;
+            }
+            editor.pan = Some((cursor, tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y))));
+        }
+        if let (Some((start, from)), true) = (editor.pan, mouse.pressed(MouseButton::Right)) {
+            let moved = (cursor - start) * per_pixel;
+            tools.camera_look_at = Some(ae::Vec2::new(from.x - moved.x, from.y - moved.y));
+        }
+        if !over_panel && scroll.delta.y != 0.0 {
+            if tools.camera_look_at.is_none() {
+                tools.camera_look_scale = 1.0;
+                tools.camera_look_at = Some(ae::Vec2::new(centre.x, centre.y));
+            }
+            let factor = if scroll.delta.y > 0.0 { 0.9 } else { 1.0 / 0.9 };
+            tools.camera_look_scale = (tools.camera_look_scale * factor).clamp(1.0, 8.0);
+        }
+    }
+    if !mouse.pressed(MouseButton::Right) {
+        editor.pan = None;
+    }
+    if !typing && keys.just_pressed(KeyCode::Home) {
+        tools.camera_look_at = None;
+    }
+
+    editor.where_text = match (cursor, at) {
+        (Some(_), Some(at)) => {
+            let room = Vec2::new(at.x + editor.room_size.x * 0.5, editor.room_size.y * 0.5 - at.y);
+            format!("Pointer at room ({:.0}, {:.0})", room.x, room.y)
+        }
+        (Some(cursor), None) => format!("Pointer at screen ({:.0}, {:.0}); no view to map it", cursor.x, cursor.y),
+        _ => "Pointer outside the window".into(),
+    };
+    let editor = &mut *editor;
+
+    // What is under the pointer, without the hidden bands: the smallest
+    // first. A card's measured cover is coarse, so a wide foreground strip
+    // or a hill would otherwise take every click over it; the pointer is
+    // usually on the small thing it means, and Tab reaches the rest.
+    let mut hits: Vec<usize> = match editor.pointer {
+        Some(at) => (0..editor.objects.len())
+            .filter(|&i| !editor.hidden.contains(&editor.objects[i].band) && editor.objects[i].hit(at))
+            .collect(),
+        None => Vec::new(),
+    };
+    let area = |i: &usize| editor.objects[*i].rect.size().x * editor.objects[*i].rect.size().y;
+    hits.sort_by(|a, b| area(a).total_cmp(&area(b)));
+    if !typing && keys.just_pressed(KeyCode::Tab) && !hits.is_empty() {
+        editor.cycle += 1;
+    }
+    if hits.is_empty() {
+        editor.cycle = 0;
+    }
+    editor.hovered = (!hits.is_empty()).then(|| hits[editor.cycle % hits.len()]);
+
+    // A click that adds, or a drag that paints, instead of one that selects.
+    if !typing && keys.just_pressed(KeyCode::Escape) && editor.mode != Mode::Select {
+        editor.mode = Mode::Select;
+        editor.paint_start = None;
+        editor.status = "Cancelled.".into();
+        return;
+    }
+    match editor.mode.clone() {
+        Mode::Select => {}
+        Mode::Place { add, what } => {
+            if let (Some(at), true) = (editor.pointer, mouse.just_pressed(MouseButton::Left)) {
+                let foot = editor.room_point(at).round();
+                let op = match add {
+                    AddKind::Prop => serde_json::json!({"op": "add_prop", "entity": {"type": "Prop", "foot": [foot.x, foot.y],
+                        "fields": {"kind": what, "name": what}}}),
+                    AddKind::Character => {
+                        let name = editor.palette.as_ref().and_then(|p| p["characters"].as_array())
+                            .and_then(|all| all.iter().find(|c| c["id"].as_str() == Some(what.as_str())))
+                            .and_then(|c| c["name"].as_str()).unwrap_or(what.as_str()).to_owned();
+                        serde_json::json!({"op": "add_prop", "entity": {"type": "NpcSpawn", "foot": [foot.x, foot.y],
+                            "fields": {"character_id": what, "prompt": format!("Talk to {name}")}}})
+                    }
+                    AddKind::Mark => serde_json::json!({"op": "add_prop", "entity": {"type": "DebugLabel", "foot": [foot.x, foot.y],
+                        "size": [1, 1], "fields": {"name": what, "text": ""}}}),
+                    AddKind::Card => {
+                        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
+                        serde_json::json!({"op": "add_card", "id": format!("{what}-{stamp}"), "target": what,
+                            "room_px": [foot.x, foot.y], "z": editor.card_depth})
+                    }
+                };
+                editor.mode = Mode::Select;
+                editor.send("apply", serde_json::json!([op]));
+            }
+            return;
+        }
+        Mode::Paint => {
+            if let (Some(at), true) = (editor.pointer, mouse.just_pressed(MouseButton::Left)) {
+                editor.paint_start = Some(at);
+            }
+            if mouse.just_released(MouseButton::Left) {
+                if let (Some(start), Some(end)) = (editor.paint_start.take(), editor.pointer) {
+                    let [x, y, w, h] = paint_rect(editor.room_point(start), editor.room_point(end), editor.grid());
+                    let value = editor.paint_value;
+                    editor.send("apply", serde_json::json!([{"op": "paint", "layer": "Collision", "value": value, "rect": [x, y, w, h]}]));
+                }
+            }
+            return;
+        }
+    }
+
+    // Drag.
+    if let Some(at) = editor.pointer {
+        if mouse.just_pressed(MouseButton::Left) && editor.drag.is_none() {
+            match editor.hovered.map(|i| editor.objects[i].clone()) {
+                Some(object) => {
+                    editor.selected = Some((object.kind, object.id.clone()));
+                    let card_min = object.entity.filter(|_| object.kind == Kind::Card).and_then(|entity| cards.get(entity).ok()).map(|card| Vec2::new(card.spec.min.x, card.spec.min.y));
+                    let entity_at = object.entity.filter(|_| object.kind == Kind::Prop).and_then(|entity| transforms.get(entity).ok().map(|t| (entity, t.translation)));
+                    editor.drag = Some(Drag { id: object.id, kind: object.kind, start: at, offset: Vec2::ZERO, scale: object.scale, moved: false, card_min, entity_at });
+                }
+                None => editor.selected = None,
+            }
+        }
+        if let Some(drag) = editor.drag.as_mut() {
+            if mouse.pressed(MouseButton::Left) {
+                drag.offset = at - drag.start;
+                drag.moved |= drag.offset.length() > 2.0;
+                if drag.moved {
+                    preview_move(drag, &mut cards, &mut transforms, &editor.objects);
+                }
+            }
+        }
+    }
+    if editor.drag.as_ref().is_some_and(|_| !mouse.pressed(MouseButton::Left)) {
+        let drag = editor.drag.take().expect("checked above");
+        if drag.moved {
+            let room = drag.offset / drag.scale.max(1e-3);
+            send_move(editor, &drag.id, drag.kind, room.x, -room.y);
+        }
+    }
+
+    if typing {
+        return;
+    }
+    let ctrl = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    if ctrl && keys.just_pressed(KeyCode::KeyZ) {
+        editor.send("undo", serde_json::json!([]));
+        return;
+    }
+    let Some((kind, id)) = editor.selected.clone() else { return };
+    if keys.just_pressed(KeyCode::Escape) {
+        editor.selected = None;
+        return;
+    }
+    if keys.just_pressed(KeyCode::Delete) {
+        remove(editor, kind, &id);
+        return;
+    }
+    if ctrl && keys.just_pressed(KeyCode::KeyD) {
+        duplicate(editor);
+        return;
+    }
+    let step = if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) { 16.0 } else { 1.0 };
+    let nudge = [(KeyCode::ArrowLeft, -step, 0.0), (KeyCode::ArrowRight, step, 0.0), (KeyCode::ArrowUp, 0.0, -step), (KeyCode::ArrowDown, 0.0, step)];
+    for (key, dx, dy) in nudge {
+        if keys.just_pressed(key) {
+            send_move(editor, &id, kind, dx, dy);
+            return;
+        }
+    }
+    if kind == Kind::Card {
+        for (key, dz) in [(KeyCode::PageUp, 50.0), (KeyCode::PageDown, -50.0)] {
+            if keys.just_pressed(key) {
+                let card = recipe_id(&id);
+                editor.send("apply", serde_json::json!([{"op": "move_card", "id": card, "dz": dz}]));
+                return;
+            }
+        }
+    }
+}
+
+/// Show the dragged object at its new place before anything is written.
+fn preview_move(drag: &Drag, cards: &mut Query<&mut SpatialSceneryCard>, transforms: &mut Query<&mut Transform>, objects: &[Object]) {
+    let entity = objects.iter().find(|o| o.kind == drag.kind && o.id == drag.id).and_then(|o| o.entity);
+    if let (Some(min), Some(entity)) = (drag.card_min, entity) {
+        if let Ok(mut card) = cards.get_mut(entity) {
+            let room = drag.offset / drag.scale.max(1e-3);
+            card.spec.min = ae::Vec2::new(min.x + room.x, min.y - room.y);
+        }
+    }
+    if let Some((entity, start)) = drag.entity_at {
+        if let Ok(mut transform) = transforms.get_mut(entity) {
+            transform.translation = start + drag.offset.extend(0.0);
+        }
+    }
+}
+
+/// The cells a drag from `a` to `b` (room points) covers, whole cells, as
+/// `[x, y, w, h]`: at least one cell.
+fn paint_rect(a: Vec2, b: Vec2, grid: f32) -> [i64; 4] {
+    let g = grid.max(1.0);
+    let (x0, y0) = ((a.x.min(b.x) / g).floor() * g, (a.y.min(b.y) / g).floor() * g);
+    let (x1, y1) = ((a.x.max(b.x) / g).ceil() * g, (a.y.max(b.y) / g).ceil() * g);
+    [x0 as i64, y0 as i64, (x1 - x0).max(g) as i64, (y1 - y0).max(g) as i64]
+}
+
+/// A card's id in its recipe: a mirrored copy in the room carries `@n`.
+fn recipe_id(id: &str) -> &str {
+    id.split('@').next().unwrap_or(id)
+}
+
+/// The `art` of a door object that is a side exit: dragging it moves its
+/// pair too (`move_exit`).
+const EDGE_EXIT: &str = "edge exit";
+
+fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
+    let round = |v: f32| (v * 10.0).round() / 10.0;
+    let edge = kind == Kind::Door && editor.objects.iter().any(|object| object.id == id && object.art == EDGE_EXIT);
+    let op = match kind {
+        Kind::Card => serde_json::json!({"op": "move_card", "id": recipe_id(id), "dx": round(dx), "dy": round(dy)}),
+        Kind::Door if edge => serde_json::json!({"op": "move_exit", "id": id, "dx": dx.round(), "dy": dy.round()}),
+        _ => {
+            let mut op = serde_json::json!({"op": "move_prop", "iid": id, "dx": dx.round(), "dy": dy.round()});
+            if kind == Kind::Prop && editor.snap_props {
+                op["snap_to_floor"] = true.into();
+            }
+            op
+        }
+    };
+    editor.send("apply", serde_json::json!([op]));
+}
+
+/// A copy of the selection, a little to its right: a card of the same art
+/// at the same depth, or an entity of the same type with the same fields
+/// (but its own id).
+fn duplicate(editor: &mut RoomEditor) {
+    let Some(object) = editor.selected.clone().and_then(|key| editor.find(&key).cloned()) else { return };
+    let top_left = editor.room_point(Vec2::new(object.rect.min.x, object.rect.max.y));
+    let size = object.rect.size() / object.scale.max(1e-3);
+    let op = if object.kind == Kind::Card {
+        let foot = editor.room_point(Vec2::new(object.rect.center().x, object.rect.min.y)) + Vec2::new(32.0, 0.0);
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
+        serde_json::json!({"op": "add_card", "id": format!("{}-{stamp}", recipe_id(&object.id)), "target": object.art,
+            "room_px": [foot.x.round(), foot.y.round()], "z": object.depth})
+    } else {
+        let Some(view) = editor.fields.as_ref().filter(|view| view.key.1 == object.id) else {
+            editor.status = "Its fields are still being read; try again in a moment.".into();
+            return;
+        };
+        let fields: serde_json::Map<String, serde_json::Value> = view
+            .rows
+            .iter()
+            .filter(|(name, value, _)| name != "id" && !value.is_null())
+            .map(|(name, value, _)| (name.clone(), value.clone()))
+            .collect();
+        serde_json::json!({"op": "add_prop", "entity": {"type": view.kind, "px": [(top_left.x + 32.0).round(), top_left.y.round()],
+            "size": [size.x.round(), size.y.round()], "fields": fields}})
+    };
+    editor.send("apply", serde_json::json!([op]));
+}
+
+/// Take the object out. A card is hidden in this room only (its row's
+/// `exclude_ids`): its recipe dresses other rooms, which keep it.
+/// [`remove_from_recipe`] is the edit that reaches them.
+fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
+    let op = match kind {
+        Kind::Card => serde_json::json!({"op": "hide_card", "id": recipe_id(id)}),
+        _ => serde_json::json!({"op": "remove_prop", "iid": id}),
+    };
+    editor.selected = None;
+    editor.send("apply", serde_json::json!([op]));
+}
+
+/// Take a card out of its recipe, and so out of every room the recipe dresses.
+fn remove_from_recipe(editor: &mut RoomEditor, id: &str) {
+    editor.selected = None;
+    editor.send("apply", serde_json::json!([{"op": "remove_card", "id": recipe_id(id)}]));
+}
+
+/// Hide the cards of the hidden bands; show them all again on close.
+fn show_bands(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, mut cards: Query<(&SpatialSceneryCard, &mut Visibility)>) {
+    for (card, mut visibility) in &mut cards {
+        let depth = card.spec.depth;
+        let band = if depth < FAR { Band::Far } else if depth < 0.0 { Band::Behind } else { Band::Front };
+        let wanted = if tools.room_editor_visible && editor.hidden.contains(&band) { Visibility::Hidden } else { Visibility::Inherited };
+        if *visibility != wanted && (wanted == Visibility::Hidden || *visibility == Visibility::Hidden) {
+            *visibility = wanted;
+        }
+    }
+}
+
+fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<DeveloperAction>, mut tools: ResMut<DeveloperTools>) {
+    if !tools.room_editor_visible {
+        return;
+    }
+    let replies: Vec<Reply> = editor.inbox.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
+    for reply in replies {
+        let sent = editor.pending.take();
+        if reply.ok {
+            // Show what was written: the world reload the developer controls' Apply Reload does.
+            actions.write(DeveloperAction::ApplyLdtkReload);
+            // The selection's fields and the room's may have changed: ask again.
+            editor.refresh();
+            if editor.close_after_save {
+                tools.room_editor_visible = false;
+                editor.confirm_close = false;
+            }
+            editor.status = reply.text;
+        } else {
+            // Keep editable text on failure. A direct operation needs its original request.
+            if editor.changed_fields().is_empty() {
+                editor.failed = sent;
+            }
+            editor.status = format!("Save unconfirmed for {}. {}", editor.room, reply.text);
+        }
+        editor.close_after_save = false;
+    }
+    // What the room can be given, once per room.
+    let room = editor.room.clone();
+    if !room.is_empty() && editor.palette_room != room {
+        editor.palette_room = room.clone();
+        let for_room = room.clone();
+        editor.fetch(format!("/api/dress-palette?room={}", query_text(&room)), move |value| Fetched::Palette(for_room, value));
+    }
+    // The selected entity's fields, once per selection.
+    let want = editor.selected.clone().filter(|(kind, _)| *kind != Kind::Card);
+    if want != editor.fields_asked {
+        editor.selection_revision += 1;
+        let revision = editor.selection_revision;
+        editor.fields_asked = want.clone();
+        if editor.fields.as_ref().map(|f| &f.key) != want.as_ref() {
+            editor.fields = None;
+        }
+        if let Some(key) = want {
+            let path = format!("/api/room-entity?room={}&iid={}", query_text(&room), query_text(&key.1));
+            editor.fetch(path, move |value| Fetched::Entity(revision, key, value));
+        }
+    }
+    let fetched: Vec<Fetched> = editor.fetched_rx.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
+    for answer in fetched {
+        match answer {
+            Fetched::Palette(room, value) if room == editor.room => {
+                let mut rows: Vec<(String, serde_json::Value, String)> = value["room_fields"]
+                    .as_object()
+                    .map(|fields| fields.iter().map(|(name, value)| (name.clone(), value.clone(), field_text(value))).collect())
+                    .unwrap_or_default();
+                rows.sort_by(|a, b| a.0.cmp(&b.0));
+                editor.room_rows = rows;
+                editor.palette = Some(value);
+            }
+            Fetched::Palette(..) => {}
+            Fetched::Entity(revision, key, value) if editor.selection_revision == revision && editor.selected.as_ref() == Some(&key) => {
+                let mut rows: Vec<(String, serde_json::Value, String)> = value["fields"]
+                    .as_object()
+                    .map(|fields| fields.iter().map(|(name, value)| (name.clone(), value.clone(), field_text(value))).collect())
+                    .unwrap_or_default();
+                rows.sort_by(|a, b| a.0.cmp(&b.0));
+                editor.fields = Some(FieldsView {
+                    key,
+                    iid: value["iid"].as_str().unwrap_or_default().to_owned(),
+                    kind: value["kind"].as_str().unwrap_or_default().to_owned(),
+                    rows,
+                });
+            }
+            Fetched::Entity(..) => {}
+            Fetched::Failed(error) => editor.status = error,
+        }
+    }
+}
+
+/// A field's value as the panel shows it: a string as it is, anything else as JSON.
+fn field_text(value: &serde_json::Value) -> String {
+    value.as_str().map_or_else(|| value.to_string(), str::to_owned)
+}
+
+/// The panel's text back as a value of the field's kind: a string field
+/// takes the text as it is; any other takes it as JSON (or, failing that,
+/// as a string).
+fn field_value(was: &serde_json::Value, text: &str) -> serde_json::Value {
+    if was.is_string() {
+        return serde_json::Value::String(text.to_owned());
+    }
+    serde_json::from_str(text).unwrap_or_else(|_| serde_json::Value::String(text.to_owned()))
+}
+
+#[derive(Component, Default)]
+struct RoomEditorDrawing;
+
+fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiveRoomSpec, mut drawings: RetainedDrawings<RoomEditorDrawing>) {
+    let room = primary.room();
+    if !tools.room_editor_visible || room.is_none() {
+        drawings.finish();
+        return;
+    }
+    let outline = |g: &mut bevy::gizmos::GizmoAsset, rect: Rect, color: Color| {
+        let (a, b) = (rect.min, rect.max);
+        g.line_2d(a, Vec2::new(b.x, a.y), color);
+        g.line_2d(Vec2::new(b.x, a.y), b, color);
+        g.line_2d(b, Vec2::new(a.x, b.y), color);
+        g.line_2d(Vec2::new(a.x, b.y), a, color);
+    };
+    let key = |o: &Object| (o.kind, o.id.clone());
+    drawings.draw(DrawingScope::Room(room.expect("checked above")), |g| {
+        // The cells a paint drag covers, and where a new thing would go.
+        if let (Mode::Paint, Some(start), Some(end)) = (&editor.mode, editor.paint_start, editor.pointer) {
+            let [x, y, w, h] = paint_rect(editor.room_point(start), editor.room_point(end), editor.grid());
+            let half = editor.room_size * 0.5;
+            let min = Vec2::new(x as f32 - half.x, half.y - (y + h) as f32);
+            let colour = if editor.paint_value == 0 { Color::srgb(1.0, 0.4, 0.4) } else { Color::srgb(0.4, 0.8, 1.0) };
+            outline(g, Rect::from_corners(min, min + Vec2::new(w as f32, h as f32)), colour);
+        }
+        if let (Mode::Place { .. }, Some(at)) = (&editor.mode, editor.pointer) {
+            let colour = Color::srgb(0.5, 1.0, 0.6);
+            g.line_2d(at - Vec2::X * 12.0, at + Vec2::X * 12.0, colour);
+            g.line_2d(at, at + Vec2::Y * 24.0, colour);
+        }
+        if editor.outline_all {
+            for object in editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band)) {
+                let color = if object.kind == Kind::Card { Color::srgba(1.0, 0.6, 0.2, 0.35) } else { Color::srgba(0.5, 1.0, 0.55, 0.5) };
+                outline(g, object.rect, color);
+            }
+        }
+        if let Some(object) = editor.listed.as_ref().and_then(|k| editor.find(k)) {
+            outline(g, object.rect, Color::srgb(0.3, 0.9, 1.0));
+        }
+        if let Some(object) = editor.hovered.and_then(|i| editor.objects.get(i)) {
+            outline(g, object.rect, Color::srgb(1.0, 0.86, 0.3));
+        }
+        if let Some(object) = editor.selected.as_ref().and_then(|k| editor.find(k)) {
+            let mut rect = object.rect;
+            // A card's place follows its edited spec; the others are surveyed
+            // from the room's spec, so their drag is added here.
+            if let Some(drag) = editor.drag.as_ref().filter(|d| d.moved && d.kind != Kind::Card && (d.kind, d.id.clone()) == key(object)) {
+                rect = Rect::from_center_size(rect.center() + drag.offset, rect.size());
+            }
+            outline(g, rect.inflate(2.0), Color::srgb(1.0, 0.3, 0.45));
+        }
+    });
+    drawings.finish();
+}
+
+fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<DeveloperAction>, mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut editor: ResMut<RoomEditor>) {
+    let Ok(mut context) = contexts.single_mut() else { return };
+    let context = context.get_mut();
+    let editor = &mut *editor;
+    // The name of what is under the pointer, beside it.
+    if let (Some(object), Some(pos)) = (editor.hovered.and_then(|i| editor.objects.get(i)), context.pointer_latest_pos()) {
+        let under = editor.pointer.map_or(0, |at| editor.objects.iter().filter(|o| !editor.hidden.contains(&o.band) && o.hit(at)).count());
+        egui::Area::new(egui::Id::new("room_editor_hover"))
+            .fixed_pos(pos + egui::vec2(16.0, 16.0))
+            .order(egui::Order::Tooltip)
+            .interactable(false)
+            .show(context, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.label(&object.label);
+                    if under > 1 {
+                        ui.weak(format!("{under} objects here: Tab for the next"));
+                    }
+                });
+            });
+    }
+    let screen = context.content_rect();
+    egui::Window::new(format!("Room editor · {}", editor.room))
+        .default_pos(egui::pos2(screen.left() + 12.0, screen.top() + 60.0))
+        .default_width(330.0)
+        .order(egui::Order::Foreground)
+        .show(context, |ui| {
+            let dirty = editor.dirty();
+            let busy = editor.pending.is_some();
+            let shortcut = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
+            ui.horizontal(|ui| {
+                let label = if busy { "Saving…" } else if dirty { "Unsaved changes" } else { "Saved" };
+                if dirty { ui.colored_label(ui.visuals().warn_fg_color, label); }
+                else { ui.strong(label); }
+                if ui.add_enabled(dirty && !busy, egui::Button::new("Save")).on_hover_text("Ctrl+S").clicked()
+                    || (shortcut && dirty && !busy) {
+                    editor.save();
+                    editor.close_after_save = editor.confirm_close && editor.pending.is_some();
+                }
+                if dirty && !busy && editor.pending.is_none() && ui.button("Discard").clicked() {
+                    if editor.failed.is_some() { actions.write(DeveloperAction::ApplyLdtkReload); }
+                    editor.refresh();
+                    editor.status = "Edits discarded.".into();
+                    if editor.confirm_close { tools.room_editor_visible = false; }
+                    editor.confirm_close = false;
+                }
+            });
+            if editor.confirm_close && !dirty && !busy { editor.confirm_close = false; }
+            if editor.confirm_close {
+                ui.label("Close this room? Save or discard its edits first.");
+                if ui.button("Cancel").clicked() {
+                    editor.confirm_close = false;
+                    editor.close_after_save = false;
+                }
+            }
+            ui.label(egui::RichText::new(&editor.status).strong());
+            if editor.pending.is_some() || editor.failed.is_some() { return; }
+            ui.weak("LDtk fields use Save. Moves, scenery and paint save immediately.");
+            ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
+            ui.weak(&editor.where_text);
+            ui.separator();
+            match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
+                Some(object) => {
+                    ui.label(egui::RichText::new(&object.label).strong());
+                    if object.kind == Kind::Card {
+                        ui.weak("A card belongs to its room's Scene Composer recipe: an edit re-dresses every room the recipe dresses, and moves the cards attached to it.");
+                    }
+                    ui.add_enabled_ui(!dirty, |ui| ui.horizontal(|ui| {
+                        if object.kind == Kind::Card {
+                            if ui.button("Nearer").clicked() {
+                                editor.send("apply", serde_json::json!([{"op": "move_card", "id": recipe_id(&object.id), "dz": 50}]));
+                            }
+                            if ui.button("Deeper").clicked() {
+                                editor.send("apply", serde_json::json!([{"op": "move_card", "id": recipe_id(&object.id), "dz": -50}]));
+                            }
+                        }
+                        if ui.button("Duplicate").clicked() {
+                            duplicate(editor);
+                        }
+                        let (label, tip) = if object.kind == Kind::Card {
+                            ("Hide here", "Take the card out of this room only; the recipe's other rooms keep it (Delete)")
+                        } else {
+                            ("Remove", "Take it out of the room (Delete)")
+                        };
+                        if ui.button(label).on_hover_text(tip).clicked() {
+                            remove(editor, object.kind, &object.id);
+                        }
+                        if object.kind == Kind::Card
+                            && ui.button("Remove from recipe").on_hover_text("Every room the recipe dresses loses it").clicked()
+                        {
+                            remove_from_recipe(editor, &object.id);
+                        }
+                        if ui.button("Deselect").clicked() {
+                            editor.selected = None;
+                        }
+                    }));
+                    fields_editor(ui, editor);
+                }
+                None => {
+                    ui.weak("Nothing selected.");
+                }
+            }
+            ui.add_enabled_ui(!editor.dirty(), |ui| {
+            ui.horizontal(|ui| {
+                if ui.button("Undo last edit").clicked() {
+                    editor.send("undo", serde_json::json!([]));
+                }
+                ui.checkbox(&mut editor.snap_props, "Props rest on the floor");
+            });
+            add_section(ui, editor);
+            paint_section(ui, editor);
+            });
+            room_section(ui, editor);
+            ui.separator();
+            for (band, name) in BANDS {
+                let mut shown = !editor.hidden.contains(&band);
+                if ui.checkbox(&mut shown, name).changed() {
+                    editor.hidden.retain(|b| *b != band);
+                    if !shown {
+                        editor.hidden.push(band);
+                    }
+                }
+            }
+            ui.checkbox(&mut editor.outline_all, "Outline everything");
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.label("Find");
+                ui.text_edit_singleline(&mut editor.filter);
+            });
+            let filter = editor.filter.to_lowercase();
+            let mut listed = None;
+            let mut chosen = None;
+            egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                for object in editor.objects.iter().filter(|o| filter.is_empty() || o.label.to_lowercase().contains(&filter)) {
+                    let selected = editor.selected.as_ref().is_some_and(|(k, id)| *k == object.kind && *id == object.id);
+                    let hidden = editor.hidden.contains(&object.band);
+                    let text = if hidden { egui::RichText::new(&object.label).weak() } else { egui::RichText::new(&object.label) };
+                    let row = ui.selectable_label(selected, text);
+                    if row.hovered() {
+                        listed = Some((object.kind, object.id.clone()));
+                    }
+                    if row.clicked() {
+                        chosen = Some((object.kind, object.id.clone()));
+                    }
+                }
+            });
+            editor.listed = listed;
+            if chosen.is_some() && !editor.dirty() && editor.pending.is_none() {
+                editor.selected = chosen;
+            }
+            ui.weak(format!("{} objects, top of the draw order first", editor.objects.len()));
+        });
+}
+
+/// Save submits the room and entity fields together.
+fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    let Some(view) = editor.fields.as_mut() else {
+        if editor.selected.as_ref().is_some_and(|(kind, _)| *kind != Kind::Card) {
+            ui.weak("Reading its fields…");
+        }
+        return;
+    };
+    egui::CollapsingHeader::new(format!("{} fields ({})", view.kind, view.iid)).default_open(true).show(ui, |ui| {
+        egui::Grid::new("room_editor_fields").num_columns(2).striped(true).show(ui, |ui| {
+            for (name, _, text) in view.rows.iter_mut() {
+                ui.label(name.as_str());
+                ui.add(egui::TextEdit::singleline(text).desired_width(190.0));
+                ui.end_row();
+            }
+        });
+    });
+}
+
+/// Add a prop, a character or a card: choose one, then click in the room.
+fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    egui::CollapsingHeader::new("Add a prop, character, card or mark").default_open(false).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut editor.add_kind, AddKind::Prop, "Prop");
+            ui.selectable_value(&mut editor.add_kind, AddKind::Character, "Character");
+            ui.selectable_value(&mut editor.add_kind, AddKind::Card, "Scenery card");
+            ui.selectable_value(&mut editor.add_kind, AddKind::Mark, "Mark");
+        });
+        if editor.add_kind == AddKind::Mark {
+            ui.weak("A named place on the floor; a routine sends a resident to \"@name\" (npc_lives.ron).");
+            ui.horizontal(|ui| {
+                ui.label("Name");
+                ui.text_edit_singleline(&mut editor.mark_name);
+                let name = editor.mark_name.trim().to_owned();
+                if ui.add_enabled(!name.is_empty(), egui::Button::new("Place")).clicked() {
+                    editor.mode = Mode::Place { add: AddKind::Mark, what: name.clone() };
+                    editor.status = format!("Click on the floor where @{name} is (Esc cancels).");
+                }
+            });
+            return;
+        }
+        // What can be added comes from the editor server; a mark needs none.
+        let Some(palette) = editor.palette.clone() else {
+            ui.weak("Reading what can be added…");
+            return;
+        };
+        ui.horizontal(|ui| {
+            ui.label("Find");
+            ui.text_edit_singleline(&mut editor.add_filter);
+        });
+        if editor.add_kind == AddKind::Card {
+            ui.horizontal(|ui| {
+                ui.label("Depth");
+                ui.add(egui::DragValue::new(&mut editor.card_depth).speed(5.0));
+                ui.weak("(below 0 is behind the play plane)");
+            });
+        }
+        let filter = editor.add_filter.to_lowercase();
+        let rows: Vec<(String, String)> = match editor.add_kind {
+            AddKind::Character => palette["characters"].as_array().map(|all| {
+                all.iter().filter_map(|c| Some((c["id"].as_str()?.to_owned(), c["name"].as_str()?.to_owned()))).collect()
+            }).unwrap_or_default(),
+            _ => palette["kinds"].as_array().map(|all| {
+                all.iter().filter_map(|k| k.as_str().map(|k| (k.to_owned(), k.to_owned()))).collect()
+            }).unwrap_or_default(),
+        };
+        let matches: Vec<&(String, String)> = rows
+            .iter()
+            .filter(|(id, name)| filter.is_empty() || id.to_lowercase().contains(&filter) || name.to_lowercase().contains(&filter))
+            .collect();
+        ui.weak(format!("{} match; pick one, then click in the room where its feet go (Esc cancels)", matches.len()));
+        egui::ScrollArea::vertical().id_salt("room_editor_add").max_height(160.0).show(ui, |ui| {
+            for (id, name) in matches.into_iter().take(300) {
+                let label = if id == name { id.clone() } else { format!("{name} · {id}") };
+                let placing = editor.mode == Mode::Place { add: editor.add_kind, what: id.clone() };
+                if ui.selectable_label(placing, label).clicked() {
+                    editor.mode = Mode::Place { add: editor.add_kind, what: id.clone() };
+                    editor.status = format!("Click in the room to place {name} (Esc cancels).");
+                }
+            }
+        });
+    });
+}
+
+/// The room fields include a new field that the world declares.
+fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    egui::CollapsingHeader::new("Room fields").default_open(false).show(ui, |ui| {
+        egui::Grid::new("room_editor_room_fields").num_columns(2).striped(true).show(ui, |ui| {
+            for (name, _, text) in editor.room_rows.iter_mut() {
+                ui.label(name.as_str());
+                ui.add(egui::TextEdit::singleline(text).desired_width(190.0));
+                ui.end_row();
+            }
+            ui.add(egui::TextEdit::singleline(&mut editor.new_room_field.0).hint_text("new field").desired_width(110.0));
+            ui.add(egui::TextEdit::singleline(&mut editor.new_room_field.1).hint_text("value").desired_width(190.0));
+            ui.end_row();
+        });
+    });
+}
+
+/// Paint collision cells: choose a value, then drag a rectangle in the room.
+fn paint_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    egui::CollapsingHeader::new("Paint collision").default_open(false).show(ui, |ui| {
+        let values: Vec<(i64, String)> = editor
+            .palette
+            .as_ref()
+            .and_then(|p| p["cell_values"].as_object())
+            .map(|all| all.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str().unwrap_or(k).to_owned()))).collect())
+            .unwrap_or_default();
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut editor.paint_value, 0, "Erase");
+            for (value, name) in &values {
+                ui.selectable_value(&mut editor.paint_value, *value, name.as_str());
+            }
+        });
+        let painting = editor.mode == Mode::Paint;
+        if ui.selectable_label(painting, "Drag a rectangle in the room to paint it").clicked() {
+            editor.mode = if painting { Mode::Select } else { Mode::Paint };
+            editor.paint_start = None;
+        }
+    });
+}
+
+/// Post one dress request to the editor server. `Err` when it is not there.
+fn post_dress(body: &serde_json::Value) -> Result<Reply, String> {
+    let (ok, json) = http("POST", "/api/dress", Some(&body.to_string()))?;
+    Ok(describe(ok, &json))
+}
+
+/// One request to the editor server: whether it answered 200, and the body.
+/// `Err` when the server is not there.
+fn http(method: &str, path: &str, body: Option<&str>) -> Result<(bool, String), String> {
+    let addr = std::env::var("AMBITION_EDITOR_ADDR").unwrap_or_else(|_| "127.0.0.1:8767".into());
+    let socket = addr.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("no address")?;
+    let mut stream = TcpStream::connect_timeout(&socket, Duration::from_millis(400)).map_err(|e| e.to_string())?;
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(120)));
+    let text = body.unwrap_or("");
+    // Only a connection failure permits a second writer. A lost reply can follow a saved edit.
+    let mut answer = String::new();
+    if let Err(error) = write!(stream, "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}", text.len())
+        .and_then(|()| stream.read_to_string(&mut answer))
+    {
+        return Ok((false, format!("No confirmation ({error}). Check the source before retrying.")));
+    }
+    let Some((head, json)) = answer.split_once("\r\n\r\n").filter(|(_, data)| !data.is_empty()) else {
+        return Ok((false, "Incomplete reply. Check the source before retrying.".into()));
+    };
+    Ok((head.split_whitespace().nth(1) == Some("200"), json.to_owned()))
+}
+
+/// `text` for a URL query: letters, digits and `-_.~` as they are.
+fn query_text(text: &str) -> String {
+    text.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
+/// The answer of a dress request, in a line.
+fn describe(ok: bool, json: &str) -> Reply {
+    let value: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
+    if !ok {
+        return Reply { ok, text: value["error"].as_str().unwrap_or(json).to_owned() };
+    }
+    if let Some(message) = value["message"].as_str() {
+        return Reply { ok, text: message.to_owned() };
+    }
+    let edits: Vec<&str> = value["edits"].as_array().map(|e| e.iter().filter_map(|l| l.as_str()).collect()).unwrap_or_default();
+    let seconds = value["seconds"].as_f64().map(|s| format!(" in {s:.2} s")).unwrap_or_default();
+    Reply { ok, text: format!("Saved{seconds}: {}", edits.join("; ")) }
+}
+
+/// Without the editor server: the same operation through `scripts/regen/dress.sh`.
+fn run_dress_script(body: &serde_json::Value, why: &str) -> Reply {
+    let action = body["action"].as_str().unwrap_or("apply");
+    let room = body["room"].as_str().unwrap_or("");
+    let mut command = std::process::Command::new("bash");
+    command.args(["scripts/regen/dress.sh", action, "--room", room]);
+    if action == "apply" {
+        command.args(["--ops", &body["ops"].to_string(), "--format", "json"]);
+    }
+    let output = match command.output() {
+        Ok(output) => output,
+        Err(error) => return Reply { ok: false, text: format!("no editor server ({why}) and dress.sh would not run: {error}") },
+    };
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        return Reply { ok: false, text: err.lines().last().unwrap_or("dress.sh failed").to_owned() };
+    }
+    let mut reply = describe(true, &String::from_utf8_lossy(&output.stdout));
+    reply.text = format!("{} (through dress.sh: start the editor server for faster saves)", reply.text);
+    reply
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card(cover: Vec<[f32; 4]>, flip: bool) -> Object {
+        Object {
+            kind: Kind::Card,
+            id: "tree-1@2".into(),
+            label: String::new(),
+            band: Band::Behind,
+            rank: (0.0, 0, 0),
+            rect: Rect::new(0.0, 0.0, 100.0, 100.0),
+            scale: 0.5,
+            cover,
+            flip,
+            entity: None,
+            art: "fantasy_forest_oak".into(),
+            depth: -100.0,
+        }
+    }
+
+    #[test]
+    fn a_card_is_hit_only_where_its_art_covers() {
+        // The left half's top quarter (v down) is opaque.
+        let object = card(vec![[0.0, 0.0, 0.5, 0.25]], false);
+        assert!(object.hit(Vec2::new(10.0, 90.0)));
+        assert!(!object.hit(Vec2::new(10.0, 10.0)), "the bottom is transparent");
+        assert!(!object.hit(Vec2::new(90.0, 90.0)), "the right is transparent");
+        let mirrored = card(vec![[0.0, 0.0, 0.5, 0.25]], true);
+        assert!(mirrored.hit(Vec2::new(90.0, 90.0)), "mirrored, the opaque part is on the right");
+        assert!(card(Vec::new(), false).hit(Vec2::new(50.0, 50.0)), "unmeasured: the whole card");
+    }
+
+    #[test]
+    fn a_mirrored_copy_is_edited_in_its_recipe() {
+        assert_eq!(recipe_id("tree-1@2"), "tree-1");
+        assert_eq!(recipe_id("tree-1"), "tree-1");
+    }
+
+    #[test]
+    fn a_reply_reads_as_one_line() {
+        let saved = describe(true, r#"{"seconds": 0.12, "edits": ["moved pot", "rested it on the floor"]}"#);
+        assert!(saved.ok && saved.text == "Saved in 0.12 s: moved pot; rested it on the floor", "{}", saved.text);
+        let refused = describe(false, r#"{"error": "no such card"}"#);
+        assert!(!refused.ok && refused.text == "no such card");
+    }
+}

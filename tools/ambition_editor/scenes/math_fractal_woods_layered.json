@@ -1,0 +1,2384 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#81b0c4",
+    "#d7e5d0"
+  ],
+  "fog_color": "#c4d9ce",
+  "fog_distance": 1800,
+  "fog_max": 0.7,
+  "camera": {
+    "target": [
+      730,
+      255
+    ],
+    "view_height": 720,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "cards": [
+    {
+      "id": "sky-form-0",
+      "target": "math_layer_float_roots",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        120,
+        610,
+        -2300
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-1",
+      "target": "math_layer_float_mobius",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        980,
+        740,
+        -1800
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-2",
+      "target": "math_layer_float_rose",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1750,
+        610,
+        -2100
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-3",
+      "target": "math_layer_float_torus",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2520,
+        750,
+        -1700
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-4",
+      "target": "math_layer_float_icosahedron",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3300,
+        480,
+        -2500
+      ],
+      "scale": 1.8,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-5",
+      "target": "math_layer_float_infinity",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -700,
+        530,
+        -1900
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-0",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -1000,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-1",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        200,
+        740,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-2",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1400,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-3",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2600,
+        740,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-4",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3800,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "function-range-0",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -1500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-1",
+      "target": "math_layer_integral_ridge_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        0,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-2",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-3",
+      "target": "math_layer_integral_ridge_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3000,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-4",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        4500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "hill-0",
+      "target": "math_biome_hill_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1000,
+        -119.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-1",
+      "target": "math_biome_hill_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        100,
+        -119.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-2",
+      "target": "math_biome_hill_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        -119.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-3",
+      "target": "math_biome_hill_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2300,
+        -119.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-4",
+      "target": "math_biome_hill_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3400,
+        -119.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "woods-bank-0-0",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-1",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-2",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-3",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-4",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-5",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-0-6",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        -51.0,
+        -950
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-tree-0-0",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -626.731,
+        -104.541,
+        -950
+      ],
+      "scale": 1.7838330311359336,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-1",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -193.792,
+        -101.169,
+        -950
+      ],
+      "scale": 1.5730640272711915,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-2",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        354.333,
+        -105.136,
+        -950
+      ],
+      "scale": 1.8209938320999393,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-3",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        826.109,
+        -98.89,
+        -950
+      ],
+      "scale": 1.430649498774977,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-4",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1268.844,
+        -105.021,
+        -950
+      ],
+      "scale": 1.813807256884675,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-5",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1751.135,
+        -101.803,
+        -950
+      ],
+      "scale": 1.6127128813454659,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-6",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2216.796,
+        -101.717,
+        -950
+      ],
+      "scale": 1.6073237957183952,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-7",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2689.79,
+        -103.587,
+        -950
+      ],
+      "scale": 1.7241801872271205,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-0-8",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3188.503,
+        -99.42,
+        -950
+      ],
+      "scale": 1.4637409772064256,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-bank-1-0",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-1",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-2",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-3",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-4",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-5",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-1-6",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        -46.0,
+        -470
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-tree-1-0",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -606.153,
+        -88.568,
+        -470
+      ],
+      "scale": 1.0980241963827992,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-1",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -343.925,
+        -90.217,
+        -470
+      ],
+      "scale": 1.2010897778973062,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-2",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        70.977,
+        -87.698,
+        -470
+      ],
+      "scale": 1.0436132933373892,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-3",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        405.712,
+        -90.509,
+        -470
+      ],
+      "scale": 1.2193175950384199,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-4",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        660.703,
+        -88.342,
+        -470
+      ],
+      "scale": 1.0838923917964869,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-5",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1008.022,
+        -87.384,
+        -470
+      ],
+      "scale": 1.0240264981018463,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-6",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1397.769,
+        -90.107,
+        -470
+      ],
+      "scale": 1.1941754091282255,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-7",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1705.9,
+        -88.887,
+        -470
+      ],
+      "scale": 1.1179645830139984,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-8",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2048.688,
+        -87.43,
+        -470
+      ],
+      "scale": 1.0268923017899783,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-9",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2383.719,
+        -90.288,
+        -470
+      ],
+      "scale": 1.2055094281461558,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-10",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2792.613,
+        -89.308,
+        -470
+      ],
+      "scale": 1.144271791952987,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-11",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3075.599,
+        -89.824,
+        -470
+      ],
+      "scale": 1.17649421484481,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-1-12",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3425.692,
+        -88.943,
+        -470
+      ],
+      "scale": 1.1214141863851594,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-bank-2-0",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-1",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-2",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-3",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-4",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-5",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-bank-2-6",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        -6.0,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
+      "id": "woods-tree-2-0",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -649.024,
+        -45.749,
+        -165
+      ],
+      "scale": 0.9217983002426704,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-1",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -317.762,
+        -44.513,
+        -165
+      ],
+      "scale": 0.8445564154338155,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-2",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        104.954,
+        -45.967,
+        -165
+      ],
+      "scale": 0.9354142123396818,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-5",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1073.968,
+        -46.016,
+        -165
+      ],
+      "scale": 0.9384957709830337,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-6",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1431.142,
+        -45.964,
+        -165
+      ],
+      "scale": 0.9352541205264403,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-7",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1767.136,
+        -45.187,
+        -165
+      ],
+      "scale": 0.8867097906154526,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-8",
+      "target": "math_biome_tree_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2104.22,
+        -43.512,
+        -165
+      ],
+      "scale": 0.7819985272248007,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-9",
+      "target": "math_biome_tree_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2485.467,
+        -45.257,
+        -165
+      ],
+      "scale": 0.8910488756497685,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-10",
+      "target": "math_biome_tree_c",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2797.068,
+        -44.116,
+        -165
+      ],
+      "scale": 0.8197412268934778,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "woods-tree-2-11",
+      "target": "math_biome_pythagoras_tree",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3149.516,
+        -44.151,
+        -165
+      ],
+      "scale": 0.8219574496471855,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0,
+      "opacity": 0.95
+    },
+    {
+      "id": "fern-rear-0",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        70,
+        -44.6,
+        -165
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "understory",
+      "paint": 0
+    },
+    {
+      "id": "fern-rear-1",
+      "target": "math_biome_fern_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1150,
+        -45.4,
+        -165
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "understory",
+      "paint": 0
+    },
+    {
+      "id": "fern-rear-2",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2050,
+        -47.0,
+        -165
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "understory",
+      "paint": 0
+    },
+    {
+      "id": "fern-rear-3",
+      "target": "math_biome_fern_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2660,
+        -45.4,
+        -165
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "understory",
+      "paint": 0
+    },
+    {
+      "id": "woods-gasket-0",
+      "target": "math_biome_gasket_rock",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1450,
+        -98.2,
+        -470
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0
+    },
+    {
+      "id": "woods-gasket-1",
+      "target": "math_biome_gasket_rock",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2750,
+        -96.6,
+        -470
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0
+    },
+    {
+      "id": "woods-gasket-2",
+      "target": "math_biome_gasket_rock",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -230,
+        -91.8,
+        -470
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "forest-depth",
+      "paint": 0
+    },
+    {
+      "id": "room-woods_tree",
+      "target": "woods_great_tree",
+      "module": "math_woods_props",
+      "category": "props",
+      "pos": [
+        420,
+        684,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-props",
+      "paint": 5
+    },
+    {
+      "id": "room-woods_things",
+      "target": "woods_curiosities",
+      "module": "math_woods_props",
+      "category": "props",
+      "pos": [
+        1080,
+        304,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-props",
+      "paint": 5
+    },
+    {
+      "id": "woods-floor-0-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -16,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-floor-0-1",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        592,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.325,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-cutaway-0-0",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -16,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "woods-cutaway-0-1",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        592,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.325,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "woods-floor-1-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        848,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-floor-1-1",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1456,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-floor-1-2",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2064,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.35,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-cutaway-1-0",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        848,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "woods-cutaway-1-1",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1456,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "woods-cutaway-1-2",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2064,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.35,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "woods-floor-2-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2336,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.35,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "woods-cutaway-2-0",
+      "target": "math_biome_cutaway_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2336,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.35,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "shaft-back-0-0",
+      "target": "math_biome_cave_earth",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        776,
+        16,
+        -45
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "shaft-back",
+      "paint": 0,
+      "clip_rect": [
+        0.023529411764705882,
+        0.02857142857142857,
+        0.1411764705882353,
+        0.4392857142857143
+      ]
+    },
+    {
+      "id": "shaft-back-1-0",
+      "target": "math_biome_cave_mine",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2264,
+        16,
+        -45
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "shaft-back",
+      "paint": 0,
+      "clip_rect": [
+        0.023529411764705882,
+        0.02857142857142857,
+        0.1411764705882353,
+        0.4392857142857143
+      ]
+    },
+    {
+      "id": "near-bank-0-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -466,
+        -49,
+        105
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-1",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        142,
+        -49,
+        105
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.85625,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-1-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        954,
+        -49,
+        105
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-1-1",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1562,
+        -49,
+        105
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.965625,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-2-0",
+      "target": "math_biome_soil_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2444,
+        -49,
+        105
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.86875,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "fern-near-0",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -120,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-1",
+      "target": "math_biome_fern_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        150,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-2",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        420,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-5",
+      "target": "math_biome_fern_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1230,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-6",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1500,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-7",
+      "target": "math_biome_fern_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1770,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-8",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2040,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "fern-near-10",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2580,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "koch-near-0",
+      "target": "math_biome_koch_hedge",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        60,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "koch-near-1",
+      "target": "math_biome_koch_hedge",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1280,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "koch-near-2",
+      "target": "math_biome_koch_hedge",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1870,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "koch-near-3",
+      "target": "math_biome_koch_hedge",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2520,
+        -73.2,
+        105
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        650,
+        0,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.55,
+      "band": "play-plane",
+      "paint": 50
+    }
+  ]
+}

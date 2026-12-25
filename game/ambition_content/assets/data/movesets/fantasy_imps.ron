@@ -1,0 +1,40 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "imp",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "ember_spit"},
+                moves: [(
+                    id: "ember_spit",
+                    display_name: Some("Ember Spit"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.32,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.12, tag: Startup, volumes: []),
+                        (start_s: 0.12, end_s: 0.32, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.12, kind: Ranged)],
+                )],
+            ))),
+        ),
+        (
+            id: "greater_imp",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "firebolt_pair"},
+                moves: [(
+                    id: "firebolt_pair",
+                    display_name: Some("Firebolt Pair"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.12, tag: Startup, volumes: []),
+                        (start_s: 0.12, end_s: 0.56, tag: Active, volumes: []),
+                        (start_s: 0.56, end_s: 0.80, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.12, kind: Ranged), (at_s: 0.52, kind: Ranged)],
+                )],
+            ))),
+        ),
+    ],
+)

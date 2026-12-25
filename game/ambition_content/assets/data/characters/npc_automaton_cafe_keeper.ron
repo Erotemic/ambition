@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_automaton_cafe_keeper": (
+            display_name: "Tilda",
+            // The clockwork keeper of the Escapement Cafe in the Works.
+            manifest: "sprites/full/automaton_cafe_keeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // A compact biped, about 130 cm tall.
+            standing_height: Some(54.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "automaton", "peaceful", "machine", "cafe"],
+            barks: (
+                idle: ["The kettle is ready.", "Take your time. The clocks can wait."],
+                hall: ["I keep one clock seven seconds slow. It gives people time to finish their tea.", "The best part of the day is when the first cup is warm and nobody is in a hurry."],
+            ),
+            hall_dialogue_id: Some("hall_npc_automaton_cafe_keeper"),
+        ),
+    },
+)

@@ -1,0 +1,9 @@
+// The `ridge_*` prop sheets. The fields are in `README.md` here.
+{
+    // The ridge road's sinkhole, and the fossil beds under it (Jungle).
+    "ridge_sinkhole": (),
+    "ridge_seep_lookout": (),
+    // The Searchlight Ridge over the moor (Evil).
+    "ridge_west": (),
+    "ridge_east": (),
+}

@@ -1,0 +1,12 @@
+[package]
+name = "bevy_war_core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "The card game War without Bevy: a seeded deck, two to four players, and the ordered events of each battle."
+
+[dependencies]
+bevy_cards_core = { path = "../bevy_cards_core" }
+rand_chacha = "0.3"
+serde = { workspace = true }

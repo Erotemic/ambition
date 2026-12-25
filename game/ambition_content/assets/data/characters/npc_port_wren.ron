@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_port_wren": (
+            display_name: "Lark",
+            cast: (importance: Tertiary, roles: {"service": ["innkeeper"]}),
+            // The keeper of the waterfront tavern.
+            manifest: "sprites/full/port_wren_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "peaceful"],
+            barks: (
+                idle: ["What will it be?", "*wipes the same mug again*"],
+                hall: ["The Drowned Compass: we never tell you where you are, and that is why you come back.", "No gate talk before noon. It upsets the regulars."],
+            ),
+            hall_dialogue_id: Some("hall_npc_port_wren"),
+        ),
+    },
+)

@@ -1,0 +1,63 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_goblin_bruiser",
+        contracts: (moveset: Some((
+            verbs: {"attack": "forearm_check", "attack_dash": "club_sweep"},
+            moves: [
+                (
+                    id: "forearm_check",
+                    display_name: Some("Forearm Check"),
+                    clip: (clip: "forearm_check", fallbacks: ["idle"]),
+                    duration_s: 0.88,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.34, tag: Startup, volumes: []),
+                        (start_s: 0.34, end_s: 0.44, tag: Active, volumes: [(
+                            shape: Rect(offset: (22.0, 4.0), half_extents: (7.0, 4.5)),
+                            damage: 1, knockback: 125.0,
+                            knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.10)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.44, end_s: 0.88, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.34, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    id: "club_sweep",
+                    display_name: Some("Low Club Sweep"),
+                    clip: (clip: "club_sweep", fallbacks: ["idle"]),
+                    duration_s: 1.36,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.59, tag: Startup, volumes: []),
+                        (start_s: 0.40, end_s: 0.68, tag: Armor, volumes: []),
+                        (start_s: 0.59, end_s: 0.655, tag: Active, volumes: [(
+                            shape: Rect(offset: (37.0, 20.0), half_extents: (6.0, 5.0)),
+                            damage: 2, knockback: 164.0,
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                            hit_sfx: Some("world.rock.hit"),
+                        )]),
+                        (start_s: 0.655, end_s: 0.72, tag: Active, volumes: [(
+                            shape: Rect(offset: (35.0, 24.0), half_extents: (6.0, 5.5)),
+                            damage: 2, knockback: 164.0,
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                            hit_sfx: Some("world.rock.hit"),
+                        )]),
+                        (start_s: 0.72, end_s: 1.36, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.56, kind: Impulse(local: (72.0, 0.0), mode: SetSide)),
+                        (at_s: 0.56, kind: HoldVelocity(seconds: 0.16)),
+                        (at_s: 0.59, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.72, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+            ],
+        ))),
+    )],
+)

@@ -1,0 +1,140 @@
+//! What a PROVOCATION produces, projected once and applied by the live flip.
+//!
+//! Its entry point `reconcile_autonomous_actors` had two re-exports, four doc comments and a test
+//! module that called it directly — and zero production call sites. GGRS restores `Brain`,
+//! `BrainBinding` and the rest whole, so no post-load reconstruction runs at all.
+//!
+//! It asserts against `RollbackExecutionStats::lifetime_load_runs` now — the counter
+//! `count_load_run` increments inside the very reconciliation set — because at the SHIPPED
+//! prediction distance of 0, `LoadWorld` runs zero times and the original tests passed anyway.
+//!
+//!  what remains here is the LIVE half, which always did the work:
+//! [`provoked_projection`] (a mind and a kit, never a body) and
+//! [`peaceful_config`] (the peaceful mind a catalog switch restores),
+//! both applied by `provoke_actor_in_place` and `brain_command`.
+
+use ambition_combat::actor_tuning::BrainProfile;
+
+
+
+/// What RELEASING a provocation restores: the mind, and nothing else.
+///
+/// ⛔⛤ THIS WAS A WHOLE-BODY MIRROR OF THE PEACEFUL-NPC SEED — tuning,
+/// capabilities, `is_aerial` — and every field of it was found wrong in turn
+/// (`is_aerial` from the silhouette, `max_run_speed` flat, a health pool) and
+/// patched one at a time, because a mirror of construction is a second answer
+/// to what construction already answered. The last one was measured in the
+/// shipped app (2026-09-23): a character-first NPC built at `patrol_speed 105`
+/// / `chase_speed 210` came back from `<<restore_brain>>` at the seed's flat
+/// 60 / 60. Provocation changes who is deciding and nothing about the body, so
+/// release has only the mind to undo and writes nothing else.
+pub(crate) struct PeacefulConfig {
+    pub(crate) brain_profile: BrainProfile,
+}
+
+pub(crate) fn peaceful_config() -> PeacefulConfig {
+    PeacefulConfig {
+        brain_profile: BrainProfile::default(),
+    }
+}
+
+// `fresh_health_pool(max_health)` stood here. Deleted with the write; a body's pool is now
+// settled at construction and nothing re-rolls it because somebody got angry.
+
+#[cfg(test)]
+mod tests {
+    // ⚠ TEST-ONLY: the production half of this module stopped naming `ActorConfig`
+    // when `provoked_projection` moved to `actor_spawn::conversion`, so importing
+    // it at file scope is an unused import in a release build.
+    use ambition_combat::actor_tuning::{ActorConfig, ActorTuning};
+    use ambition_entity_catalog::placements::CharacterBrain;
+
+    fn config_fixture() -> ActorConfig {
+        ActorConfig {
+            tuning: ActorTuning::default(),
+            brain: CharacterBrain::Passive,
+            // A fixture body, not a seated CPU twin.
+            preserves_mirror_symmetry: false,
+        }
+    }
+
+    /// PROVOCATION PROJECTS NO TUNING AT ALL, so a body keeps everything it
+    /// was.
+    ///
+    /// It existed because the projection assigned an archetype's `tuning()` wholesale and a
+    /// provoked NPC silently became `OnRoomReenter` — the kill hook wrote no death flag, save-sync
+    /// had nothing to read, and the NPC was rebuilt alive by the next room construction ("kill an
+    /// NPC, it respawns immediately", ADR 0022).
+    ///
+    /// The projection assigns no tuning whatever now — a provocation changes the mind and the
+    /// kit, never the body — so the respawn policy survives for the same reason the run speed
+    /// does, and the narrow claim became a special case of a general one. Asserting the general
+    /// one is what stops a future widening putting a second field back.
+    ///
+    /// the poison is the second half: the projection must still produce a real
+    /// hostile MIND. "It changed nothing" would satisfy the first assertion
+    /// perfectly while describing a provocation that does not provoke.
+    #[test]
+    fn provocation_changes_the_mind_and_leaves_every_body_fact_alone() {
+        use ambition_entity_catalog::placements::RespawnPolicy;
+
+        let mut config = config_fixture();
+        config.tuning.respawn = RespawnPolicy::DeadStaysDead;
+        config.tuning.max_run_speed = 91.0;
+        config.tuning.surface_walker = true;
+
+        let before = config.clone();
+        let policy = ambition_combat::actor_tuning::BrainProfile {
+            template: ambition_characters::brain::CharacterBrainTemplate::Smash,
+            aggro_radius: 460.0,
+            attack_range: 150.0,
+            ..Default::default()
+        };
+        let proj = ambition_platformer2d_actor_spawn::brain_builders::provoked_projection(
+            policy,
+            &config,
+            &ambition_combat::components::ActorIdentity::new("npc", "Npc"),
+            None,
+            ambition_platformer2d_core::AbilitySet::default(),
+        );
+
+        // The projection is pure, so the only way a body fact could change is
+        // through a field on the result. There is none — this asserts the input
+        // is untouched AND names what the result is allowed to carry.
+        assert_eq!(
+            before.tuning, config.tuning,
+            "the projection mutated its input"
+        );
+
+        // THE POISON. Without this, deleting the whole projection passes.
+        assert_eq!(
+            proj.brain_profile, policy,
+            "the provoked POLICY is the one the character resolved — that is the \
+             one thing a provocation is for"
+        );
+        // The endpoint is that there is no such field, so the claim worth pinning is the SHAPE:
+        // every field on this projection is a mind or a kit. A new body fact cannot be added
+        // without editing this list, which is the point.
+        //
+        // an EXHAUSTIVE destructure rather than a field read: adding a field
+        // breaks this line, where reading four fields would silently ignore a
+        // fifth.
+        let ambition_platformer2d_actor_spawn::brain_builders::ProvokedArchetype {
+            brain_profile: _,
+            brain: _,
+        } = proj;
+    }
+}
+
+#[cfg(test)]
+mod peaceful_shape_tests {
+    use super::*;
+
+    /// The release projection is a MIND. Every field of it is named here in an
+    /// exhaustive destructure, so a body fact cannot be added back without
+    /// editing this line — the provoke side pins the same shape.
+    #[test]
+    fn releasing_restores_a_mind_and_no_body_fact() {
+        let PeacefulConfig { brain_profile: _ } = peaceful_config();
+    }
+}

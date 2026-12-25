@@ -1,0 +1,110 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "shift_operator",
+            contracts: (moveset: Some((
+                verbs: {"attack": "room_shift", "attack_air": "room_shift"},
+                moves: [(
+                    id: "room_shift",
+                    display_name: Some("Room Shift"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: []),
+                        (start_s: 0.42, end_s: 0.49, tag: Active, volumes: [(
+                            shape: Rect(offset: (43.0, -6.0), half_extents: (15.0, 11.0)),
+                            damage: 1, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.49, end_s: 0.56, tag: Active, volumes: [(
+                            shape: Rect(offset: (45.0, -3.0), half_extents: (15.0, 11.0)),
+                            damage: 1, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.56, end_s: 0.63, tag: Active, volumes: [(
+                            shape: Rect(offset: (47.0, 0.0), half_extents: (15.0, 11.0)),
+                            damage: 1, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.63, end_s: 0.84, tag: Recovery, volumes: []),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "eigenghost",
+            contracts: (moveset: Some((
+                verbs: {"attack": "eigenvector_lance", "attack_air": "eigenvector_lance"},
+                moves: [(
+                    id: "eigenvector_lance",
+                    display_name: Some("Eigenvector Lance"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.70,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.28, tag: Startup, volumes: []),
+                        (start_s: 0.28, end_s: 0.42, tag: Active, volumes: [(
+                            shape: Rect(offset: (36.0, 6.0), half_extents: (12.0, 9.0)),
+                            damage: 1, knockback: 112.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.42, end_s: 0.70, tag: Recovery, volumes: []),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "spectral_perturbation",
+            contracts: (moveset: Some((
+                verbs: {"attack": "perturbation_dart", "attack_air": "perturbation_dart"},
+                moves: [(
+                    id: "perturbation_dart",
+                    display_name: Some("Core Dart"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                        (start_s: 0.30, end_s: 0.54, tag: Active, volumes: [(
+                            shape: Rect(offset: (23.0, 6.0), half_extents: (14.0, 14.0)),
+                            damage: 1, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.54, end_s: 0.84, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.30, kind: Impulse(local: (105.0, 120.0), mode: Set)),
+                        (at_s: 0.30, kind: HoldVelocity(seconds: 0.24)),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "decomposing_specter",
+            contracts: (moveset: Some((
+                verbs: {"attack": "spectral_claw"},
+                moves: [(
+                    id: "spectral_claw",
+                    display_name: Some("Spectral Claw"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.54, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (36.0, -11.0), half_extents: (16.0, 15.0)),
+                            damage: 2, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.54, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (40.0, 11.0), half_extents: (17.0, 17.0)),
+                            damage: 2, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.66, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

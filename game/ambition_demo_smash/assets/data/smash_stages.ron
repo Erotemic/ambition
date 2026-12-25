@@ -1,0 +1,159 @@
+// Smash's stages (schema `smash_stages`, owned by this demo): the room every
+// stage shares and the blocks of each stage. An edit here is played at the
+// next start, with no Rust build. The select screen offers the stages that
+// `offered` names, so a new stage is a row here and its id in `offered`.
+//
+// y grows downward: a block above the stage has a smaller y.
+(
+    // The room around the fighting platform: 640 by 480 for the demo's
+    // presentation frame. The fighting stage is its platform; the room bounds
+    // are only a seam between the platform and the blast envelope.
+    size: (640.0, 480.0),
+    // Above the platform. Seating places the fighters; this is only where a
+    // lone visitor lands.
+    spawn: (320.0, 204.0),
+    // Blast margins beyond the room, chosen so the PLATFORM of
+    // `smash_stage`, not the room, has Final Destination proportions:
+    //
+    // * ledge to side blast line = 1.000 platform widths;
+    // * platform surface to ceiling blast line = 1.125 platform widths;
+    // * platform surface to fall blast line = 0.875 platform widths.
+    //
+    // A 480 wide platform centred in a 640 wide room is 80 from each ledge to
+    // the room edge, so the side margin is 400. The surface is at y 300 in a
+    // 480 high room, so a 240 margin puts the ceiling 540 above and the fall
+    // line 420 below. The envelope is 1440 by 960: 3 by 2 platform widths.
+    // Every stage shares it (`test_the_stage_choice_decides_which_stage_the_
+    // match_prepares`). An authored move must stay inside it: Alice's up-B
+    // exit portal rises a fixed height (`an_authored_portal_rise_stays_inside_
+    // the_stage`).
+    blast: (fall: 240.0, side: 400.0, rise: 240.0),
+    // A knocked-out fighter comes back `rise` above the stage centre, not
+    // at the spawn point: a fighter that appears on the floor can appear
+    // inside the opponent that knocked it off. Then it cannot be hit for
+    // `protection_seconds`: long enough to fall in, read the stage and
+    // choose a landing; short enough that spawn camping is not free.
+    // Attacking or leaving the platform ends it early.
+    //
+    // Each seat comes back at its own point, alternating out from the centre
+    // `seat_spacing` px apart: two 32 px tiles, wider than a standing body,
+    // so two fighters that return on one frame do not overlap (eight seats
+    // stay within 224 px of the centre on a 480 px platform). Each stands on
+    // a `platform` (width, height) under its feet: three body widths across
+    // and thin, so it reads as a ledge to step off and not as stage.
+    respawn: (rise: 200.0, protection_seconds: 2.0, seat_spacing: 64.0, platform: (96.0, 12.0)),
+    // The stages the select screen offers, in the order its stage button walks
+    // them. The first is the default: the stage recorded measurements used.
+    offered: ["smash_stage", "smash_platform_stage", "smash_narrow_stage", "smash_drift_stage", "smash_saw_stage"],
+    stages: {
+        // A platform surrounded by nothing. A fighter stage is a place you can
+        // be knocked off; the empty space is the mechanic. The platform is
+        // fifteen 32 px tiles, or ten standing-body heights: Final
+        // Destination's main platform is about ten Mario heights wide, and the
+        // default standing body is 48 tall. Its top is the stage centre that
+        // a respawn comes back above.
+        "smash_stage": (
+            name: "Smash Stage",
+            // What the stage button shows.
+            label: "Flat",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (80.0, 300.0), size: (480.0, 32.0)),
+            ],
+        ),
+        // The same flat block, two thirds as wide (ten 32 px tiles), with the
+        // blast envelope unchanged. The unchanged envelope is the design:
+        // scaling the margins with the width would give the same stage at a
+        // smaller size. Measured in platform widths, ledge to side blast line
+        // is 1.750, surface to ceiling 1.688, surface to fall 1.313. Less
+        // ground, same envelope: an edgeguard-and-recovery stage. It is not
+        // tuned. It exists so the ladder rig can compare across geometries,
+        // and it is a separate stage so that numbers recorded on
+        // `smash_stage` keep their meaning.
+        "smash_narrow_stage": (
+            name: "Smash Stage — Narrow",
+            label: "Narrow",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (160.0, 300.0), size: (320.0, 32.0)),
+            ],
+        ),
+        // One drop-through platform goes back and forth over a flat stage, out
+        // past each ledge and back. The main surface is thirteen 32 px tiles.
+        // The platform's top is 64 above it, a comfortable single jump, as
+        // the low tiers of `smash_platform_stage`. It turns 64 past each
+        // ledge, so for a part of each trip it is a place to land for a
+        // fighter that comes back to the stage, and for the rest it is not.
+        // A crossing is 416 px at 64 px/s: 6.5 s each way.
+        "smash_drift_stage": (
+            name: "Smash Stage (drift)",
+            label: "Drift",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (112.0, 300.0), size: (416.0, 32.0)),
+            ],
+            moving: [
+                (name: "smash_drift", at: (48.0, 236.0), size: (128.0, 16.0), travel: 416.0, speed: 64.0, visual: Some("smash_drift_platform")),
+            ],
+        ),
+        // A saw comes up through the middle of the floor, spins there, and
+        // goes down again. It waits under the floor for 6 s, takes about 1.5 s
+        // to come up, which is the warning, and cuts for 2.5 s. Up, it stands
+        // 44 over the floor, which a short hop clears, and it splits the
+        // stage in two: the fight is over who stands beside it. Down, it hangs
+        // 56 under the floor, where it is a danger to a low recovery. The two
+        // platforms are out of its reach, 64 up as every low tier.
+        //
+        // It launches up and out, a little harder than a tilt, and it can hit
+        // a fighter once a second. A shield stops it.
+        "smash_saw_stage": (
+            name: "Smash Stage (sawmill)",
+            label: "Sawmill",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (80.0, 300.0), size: (480.0, 32.0)),
+                (name: "smash_soft_left", kind: OneWay, at: (104.0, 236.0), size: (128.0, 16.0)),
+                (name: "smash_soft_right", kind: OneWay, at: (408.0, 236.0), size: (128.0, 16.0)),
+            ],
+            hazards: [
+                (
+                    name: "smash_saw",
+                    size: (72.0, 72.0),
+                    path: (
+                        points: [(320.0, 352.0), (320.0, 292.0)],
+                        speed: 48.0,
+                        mode: PingPong,
+                        start_offset_seconds: 0.0,
+                        stops: [(point: 0, seconds: 6.0), (point: 1, seconds: 2.5)],
+                    ),
+                    damage: 9,
+                    strike: (knockback: 300.0, launch_dir: (0.6, -1.0), rehit_seconds: 1.0, round: true),
+                    look: "smash_saw",
+                ),
+            ],
+        ),
+        // The main surface plus three drop-through tiers (the engine's one-way
+        // platforms, and both drop gestures: down+jump and guard+down). It is
+        // a second stage, not an edit to the first: the ladder rig's recorded
+        // numbers were taken on `smash_stage`'s flat block.
+        //
+        // The tiers are sized from the fighter's jump arc (apex is
+        // v²/(2·gravity); with gravity 2250, jump 630 and air jump 520 a
+        // single jump rises 88.2 and an air jump taken at the apex 148.3).
+        // The low tiers, 64 above the surface and 148 either side of centre,
+        // are a comfortable single jump (24 headroom). The top tier, 120
+        // above, needs the air jump and leaves 28.
+        // `the_tiers_sit_inside_the_fighters_measured_jump_arc` recomputes
+        // both from the engine constants. Each tier is 168 by 16.
+        //
+        // The respawn platforms hang near y 130, 44 px over the top tier (y 180
+        // to 196), so a returning fighter reads its own ledge apart from the
+        // stage's (Q87).
+        "smash_platform_stage": (
+            name: "Smash Stage (platforms)",
+            label: "Platforms",
+            blocks: [
+                (name: "smash_platform", kind: Solid, at: (80.0, 300.0), size: (480.0, 32.0)),
+                (name: "smash_soft_left", kind: OneWay, at: (88.0, 236.0), size: (168.0, 16.0)),
+                (name: "smash_soft_right", kind: OneWay, at: (384.0, 236.0), size: (168.0, 16.0)),
+                (name: "smash_soft_top", kind: OneWay, at: (236.0, 180.0), size: (168.0, 16.0)),
+            ],
+        ),
+    },
+)

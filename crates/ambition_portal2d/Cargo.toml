@@ -1,0 +1,64 @@
+[package]
+name = "ambition_portal2d"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Reusable, content-free portal mechanic (portal-gun placement, aperture transit math, carve publishing, pieces geometry, gun mechanics, lifecycle) extracted from ambition_platformer2d_actor. A small physics/mechanic plugin: every body transits, and the host adds adapters around PortalPlugin. See docs/planning/status.md and docs/architecture/architecture-boundaries.md."
+
+[lib]
+# rlib only: a library consumed by ambition_platformer2d_actor (and any future host).
+# Packaging is the consuming binary's responsibility.
+crate-type = ["rlib"]
+
+[features]
+# A minimal motion owner for portal tests (`test_owner::cross_recorded_steps`):
+# enabled from dev-dependencies only, so it never reaches a shipped build.
+test-owner = []
+
+[dependencies]
+# Only the ECS surface (Component / Resource / Message / Query / Commands /
+# SystemSet via bevy::prelude). No render, audio, windowing, or asset features —
+# the portal mechanic stays reusable and headless; rendering / audio / input are
+# the host's adapters.
+# Channel-color serde (authored PortalSpec rides the serializable room IR).
+serde = { workspace = true }
+# `bevy_color` for the channel display tints (`PortalChannelColor::display`) and
+# `bevy_log` for the portal trace logs. No render / audio / window / asset
+# features — the mechanic stays headless; those are the host's adapters.
+bevy = { version = "0.19.1", default-features = false, features = [
+    "bevy_color",
+    "bevy_log",
+] }
+
+# The content-free pure-logic foundation (geometry / world / the shared
+# BodyKinematics body component, re-exported by platformer_runtime). Portal
+# transit mutates engine_core bodies in place.
+ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+
+# The reusable platformer runtime: the unified BodyKinematics body, the
+# SolidWorldQuery collision seam (the portal shot raycasts against it), the
+# ActorRoll orientation, the SimDt sim-clock seam, and the room-scoped spawn
+# helpers. Portal sits directly above it (ADR 0019). Never ambition_platformer2d_actor.
+ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+
+# The extension host and the portal port: a module's held pair of portals
+# (`extension`). The port is a leaf of values; the host owns admission and
+# the outbox the adapter drains.
+ambition_extension_host = { path = "../ambition_extension_host" }
+ambition_extension_sdk = { path = "../ambition_extension_sdk" }
+ambition_portal_port = { path = "../ambition_portal_port" }
+
+# The sim tick (`SimTick`), which the transit trace names. The extension
+# host reads the logical tick and gameplay time too; the adapter's tests in
+# a tiny App give it both.
+ambition_time = { path = "../ambition_time" }
+
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
+
+# The geometry observation registry: the portal openings, as their owner
+# pairs them (GOBS-3). ECS only.
+ambition_geometry_observation = { path = "../ambition_geometry_observation" }
+
+[dev-dependencies]
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world", features = ["test-support"] }

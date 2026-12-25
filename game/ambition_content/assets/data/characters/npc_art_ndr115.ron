@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_art_ndr115": (
+            display_name: "Drew",
+            // Model NDR-115, called Drew: a household android who draws; a parody of the android who wanted to be a man.
+            manifest: "sprites/full/art_ndr115_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "art", "film", "machine", "robot", "peaceful"],
+            barks: (
+                on_hit: ["Ow. ...That is new. I think I am glad of it.", "Please do not. Only one of my hands is human."],
+                idle: ["One is glad to be of service.", "Hold still a moment. ...Thank you. You have a good outline."],
+                hall: ["I have two hundred years to become a man. The hand is done. Next an elbow, then a sense of humour. I am told the humour takes longest.", "Sir gave me a day off. I did not know what to do with it, so I polished the stairs and worried. Very human, I am told."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_ndr115"),
+        ),
+    },
+)

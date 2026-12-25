@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_port_tomas": (
+            display_name: "Tomas",
+            // A traveller still sick from the gate crossing.
+            manifest: "sprites/full/port_tomas_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "pirate_port", "peaceful"],
+            barks: (
+                idle: ["*a long, careful breath*", "The ground is still. The ground is still."],
+                hall: ["Three seconds through the ring, and my lunch is still in the other dimension.", "Nobody said the gate rocks more than the boats do."],
+            ),
+            hall_dialogue_id: Some("hall_npc_port_tomas"),
+        ),
+    },
+)

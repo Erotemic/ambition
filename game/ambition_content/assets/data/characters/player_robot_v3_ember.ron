@@ -1,0 +1,17 @@
+(
+    characters: {
+        // Scout recoloured: his own sheet and portrait, their hue turned by the
+        // renderer (`color_shift`). No art of their own (Jon, 2026-12-23).
+        // Looks of Scout; `smash_skin` lets Smash offer them.
+        "player_robot_v3_ember": (
+            display_name: "Scout (Ember)",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            color_shift: Some((hue_degrees: 120.0)),
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("player_robot_v3"),
+            generation: Some((lineage: "player_robot_v3", era: "recolor_ember")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

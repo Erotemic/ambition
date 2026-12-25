@@ -1,0 +1,32 @@
+(
+    characters: {
+        "power_creep_1": (
+            display_name: "Power Creep I",
+            manifest: "sprites/full/power_creep_1_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(24.0),
+            default_action_set: "power_creep_1_strike",
+            locomotion: Some((run_speed: 115.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: None,
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 375.0,
+                attack_range: 33.640,
+                turns_at_ledges: true,
+                patrol_effort: 0.35,
+                chase_effort: 0.55,
+                attack_cooldown_s: 0.950,
+                retreat_after_swing_s: 0.320,
+                tactics: (notice_s: 0.5, lurk_px: 68.0, waits_its_turn: true, footsies: Some((hold_px: 53.640, wait_s: 0.240))),
+            )),
+            max_health: Some(1),
+            mass: Some(0.5),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "A timid little crawler; it notices, backs its head away, then snaps. No passive touch damage.",
+            barks: (on_hit: ["*a small squeak*"], idle: ["*a whimper*"]),
+        ),
+    },
+)

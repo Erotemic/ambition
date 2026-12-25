@@ -1,0 +1,35 @@
+(
+    characters: {
+        // === auto-generated entries (Phase 3 codegen) ===
+        "npc_agent_swarm": (
+            display_name: "Agent Swarm",
+            manifest: "sprites/full/agent_swarm_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "striker_swipe",
+            // The bossofthegame summons it at his encore, and a summon is built
+            // only from a row that states how its body moves.
+            locomotion: Some((run_speed: 280.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.5, amount: 1)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 1400.0,
+                attack_range: 40.0,
+                patrol_effort: 0.6,
+                chase_effort: 1.0,
+                navigates: true,
+                shares_sightings: true,
+                retreat_after_swing_s: 0.4,
+                tactics: (waits_its_turn: true, flinch_back_s: 0.3),
+            )),
+            tags: ["enemy"],
+        barks: (
+            on_hit: ["OW.", "WHO GOT HIT?", "REASSIGNING."],
+            provoked: ["OBJECTIVE ACQUIRED."],
+            hall: ["(we have not reached consensus on this bark)", "Did anyone check the other door?"],
+        ),
+        hall_dialogue_id: Some("hall_npc_agent_swarm"),
+        ),
+    },
+)

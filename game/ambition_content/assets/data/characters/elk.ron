@@ -1,0 +1,19 @@
+(
+    characters: {
+        "elk": (
+            display_name: "Elk",
+            manifest: "sprites/full/elk_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(96.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["animal", "cervid", "antlered", "quadruped", "no_hands"],
+            cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
+            barks: (idle: ["*bugles, loud enough to rattle the shelves*"], hall: ["*bugles, loud enough to rattle the shelves*"]),
+            hall_dialogue_id: Some("hall_elk"),
+            max_health: Some(8),
+        ),
+    },
+)

@@ -1,0 +1,473 @@
+//! Cut-rope boss arena rules.
+//!
+//! The arena is authored in LDtk as ordinary `Prop` entities with kind
+//! `cut_rope_rope` and `cut_rope_anvil`, plus a `BossSpawn` whose behavior id
+//! is `smirking_behemoth_boss`. The mechanic is tied to authored level data,
+//! not hard-coded coordinates: cutting the rope starts the anvil falling, and
+//! the anvil impact sends the boss through the normal death pipeline.
+
+#![allow(unused_imports)]
+use bevy::prelude::*;
+use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
+use bevy::sprite::Anchor;
+
+use ambition_boss_encounter::BossConfig;
+use ambition_boss_encounter::{BossClusterQueryData, BossClusterRef, BossRef};
+use ambition_boss_encounter::ReleaseOnDeath;
+use ambition_characters::brain::BossAttackState;
+use ambition_characters::control::ActorControl;
+use ambition_combat::components::{
+    CenteredAabb, DamageableVolumes, FeatureId, FeatureName, PogoPolicy,
+    PostBossNpc,
+};
+use ambition_combat::{GameplayBanner, HitEvent, HitSource, RoomReplayAdmitted};
+use ambition_content_schemas::rules::CutRopeTrap;
+use ambition_platformer2d::world::rooms::{PropSpec, RoomSet};
+use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
+use ambition_platformer2d_actor_spawn::actor_bundles::{EnemyActorBundle, FeatureRenderedBundle};
+use ambition_platformer2d_core::config::world_to_bevy;
+use ambition_platformer2d_core::{self as ae, AabbExt};
+#[cfg(feature = "render")]
+use ambition_render::rendering::PropVisual;
+use ambition_sfx::SfxMessage;
+use ambition_sprite_sheet::character::{
+    build_character_sprite, feet_anchor_for, CharacterAnimator,
+};
+use ambition_sprite_sheet::game_assets::GameAssets;
+use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
+use ambition_vfx::{FireworksRequest, FxRequest, ParticleKind, VfxMessage, VfxWriter};
+
+pub const CUT_ROPE_BOSS_ID: &str = "smirking_behemoth_boss";
+pub const CUT_ROPE_VICTORY_NPC_ID: &str = "smirking_behemoth_victory_npc";
+const CUT_ROPE_ROOM_ID: &str = "you_have_to_cut_the_rope";
+const ROPE_KIND: &str = "cut_rope_rope";
+/// The prop the level authors where the heavy object hangs. What hangs there
+/// is the rules' `cut_rope_trap.heavy_objects`; this names only the place.
+#[cfg(feature = "render")]
+const ANVIL_KIND: &str = "cut_rope_anvil";
+#[cfg(feature = "render")]
+const ANVIL_Z_OFFSET: f32 = 0.75;
+
+pub fn is_cut_rope_boss(id: &str) -> bool {
+    id == CUT_ROPE_BOSS_ID
+}
+
+// The replay request is the engine's generic
+// `session::reset::RoomReplayRequested`; content emits it.
+
+/// The player chose "try again".
+#[derive(bevy::prelude::Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CutRopeRoomReplayRequested;
+
+/// Latched once the player chooses the replay option. The room reset waits
+/// until the conversation is over, so the final NPC line stays visible until
+/// the player dismisses it. The re-fight is not latched here: it travels with
+/// the replay request (`RoomReplayRequested::refight`), so a request the
+/// lifecycle refuses takes it with it.
+///
+/// This is rollback state because it spans ticks: the choice is made while the
+/// last line is on screen, and the reset happens an unbounded number of ticks
+/// later. Without it, a rewind across the choice would keep the intention and a
+/// rewind across the reset would lose it.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PendingCutRopeRoomReplay {
+    pub requested: bool,
+}
+
+/// Tracks which heavy object is currently hanging from the cut-rope trap.
+///
+/// It lives outside [`CutRopeBossArenaState`] so leaving and re-entering the
+/// room rebuilds transient fall/rope state without changing the chosen prop.
+/// The choice advances only on a room reset, so the variation is deterministic.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CutRopeHeavyObjectCycle {
+    index: usize,
+}
+
+impl Default for CutRopeHeavyObjectCycle {
+    fn default() -> Self {
+        Self { index: 0 }
+    }
+}
+
+impl CutRopeHeavyObjectCycle {
+    /// Canonical projection for the session checksum.
+    ///
+    /// The cycle index decides which prop the arena rebuilds, and
+    /// `reset_cut_rope_boss_arena_on_room_reset` changes it with `advance()`, so it
+    /// must hash its value, not only its presence.
+    pub fn checksum(&self) -> u64 {
+        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
+        let Self { index } = self;
+        let mut bytes = Vec::new();
+        put_u64(&mut bytes, *index as u64);
+        checksum_bytes(&bytes)
+    }
+
+    /// The heavy object that hangs now, from the rules' list.
+    pub fn current<'a>(&self, trap: &'a CutRopeTrap) -> &'a ambition_content_schemas::rules::HeavyObject {
+        trap.heavy_object(self.index)
+    }
+
+    /// The next room replay hangs the next object of a list of `len`.
+    fn advance(&mut self, len: usize) {
+        self.index = (self.index + 1) % len.max(1);
+    }
+
+    /// The name of the heavy object that hangs now: the dialogue asks for it.
+    pub fn current_dialogue_id<'a>(&self, trap: &'a CutRopeTrap) -> &'a str {
+        &self.current(trap).name
+    }
+}
+
+/// The cut-rope arena's part in the session.
+///
+/// The heavy-object cycle is the state of one session: a room replay advances
+/// it, and it is in the peer checksum. It is in no save, so a new session has
+/// no reason to start on the prop that the last one stopped on. MEASURED
+/// 2026-10-04 on the shell host: after a session that replayed the room once,
+/// the next session held index 1 on each of its first 31 ticks and a fresh
+/// host held index 0. One host hung the piano and the other hung the anvil.
+///
+/// A chosen "try again" waits for its conversation to end. The player can quit
+/// in that conversation, and the next session must not replay a room for it.
+pub struct CutRopeDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutRopeDomain {
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<CutRopeHeavyObjectCycle>()
+            // Keyed by live room, and each session counts its rooms from the
+            // start.
+            .reset_with_each_session::<CutRopeBossArenaState>()
+            .reset_with_each_session::<PendingCutRopeRoomReplay>();
+    }
+}
+
+/// Convert a dialogue-authored replay choice into the engine's generic
+/// [`RoomReplayRequested`](ambition_platformer2d_session::reset::RoomReplayRequested)
+/// once the conversation is over. `AmbitionBossContentPlugin` registers it in
+/// the engine's `ContentDialogueFollowupSet` slot, so the host never names this
+/// system. The conversation authority decides when the conversation is over.
+/// Run condition of [`emit_cut_rope_room_replay_after_the_conversation_ends`]:
+/// "try again" was chosen this tick, or one waits for the dialog to close.
+pub fn a_cut_rope_replay_is_chosen_or_pending(
+    chosen: Res<bevy::ecs::message::Messages<CutRopeRoomReplayRequested>>,
+    pending: Res<PendingCutRopeRoomReplay>,
+) -> bool {
+    !chosen.is_empty() || pending.requested
+}
+
+/// Run condition of [`spawn_cut_rope_victory_npc`]: a payload release waits
+/// to be drained, or a cut-rope arena is live or held.
+pub fn a_release_waits_or_an_arena_is_live(
+    released: Res<bevy::ecs::message::Messages<ambition_boss_encounter::PayloadReleased>>,
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    state: Res<CutRopeBossArenaState>,
+) -> bool {
+    !released.is_empty() || arena::a_cut_rope_arena_is_live_or_held(rooms, state)
+}
+
+pub fn emit_cut_rope_room_replay_after_the_conversation_ends(
+    conversation: Res<ambition_conversation::ActiveConversation>,
+    mut chosen: ReplayMessageReader<CutRopeRoomReplayRequested>,
+    mut pending: ResMut<PendingCutRopeRoomReplay>,
+    mut replay_requests: MessageWriter<
+        ambition_platformer2d_session::reset::RoomReplayRequested,
+    >,
+) {
+    if chosen.read().next().is_some() {
+        pending.requested = true;
+    }
+    if !pending.requested || conversation.is_live() {
+        return;
+    }
+    pending.requested = false;
+    replay_requests
+        .write(ambition_platformer2d_session::reset::RoomReplayRequested::refight());
+}
+
+/// Reset the Smirking Behemoth encounter so the room can be replayed in-place.
+///
+/// The boss's live state is entity-local, so the real reset happens on the
+/// replay road: `sandbox_reset::admit_room_replay` names the controlled body
+/// and emits `RoomReplayAdmitted`, and canonical construction rebuilds the
+/// room. This helper only clears the persisted "cleared" record (so the
+/// rebuilt boss is not marked defeated). The victory NPC hides again as a
+/// result of that same record, because its spawn gate reads the placement
+/// state (see `victory.rs`).
+///
+/// The music needs nothing here: the rebuilt behemoth's canonical encounter
+/// attempt publishes its intro again (`ambition_boss_encounter::publish_boss_music`),
+/// and that claim ends with the attempt.
+///
+/// "Cleared" is keyed by placement (the boss's `config.id`), so the caller
+/// passes the cut-rope boss placement ids in the room.
+pub fn reset_cut_rope_boss_attempt(
+    save: Option<&mut ambition_persistence::save::AmbitionGameSave>,
+    placement_ids: &[String],
+) {
+    if let Some(save) = save {
+        let data = save.data_mut();
+        for placement_id in placement_ids {
+            data.set_boss(
+                placement_id,
+                ambition_persistence::save_data::PersistedEncounterState::Untouched,
+            );
+        }
+        // The line above makes the post-boss conversation wait for the next kill.
+        // `spawn_cut_rope_victory_npc` gates the NPC on `PayloadReleased` this frame
+        // (a fresh kill) or the placement reading `Cleared` (a re-entry); see
+        // `victory.rs`. Setting the placement to `Untouched` closes both.
+        //
+        // Do not add a separate "victory NPC seen" flag: the save record already
+        // answers that question, and a second authority can disagree with it.
+    }
+}
+
+/// On an admitted replay of the cut-rope room that the player asked for ("try
+/// again"), reset the re-fight's saved placements.
+///
+/// ⭐ THE RE-FIGHT IS A SECOND ROAD WITH ITS OWN OWNER, NOT AN EXCEPTION TO THE
+/// REPLAY RULE. A replay retracts a boss defeat only when the defeat fell
+/// after the last checkpoint, for every family, on the generic boss road
+/// (`ambition_boss_encounter::retract_boss_defeats_on_replay`, Q56). "Try
+/// again" is a choice the content authored: the player asked to fight this
+/// boss again. So it puts the cut-rope placements of the replayed room back
+/// to `Untouched` whatever side of the checkpoint the defeat fell on. Its
+/// reward behaviour is what it was: only the record. This system no longer
+/// retracts a defeat on any other replay.
+///
+/// Keyed by the replay's live room (`RoomReplayAdmitted` names its subject's).
+/// It read every live `BossConfig`, so with two live rooms a replay in one
+/// retracted a cut-rope fight in the other.
+pub fn reset_cut_rope_attempt_on_replay(
+    // The admitted replay, not the request. This retracts a persisted defeat;
+    // doing that on a request the lifecycle might refuse would retract a defeat
+    // for a replay that never happens.
+    mut replays: ambition_combat::events::AdmittedReplays,
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
+    bosses: Query<(Entity, &BossConfig)>,
+    // A defeat of the fight still held (CW3) is taken back with the record.
+    mut held: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
+) {
+    for replay in replays.read() {
+        if !replay.refight {
+            continue;
+        }
+        let replayed = replay.subject.as_ref().and_then(|subject| subject.room);
+        let Some(definition) = rooms.definition_named(replayed) else {
+            continue;
+        };
+        if rooms.rooms().spec(definition).id != CUT_ROPE_ROOM_ID {
+            continue;
+        }
+        let replayed = replayed.or_else(|| rooms.live().sole());
+        let placements: Vec<String> = bosses
+            .iter()
+            .filter(|(entity, config)| {
+                is_cut_rope_boss(&config.behavior.id) && rooms.live().of(*entity) == replayed
+            })
+            .map(|(_, config)| config.id.clone())
+            .collect();
+        reset_cut_rope_boss_attempt(save.as_deref_mut(), &placements);
+        if let Some(held) = held.as_deref_mut() {
+            for placement in &placements {
+                held.drop_value(&ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: placement.clone(),
+                    defeat_quest: None,
+                });
+            }
+        }
+    }
+}
+
+/// The state the behemoth is built with: it frees its swallowed victory NPC
+/// when it dies (the generic `ReleaseOnDeath`). Its fight beyond its phases is
+/// the `encounter_script` of its row in `boss_profiles.ron`. See
+/// [`ambition_boss_encounter::BossBirthKit`].
+pub fn birth(_content: &ambition_platformer2d::sprite_sheet::SpriteContent, scope: &mut ambition_platformer2d_shared_tangle::construction::EntityScope, _: &ae::BodyKinematics) {
+    scope.insert(ReleaseOnDeath);
+}
+
+mod arena;
+mod victory;
+pub use arena::*;
+pub use victory::*;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "Try again" waits for its conversation to end. A session that ends in
+    /// that conversation takes the choice with it.
+    #[test]
+    fn a_chosen_replay_ends_with_its_session() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeId};
+        let mut app = App::new();
+        declare_session::<CutRopeDomain>(&mut app);
+        app.insert_resource(PendingCutRopeRoomReplay { requested: true });
+        app.update();
+        assert!(app.world().resource::<PendingCutRopeRoomReplay>().requested, "it waits while its session lives");
+        app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
+        app.update();
+        assert!(!app.world().resource::<PendingCutRopeRoomReplay>().requested);
+    }
+
+    /// The authored anvil is found by its kind, not by its caption.
+    ///
+    /// `PropSpec.name` is the LDtk display name, used only for entity naming and
+    /// the debug overlay. Matching it would let a caption edit rename or steal the
+    /// prop this fight is built on. Both cut-rope props have `kind == name`, so
+    /// the test needs the decoy below.
+    #[test]
+    fn the_authored_anvil_is_found_by_kind_and_not_by_its_caption() {
+        let props = vec![
+            prop_spec("iid-rope", ROPE_KIND, "cut_rope_rope"),
+            // The decoy comes before the real anvil, and that order is the test: `find`
+            // returns the first match, so a decoy after the anvil would never be reached
+            // and the test could not fail.
+            prop_spec("iid-poster", "wall_poster", ANVIL_KIND),
+            prop_spec("iid-anvil", ANVIL_KIND, "a lovely anvil"),
+        ];
+        let found = arena::authored_prop(&props, ANVIL_KIND).expect("the anvil is authored");
+        assert_eq!(
+            found.id, "iid-anvil",
+            "a decoration CAPTIONED `cut_rope_anvil` was taken for the anvil the \
+             fight drops on the boss"
+        );
+    }
+
+    /// The heavy object keeps its identity across its own re-skin.
+    ///
+    /// `apply_cut_rope_heavy_object_sprite` writes `PropVisual.kind` when the
+    /// trap cycles anvil → piano, so a `kind` match would need to list every skin.
+    /// Keyed by the authored iid, the entity is the same whatever it is drawn as,
+    /// and a third heavy object needs no new arm.
+    #[test]
+    fn the_heavy_object_is_the_same_prop_after_it_is_re_skinned() {
+        let anvil = prop_spec("iid-anvil", ANVIL_KIND, "a lovely anvil");
+        let mut visual = PropVisual {
+            id: anvil.id.clone(),
+            kind: anvil.kind.clone(),
+            name: anvil.name.clone(),
+            size: bevy::prelude::Vec2::new(anvil.size.x, anvil.size.y),
+            draw: anvil.draw,
+            flip_x: anvil.flip_x, flip_y: anvil.flip_y,
+        };
+        assert!(
+            arena::is_heavy_object(&visual, &anvil),
+            "it starts as the authored anvil"
+        );
+
+        // Exactly what the cycle does to it: only `kind` moves.
+        visual.kind = crate::tuning::shipped().cut_rope_trap.heavy_object(1).prop.clone();
+
+        assert_ne!(
+            visual.kind, anvil.kind,
+            "anti-vacuity: if the re-skin left `kind` alone, the assertion below \
+             would pass without exercising anything"
+        );
+        assert!(
+            arena::is_heavy_object(&visual, &anvil),
+            "the re-skin changed which prop the arena thinks this IS, so it would \
+             stop moving and hiding the object it just dropped on the boss"
+        );
+    }
+
+    fn prop_spec(id: &str, kind: &str, name: &str) -> PropSpec {
+        PropSpec {
+            id: id.to_string(),
+            name: name.to_string(),
+            kind: kind.to_string(),
+            pos: ae::Vec2::new(0.0, 0.0),
+            size: ae::Vec2::new(16.0, 16.0),
+            rotation_radians: 0.0,
+            flip_x: false, flip_y: false,
+            draw: Default::default(),
+            draw_order: None,
+            scenery_depth: None, present_when: None,
+        }
+    }
+
+    #[test]
+    fn is_cut_rope_boss_matches_only_the_cut_rope_id() {
+        assert!(is_cut_rope_boss(CUT_ROPE_BOSS_ID));
+        assert!(!is_cut_rope_boss("gnu_ton_rider"));
+        assert!(!is_cut_rope_boss(""));
+    }
+
+    /// The map hangs the rope from the ceiling and ends it on the heavy object.
+    ///
+    /// The rope is drawn from the top of its authored box to the bottom
+    /// (`a_rope_is_drawn_from_the_top_of_its_box_to_the_bottom`, in the
+    /// renderer), so the box is where the rope is. A box that starts under the
+    /// ceiling is a rope that hangs from nothing.
+    #[test]
+    fn the_ropes_box_starts_at_the_ceiling_and_ends_on_the_heavy_object() {
+        use ambition_platformer2d::engine_core as ae;
+        use ambition_platformer2d_ldtk::{LdtkProject, LdtkVocabulary};
+        let manifest = crate::worlds::world_manifest();
+        let project = LdtkProject::load_default_for_dev(&manifest).expect("the shipped worlds load");
+        let rooms = project
+            .to_room_set(&manifest, &LdtkVocabulary::engine())
+            .expect("the shipped worlds compose");
+        let spec = rooms
+            .rooms()
+            .iter()
+            .find(|room| room.id == "you_have_to_cut_the_rope")
+            .expect("the cut-rope room is a shipped room");
+        let prop = |kind: &str| {
+            spec.props.iter().find(|p| p.kind == kind).unwrap_or_else(|| panic!("the room authors a `{kind}` prop"))
+        };
+        let (rope, anvil) = (prop("cut_rope_rope"), prop("cut_rope_anvil"));
+        let (rope_top, rope_bottom) = (rope.pos.y - rope.size.y * 0.5, rope.pos.y + rope.size.y * 0.5);
+        let solid_at = |p: ae::Vec2| {
+            spec.world.blocks.iter().any(|block| {
+                matches!(block.kind, ae::BlockKind::Solid)
+                    && p.x >= block.aabb.min.x
+                    && p.x <= block.aabb.max.x
+                    && p.y >= block.aabb.min.y
+                    && p.y <= block.aabb.max.y
+            })
+        };
+        assert!(
+            solid_at(ae::Vec2::new(rope.pos.x, rope_top - 1.0)) && !solid_at(ae::Vec2::new(rope.pos.x, rope_top + 1.0)),
+            "the top of the rope's box (y {rope_top}) is not the under side of a solid ceiling: \
+             (solid 1 above, solid 1 under) = ({}, {})",
+            solid_at(ae::Vec2::new(rope.pos.x, rope_top - 1.0)),
+            solid_at(ae::Vec2::new(rope.pos.x, rope_top + 1.0))
+        );
+        let anvil_top = anvil.pos.y - anvil.size.y * 0.5;
+        assert!(
+            (rope_bottom - anvil_top).abs() < 0.5
+                && (rope.pos.x - anvil.pos.x).abs() <= anvil.size.x * 0.5,
+            "the rope's box ends at y {rope_bottom}, x {}; the heavy object's box starts at y {anvil_top} \
+             and is {} wide about x {}",
+            rope.pos.x,
+            anvil.size.x,
+            anvil.pos.x
+        );
+    }
+
+    /// The rope holds the rules' heavy objects in their order, and the list
+    /// wraps: a pack that names three gets a cycle of three.
+    #[test]
+    fn the_heavy_objects_are_the_rules_list_in_its_order() {
+        let mut trap = crate::tuning::shipped().cut_rope_trap;
+        let names = |trap: &CutRopeTrap| {
+            let mut cycle = CutRopeHeavyObjectCycle::default();
+            (0..=trap.heavy_objects.len())
+                .map(|_| {
+                    let name = cycle.current_dialogue_id(trap).to_string();
+                    cycle.advance(trap.heavy_objects.len());
+                    name
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&trap), ["anvil", "piano", "anvil"], "the shipped rope does not hold the shipped list");
+        trap.heavy_objects.push(ambition_content_schemas::rules::HeavyObject { prop: "cut_rope_anvil".into(), name: "safe".into() });
+        assert_eq!(names(&trap), ["anvil", "piano", "safe", "anvil"], "the rope does not hold the list the rules state");
+    }
+}

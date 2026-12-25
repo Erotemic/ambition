@@ -1,0 +1,654 @@
+//! Per-frame combat relationship and `ActorTarget` selection.
+//!
+//! Autonomous actors consume their own `ActorTarget`; target selection must not depend on a global
+//! primary-player entity.
+
+use ambition_platformer2d_core as ae;
+use bevy::prelude::*;
+
+use super::components::{
+    ActiveCombatant,
+    ActorAggression,
+    ActorDisposition,
+    ActorTarget,
+    AggressionTarget,
+    CenteredAabb,
+};
+use ambition_characters::actor::ActorFaction;
+use super::FeatureSimEntity;
+use ambition_characters::actor::BodyHealth;
+use ambition_platformer2d_core::BodyKinematics;
+use ambition_platformer2d_shared_tangle::markers::PlayerEntity;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
+
+/// Number of [`ActorFaction`] variants (Player / Enemy / Npc / Boss / Neutral).
+/// The relations matrix is indexed by `faction as usize`.
+const FACTION_COUNT: usize = 5;
+const FACTIONS: [ActorFaction; FACTION_COUNT] = [
+    ActorFaction::Player,
+    ActorFaction::Enemy,
+    ActorFaction::Npc,
+    ActorFaction::Boss,
+    ActorFaction::Neutral,
+];
+
+/// Directed faction hostility used for autonomous target selection.
+///
+/// `hostile[from][to]` means `from` actors may select `to` actors as foes. The default declares
+/// Player ↔ Enemy and Player ↔ Boss hostile; all other faction pairs are non-hostile.
+///
+/// `allied[from][to]` means `from` actors fight at the side of `to` actors: an
+/// allied body may take a foe of `to` as its own foe (see
+/// [`Self::fights_beside`]). The default declares no alliance. A game declares
+/// its alliances; where an allied body helps is the game's rule too (the actor
+/// kernel's rally, which only rallies a body in a room authored `dangerous`).
+#[derive(Resource, Clone, Debug)]
+pub struct FactionRelations {
+    hostile: [[bool; FACTION_COUNT]; FACTION_COUNT],
+    allied: [[bool; FACTION_COUNT]; FACTION_COUNT],
+}
+
+impl Default for FactionRelations {
+    fn default() -> Self {
+        let mut relations = Self {
+            hostile: [[false; FACTION_COUNT]; FACTION_COUNT],
+            allied: [[false; FACTION_COUNT]; FACTION_COUNT],
+        };
+        // The combat baseline: the player and the hostile world are at war.
+        relations.set_mutual_hostile(ActorFaction::Player, ActorFaction::Enemy, true);
+        relations.set_mutual_hostile(ActorFaction::Player, ActorFaction::Boss, true);
+        relations
+    }
+}
+
+impl FactionRelations {
+    /// True iff `from`-faction actors currently treat `to`-faction actors as
+    /// combat targets.
+    pub fn is_hostile(&self, from: ActorFaction, to: ActorFaction) -> bool {
+        self.hostile[from as usize][to as usize]
+    }
+
+    /// Set the one-directional stance `from → to`. Stealth/bounty/alliance
+    /// systems call this; for mutual hostility call it both ways.
+    pub fn set_hostile(&mut self, from: ActorFaction, to: ActorFaction, hostile: bool) {
+        self.hostile[from as usize][to as usize] = hostile;
+    }
+
+    /// Set mutual hostility between two factions (both directions).
+    pub fn set_mutual_hostile(&mut self, a: ActorFaction, b: ActorFaction, hostile: bool) {
+        self.set_hostile(a, b, hostile);
+        self.set_hostile(b, a, hostile);
+    }
+
+    /// True iff `from`-faction actors fight at the side of `to`-faction actors.
+    /// A faction is always at its own side.
+    pub fn is_allied(&self, from: ActorFaction, to: ActorFaction) -> bool {
+        from == to || self.allied[from as usize][to as usize]
+    }
+
+    /// Set the one-directional alliance `from → to`: `from` fights beside `to`.
+    pub fn set_allied(&mut self, from: ActorFaction, to: ActorFaction, allied: bool) {
+        self.allied[from as usize][to as usize] = allied;
+    }
+
+    /// The faction a `from`-faction body fights for against a `foe`-faction
+    /// body, when it fights for one: a faction `from` is allied with (not
+    /// `from` itself) that `foe` is hostile to. `None`: `foe` threatens none of
+    /// `from`'s allies. The variants are asked in declaration order, so the
+    /// answer is deterministic.
+    pub fn fights_beside(&self, from: ActorFaction, foe: ActorFaction) -> Option<ActorFaction> {
+        FACTIONS.into_iter().find(|&ally| {
+            ally != from
+                && ally != foe
+                && self.allied[from as usize][ally as usize]
+                && self.is_hostile(foe, ally)
+        })
+    }
+}
+
+/// Whether same-faction allies may damage each other.
+///
+/// Different-faction overlaps remain physically damaging even when the factions are not hostile;
+/// targeting and damage authorization are distinct questions.
+#[derive(bevy::prelude::Resource, Clone, Copy, Debug, Default)]
+pub struct FriendlyFire {
+    pub enabled: bool,
+}
+
+/// A session's immutable damage choice for driven allies in its own rooms.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[component(immutable)]
+pub struct ParticipantFriendlyFire {
+    pub scope: ambition_platformer2d_world::scoped_rules::RulesScope,
+    pub enabled: bool,
+}
+
+/// Resolved damage permission for one room.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DamagePolicy {
+    pub allies: bool,
+    pub participants: Option<bool>,
+}
+
+impl From<FriendlyFire> for DamagePolicy {
+    fn from(value: FriendlyFire) -> Self {
+        Self { allies: value.enabled, participants: None }
+    }
+}
+
+/// Register combat-owned relationship resources.
+pub fn init_targeting_resources(app: &mut App) {
+    app.init_resource::<FactionRelations>();
+    app.init_resource::<FriendlyFire>();
+}
+
+/// Resolve combat allegiance without mutating authored faction state.
+///
+/// A participant-driven body fights as [`ActorFaction::Player`]; otherwise its authored faction
+/// applies. Possession therefore needs no faction overwrite/restore path.
+pub fn effective_faction(
+    authored: ActorFaction,
+    driver: Option<&ambition_characters::control::DrivingParticipant>,
+) -> ActorFaction {
+    if driver.is_some() {
+        ActorFaction::Player
+    } else {
+        authored
+    }
+}
+
+/// Ruleset team identity for match participants.
+///
+/// When both bodies have teams, team relation outranks faction: same-team bodies are allies and
+/// different-team bodies are foes. Bodies outside a team continue to use grudge/faction policy.
+#[derive(bevy::prelude::Component, Clone, Debug, PartialEq, Eq)]
+pub struct MatchTeam(pub String);
+
+impl MatchTeam {
+    pub fn new(team: impl Into<String>) -> Self {
+        Self(team.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The team relation between two bodies, when both have one.
+///
+/// `None` means teams have nothing to say — at least one side is not in a match
+/// — and the faction rule decides, exactly as before.
+pub fn team_allows_damage(
+    attacker: Option<&MatchTeam>,
+    victim: Option<&MatchTeam>,
+) -> Option<bool> {
+    match (attacker, victim) {
+        (Some(a), Some(v)) => Some(a != v),
+        _ => None,
+    }
+}
+
+/// Combat relationship shared by target selection and damage authorization.
+///
+/// `Foe` is targetable and damageable; `Ally` needs friendly fire to take damage; `Neutral` is not
+/// targeted but can still be struck physically.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CombatRelation {
+    Ally,
+    Neutral,
+    Foe,
+}
+
+impl CombatRelation {
+    /// Is this a body an autonomous brain should go after?
+    ///
+    /// Relational: only a declared foe. A neutral bystander is left alone.
+    pub fn is_target(self) -> bool {
+        matches!(self, CombatRelation::Foe)
+    }
+}
+
+/// Resolve the relationship used by both targeting and damage policy.
+///
+/// Precedence is grudge, then team when both bodies have one, then effective faction and the
+/// optional [`FactionRelations`] matrix: a declared alliance (`attacker` fights beside
+/// `candidate`), then hostility. Participant control affects effective faction without mutating
+/// authored allegiance.
+pub fn combat_relation(
+    relations: Option<&FactionRelations>,
+    attacker: Combatant<'_>,
+    attacker_grudge: Option<crate::components::Grudge>,
+    candidate: Entity,
+    victim: Combatant<'_>,
+) -> CombatRelation {
+    let Combatant { faction: attacker_faction, driver: attacker_driver, team: attacker_team } = attacker;
+    let Combatant { faction: candidate_faction, driver: candidate_driver, team: candidate_team } = victim;
+    // Against the EFFECTIVE faction, so a faction grudge follows control the way
+    // the matrix arm below does.
+    if attacker_grudge.is_some_and(|grudge| {
+        grudge.names(candidate, effective_faction(candidate_faction, candidate_driver))
+    }) {
+        return CombatRelation::Foe;
+    }
+    if let Some(different_team) = team_allows_damage(attacker_team, candidate_team) {
+        return if different_team {
+            CombatRelation::Foe
+        } else {
+            CombatRelation::Ally
+        };
+    }
+    let attacker_faction = effective_faction(attacker_faction, attacker_driver);
+    let candidate_faction = effective_faction(candidate_faction, candidate_driver);
+    faction_relation(relations, attacker_faction, candidate_faction)
+}
+
+fn faction_relation(
+    relations: Option<&FactionRelations>,
+    attacker_faction: ActorFaction,
+    candidate_faction: ActorFaction,
+) -> CombatRelation {
+    if attacker_faction != candidate_faction
+        && relations.is_some_and(|r| r.is_allied(attacker_faction, candidate_faction))
+    {
+        CombatRelation::Ally
+    } else if relations.is_some_and(|r| r.is_hostile(attacker_faction, candidate_faction)) {
+        CombatRelation::Foe
+    } else if attacker_faction == candidate_faction {
+        CombatRelation::Ally
+    } else {
+        CombatRelation::Neutral
+    }
+}
+
+/// Allegiance facts for a body or a captured projectile source.
+#[derive(Clone, Copy, Debug)]
+pub struct Combatant<'a> {
+    pub faction: ActorFaction,
+    pub driver: Option<&'a ambition_characters::control::DrivingParticipant>,
+    pub team: Option<&'a MatchTeam>,
+}
+
+/// Apply the shared relationship policy to a physical strike.
+/// Self-exclusion remains the contact owner's responsibility.
+pub fn damage_lands_between(
+    relations: Option<&FactionRelations>,
+    attacker: Combatant<'_>,
+    victim: Combatant<'_>,
+    policy: DamagePolicy,
+    attacker_grudge: Option<crate::components::Grudge>,
+    victim_entity: Entity,
+) -> bool {
+    match combat_relation(relations, attacker, attacker_grudge, victim_entity, victim) {
+        CombatRelation::Foe | CombatRelation::Neutral => true,
+        CombatRelation::Ally => {
+            let participants = attacker.driver.is_some() && victim.driver.is_some()
+                && team_allows_damage(attacker.team, victim.team).is_none();
+            if participants { policy.participants.unwrap_or(policy.allies) } else { policy.allies }
+        }
+    }
+}
+
+/// Pick each non-player actor's `ActorTarget` and settle target-derived standing.
+///
+/// Players and non-player actors are one relational candidate population. A body
+/// with no live foe is explicitly target-less; if it is socially hostile rather
+/// than an [`ActiveCombatant`], this same authority stands it down to
+/// [`ActorDisposition::Peaceful`]. Match participation is not inferred from
+/// whether a target exists.
+///
+/// Build the candidate index once if an actor can acquire a foe this tick.
+/// Exact nearest queries retain the canonical candidate order for ties.
+pub fn select_actor_targets(
+    mut spatial: Local<TargetSelectionIndex>,
+    relations: Option<Res<FactionRelations>>,
+    // The player carries an `ActorFaction` (Player) like every body — read it so the
+    // player is a RELATIONAL candidate (a foe only if this actor's faction opposes
+    // Player, or it holds a grudge against this player), never an unconditional one.
+    players: Query<
+        (
+            Entity,
+            &BodyKinematics,
+            &BodyHealth,
+            &ActorFaction,
+            Option<&MatchTeam>,
+            // The world's hands are off it — see the candidate filter below.
+            Has<crate::death_rules::OutOfPlay>,
+            Option<&ae::DepthPlane>,
+        ),
+        With<PlayerEntity>,
+    >,
+    // Non-player actors are candidate targets too (the relational, non-player-
+    // centric part): an actor can target another actor whose faction it's hostile
+    // to. Snapshotted, so this read-only borrow ends before the mutable pass.
+    // `Option<&DrivingParticipant>` on both candidate and acting queries: a
+    // possessed body (one a participant drives) is a Player-EFFECTIVE
+    // candidate/actor without its authored `ActorFaction` being mutated — so
+    // former allies target it and it targets them, purely through effective
+    // allegiance.
+    others: Query<
+        (
+            Entity,
+            &CenteredAabb,
+            &ActorFaction,
+            &BodyHealth,
+            Option<&ambition_characters::control::DrivingParticipant>,
+            // A match seat, when this body is in one. Selection has to see it or
+            // it answers a different question from the damage side — see
+            // [`combat_relation`].
+            Option<&MatchTeam>,
+            // The world's hands are off it — see the candidate filter below.
+            Has<crate::death_rules::OutOfPlay>,
+            Option<&ambition_characters::actor::BodyCombat>,
+            Option<&ae::DepthPlane>,
+        ),
+        With<FeatureSimEntity>,
+    >,
+    mut actors: Query<
+        (
+            Entity,
+            &CenteredAabb,
+            &mut ActorTarget,
+            &ActorAggression,
+            Option<&ActorFaction>,
+            Option<&ambition_characters::control::DrivingParticipant>,
+            Option<&MatchTeam>,
+            // Social hostility follows target ownership: when selection proves
+            // there is no foe, this same authority may stand a non-match actor down.
+            Option<&mut ActorDisposition>,
+            Has<ActiveCombatant>,
+        ),
+        // ⛔ AND AN OUT-OF-PLAY ACTOR DOES NOT ACQUIRE. The world's hands are off
+        // it, which has to mean its hands are off the world too: a fighter
+        // waiting out its death beat was still refreshing its own `ActorTarget`
+        // and came back holding a lock it picked while dead.
+        (With<FeatureSimEntity>, Without<crate::death_rules::OutOfPlay>),
+    >,
+    // Stable semantic identity, used ONLY to put the candidate list in a
+    // canonical order — never to decide who is a foe. See the sort below.
+    sim_ids: Query<&SimId>,
+    // An actor chooses a foe only in its own live room (OW1 cut 4).
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+) {
+    let relations = relations.map(|r| r.clone()).unwrap_or_default();
+    let faction_has_foes = FACTIONS.map(|attacker| {
+        FACTIONS.into_iter().any(|candidate| {
+            faction_relation(Some(&relations), attacker, candidate).is_target()
+        })
+    });
+    let live_candidates = || {
+        // Use the liveness rule shared with damage so an actor drops a foe
+        // that dies or waits to respawn with its health restored.
+        let mut candidates: Vec<spatial::Candidate<'_>> = players
+            .iter()
+            .filter(|(_, _, hp, _, _, out_of_play, plane)| {
+                !crate::util::body_is_untouchable(Some(*hp), *out_of_play, *plane)
+            })
+            .map(|(e, kin, _, faction, team, _, _)| {
+                (
+                    e,
+                    kin.pos,
+                    *faction,
+                    sim_ids.get(e).ok(),
+                    team,
+                    rooms.of(e),
+                )
+            })
+            .chain(
+                others
+                    .iter()
+                    .filter(|(_, _, _, hp, _, _, out_of_play, _, plane)| {
+                        !crate::util::body_is_untouchable(Some(*hp), *out_of_play, *plane)
+                    })
+                    .map(|(e, aabb, faction, _, driver, team, _, combat, _)| {
+                        // A practice target accepts hits but does not represent an
+                        // opposing side. A driver, team or explicit duel still applies.
+                        let side = if team.is_none() && combat.is_some_and(|body| body.training_dummy) {
+                            ActorFaction::Neutral
+                        } else {
+                            *faction
+                        };
+                        (
+                            e,
+                            aabb.center,
+                            effective_faction(side, driver),
+                            sim_ids.get(e).ok(),
+                            team,
+                            rooms.of(e),
+                        )
+                    }),
+            )
+            .collect();
+        // Sort by stable identity so equal distances give the same result
+        // after rollback recreates an entity.
+        candidates.sort_by(|a, b| match (&a.3, &b.3) {
+            (Some(x), Some(y)) => x.cmp(y),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => a.0.cmp(&b.0),
+        });
+        candidates
+    };
+    let mut index = None;
+    for (
+        self_entity,
+        aabb,
+        mut target,
+        aggression,
+        faction,
+        driver,
+        self_team,
+        mut disposition,
+        active_combatant,
+    ) in actors.iter_mut()
+    {
+        let actor_pos = aabb.center;
+        let has_allegiance = faction.is_some() || driver.is_some();
+        let self_faction = effective_faction(faction.copied().unwrap_or_default(), driver);
+        let policy = aggression.target_policy();
+        let can_acquire = policy != AggressionTarget::None
+            && (aggression.grudge.is_some()
+                || self_team.is_some()
+                || (has_allegiance && faction_has_foes[self_faction as usize]));
+        let best = if can_acquire {
+            let (candidates, teams) = index.get_or_insert_with(|| {
+                let candidates = live_candidates();
+                let teams = spatial.rebuild(&candidates);
+                (candidates, teams)
+            });
+            spatial.nearest(
+                candidates,
+                teams,
+                self_entity,
+                actor_pos,
+                rooms.of(self_entity),
+                has_allegiance.then_some(&relations),
+                Combatant { faction: self_faction, driver: None, team: self_team },
+                aggression.grudge,
+            )
+        } else {
+            None
+        };
+        if let Some((entity, pos, _)) = best {
+            target.pos = pos;
+            target.entity = Some(entity);
+        } else {
+            // No valid foe (faction-neutral with no grudge, or its foe is gone):
+            // point at self so facing math reads a zero direction (hold facing).
+            target.pos = actor_pos;
+            target.entity = None;
+        }
+        // ⭐⭐ TARGET-DERIVED STANDING IS DERIVED IN BOTH DIRECTIONS, and until
+        // now only one of them was written. Standing a target-less hostile down
+        // to `Peaceful` while REACQUISITION reads `aggression.target_policy()`
+        // meant a body could come back to a fight without coming back to being
+        // hostile:
+        //
+        //     Hostile aggression + Hostile disposition
+        //       -> last foe disappears -> disposition stands down to Peaceful
+        //       -> a new faction foe arrives
+        //       -> target reacquired by AGGRESSION, disposition still Peaceful
+        //
+        // and that body then attacks a foe while `Peaceful` tells the
+        // interaction system it is talkable and `CombatStanding` calls it a
+        // Bystander. Two authorities disagreeing about one fact - a latch set on
+        // ABSENCE that nothing ever cleared.
+        //
+        // ⛔ THIS IS A TEMPORARY STANDING, NOT A PACIFY, and the distinction is
+        // what keeps it composable. A deliberate pacify
+        // (`brain_command`'s disposition authority) sets aggression to Passive
+        // AND disposition to Peaceful together; because that drops
+        // `target_policy` to `None`, the restore below cannot fire against it.
+        // Permanent peace stays that authority's to declare.
+        if let Some(disposition) = disposition.as_deref_mut() {
+            let fighting = target.entity.is_some() && policy == AggressionTarget::Foe;
+            if fighting {
+                if !disposition.is_hostile() {
+                    *disposition = ActorDisposition::Hostile;
+                }
+            } else if target.entity.is_none() && !active_combatant && disposition.is_hostile() {
+                *disposition = ActorDisposition::Peaceful;
+            }
+        }
+    }
+}
+
+/// Dissolve grudges that have SETTLED, so a feud resolves to peace on its own.
+///
+/// A grudge is a per-entity hostility (the duel mechanism); like any feud it should
+/// END once it's decided. Two rules, both keyed off the one uniform liveness
+/// authority ([`BodyHealth`]):
+///
+/// - You forget a slain foe. When a body's grudge target is no longer alive, the
+///   grudge clears. The targeting filter already drops a dead foe so the holder stands
+///   down ([`select_actor_targets`]); clearing the grudge too means it won't re-aggro
+///   if that foe later revives — the duel survivor settles into a normal NPC for good.
+/// - A defeated body forgets its feud. When a body itself is down (health 0,
+///   awaiting respawn), its own grudge clears, so it revives grudgeless — a
+///   defeated duel fighter comes back behaving like a normal NPC, exactly as a loser
+///   should, rather than resuming the fight the instant it's back on its feet.
+///
+/// Together these make a duel between two grudge-feuding `Npc`s resolve to mutual
+/// peace with no bespoke "end the duel" code. Runs just before
+/// [`select_actor_targets`] so a cleared grudge takes effect the same frame. The
+/// `&BodyHealth` read overlaps the mutable-aggression query only on the (immutable)
+/// health component, so there is no access conflict.
+pub fn dissolve_settled_grudges(
+    mut actors: Query<(&BodyHealth, &mut ActorAggression)>,
+    healths: Query<&BodyHealth>,
+) {
+    for (self_health, mut aggression) in &mut actors {
+        let Some(grudge) = aggression.grudge else {
+            continue;
+        };
+        let self_down = self_health.current() == 0;
+        // An absent foe entity (despawned) counts as gone, so a grudge never
+        // dangles. A faction outlives any one of its bodies, so only the holder's
+        // own death settles a faction grudge.
+        let foe_down = grudge
+            .body()
+            .is_some_and(|foe| healths.get(foe).map(|h| h.current() == 0).unwrap_or(true));
+        if self_down || foe_down {
+            aggression.grudge = None;
+        }
+    }
+}
+
+fn distance_squared(a: ae::Vec2, b: ae::Vec2) -> f32 {
+    let dx = a.x - b.x;
+    let dy = a.y - b.y;
+    dx * dx + dy * dy
+}
+
+#[cfg(test)]
+mod tests;
+
+/// Bend a commanded firing direction toward the nearest foe it was already
+/// pointed at.
+///
+/// ⭐ THE COMMANDED DIRECTION IS STILL THE DECISION, and `max_angle_rad` is what
+/// says so: a target outside that cone is not a target for THIS shot, however
+/// close it is. Jon, on the pirate's gun-sword: *"angle the equipped gun and
+/// shot so it fires in their direction IF THEY ARE IN THE HALF PLANE the side-b
+/// was directed towards."*
+///
+/// ⛔⛔ THE TIE-BREAK IS THE STABLE `SimId`, NEVER THE `Entity`, and this file
+/// already learned that once: `nearest_foe_tie_breaks_on_stable_identity_not_entity_id`
+/// exists because bevy_ggrs destroys and recreates rollback entities, so a raw
+/// id is not preserved across a rewind and a tie decided by one picks a
+/// DIFFERENT target mid-resimulation than the confirmed timeline did. The first
+/// version of this function compared `(distance, Entity)`.
+///
+/// A body with no `SimId` is not snapshot-relevant; those sort last among
+/// themselves by `Entity`, which is the same rule `select_actor_targets` uses.
+///
+/// Returns `commanded` unchanged when nothing qualifies, which is the honest
+/// answer: the shot goes where it was aimed.
+pub fn assisted_fire_direction(
+    from: ae::Vec2,
+    commanded: ae::Vec2,
+    assist: ambition_characters::brain::action_set::AimAssist,
+    candidates: impl IntoIterator<Item = (Entity, Option<SimId>, ae::Vec2)>,
+) -> ae::Vec2 {
+    let commanded = commanded.normalize_or_zero();
+    if commanded == ae::Vec2::ZERO {
+        return commanded;
+    }
+    let cos_limit = assist.max_angle_rad.cos();
+    let mut best: Option<(f32, Option<SimId>, Entity, ae::Vec2)> = None;
+    for (entity, sim_id, at) in candidates {
+        let offset = at - from;
+        let distance = offset.length();
+        if distance <= f32::EPSILON || distance > assist.max_range {
+            continue;
+        }
+        let toward = offset / distance;
+        if toward.dot(commanded) < cos_limit {
+            continue;
+        }
+        let better = match &best {
+            None => true,
+            Some((best_distance, best_id, best_entity, _)) => {
+                match distance.partial_cmp(best_distance) {
+                    Some(std::cmp::Ordering::Less) => true,
+                    Some(std::cmp::Ordering::Greater) | None => false,
+                    // An exact tie: the stable identity decides, and only when
+                    // neither body has one does `Entity` get a vote.
+                    Some(std::cmp::Ordering::Equal) => match (&sim_id, best_id) {
+                        (Some(mine), Some(theirs)) => mine < theirs,
+                        (Some(_), None) => true,
+                        (None, Some(_)) => false,
+                        (None, None) => entity < *best_entity,
+                    },
+                }
+            }
+        };
+        if better {
+            best = Some((distance, sim_id, entity, toward));
+        }
+    }
+    best.map_or(commanded, |(_, _, _, toward)| toward)
+}
+
+
+/// Project the shared relation for a pair of live bodies.
+pub(crate) fn observed_relation(world: &World, source: Entity, target: Entity)
+    -> Option<ambition_combat_port::targets::TargetRelation> {
+    use ambition_characters::control::DrivingParticipant;
+    use ambition_combat_port::targets::TargetRelation;
+    let combatant = |entity| {
+        Some(Combatant {
+            faction: *world.get::<ActorFaction>(entity)?,
+            driver: world.get::<DrivingParticipant>(entity),
+            team: world.get::<MatchTeam>(entity),
+        })
+    };
+    Some(match combat_relation(world.get_resource(), combatant(source)?,
+        world.get::<ActorAggression>(source).and_then(|state| state.grudge), target, combatant(target)?) {
+        CombatRelation::Foe => TargetRelation::Foe,
+        CombatRelation::Ally => TargetRelation::Ally,
+        CombatRelation::Neutral => TargetRelation::Neutral,
+    })
+}
+
+mod spatial;
+pub use spatial::TargetSelectionIndex;

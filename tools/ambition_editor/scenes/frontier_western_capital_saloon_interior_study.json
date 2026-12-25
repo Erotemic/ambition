@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      0,
+      332
+    ],
+    "view_height": 830,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1600,
+    900
+  ],
+  "background": [
+    "#352924",
+    "#543e32"
+  ],
+  "fog_color": "#765c4a",
+  "fog_distance": 1600,
+  "fog_max": 0.45,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "wall",
+      "target": "frontier_venue_saloon_wall",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room",
+      "pos": [
+        -650,
+        698,
+        -45
+      ],
+      "scale": 1,
+      "paint": 0,
+      "tint": "#e2c6a4",
+      "plane": "xy"
+    },
+    {
+      "id": "floor",
+      "target": "frontier_story_saloon_floor",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room",
+      "pos": [
+        -650,
+        12,
+        0
+      ],
+      "scale": 1,
+      "paint": 1
+    },
+    {
+      "id": "bar",
+      "target": "frontier_story_saloon_bar",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "bar",
+      "pos": [
+        -420,
+        266.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "piano-stage",
+      "target": "frontier_story_piano_stage",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "music",
+      "pos": [
+        389,
+        46.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 2
+    },
+    {
+      "id": "piano",
+      "target": "frontier_story_saloon_piano",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "music",
+      "pos": [
+        431,
+        182.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "table-0",
+      "target": "frontier_story_saloon_table",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "seating",
+      "pos": [
+        60,
+        88.0,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 4
+    },
+    {
+      "id": "table-1",
+      "target": "frontier_story_saloon_table",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "seating",
+      "pos": [
+        -458,
+        388,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 2
+    },
+    {
+      "id": "interior-balcony",
+      "target": "frontier_venue_saloon_gallery",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "balcony",
+      "pos": [
+        -632,
+        400,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "interior-stair",
+      "target": "frontier_venue_saloon_stair",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "balcony",
+      "pos": [
+        -82,
+        400,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "chandelier-0",
+      "target": "frontier_story_chandelier",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lighting",
+      "pos": [
+        -280,
+        685,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    },
+    {
+      "id": "chandelier-1",
+      "target": "frontier_story_chandelier",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lighting",
+      "pos": [
+        240,
+        685,
+        0
+      ],
+      "scale": 1,
+      "paint": 5
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        -465,
+        0,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 9
+    },
+    {
+      "id": "bar-stool-0",
+      "target": "frontier_venue_stool",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "seating",
+      "pos": [
+        -320,
+        73.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "bar-stool-1",
+      "target": "frontier_venue_stool",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "seating",
+      "pos": [
+        -175,
+        73.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    }
+  ],
+  "supports": [
+    {
+      "child": "bar",
+      "support": "floor",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "piano-stage",
+      "support": "floor",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "piano",
+      "support": "piano-stage",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "table-0",
+      "support": "floor",
+      "overlap": 1,
+      "root_band": 7
+    },
+    {
+      "child": "bar-stool-0",
+      "support": "floor",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "bar-stool-1",
+      "support": "floor",
+      "overlap": 1,
+      "root_band": 8
+    }
+  ]
+}

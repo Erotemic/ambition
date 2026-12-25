@@ -1,0 +1,23 @@
+(
+    characters: {
+        "unicorn": (
+            hall_dialogue_id: Some("hall_unicorn"),
+            display_name: "Unicorn",
+            manifest: "sprites/full/unicorn_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(86.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["equine", "fantasy"],
+            max_health: Some(7),
+            barks: (
+                hall: ["*it lowers its horn at you, then decides you are not worth it*", "*it is cleaner than anything in this hall, and it knows*"],
+                on_hit: ["*an affronted whinny*"],
+                idle: ["*its mane moves in a wind that isn't there*"],
+            ),
+        ),
+    },
+)

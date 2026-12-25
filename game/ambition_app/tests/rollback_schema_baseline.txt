@@ -1,0 +1,713 @@
+ggrs-rollback-schema-v616
+ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.held_course	component-clone	HeldCourse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.module_entity	component-clone	ModuleEntity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.observer_slow	component-clone	ObserverSlowAsked	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.pending_transit	component-clone	PendingTransit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+ability.player_mark	component-clone	PlayerMark	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actions.mailbox	component-canonical	ActionMailbox	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.action_set	component-clone	ActionSet	bevy_ggrs clone snapshot; not in the session checksum
+actor.active_combatant	component-canonical	ActiveCombatant	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.aggression	component-clone-cursor	ActorAggression	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+actor.anim_override	component-clone	ActorAnimOverride	bevy_ggrs clone snapshot; not in the session checksum
+actor.animation_facts	component-clone	BodyAnimFacts	bevy_ggrs clone snapshot; not in the session checksum
+actor.assigned_brain	component-clone	AssignedBrain	bevy_ggrs clone snapshot; not in the session checksum
+actor.attack_gesture_state	component-canonical	AttackGestureState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.attack_gesture_tuning	component-canonical	AttackGestureTuning	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.attacker_move_instance	component-canonical	AttackerMoveInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.authored_brain_context	component-canonical	AuthoredBrainContext	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.authored_hurtboxes	component-clone	AuthoredHurtboxes	bevy_ggrs clone snapshot; not in the session checksum
+actor.body_combat	component-canonical	BodyCombat	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.body_envelope	component-canonical	BodyEnvelope	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.body_melee	component-canonical	BodyMelee	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.body_mode	component-canonical	BodyModeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.body_motion_facts	component-clone	BodyMotionFacts	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.body_pose_clock	component-clone	BodyPoseClock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.body_reaction_clock	component-clone	BodyReactionClock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.body_rig	component-clone	BodyRig	bevy_ggrs clone snapshot; not in the session checksum
+actor.body_start	component-clone	BodyStart	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.borrowed_instrument	component-clone	BorrowedInstrument	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.brain	component-clone-cursor	Brain	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.charges_projectiles	component-clone	ChargesProjectiles	bevy_ggrs clone snapshot; not in the session checksum
+actor.clock_dilation	component-canonical	ClockDilation	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.conditions	resource-clone-custom-checksum	OccurrenceConditions	bevy_ggrs clone snapshot + each persistent character's health pool and damage meter while it is less than whole
+actor.config	component-clone	ActorConfig	bevy_ggrs clone snapshot; not in the session checksum
+actor.control	component-canonical	ActorControl	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.control_claims	component-canonical	ControlClaims	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.control_holds	component-clone	ControlHolds	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.death_interlude	component-canonical	DeathInterlude	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.departed	component-clone	Departed	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.departure_decided	component-clone	DepartureDecided	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.directed_from	component-clone	DirectedFrom	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.disposition	component-canonical	ActorDisposition	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.dormant	component-clone	Dormant	bevy_ggrs clone snapshot; not in the session checksum
+actor.driving_participant	component-clone	DrivingParticipant	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.errand	component-clone	Errand	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.faction	component-clone	ActorFaction	bevy_ggrs clone snapshot; not in the session checksum
+actor.fighting	component-clone	Fighting	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.flight_stated_by_role	component-clone	FlightStatedByRole	bevy_ggrs clone snapshot; not in the session checksum
+actor.furniture_use	component-clone	FurnitureUse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.held_control_frame	component-clone	HeldControlFrame	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.held_item	component-clone	HeldItem	bevy_ggrs clone snapshot; not in the session checksum
+actor.hits_heavy	component-clone	HitsHeavy	bevy_ggrs clone snapshot; not in the session checksum
+actor.hold_claims	component-clone	HoldClaims	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in the session checksum
+actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum
+actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
+actor.item_gesture	component-clone	ItemGesture	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.journey	component-clone	Journey	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.journeys	resource-clone-custom-checksum	Journeys	bevy_ggrs clone snapshot + each traveler's journey and its dormant leg
+actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
+actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.life	component-clone	Life	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.life_ledger	resource-clone-custom-checksum	LifeLedger	bevy_ggrs clone snapshot + each character's facts and planned hour, and the hours booked
+actor.match_seat	component-canonical	MatchSeat	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.match_team	component-canonical	MatchTeam	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.motion_model	component-canonical	MotionModel	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.motion_path	component-clone-cursor	ActorMotionPath	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+actor.move_brandished_item	component-clone	MoveBrandishedItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.move_occurrence	component-canonical	MoveOccurrence	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.move_playback	component-clone-resolved	MovePlayback	bevy_ggrs clone snapshot + canonical authored-reference checksum projection
+actor.moveset	component-clone	ActorMoveset	bevy_ggrs clone snapshot; not in the session checksum
+actor.out_of_play	component-canonical	OutOfPlay	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.pending_challenge	component-clone	PendingChallenge	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+actor.perception_memory	component-canonical	PerceptionMemory	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.persona_baseline	component-clone	PersonaBaseline	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.pet_beat	component-clone	PetBeat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.playing_item	component-clone	PlayingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.policy	component-canonical	ActorPolicy	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.pose_claims	component-clone	PoseClaims	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.posed	component-clone	Posed	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.presses_enter_at_strike	component-clone	PressesEnterAtStrike	bevy_ggrs clone snapshot; not in the session checksum
+actor.projected_character_kit	component-clone	ProjectedCharacterKit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.proper_time_scale	component-canonical	ProperTimeScale	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.ranged_refire	component-canonical	RangedRefire	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.recharacterize_request	component-clone	RecharacterizeBody	bevy_ggrs clone snapshot; not in the session checksum
+actor.render_size	component-clone	ActorRenderSize	bevy_ggrs clone snapshot; not in the session checksum
+actor.resident_witnesses	resource-clone-custom-checksum	ResidentWitnesses	bevy_ggrs clone snapshot + the harm each resident saw, recent sightings with their room and tick
+actor.rig_feet_offset	component-clone	RigFeetOffset	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.ruleset_owns_death	component-canonical	RulesetOwnsDeath	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.sitting_in	component-clone	SittingIn	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.size_stated_by_role	component-clone	SizeStatedByRole	bevy_ggrs clone snapshot; not in the session checksum
+actor.spawn_baseline	component-clone	SpawnBaseline	bevy_ggrs clone snapshot; not in the session checksum
+actor.sprite_offset	component-clone	ActorSpriteOffset	bevy_ggrs clone snapshot; not in the session checksum
+actor.sprite_posed_body	component-clone	SpritePosedBody	bevy_ggrs clone snapshot; not in the session checksum
+actor.status	component-canonical	ActorStatus	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.stored_move_charge	component-clone	StoredMoveCharge	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.strike_rank	component-canonical	StrikeRank	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.summoned_companion	component-clone	SummonedCompanion	bevy_ggrs clone snapshot; not in the session checksum
+actor.surface_state	component-canonical	ActorSurfaceState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.talk_spacing	component-clone	TalkSpacing	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.target	component-clone-cursor	ActorTarget	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+actor.techniques	component-clone	ActorTechniques	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.transform_beat	component-clone	TransformBeat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.transform_beat_requested	component-clone	TransformBeatRequested	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.visit	component-clone	Visit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.witnessed_threat	component-clone	WitnessedThreat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.worn_character	component-canonical	CharacterForm	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.worn_equipment	component-clone	WornEquipment	bevy_ggrs clone snapshot; not in the session checksum
+actor.worn_skin	component-clone	WornSkin	bevy_ggrs clone snapshot; not in the session checksum
+actor.zone_passage	component-clone	ZonePassage	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.abilities	component-canonical	BodyAbilities	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.ability_base	component-clone	AbilityBase	bevy_ggrs clone snapshot; not in the session checksum
+body.action_buffer	component-canonical	BodyActionBuffer	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.authored_movement_tuning	component-clone	AuthoredMovementTuning	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.base_size	component-canonical	BodyBaseSize	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.blink	component-canonical	BodyBlinkState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.carried_acceleration	component-canonical	CarriedAcceleration	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.commanded_move	component-clone	CommandedMove	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.commanded_velocity	component-clone	CommandedVelocity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.contact	component-clone	BodyContact	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.dash	component-canonical	BodyDashState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.death_beat	component-clone	DeathBeat	bevy_ggrs clone snapshot; not in the session checksum
+body.depth_plane	component-canonical	DepthPlane	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.dodge	component-canonical	BodyDodgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.effects	component-canonical	BodyEffects	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.flight	component-canonical	BodyFlightState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.forms	component-canonical	BodyForms	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.ground	component-canonical	BodyGroundState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.guard_state	component-clone-custom-checksum	GuardState	bevy_ggrs clone snapshot + run, since_deflect_s, deflects, broken_s
+body.health	component-canonical	BodyHealth	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.jump	component-canonical	BodyJumpState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.kept_down	component-canonical	KeptDown	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.kinematics	component-canonical	BodyKinematics	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.launched	component-clone	Launched	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.passes_solids	component-clone-custom-checksum	PassesSolids	bevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids
+body.profile_request	component-canonical	EnvironmentalProfileRequest	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.resources	component-canonical	ActorResources	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.restart_latch	component-canonical	BodyRestartLatch	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.shield	component-canonical	BodyShieldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.sim_id_counter	component-canonical	SimIdCounter	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.status_clocks	component-clone	StatusClocks	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.statuses	component-clone	BodyStatuses	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.sweep_sample	component-canonical	SweepSample	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.unmirrored	component-canonical	Unmirrored	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.wall	component-canonical	BodyWallState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.wallet	component-canonical	BodyWallet	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.wounded_by	component-clone	WoundedBy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+boss.attack_intent	component-canonical	BossAttackIntent	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+boss.attack_state	component-canonical	BossAttackState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+boss.capability	component-clone	BossCapability	bevy_ggrs clone snapshot; not in the session checksum
+boss.conducted_facing	component-clone-custom-checksum	ConductedFacing	bevy_ggrs clone snapshot + the side a conducted boss faces while its module holds its pose
+boss.conducted_sequence	component-clone-cursor	ConductedSequence	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+boss.config	component-clone	BossConfig	bevy_ggrs clone snapshot; not in the session checksum
+boss.defeats_since_checkpoint	resource-clone-custom-checksum	BossDefeatsSinceCheckpoint	bevy_ggrs clone snapshot + the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts
+boss.drawn_points	component-clone-custom-checksum	DrawnPoints	bevy_ggrs clone snapshot + the named points of the frame a conducted boss drew, read by its next trigger
+boss.encounter	component-clone-cursor	BossEncounter	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+boss.limb_strike_box	component-clone-cursor	LimbStrikeBox	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+boss.limb_surface_contact	component-clone-custom-checksum	LimbSurfaceContact	bevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose
+boss.overrides	component-clone	BossOverrides	bevy_ggrs clone snapshot; not in the session checksum
+boss.performing	component-clone-custom-checksum	Performing	bevy_ggrs clone snapshot + the tick a boss's minion began to perform, out of the fight
+boss.phase	component-canonical	BossPhase	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+boss.scripted_mount_walk	component-clone	ScriptedMountWalk	bevy_ggrs clone snapshot; not in the session checksum
+capture.captured_by	component-clone	CapturedBy	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+checkpoint.authored_pending	resource-clone-custom-checksum	PendingAuthoredCheckpoint	bevy_ggrs clone snapshot + the seat of an authored checkpoint asked and not yet committed
+combat.attack_allegiance	component-canonical	AttackAllegiance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.body_query_history	component-canonical	BodyQueryHistory	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.capabilities	component-clone	CombatCapabilities	bevy_ggrs clone snapshot; not in the session checksum
+combat.defeat_drops	component-clone	DefeatDrops	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+combat.depicted_by_owner	component-clone	DepictedByOwner	bevy_ggrs clone snapshot; not in the session checksum
+combat.fixed_strike_feature_pulse	component-canonical	FixedStrikeFeaturePulse	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.held_damage_boxes	component-clone-cursor	HeldDamageBoxes	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+combat.hit_origin	component-clone-custom-checksum	HitOrigin	bevy_ggrs clone snapshot + source identity and credit without host session counters
+combat.hitbox	component-clone	Hitbox	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+combat.hitbox_exclusions	component-clone	HitboxExclusions	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+combat.hitbox_hits	component-clone	HitboxHits	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+combat.hitbox_lifetime	component-clone	HitboxLifetime	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+combat.hitbox_on_hit	component-clone-custom-checksum	HitboxOnHit	bevy_ggrs clone snapshot + entity-less world-contact fired-state checksum projection
+combat.hitbox_target	component-clone	HitboxTarget	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+combat.pending_projectile_outcomes	component-clone-custom-checksum	PendingProjectileOutcomes	bevy_ggrs clone snapshot + bounded pending projectile facts on their observer
+combat.ray_strike	component-clone	RayStrike	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+combat.room_pace	component-clone-custom-checksum	RoomPace	bevy_ggrs clone snapshot + a live room's impact hold expiry and eased clock scale
+combat.scene_damage_floor	component-clone	SceneDamageFloor	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+combat.stale_moves	component-canonical	BodyStaleMoves	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.strike_cause	component-canonical	HitSource	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+combat.strike_verbs	component-clone	StrikeVerbs	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+combat.strike_volume	component-clone	StrikeVolume	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+combat.tuning	component-clone	CombatTuning	bevy_ggrs clone snapshot; not in the session checksum
+component.boss_anim_frame	component-clone-cursor	BossAnimFrame	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+component.construction_transaction_id	component-canonical-custom-checksum	TransactionId	bevy_ggrs canonical codec snapshot + checksum over the content identity, the room and the construction lane, excluding the host-local content epoch and session stamps
+component.projectile_owner	component-clone	ProjectileOwner	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+content.cut_rope_heavy_object_cycle	resource-clone-custom-checksum	CutRopeHeavyObjectCycle	bevy_ggrs clone snapshot + heavy-object cycle index
+content.cut_rope_victory_npc	component-clone	SmirkingBehemothVictoryNpc	bevy_ggrs clone snapshot; not in the session checksum
+content.gnu_ton_duel	component-clone-cursor	GnuTonDuel	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+content.hotel_lift	resource-clone-custom-checksum	HotelLift	bevy_ggrs clone snapshot + the cabin's stop, journey, arrivals, sought room, panel answers, calls and the panel's holder
+content.mary_o_broken_bricks	resource-clone-custom-checksum	BrokenBricks	bevy_ggrs clone snapshot + an order-independent checksum over the broken names
+content.mary_o_flag_sequence	component-clone	FlagSequence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_level_state	component-clone	MaryOLevelState	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_pipe_entry_latch	component-clone	PipeEntryLatch	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_pipe_transit	component-clone	PipeTransit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_pocket_quasar	component-clone	PocketQuasar	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_snake_plant_out	component-clone	SnakePlantOut	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.mary_o_spent_power_blocks	resource-clone-custom-checksum	SpentPowerBlocks	bevy_ggrs clone snapshot + an order-independent checksum over the spent ids
+content.pending_cut_rope_room_replay	resource-clone-custom-checksum	PendingCutRopeRoomReplay	the dialogue-authored room replay, latched until the conversation ends
+content.sanic_act_state	component-clone	SanicActState	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.sanic_ball_dash	component-clone	BallDash	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.sanic_ball_dash_input	component-clone	BallDashInput	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.sanic_rolling	component-clone	Rolling	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.sanic_scattered_ring	component-clone	ScatteredRing	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+content.sanic_spent_monitors	resource-clone-custom-checksum	SpentMonitors	bevy_ggrs clone snapshot + an order-independent checksum over the spent names
+content.sanic_super_form_latch	component-clone	SuperFormLatch	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+crush.squash	component-clone	Squash	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+cutscene.changes_in_rooms	resource-canonical	CutscenesInRooms	bevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection
+cutscene.playback	resource-canonical	ActiveCutscene	bevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection
+cutscene.trigger_queue	resource-canonical	CutsceneTriggerQueue	bevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection
+death.fees	resource-clone-custom-checksum	DeathFees	bevy_ggrs clone snapshot + owed fees and lying parcels, Debug-text FNV
+death.fees_in_rooms	resource-clone-custom-checksum	DeathFeesInRooms	bevy_ggrs clone snapshot + the fee and parcel changes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)
+derived.ability_contributions	derived	AbilityContributions	each source rewrites its own key from its own state before integration every tick
+derived.action_outcome_work	derived	ActionOutcomeWork	The mailbox owns pending results. Restore rebuilds the receiver set from the mailboxes.
+derived.action_scheme	derived	DerivedActionScheme	derived again by the control gate when an authority it reads changed; a rewind marks a differing authority changed
+derived.actor_decision_facts	derived	ActorDecisionFacts	rebuilt from authoritative body state before every autonomous decision phase
+derived.actor_decision_frames	derived	ActorDecisionFrames	rebuilt by autonomous decision and consumed by same-tick control publication
+derived.actor_steering	derived	ActorSteering	rebuilt from the authoritative actor population before movement
+derived.admitted_portals	derived	AdmittedPortals	the placed portals as body integration admitted them; republished each tick before bodies step (portal M1b)
+derived.authored_room_commands	derived	AuthoredRoomCommands	each live room's prepared `while_live` line; recomputed from the room set and the command catalog
+derived.authored_switch_commands	derived	AuthoredSwitchCommands	authored switch verbs prepared for the active room; recomputed from the room set and LDtk project
+derived.away_from_authored_room	derived	AwayFromAuthoredRoom	rewritten every tick from the bodies' live rooms and provenance, immediately before the custody projection that reads it
+derived.behavior_inbox	derived	BehaviorInbox	The collection cut rebuilds this map from canonical domain journals; delivery drains it before the phase ends.
+derived.body_action_step	derived	BodyActionStep	re-derived from the body's restored reaction timers and the step's clocks at the reaction cut, before any reader
+derived.body_contact_snapshot	derived	BodyContactSnapshot	cleared and refilled from authoritative BodyKinematics before decisions and movement each tick
+derived.body_environment_contact	derived	BodyEnvironmentContact	rewritten every movement step from body geometry and the live world
+derived.body_pose_history	derived	BodyPoseHistory	Body animation history advances each simulation tick
+derived.body_rig_pose	derived	BodyRigPose	resolved from BodyRig plus the move and pose clocks each tick, before any consumer
+derived.boss_animation_frame_sample	derived	BossAnimationFrameSample	republished every tick by drive_boss_animators from the rewound BossAnimFrame cursor
+derived.carried_obstructions	derived	CarriedObstructions	the parts of bodies moving portal hosts push through their pairs; cleared and republished every tick before platforms advance (crushing C5)
+derived.cast_framing_tuning	derived	CastFramingTuning	camera-only projection of prepared match framing or engine defaults
+derived.class_b_remap_log	derived	ClassBRemapLog	frame-local diagnostic ledger cleared before every simulation step
+derived.cleared_encounters	derived	ClearedEncounters	which encounters are cleared this tick; rebuilt from the lifecycles after the reducer
+derived.composed_solids	derived	ComposedSolids	the walls composed from each room's parts, keyed by their change ticks
+derived.contact_threat_withdrawn	derived	ContactThreatWithdrawn	re-derived every tick, before the contact pass, by the system owning the body's canonical state
+derived.contact_touchers	derived	ContactTouchers	written again in each tick's body_contact collect and read only by that tick's lowering
+derived.control_frame	derived	ControlFrame	per-tick input frame regenerated from the synchronized input stream
+derived.controlled_subject	derived	ControlledSubject	resolved from the entity holding DrivingParticipant for the active slot
+derived.custody_projected_by_owner	derived	CustodyProjectedByOwner	required by the ground item, so it is present exactly when that row is
+derived.custody_restored_on_load	derived	CustodyRestoredOnLoad	required by `ItemCustody`: present exactly where it is, and inserted again with it
+derived.cutscene_line_refusals	derived	CutsceneLineRefusals	the cutscene library's lines checked against the catalogs when the library changes; read by no tick
+derived.cutscene_wait_answer	derived	CutsceneWaitAnswer	the waiting beat's condition, asked again each tick before the playback ticks
+derived.encounter_progress	derived	EncounterProgress	recomputed from lifecycle and participant health every tick
+derived.encounter_switch_index	derived	EncounterSwitchIndex	rebuilt from SwitchFeature and the save's switch map each frame
+derived.feature_ecs_world_overlay	derived	FeatureEcsWorldOverlay	collision contributions rebuilt from ECS feature state every tick
+derived.force_zones	derived	ForceZones	per-tick zone snapshot rebuilt by collect_force_zones
+derived.gate_ring_positions	derived	GateRingPositions	flat-map positions projected from the admitted gate catalog and world files
+derived.gated_lock_wall_cache	derived	GatedLockWallCache	authored gated walls for the active room; recomputed from the room set and LDtk project
+derived.gated_lock_wall_verdicts	derived	GatedLockWallVerdicts	why each authored gated wall stands; rebuilt from the walls' verdicts every gate tick
+derived.global_transform	derived	GlobalTransform	Bevy transform propagation rebuilds it from Transform and hierarchy
+derived.gravity_zones	derived	GravityZones	rebuilt from authoritative GravityZone components before body integration
+derived.guard_volumes	derived	GuardVolumes	placed from the worn character's guards, its art and its clocks every tick, before any strike is resolved
+derived.health_floor	derived	HealthFloor	re-derived every tick by the body's owner, before any hit reads it
+derived.hurt_silhouette	derived	HurtSilhouette	re-derived every tick by the body's owner, before each damage-facing volume publication reads it
+derived.input_stream_recorder	derived	InputStreamRecorder	tick-addressed recording: a resimulation rewrites its own tail, so the stream needs no restore — and snapshotting it made frame N cost N
+derived.interact_selection	derived	InteractSelection	rebuilt each tick from the domains' availability after input commits, before any Interact consumer
+derived.item_body	derived	ItemBody	item capability properties installed before the item's physics step
+derived.item_body_presence	derived	BodyInStorage	world presence derived from item custody before spatial queries
+derived.limb_bond_start	derived	LimbBondStart	written again each tick from its game's rollback state before any reader
+derived.match_random_context	derived	MatchRandomContext	derived from the active match each tick, just before the hit resolution draws against it
+derived.module_entity_touchers	derived	ModuleEntityTouchers	written again in each tick's module_entity_tick collect and read only by that tick's lowering
+derived.module_observation	derived	ModuleObservation	demand re-derived from the admitted bindings each step; the decision product withdrawn each step and written only by that step's native decision
+derived.mount_presses	derived	MountPresses	rebuilt each tick from the interaction selection before mounts are commandeered
+derived.native_event_routes	derived	EventRoutes	Subscription insertion and removal update the source index, including canonical snapshot restoration.
+derived.navigation_advice	derived	NavigationAdvice	rebuilt in the Observe phase from the room's surface graph, each body and its brain's goal
+derived.nearest_interactable	derived	NearestInteractable	proximity read model recomputed per frame
+derived.opens_on_press	derived	OpensOnPress	derived from the chest's opened and falling state each tick, before the Interact selection reads it
+derived.participant_friendly_fire	derived	ParticipantFriendlyFire	immutable session rule covered by prepared content identity
+derived.participant_recovery	derived	ParticipantRecovery	immutable session rule covered by prepared content identity
+derived.pattern_situation	derived	PatternSituation	re-derived every tick by the body's encounter, before brains decide
+derived.perception_peers	derived	PerceptionPeers	perception snapshot rebuilt every tick before brains read it
+derived.perception_projectiles	derived	PerceptionProjectiles	perception snapshot rebuilt every tick before brains read it
+derived.player_body_frame_output	derived	BodyFrameOutput	republished by body integration every simulation frame
+derived.playtest_shot_floor	derived	PlaytestShotFloor	re-derived every tick by the body's owner, before any hit reads it
+derived.portal.held_light_lines	derived	HeldLightLines	written again each tick from the module's rollback record; presentation reads it
+derived.portal_carves	derived	PortalCarves	rebuilt from placed portals and transit occupancy each frame
+derived.portal_host_depths	derived	PortalHostDepthsByRoom	republished from the authoritative collision world each frame
+derived.portal_passages	derived	BodyGeometry	rebuilt from placed portals and transit occupancy each frame
+derived.projected_art_strikes	derived	ProjectedArtStrikes	filled by the boss conductor's art-strike projection and taken whole by that tick's held-strike lowering, hitstop or not
+derived.resolved_attack_gesture	derived	ResolvedAttackGesture	republished from ActorControl and rollback-backed gesture history before move triggering
+derived.resolved_combat_tuning	derived	ResolvedCombatTuning	refolded from the CombatRules that govern no room over the world baseline every WorldPrep
+derived.resolved_hurtboxes	derived	ResolvedHurtboxes	recomputed from AuthoredHurtboxes plus the move and pose clocks each tick
+derived.resolved_motion_frame	derived	ResolvedMotionFrame	published every tick from the live environment
+derived.resolved_switch_activations	derived	ResolvedSwitchActivations	this tick's drained switch activations with their post-toggle values; rebuilt every drain
+derived.resolved_technique_edges	derived	ResolvedTechniqueEdges	cleared and republished from current input every frame
+derived.room_combat_tuning	derived	RoomCombatTuning	refolded on each live room root from that room's CombatRules over the world baseline every WorldPrep
+derived.room_navigation	derived	RoomNavigation	a cache of surface graphs, each a pure function of a room's authored geometry and a body's tuning
+derived.room_pace_target	derived	RoomPaceTarget	the clock control rewrites it each tick from the requested clock scale; a guest admits it from the host
+derived.room_zoom_requests	derived	RoomZoomRequests	the zoom each live room's gameplay asks for, republished each tick
+derived.seat_offers	derived	SeatOffers	rebuilt each tick from the chairs and the seats in reach, just before the Interact selection reads it
+derived.seat_terms_book	derived	SeatTermsBook	derived from the published roster each tick, just before the persona derivation reads it
+derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
+derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
+derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
+derived.struck_by_shots	derived	StruckByShots	derived from the breakable's state each tick, before the projectile step reads it
+derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tick from the bodies' step output (crushing C1).
+derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering
+derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it
+derived.voice_held	derived	VoiceHeld	derived from the gatherings and the chairs each tick, before the ambient bark reads it
+derived.volumes_published_by_owner	derived	VolumesPublishedByOwner	required by the breakable feature, so it is present exactly when that row is
+derived.wallet_shield	derived	BodyWalletShield	re-derived from the worn character and the room's rules every tick, before any hit is resolved
+derived.weapon_readiness	derived	BodyWeaponReadiness	re-derived every tick from the fire-rate floor, the authored action and the shots in flight, before the prompt reads it
+derived.zone_routes	derived	ZoneRoutes	each owner states its zones' routes again on every step from its own registered state
+dynamic.projectile	dynamic-anchor	ProjectileGameplay	Rollback entity recreation plus the complete projectile component family
+encounter.camera_zoom	component-clone	EncounterCameraZoom	bevy_ggrs clone snapshot; not in the session checksum
+encounter.definition	component-clone	EncounterDef	bevy_ggrs clone snapshot; not in the session checksum
+encounter.falling_hazard	component-clone	FallingHazard	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+encounter.identity	component-clone	Encounter	bevy_ggrs clone snapshot; not in the session checksum
+encounter.lifecycle	component-canonical	EncounterLifecycle	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+encounter.lock_wall	component-clone	EncounterLockWall	bevy_ggrs clone snapshot; not in the session checksum
+encounter.mob	component-clone	EncounterMob	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+encounter.objective	component-clone	EncounterObjective	bevy_ggrs clone snapshot; not in the session checksum
+encounter.participants	component-clone-canonical-checksum	EncounterParticipants	bevy_ggrs clone snapshot + canonical checksum; exact Entity/reference values are remapped after load
+encounter.release_on_death	component-clone	ReleaseOnDeath	bevy_ggrs clone snapshot; not in the session checksum
+encounter.script	component-clone-custom-checksum	EncounterScript	bevy_ggrs clone snapshot + cursor and beat-elapsed bits
+encounter.track	component-clone	EncounterTrack	bevy_ggrs clone snapshot; not in the session checksum
+encounter.waves	component-clone-resolved	EncounterWaves	bevy_ggrs clone snapshot + canonical authored-reference checksum projection
+entity.mechanism_door	component-canonical	MechanismDoor	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity.mechanism_lift	component-canonical	MechanismLift	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity.name	component-clone	Name	bevy_ggrs clone snapshot; not in the session checksum
+entity.sim_id	component-canonical	SimId	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity.spawn_origin	component-canonical	SpawnOrigin	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity.transform	component-clone	Transform	bevy_ggrs clone snapshot; not in the session checksum
+entity:body_inventory	required-rollback	BodyInventory	component presence automatically installs bevy_ggrs::Rollback
+entity:body_kinematics	required-rollback	BodyKinematics	component presence automatically installs bevy_ggrs::Rollback
+entity:encounter_lifecycle	required-rollback	EncounterLifecycle	component presence automatically installs bevy_ggrs::Rollback
+entity:falling_hazard	required-rollback	FallingHazard	component presence automatically installs bevy_ggrs::Rollback
+entity:feature_sim_entity	required-rollback	FeatureSimEntity	component presence automatically installs bevy_ggrs::Rollback
+entity:fighter_eliminated	component-canonical	FighterEliminated	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity:fighter_stocks	component-canonical	FighterStocks	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity:force_zone	required-rollback	ForceZone	component presence automatically installs bevy_ggrs::Rollback
+entity:ground_item	required-rollback	GroundItem	component presence automatically installs bevy_ggrs::Rollback
+entity:hanging_item	required-rollback	HangingItem	component presence automatically installs bevy_ggrs::Rollback
+entity:heal_shrine	required-rollback	HealShrine	component presence automatically installs bevy_ggrs::Rollback
+entity:held_material_basis	required-rollback	HeldMaterialBasis	component presence automatically installs bevy_ggrs::Rollback
+entity:hitbox	required-rollback	Hitbox	component presence automatically installs bevy_ggrs::Rollback
+entity:knocked_out_of_the_world	component-canonical	KnockedOutOfTheWorld	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity:live_projectile	required-rollback	LiveProjectile	component presence automatically installs bevy_ggrs::Rollback
+entity:mary_o_mode_owner	required-rollback	MaryOLevelState	component presence automatically installs bevy_ggrs::Rollback
+entity:mechanism_door	required-rollback	MechanismDoor	component presence automatically installs bevy_ggrs::Rollback
+entity:mechanism_lift	required-rollback	MechanismLift	component presence automatically installs bevy_ggrs::Rollback
+entity:module_entity	required-rollback	ModuleEntity	component presence automatically installs bevy_ggrs::Rollback
+entity:object_occurrence	required-rollback	ObjectOccurrence	component presence automatically installs bevy_ggrs::Rollback
+entity:oscillating_zone	required-rollback	OscillatingZone	component presence automatically installs bevy_ggrs::Rollback
+entity:pending_respawn	component-canonical	PendingRespawn	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity:placed_portal	required-rollback	PlacedPortal	component presence automatically installs bevy_ggrs::Rollback
+entity:portal_shot	required-rollback	PortalShot	component presence automatically installs bevy_ggrs::Rollback
+entity:respawn_grace	component-canonical	RespawnGrace	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity:sanic_mode_owner	required-rollback	SanicActState	component presence automatically installs bevy_ggrs::Rollback
+entity:settled_item	required-rollback	SettledItem	component presence automatically installs bevy_ggrs::Rollback
+entity:supported_carry	required-rollback	SupportedCarry	component presence automatically installs bevy_ggrs::Rollback
+entity:temporary_zone	required-rollback	TemporaryZone	component presence automatically installs bevy_ggrs::Rollback
+entity:transform_beat	required-rollback	TransformBeat	component presence automatically installs bevy_ggrs::Rollback
+entity:world_item	required-rollback	WorldItem	component presence automatically installs bevy_ggrs::Rollback
+extension.body_records	component-clone-custom-checksum	BodyRecords	bevy_ggrs clone snapshot + every module record of the body: schema shape digest and canonical values
+extension.session_records	component-clone-custom-checksum	SessionRecords	bevy_ggrs clone snapshot + every session-attached module record: schema shape digest and canonical values
+feature.breakable	component-clone	BreakableFeature	bevy_ggrs clone snapshot; not in the session checksum
+feature.chest	component-clone	ChestFeature	bevy_ggrs clone snapshot; not in the session checksum
+feature.collected	component-clone	Collected	bevy_ggrs clone snapshot; not in the session checksum
+feature.consumed_since_checkpoint	resource-clone-custom-checksum	ConsumedSinceCheckpoint	bevy_ggrs clone snapshot + the one-time pickups consumed and the authored chests opened since the last checkpoint, with their room and whose horizons own each (Q151)
+feature.damageable_volumes	component-clone	DamageableVolumes	bevy_ggrs clone snapshot; not in the session checksum
+feature.empowered	component-clone	Empowered	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.falling_chest	component-clone	FallingChest	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.hazard	component-clone	HazardFeature	bevy_ggrs clone snapshot; not in the session checksum
+feature.id	component-clone	FeatureId	bevy_ggrs clone snapshot; not in the session checksum
+feature.name	component-clone	FeatureName	bevy_ggrs clone snapshot; not in the session checksum
+feature.opened	component-clone	Opened	bevy_ggrs clone snapshot; not in the session checksum
+feature.pickup	component-clone	PickupFeature	bevy_ggrs clone snapshot; not in the session checksum
+feature.pickup_art	component-clone	PickupArt	bevy_ggrs clone snapshot; not in the session checksum
+feature.pickup_collect_lock	component-clone	PickupCollectLock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.pickup_toss	component-clone	PickupToss	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.pogo_policy	component-clone	PogoPolicy	bevy_ggrs clone snapshot; not in the session checksum
+feature.pogo_target_contributor	component-clone	PogoTargetContributor	bevy_ggrs clone snapshot; not in the session checksum
+feature.pogo_target_volumes	component-clone	PogoTargetVolumes	bevy_ggrs clone snapshot; not in the session checksum
+feature.requires_facing	component-clone	RequiresFacing	bevy_ggrs clone snapshot; not in the session checksum
+feature.respawn_timer	component-clone	RespawnTimer	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.returned_coins	component-clone	ReturnedCoins	bevy_ggrs clone snapshot; not in the session checksum
+feature.stand_timer	component-clone	StandTimer	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+feature.switch	component-clone	SwitchFeature	bevy_ggrs clone snapshot; not in the session checksum
+feature.world_time_schedule	component-clone-custom-checksum	WorldTimeSchedule	bevy_ggrs clone snapshot + when each broken breakable respawns and each collected pickup regrows, on the session clock, and whose horizons own it, kept when their room retires (OW5, Q152, Q151)
+frame_env.force_zone	component-canonical	ForceZone	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+gravity.oscillating_zone	component-clone	OscillatingZone	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+gravity.temporary_zone	component-clone	TemporaryZone	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+gravity.zone	component-clone	GravityZone	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+interaction.activation	component-canonical	ActivationState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+item.bag_uses_in_rooms	resource-clone-custom-checksum	BagUsesInRooms	bevy_ggrs clone snapshot + the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)
+item.body_inventory	component-clone	BodyInventory	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.errand_only_where_placed	component-clone	ErrandOnlyWherePlaced	bevy_ggrs clone snapshot; not in the session checksum
+item.errand_pickup_only	component-clone	ErrandPickupOnly	bevy_ggrs clone snapshot; not in the session checksum
+item.ground_item	component-clone	GroundItem	bevy_ggrs clone snapshot; not in the session checksum
+item.hanging_item	component-clone	HangingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.held_material_basis	component-canonical	HeldMaterialBasis	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+item.item_custody	component-clone	ItemCustody	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+item.motion	component-clone	ItemMotion	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.participant_costumes	resource-clone-custom-checksum	ParticipantCostumes	bevy_ggrs clone snapshot + the costume each participant wears, by seat and item id
+item.pickup_magnet	component-clone	PickupMagnet	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.released_as	component-clone	ReleasedAs	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.scene_reserved	component-clone	SceneReserved	bevy_ggrs clone snapshot; not in the session checksum
+item.settled_item	component-clone	SettledItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.supported_carry	component-clone	SupportedCarry	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+item.world_item	component-clone	WorldItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+lifecycle.in_custody_of	component-clone	InCustodyOf	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+lifecycle.player_visual	component-clone	PlayerVisual	bevy_ggrs clone snapshot; not in the session checksum
+lifecycle.room_visual	component-clone	RoomVisual	bevy_ggrs clone snapshot; not in the session checksum
+lifecycle.spawned_this_attempt	component-clone	SpawnedThisAttempt	bevy_ggrs clone snapshot; not in the session checksum
+limb.intents	component-clone	LimbIntents	bevy_ggrs clone snapshot; not in the session checksum
+limb.member	component-clone	Limb	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+limb.rig	component-clone	LimbRig	bevy_ggrs clone snapshot; keyed entity MAP remapped, probed with each key folded against its target's stable sim identity
+limb.route_state	component-clone	LimbRouteState	bevy_ggrs clone snapshot; not in the session checksum
+limb.routing	component-clone	LimbRouting	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+map.actor_aggression	entity-mapping	ActorAggression	bevy_ggrs LoadWorld entity-reference remapping
+map.actor_target	entity-mapping	ActorTarget	bevy_ggrs LoadWorld entity-reference remapping
+map.boss.limb_strike_box	entity-mapping	LimbStrikeBox	bevy_ggrs LoadWorld entity-reference remapping
+map.captured_by	entity-mapping	CapturedBy	bevy_ggrs LoadWorld entity-reference remapping
+map.combat.held_damage_boxes	entity-mapping	HeldDamageBoxes	bevy_ggrs LoadWorld entity-reference remapping
+map.encounter_participants	entity-mapping	EncounterParticipants	bevy_ggrs LoadWorld entity-reference remapping
+map.falling_hazard	entity-mapping	FallingHazard	bevy_ggrs LoadWorld entity-reference remapping
+map.hitbox	entity-mapping	Hitbox	bevy_ggrs LoadWorld entity-reference remapping
+map.hitbox_exclusions	entity-mapping	HitboxExclusions	bevy_ggrs LoadWorld entity-reference remapping
+map.hitbox_hits	entity-mapping	HitboxHits	bevy_ggrs LoadWorld entity-reference remapping
+map.hitbox_target	entity-mapping	HitboxTarget	bevy_ggrs LoadWorld entity-reference remapping
+map.in_custody_of	entity-mapping	InCustodyOf	bevy_ggrs LoadWorld entity-reference remapping
+map.item_custody	entity-mapping	ItemCustody	bevy_ggrs LoadWorld entity-reference remapping
+map.limb_member	entity-mapping	Limb	bevy_ggrs LoadWorld entity-reference remapping
+map.limb_rig	entity-mapping	LimbRig	bevy_ggrs LoadWorld entity-reference remapping
+map.mount_reserved_for	entity-mapping	MountReservedFor	bevy_ggrs LoadWorld entity-reference remapping
+map.mount_slot	entity-mapping	MountSlot	bevy_ggrs LoadWorld entity-reference remapping
+map.move_playback	entity-mapping	MovePlayback	bevy_ggrs LoadWorld entity-reference remapping
+map.pending_challenge	entity-mapping	PendingChallenge	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.connection	entity-mapping	PortalConnection	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.framing_interest	entity-mapping	CastFramingInterest	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.held_pairs	entity-mapping	HeldPortalPairs	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.held_portal_of	entity-mapping	HeldPortalOf	bevy_ggrs LoadWorld entity-reference remapping
+map.projectile_hits	entity-mapping	ProjectileHits	bevy_ggrs LoadWorld entity-reference remapping
+map.projectile_owner	entity-mapping	ProjectileOwner	bevy_ggrs LoadWorld entity-reference remapping
+map.resource.active_conversation	resource-entity-mapping	ActiveConversation	bevy_ggrs LoadWorld resource entity-reference remapping
+map.resource.conversations_in_rooms	resource-entity-mapping	ConversationsInRooms	bevy_ggrs LoadWorld resource entity-reference remapping
+map.resource.pending_player_hit_events	resource-entity-mapping	PendingPlayerHitEvents	bevy_ggrs LoadWorld resource entity-reference remapping
+map.resource.pending_projectile_emissions	resource-entity-mapping	PendingProjectileEmissions	bevy_ggrs LoadWorld resource entity-reference remapping
+map.resource.possession_state	resource-entity-mapping	PossessionState	bevy_ggrs LoadWorld resource entity-reference remapping
+map.riding_on	entity-mapping	RidingOn	bevy_ggrs LoadWorld entity-reference remapping
+map.strike_volume	entity-mapping	StrikeVolume	bevy_ggrs LoadWorld entity-reference remapping
+map.supported_carry	entity-mapping	SupportedCarry	bevy_ggrs LoadWorld entity-reference remapping
+marker.feature_sim_entity	component-clone	FeatureSimEntity	bevy_ggrs clone snapshot; not in the session checksum
+marker.player_entity	component-clone	PlayerEntity	bevy_ggrs clone snapshot; not in the session checksum
+marker.posed_body	component-clone	PosedBody	bevy_ggrs clone snapshot; not in the session checksum
+marker.post_boss_npc	component-clone	PostBossNpc	bevy_ggrs clone snapshot; not in the session checksum
+marker.primary_body	component-clone	PrimaryBody	bevy_ggrs clone snapshot; not in the session checksum
+marker.primary_player	component-clone	PrimaryPlayer	bevy_ggrs clone snapshot; not in the session checksum
+marker.runtime_staged_actor	component-clone	RuntimeStagedActor	bevy_ggrs clone snapshot; not in the session checksum
+match.scoped	component-clone	MatchScoped	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+message.activation_committed	message-clear	ActivationCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.actor_action	message-clear	ActorActionMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.actor_died	message-clear	ActorDiedMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.actor_stimulus	message-clear	ActorStimulus	clear abandoned-future message buffer in LoadWorld::Mapping
+message.ambient_gravity_request	message-clear	AmbientGravityRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.attacks_clanked	message-clear	AttacksClanked	clear abandoned-future message buffer in LoadWorld::Mapping
+message.blocked_body_hit	message-clear	BlockedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
+message.body_heal_requested	message-clear	BodyHealRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.body_hit_resolved	message-clear	BodyHitResolved	clear abandoned-future message buffer in LoadWorld::Mapping
+message.body_knocked_out	message-clear	BodyKnockedOut	clear abandoned-future message buffer in LoadWorld::Mapping
+message.body_teleported	message-clear	BodyTeleported	clear abandoned-future message buffer in LoadWorld::Mapping
+message.boss_defeat_retracted	message-clear	BossDefeatRetracted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.boss_phase_changed	message-clear	BossPhaseChanged	clear abandoned-future message buffer in LoadWorld::Mapping
+message.brain_command	message-clear	BrainCommand	clear abandoned-future message buffer in LoadWorld::Mapping
+message.broken_committed	message-clear	BrokenCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.camera_shake_request	message-clear	CameraShakeRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.capture_attempt_requested	message-clear	CaptureAttemptRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.capture_carry_requested	message-clear	CaptureCarryRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.capture_damaged	message-clear	CaptureDamaged	clear abandoned-future message buffer in LoadWorld::Mapping
+message.capture_pummel_requested	message-clear	CapturePummelRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.capture_throw_requested	message-clear	CaptureThrowRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.challenge_requested	message-clear	ChallengeRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.checkpoint_committed	message-clear	CheckpointCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.checkpoint_establish_requested	message-clear	CheckpointEstablishRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.clear_portals	message-clear	ClearPortals	clear abandoned-future message buffer in LoadWorld::Mapping
+message.clock_reset_request	message-clear	ClockResetRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.clock_scale_request	message-clear	ClockScaleRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.collected_committed	message-clear	CollectedCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.conversation_cut_bark	message-clear	ConversationCutBark	clear abandoned-future message buffer in LoadWorld::Mapping
+message.conversation_ended	message-clear	ConversationEnded	clear abandoned-future message buffer in LoadWorld::Mapping
+message.cut_rope_room_replay_requested	message-clear	CutRopeRoomReplayRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.damage_box_request	message-clear	DamageBoxRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.debris_burst	message-clear	DebrisBurstMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.defeat_committed	message-clear	DefeatCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.defeat_spoils	message-clear	DefeatSpoils	clear abandoned-future message buffer in LoadWorld::Mapping
+message.deflected_body_hit	message-clear	DeflectedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
+message.dismount_requested	message-clear	DismountRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.door_lock_pressed	message-clear	DoorLockPressed	clear abandoned-future message buffer in LoadWorld::Mapping
+message.encounter_command	message-clear	EncounterCommand	clear abandoned-future message buffer in LoadWorld::Mapping
+message.encounter_event	message-clear	EncounterEventMsg	clear abandoned-future message buffer in LoadWorld::Mapping
+message.encounter_gate	message-clear	EncounterGate	clear abandoned-future message buffer in LoadWorld::Mapping
+message.explosion_request	message-clear	FxRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.fighter_respawn_due	message-clear	FighterRespawnDue	clear abandoned-future message buffer in LoadWorld::Mapping
+message.fighter_stock_spent	message-clear	FighterStockSpent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.finish_zoom_request	message-clear	FinishZoomRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.fire_portal_generator	message-clear	FirePortalGenerator	clear abandoned-future message buffer in LoadWorld::Mapping
+message.fireworks_request	message-clear	FireworksRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.gameplay_banner_requested	message-clear	GameplayBannerRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.gameplay_sfx_requested	message-clear	GameplaySfxRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.gate_address_learned	message-clear	GateAddressLearned	clear abandoned-future message buffer in LoadWorld::Mapping
+message.gate_terminal_intent	message-clear	GateTerminalIntent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.grabs_parried	message-clear	GrabsParried	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hit_event	message-clear	HitEvent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_panel_pressed	message-clear	LiftPanelPressed	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_panel_released	message-clear	LiftPanelReleased	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_requested	message-clear	LiftRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.item_equip_requested	message-clear	ItemEquipRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.item_grant_requested	message-clear	ItemGrantRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.item_stow_requested	message-clear	ItemStowRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.item_use_requested	message-clear	ItemUseRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.knockout_beat	message-clear	KnockoutBeatRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.landed_body_hit	message-clear	LandedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
+message.mount_died	message-clear	MountDied	clear abandoned-future message buffer in LoadWorld::Mapping
+message.move_event	message-clear	MoveEventMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.new_game_requested	message-clear	NewGameRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.npc_provocation_changed	message-clear	NpcProvocationChanged	clear abandoned-future message buffer in LoadWorld::Mapping
+message.on_hit_effect	message-clear	OnHitEffectMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.owned_sfx	message-clear	OwnedSfxMessage	clear abandoned-future message buffer in LoadWorld::Mapping
+message.parried_body_hit	message-clear	ParriedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
+message.participant_leave_requested	message-clear	ParticipantLeaveRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.payload_released	message-clear	PayloadReleased	clear abandoned-future message buffer in LoadWorld::Mapping
+message.pet_requested	message-clear	PetRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.portal_body_entered	message-clear	PortalBodyEntered	clear abandoned-future message buffer in LoadWorld::Mapping
+message.portal_body_transited	message-clear	PortalBodyTransited	clear abandoned-future message buffer in LoadWorld::Mapping
+message.portal_fire_intent	message-clear	PortalFireIntent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.portal_generator_toggled	message-clear	PortalGeneratorToggled	clear abandoned-future message buffer in LoadWorld::Mapping
+message.portal_shot_fired	message-clear	PortalShotFired	clear abandoned-future message buffer in LoadWorld::Mapping
+message.projectile_outcome	message-clear	ProjectileOutcome	clear abandoned-future message buffer in LoadWorld::Mapping
+message.quest_advance_requested	message-clear	QuestAdvanceRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.ranged_fire_refused	message-clear	RangedFireRefused	clear abandoned-future message buffer in LoadWorld::Mapping
+message.recover_at_checkpoint	message-clear	RecoverAtCheckpoint	clear abandoned-future message buffer in LoadWorld::Mapping
+message.release_provocation	message-clear	ReleaseProvocation	clear abandoned-future message buffer in LoadWorld::Mapping
+message.reset_to_checkpoint	message-clear	ResetToCheckpoint	clear abandoned-future message buffer in LoadWorld::Mapping
+message.resolved_body_hit	message-clear	ResolvedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
+message.ride_refused	message-clear	RideRefused	clear abandoned-future message buffer in LoadWorld::Mapping
+message.rider_dismounted	message-clear	RiderDismounted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.room_loaded	message-clear	RoomLoaded	clear abandoned-future message buffer in LoadWorld::Mapping
+message.room_replay_admitted	message-clear	RoomReplayAdmitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.room_replay_requested	message-clear	RoomReplayRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.room_travel_requested	message-clear	RoomTravelRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.run_authored_command	message-clear	RunAuthoredCommand	clear abandoned-future message buffer in LoadWorld::Mapping
+message.set_flags_requested	message-clear	SetFlagsRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.shop_transaction_requested	message-clear	ShopTransactionRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.spawn_actor_request	message-clear	SpawnActorRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.spawn_projectile	message-clear	ProjectileEmission	clear abandoned-future message buffer in LoadWorld::Mapping
+message.stocks_match_decided	message-clear	StocksMatchDecided	clear abandoned-future message buffer in LoadWorld::Mapping
+message.sudden_death_began	message-clear	SuddenDeathBegan	clear abandoned-future message buffer in LoadWorld::Mapping
+message.summon_request	message-clear	SummonRequest	clear abandoned-future message buffer in LoadWorld::Mapping
+message.switch_activated	message-clear	SwitchActivated	clear abandoned-future message buffer in LoadWorld::Mapping
+message.toggle_portal_generator	message-clear	TogglePortalGenerator	clear abandoned-future message buffer in LoadWorld::Mapping
+message.toggle_portal_generators_active	message-clear	TogglePortalGeneratorsActive	clear abandoned-future message buffer in LoadWorld::Mapping
+message.trail_continuity_break	message-clear	TrailContinuityBreak	clear abandoned-future message buffer in LoadWorld::Mapping
+message.vfx	message-clear	VfxInRoom	clear abandoned-future message buffer in LoadWorld::Mapping
+message.wallet_shield_spent	message-clear	WalletShieldSpent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.wear_requested	message-clear	WearRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.zone_route_refused	message-clear	ZoneRouteRefused	clear abandoned-future message buffer in LoadWorld::Mapping
+mount.authored_size	component-clone	MountedSize	bevy_ggrs clone snapshot; not in the session checksum
+mount.back_ledge	component-clone	BackLedge	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+mount.brain_cache	component-clone	MountedBrainCache	bevy_ggrs clone snapshot; not in the session checksum
+mount.can_pilot	component-clone	CanPilot	bevy_ggrs clone snapshot; not in the session checksum
+mount.mass	component-clone	Mass	bevy_ggrs clone snapshot; not in the session checksum
+mount.motor_run	component-clone	MotorRun	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+mount.mountable	component-clone	Mountable	bevy_ggrs clone snapshot; not in the session checksum
+mount.mounted	component-clone	Mounted	bevy_ggrs clone snapshot; not in the session checksum
+mount.pose_owned_externally	component-clone	PoseOwnedExternally	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+mount.reserved_for	component-clone	MountReservedFor	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+mount.ride_lease	component-clone	RideLease	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+mount.riding_on	component-clone	RidingOn	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+mount.slot	component-clone	MountSlot	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+objects.occurrence	component-canonical	ObjectOccurrence	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+objects.occurrence_sequence	component-canonical	ObjectOccurrenceSequence	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+objects.scope_owner	component-canonical	ObjectScopeOwner	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+player.blink_camera_state	component-clone	PlayerBlinkCameraState	bevy_ggrs clone snapshot; not in the session checksum
+player.projectile_state	component-canonical	PlayerProjectileState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+player.safety_state	component-canonical	PlayerSafetyState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+portal.backside	component-clone	PortalBackside	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.connection	component-clone	PortalConnection	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+portal.convention_policy	component-clone	PortalConventionPolicy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.crossed_travel	derived	CrossedTravel	the tick's travel up to a root crossing, cleared and rewritten by every tick's transit before any contact reads it
+portal.emission	component-clone	PortalEmission	bevy_ggrs clone snapshot; not in the session checksum
+portal.framing_interest	component-clone	CastFramingInterest	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+portal.generator	component-clone	PortalGenerator	bevy_ggrs clone snapshot; not in the session checksum
+portal.held_pairs	component-clone-cursor	HeldPortalPairs	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+portal.held_portal_of	component-clone	HeldPortalOf	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+portal.input_warp	component-clone	PortalInputWarp	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.link	component-clone	PortalLink	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.look	component-clone	PortalLook	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.owned_pair	component-clone	OwnedPortalPair	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.placed	component-clone	PlacedPortal	bevy_ggrs clone snapshot; not in the session checksum
+portal.shot	component-clone	PortalShot	bevy_ggrs clone snapshot; not in the session checksum
+portal.transit	component-clone	PortalTransit	bevy_ggrs clone snapshot; not in the session checksum
+portal.transit_cooldown	component-clone	PortalTransitCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+presentation.body_source	component-clone	BodyPresentationSource	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+presentation.body_source_derived	component-clone	DerivedPresentationSource	bevy_ggrs clone snapshot; not in the session checksum
+projectile.credit	component-canonical	ProjectileCredit	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.fired_by_move_instance	component-canonical	FiredByMoveInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.gameplay	component-canonical	ProjectileGameplay	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.hits	component-clone	ProjectileHits	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
+projectile.kind	component-canonical	ProjectileKind	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.launch	component-canonical	ProjectileLaunch	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.live_marker	component-canonical	LiveProjectile	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.seq	component-canonical	ProjectileSeq	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.visual_id	component-canonical	ProjectileVisualId	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+projectile.weapon_shot	component-canonical	WeaponShot	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.accepted_checkpoint_restore	component-clone-custom-checksum	AcceptedCheckpointRestore	bevy_ggrs clone snapshot + which operation was accepted, the occurrence population it reconstructs, and the replay whose consequences run at its publication
+resource.active_conversation	resource-clone	ActiveConversation	bevy_ggrs clone snapshot; entity SET remapped and probed through the targets' stable sim identities, mixed with a projection of the value's non-entity fields
+resource.active_match	resource-canonical-custom-checksum	ActiveMatch	bevy_ggrs canonical codec snapshot + checksum over the agreed seat count and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.active_round_scope	resource-canonical	ActiveRoundScope	bevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection
+resource.bag_changes_since_checkpoint	resource-clone-custom-checksum	BagChangesSinceCheckpoint	bevy_ggrs clone snapshot + applied inventory changes and their room, payer and checkpoint retention authority
+resource.bag_spends_since_checkpoint	resource-clone-custom-checksum	BagSpendsSinceCheckpoint	bevy_ggrs clone snapshot + the quantities of the shared bag that throws made into objects since the last checkpoint: a death keeps the spend of each object it keeps
+resource.base_gravity	resource-canonical	BaseGravity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.clock_regime_policy	resource-canonical	RegimePolicy	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.clock_state	resource-canonical	ClockState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.conversations_in_rooms	resource-clone	ConversationsInRooms	bevy_ggrs clone snapshot; entity SET remapped and probed through the targets' stable sim identities, mixed with a projection of the value's non-entity fields
+resource.custody_baseline	component-clone-custom-checksum	CustodyBaseline	bevy_ggrs clone snapshot + entity-free remembered-custody checksum projection
+resource.day_clock	resource-canonical	DayClock	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.door_lock_phases	resource-clone-custom-checksum	DoorLockPhases	bevy_ggrs clone snapshot + key-ordered lock phase/elapsed checksum projection
+resource.door_lock_phases_in_rooms	resource-clone-custom-checksum	DoorLockPhasesInRooms	bevy_ggrs clone snapshot + room-write log of replaced lock phases, write-ordered checksum projection
+resource.faction_relations	resource-clone	FactionRelations	bevy_ggrs clone snapshot; not in the session checksum
+resource.facts_baseline	component-clone-custom-checksum	FactsBaseline	bevy_ggrs clone snapshot + the save's flags and quest steps at the last checkpoint, which a death puts back
+resource.friendly_fire	resource-clone	FriendlyFire	bevy_ggrs clone snapshot; not in the session checksum
+resource.gameplay_elapsed	component-canonical	GameplayElapsed	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.gate_network_state	resource-clone-custom-checksum	GateNetworkState	bevy_ggrs clone snapshot + actor terminal uses, links, reports and recent addresses
+resource.gate_portal_phases	resource-clone-custom-checksum	GatePortalPhases	bevy_ggrs clone snapshot + key-ordered phase/elapsed checksum projection
+resource.gate_portal_phases_in_rooms	resource-clone-custom-checksum	GatePortalPhasesInRooms	bevy_ggrs clone snapshot + room-write log of replaced portal phases, write-ordered checksum projection
+resource.gravity_field	derived	GravityField	re-derived from the primary body's ResolvedMotionFrame in FrameResolveSet; read only by presentation
+resource.gravity_turns_in_rooms	resource-clone-custom-checksum	GravityTurnsInRooms	bevy_ggrs clone snapshot + the gravity turns rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)
+resource.impact_hitstop	resource-clone-custom-checksum	ImpactHitstop	bevy_ggrs clone snapshot + the freeze's expiry tick, which decides the sim clock
+resource.live_match_ticks	resource-canonical-custom-checksum	LiveMatchTicks	bevy_ggrs canonical codec snapshot + checksum over the elapsed micros, counted from the match's own start, and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.match_tally	resource-clone-custom-checksum	MatchTally	bevy_ggrs clone snapshot + each seat's knockouts, falls, last fall, damage and last attacker, and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.minted_item_baseline	component-clone-custom-checksum	MintedItemBaseline	bevy_ggrs clone snapshot + entity-free minted-instance-description checksum projection
+resource.occurrence_baseline	component-clone-custom-checksum	OccurrenceBaseline	bevy_ggrs clone snapshot + entity-free remembered-whereabouts checksum projection
+resource.outstanding_checkpoint_request	component-clone-custom-checksum	OutstandingCheckpointRequest	bevy_ggrs clone snapshot + whether the session is still owed a checkpoint restore
+resource.owned_items	resource-clone-custom-checksum	OwnedItems	bevy_ggrs clone snapshot + each item's stored count, by catalog index (Q129: the bag is compared)
+resource.owned_items_baseline	component-clone-custom-checksum	OwnedItemsBaseline	bevy_ggrs clone snapshot + entity-free stored-quantity and checkpoint purse checksum projection
+resource.pending_lifecycle_commit	resource-clone-custom-checksum	PendingLifecycleCommit	bevy_ggrs clone snapshot + the pending, withdrawn, and applied intents with their restore admissions
+resource.pending_player_hit_events	resource-clone-custom-checksum	PendingPlayerHitEvents	bevy_ggrs clone snapshot + entity-free staged-hit and room checksum projection
+resource.pending_projectile_emissions	resource-clone-custom-checksum	PendingProjectileEmissions	bevy_ggrs clone snapshot + captured emission data with semantic owner identity and local session counters excluded
+resource.placement_continuity	resource-clone-custom-checksum	AuthoredOccurrences	bevy_ggrs clone snapshot + authoritative occurrence whereabouts; domain-separated fold over (SimId, whereabouts)
+resource.portal_frame_history	resource-clone	PortalFrameHistory	bevy_ggrs clone snapshot; not in the session checksum
+resource.portal_frames_in_rooms	resource-clone	PortalFramesInRooms	bevy_ggrs clone snapshot; not in the session checksum
+resource.possession_state	resource-clone	PossessionState	bevy_ggrs clone snapshot; entity SET remapped and probed through the targets' stable sim identities, mixed with a projection of the value's non-entity fields
+resource.projectile_seq_counter	resource-canonical	ProjectileSeqCounter	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.quest_registry	resource-clone-custom-checksum	QuestRegistry	bevy_ggrs clone snapshot + quest identity, progression, pending-advance and caused-advance checksum projection
+resource.requested_clock_scale	resource-canonical	RequestedClockScale	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.retained_mint_recipes	component-clone-custom-checksum	RetainedMintRecipes	bevy_ggrs clone snapshot + entity-free recipe checksum of every live and dormant runtime mint
+resource.reward_grants_since_checkpoint	resource-clone-custom-checksum	RewardGrantsSinceCheckpoint	bevy_ggrs clone snapshot + the grants of the pickups collected and the chests opened since the last checkpoint: a retracted boss defeat takes back a mint's and its reward chest's, and a death keeps a placed source's while one of its owners is spared
+resource.sandbox_save	resource-clone-custom-checksum	AmbitionGameSave	bevy_ggrs clone snapshot + serialized whole-save checksum projection, its dormant-record rows hashed once per Arc
+resource.sandbox_sim_state	component-canonical	RoomTransitionCooldown	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.save_restored	resource-clone	SaveRestored	bevy_ggrs clone snapshot; not in the session checksum
+resource.session_checkpoint_operations	component-clone-custom-checksum	SessionCheckpointOperations	bevy_ggrs clone snapshot + how many checkpoint restores this session has admitted
+resource.session_checkpoint_outcomes	component-clone-custom-checksum	SessionCheckpointOutcomes	bevy_ggrs clone snapshot + the terminal outcome of the last answered checkpoint operation
+resource.session_match_ordinal	resource-canonical-custom-checksum	SessionMatchOrdinal	bevy_ggrs canonical codec snapshot + checksum over the count of matches this session has activated only, excluding the host-local session stamp
+resource.session_startup_resume	component-clone-custom-checksum	SessionStartupResume	bevy_ggrs clone snapshot + which session generation startup resolution reached, and which operation it routed
+resource.sim_dt	derived	SimDt	mirrored from WorldTime::sim_dt at SimClockHead, ahead of every reader
+resource.sim_tick	resource-canonical	SimTick	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.slot_interaction_state	resource-canonical	SlotInteractionState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.stocks_match_settled	resource-canonical-custom-checksum	StocksMatchSettled	bevy_ggrs canonical codec snapshot + checksum over the verdict and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.sudden_death_entered	resource-canonical-custom-checksum	SuddenDeathEntered	bevy_ggrs canonical codec snapshot + checksum over whether a match is latched and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.switch_activation_queue	component-clone-custom-checksum	SwitchActivationQueue	bevy_ggrs clone snapshot + queued switch activations with acting bodies and live rooms, in order
+resource.travel_outcomes	resource-clone-custom-checksum	TravelOutcomes	bevy_ggrs clone snapshot + the outcome of each ticketed travel request, and the requests that wait for the lifecycle slot
+resource.versus_match	resource-clone-custom-checksum	VersusMatch	bevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins
+resource.world_time	resource-canonical	WorldTime	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+room.fires	component-clone	RoomFires	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+room.scene_hold	component-clone	SceneHold	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+room.set_pieces	component-clone	RoomSetPieces	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+root.encounter_music_request	component-clone-custom-checksum	EncounterMusicRequest	bevy_ggrs clone snapshot + each room's source, tier, attempt, start tick, and optional track, in key order
+root.geometry	component-clone	RoomGeometry	bevy_ggrs clone snapshot; not in the session checksum
+root.live_room_definition	component-clone-custom-checksum	LiveRoomDefinition	bevy_ggrs clone snapshot + the address of the definition the live room instantiates
+root.live_room_instance	component-canonical	LiveRoomInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+root.moving_platform_set	component-canonical	MovingPlatformSet	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+root.room_instance	component-canonical	RoomInstanceRoot	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+root.room_set	component-clone-custom-checksum	RoomSet	bevy_ggrs clone snapshot + activation/start room identity and next live room checksum
+root:room_instance	required-rollback	RoomInstanceRoot	component presence automatically installs bevy_ggrs::Rollback
+root:room_set	required-rollback	RoomSet	component presence automatically installs bevy_ggrs::Rollback
+scope.keeps_its_whereabouts	component-clone	KeepsItsWhereabouts	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+scope.mode	component-canonical	ModeScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+scope.room	component-canonical	RoomScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+scope.room_instance	component-canonical	InRoomInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+scope.session	component-clone	SessionScopedEntity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+script.behavior_instance	component-canonical	BehaviorInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.cutscene_asks	component-canonical	CutsceneAsks	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.local_call_watches	component-canonical	LocalCallWatches	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.native_event_mailbox	component-canonical	EventMailbox	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.object_call_results	component-canonical	ObjectCallResults	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.retirements_heard	component-canonical	RetirementsHeard	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.story_begun	component-canonical	StoryBegun	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+script.world_value_changes	component-canonical	WorldValueChanges	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+session.mode_visit	component-clone	ModeVisit	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+session.participants	component-canonical	SessionParticipants	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+session.party_travel	component-clone-custom-checksum	PartyTravel	bevy_ggrs clone snapshot + party travel rules and pending zone agreements
+session.room_departure	component-clone	Departure	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+session.room_entries	component-clone-custom-checksum	RoomEntries	bevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick
+session.room_preparation	component-clone-custom-checksum	CapturedRoomPreparation	bevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs
+smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
+tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
+tables.scattered_deck	component-clone-custom-checksum	ScatteredDeck	bevy_ggrs clone snapshot + the deck thrown about each room: where each card is that nobody has picked up
+tables.war_games	component-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
+world.clock_jumps_in_rooms	resource-clone-custom-checksum	ClockJumpsInRooms	bevy_ggrs clone snapshot + the day-clock jumps rooms made within the rewind horizon, which the replay of another room takes on their ticks
+world.trains_seen	resource-clone-custom-checksum	TrainsSeen	bevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV

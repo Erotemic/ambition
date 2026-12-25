@@ -1,0 +1,35 @@
+(
+    characters: {
+        // The literal money-growing hedge of Capital.
+        "hedge_fund": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Hedge Fund",
+            manifest: "sprites/full/hedge_fund_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            composition: None,
+            default_action_set: "hedge_fund_sweep",
+            locomotion: Some((run_speed: 78.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 76.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.8,
+                attack_cooldown_s: 1.05,
+                tactics: (notice_s: 0.55),
+            )),
+            max_health: Some(9),
+            mass: Some(4.0),
+            tags: ["enemy", "business", "plant"],
+            barks: (
+                on_hit: ["Unrealized losses!", "That was principal!"],
+                provoked: ["I have a fiduciary duty to defend myself."],
+                idle: ["Growth. Growth. Growth.", "A little pruning never hurt anyone."],
+                hall: ["My assets are rooted in this market.", "I diversify. Two kinds of leaf. Three kinds of coin."],
+            ),
+            hall_dialogue_id: Some("hall_hedge_fund"),
+        ),
+    },
+)

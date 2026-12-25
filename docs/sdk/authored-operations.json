@@ -1,0 +1,3503 @@
+{
+  "operations": [
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "activity.end",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "activity",
+          "summary": "the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "result",
+          "summary": "the result, as the activity names it: `won`, `lost`, `left`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/activities.rs",
+      "summary": "record how an activity ended, in place of its last result"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.approach",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "arrived",
+          "meaning": "the body stands at the place",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "walk_replaced",
+          "meaning": "another direction of the body replaced the walk",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        },
+        {
+          "kind": "Number",
+          "name": "distance",
+          "summary": "horizontal separation in room pixels"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk toward the nearest target's current position and stop short of it"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.board",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "rider",
+          "summary": "the character, or bound body, that rides"
+        },
+        {
+          "kind": "Name",
+          "name": "mount",
+          "summary": "the character, or bound body, that carries it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/riding.rs",
+      "summary": "seat one body on another, as an Interact press boards a mount; the mount's class must be one the rider may pilot"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.defend_against",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        },
+        {
+          "kind": "Number",
+          "name": "threshold",
+          "summary": "number of hits from outside the opposing faction before retaliation (1 to 255)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "fight the target's faction until ordered to stand down or provoked by another side"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.delight",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "who",
+          "summary": "the character, or bound body, whose delight it is"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/delight.rs",
+      "summary": "a small confetti burst over one character: its own moment of delight"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.depart",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "retire a body that reached its last mark"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.dismount",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "rider",
+          "summary": "the character, or bound body, that rides"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/riding.rs",
+      "summary": "end a body's ride, as a rider that bails does"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.draw",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_drawn",
+          "meaning": "the hand holds the drawn object",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "draw_made_nothing",
+          "meaning": "the draw made nothing; the item went back to the body's goods",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.erase",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "who",
+          "summary": "the character, or bound body, to erase"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "remove a body from the world; a placement stays erased until restored"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.exit_through",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "departed",
+          "meaning": "the body went out through the zone, for good",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "leave_replaced",
+          "meaning": "another direction of the body replaced the departure",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room out of the world through a loading zone, for good: a door plays its passage, and its placement is not built again; asked for a result (one body), it answers when it is gone"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.face",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "way",
+          "summary": "`left`, `right`, a character id to face toward, or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "turn each body of a character in the asking room left, right, or toward another character"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fetch",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_fetched",
+          "meaning": "the body holds the item",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "item_gone",
+          "meaning": "another body holds the item, or nothing has it",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "hand_full",
+          "meaning": "the body holds something already",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "cannot_leave_whole",
+          "meaning": "the zone leads to a room nobody holds, and something goes with the body that building the room again would not put back",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "no_room_to_arrive",
+          "meaning": "the body does not fit where the zone puts it; it stays, whole",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "errand_replaced",
+          "meaning": "another direction of the body replaced the errand",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "the stable placement id of a physical item"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send a body with an empty hand to pick up an item by its placement id; asked for a result, it answers when the errand ends"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fight",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "set each body of a character on the nearest body of another character, as a provocation does; asked for a result (one body), it answers when the fight ends"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fight_as_boss",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "show the fighter's health and keep it alive for a directed retreat"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fight_to_yield",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "fight a foe and keep at least one health until the fight ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.follow",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "follower",
+          "summary": "the character, or bound body, that follows"
+        },
+        {
+          "kind": "Individual",
+          "name": "leader",
+          "summary": "the character or bound body to follow, or `player` for the primary player's body"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the follower walks with"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/follow.rs",
+      "summary": "follow another body (or the player) through rooms, edges and doors until told to stop"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.form_up",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "spacing",
+          "summary": "horizontal pixels between bodies, in simulation identity order; negative goes left"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk bodies to separate points from a named place, in simulation identity order"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.give",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many, a whole number of at least 1"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "give each named body this many of an item, into its own goods (no participant's bag pays); `actor.draw` takes one out"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.group_exit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send the group out through a zone for good and answer when the order is given"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.hand_over",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "recipient",
+          "summary": "`@role`: the one body that takes it, or a character id with one live body in the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "a body gives the object in its hand to another body's empty hand"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.heal",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "give each living body of a character in the asking room its full health"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.join_fight",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "join the fighters against a foe without changing control or defeat rules"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.knock_back",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "attacker",
+          "summary": "`@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "the body that takes the blow"
+        },
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "horizontal speed in pixels per second, away from the attacker where the room permits"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "the speed down, in room pixels a second (negative is up)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "knock one body away from another without damage"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.launch",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "vx",
+          "summary": "the speed to the right, in room pixels a second (negative is left)"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "the speed down, in room pixels a second (negative is up)"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it flies before it leaves the world"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.leave_through",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "departed",
+          "meaning": "the body went through the zone",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_room_to_arrive",
+          "meaning": "the body does not fit where the zone puts it; it stays, whole",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "cannot_leave_whole",
+          "meaning": "the zone leads to a room nobody holds, and something goes with the body that building the room again would not put back",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "leave_replaced",
+          "meaning": "another direction of the body replaced the departure",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room out through a loading zone; asked for a result (one body), it answers at the crossing"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.plane",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "plane",
+          "summary": "`playable`, where the fight is, or `behind`, the backdrop plane behind it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.pose",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "row",
+          "summary": "a named row of the body's sheet"
+        },
+        {
+          "kind": "Name",
+          "name": "mode",
+          "summary": "`loop` the row, `hold` its last frame, or `scene` to loop only during the cutscene hold"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "draw each body of a character in the asking room with a named row of its sheet, until released"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.push",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "vx",
+          "summary": "horizontal world velocity in pixels per second"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "vertical world velocity in pixels per second"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "push the named bodies at a specified velocity without damage or hitstun"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.release",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "give each body of a character in the asking room its own brain again, and no errand of place"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.restore",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "placement",
+          "summary": "the authored placement id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "restore an erased placement; it is built again with its room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.retire",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "remove one bound body at once: a resident who is the same person stands in its place"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.ride",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a character id, a role of the scene, or `players` for each player, side by side"
+        },
+        {
+          "kind": "Name",
+          "name": "platform",
+          "summary": "the id of a moving platform of the room, such as `frontier_salt_line_box`"
+        },
+        {
+          "kind": "Number",
+          "name": "along",
+          "summary": "the place on it, from 0 at its west end to 1 at its east end"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "put a person on a moving platform at once, wherever it is now; a scene covers the cut"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.shove",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "pixels from the body: every other body this near is thrown back"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "throw back every other body near each body of a character in the asking room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stage_offscreen",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the resident"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "move one dormant resident to a named place in an unloaded room after an offscreen event"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stand_down",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "clear the fight and restore the peaceful character's own policy"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stop_following",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "follower",
+          "summary": "the character, or bound body, that follows"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/follow.rs",
+      "summary": "end a body's follow; it stays where it is"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stow",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "each named body puts the object in its hand away into its own goods"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.talk_alongside",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "node",
+          "summary": "the dialogue node the conversation enters"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "as `actor.talk_to`, and the world goes on around the two who talk (somebody can walk in meanwhile)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.talk_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "node",
+          "summary": "the dialogue node the conversation enters"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the nearest player in the room talks to this body, entering a dialogue node"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.throw",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_thrown",
+          "meaning": "the hand let the object go toward the aim",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "throw_let_go_of_nothing",
+          "meaning": "the hand held nothing to let go of",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "each named body throws what its hand holds at the nearest body of another character (or a bound `@role`); a bomb is armed by the throw"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.throw_at",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_thrown",
+          "meaning": "the hand let the object go toward the aim",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "throw_let_go_of_nothing",
+          "meaning": "the hand held nothing to let go of",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "each named body throws what its hand holds on an arc that lands at a named place in its room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.travel_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the world flag the arrival sets, or `-` for none"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room on a journey to a named place in a room, which can be another room: it walks and crosses rooms with its own movement, goes on while its room is not live, and its arrival writes the fact (`-` for none)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.travel_via",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the world flag the arrival sets, or `-` for none"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk to a ring and wait for a link to the destination room before crossing"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.walk_players_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "speed",
+          "summary": "room pixels per second"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "walk each player's body in the asking room to a named place while the scene holds it; the walk ends with the scene, wherever the body is"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.walk_to",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "arrived",
+          "meaning": "the body stands at the place",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "walk_replaced",
+          "meaning": "another direction of the body replaced the walk",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "conversation.join",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
+      "summary": "bring the nearest body of this character, within earshot, into the live conversation"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "conversation.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
+      "summary": "take the body of this character out of the live conversation"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.take_off",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "each player in the asking room takes its costume off"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "costume.wear",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "each player in the asking room wears the costume"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "custody.deliver",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the carried object (`placement:<id>`)"
+        },
+        {
+          "kind": "Name",
+          "name": "carrier",
+          "summary": "the character whose body must hold it, in the caller's room"
+        },
+        {
+          "kind": "Name",
+          "name": "anchor",
+          "summary": "the placed anchor it goes to, in whichever room places it"
+        }
+      ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
+      "summary": "send an object that a body of the carrier holds in the caller's room to a placed anchor"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "encounter.signal",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to signal, as `encounter:<id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the stable signal key its objective consumes"
+        }
+      ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
+      "summary": "record a stable signal key against a live encounter's objective"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "encounter.start",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to start, as `encounter:<id>`"
+        }
+      ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
+      "summary": "start a live encounter that is inactive; any other phase ignores it"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.ask_guard",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "ask one available guard to accompany an individual to a stop and return"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.join",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "ask the party to keep pace with a companion"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "stop waiting for a companion without ending the expedition"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.start",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "start an outing when the party is together and available"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fifty_two.throw",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that picks the cards up: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "thrower",
+          "summary": "the character id of who throws the deck, in the same room"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/fifty_two.rs",
+      "summary": "a character throws a deck of 52 cards about the room, for a player to pick up; `activity.ended fifty_two.<thrower>` answers won when the last card is picked up"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.flare",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "level",
+          "summary": "the level it leaps to, 0 to 2"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "make the room's fires of a name leap, then settle at the level they had"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.light",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "light the room's fires of a name; a fire that burns goes to its authored level"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.look",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Name",
+          "name": "look",
+          "summary": "an ignition look, or `authored` for the prop's own"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "change the colour and shape of the room's fires of a name"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.put_out",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "put out the room's fires of a name; the coals glow and smoke for a time"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fire.set",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        },
+        {
+          "kind": "Number",
+          "name": "level",
+          "summary": "0 is out, 1 is the authored fire, 2 roars"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "turn the room's fires of a name up or down"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "look.cycle",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the id of the room whose state changes"
+        }
+      ],
+      "published_at": "game/ambition_content/src/room_look_state.rs",
+      "summary": "move a two-state room to its next state: balanced, corrupt, pure"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "poker.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "get a player up from its poker table"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "poker.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "sit a player down at a poker table; `activity.ended poker.<table>` answers won, lost or left, and `poker.<table>.last_hand` who won the last hand"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.forgive",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "the resident lets a body off what it owes for things that it broke"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.learn",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the resident who learns"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the fact; a name that starts with `news.` passes on when residents meet"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
+      "summary": "the resident learns a fact (it saves; `news.` facts pass on when residents meet)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.settle",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "a body pays the resident what it owes for things that it broke"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.tell",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "teller",
+          "summary": "the resident who tells"
+        },
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the resident who learns"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the fact; a name that starts with `news.` passes on when residents meet"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/knowledge.rs",
+      "summary": "a resident who knows a fact tells it to another"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.blink",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "period",
+          "summary": "the seconds between turning on and off"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it blinks: 0 stops it, a negative number blinks until stopped"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "turn the room's props of a name on and off, as stage lights flash"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.scroll",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Name",
+          "name": "axis",
+          "summary": "x for right or y for down"
+        },
+        {
+          "kind": "Number",
+          "name": "distance",
+          "summary": "the offset along the axis, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "pitch",
+          "summary": "the positive distance between repeats, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "move a repeating prop along one axis with a wrapped offset"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.show",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Truth",
+          "name": "shown",
+          "summary": "whether the props are drawn"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "draw or hide the room's props of a name"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.slide",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "dx",
+          "summary": "the offset right of the authored place, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "dy",
+          "summary": "the offset down from the authored place, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "slide the room's props of a name to an offset from their authored place, eased"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.turn",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "angle",
+          "summary": "the clockwise angle from the authored pose, in degrees"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
+      "summary": "rotate a room prop about its center"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "war.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "sit a player down to a game of War; `activity.ended war.<table>` answers won, lost or left, and `war.<table>.winner` who won"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.advance_clock",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "the day phase to go on to: morning, day, evening or night"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "advance the day clock to the next start of the named day phase"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.erase",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "placement",
+          "summary": "the authored placement id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.restore_erased",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/erasure.rs",
+      "summary": "restore every erased placement"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+      "id": "world.set_flag",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "flag",
+          "summary": "the world-fact flag id, as the save layer spells it"
+        },
+        {
+          "kind": "Truth",
+          "name": "on",
+          "summary": "true to record the fact, false to unrecord it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "record or unrecord the named world-fact flag in the save"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.set_region",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "region",
+          "summary": "the region (a dimension or a part of one), such as `western`"
+        },
+        {
+          "kind": "Name",
+          "name": "state",
+          "summary": "the region's state, such as `peace`, `invasion`, `occupied` or `liberated`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "put a region in one named state; its other state ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.set_train_speed",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        },
+        {
+          "kind": "Number",
+          "name": "fraction",
+          "summary": "the fraction of the authored speed: 0 stops the train, 1 is full speed, at most 2"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "move every car of a train at a fraction of its authored speed; 0 stops it"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.sound",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "cue",
+          "summary": "the sound cue id, as the sound bank spells it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "play the named sound cue in the asking room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.travel_players",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the room the players go to"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "the zone of that room the players arrive through, or `spawn` for its spawn point"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "send every controlled body to the named room, through the named zone"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Number",
+          "name": "hours",
+          "summary": "how many hours to pass, more than 0 and at most 72"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "advance the day clock by the stated number of hours"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait_for_train",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "pass the time until a train that keeps a timetable is next at its line's first station; every train is then on time, and a scene covers the cut"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.wait_until",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "the phase to wait for: morning, day, evening or night"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "advance the day clock to the next start of the named phase"
+    },
+    {
+      "id": "activity.ended",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "activity",
+          "summary": "the activity: a table (`poker.wet_whistle`), a song, or `fight.<encounter id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "result",
+          "summary": "the result, as the activity names it: `won`, `lost`, `left`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/activities.rs",
+      "summary": "true when the activity ended with the named result the last time"
+    },
+    {
+      "id": "actor.arrived",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "every live body of the character stands where it was sent, and one lives"
+    },
+    {
+      "id": "actor.beaten",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a live body of the character is down to the health its character stops at"
+    },
+    {
+      "id": "actor.carries",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many, a whole number of at least 1"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "a named body's own goods hold at least this many of an item"
+    },
+    {
+      "id": "actor.count_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "exactly this many bodies of the character are live"
+    },
+    {
+      "id": "actor.departed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the body a scene sent out through a zone went through it: into a live room, where it lives on, or out of the live rooms"
+    },
+    {
+      "id": "actor.departure_refused",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the body a scene sent out through a zone stays: it cannot leave whole, or does not fit where the zone puts it"
+    },
+    {
+      "id": "actor.fallen_in",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "a room's id (`intro_wake_room`): only bodies in that live room count"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "exactly this many bodies of the character have fallen in the named room"
+    },
+    {
+      "id": "actor.fallen_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "exactly this many bodies of the character have fallen and lie where they fell"
+    },
+    {
+      "id": "actor.gone",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "no body of the character is live"
+    },
+    {
+      "id": "actor.group_arrived",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "each live body of the character in the role's room reached its mark"
+    },
+    {
+      "id": "actor.group_count",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        },
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "exactly this many bodies of the character are live in the role's room"
+    },
+    {
+      "id": "actor.health_at_most",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "share",
+          "summary": "a share of the body's most health, from 0 to 1 (`0.3`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a live body of the character has at most this share (0 to 1) of its most health"
+    },
+    {
+      "id": "actor.holds",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "a named body's hand holds an item of this definition (a catalog id such as `bomb`, or a held-item id)"
+    },
+    {
+      "id": "actor.holds_item",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "item",
+          "summary": "`@role` bound to one physical item, or the stable placement id of a physical item"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
+      "summary": "the named body has custody of this exact physical item"
+    },
+    {
+      "id": "actor.in_directed_fight",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a body of the character still has a directed fight"
+    },
+    {
+      "id": "actor.landed_at",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the bound body stands on the ground over the named floor mark"
+    },
+    {
+      "id": "actor.listener_in",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "a room's id (`intro_wake_room`): only bodies in that live room count"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a participant controls a body in the specified room"
+    },
+    {
+      "id": "actor.near",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "maximum center distance in room pixels"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the bound body is within the given distance of the named place of its room (a part of a long room)"
+    },
+    {
+      "id": "actor.on_platform",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "a role of the scene"
+        },
+        {
+          "kind": "Name",
+          "name": "platform",
+          "summary": "the id of a moving platform of the room, such as `frontier_salt_line_box`"
+        },
+        {
+          "kind": "Number",
+          "name": "from",
+          "summary": "a place on it, from 0 at its west end to 1 at its east end"
+        },
+        {
+          "kind": "Number",
+          "name": "to",
+          "summary": "a place on it that is further east"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "a live role stands on the part of a moving platform between two places on it"
+    },
+    {
+      "id": "actor.playing_move",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "move",
+          "summary": "the move id, such as `ocarina_note_3`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/instrument.rs",
+      "summary": "true while a body a participant drives plays the move (a rhythm encounter's beat)"
+    },
+    {
+      "id": "actor.walk_ended",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives"
+    },
+    {
+      "id": "actor.walk_failed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out"
+    },
+    {
+      "id": "actor.within",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Individual",
+          "name": "other",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "maximum center distance in room pixels"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "two live roles in one room are within the given distance of each other"
+    },
+    {
+      "id": "actor.wounded_by",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "attacker",
+          "summary": "`@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a hit of the attacker (a body, or an object it threw) took health from a live body of the character"
+    },
+    {
+      "id": "body.can",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "verb",
+          "summary": "an `AbilitySet` field name, spelled exactly (`wall_climb`, `double_jump`, `fly`)"
+        }
+      ],
+      "published_at": "crates/ambition_abilities/src/body_conditions.rs",
+      "summary": "true while the body the player is driving has this ability GRANTED — a capability, so it does not change with what the body is doing"
+    },
+    {
+      "id": "body.fits",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Number",
+          "name": "height",
+          "summary": "the vertical opening in world units; the body fits when it is no taller"
+        }
+      ],
+      "published_at": "crates/ambition_abilities/src/body_conditions.rs",
+      "summary": "true while a stance the body the player is driving can take (standing, and the crouch or morph ball its abilities grant) is no taller than this opening"
+    },
+    {
+      "id": "boss.at_rest",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true while the named boss sleeps or once it has been defeated: false from its intro to its fall"
+    },
+    {
+      "id": "boss.cleared",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true once the named boss has been defeated, as the save records it"
+    },
+    {
+      "id": "boss.encounter_won",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true once the named boss and every boss that wakes after it (its fight, as the rooms author it) are beaten; asked in a room, as that room reads them"
+    },
+    {
+      "id": "boss.engaged",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true once the named boss fights (it has left its sleep and its intro) or has been defeated"
+    },
+    {
+      "id": "boss.past_first_phase",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true once the named boss fights its second phase or later, or has been defeated"
+    },
+    {
+      "id": "breakable.broken",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored breakable (`placement:intro_barn_door`)"
+        }
+      ],
+      "published_at": "crates/ambition_breakables/src/lib.rs",
+      "summary": "true once the named breakable is broken: its live body is broken, or it is gone for good"
+    },
+    {
+      "id": "conversation.has",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
+      "summary": "a body of this character is in a live conversation (a scene that opens a talk waits for `not` this, and does not start again over its own talk)"
+    },
+    {
+      "id": "costume.worn",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "costume",
+          "summary": "the item id of a costume (`scoutbow`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/costumes.rs",
+      "summary": "true while a player wears the costume"
+    },
+    {
+      "id": "custody.held_by_a_player",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored occurrence being asked about"
+        }
+      ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
+      "summary": "true while the named occurrence is in the hand of a body a player drives"
+    },
+    {
+      "id": "custody.is_held",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored occurrence being asked about"
+        }
+      ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
+      "summary": "true while the named occurrence is carried by any body"
+    },
+    {
+      "id": "encounter.cleared",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "encounter",
+          "summary": "the encounter id, as the authored level and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_encounter_features/src/conditions.rs",
+      "summary": "true once the named encounter has been cleared, as the save records it"
+    },
+    {
+      "id": "expedition.accompanying",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is travelling with this companion"
+    },
+    {
+      "id": "expedition.active",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party has an outing in progress"
+    },
+    {
+      "id": "expedition.approaching",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is going to the meeting point"
+    },
+    {
+      "id": "expedition.assigned",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "resident name"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "this resident has a task on the active expedition"
+    },
+    {
+      "id": "expedition.at_site",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is working at the objective"
+    },
+    {
+      "id": "expedition.finishing",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "a volunteer must finish a task before leaving"
+    },
+    {
+      "id": "expedition.gathering",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is gathering before entry"
+    },
+    {
+      "id": "expedition.injury",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party ended the outing after a member was hurt"
+    },
+    {
+      "id": "expedition.loss",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party returned without a member who died on the trip"
+    },
+    {
+      "id": "expedition.outbound",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is on the way to the objective"
+    },
+    {
+      "id": "expedition.preparing",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is preparing to leave"
+    },
+    {
+      "id": "expedition.returned",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party returned after it completed the objective"
+    },
+    {
+      "id": "expedition.returning",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party is on the way home"
+    },
+    {
+      "id": "expedition.route_failed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party ended the outing because its route failed"
+    },
+    {
+      "id": "expedition.turned_back",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/expedition.rs",
+      "summary": "the party ended the outing before it completed the objective"
+    },
+    {
+      "id": "fifty_two.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "thrower",
+          "summary": "the character id of who throws the deck, in the same room"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/fifty_two.rs",
+      "summary": "true where a character can throw a deck about the room: the character is in a live room, and no deck is on its floor"
+    },
+    {
+      "id": "fire.is_lit",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that burn together"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/room_fires.rs",
+      "summary": "true while a fire of the name burns, or is catching, in the room"
+    },
+    {
+      "id": "inventory.holds",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/conditions.rs",
+      "summary": "true while the player's bag holds at least one of the named item kind"
+    },
+    {
+      "id": "poker.can_sit",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "true while a player has the coins for a seat at a poker table, and the table has a chair for it"
+    },
+    {
+      "id": "poker.in_play",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/poker.rs",
+      "summary": "true while a player has a seat at a poker table, also after the last hand until it gets up"
+    },
+    {
+      "id": "quest.active",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "quest",
+          "summary": "the quest id, as the authored roster and the save spell it"
+        }
+      ],
+      "published_at": "game/ambition_content/src/quests/conditions.rs",
+      "summary": "true while the named quest is in progress, as the save records it"
+    },
+    {
+      "id": "resident.bars",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "true while a body owes the resident as much as they will stand for"
+    },
+    {
+      "id": "resident.can_settle",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "true while a body has the coins that it owes the resident"
+    },
+    {
+      "id": "resident.distrusts",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Individual",
+          "name": "source",
+          "summary": "the body that caused the harm"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.is_owed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "true while a body owes the resident for things that it broke in their sight"
+    },
+    {
+      "id": "resident.knows",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.witnessed_death",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.witnessed_harm",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "story.now",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "milestone",
+          "summary": "the id of a milestone row"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/milestones.rs",
+      "summary": "true while the named milestone is reached and nothing has replaced it"
+    },
+    {
+      "id": "story.reached",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "milestone",
+          "summary": "the id of a milestone row"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/milestones.rs",
+      "summary": "true from the time the named milestone is reached"
+    },
+    {
+      "id": "wallet.can_afford",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Number",
+          "name": "price",
+          "summary": "the cost in coins, as the authored shop line spells it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/wallet_conditions.rs",
+      "summary": "true while the player's wallet holds at least the named price"
+    },
+    {
+      "id": "war.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the War tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/war.rs",
+      "summary": "true where a player can sit down to War: the table's room is live, and a pile there has no player"
+    },
+    {
+      "id": "watch.alert",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "watcher",
+          "summary": "the character id whose bodies watch"
+        },
+        {
+          "kind": "Name",
+          "name": "level",
+          "summary": "calm, suspicious or alarmed; true at this level or a higher one"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while a body of the character is at least this alert: alarmed sees a player, suspicious remembers a foe"
+    },
+    {
+      "id": "watch.sees",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "watcher",
+          "summary": "the character id whose bodies watch"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while a live body of the character sees a player's body: near, facing it, nothing solid between"
+    },
+    {
+      "id": "watch.unobserved",
+      "kind": "condition",
+      "params": [],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/watch.rs",
+      "summary": "true while no hostile body (enemy, boss or hostile brain) sees a player's body"
+    },
+    {
+      "id": "world.count_at_least",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        },
+        {
+          "kind": "Number",
+          "name": "at_least",
+          "summary": "the threshold"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true once the named world count is at least the given number (an absent count is 0)"
+    },
+    {
+      "id": "world.day_phase",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "the day phase: morning, day, evening or night"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the day clock is in the named day phase"
+    },
+    {
+      "id": "world.flag_set",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "flag",
+          "summary": "the world-fact flag id, as the save layer spells it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true once the named world-fact flag has been set in the save"
+    },
+    {
+      "id": "world.region_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "region",
+          "summary": "the region (a dimension or a part of one), such as `western`"
+        },
+        {
+          "kind": "Name",
+          "name": "state",
+          "summary": "the region's state, such as `peace`, `invasion`, `occupied` or `liberated`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the region is in the named state"
+    },
+    {
+      "id": "world.switch_on",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "switch",
+          "summary": "the latched switch id, as the save layer and the authored level spell it"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the named world mechanism is latched on in the save"
+    },
+    {
+      "id": "world.train_stands",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while no car of the train moves: it waits at a station, or it is held"
+    },
+    {
+      "id": "world.train_stopped",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while every car of the train is held at speed 0"
+    },
+    {
+      "id": "world.value_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        },
+        {
+          "kind": "Name",
+          "name": "value",
+          "summary": "the value, written as text: `lowered`, `3`, `true`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the named world value is the given text, whole number or truth"
+    }
+  ],
+  "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
+  "sources": {
+    "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
+    "crates/ambition_boss_encounter/src/conditions.rs": "02e30ece0be8c9eb",
+    "crates/ambition_breakables/src/lib.rs": "4de468ed72cb5ea1",
+    "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
+    "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
+    "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
+    "crates/ambition_held_items/src/lib.rs": "5b0ce92cad1d45ab",
+    "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
+    "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
+    "crates/ambition_npc_lives/src/property.rs": "946f9fadd717ad8d",
+    "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
+    "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7d1806efd86a1429",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
+    "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
+    "crates/ambition_platformer2d_actor/src/body/follow.rs": "4752629a24080487",
+    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1274fe0bbec3abe2",
+    "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "37f0b4dd473138fa",
+    "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
+    "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
+    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "05f9bb9a6c94175a",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
+    "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
+    "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "8209eddfe6554384",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
+    "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
+    "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
+    "game/ambition_tables/src/fifty_two.rs": "0969dd2204691869",
+    "game/ambition_tables/src/poker.rs": "9f079b305d26abfa",
+    "game/ambition_tables/src/war.rs": "356dc9bf89a79e28"
+  }
+}

@@ -1,0 +1,36 @@
+(
+    characters: {
+        "npc_creator": (
+            display_name: "Garrett",
+            cast: (importance: Secondary, roles: {"story": ["mentor"], "service": ["robot-builder"]}),
+            tumbles: true,
+            manifest: "sprites/full/dennis_finch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 180 cm.
+            standing_height: Some(69.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "dennis_defender",
+            provoked_profile: Some("dennis_workshop_defender"),
+            // His body stays a civilian; only the rally changes his mind.
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            abilities: Some([RunJump, Attack, DirectionalPrimary, DirectionalSpecial, Dodge]),
+            // Keep the raid health budget. Competence comes from his timing,
+            // moves and choices, not a larger health pool.
+            max_health: Some(12),
+            // The raid wounds him and does not kill him: the brute's bomb is
+            // the blow, and he falls after his last words
+            // (`creator_final_fragment`).
+            death_traits: Some((mortality: Some(Beaten(at: 5)))),
+            tags: ["developed", "intro", "story", "finch"],
+        barks: (
+            on_hit: ["Ow. That's my good arm.", "Not the bench!", "Careful!"],
+            provoked: ["Get out of my workshop!"],
+            idle: ["Where did I put the gauge.", "Twelve newton-metres. Twelve."],
+            hall: ["I ought to sharpen that pencil.", "Have you tried it yourself? Let me know what happens."],
+        ),
+        hall_dialogue_id: Some("hall_npc_creator"),
+        ),
+    },
+)

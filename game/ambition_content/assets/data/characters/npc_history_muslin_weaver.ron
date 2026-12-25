@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Bengal (wave E). Ram Mohan Roy, Rani Lakshmibai, Rabindranath Tagore
+        // and Begum Rokeya are real; the weaver, the spinner, the student of
+        // 1952 and the poet of 1971 are original.
+        "npc_history_muslin_weaver": (
+            display_name: "Muslin Weaver of Dhaka",
+            // An original master weaver of Dhaka muslin, about 1700, with a shuttle and a fold of cloth as fine as mist.
+            manifest: "sprites/full/history_muslin_weaver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 162 cm.
+            standing_height: Some(62.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "bengal", "peaceful"],
+            barks: (
+                idle: ["Woven air.", "*the shuttle flies*", "Hold it to the light. You will see your hand through it."],
+                hall: ["A length of our finest muslin could pass through a finger ring. The Mughal court wore it; later, so did the ladies of Paris.", "Then the Company took the trade, and then came the machine cloth of Lancashire, cheaper and coarser. By the 1800s the great looms of Dhaka were quiet."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_muslin_weaver"),
+        ),
+    },
+)

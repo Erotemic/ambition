@@ -1,0 +1,11 @@
+// The prop sheets this game draws (schema `prop_sheets`), by kind. A row loads
+// `<sprite folder>/<kind>_spritesheet.png` with the rest of the art. An edit
+// here is drawn at the next start, with no Rust build.
+{
+    // The platform a knocked-out fighter comes back on.
+    "smash_respawn_platform": (),
+    // The platform that goes back and forth over the drift stage.
+    "smash_drift_platform": (),
+    // The saw of the sawmill stage.
+    "smash_saw": (),
+}

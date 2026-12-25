@@ -1,0 +1,28 @@
+(
+    characters: {
+        // An electrical spirit with a ranged attack.
+        "lightning_elemental": (
+            display_name: "Lightning Elemental",
+            hall_dialogue_id: Some("hall_lightning_elemental"),
+            manifest: "sprites/full/lightning_elemental_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(64.0),
+            composition: None,
+            locomotion: Some((run_speed: 120.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 460.0,
+                attack_range: 168.0,
+                patrol_effort: 0.42,
+                chase_effort: 0.95,
+                ranged_volley: Some((windup_s: 0.50, firing_s: 0.18, recovery_s: 0.64)),
+            )),
+            default_action_set: "lightning_elemental_arc",
+            max_health: Some(4),
+            tags: ["enemy", "fantasy", "elemental", "lightning", "electric"],
+            barks: (hall: ["*a faint crackle*"]),
+        ),
+    },
+)

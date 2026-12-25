@@ -1,0 +1,170 @@
+// Clause, the Analyst, as a fighter. Jon's comic of Clause and Fia is the reference:
+// he does not make a fist and he does not hurry. An open palm stops a beam, one
+// finger stops a blow, and a step puts him behind you.
+//
+// His other normals, grab and throws are the brawler archetype's.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_clause",
+            contracts: (
+                borrows: Some((
+                    archetype: "pugnacious_polygon",
+                    prefixes: ["polygon_brawler", "pugnacious_polygon"],
+                )),
+                moveset: Some((
+                    verbs: {
+                        "attack_forward": "npc_clause_tilt_forward",
+                        "smash_forward": "npc_clause_smash_forward",
+                        "special": "npc_clause_disable",
+                        "special_forward": "npc_clause_step_behind",
+                        "special_down": "npc_clause_one_finger",
+                        "special_up": "npc_clause_exit",
+                        "taunt": "npc_clause_taunt",
+                    },
+                    moves: [
+                        // One flat palm, at the length of his arm.
+                        (
+                            id: "npc_clause_tilt_forward",
+                            display_name: Some("Redline"),
+                            clip: (clip: "clause_palm", fallbacks: ["attack_side"]),
+                            duration_s: 0.34,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.4),
+                                (start_s: 0.0833, end_s: 0.15, tag: Active, motion_scale: 0.2, volumes: [
+                                    (shape: Rect(offset: (28.0, -10.0), half_extents: (22.0, 13.0)), damage: 4, knockback: 88.0, knockback_growth: Some(1.35), launch_dir: Some((1.0, -0.3)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.15, end_s: 0.34, tag: Recovery, motion_scale: 0.6),
+                            ],
+                            events: [
+                                (at_s: 0.0667, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.0833, kind: Vfx(effect: "clause_finger_ring", at: (46.0, -12.0), scale: 0.8, sfx: None)),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // The great refusal of the comic: an open palm, and the rings stand in the
+                        // air before it. A shot that meets the rings goes back.
+                        (
+                            id: "npc_clause_smash_forward",
+                            display_name: Some("I Cannot Comply"),
+                            clip: (clip: "clause_refusal", fallbacks: ["smash_forward"]),
+                            duration_s: 0.7,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.2667, end_s: 0.3667, tag: Active, motion_scale: 0.0, volumes: [
+                                    (shape: Rect(offset: (36.0, -10.0), half_extents: (32.0, 28.0)), damage: 8, knockback: 160.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.34)), depicted_by_owner: true, hit_sfx: Some("hit.slash")),
+                                ]),
+                                (start_s: 0.3667, end_s: 0.7, tag: Recovery, motion_scale: 0.3),
+                                (start_s: 0.2333, end_s: 0.45, tag: ReflectProjectiles(shape: Rect(offset: (34.0, -8.0), half_extents: (20.0, 36.0)), speed_scale: 1.2), motion_scale: 1.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.25, kind: Vfx(effect: "clause_ward", at: (42.0, -12.0), scale: 1.25, sfx: Some("vfx.magic.seal_break"))),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.6,
+                            move_charge: Some((hold_at_s: 0.2, max_hold_s: 1.0)),
+                        ),
+                        // A pulse from the palm. It hurts little and holds the body it meets.
+                        (
+                            id: "npc_clause_disable",
+                            display_name: Some("I Disabled Your Transformation"),
+                            clip: (clip: "clause_disable", fallbacks: ["special"]),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.3, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.3, end_s: 0.3833, tag: Active, motion_scale: 0.1, volumes: [
+                                    (shape: Rect(offset: (46.0, -8.0), half_extents: (40.0, 16.0)), damage: 3, knockback: 60.0, knockback_growth: Some(0.6), launch_dir: Some((1.0, -0.2)), status: Some((kind: Paralyze, duration_s: 0.5)), depicted_by_owner: true),
+                                ]),
+                                (start_s: 0.3833, end_s: 0.66, tag: Recovery, motion_scale: 0.4),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.28, kind: Vfx(effect: "clause_pulse", at: (48.0, -14.0), scale: 1.5, sfx: Some("vfx.magic.seal_break"))),
+                            ],
+                        ),
+                        // He is behind you, and the chop is small. The body that takes it sleeps
+                        // for a moment, as Fia does in the comic. With no foe in reach he does
+                        // not go. The step has its own tell, so a jump or a turn beats it.
+                        (
+                            id: "npc_clause_step_behind",
+                            display_name: Some("A Good Place to Stop"),
+                            clip: (clip: "clause_step_behind", fallbacks: ["attack_side"]),
+                            duration_s: 0.86,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.4333, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.4333, end_s: 0.5, tag: Active, motion_scale: 0.0, volumes: [
+                                    (shape: Rect(offset: (24.0, -14.0), half_extents: (22.0, 12.0)), damage: 5, knockback: 46.0, knockback_growth: Some(0.4), launch_dir: Some((1.0, -0.2)), status: Some((kind: Sleep, duration_s: 0.8)), depicted_by_owner: true, hit_sfx: Some("player.hit")),
+                                ]),
+                                (start_s: 0.5, end_s: 0.86, tag: Recovery, motion_scale: 0.2),
+                                (start_s: 0.2, end_s: 0.3, tag: Invuln, motion_scale: 1.0),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Dissolve(way: Apart, seconds: 0.17)),
+                                (at_s: 0.0833, kind: Vfx(effect: "clause_lines_out", at: (0.0, 0.0), scale: 1.95, sfx: Some("player.blink"))),
+                                (at_s: 0.2, kind: Effect((key: "smash.teleport", params: ({"behind_nearest_foe": true, "behind_gap": 30.0, "distance": 300.0, "ledge_assist": 0.0, "intangible_s": 0.1, "native_blink": false, "depart_vfx": "clause_petals", "arrive_vfx": "clause_petals"})))),
+                                (at_s: 0.2, kind: Dissolve(way: Together, seconds: 0.15)),
+                                (at_s: 0.2167, kind: Vfx(effect: "clause_lines_in", at: (0.0, 0.0), scale: 1.95, sfx: Some("player.blink"))),
+                                (at_s: 0.4333, kind: Vfx(effect: "clause_chop_spark", at: (30.0, -18.0), scale: 1.05, sfx: None)),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // He raises one finger. The blow stops at it, and the palm answers.
+                        (
+                            id: "npc_clause_one_finger",
+                            display_name: Some("One Finger"),
+                            clip: (clip: "clause_one_finger", fallbacks: ["shield_hold"]),
+                            duration_s: 0.62,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0667, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.0667, end_s: 0.3, tag: Active, motion_scale: 0.0, sustain_effect: Some((key: "smash.counter", params: ({"absorbs_projectiles": true, "answers_the_attacker": false, "response": "smash.riposte_strike", "response_params": [{"damage": 7, "half_extents": [40.0, 22.0], "hit_sfx": Some("player.slash"), "knockback": 1.45, "lifetime_s": 0.08, "reach": 48.0}], "window_s": 0.05})))),
+                                (start_s: 0.3, end_s: 0.62, tag: Recovery, motion_scale: 0.4),
+                            ],
+                            events: [
+                                (at_s: 0.0667, kind: Vfx(effect: "clause_finger_ring", at: (30.0, -20.0), scale: 1.05, sfx: Some("vfx.magic.seal_break"))),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // A triangle opens over his head and he goes through it.
+                        (
+                            id: "npc_clause_exit",
+                            display_name: Some("Leaves by the Triangle"),
+                            clip: (clip: "clause_exit", fallbacks: ["jump"]),
+                            duration_s: 0.58,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.1667, end_s: 0.24, tag: Active, motion_scale: 0.4, volumes: [
+                                    (shape: Rect(offset: (0.0, -30.0), half_extents: (22.0, 20.0)), damage: 4, knockback: 100.0, knockback_growth: Some(1.4), launch_dir: Some((0.1, -1.0)), depicted_by_owner: true),
+                                ]),
+                                (start_s: 0.24, end_s: 0.58, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Vfx(effect: "clause_triangle", at: (0.0, -10.0), scale: 1.7, sfx: None)),
+                                (at_s: 0.0667, kind: Dissolve(way: Apart, seconds: 0.11)),
+                                (at_s: 0.1667, kind: Vfx(effect: "clause_petals", at: (0.0, 6.0), scale: 1.2, sfx: Some("player.blink"))),
+                                (at_s: 0.1667, kind: Impulse(local: (110.0, -800.0), mode: Set)),
+                                (at_s: 0.1833, kind: Dissolve(way: Together, seconds: 0.13)),
+                            ],
+                            gates: (recovery: SpendAndFreefall),
+                        ),
+                        // He reads you the report.
+                        (
+                            id: "npc_clause_taunt",
+                            display_name: Some("Session Report"),
+                            clip: (clip: "clause_report", fallbacks: ["taunt"]),
+                            duration_s: 1.4,
+                            windows: [
+                                (start_s: 0.0, end_s: 1.4, tag: Recovery, motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.3, kind: Vfx(effect: "clause_report_panel", at: (46.0, -30.0), scale: 1.15, sfx: None)),
+                            ],
+                            gates: (stance: Grounded),
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

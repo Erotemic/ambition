@@ -1,0 +1,2220 @@
+// The source of the moves of `pugnacious_polygon`.
+// The game loads this file through the content pack (`assets/pack.ron`); edit it here.
+// Its grab boxes are stated for its standing height (68.9), not for the 48 of a
+// row that states none: a grab is the reach of the body, so it grows with the body.
+//
+// DESIGN NOTES, carried from the Rust table this file replaced. A note in
+// parentheses names the line it was written beside.
+//
+// Pugnacious Polygon: brawler archetype repertoire.
+//
+// A complete fundamentals brawler table. It mirrors the sword reference's typed
+// vocabulary but expresses every slot with close-range body mechanics: punches,
+// kicks, uppercuts, shoulder rushes, grabs, pummels, and all four throws.
+//
+// (`damage: 5,`)
+// Bigger than the opener and smaller than her forward tilt: a confirm
+// should beat repeating the jab, not beat committing to a real button.
+//
+// (`let jab = ambition_entity_catalog::authoring::cancelable(`)
+// The window opens where the active frames close (0.04 + 0.05) and runs to
+// the end of the move (0.19). Opened earlier, it would allow a cancel out of
+// startup, which is what makes a move safe on whiff.
+//
+// (`hold_at_s: 0.06,`)
+// Early in the 0.16s startup, so the opponent sees the wind-up begin
+// before the freeze.
+//
+// (`max_hold_s: 1.2,`)
+// A long hold: the move is the threat of it. 1.2s is far longer than the
+// Polygon's fill per tier, on purpose.
+//
+// (`roots: true,`)
+// Rooted, like every smash: planting the feet is the tell the opponent
+// reads. A charge you could walk around with has no commitment.
+//
+// (`gesture: ambition_entity_catalog::ChargeGesture::Special,`)
+// The button that charges it is the SPECIAL, not a smash gesture.
+//
+// (`multiplier: 1.6,`)
+// 1.6x at a full hold — 13 damage becomes 20, and the knockback too.
+//
+// (`offset: (32.0, 0.0),`)
+// 58px of reach against his standing grab's 34: it must catch someone the
+// lunge is arriving at, not someone already in range.
+//
+// (`0.24,`)
+// Just after the fists land (startup 0.13 plus the tail's shift): the
+// shock must read as a result of the impact.
+//
+// (`damage: 6,`)
+// Weaker than the slam's 11: the shock is the reach, not the payoff.
+//
+// (`knockback: 1.15,`)
+// A feel multiplier, not a launch speed. The slam's `knockback: 105.0` on a
+// `Strike` is a speed; do not copy it here.
+//
+// (`reach: 60.0,`)
+// Out in front, spanning x 16..104 body-local: it covers the ground a
+// shielding opponent stood on.
+//
+// (`hit_sfx: Some("world.rock.hit".to_string()),`)
+// Blunt. This shock and the swordfighter's riposte are the same mechanic (a
+// technique-spawned body strike), so this string is the only difference a
+// player hears.
+//
+// (`taunt: ambition_entity_catalog::authoring::taunt("pugnacious_polygon_tau`)
+// The genre shapes, on purpose. This is the unarmed half of the reference
+// pair, so a new humanoid should copy its taunt and dash attack until it has
+// a reason to differ.
+//
+// (`contract.moves.push(jab2);`)
+// Reachable only through the first jab's confirm window, so it joins the
+// moves without claiming a press of its own.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "pugnacious_polygon",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                moveset: Some((
+                    verbs: {
+                        "attack": "polygon_brawler_jab",
+                        "attack_air": "polygon_brawler_air_neutral",
+                        "attack_air_back": "polygon_brawler_air_back",
+                        "attack_air_down": "polygon_brawler_air_down",
+                        "attack_air_forward": "polygon_brawler_air_forward",
+                        "attack_air_up": "polygon_brawler_air_up",
+                        "attack_dash": "pugnacious_polygon_dash_attack",
+                        "attack_down": "polygon_brawler_tilt_down",
+                        "attack_forward": "polygon_brawler_tilt_forward",
+                        "attack_up": "polygon_brawler_tilt_up",
+                        "capture_pummel": "polygon_brawler_pummel",
+                        "capture_throw_back": "polygon_brawler_throw_back",
+                        "capture_throw_down": "polygon_brawler_throw_down",
+                        "capture_throw_forward": "polygon_brawler_throw_forward",
+                        "capture_throw_up": "polygon_brawler_throw_up",
+                        "grab": "polygon_brawler_grab",
+                        "grab_dash": "polygon_brawler_grab_dash",
+                        "smash_down": "polygon_brawler_smash_down",
+                        "smash_forward": "polygon_brawler_smash_forward",
+                        "smash_up": "polygon_brawler_smash_up",
+                        "special": "polygon_brawler_haymaker",
+                        "special_air_down": "polygon_brawler_body_drop",
+                        "special_down": "polygon_brawler_ground_slam",
+                        "special_forward": "polygon_brawler_collar",
+                        "special_up": "polygon_brawler_uppercut",
+                        "taunt": "pugnacious_polygon_taunt",
+                    },
+                    moves: [
+                        (
+                            id: "polygon_brawler_jab",
+                            display_name: None,
+                            clip: (
+                                clip: "jab",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.19,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.04,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.04,
+                                    end_s: 0.09,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (22.0, -2.0),
+                                                half_extents: (18.0, 15.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 52.0,
+                                            knockback_growth: Some(1.1),
+                                            launch_dir: Some((1.0, -0.18)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.09,
+                                    end_s: 0.19,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.09,
+                                    end_s: 0.19,
+                                    tag: Cancelable(
+                                        into: [
+                                            "polygon_brawler_jab2",
+                                        ],
+                                        condition: OnHit,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_tilt_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_side",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.29000002,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.07,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (27.0, -1.0),
+                                                half_extents: (21.0, 16.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 82.0,
+                                            knockback_growth: Some(1.52),
+                                            launch_dir: Some((1.0, -0.27)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.29000002,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_tilt_up",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.29000002,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.07,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (8.0, -25.0),
+                                                half_extents: (20.0, 24.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 102.0,
+                                            knockback_growth: Some(3.42),
+                                            launch_dir: Some((0.1, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.29000002,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_tilt_down",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.26,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.06,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.06,
+                                    end_s: 0.12,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, 12.0),
+                                                half_extents: (22.0, 11.0),
+                                            ),
+                                            damage: 5,
+                                            knockback: 68.0,
+                                            knockback_growth: Some(1.31),
+                                            launch_dir: Some((1.0, -0.16)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.12,
+                                    end_s: 0.26,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_smash_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_forward",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.59000003,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.22,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.22,
+                                    end_s: 0.3,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (30.0, -3.0),
+                                                half_extents: (24.0, 20.0),
+                                            ),
+                                            damage: 16,
+                                            knockback: 162.0,
+                                            knockback_growth: Some(3.25),
+                                            launch_dir: Some((1.0, -0.31)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.3,
+                                    end_s: 0.59000003,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.75,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_smash_up",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.56,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.2,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2,
+                                    end_s: 0.28,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (5.0, -29.0),
+                                                half_extents: (23.0, 29.0),
+                                            ),
+                                            damage: 15,
+                                            knockback: 158.0,
+                                            knockback_growth: Some(5.83),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.28,
+                                    end_s: 0.56,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.75,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_smash_down",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.57,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.19,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19,
+                                    end_s: 0.28,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 13.0),
+                                                half_extents: (34.0, 13.0),
+                                            ),
+                                            damage: 13,
+                                            knockback: 142.0,
+                                            knockback_growth: Some(2.82),
+                                            launch_dir: Some((0.8, -0.6)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.28,
+                                    end_s: 0.57,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.75,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_air_neutral",
+                            display_name: None,
+                            clip: (
+                                clip: "air_neutral",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.29000002,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.05,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.05,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (7.0, 0.0),
+                                                half_extents: (24.0, 23.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 79.0,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.15,
+                                    end_s: 0.29000002,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_air_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "air_forward",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.32999998,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.08,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.08,
+                                    end_s: 0.16,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (28.0, -3.0),
+                                                half_extents: (22.0, 18.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 108.0,
+                                            knockback_growth: Some(2.05),
+                                            launch_dir: Some((1.0, -0.32)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.32999998,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_air_back",
+                            display_name: None,
+                            clip: (
+                                clip: "air_back",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.34,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.09,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.09,
+                                    end_s: 0.16,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (-26.0, -1.0),
+                                                half_extents: (22.0, 17.0),
+                                            ),
+                                            damage: 10,
+                                            knockback: 124.0,
+                                            knockback_growth: Some(2.3),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.34,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_air_up",
+                            display_name: None,
+                            clip: (
+                                clip: "air_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.28,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.06,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.06,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (2.0, -27.0),
+                                                half_extents: (21.0, 23.0),
+                                            ),
+                                            damage: 8,
+                                            knockback: 99.0,
+                                            knockback_growth: Some(1.88),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.28,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_air_down",
+                            display_name: None,
+                            clip: (
+                                clip: "air_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.39999998,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.11,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.11,
+                                    end_s: 0.19,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (2.0, 25.0),
+                                                half_extents: (21.0, 21.0),
+                                            ),
+                                            damage: 10,
+                                            knockback: 126.0,
+                                            knockback_growth: Some(2.35),
+                                            launch_dir: Some((0.0, 1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19,
+                                    end_s: 0.39999998,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: Some(0.25),
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pugnacious_polygon_taunt",
+                            display_name: None,
+                            clip: (
+                                clip: "taunt",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.9,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.9,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pugnacious_polygon_dash_attack",
+                            display_name: None,
+                            clip: (
+                                clip: "dash_attack",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.39999998,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.05,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.05,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, -2.0),
+                                                half_extents: (16.0, 20.0),
+                                            ),
+                                            damage: 8,
+                                            knockback: 90.0,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: Some((0.92, -0.39)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.39999998,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.05,
+                                    kind: Impulse(
+                                        local: (260.0, 0.0),
+                                        mode: Add,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let haymaker = strike(Strike {`)
+                        // Neutral: `polygon_brawler_haymaker`, a charged punch.
+                        //
+                        // Before the charge it had nothing but one hitbox
+                        // (`the_census_of_specials_that_carry_no_technique`).
+                        //
+                        // A charge is not a technique. `smash_charge` is engine timeline machinery:
+                        // the move freezes at `hold_at_s` while Attack is held, and
+                        // `charge_mult` scales damage and knockback by how far the clock got.
+                        //
+                        // It does not store, in contrast with the Projectile Polygon's neutral-B,
+                        // which does (the maintainer's request is in
+                        // `projectile_polygon_moveset.rs`). A ranged fighter banks a shot and picks
+                        // its moment; a brawler commits in front of you and lands it or pays the
+                        // recovery.
+                        //
+                        // The maintainer's name stays out of this file on purpose.
+                        // `test_the_reviews_page_agrees_with_the_code_about_whose_moves_these_are`
+                        // reads his name in a moveset file as "he has spoken about this fighter",
+                        // and this brawler is on the free-to-change list.
+                        (
+                            id: "polygon_brawler_haymaker",
+                            display_name: None,
+                            clip: (
+                                clip: "polygon_brawler_haymaker",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.58,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.16,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.24,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (29.0, -4.0),
+                                                half_extents: (24.0, 19.0),
+                                            ),
+                                            damage: 13,
+                                            knockback: 142.0,
+                                            knockback_growth: Some(2.75),
+                                            launch_dir: Some((1.0, -0.28)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.24,
+                                    end_s: 0.51,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.51,
+                                    end_s: 0.58,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.18,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.6,
+                            move_charge: Some((
+                                hold_at_s: 0.06,
+                                max_hold_s: 1.2,
+                                stores: false,
+                                roots: true,
+                                sustain: WhileHeld,
+                            )),
+                            charge_gesture: Special,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let mut side_special = author_standing_grab(`)
+                        // Side: `polygon_brawler_collar`, a command grab.
+                        //
+                        // A brawler must make blocking unsafe. The travelling grab makes shielding
+                        // a decision; hitbox-only specials are all answered by holding shield.
+                        //
+                        // It needs no new engine work: `smash.capture_attempt` exists, the
+                        // stand-in's `lunge_grab` already travels, and this fighter already has a
+                        // pummel and four throws.
+                        //
+                        // The hold matches his standing grab because the throws are shared: a
+                        // captive held elsewhere would make them read differently per grab.
+                        //
+                        // The price is the recovery: 0.42s against a 0.07s catch. A command grab
+                        // that is safe on whiff would remove the shield mix-up it exists to make.
+                        (
+                            id: "polygon_brawler_collar",
+                            display_name: None,
+                            clip: (
+                                clip: "polygon_brawler_collar",
+                                fallbacks: [
+                                    "grab",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.65,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.16,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.22999999,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: Some((
+                                        key: "smash.capture_attempt",
+                                        params: ({
+                                            "half_extents": [
+                                                12.0,
+                                                13.0,
+                                            ],
+                                            "hold_offset": [
+                                                20.1,
+                                                4.3,
+                                            ],
+                                            "offset": [
+                                                26.0,
+                                                -11.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    start_s: 0.22999999,
+                                    end_s: 0.65,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.22999999,
+                                    end_s: 0.65,
+                                    tag: Cancelable(
+                                        into: [
+                                            "capture_pummel",
+                                            "capture_throw_forward",
+                                            "capture_throw_back",
+                                            "capture_throw_up",
+                                            "capture_throw_down",
+                                        ],
+                                        condition: Always,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            // He winds up in place, then lunges with the grab open: the impulse
+                            // lands as the box opens and is held through the catch, so the grab
+                            // sweeps the ground it covers. An impulse at the press carried him
+                            // through a standing target before the box opened.
+                            events: [
+                                (at_s: 0.16, kind: Impulse(local: (360.0, 0.0))),
+                                (at_s: 0.16, kind: HoldVelocity(seconds: 0.07)),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`side_special.start_impulse = Some((360.0, 0.0));`)
+                        // Additive, like the stand-in's: a grab that deleted your run would make
+                        // dashing into it worse than walking.
+                        (
+                            id: "polygon_brawler_uppercut",
+                            display_name: None,
+                            clip: (
+                                clip: "polygon_brawler_uppercut",
+                                fallbacks: [
+                                    "attack_up",
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.39,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.08,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.08,
+                                    end_s: 0.19999999,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (5.0, -20.0),
+                                                half_extents: (22.0, 27.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 104.0,
+                                            knockback_growth: Some(1.88),
+                                            launch_dir: Some((0.08, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19999999,
+                                    end_s: 0.39,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.08,
+                                    kind: Impulse(
+                                        local: (0.0, -745.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: SpendAndFreefall,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: Some(0.25),
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // The uppercut rises and then falls helpless at full gravity, as Falcon
+                        // Dive does (Jon, 2026-10-29: this fighter is a Captain Falcon). It used
+                        // to float (0.35 gravity for 1.1 s from 0.2 s), meant for the descent;
+                        // starting while the body still rose at ~460 px/s, the float stretched
+                        // the rise to 430 px (6 body heights, MEASURED in a rung 5 match) where
+                        // the impulse alone gives 241 px (745^2 / 2 x 1150).
+                        (
+                            id: "polygon_brawler_ground_slam",
+                            display_name: None,
+                            clip: (
+                                clip: "polygon_brawler_ground_slam",
+                                fallbacks: [
+                                    "attack_down",
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.54,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.13,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.13,
+                                    end_s: 0.22999999,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 15.0),
+                                                half_extents: (31.0, 13.0),
+                                            ),
+                                            damage: 11,
+                                            knockback: 105.0,
+                                            knockback_growth: Some(1.95),
+                                            launch_dir: Some((0.7, -0.72)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.22999999,
+                                    end_s: 0.48,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.48,
+                                    end_s: 0.54,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.05,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.24,
+                                    kind: Effect((
+                                        key: "smash.riposte_strike",
+                                        params: ({
+                                            "damage": 6,
+                                            "half_extents": [
+                                                44.0,
+                                                10.0,
+                                            ],
+                                            "hit_sfx": Some("world.rock.hit"),
+                                            "knockback": 1.15,
+                                            "lifetime_s": 0.1,
+                                            "reach": 60.0,
+                                        }),
+                                    )),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let grounded_down_special = ambition_entity_catalog::smash_riposte::auth`)
+                        // The slam sends a shock along the ground.
+                        //
+                        // No new engine: `smash.riposte_strike` spawns an ordinary body strike at
+                        // an authored reach. A counter reaches it as a `response`, a move reaches it
+                        // from its timeline, and both arrive as the same `ActorActionMessage`.
+                        //
+                        // `multihit` cannot say this: its pulses are a lead-in that shifts the
+                        // finisher later. A shock that follows the impact goes the other way.
+                        //
+                        // The shock runs the way he faces, not both ways, because the technique
+                        // places one box at a facing-relative reach. A slam covering both sides
+                        // would beat a shield in front and punish a wake-up behind: two options on
+                        // one button.
+                        (
+                            id: "polygon_brawler_body_drop",
+                            display_name: None,
+                            clip: (
+                                clip: "polygon_brawler_body_drop",
+                                fallbacks: [
+                                    "air_down",
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.43,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.1,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1,
+                                    end_s: 0.21000001,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 24.0),
+                                                half_extents: (24.0, 24.0),
+                                            ),
+                                            damage: 12,
+                                            knockback: 132.0,
+                                            knockback_growth: Some(2.42),
+                                            launch_dir: Some((0.0, 1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.21000001,
+                                    end_s: 0.43,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.1,
+                                    kind: Impulse(
+                                        local: (0.0, 1080.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: Some(0.29),
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_grab",
+                            display_name: None,
+                            clip: (
+                                clip: "grab",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.32,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.06,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.06,
+                                    end_s: 0.11,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: Some((
+                                        key: "smash.capture_attempt",
+                                        params: ({
+                                            "half_extents": [
+                                                27.3,
+                                                23.0,
+                                            ],
+                                            "hold_offset": [
+                                                20.1,
+                                                4.3,
+                                            ],
+                                            "offset": [
+                                                21.5,
+                                                1.4,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    start_s: 0.11,
+                                    end_s: 0.32,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.11,
+                                    end_s: 0.32,
+                                    tag: Cancelable(
+                                        into: [
+                                            "capture_pummel",
+                                            "capture_throw_forward",
+                                            "capture_throw_back",
+                                            "capture_throw_up",
+                                            "capture_throw_down",
+                                        ],
+                                        condition: Always,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_grab_dash",
+                            display_name: None,
+                            clip: (
+                                clip: "grab",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.55333334,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.093333334,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.093333334,
+                                    end_s: 0.14333333,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: Some((
+                                        key: "smash.capture_attempt",
+                                        params: ({
+                                            "half_extents": [
+                                                27.3,
+                                                23.0,
+                                            ],
+                                            "hold_offset": [
+                                                20.1,
+                                                4.3,
+                                            ],
+                                            "offset": [
+                                                21.5,
+                                                1.4,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    start_s: 0.14333333,
+                                    end_s: 0.55333334,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14333333,
+                                    end_s: 0.55333334,
+                                    tag: Cancelable(
+                                        into: [
+                                            "capture_pummel",
+                                            "capture_throw_forward",
+                                            "capture_throw_back",
+                                            "capture_throw_up",
+                                            "capture_throw_down",
+                                        ],
+                                        condition: Always,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_pummel",
+                            display_name: None,
+                            clip: (
+                                clip: "pummel",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.15,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.06,
+                                    kind: Effect((
+                                        key: "smash.capture_pummel",
+                                        params: ({
+                                            "damage": 4,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.06,
+                                    kind: Sfx(
+                                        cue: "hit.impact.light",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_throw_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_forward",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.24,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.11,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 8,
+                                            "knockback": 116.0,
+                                            "knockback_growth": 2.22,
+                                            "launch_dir": [
+                                                1.0,
+                                                -0.3,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.11,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_throw_back",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_back",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.26,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.12,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 9,
+                                            "knockback": 126.0,
+                                            "knockback_growth": 2.35,
+                                            "launch_dir": [
+                                                -1.0,
+                                                -0.27,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.12,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_throw_up",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_up",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.25,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.11,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 8,
+                                            "knockback": 120.0,
+                                            "knockback_growth": 2.28,
+                                            "launch_dir": [
+                                                0.0,
+                                                -1.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.11,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "polygon_brawler_throw_down",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_down",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.27,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.12,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 7,
+                                            "knockback": 88.0,
+                                            "knockback_growth": 1.82,
+                                            "launch_dir": [
+                                                0.28,
+                                                -0.96,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.12,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let jab2 = strike(Strike {`)
+                        // The second punch of the string, a hit-confirm. It is bound to no verb:
+                        // it is reached only by pressing attack again inside the first jab's cancel
+                        // window, and only when that jab connected (`CancelCondition::OnHit`).
+                        //
+                        // The blocked case is the point. A string that continued on `Always` would
+                        // swing the second punch into a raised shield and give the defender a free
+                        // punish. Confirmed, the string continues; blocked, she pays the jab's
+                        // recovery. That is shield pressure.
+                        //
+                        // Two punches, not a ladder: jab2 authors no cancel window of its own, so
+                        // the data shows where the string ends.
+                        (
+                            id: "polygon_brawler_jab2",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_side",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.24000001,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.05,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.05,
+                                    end_s: 0.1,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, -2.0),
+                                                half_extents: (19.0, 15.0),
+                                            ),
+                                            damage: 5,
+                                            knockback: 78.0,
+                                            knockback_growth: Some(1.3),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1,
+                                    end_s: 0.24000001,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

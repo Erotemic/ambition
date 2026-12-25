@@ -1,0 +1,57 @@
+// Cellular automata the rooms show (`ambition_content_schemas::cell_fields`,
+// drawn by `presentation::cell_fields`). Presentation only: nothing in the
+// game reads a cell.
+//
+// A field is a rule, a grid, a seed and a rate. A room shows a field in a
+// `Prop` box whose kind is `cells.<field>`, or behind it with a backdrop row.
+// The colours are the Automaton dimension's (`targets/props/automaton_props.py`
+// in the sprite renderer): CELL #78DCFF, LIME #B8F03C, AMBER #FFB846, CUBE #222246.
+(
+    looks: {
+        // Cells in the night sky: round, half lit, a trail where they die.
+        "sky_cells": (
+            colors: ["#78DCFF90"],
+            born: Some("#B8ECFFA0"),
+            afterglow: Some((color: "#5070D050", generations: 6)),
+            shape: Round,
+            gap: 0.3,
+            texels: 6,
+        ),
+        // A lit panel: the art's cells on the art's dark cube face.
+        "panel_cells": (
+            colors: ["#78DCFF"],
+            dead: Some("#222246"),
+            shape: Square,
+            gap: 0.2,
+            texels: 6,
+        ),
+    },
+    fields: {
+        // A soup of Life that settles and is seeded again.
+        "life_field_sky": (
+            rule: "life",
+            size: (80, 48),
+            seed: Soup(density: 0.3, seed: 1970),
+            rate: 6.0,
+            look: "sky_cells",
+            renew: (still: Some(60), every: Some(2400)),
+            warmup: 40,
+        ),
+        // Rule 90 from one live cell: a Sierpinski triangle drawn row by row,
+        // held, and drawn again.
+        "sierpinski_panel": (
+            rule: "W90",
+            size: (63, 32),
+            edges: Dead,
+            growth: Fill,
+            seed: Centre,
+            rate: 8.0,
+            look: "panel_cells",
+            renew: (every: Some(72)),
+        ),
+    },
+    backdrops: [
+        // Between the sky (-18) and the floor of cells on the horizon (-17).
+        (rooms: ["automaton_life"], field: "life_field_sky", cell: 8.0, parallax: 0.12, z: -17.5, opacity: 0.6),
+    ],
+)

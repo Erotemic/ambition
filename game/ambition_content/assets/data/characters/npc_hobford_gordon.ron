@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_hobford_gordon": (
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_goblin_shaman_staff`.
+            display_name: "Gordon",
+            tumbles: true,
+            manifest: "sprites/full/goblin_shaman_staff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(47.0),
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_adventurer_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
+            locomotion: Some((run_speed: 132.0, move_style: Walk)),
+            default_brain: "patrol_peaceful",
+            tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Has everyone got their bandages?", "I've brought enough for tomorrow, too.", "Somewhere without spiders next time, perhaps."],
+                on_hit: ["Ow! That will bruise.", "Please stop that."],
+                provoked: ["All right. Back away."],
+                hall: ["I always bring a spare bandage.", "I don't much like spiders."],
+            ),
+        ),
+    },
+)

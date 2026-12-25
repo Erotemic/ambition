@@ -1,0 +1,23 @@
+(
+    characters: {
+        "mantis_shrimp": (
+            hall_dialogue_id: Some("hall_mantis_shrimp"),
+            display_name: "Mantis Shrimp",
+            manifest: "sprites/full/mantis_shrimp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(56.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            cast: (importance: Background),
+            tags: ["aquatic", "animal"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it sees colors you don't have names for, and some of them are you*", "*its clubs are folded. That is the polite position.*"],
+                on_hit: ["*a crack like a pistol shot*"],
+                idle: ["*its eyes swivel independently*"],
+            ),
+        ),
+    },
+)

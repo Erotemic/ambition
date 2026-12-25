@@ -1,0 +1,146 @@
+title: military_tower_context
+---
+// Garrison of the Iron Bastion (military_tower, authority.ldtk). Its door
+// opens on Administration Plaza; the gate annex is off the parade deck.
+// The General speaks through military_general in factions.yarn. Mallory,
+// his aide, and her sister Eve keep the war room with him and Brandt.
+// No placement names this node.
+===
+
+title: military_tower_voss
+---
+Casey: EYES FRONT. Keep clear of the parade deck when the squad is drilling.
+-> What do you drill here?
+    Casey: Formations, guard changes, weapons handling. Half my recruits have only worked civilian gate posts.
+-> Do your recruits travel through the gates?
+    Casey: Some do. The first time out, I give them a good long rest after the crossing. Nobody takes a rifle on watch while they're seeing double.
+-> Thank you.
+===
+
+title: military_tower_dorsey
+---
+Dorsey: Halt! Oh, a visitor. Carry on if you're here to see the General.
+-> What is through the annex door?
+    Dorsey: The gate annex. The checkpoint opens for clearance only, and clearance comes from the General.
+    Dorsey: The checkpoint has a maintenance crawlway underneath. I am supposed to keep an eye on it as well.
+-> Have you been posted here long?
+    Dorsey: Six months. Used to work on a civilian gate. Lot more visitors there, but nobody made me salute every time the door opened.
+    Dorsey: I keep a copy of arrivals for the signals floor. Nobody told me the civilians needed one too.
+-> Thank you, Private.
+===
+
+title: military_tower_tanaka
+---
+Tanaka: Off duty. Can you pass me my boots? The clean pair.
+-> What do you do on duty?
+    Tanaka: Night watch on the signals floor. If somebody dials the annex, I have to alert the sentry and check that Ruiz got the address on the tape.
+-> Do you get much leave?
+    Tanaka: I'm meeting my sister in the Concourse when my watch ends. She gets sick coming through the ring, so I'll go with her to find something to eat.
+-> Leave her to it.
+===
+
+title: military_tower_bankole
+---
+Bankole: Corporal Bankole. You can sit on the bunk if you want. Don't wake Tanaka if she nods off.
+-> What's life like in the garrison?
+    Bankole: Fine. I can visit the shops on leave. The civilians are always asking me to help carry their suitcases. I suppose it's the uniform.
+-> Why the beret?
+    Bankole: My old regiment's. It's against the barracks dress code. Brandt hasn't spotted it yet.
+-> See you around.
+===
+
+title: military_tower_granger
+---
+Granger: Quartermaster's counter. Bring your kit here for inspection before you sign it back in.
+-> Can a visitor get equipment here?
+    Granger: Nothing without a chit. The chits are upstairs. The forms for the chits are downstairs. Welcome to the army.
+-> Where do you get the equipment?
+    Granger: We order parts from all over. Half the requisitions on my desk are waiting for freight. One supplier in PVN sent me a very polite apology and no boots.
+-> Never mind.
+===
+
+title: military_tower_ruiz
+---
+Ruiz: Signals. Every dial of the annex ring prints a line on my tape.
+-> Does the tape tell you who came through?
+    Ruiz: Which gate called, and when the connection closed. I need the sentry's report to know who walked through it.
+    Ruiz: Major Brandt asked me for a second copy for the Manifest Office. I told him the same tape twice won't tell the registrar who was on the other side.
+-> Who dialed today?
+    Ruiz: Two test calls from a public ring. The General wanted to check that the printer works. It works.
+-> I'll let you work.
+===
+
+title: military_tower_brandt
+---
+Brandt: Major Brandt, adjutant. The General sees visitors on the hour.
+-> When is the hour?
+    Brandt: Now. It is always the hour. He does not own a watch, and nobody has volunteered to give him one.
+-> What are those papers?
+    Brandt: Duty rosters and correspondence with the Manifest Office. The civilians have requested another copy of the annex logs. I sent a copy yesterday.
+    Brandt: Ruiz tells me they want the sentry's report as well. That is not what the letter said. I suppose I had better ask Dorsey for it.
+-> Is the General here all day?
+    Brandt: Unless he's inspecting the troops. If he leaves the tower for a meeting at the Administration, I have to go with him and carry the papers.
+-> Thank you, Major.
+===
+
+title: military_tower_mallory
+---
+Mallory: Appointments with the General go through me. I'm his aide. Mallory.
+-> What does an aide do?
+    Mallory: I read him what comes in. The short version. He makes a decision, very loudly, and I write it down.
+    Mallory: People think the shouting is a problem. It's efficient. Nobody ever says they didn't hear the order.
+-> Who is that by the medal case?
+    Mallory: My sister. She isn't here. Don't encourage her.
+-> Can I see the map?
+    Mallory: Look all you like. The markers are last week's. I move them on Thursdays, when he's at the Administration.
+-> I'll leave you to it.
+    Mallory: Mind the hatch on your way out. It's open more often than the rules say it should be.
+===
+
+title: military_tower_eve
+---
+Eve: Oh. You can see me. Most people walk straight past the cabinet.
+-> What are you doing up here?
+    Eve: Waiting for Mallory. The war room has very good acoustics. You can hear the signals floor through the hatch.
+-> Did your sister send you?
+    Eve: Did she say something about me? What did she say?
+    -> She said you're not here.
+        Eve: Oh. Good. That means she's pleased with me.
+    -> Nothing much.
+        Eve: That's all right. She's busy.
+-> What's in the case?
+    Eve: Medals for punctuality. The ceremony for the big one started four minutes late. Nobody's allowed to mention it.
+-> Goodbye.
+    Eve: If anyone asks, I was the coat stand.
+===
+
+title: military_tower_heavy_trooper
+---
+Heavy Trooper: Armoury. Granger signs things out, I carry them.
+-> That's a lot of armour.
+    Heavy Trooper: Regulation. I asked for the lighter set, and the form came back stamped "DENIED, SEE FORM".
+-> Do you guard the annex?
+    Heavy Trooper: When Dorsey's off. It's a lot of standing. The crawlway under the checkpoint is too small for me, so I don't have to check it.
+-> Carry on.
+===
+
+title: military_tower_diagnostic_operator
+---
+Diagnostic Operator: Careful with the cable. That one goes to the annex ring.
+-> What do you check?
+    Diagnostic Operator: The ring's power, and whether the printer agrees with it. Ruiz trusts the tape. I trust the meter. When they disagree, we both go and look.
+-> Is the ring safe?
+    Diagnostic Operator: It's a triangle. The Administration licenses triangles. I'm told that settles it.
+-> I'll leave you to it.
+===
+
+title: military_tower_cadet
+---
+Cadet: Cadet, sir! Ma'am! Visitor! Sorry. I don't know which one you are.
+-> Neither. How long have you been here?
+    Cadet: Two weeks. Voss says I march like a sack of coat hangers. I'm practising.
+-> What do cadets do?
+    Cadet: Polish things. Bunks, boots, the medal case. I'm not allowed to touch the medals yet.
+-> As you were.
+    Cadet: Thank you! As I was. Yes.
+===

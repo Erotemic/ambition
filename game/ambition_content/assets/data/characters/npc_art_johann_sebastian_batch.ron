@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_art_johann_sebastian_batch": (
+            display_name: "Johann Sebastian Batch",
+            // Writes his fugues as batches of jobs; a parody of Bach.
+            manifest: "sprites/full/art_johann_sebastian_batch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "art", "music", "peaceful"],
+            barks: (
+                on_hit: ["An interruption! Now the whole batch must run again.", "That note was not in the subject."],
+                idle: ["One voice. Now another. Now all four.", "Everything is a fugue, if you schedule it well."],
+                hall: ["I write in batches. Four voices start one after another, and they all finish together. Nobody waits. Nobody is late.", "Twenty-four keys, a prelude and a fugue in each, in order. Forty-eight jobs, and not one failed."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_johann_sebastian_batch"),
+        ),
+    },
+)

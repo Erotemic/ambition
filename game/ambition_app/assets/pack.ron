@@ -1,0 +1,37 @@
+// The versus stage's own content pack: the arena's two duelists, stated as
+// data. The versus stage is the only composition where more than one cast
+// exists, so its fighters belong to the stage, not to either demo. The manifest
+// is the pack's one list of sources: a line added here is played at the next
+// start, with no Rust build.
+//
+// `versus_rounds` is the app's own schema (`versus_rules::rounds`), which the
+// content CLI does not link. Validate, reading this tree off disk:
+//
+//     cargo test -p ambition_app --lib versus
+(
+    id: "ambition_app_versus",
+    version: "0.1.0",
+    // Every identity this pack mints is `versus:<schema>/<name>`.
+    namespace: "versus",
+    libraries: ["../../ambition_content_library/library.json"],
+    requires: [],
+    sources: [
+        // The cast: every row is a duelist the stage registers.
+        (path: "data/character_catalog.ron", schema: "character_catalog", version: 2),
+        (path: "data/movesets/arena_duelist_long.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/arena_duelist_close.ron", schema: "moveset", version: 1),
+        // The rules of the stage's room: the combat rules and the heavy line.
+        (path: "data/room_rules.ron", schema: "room_rules", version: 1),
+        // The rules of its matches: health rounds, no clock, the verb ceiling.
+        (path: "data/match_rules.ron", schema: "match_rules", version: 1),
+        // The rules of its rounds: the wins that take the match, the holds,
+        // the countdown.
+        (path: "data/versus_rounds.ron", schema: "versus_rounds", version: 1),
+        // Its room: the size, the seating point, the blast lines, the blocks.
+        (path: "data/versus_arena.ron", schema: "versus_arena", version: 1),
+        // Who it seats: the fighters, the CPU seats' brain, the teams.
+        (path: "data/versus_seats.ron", schema: "versus_seats", version: 1),
+        // The lines it shows: the score line, the round calls, its launcher row.
+        (path: "data/versus_text.ron", schema: "versus_text", version: 1),
+    ],
+)

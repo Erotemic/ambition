@@ -1,0 +1,1639 @@
+// Boss SPRITESHEET layouts — content-authored sheet specs (C6).
+//
+// Top-level shape: `{ "<boss_key>": BossSheetSpec }`, parsed into a
+// `BossCatalogFragment` for focused validation and assembled with the provider's
+// other boss data into the App-local `BossCatalog`. This file is the only
+// layout for these sheets. A boss whose key is absent here wears the provider's
+// fallback sheet (`gradient_sentinel`).
+//
+// To re-author a boss's sheet layout, edit its row here. No Rust change.
+// `boss_key` is the lowercased boss behavior id the renderer dispatches on.
+// Rows are in PNG order. A row the sheet does not ship falls back to `Rest`
+// through `BossSheetSpec::resolve_anim`.
+{
+    // idle->Rest, drift->DashEcho, noodle_whip->SideSweep,
+    // meatball_volley->FloorSlam, eye_beam->SpikeHalo, hurt->Hit, death->Death.
+    // The sheet also ships `pulse`, `dive`, `grasp` and `summon` AFTER these seven; the
+    // fight's conductor pins them by name, so they need no `BossAnim`.
+    //
+    // It floats, so `body_centered`, and the generator puts the BELL'S CENTRE
+    // at the frame's centre: the noodles hang into the lower half and the
+    // lash reaches right, and the body, position and collision box coincide.
+    // `collision_scale` sizes the frame so one sheet pixel is ~1.04 world
+    // units: the 182 px bell draws ~190 wide, the width of `combat_size`.
+    "flying_spaghetti_monster_boss": (
+        label_width: 100,
+        frame_width: 748,
+        frame_height: 696,
+        rows: [
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.132,
+                source: Some("idle"),
+            )),
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.098,
+                source: Some("drift"),
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.086,
+                source: Some("noodle_whip"),
+            )),
+            (FloorSlam, (
+                frame_count: 7,
+                duration_secs: 0.088,
+                source: Some("meatball_volley"),
+            )),
+            (SpikeHalo, (
+                frame_count: 7,
+                duration_secs: 0.09,
+                source: Some("eye_beam"),
+            )),
+            (Hit, (
+                frame_count: 4,
+                duration_secs: 0.096,
+                source: Some("hurt"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.112,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 3.81,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        // Its marinara: a reveal map per cell, drawn over it up to its damage
+        // (`presentation::fsm_sauce`). Clean at full health, a splatter at the end.
+        layers: ["sauce"],
+        // Drawn from its character's PARTS (npc_flying_spaghetti_monster_boss: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_flying_spaghetti_monster_boss"),
+        attack_tint: false,
+    ),
+    // ADR 0020 mount/rider split (G1): the giant GNU MOUNT, without the
+    // scholar (840x680; the six rows a boss sheet reads by index, then
+    // `buck` and `stomp` by name).
+    "giant_gnu": (
+        label_width: 0,
+        frame_width: 840,
+        frame_height: 680,
+        rows: [
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.11,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 10,
+                duration_secs: 0.072,
+                source: Some("hand_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 10,
+                duration_secs: 0.065,
+                source: Some("hand_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 9,
+                duration_secs: 0.09,
+                source: Some("head_down"),
+            )),
+            (Hit, (
+                frame_count: 6,
+                duration_secs: 0.08,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 10,
+                duration_secs: 0.105,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 4.5,
+        feet_anchor_y: 0.0034722222,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_giant_gnu: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_giant_gnu"),
+        attack_tint: false,
+    ),
+    // GNU2 (GNUTON-GNU2-FINALE): the giant's sheet in its harness
+    // (`giant_gnu2`, 840x680), the same rows as `giant_gnu` above, so the six
+    // a boss sheet reads by index are its rest, slams, hit and death, and its
+    // conductor pins `walk`, `buck` and `stomp` by name.
+    "gnu2": (
+        label_width: 0,
+        frame_width: 840,
+        frame_height: 680,
+        rows: [
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.11,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 10,
+                duration_secs: 0.072,
+                source: Some("hand_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 10,
+                duration_secs: 0.065,
+                source: Some("hand_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 9,
+                duration_secs: 0.09,
+                source: Some("head_down"),
+            )),
+            (Hit, (
+                frame_count: 6,
+                duration_secs: 0.08,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 10,
+                duration_secs: 0.105,
+                source: Some("death"),
+            )),
+        ],
+        // Drawn as its character is (`WorldPerPixel(1.3)`): 680 px x 1.3 =
+        // 884 world units tall, over the authored box's 630 (its larger side).
+        collision_scale: 1.4032,
+        feet_anchor_y: 0.0034722222,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_giant_gnu2: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_giant_gnu2"),
+        attack_tint: false,
+    ),
+    // GNU-ton, the scholar who rides the giant: the consolidated scholar sheet
+    // `gnu_ton_scholar_fighter` (which also carries the rider-only rows; 248x262
+    // frames). The frame is drawn 96 px of basis
+    // (the arena's 54x96 BossSpawn) x 1.687 = 162 world units tall, so his
+    // authored body (102x178 px) is 63x110: the size he had. His collision is
+    // his authored body. Centred on his body: he sits in a saddle, not on a
+    // floor.
+    //
+    // The fixed slots draw his closest rows (FloorSlam: point, SideSweep:
+    // conduct, SpikeHalo: invoke). The conductor pins the named rows past them
+    // (brace, tumble, dazed, climb) by name, and the duel pins the rows of his
+    // fighter's moves (jab, attack_side, attack_up, attack_down,
+    // smash_forward).
+    "gnu_ton_rider": (
+        label_width: 0,
+        frame_width: 248,
+        frame_height: 262,
+        rows: [
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.11,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 8,
+                duration_secs: 0.07,
+                source: Some("point"),
+            )),
+            (SideSweep, (
+                frame_count: 10,
+                duration_secs: 0.08,
+                source: Some("conduct"),
+            )),
+            (SpikeHalo, (
+                frame_count: 8,
+                duration_secs: 0.08,
+                source: Some("invoke"),
+            )),
+            (Hit, (
+                frame_count: 6,
+                duration_secs: 0.08,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 10,
+                duration_secs: 0.105,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.687,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        attack_tint: false,
+    ),
+    // The bossofthegame, the final boss: the sheet `bossofthegame_boss`, the
+    // Director's own drawing and moves with a keyboard slung on a strap
+    // and a microphone, and no pen (178x205 frames). The body is drawn at
+    // 96 px of basis (the stage's 54x96 BossSpawn) x 1.48, so his authored
+    // body (32x124 px) is about 26x101. Centred on his body, as GNU-ton is: he rides.
+    // `Death` is him going down.
+    "bossofthegame": (
+        label_width: 100,
+        frame_width: 178,
+        frame_height: 205,
+        rows: [
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.11,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 8,
+                duration_secs: 0.062,
+                source: Some("floor_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 11,
+                duration_secs: 0.06,
+                source: Some("side_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 8,
+                duration_secs: 0.06,
+                source: Some("spike_halo"),
+            )),
+            (Hit, (
+                frame_count: 5,
+                duration_secs: 0.048,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 14,
+                duration_secs: 0.062,
+                source: Some("death"),
+            )),
+            // talk
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.14,
+                source: Some("talk"),
+            )),
+            // mic_sing: the riff's tell
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("mic_sing"),
+            )),
+            // mic_point: the feedback's tell
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.08,
+                source: Some("mic_point"),
+            )),
+            // mic_call: he calls Geppetto in
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.09,
+                source: Some("mic_call"),
+            )),
+            // mic_encore: he calls Clause and Wren in
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.09,
+                source: Some("mic_encore"),
+            )),
+        ],
+        collision_scale: 1.48,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_bossofthegame: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_bossofthegame"),
+        attack_tint: false,
+    ),
+    // The three sentinel bosses share one skeleton and these seven rows; each
+    // sheet crops its frame to its own drawing (`gradient_sentinel_boss`,
+    // `clockwork_warden_boss`, `hooded_sentinel_boss`). Each publishes its body
+    // box, so it is drawn by the boss placement law.
+    "gradient_sentinel": (
+        label_width: 100,
+        frame_width: 255,
+        frame_height: 272,
+        rows: [
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.12,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 7,
+                duration_secs: 0.082,
+                source: Some("floor_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.072,
+                source: Some("side_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 8,
+                duration_secs: 0.092,
+                source: Some("spike_halo"),
+            )),
+            (DashEcho, (
+                frame_count: 7,
+                duration_secs: 0.062,
+                source: Some("dash_echo"),
+            )),
+            (Hit, (
+                frame_count: 5,
+                duration_secs: 0.09,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.6,
+        feet_anchor_y: -0.336,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_boss: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_boss"),
+        // He raises his arms to cast, and so do the bosses that wear his sheet.
+        attack_tint: false,
+    ),
+    "clockwork_warden": (
+        label_width: 100,
+        frame_width: 236,
+        frame_height: 253,
+        rows: [
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.12,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 7,
+                duration_secs: 0.082,
+                source: Some("floor_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.072,
+                source: Some("side_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 8,
+                duration_secs: 0.092,
+                source: Some("spike_halo"),
+            )),
+            (DashEcho, (
+                frame_count: 7,
+                duration_secs: 0.062,
+                source: Some("dash_echo"),
+            )),
+            (Hit, (
+                frame_count: 5,
+                duration_secs: 0.09,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.6,
+        feet_anchor_y: -0.336,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: Some("npc_clockwork_warden"),
+    ),
+    "mode_collapse_boss": (
+        label_width: 100,
+        frame_width: 243,
+        frame_height: 257,
+        rows: [
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.12,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 7,
+                duration_secs: 0.082,
+                source: Some("floor_slam"),
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.072,
+                source: Some("side_sweep"),
+            )),
+            (SpikeHalo, (
+                frame_count: 8,
+                duration_secs: 0.092,
+                source: Some("spike_halo"),
+            )),
+            (DashEcho, (
+                frame_count: 7,
+                duration_secs: 0.062,
+                source: Some("dash_echo"),
+            )),
+            (Hit, (
+                frame_count: 5,
+                duration_secs: 0.09,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.6,
+        feet_anchor_y: -0.336,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: Some("npc_mode_collapse"),
+        attack_tint: false,
+    ),
+    // rest->Rest, thrust->DashEcho, bite->FloorSlam, slash->SpikeHalo (the
+    // fireball tell), hit, death. The SVG-rigged redesign
+    // (`mockingbird_boss_v2`, 2026-10-06), drawn facing RIGHT; the first
+    // design (`mockingbird_boss/`, drawn facing left) stays published as its
+    // lineage. The sheet publishes its body box, so it is drawn by the boss
+    // placement law; `collision_scale` keeps the body about as wide on screen
+    // as the first design's.
+    "mockingbird": (
+        label_width: 118,
+        frame_width: 551,
+        frame_height: 368,
+        rows: [
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.11,
+                source: Some("rest"),
+            )),
+            (DashEcho, (
+                frame_count: 6,
+                duration_secs: 0.09,
+                source: Some("thrust"),
+            )),
+            (FloorSlam, (
+                frame_count: 6,
+                duration_secs: 0.09,
+                source: Some("bite"),
+            )),
+            (SpikeHalo, (
+                frame_count: 6,
+                duration_secs: 0.088,
+                source: Some("slash"),
+            )),
+            (Hit, (
+                frame_count: 4,
+                duration_secs: 0.08,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.105,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.9,
+        feet_anchor_y: -0.055,
+        frame_sample_inset: 1,
+        body_centered: true,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_mockingbird_boss: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_mockingbird_boss"),
+        attack_tint: false,
+    ),
+    // rest->Rest, mouth_open->FloorSlam, eye_beam->SpikeHalo, death->Death.
+    // A tight 208x288 body; collision_scale 1.0 makes the sprite, the combat
+    // box and the LDtk BossSpawn box match.
+    "smirking_behemoth_boss": (
+        label_width: 100,
+        frame_width: 208,
+        frame_height: 288,
+        rows: [
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.125,
+                source: Some("rest"),
+            )),
+            (FloorSlam, (
+                frame_count: 6,
+                duration_secs: 0.092,
+                source: Some("mouth_open"),
+            )),
+            (SpikeHalo, (
+                frame_count: 6,
+                duration_secs: 0.082,
+                source: Some("eye_beam"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.108,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.0,
+        feet_anchor_y: -0.5,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_smirking_behemoth_boss: the same sheet), row by
+        // row by name, where rigged sprites are admitted.
+        parts: Some("npc_smirking_behemoth_boss"),
+        attack_tint: false,
+    ),
+    // Reuses the T-Rex enemy PNG. idle->Rest, walk->DashEcho, charge->FloorSlam,
+    // bite->SideSweep, roar->SpikeHalo, tail_swipe and stomp (duplicate labels,
+    // kept so atlas offsets are right), hurt->Hit, death->Death.
+    // The sheet also ships `stunned`, `snap_up` and `leap` AFTER these nine;
+    // his conductor (`ambition_content_modules::trex`) pins them by name, so
+    // they need no `BossAnim`.
+    // Six rows are `retimed`: his fight plays them at its own pace (idle 0.14 s
+    // against the sheet's 0.12, the attacks rounded to whole hundredths). The
+    // fight has used these values since before the 2026-10-05 redraw, and the
+    // redraw kept the renderer's own timing.
+    "trex_boss": (
+        label_width: 100,
+        frame_width: 456,
+        frame_height: 300,
+        rows: [
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.14,
+                source: Some("idle"),
+                retimed: true,
+            )),
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.09,
+                source: Some("walk"),
+            )),
+            (FloorSlam, (
+                frame_count: 8,
+                duration_secs: 0.08,
+                source: Some("charge"),
+                retimed: true,
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.08,
+                source: Some("bite"),
+                retimed: true,
+            )),
+            (SpikeHalo, (
+                frame_count: 6,
+                duration_secs: 0.1,
+                source: Some("roar"),
+                retimed: true,
+            )),
+            (SideSweep, (
+                frame_count: 7,
+                duration_secs: 0.08,
+                source: Some("tail_swipe"),
+                retimed: true,
+            )),
+            (FloorSlam, (
+                frame_count: 6,
+                duration_secs: 0.09,
+                source: Some("stomp"),
+                retimed: true,
+            )),
+            (Hit, (
+                frame_count: 4,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            (Death, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.6,
+        feet_anchor_y: -0.5,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from the T-rex character's PARTS (the rig his hurtboxes are
+        // posed from), row by row by name, where rigged sprites are admitted.
+        parts: Some("npc_trex_enemy"),
+        attack_tint: false,
+    ),
+    // A NEW CAR! wears the prize car's sheet (`targets/characters/math_show_car.py`):
+    // boss_idle->Rest, boss_drive->DashEcho, attack_side->SideSweep,
+    // windup->FloorSlam, donut->SpikeHalo, death->Death. Its
+    // conductor (`rhai/new_car.rhai`) draws the other rows by name (brake,
+    // boss_turnaround, recover, spring_coil, spring_jump, airborne,
+    // death_idle, hit, and the `_damaged` and `_critical` rows of each).
+    // The conductor selects the hit row for the current damage state.
+    // Do not bind a generic Hit role: it replaces the current pose with
+    // an undamaged frame when the car has no expression tracks.
+    //
+    // The frame is drawn 0.53 x the box's larger side tall (its length): the
+    // 112 px car in its 208 px frame is about 80 world units high.
+    "new_car": (
+        label_width: 100,
+        frame_width: 420,
+        frame_height: 208,
+        rows: [
+            (Rest, (frame_count: 12, duration_secs: 0.11, source: Some("boss_idle"))),
+            (DashEcho, (frame_count: 8, duration_secs: 0.045, source: Some("boss_drive"))),
+            (SideSweep, (frame_count: 12, duration_secs: 0.05, source: Some("attack_side"))),
+            (FloorSlam, (frame_count: 18, duration_secs: 0.05, source: Some("windup"))),
+            (SpikeHalo, (frame_count: 24, duration_secs: 0.055, source: Some("donut"))),
+            (Death, (frame_count: 16, duration_secs: 0.085, source: Some("death"))),
+        ],
+        collision_scale: 0.53,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_new_car: the same sheet), row
+        // by row by name, where rigged sprites are admitted.
+        parts: Some("npc_new_car"),
+        // It draws its own tells (the revs, the coils' glow).
+        attack_tint: false,
+    ),
+    // The Gram Reaper (`targets/characters/gram_reaper.py`), every row in PNG
+    // order: idle->Rest, walk->DashEcho, attack_side->SideSweep,
+    // ortho_slash->FloorSlam, vanish->DashEcho, enrage->SpikeHalo,
+    // turn->Rest, edge_volley->SpikeHalo, death->Death.
+    "gram_reaper_boss": (
+        label_width: 100,
+        frame_width: 352,
+        frame_height: 352,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.12,
+                source: Some("idle"),
+            )),
+            // walk
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("walk"),
+            )),
+            // attack_side: the graph-cut slash
+            (SideSweep, (
+                frame_count: 16,
+                duration_secs: 0.06,
+                source: Some("attack_side"),
+            )),
+            // ortho_slash: the Gram-Schmidt double slash
+            (FloorSlam, (
+                frame_count: 16,
+                duration_secs: 0.06,
+                source: Some("ortho_slash"),
+            )),
+            // vanish
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.08,
+                source: Some("vanish"),
+            )),
+            // enrage
+            (SpikeHalo, (
+                frame_count: 10,
+                duration_secs: 0.09,
+                source: Some("enrage"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.07,
+                source: Some("turn"),
+            )),
+            // edge_volley
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("edge_volley"),
+            )),
+            // death
+            (Death, (
+                frame_count: 12,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.0,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+        attack_tint: false,
+    ),
+    // The Hunny Horror wears his character's sheet (`hunny_horror_boss`):
+    // idle->Rest, walk->DashEcho, slash->SideSweep, punch->FloorSlam,
+    // special->FloorSlam, taunt->SpikeHalo, hurt->Hit, death->Death. The sheet
+    // ships his fight's rows after these (hug, squeeze, throw, spit, run, flop,
+    // stunned); his conductor draws them by name, so they need no `BossAnim`.
+    //
+    // `collision_scale` draws the 212 px frame 234 world units tall over his
+    // 180-unit body (1.104 world units a pixel): standing, he is about 190
+    // units to the tips of his ears.
+    "hunny_horror_boss": (
+        label_width: 100,
+        frame_width: 288,
+        frame_height: 212,
+        rows: [
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.15,
+                source: Some("idle"),
+            )),
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.115,
+                source: Some("walk"),
+            )),
+            (SideSweep, (
+                frame_count: 8,
+                duration_secs: 0.085,
+                source: Some("slash"),
+            )),
+            (FloorSlam, (
+                frame_count: 10,
+                duration_secs: 0.08,
+                source: Some("punch"),
+            )),
+            (FloorSlam, (
+                frame_count: 10,
+                duration_secs: 0.084,
+                source: Some("special"),
+            )),
+            (SpikeHalo, (
+                frame_count: 10,
+                duration_secs: 0.1,
+                source: Some("taunt"),
+            )),
+            (Hit, (
+                frame_count: 4,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            (Death, (
+                frame_count: 12,
+                duration_secs: 0.11,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.3,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from his character's PARTS, row by row by name, where rigged
+        // sprites are admitted.
+        parts: Some("npc_hunny_horror_boss"),
+        attack_tint: false,
+    ),
+    // Wolfenstein wears his character's sheet (`wolfenstein`), every row in
+    // PNG order. His conductor draws his rows by name (each phase of a move
+    // has its own); these anims are what the engine draws when it draws him:
+    // idle->Rest, walk, prowl and run->DashEcho, hit->Hit, death->Death,
+    // taunt->SpikeHalo, the first rake blow->SideSweep, the hammer->FloorSlam,
+    // the rest Rest. A boss anim plays the FIRST row that names it.
+    //
+    // The sheet publishes his body box, so the body box places him and the
+    // frame's centre is the centre of his body. The renderer publishes him at
+    // the game's texel density (`authoring/texel_density.py`): a 924 px frame
+    // with his body 477 px of it. The frame is drawn `collision_scale` x the
+    // body box's height: 924/476.6 (the ratio of his 320-pixel lengths,
+    // 320/165, whatever the density) makes the body the 100 units of his
+    // body box.
+    // `feet_anchor_y` is the frame's own foot, for a draw with no body box.
+    "wolfenstein_boss": (
+        label_width: 100,
+        frame_width: 924,
+        frame_height: 924,
+        rows: [
+            (Rest, (
+                frame_count: 16,
+                duration_secs: 0.09,
+                source: Some("idle"),
+            )),
+            (DashEcho, (
+                frame_count: 16,
+                duration_secs: 0.075,
+                source: Some("walk"),
+            )),
+            (DashEcho, (
+                frame_count: 16,
+                duration_secs: 0.052,
+                source: Some("prowl"),
+            )),
+            (DashEcho, (
+                frame_count: 16,
+                duration_secs: 0.043,
+                source: Some("run"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.06,
+                source: Some("jump"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.06,
+                source: Some("fall"),
+            )),
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.07,
+                source: Some("land_hard"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.055,
+                source: Some("rake_tell"),
+            )),
+            (SideSweep, (
+                frame_count: 9,
+                duration_secs: 0.033,
+                source: Some("rake_a"),
+            )),
+            (Rest, (
+                frame_count: 9,
+                duration_secs: 0.033,
+                source: Some("rake_b"),
+            )),
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.055,
+                source: Some("rake_c"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.05,
+                source: Some("rake_recover"),
+            )),
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.07,
+                source: Some("hammer_tell"),
+            )),
+            (FloorSlam, (
+                frame_count: 9,
+                duration_secs: 0.033,
+                source: Some("hammer_slam"),
+            )),
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.08,
+                source: Some("hammer_stuck"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.04,
+                source: Some("hammer_pull"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.06,
+                source: Some("lunge_tell"),
+            )),
+            (Rest, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("lunge"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.035,
+                source: Some("lunge_skid"),
+            )),
+            (Rest, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("bound_rise"),
+            )),
+            (Rest, (
+                frame_count: 7,
+                duration_secs: 0.04,
+                source: Some("bound_wall"),
+            )),
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.03,
+                source: Some("bound_dive"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.09,
+                source: Some("winded"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.067,
+                source: Some("howl_tell"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("howl"),
+            )),
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.1,
+                source: Some("taunt"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.06,
+                source: Some("galvanize_tell"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.04,
+                source: Some("galvanize"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.053,
+                source: Some("lash_tell"),
+            )),
+            (Rest, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("lash"),
+            )),
+            (Rest, (
+                frame_count: 16,
+                duration_secs: 0.11,
+                source: Some("flatline"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.033,
+                source: Some("recharge"),
+            )),
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.07,
+                source: Some("awaken"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.033,
+                source: Some("shock"),
+            )),
+            (Hit, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("hit"),
+            )),
+            (Death, (
+                frame_count: 28,
+                duration_secs: 0.09,
+                source: Some("death"),
+            )),
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.12,
+                source: Some("throne_dead"),
+            )),
+            (Rest, (
+                frame_count: 20,
+                duration_secs: 0.085,
+                source: Some("throne_wake"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.08,
+                source: Some("serum_tell"),
+            )),
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.08,
+                source: Some("serum_inject"),
+            )),
+            (Rest, (
+                frame_count: 20,
+                duration_secs: 0.08,
+                source: Some("serum_surge"),
+            )),
+        ],
+        collision_scale: 1.939,
+        feet_anchor_y: -0.25,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from his character's PARTS, row by row by name, where rigged
+        // sprites are admitted.
+        parts: Some("npc_wolfenstein_boss"),
+        // His tells are drawn (a row for each), so no warm placeholder tint.
+        attack_tint: false,
+    ),
+    // The Inugami wears its character's sheet (`wolfenstein_inugami`), every
+    // row in PNG order. Its conductor draws its rows by name. The sheet
+    // publishes its body box (the skull, muzzle, ruff and jar: 110 of its 256
+    // frame pixels), so the frame is drawn 256/110 x the body box's height.
+    "wolfenstein_inugami": (
+        label_width: 100,
+        frame_width: 830,
+        frame_height: 830,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 24,
+                duration_secs: 0.047,
+                source: Some("idle"),
+            )),
+            // drift
+            (DashEcho, (
+                frame_count: 12,
+                duration_secs: 0.053,
+                source: Some("drift"),
+            )),
+            // rise
+            (Rest, (
+                frame_count: 30,
+                duration_secs: 0.059,
+                source: Some("rise"),
+            )),
+            // hit
+            (Hit, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("hit"),
+            )),
+            // death
+            (Death, (
+                frame_count: 34,
+                duration_secs: 0.069,
+                source: Some("death"),
+            )),
+            // bite_tell
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.047,
+                source: Some("bite_tell"),
+            )),
+            // bite
+            (SideSweep, (
+                frame_count: 12,
+                duration_secs: 0.033,
+                source: Some("bite"),
+            )),
+            // bite_miss
+            (Rest, (
+                frame_count: 18,
+                duration_secs: 0.047,
+                source: Some("bite_miss"),
+            )),
+            // dive_tell
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.053,
+                source: Some("dive_tell"),
+            )),
+            // dive
+            (FloorSlam, (
+                frame_count: 8,
+                duration_secs: 0.025,
+                source: Some("dive"),
+            )),
+            // buried
+            (Rest, (
+                frame_count: 16,
+                duration_secs: 0.052,
+                source: Some("buried"),
+            )),
+            // pull_free
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.042,
+                source: Some("pull_free"),
+            )),
+            // howl_tell
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.048,
+                source: Some("howl_tell"),
+            )),
+            // howl
+            (SpikeHalo, (
+                frame_count: 20,
+                duration_secs: 0.044,
+                source: Some("howl"),
+            )),
+            // storm_tell
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.057,
+                source: Some("storm_tell"),
+            )),
+            // hunt
+            (DashEcho, (
+                frame_count: 16,
+                duration_secs: 0.035,
+                source: Some("hunt"),
+            )),
+            // crash
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.025,
+                source: Some("crash"),
+            )),
+            // leash_tell
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.057,
+                source: Some("leash_tell"),
+            )),
+            // leash_whip
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.043,
+                source: Some("leash_whip"),
+            )),
+            // leash_slack
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.071,
+                source: Some("leash_slack"),
+            )),
+            // gutter
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.057,
+                source: Some("gutter"),
+            )),
+            // guttered
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.08,
+                source: Some("guttered"),
+            )),
+            // rekindle
+            (Rest, (
+                frame_count: 9,
+                duration_secs: 0.04,
+                source: Some("rekindle"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.03,
+                source: Some("turn"),
+            )),
+            // ward_kindle
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("ward_kindle"),
+            )),
+            // ward_bound
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.06,
+                source: Some("ward_bound"),
+            )),
+            // dispel
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("dispel"),
+            )),
+            // ward_ring_kindle
+            (Rest, (
+                frame_count: 26,
+                duration_secs: 0.035,
+                source: Some("ward_ring_kindle"),
+            )),
+            // ward_ring
+            (Rest, (
+                frame_count: 32,
+                duration_secs: 0.035,
+                source: Some("ward_ring"),
+            )),
+            // ward_ring_dispel
+            (Rest, (
+                frame_count: 26,
+                duration_secs: 0.035,
+                source: Some("ward_ring_dispel"),
+            )),
+            // unseen
+            (Rest, (
+                frame_count: 1,
+                duration_secs: 0.1,
+                source: Some("unseen"),
+            )),
+            // ssj2_full (a layer: its lightning when it bursts unhurtable
+            // at its last hit point)
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.04,
+                source: Some("ssj2_full"),
+            )),
+            // ssj2_green (a layer: its lightning in the chase)
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.04,
+                source: Some("ssj2_green"),
+            )),
+            // hellfire_death (it burns away in hell's fire; the last frame
+            // is empty)
+            (Rest, (
+                frame_count: 28,
+                duration_secs: 0.07,
+                source: Some("hellfire_death"),
+            )),
+        ],
+        collision_scale: 2.327,
+        feet_anchor_y: -0.215,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: Some("npc_wolfenstein_inugami"),
+        // Its tells are drawn (a row for each), so no warm placeholder tint.
+        attack_tint: false,
+    ),
+    // Marshal Gallus (`targets/characters/marshal_gallus.py`), every row in
+    // PNG order: idle->Rest, walk->DashEcho, quickdraw->SpikeHalo,
+    // spur_kick->SideSweep, dynamite->FloorSlam, hurt->Hit, death->Death; the
+    // other rows (lasso, whistle, call, high_noon, reload, enrage, turn,
+    // seated) are drawn by name. The frame is 400 square, drawn at 5/3 of
+    // his 96x140 placement. The sheet publishes its body box (the game sizes
+    // his body from it) and the body is centred in the frame (the feet at
+    // y 340), so the frame's centre, drawn at the body's, puts the feet on
+    // the floor.
+    "marshal_gallus": (
+        label_width: 100,
+        frame_width: 400,
+        frame_height: 400,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.13,
+                source: Some("idle"),
+            )),
+            // walk
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.105,
+                source: Some("walk"),
+            )),
+            // quickdraw
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("quickdraw"),
+            )),
+            // spur_kick
+            (SideSweep, (
+                frame_count: 12,
+                duration_secs: 0.065,
+                source: Some("spur_kick"),
+            )),
+            // lasso
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.075,
+                source: Some("lasso"),
+            )),
+            // dynamite
+            (FloorSlam, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("dynamite"),
+            )),
+            // whistle
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("whistle"),
+            )),
+            // call
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.08,
+                source: Some("call"),
+            )),
+            // high_noon
+            (Rest, (
+                frame_count: 16,
+                duration_secs: 0.07,
+                source: Some("high_noon"),
+            )),
+            // reload
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.09,
+                source: Some("reload"),
+            )),
+            // enrage
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.085,
+                source: Some("enrage"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.07,
+                source: Some("turn"),
+            )),
+            // hurt
+            (Hit, (
+                frame_count: 3,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            // death: the blow, the sputter, the knee, the fall; the last
+            // frame (on his face) is held.
+            (Death, (
+                frame_count: 20,
+                duration_secs: 0.09,
+                source: Some("death"),
+            )),
+            // seated
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.16,
+                source: Some("seated"),
+            )),
+        ],
+        collision_scale: 1.6667,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+        attack_tint: false,
+    ),
+    // Rocq (`targets/characters/rocq.py`): the marshal's build and frame, with
+    // the rows that his own fight and scenes use, in PNG order.
+    "rocq": (
+        label_width: 100,
+        frame_width: 400,
+        frame_height: 400,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.13,
+                source: Some("idle"),
+            )),
+            // walk
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.105,
+                source: Some("walk"),
+            )),
+            // quickdraw
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("quickdraw"),
+            )),
+            // spur_kick
+            (SideSweep, (
+                frame_count: 12,
+                duration_secs: 0.065,
+                source: Some("spur_kick"),
+            )),
+            // lasso
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.075,
+                source: Some("lasso"),
+            )),
+            // reload
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.09,
+                source: Some("reload"),
+            )),
+            // enrage
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.085,
+                source: Some("enrage"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.07,
+                source: Some("turn"),
+            )),
+            // hurt
+            (Hit, (
+                frame_count: 3,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            // death
+            (Death, (
+                frame_count: 20,
+                duration_secs: 0.09,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.6667,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+        attack_tint: false,
+    ),
+    // The Supreme Leader (renderer `supreme_leader`): rows in the PNG's
+    // order. His conductor pins every row by name
+    // (`ambition_content_modules::supreme_leader::drawn_row`); the `BossAnim`
+    // of each is the engine's fallback only. The published body rect (his
+    // idle, 144 x 322 px) is his 64 x 150 box: 0.466 units a pixel, so the
+    // 480 px frame draws 224 tall, `collision_scale` 1.49 over the box.
+    "supreme_leader": (
+        label_width: 100,
+        frame_width: 640,
+        frame_height: 480,
+        rows: [
+            // idle
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.13,
+                source: Some("idle"),
+            )),
+            // walk
+            (DashEcho, (
+                frame_count: 8,
+                duration_secs: 0.11,
+                source: Some("walk"),
+            )),
+            // order
+            (SpikeHalo, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("order"),
+            )),
+            // decree
+            (FloorSlam, (
+                frame_count: 12,
+                duration_secs: 0.075,
+                source: Some("decree"),
+            )),
+            // aim
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.07,
+                source: Some("aim"),
+            )),
+            // sweep
+            (SideSweep, (
+                frame_count: 10,
+                duration_secs: 0.06,
+                source: Some("sweep"),
+            )),
+            // gate_out
+            (Rest, (
+                frame_count: 8,
+                duration_secs: 0.06,
+                source: Some("gate_out"),
+            )),
+            // gate_in
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.06,
+                source: Some("gate_in"),
+            )),
+            // report
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.1,
+                source: Some("report"),
+            )),
+            // mandate
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.07,
+                source: Some("mandate"),
+            )),
+            // overheat
+            (Rest, (
+                frame_count: 10,
+                duration_secs: 0.1,
+                source: Some("overheat"),
+            )),
+            // address
+            (Rest, (
+                frame_count: 12,
+                duration_secs: 0.12,
+                source: Some("address"),
+            )),
+            // emergency
+            (Rest, (
+                frame_count: 14,
+                duration_secs: 0.08,
+                source: Some("emergency"),
+            )),
+            // turn
+            (Rest, (
+                frame_count: 6,
+                duration_secs: 0.07,
+                source: Some("turn"),
+            )),
+            // hurt
+            (Hit, (
+                frame_count: 3,
+                duration_secs: 0.09,
+                source: Some("hurt"),
+            )),
+            // death
+            (Death, (
+                frame_count: 20,
+                duration_secs: 0.09,
+                source: Some("death"),
+            )),
+        ],
+        collision_scale: 1.4907,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+        attack_tint: false,
+    ),
+    "mother_lode": (
+        label_width: 100,
+        frame_width: 768,
+        frame_height: 864,
+        rows: [
+            (Rest, (frame_count: 8, duration_secs: 0.125, source: Some("idle"))),
+            (Rest, (frame_count: 10, duration_secs: 0.09, source: Some("hammer_lift"))),
+            (SideSweep, (frame_count: 8, duration_secs: 0.049, source: Some("side_sweep"))),
+            (Rest, (frame_count: 9, duration_secs: 0.095, source: Some("fault_coil"))),
+            (FloorSlam, (frame_count: 8, duration_secs: 0.051, source: Some("fault"))),
+            (Rest, (frame_count: 10, duration_secs: 0.105, source: Some("shed_tell"))),
+            (SpikeHalo, (frame_count: 10, duration_secs: 0.054, source: Some("shed"))),
+            (Hit, (frame_count: 5, duration_secs: 0.066, source: Some("hit"))),
+            (Death, (frame_count: 18, duration_secs: 0.07, source: Some("death"))),
+            (Rest, (frame_count: 1, duration_secs: 0.25, source: Some("death_idle"))),
+            (Rest, (frame_count: 12, duration_secs: 0.10, source: Some("split_tell"))),
+            (FloorSlam, (frame_count: 8, duration_secs: 0.051, source: Some("split"))),
+            (Rest, (frame_count: 12, duration_secs: 0.08, source: Some("core_open"))),
+        ],
+        // Larger art around the unchanged, centered 154x208 logical body.
+        collision_scale: 3.8170285714,
+        feet_anchor_y: -0.1203703704,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // The authored attack colors and part-based recovery/defeat poses.
+        parts: Some("mother_lode"),
+        attack_tint: false,
+    ),
+    "barrow_king": (
+        label_width: 100,
+        frame_width: 448,
+        frame_height: 432,
+        rows: [
+            (Rest, (frame_count: 6, duration_secs: 0.14, source: Some("idle"))),
+            (Rest, (frame_count: 8, duration_secs: 0.11, source: Some("walk"))),
+            (DashEcho, (frame_count: 6, duration_secs: 0.07, source: Some("dash"))),
+            (SideSweep, (frame_count: 16, duration_secs: 0.06, source: Some("attack_side"))),
+            (Hit, (frame_count: 3, duration_secs: 0.09, source: Some("hurt"))),
+            (Death, (frame_count: 12, duration_secs: 0.1, source: Some("death"))),
+            (Rest, (frame_count: 8, duration_secs: 0.1, source: Some("reap_tell"))),
+            (SideSweep, (frame_count: 6, duration_secs: 0.06, source: Some("reap"))),
+            (Rest, (frame_count: 9, duration_secs: 0.105, source: Some("sceptre_tell"))),
+            (FloorSlam, (frame_count: 7, duration_secs: 0.06, source: Some("sceptre_slam"))),
+            (Rest, (frame_count: 10, duration_secs: 0.11, source: Some("brand_tell"))),
+            (SpikeHalo, (frame_count: 7, duration_secs: 0.06, source: Some("brand"))),
+            (Rest, (frame_count: 11, duration_secs: 0.11, source: Some("sentence_tell"))),
+            (SpikeHalo, (frame_count: 10, duration_secs: 0.06, source: Some("sentence"))),
+            (Rest, (frame_count: 10, duration_secs: 0.1, source: Some("spent"))),
+            (Rest, (frame_count: 9, duration_secs: 0.1, source: Some("coronation"))),
+            (Rest, (frame_count: 1, duration_secs: 0.25, source: Some("death_idle"))),
+        ],
+        collision_scale: 2.170854,
+        feet_anchor_y: -0.333333,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        parts: None,
+        attack_tint: false,
+    ),
+}

@@ -1,0 +1,38 @@
+// The rooms the game resolves from their address at play time (a
+// `RoomSource`), not from a world file. Read by the LDtk validator;
+// `ambition_content::hotel` holds the source, and a test holds the two equal.
+(
+    // A door may lead to an address in one of these domains.
+    domains: ["hotel/", "shifting_wing/", "sky/"],
+    // The authored rooms the sources copy to each address. Their zones lead
+    // where the source says, so no authored link names them.
+    templates: [
+        "math_hotel_corridor",
+        "math_hotel_floor",
+        "math_hotel_guest_room",
+        "math_hotel_guest_room_twin",
+        "math_hotel_guest_suite",
+        "math_hotel_girdle_apartment",
+        "math_hotel_courtyard",
+        "math_hotel_room_barber",
+        "math_hotel_room_furrier",
+        "math_hotel_room_goras",
+        "math_hotel_room_hitchhiker",
+        "math_hotel_room_grotendeck",
+        "math_hotel_room_rat",
+        "math_hotel_room_books",
+        "math_hotel_room_tech_bro",
+        "math_hotel_room_prince",
+        "math_hotel_room_calculator",
+        "math_hotel_room_curve",
+        "math_hotel_room_twin_primes",
+        "math_hotel_room_dead_cow",
+        "math_hotel_room_overflow",
+        "math_hotel_room_monster",
+        "math_shifting_entry",
+        "math_shifting_hall",
+        "math_shifting_gap",
+        "math_shifting_closet",
+        "math_shifting_checkout",
+    ],
+)

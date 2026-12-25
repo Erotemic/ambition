@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_gate_janitor": (
+            display_name: "Gate Janitor",
+            manifest: "sprites/full/kernel_guide_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            tags: ["intro", "utility", "placeholder_sprite"],
+        barks: (
+            on_hit: ["I just mopped that!", "You're tracking it in.", "The gate was closed for a REASON."],
+            provoked: ["You're on my list now."],
+            idle: ["Still wet there.", "Who left those papers on the bench?", "A clean gate is a functional gate."],
+            hall: ["Someone tracked entropy all down corridor four. Again.", "A clean gate is a quiet gate. Nobody thanks a quiet gate."],
+        ),
+        hall_dialogue_id: Some("hall_npc_gate_janitor"),
+        ),
+    },
+)

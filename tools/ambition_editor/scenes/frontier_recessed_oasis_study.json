@@ -1,0 +1,986 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      0,
+      220
+    ],
+    "view_height": 850,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "cards": [
+    {
+      "id": "planet",
+      "target": "frontier_layer_gas_giant",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky",
+      "pos": [
+        1040,
+        1030,
+        -3900
+      ],
+      "scale": 1.95,
+      "paint": 0,
+      "opacity": 0.8
+    },
+    {
+      "id": "horizon-0",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        -3150,
+        -180,
+        -2700
+      ],
+      "scale": 1.8,
+      "paint": 0,
+      "tint": "#d4c3a5"
+    },
+    {
+      "id": "horizon-1",
+      "target": "frontier_terrain_split_butte",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        -1300,
+        -175,
+        -2450
+      ],
+      "scale": 1.35,
+      "paint": 0,
+      "tint": "#d4c3a5"
+    },
+    {
+      "id": "horizon-2",
+      "target": "frontier_terrain_hoodoo_ridge",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        -750,
+        -175,
+        -2450
+      ],
+      "scale": 1.4,
+      "paint": 0,
+      "tint": "#d4c3a5"
+    },
+    {
+      "id": "horizon-3",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        700,
+        -180,
+        -2550
+      ],
+      "scale": 1.65,
+      "paint": 0,
+      "tint": "#d4c3a5"
+    },
+    {
+      "id": "horizon-4",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        -480,
+        -150,
+        -950
+      ],
+      "scale": 1.3,
+      "paint": 0,
+      "tint": "#d4c3a5"
+    },
+    {
+      "id": "horizon-5",
+      "target": "frontier_terrain_basin_fill",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "distant-terrain",
+      "pos": [
+        -1650,
+        -315,
+        -1000
+      ],
+      "scale": 2.4,
+      "paint": 0,
+      "tint": "#cebaa8"
+    },
+    {
+      "id": "west-rim",
+      "target": "frontier_biome_plateau_west",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "plateau",
+      "pos": [
+        -1300,
+        760.8,
+        -690
+      ],
+      "scale": 1.12,
+      "paint": 0,
+      "tint": "#c5b4a0"
+    },
+    {
+      "id": "west-rim-town-0",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rim-settlement",
+      "pos": [
+        -771.92,
+        759.12,
+        -690
+      ],
+      "scale": 0.8400000000000001,
+      "paint": 1,
+      "tint": "#c5b4a0"
+    },
+    {
+      "id": "west-rim-town-1",
+      "target": "frontier_biome_rim_water_tower",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rim-settlement",
+      "pos": [
+        -612.589,
+        829.075,
+        -690
+      ],
+      "scale": 0.7616000000000002,
+      "paint": 1,
+      "tint": "#c5b4a0"
+    },
+    {
+      "id": "east-rim",
+      "target": "frontier_biome_plateau_east",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "plateau",
+      "pos": [
+        500,
+        708.0,
+        -690
+      ],
+      "scale": 1.2,
+      "paint": 0,
+      "tint": "#c9c0a8"
+    },
+    {
+      "id": "east-rim-town-0",
+      "target": "frontier_biome_rim_house_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rim-settlement",
+      "pos": [
+        900.44,
+        720.36,
+        -690
+      ],
+      "scale": 1.02,
+      "paint": 1,
+      "tint": "#c9c0a8"
+    },
+    {
+      "id": "east-rim-town-1",
+      "target": "frontier_biome_rim_house_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rim-settlement",
+      "pos": [
+        1101.8,
+        706.2,
+        -690
+      ],
+      "scale": 0.8999999999999999,
+      "paint": 1,
+      "tint": "#c9c0a8"
+    },
+    {
+      "id": "behind-bank",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "midground",
+      "pos": [
+        -850,
+        30,
+        -155
+      ],
+      "scale": 1.18,
+      "paint": 0,
+      "tint": "#c7c09a"
+    },
+    {
+      "id": "behind-bank-east",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "midground",
+      "pos": [
+        110,
+        15,
+        -180
+      ],
+      "scale": 1.0,
+      "paint": 0,
+      "tint": "#c8bda0"
+    },
+    {
+      "id": "seep",
+      "target": "frontier_biome_spring_rock",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "spring",
+      "pos": [
+        -503.1,
+        173.82,
+        -7
+      ],
+      "scale": 1.02,
+      "paint": 1
+    },
+    {
+      "id": "bank",
+      "target": "frontier_biome_oasis_bank",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "pos": [
+        -790,
+        30,
+        0
+      ],
+      "scale": 1.58,
+      "paint": 0
+    },
+    {
+      "id": "water",
+      "target": "frontier_biome_spring_pool",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "water",
+      "pos": [
+        -790,
+        30,
+        0
+      ],
+      "scale": 1.58,
+      "paint": 1
+    },
+    {
+      "id": "ground-vegetation-0",
+      "target": "frontier_biome_palm_tall",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -708.55,
+        306.95,
+        -20
+      ],
+      "scale": 0.95,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-1",
+      "target": "frontier_biome_palm_short",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -538.74,
+        208.32,
+        -16
+      ],
+      "scale": 0.86,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-2",
+      "target": "frontier_biome_palm_short",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        332.9,
+        218.8,
+        -24
+      ],
+      "scale": 0.9,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-3",
+      "target": "frontier_biome_palm_tall",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        439.65,
+        375.15,
+        -18
+      ],
+      "scale": 1.15,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-4",
+      "target": "frontier_biome_palm_short",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        576.52,
+        171.64,
+        -12
+      ],
+      "scale": 0.72,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-5",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -374.25,
+        19.5,
+        -2
+      ],
+      "scale": 0.75,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-6",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -281.5,
+        -20.0,
+        1
+      ],
+      "scale": 0.5,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-7",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        301.25,
+        21.3,
+        -2
+      ],
+      "scale": 0.65,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-8",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        252.75,
+        -12.9,
+        1
+      ],
+      "scale": 0.55,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-9",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -621.0,
+        34.68,
+        0
+      ],
+      "scale": 0.68,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-10",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        419.75,
+        33.92,
+        0
+      ],
+      "scale": 0.67,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-11",
+      "target": "frontier_biome_dry_grass",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -741.6,
+        19.0,
+        0
+      ],
+      "scale": 0.6,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-12",
+      "target": "frontier_biome_dry_grass",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        655.32,
+        14.8,
+        0
+      ],
+      "scale": 0.53,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-13",
+      "target": "frontier_biome_barrel_cactus",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -767.8,
+        29.2,
+        0
+      ],
+      "scale": 0.55,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-14",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -774.25,
+        68.15,
+        -1
+      ],
+      "scale": 0.65,
+      "paint": 3
+    },
+    {
+      "id": "ground-vegetation-15",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        537.6,
+        72.08,
+        -1
+      ],
+      "scale": 0.68,
+      "paint": 3
+    },
+    {
+      "id": "rest-shelter",
+      "target": "frontier_biome_rim_house_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "oasis-shelter",
+      "pos": [
+        429.06,
+        128.14,
+        -7
+      ],
+      "scale": 1.23,
+      "paint": 2
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        -434,
+        -17.4,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 9
+    },
+    {
+      "id": "foreground-bank-west",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        -1170,
+        -93,
+        140
+      ],
+      "scale": 1.02,
+      "paint": 0,
+      "tint": "#a69a72"
+    },
+    {
+      "id": "foreground-bank-east",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        475,
+        -101,
+        140
+      ],
+      "scale": 1.02,
+      "paint": 0,
+      "tint": "#a29a71"
+    },
+    {
+      "id": "foreground-plants-0",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        -712.5,
+        -20.575,
+        140
+      ],
+      "scale": 1.1,
+      "paint": 3
+    },
+    {
+      "id": "foreground-plants-1",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        -814.5,
+        -4.728,
+        140
+      ],
+      "scale": 0.9,
+      "paint": 3
+    },
+    {
+      "id": "foreground-plants-2",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        -585.0,
+        -75.816,
+        140
+      ],
+      "scale": 1.0,
+      "paint": 3
+    },
+    {
+      "id": "foreground-plants-3",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        492.5,
+        -30.23,
+        140
+      ],
+      "scale": 1.3,
+      "paint": 3
+    },
+    {
+      "id": "foreground-plants-4",
+      "target": "frontier_biome_palm_short",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        653.75,
+        185.302,
+        140
+      ],
+      "scale": 1.25,
+      "paint": 3
+    },
+    {
+      "id": "foreground-plants-5",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-plants",
+      "pos": [
+        591.0,
+        -14.719,
+        140
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "lower-shore",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "midground",
+      "pos": [
+        -910,
+        -50,
+        -30
+      ],
+      "scale": 1.7,
+      "paint": 0,
+      "tint": "#adba93"
+    },
+    {
+      "id": "shore-reeds-0",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -428.0,
+        31.52,
+        -1
+      ],
+      "scale": 0.76,
+      "paint": 3
+    },
+    {
+      "id": "shore-reeds-1",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -342.0,
+        -15.04,
+        -1
+      ],
+      "scale": 0.48,
+      "paint": 3
+    },
+    {
+      "id": "shore-reeds-2",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        286.0,
+        -6.88,
+        -1
+      ],
+      "scale": 0.56,
+      "paint": 3
+    },
+    {
+      "id": "shore-reeds-3",
+      "target": "frontier_biome_reeds",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        343.25,
+        33.3,
+        -1
+      ],
+      "scale": 0.65,
+      "paint": 3
+    },
+    {
+      "id": "green-thicket-0",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -545.0,
+        42.8,
+        -1
+      ],
+      "scale": 0.8,
+      "paint": 3
+    },
+    {
+      "id": "green-thicket-1",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        -447.0,
+        27.6,
+        -1
+      ],
+      "scale": 0.6,
+      "paint": 3
+    },
+    {
+      "id": "green-thicket-2",
+      "target": "frontier_biome_brittlebush",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground-vegetation",
+      "pos": [
+        384.75,
+        45.08,
+        -1
+      ],
+      "scale": 0.83,
+      "paint": 3
+    }
+  ],
+  "supports": [],
+  "background": [
+    "#87a9bb",
+    "#e9d4a7"
+  ],
+  "fog_color": "#c7c6a8",
+  "fog_distance": 3400,
+  "fog_max": 0.76,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ]
+}

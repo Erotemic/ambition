@@ -1,0 +1,1783 @@
+{
+  "version": 1,
+  "doc": [
+    "THE LDTK AUTHORING CONTRACT \u2014 one file, two readers.",
+    "",
+    "Rust PROVES it: `contract::prover` builds each entity from this table, runs the",
+    "real `entity_to_runtime`, and asserts every claim here in both directions \u2014 a",
+    "`required` field whose removal does NOT fail the converter is a test failure, and",
+    "so is an entity that fails to convert when only its declared-required fields are",
+    "present. So this file cannot claim a requirement the parser does not enforce, and",
+    "the parser cannot enforce a requirement this file does not declare.",
+    "",
+    "Python ENFORCES it: `validate_rules.entity_contract` reads this same file with no",
+    "cargo in sight, which is the whole point \u2014 the agent this engine exists to serve",
+    "has no build lease and could not otherwise discover any of it.",
+    "",
+    "Adding a required field is therefore ONE edit here plus the parser change. There is",
+    "no second list to keep."
+  ],
+  "keys": {
+    "presence": "required = the converter refuses the entity without it. recommended = the converter accepts absence, but every author wants it (authoring warns). optional = silent.",
+    "on_invalid": "what the RUNTIME does with a value this field's declared grammar rejects. refused = the converter returns Err. silent_default = the converter accepts it and quietly substitutes `default` \u2014 authoring treats this as an ERROR anyway, because a typo here is invisible and there is no extension story. open = the fallthrough is a real extension point with real consumers, so authoring says nothing.",
+    "values / patterns": "the closed literal set and the regex grammars that complete it. Both empty means the field has no declared grammar.",
+    "sample / poison": "prober-only. `sample` is a value that must convert; `poison` overrides the default illegal value the prober pokes with.",
+    "undeclared fields": "carry no rule. `name`, free-form ids and pure tuning numbers are deliberately absent."
+  },
+  "entities": [
+    {
+      "identifier": "PlayerStart",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": []
+    },
+    {
+      "identifier": "SceneryCard",
+      "probe_size": [
+        64,
+        64
+      ],
+      "note": "Presentation only: one card of the room's spatial scenery. Its box can lie outside the room. Write cards with `ambition_ldtk_tools scenery apply` from a Scene Composer recipe.",
+      "fields": [
+        {
+          "name": "kind",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "fantasy_upland_snow_saddle",
+          "note": "The prop sheet whose idle row draws the card."
+        },
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "mountain-0",
+          "note": "Stable placement identity from the composition."
+        },
+        {
+          "name": "plane",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "xy",
+          "values": [
+            "xy",
+            "xz",
+            "zy"
+          ],
+          "default": "xy"
+        },
+        {
+          "name": "depth",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "-1980",
+          "default": "0",
+          "note": "Room units from the play plane. Positive is toward the camera."
+        },
+        {
+          "name": "skirt",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "1800",
+          "default": "0",
+          "note": "Room units the art's last texel row continues below the box: a landform's ground, never a cut edge in the air."
+        },
+        {
+          "name": "foot",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.985",
+          "default": "1",
+          "note": "The frame row (normalized, y down) the skirt continues from: the art's last solid row."
+        },
+        {
+          "name": "flip_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        },
+        {
+          "name": "paint",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "2",
+          "note": "Paint order among cards at one depth."
+        },
+        {
+          "name": "tint",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "#dfe9e3",
+          "patterns": [
+            "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+          ]
+        },
+        {
+          "name": "opacity",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.8"
+        },
+        {
+          "name": "haze_color",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "#d2dfd5",
+          "patterns": [
+            "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+          ]
+        },
+        {
+          "name": "haze",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.5"
+        },
+        {
+          "name": "repeat_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3"
+        },
+        {
+          "name": "repeat_y",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "1"
+        },
+        {
+          "name": "clip",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "0,0,0.5,1",
+          "note": "Normalized x0,y0,x1,y1 of the drawn image, y down.",
+          "patterns": [
+            "^\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3}\\s*$"
+          ]
+        },
+        {
+          "name": "core",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "0.1,0.5,0.9,1;0.3,0.2,0.7,0.5",
+          "note": "Disjoint rectangles x0,y0,x1,y1 (normalized, y down) of the frame's fully opaque interior, separated by ';': an occlusion hint.",
+          "patterns": [
+            "^\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3}(\\s*;\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3})*\\s*$"
+          ]
+        },
+        {
+          "name": "cover",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "0.1,0.5,0.9,1;0.3,0.2,0.7,0.5",
+          "note": "Rectangles x0,y0,x1,y1 (normalized, y down) whose union holds all of the frame's art, separated by ';': the renderer draws only these.",
+          "patterns": [
+            "^\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3}(\\s*;\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3})*\\s*$"
+          ]
+        },
+        {
+          "name": "box",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "12.5,-340.25,1210.75,402.5",
+          "note": "The exact x,y,w,h of the card in room units when it is not whole units. The LDtk box is its rounding.",
+          "patterns": [
+            "^\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3}\\s*$"
+          ]
+        },
+        {
+          "name": "frame",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0"
+        },
+        {
+          "name": "animated",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        }
+      ]
+    },
+    {
+      "identifier": "Solid",
+      "probe_size": [
+        32,
+        16
+      ],
+      "fields": [
+        {
+          "name": "color",
+          "presence": "optional",
+          "patterns": [
+            "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+          ],
+          "on_invalid": "refused",
+          "sample": "#3D334D",
+          "note": "the colour of this one block, over the level's `block_color`; absent leaves the block to the level and its kind's art"
+        }
+      ]
+    },
+    {
+      "identifier": "OneWayPlatform",
+      "probe_size": [
+        32,
+        16
+      ],
+      "fields": []
+    },
+    {
+      "identifier": "HazardBlock",
+      "probe_size": [
+        32,
+        16
+      ],
+      "note": "the RESET volume (the pit floor). A surface that HURTS is a DamageVolume.",
+      "fields": []
+    },
+    {
+      "identifier": "PogoOrb",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": []
+    },
+    {
+      "identifier": "BlinkWall",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": [
+        {
+          "name": "tier",
+          "presence": "optional",
+          "values": [
+            "Soft",
+            "Hard"
+          ],
+          "on_invalid": "refused",
+          "default": "Soft",
+          "sample": "Hard",
+          "note": "which blink upgrade dissolves this wall"
+        }
+      ]
+    },
+    {
+      "identifier": "ReboundPad",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "impulseX",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "600",
+          "note": "horizontal launch impulse; the pad has no default and the converter refuses without it"
+        },
+        {
+          "name": "impulseY",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "-700",
+          "note": "vertical launch impulse (negative is UP)"
+        }
+      ]
+    },
+    {
+      "identifier": "BreakablePlatform",
+      "probe_size": [
+        32,
+        16
+      ],
+      "fields": [
+        {
+          "name": "collision",
+          "presence": "optional",
+          "values": [
+            "Solid",
+            "OneWayUp"
+          ],
+          "on_invalid": "refused",
+          "default": "Solid",
+          "sample": "Solid"
+        },
+        {
+          "name": "trigger",
+          "presence": "optional",
+          "values": [
+            "OnHit",
+            "OnStand",
+            "Either"
+          ],
+          "on_invalid": "refused",
+          "default": "OnHit",
+          "sample": "OnHit",
+          "note": "OnStand needs a collision that blocks movement"
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "values": [
+            "Never",
+            "Persistent",
+            "OnRoomReload",
+            "AfterSeconds"
+          ],
+          "patterns": [
+            "^AfterSeconds:\\s*[-+0-9.eE]+$"
+          ],
+          "on_invalid": "refused",
+          "default": "OnRoomReload",
+          "sample": "OnRoomReload",
+          "note": "Empty or absent reads `OnRoomReload`: the pickup is back when its room is built again (Q154). `Never` (and `Persistent`) keeps it gone for the run once collected: the occurrence ledger remembers it `Consumed`, and a checkpoint restore brings back only one taken after the checkpoint. `AfterSeconds` pairs with a positive `respawn_seconds`: the pickup regrows that many seconds of world time after it is collected, also while its room is not live (Q152)"
+        },
+        {
+          "name": "respawn_seconds",
+          "presence": "optional",
+          "requires_value_of": {
+            "field": "respawn",
+            "equals": "AfterSeconds"
+          },
+          "positive": true,
+          "on_invalid": "refused",
+          "sample": "2.5"
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
+        },
+        {
+          "name": "blast_only",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
+        },
+        {
+          "name": "solid_return",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Wait",
+            "Push"
+          ],
+          "sample": "Push",
+          "note": "What a solid that returns does with an item or a living body in its place. Absent is the game's rule: push an item, wait for a body."
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set region.rail_frontier_siding_line.closed",
+          "note": "it is in its room only while this is true, also when the flag changes while the room is live. One that is broken for good does not come back. Absent is always."
+        }
+      ]
+    },
+    {
+      "identifier": "BreakablePogoOrb",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "values": [
+            "Never",
+            "Persistent",
+            "OnRoomReload",
+            "AfterSeconds"
+          ],
+          "patterns": [
+            "^AfterSeconds:\\s*[-+0-9.eE]+$"
+          ],
+          "on_invalid": "refused",
+          "default": "Never",
+          "sample": "OnRoomReload"
+        },
+        {
+          "name": "respawn_seconds",
+          "presence": "optional",
+          "requires_value_of": {
+            "field": "respawn",
+            "equals": "AfterSeconds"
+          },
+          "positive": true,
+          "on_invalid": "refused",
+          "sample": "2.5"
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
+        }
+      ]
+    },
+    {
+      "identifier": "LoadingZone",
+      "probe_size": [
+        32,
+        48
+      ],
+      "note": "target_room / target_zone pairing and arrival geometry are checked by the room-graph rules in validate.py; they are not converter refusals.",
+      "fields": [
+        {
+          "name": "activation",
+          "presence": "optional",
+          "values": [
+            "Door",
+            "EdgeExit",
+            "Walk"
+          ],
+          "on_invalid": "refused",
+          "default": "Door",
+          "sample": "EdgeExit",
+          "note": "REFUSED since 2026-08-21, and the note it replaces said why: `anything the converter does not recognise silently becomes a Door, so edgeexit is a door and nothing says so`. LDtk types this field as free-text String with default Door, so an author spells it from memory -- which is also why the shipped worlds read 127 Door / 24 EdgeExit / 0 Walk. One parse now owns the mapping (LoadingZoneActivation::from_authored); it trims and lowercases, so case and stray whitespace are forgiven and a genuine typo is an error in both the converter and the validator. The old match accepted `walk` but not `edgeexit` -- one variant forgiving, its sibling not."
+        },
+        {
+          "name": "presentation",
+          "presence": "optional",
+          "values": [
+            "Default",
+            "SceneArt",
+            "SceneLabel",
+            "Continuous"
+          ],
+          "on_invalid": "refused",
+          "default": "Default",
+          "sample": "SceneLabel"
+        },
+        {
+          "name": "door_skin",
+          "presence": "optional",
+          "on_invalid": "open",
+          "requires_fields": ["presentation"],
+          "sample": "gallery_characters",
+          "note": "For a Door with SceneLabel presentation. Select a room dressing key for the door and its opening strip."
+        }
+      ]
+    },
+    {
+      "identifier": "DamageVolume",
+      "probe_size": [
+        32,
+        16
+      ],
+      "fields": [
+        {
+          "name": "path_points",
+          "presence": "optional",
+          "min_points": 2,
+          "on_invalid": "silent_default",
+          "default": "no motion at all",
+          "sample": "0,0;100,0",
+          "note": "fewer than two parseable points is not an error at runtime \u2014 the hazard simply never moves"
+        },
+        {
+          "name": "path_mode",
+          "presence": "optional",
+          "values": [
+            "Once",
+            "Loop",
+            "PingPong"
+          ],
+          "normalize": "lowercase_underscore",
+          "on_invalid": "silent_default",
+          "default": "PingPong",
+          "sample": "Loop"
+        }
+      ]
+    },
+    {
+      "identifier": "KinematicPath",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "points",
+          "presence": "required",
+          "min_points": 2,
+          "on_invalid": "refused",
+          "sample": "0,0;100,0",
+          "note": "semicolon-separated `x,y` pairs in level-local pixels; `x,y,seconds` makes a platform or a hazard wait there, slowing down to it and pulling away"
+        },
+        {
+          "name": "speed",
+          "presence": "optional",
+          "positive": true,
+          "on_invalid": "refused",
+          "default": "100",
+          "sample": "110"
+        },
+        {
+          "name": "mode",
+          "presence": "optional",
+          "values": [
+            "Once",
+            "Loop",
+            "PingPong",
+            "Timetable",
+            "Shuttle"
+          ],
+          "normalize": "lowercase_underscore",
+          "on_invalid": "silent_default",
+          "default": "PingPong",
+          "sample": "Loop"
+        }
+      ]
+    },
+    {
+      "identifier": "SurfaceChain",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "points",
+          "presence": "required",
+          "min_points": 2,
+          "on_invalid": "refused",
+          "sample": "0,0;100,0",
+          "note": "a CLOSED chain needs three; author floors left-to-right, the winding is the one-sidedness"
+        }
+      ]
+    },
+    {
+      "identifier": "SurfaceLoop",
+      "probe_size": [
+        400,
+        400
+      ],
+      "note": "the box IS the loop's circle: its centre is the loop centre and half its side the radius, so it must be square. With `attach_to` naming a SurfaceChain floor (or \"terrain\") it is a runnable loop (ramp, revolution, crossover deck, runout) built where the box is, its ramp climbing from the floor to the circle's bottom; spans `approach`, `deck`, `runout` default to the speedway's proportions",
+      "fields": []
+    },
+    {
+      "identifier": "SurfaceRamp",
+      "probe_size": [
+        64,
+        64
+      ],
+      "fields": [
+        {
+          "name": "radius",
+          "presence": "required",
+          "positive": true,
+          "on_invalid": "refused",
+          "sample": "48"
+        },
+        {
+          "name": "orientation",
+          "presence": "optional",
+          "values": [
+            "FloorToRightWall",
+            "FloorToLeftWall",
+            "CeilingToRightWall",
+            "CeilingToLeftWall"
+          ],
+          "on_invalid": "refused",
+          "default": "FloorToRightWall",
+          "sample": "FloorToLeftWall",
+          "note": "named by the two surfaces it joins, in travel order"
+        }
+      ]
+    },
+    {
+      "identifier": "Prop",
+      "probe_size": [
+        32,
+        32
+      ],
+      "fields": [
+        {
+          "name": "kind",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "lab_power_core",
+          "note": "Use a registered prop sheet. Set breakable to add a native damage volume."
+        },
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "a_jar",
+          "note": "Use a stable ID for a saved prop."
+        },
+        {
+          "name": "support_surface",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "terrain",
+          "note": "Give the name of a static surface or use terrain for a painted floor. This field seats the base of a decorative prop."
+        },
+        {
+          "name": "support_base",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.15,1;0.85,1",
+          "note": "Give two left-to-right points in the placement box. The default is the bottom edge."
+        },
+        {
+          "name": "flip_x",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        },
+        {
+          "name": "flip_y",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        },
+        {
+          "name": "draw",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Decoration",
+            "Structure",
+            "Enclosure"
+          ],
+          "sample": "Decoration"
+        },
+        {
+          "name": "breakable",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "default": "false"
+        },
+        {
+          "name": "max_hp",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "positive": true,
+          "sample": "3"
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Never",
+            "OnRoomReload",
+            "Persistent",
+            "AfterSeconds"
+          ],
+          "patterns": [
+            "^AfterSeconds:\\s*[-+0-9.eE]+$"
+          ],
+          "sample": "OnRoomReload"
+        },
+        {
+          "name": "respawn_seconds",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "4",
+          "note": "Give AfterSeconds a positive delay."
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
+        },
+        {
+          "name": "blast_only",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
+        },
+        {
+          "name": "solid_return",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Wait",
+            "Push"
+          ],
+          "sample": "Push",
+          "note": "What a solid that returns does with an item or a living body in its place. Absent is the game's rule: push an item, wait for a body."
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set region.rail_frontier_siding_line.closed",
+          "note": "it is drawn only while this is true, also when the flag changes while the room is live (PropSpec::present_when): the picture only. A breakable prop is a placement, and is in its room only while this is true. Absent is always."
+        }
+      ]
+    },
+    {
+      "identifier": "NpcSpawn",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "copper_one_armed_bandit",
+          "note": "the stable placement id of the NPC, for a scene that names this one body where its room has more of its character (a role `Placement(\"copper_one_armed_bandit\")`). Absent is the LDtk iid, which a room that is made again can change."
+        },
+        {
+          "name": "character_id",
+          "presence": "recommended",
+          "on_invalid": "open",
+          "sample": "npc_alice",
+          "note": "the catalog character this NPC wears. Unlike EnemySpawn the converter TOLERATES absence \u2014 the display name then stands in \u2014 but every NpcSpawn in the tree authors one."
+        },
+        {
+          "name": "requires_facing",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "a body must face the NPC to use it (Q63): its facing, along the run axis of its own frame, points toward the centre. Absent is false."
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set monty_goat_1",
+          "note": "the NPC is in its room only while this is true. Terms join with `and` and `or` (`and` binds first). It is answered when the room is prepared, and again whenever the flag changes while the room is live: the body arrives or leaves then (RoomPresence). Absent is always."
+        },
+        {
+          "name": "arrives_in",
+          "presence": "optional",
+          "values": [
+            "Playable",
+            "Behind"
+          ],
+          "on_invalid": "refused",
+          "sample": "Behind",
+          "note": "the depth plane the body arrives in when its present_when comes true while the room is live (PlacementRecord::arrives_in). Behind: behind the playable plane, under a prop over the backdrop bodies, until a scene brings it forward (actor.plane). Absent or blank is Playable. A body built with its room is built Playable."
+        },
+        {
+          "name": "rides",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "coach_1",
+          "note": "the id of a MovingPlatform in the same active area that the NPC stands on when it is built, wherever the platform is then: a passenger on a train that keeps a timetable. Its place along the platform is where the two are drawn. An id the area does not have is refused when the area is built. Absent stands it on the ground."
+        },
+        {
+          "name": "pose",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "chair_sit_idle",
+          "note": "the animation row the body holds, looped, until a scene directs it (as actor.pose <character> <row> loop). Absent is its own rest row."
+        },
+        {
+          "name": "facing",
+          "presence": "optional",
+          "values": [
+            "Left",
+            "Right"
+          ],
+          "on_invalid": "refused",
+          "sample": "Left",
+          "note": "which way the NPC looks when it is built. Absent is Right."
+        }
+      ]
+    },
+    {
+      "identifier": "PickupSpawn",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "kind",
+          "presence": "optional",
+          "values": [],
+          "patterns": [
+            "^health:-?[0-9]+$",
+            "^currency:-?[0-9]+$",
+            "^item:.+$",
+            "^ability:.+$",
+            "^flag:.+$"
+          ],
+          "on_invalid": "silent_default",
+          "default": "PickupKind::Custom(<the typo>)",
+          "sample": "currency:1",
+          "note": "an unrecognised kind becomes PickupKind::Custom, and `collect_pickups` has NO arm for Custom \u2014 the pickup disappears on touch and grants nothing. `currancy:1` is a working pickup that does nothing."
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "values": [
+            "Never",
+            "Persistent",
+            "OnRoomReload",
+            "AfterSeconds"
+          ],
+          "patterns": [
+            "^AfterSeconds:\\s*[-+0-9.eE]+$"
+          ],
+          "on_invalid": "refused",
+          "default": "Never",
+          "sample": "OnRoomReload",
+          "note": "`AfterSeconds` pairs with a positive `respawn_seconds`: the pickup regrows that many seconds of world time after it is collected, also while its room is not live (Q152). `Never` and `OnRoomReload` do not keep it collected across a rebuild of its room"
+        },
+        {
+          "name": "respawn_seconds",
+          "presence": "optional",
+          "requires_value_of": {
+            "field": "respawn",
+            "equals": "AfterSeconds"
+          },
+          "positive": true,
+          "on_invalid": "refused",
+          "sample": "2.5"
+        }
+      ]
+    },
+    {
+      "identifier": "ChestSpawn",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "reward",
+          "presence": "optional",
+          "values": [],
+          "patterns": [
+            "^health:-?[0-9]+$",
+            "^currency:-?[0-9]+$",
+            "^item:.+$",
+            "^ability:.+$",
+            "^flag:.+$"
+          ],
+          "on_invalid": "silent_default",
+          "default": "PickupKind::Custom(<the typo>)",
+          "sample": "health:2",
+          "note": "same grammar and the same silent hole as PickupSpawn.kind. Absent is legal: a chest with no reward."
+        },
+        {
+          "name": "opened",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "the chest starts opened: its reward is already taken (Q105). A chest a body opens in play is remembered by the occurrence ledger, not by this field. Absent is false."
+        },
+        {
+          "name": "renews",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "the chest renews when Scout rests: opened, it stays opened until the next rest, then its room builds it closed and full again (story: renewable treasure). Absent is false: opened for good."
+        }
+      ]
+    },
+    {
+      "identifier": "GroundItem",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "held_item",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "bomb",
+          "note": "a held-item registry id (`bomb`, `grapple`, `gun_sword`, ...). An UNREGISTERED id is tolerated at spawn \u2014 the item just does not appear \u2014 so only emptiness is refused."
+        }
+      ]
+    },
+    {
+      "identifier": "PortalGunSpawn",
+      "probe_size": [
+        16,
+        16
+      ],
+      "feature": "portal_ldtk",
+      "fields": [
+        {
+          "name": "pair",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "default": "0, the classic blue/orange gun",
+          "sample": "1",
+          "note": "which portal pair THIS gun owns. A gun toggles between the two ends of its own pair and never leaves it, so two pickups on different pairs are two independently coloured guns (one blue/orange, one whatever pair 1 renders as). A value outside the range WRAPS rather than refusing the room \u2014 a mistyped number should hand the author a differently coloured gun to notice, not a level that fails to load \u2014 and a value that is not a number at all falls back to the default pair 0.",
+          "patterns": [
+            "^-?[0-9]{1,3}$"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "Portal",
+      "probe_size": [
+        16,
+        32
+      ],
+      "feature": "portal_ldtk",
+      "fields": [
+        {
+          "name": "color",
+          "presence": "required",
+          "values": [
+            "purple",
+            "yellow",
+            "teal",
+            "red",
+            "green",
+            "magenta",
+            "cyan",
+            "rose"
+          ],
+          "patterns": [
+            "^[cC][0-9]{1,3}$"
+          ],
+          "normalize": "lowercase",
+          "on_invalid": "refused",
+          "sample": "purple",
+          "note": "names the channel; `c<n>` addresses an indexed channel"
+        },
+        {
+          "name": "normal",
+          "presence": "optional",
+          "values": [
+            "up",
+            "down",
+            "left",
+            "right"
+          ],
+          "patterns": [
+            "^-?[0-9]+(\\.[0-9]+)?$"
+          ],
+          "on_invalid": "refused",
+          "default": "up",
+          "sample": "up",
+          "note": "the surface the portal sits ON \u2014 up = floor, down = ceiling; or, for a portal on a slope, its normal in degrees from up toward the right (\"-30\")"
+        }
+      ]
+    },
+    {
+      "identifier": "ShrineSpawn",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": []
+    },
+    {
+      "identifier": "GravityZone",
+      "probe_size": [
+        64,
+        64
+      ],
+      "fields": [
+        {
+          "name": "dir",
+          "presence": "optional",
+          "values": [
+            "up",
+            "down",
+            "left",
+            "right"
+          ],
+          "on_invalid": "silent_default",
+          "default": "up",
+          "sample": "down",
+          "note": "an unrecognised direction silently becomes `up`, which is also the value an author most often means, so the mistake is invisible"
+        }
+      ]
+    },
+    {
+      "identifier": "EnemySpawn",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": [
+        {
+          "name": "character_id",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "goblin",
+          "note": "which catalog creature this placement puts down. The display name is a LABEL; the engine reading it as the art identity was a coincidence, and this field is refused when absent so the next placement cannot inherit that."
+        },
+        {
+          "name": "brain",
+          "presence": "optional",
+          "values": [
+            "Passive"
+          ],
+          "patterns": [
+            "^Guard:[-+0-9.eE]+$"
+          ],
+          "refused_patterns": [
+            "^Patrol:"
+          ],
+          "refused_samples": [
+            "Patrol:lab_patrol_line"
+          ],
+          "conflicts_with": [
+            "path_ref"
+          ],
+          "on_invalid": "open",
+          "sample": "combatant",
+          "note": "a bare id becomes CharacterBrain::Custom(id), which providers really do match on (`mary_o_snake`, `sanic_badnik`, `combatant`) \u2014 so an unrecognised value is an EXTENSION, not a typo, and authoring stays quiet. `Patrol:<id>` is retired: author `path_ref` and clear this."
+        },
+        {
+          "name": "path_ref",
+          "presence": "optional",
+          "entity_ref_target": "KinematicPath",
+          "entity_ref_scope": "active_area",
+          "on_invalid": "refused",
+          "sample": "__probe_kinematic_path__",
+          "note": "a native EntityRef at the KinematicPath this body patrols. A ref that names something that is not a KinematicPath in the SAME active area is refused, never degraded to `stands still`."
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "values": [
+            "DeadStaysDead",
+            "OnRoomReenter",
+            "OnRest"
+          ],
+          "patterns": [
+            "^InPlace\\(\\s*[-+0-9.eE]+\\s*\\)$"
+          ],
+          "on_invalid": "refused",
+          "sample": "OnRoomReenter",
+          "note": "absent leaves the archetype's policy, which is what every level authored before the field existed"
+        },
+        {
+          "name": "disposition",
+          "presence": "optional",
+          "values": [
+            "Hostile",
+            "Peaceful"
+          ],
+          "on_invalid": "refused",
+          "sample": "Hostile"
+        },
+        {
+          "name": "facing",
+          "presence": "optional",
+          "values": [
+            "Left",
+            "Right"
+          ],
+          "on_invalid": "refused",
+          "sample": "Left",
+          "note": "which way this occurrence starts. Facing is PLACEMENT context: the character and its brain are reusable, and two instances of the same pair may enter a room looking opposite ways. Absent or blank keeps the historical Right/+1 default; a misspelling is refused rather than silently changing initial locomotion."
+        },
+        {
+          "name": "grounding",
+          "presence": "optional",
+          "values": [
+            "Auto",
+            "Ground",
+            "Exact",
+            "Ceiling"
+          ],
+          "on_invalid": "refused",
+          "sample": "Exact",
+          "note": "Where this body starts. Auto lets the character decide. Ground puts the body on the ground. Exact starts the body at its placement. Ceiling starts an adhesive crawler with its feet toward the ceiling."
+        }
+      ]
+    },
+    {
+      "identifier": "BossSpawn",
+      "probe_size": [
+        32,
+        48
+      ],
+      "fields": [
+        {
+          "name": "brain",
+          "presence": "optional",
+          "values": [
+            "Dormant"
+          ],
+          "patterns": [
+            "^PhaseScript:.+$"
+          ],
+          "on_invalid": "open",
+          "default": "Dormant",
+          "sample": "PhaseScript:clockwork_warden",
+          "note": "an unrecognised value becomes BossBrain::Custom(label), which `boss_encounter::behavior` genuinely consumes"
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set monty_prize_1",
+          "note": "the boss is in its room only while this is true, answered from the save when the room is prepared, as an NpcSpawn's is (RoomSpec::boss_presence). Absent is always."
+        },
+        {
+          "name": "wakes_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set monty_won",
+          "note": "the boss sleeps until this is true, read from the save each tick (RoomSpec::boss_wakes): its reveal plays out first. It replaces the encounter's wake radius. Absent wakes it with its room."
+        },
+        {
+          "name": "arrives_in",
+          "presence": "optional",
+          "values": [
+            "Playable",
+            "Behind"
+          ],
+          "on_invalid": "refused",
+          "sample": "Behind",
+          "note": "the depth plane the boss arrives in when its present_when comes true while the room is live (RoomSpec::bosses_arriving_behind). Behind: behind the playable plane until a scene brings it forward (actor.plane). Absent or blank is Playable."
+        }
+      ]
+    },
+    {
+      "identifier": "DebugLabel",
+      "probe_size": [
+        16,
+        16
+      ],
+      "fields": [
+        {
+          "name": "text",
+          "presence": "recommended",
+          "on_invalid": "open",
+          "sample": "creator's basement lab",
+          "note": "absent, the label renders the literal string `DebugLabel`. A mark (a named place a routine sends a resident to: `name` set, `text` blank) is meant to draw nothing, so a blank `text` beside a `name` is not reported (`blank_ok_with`).",
+          "blank_ok_with": "name"
+        },
+        {
+          "name": "category",
+          "presence": "optional",
+          "values": [
+            "Room",
+            "LoadingZone",
+            "Hazard",
+            "Enemy",
+            "Boss",
+            "Interactable",
+            "Pickup",
+            "Custom"
+          ],
+          "on_invalid": "silent_default",
+          "default": "Custom",
+          "sample": "Room",
+          "note": "`Custom` is a real category an author picks on purpose, which is exactly why a misspelt `Enmy` landing there is invisible"
+        }
+      ]
+    },
+    {
+      "identifier": "WaterVolume",
+      "probe_size": [
+        64,
+        64
+      ],
+      "fields": []
+    },
+    {
+      "identifier": "LightSource",
+      "probe_size": [
+        32,
+        32
+      ],
+      "note": "a lamp a dark room's light map draws (DR2); presentation only. `radius` and `intensity` are tuning numbers: absent, the radius is the larger side of the box and the intensity 1.",
+      "fields": [
+        {
+          "name": "color",
+          "presence": "optional",
+          "patterns": [
+            "^#[0-9a-fA-F]{6}$"
+          ],
+          "on_invalid": "refused",
+          "sample": "#ffc880",
+          "note": "absent, a warm lamp"
+        }
+      ]
+    },
+    {
+      "identifier": "MovingPlatform",
+      "probe_size": [
+        64,
+        16
+      ],
+      "note": "a platform states exactly ONE motion. sweep_dx, path_id, loop_dy, loop_dx and lift_dy are five answers to the same question and the converter refuses more than one.",
+      "fields": [
+        {
+          "name": "sweep_dx",
+          "presence": "optional",
+          "conflicts_with": [
+            "path_id",
+            "loop_dy",
+            "loop_dx",
+            "lift_dy"
+          ],
+          "on_invalid": "open",
+          "sample": "240",
+          "note": "a signed horizontal DELTA, so it takes no level offset"
+        },
+        {
+          "name": "path_id",
+          "presence": "optional",
+          "conflicts_with": [
+            "loop_dy",
+            "speed",
+            "loop_dx",
+            "lift_dy"
+          ],
+          "on_invalid": "open",
+          "sample": "lift_path",
+          "note": "the path carries its own speed, so authoring `speed` beside it is refused rather than ignored"
+        },
+        {
+          "name": "speed",
+          "presence": "optional",
+          "conflicts_with": [
+            "path_id"
+          ],
+          "on_invalid": "open",
+          "sample": "60",
+          "note": "pixels per second for a sweep or a wrapping shaft. Undeclared until 2026-08-15, when the prover caught `path_id` naming it as a conflict while no field of that name existed \u2014 so the converter read a field the contract could not describe and no authoring tool could offer. `open` with no grammar because the converter genuinely has no rule here: any float parses, and a negative one is carried through rather than refused or defaulted. A path carries its own speed, hence the conflict."
+        },
+        {
+          "name": "loop_dy",
+          "presence": "optional",
+          "nonzero": true,
+          "on_invalid": "refused",
+          "sample": "-640",
+          "note": "the signed height of a wrapping shaft (positive travels DOWN). Zero is refused: a shaft with no span never moves.",
+          "conflicts_with": [
+            "loop_dx",
+            "lift_dy"
+          ]
+        },
+        {
+          "name": "loop_min_y",
+          "presence": "optional",
+          "requires_fields": [
+            "loop_dy"
+          ],
+          "on_invalid": "open",
+          "sample": "-96",
+          "note": "a POSITION (it takes the level offset), naming where the wrapping shaft starts. On its own it describes no motion, so it is refused without loop_dy."
+        },
+        {
+          "name": "loop_dx",
+          "presence": "optional",
+          "conflicts_with": [
+            "sweep_dx",
+            "path_id",
+            "loop_dy",
+            "lift_dy"
+          ],
+          "nonzero": true,
+          "on_invalid": "refused",
+          "sample": "-1900",
+          "note": "the signed length of a wrapping horizontal lane (positive travels RIGHT): a flock that leaves one side and comes back in at the other. Zero is refused: a lane with no length never moves."
+        },
+        {
+          "name": "loop_min_x",
+          "presence": "optional",
+          "requires_fields": [
+            "loop_dx"
+          ],
+          "on_invalid": "open",
+          "sample": "-160",
+          "note": "a POSITION (it takes the level offset), naming where the wrapping lane starts. On its own it describes no motion, so it is refused without loop_dx."
+        },
+        {
+          "name": "bob",
+          "presence": "optional",
+          "requires_fields": [
+            "loop_dx"
+          ],
+          "on_invalid": "open",
+          "sample": "8",
+          "note": "how far a horizontal loop rises and falls about its authored height (pixels). Only a horizontal loop bobs, so it is refused without loop_dx."
+        },
+        {
+          "name": "lift_dy",
+          "presence": "optional",
+          "conflicts_with": [
+            "sweep_dx",
+            "path_id",
+            "loop_dy",
+            "loop_dx"
+          ],
+          "nonzero": true,
+          "on_invalid": "refused",
+          "sample": "-900",
+          "note": "a lift that waits for a rider: it rests until a body stands on it, carries it this signed height (negative travels UP) at `speed`, and comes back down. Zero is refused."
+        },
+        {
+          "name": "lift_called",
+          "presence": "optional",
+          "requires_fields": [
+            "lift_dy"
+          ],
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "a switch sends this lift instead of a rider (a switch whose action is MoveLift and whose target is this platform's id): it waits at both stops and moves only when sent. Refused without lift_dy."
+        },
+        {
+          "name": "visual",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "burning_flying_shark",
+          "note": "the registered prop sheet it is drawn as (its `fly` row loops); empty draws the plain platform."
+        },
+        {
+          "name": "one_way",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "a body jumps up through it and lands on its top (a shark's back) instead of striking its underside. Its climb must stay under MAX_ONE_WAY_CLIMB (420 px/s) or it is refused: faster, its own rider is left below its face."
+        }
+      ]
+    },
+    {
+      "identifier": "CameraZone",
+      "probe_size": [
+        128,
+        96
+      ],
+      "fields": [
+        {
+          "name": "scroll_policy",
+          "presence": "optional",
+          "values": [
+            "free",
+            "forward_only",
+            "forward_only_x",
+            "no_backtrack"
+          ],
+          "normalize": "lowercase_underscore",
+          "on_invalid": "silent_default",
+          "default": "free",
+          "sample": "forward_only"
+        },
+        {
+          "name": "clamp_mode",
+          "presence": "optional",
+          "values": [
+            "room_bounds",
+            "zone",
+            "zone_bounds",
+            "camera_zone",
+            "none",
+            "unclamped",
+            "free"
+          ],
+          "normalize": "lowercase_underscore",
+          "on_invalid": "silent_default",
+          "default": "room_bounds",
+          "sample": "zone_bounds"
+        }
+      ]
+    },
+    {
+      "identifier": "Switch",
+      "probe_size": [
+        16,
+        32
+      ],
+      "fields": [
+        {
+          "name": "action",
+          "presence": "optional",
+          "values": [
+            "Activate",
+            "ToggleFlag",
+            "BossLife",
+            "GateTerminal",
+            "ResetEncounter",
+            "FlipGravity",
+            "SetGravityUp",
+            "SetGravityDown",
+            "SetGravityLeft",
+            "SetGravityRight"
+          ],
+          "on_invalid": "open",
+          "default": "ResetEncounter",
+          "sample": "FlipGravity",
+          "note": "the converter passes this straight through into the interaction payload and cares about none of it. `encounter::systems` recognises the listed actions and IGNORES the rest, so an unlisted action is a switch that does nothing \u2014 but the refusal, if one is ever wanted, belongs to that consumer and not here."
+        },
+        {
+          "name": "on_activate",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "encounter.signal encounter:symmetry_attunement gravity_down",
+          "note": "one authored command call \u2014 `<domain>.<verb> <arg>\u2026`, whitespace-separated \u2014 performed when the switch is activated. Read off the raw LdtkProject by `world::authored_switch_commands`, not by this converter, and PREPARED once when the room is read: the id is checked against the published command catalog, the arity against the descriptor, and a `placement:`/`encounter:` reference is minted through SimId's own constructor. ABSENT means the switch belongs to its other consumers (encounter arming, reset, the sand sim) \u2014 which is why it is optional. A line this composition cannot perform is dropped with a warning at prepare time rather than on the tick."
+        },
+        {
+          "name": "requires_facing",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "a body must face the switch to use it (Q63): its facing, along the run axis of its own frame, points toward the centre. Absent is false."
+        },
+        {
+         "name": "prop",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "lift_panel",
+         "note": "the `name` of the Prop in this area that the switch is worked through. The prop is its art, and the switch draws nothing. Absent draws the lever. A name with no Prop is refused when the area is read."
+        },
+        {
+         "name": "requires",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "inventory.holds gateauthorization",
+         "note": "an authored condition line. A press runs `on_activate` only while it is satisfied. The press is not refused: a body without the credential still works the panel, and `otherwise` answers it. A line that cannot be asked drops the switch's commands with a warning. Absent is always."
+        },
+        {
+         "name": "otherwise",
+         "presence": "optional",
+         "on_invalid": "open",
+         "sample": "actor.talk_to npc_valley_gatekeeper gate_reader",
+         "note": "one authored command call for a press that does not satisfy `requires`. Absent does nothing."
+        }
+      ]
+    },
+    {
+      "identifier": "StitchedBoundary",
+      "probe_size": [
+        16,
+        16
+      ],
+      "consumed_elsewhere": true,
+      "note": "read off the raw LdtkProject by its own consumer; the converter emits nothing, so it declares no field rules.",
+      "fields": []
+    },
+    {
+      "identifier": "EncounterTrigger",
+      "probe_size": [
+        16,
+        16
+      ],
+      "consumed_elsewhere": true,
+      "note": "read off the raw LdtkProject by `crate::encounter`; the converter emits nothing.",
+      "fields": []
+    },
+    {
+      "identifier": "LookZone",
+      "probe_size": [
+        64,
+        64
+      ],
+      "note": "a part of the room whose ground has its own look: the blocks inside take the terrain skin of another theme (a barn on a hill, a mine under it). Presentation only.",
+      "fields": [
+        {
+          "name": "terrain",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "creator_workshop",
+          "note": "the theme whose terrain skin the blocks inside take, as a level's `biome` names one. A theme with no skin draws plain blocks."
+        },
+        {
+          "name": "bare",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "no decor of a theme stands inside. Absent is false."
+        },
+        {
+          "name": "music_track",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "something_worth_building",
+          "note": "the track heard while a player stands inside, in place of the room's, or `cue:state` for one state of an adaptive cue. Absent keeps the room's music."
+        }
+      ]
+    },
+    {
+      "identifier": "CutsceneTrigger",
+      "probe_size": [
+        64,
+        64
+      ],
+      "note": "a player body inside the volume starts the cutscene, for this level's room; a level's `entry_cutscene` starts one on arrival instead.",
+      "fields": [
+        {
+          "name": "cutscene",
+          "presence": "required",
+          "on_invalid": "open",
+          "sample": "intro_raid",
+          "note": "the id of a script in the cutscene library; the converter refuses a trigger with none. An id the library lacks, or a script with no seen flag, asks nothing at run time (the trigger requests every tick a body is inside, which is safe only for a script that remembers it was seen)."
+        },
+        {
+          "name": "after_encounter",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "intro_workshop_raid",
+          "note": "an encounter trigger id: the volume plays its cutscene only once that encounter is cleared in the save, so a scene that belongs after a fight does not play while a body crosses the volume during it."
+        }
+      ]
+    },
+    {
+      "identifier": "LockWall",
+      "probe_size": [
+        16,
+        16
+      ],
+      "consumed_elsewhere": true,
+      "note": "read off the raw LdtkProject by its own consumers; the converter emits nothing. TWO consumers: the encounter seal (phase-driven, no gated_by) and the authored condition gate (gated_by present).",
+      "fields": [
+        {
+          "name": "gated_by",
+          "presence": "optional",
+          "sample": "bob_field_survey_received",
+          "on_invalid": "open",
+          "note": "names a world-fact flag; the wall stands until `world.flag_set(<gated_by>)` is satisfied. ABSENT means this wall belongs to the encounter consumer or is inert - which is why it is optional and why an unknown flag is not refused: a flag that has never been set is a legitimate authored state, so refusing unknown names would refuse every wall gated on a fact the run has not reached yet."
+        },
+        {
+          "name": "locks",
+          "presence": "optional",
+          "sample": "Climbing",
+          "on_invalid": "refused",
+          "values": ["Solid", "Climbing"],
+          "requires_fields": ["gated_by"],
+          "note": "what the wall keeps shut while it stands: `Solid` (its box is solid; the default when absent) or `Climbing` (no ladder in its box can be climbed). Only a gate (`gated_by`) authors it; another spelling is refused."
+        }
+      ]
+    }
+  ]
+}

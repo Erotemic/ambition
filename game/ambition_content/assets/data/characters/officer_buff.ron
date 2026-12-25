@@ -1,0 +1,21 @@
+(
+    characters: {
+        "officer_buff": (
+            mount: Some((pilotable_classes: ["patrol"])),
+            display_name: "The Officer (Buff)",
+            tumbles: true,
+            manifest: "sprites/full/officer_buff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(78.0),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "officer_sidearm",
+            attack_vfx: Some("officer_strike_fx"),
+            locomotion: Some((run_speed: 194.0, move_style: Walk)),
+            max_health: Some(6),
+            form_of: Some("officer"),
+            tags: ["humanoid", "brawler", "easter_egg", "variant", "svg_rigged"],
+        ),
+    },
+)

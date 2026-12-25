@@ -1,0 +1,3 @@
+# Western capital: street life (V9)
+
+Incremental on V8. Front-elevation masonry, plants, roof tanks, service pipes and covered alleys. Three full-scale rail-worker frontages sit on two masonry shelves beneath the eastern railway, with explicit entrance and route metadata. Existing door and roof geometry is retained. All new props are flat XY cards; visual railings and utility props are not collision surfaces. Covered passages have transparent openings and retain their original street route. The worker-street ladder meets the existing rail silhouette in the same depth plane. Its runtime traversal, accessible rail transitions, building interiors and movement physics remain unimplemented. The embassy plots, Scout house plot and named story venues are unchanged.

@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Reusable Gate Authority uniform archetypes. Equipment is placed separately.
+        "npc_authority_soldier": (
+            display_name: "GA Enforcement Trooper A",
+            ground_ring: Triangle,
+            tumbles: true,
+            manifest: "sprites/full/authority_soldier_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(69.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "authority_guard_strike",
+            provoked_profile: Some("gate_guard"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(9),
+            tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Move along. Slowly is also along.", "Papers are a courtesy. The checkpoint is not."],
+                hall: ["Enforcement, Trooper Class A. The A is alphabetical, not a grade.", "I stand here so the line knows where it ends."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_soldier"),
+        ),
+    },
+)

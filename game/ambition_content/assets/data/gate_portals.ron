@@ -1,0 +1,225 @@
+// The gate portals of Ambition's rooms (schema `gate_portals`, owned by the
+// world capability), by the loading zone each one holds. A portal lets a
+// body through its zone only while it is on. Its command boots it and shuts
+// it down: a save switch (`Switch(id)`), or the gate network (`Dialed`), for
+// a ring of `gate_network.ron` that a terminal dials. The visuals find its portal and ring props by these names, across
+// rooms, so each portal has its own props.
+//
+// The admission check refuses an empty name and a prop that two portals
+// name. `each_gate_portal_names_what_a_world_file_holds` holds each name to
+// the world files. An edit here is played at the next start, and a content
+// reload restates these rows, with no Rust build.
+{
+    // The intro's gate, at the end of the intro.
+    "intro_portal_zone": (
+        command: Dialed,
+        portal_sprite_name: "Interdimensional Gate Portal",
+        ring_sprite_name: "Interdimensional Gate Ring",
+    ),
+    // The rings of the gate network (`gate_network.ron`): a link that a
+    // terminal dials opens them. The central hub's public gate:
+    "hub_public_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Public Gate (Hub) Portal",
+        ring_sprite_name: "Public Gate (Hub) Ring",
+    ),
+    // Ring 7 of the Home gate station (`gate_stack_lower`), the Math line.
+    "math_gate_home_zone": (
+        command: Dialed,
+        portal_sprite_name: "Math Gate Portal (Home)",
+        ring_sprite_name: "Math Gate Ring (Home)",
+    ),
+    // The ring of the Math town's gate hall.
+    "math_gate_return_zone": (
+        command: Dialed,
+        portal_sprite_name: "Math Gate Portal (Math)",
+        ring_sprite_name: "Math Gate Ring (Math)",
+    ),
+    // The ring in the forest by Castle Godwin.
+    "evil_gate_return_zone": (
+        command: Dialed,
+        portal_sprite_name: "Evil Gate (Evil) Portal",
+        ring_sprite_name: "Evil Gate (Evil) Ring",
+    ),
+    // The trailhead of the primeval trail.
+    "primeval_trailhead_gate": (
+        command: Dialed,
+        portal_sprite_name: "Primeval Gate (Trailhead) Portal",
+        ring_sprite_name: "Primeval Gate (Trailhead) Ring",
+    ),
+    // The old survey ring at the rookery (receive only).
+    "primeval_rookery_gate": (
+        command: Dialed,
+        portal_sprite_name: "Rookery Survey Gate Portal",
+        ring_sprite_name: "Rookery Survey Gate Ring",
+    ),
+    // The Jungle's local arches (portal rings, WORLD-LAYERS JL-2).
+    "primeval_trailhead_arch": (
+        command: Dialed,
+        portal_sprite_name: "Trailhead Arch Portal",
+        ring_sprite_name: "Trailhead Arch Ring",
+    ),
+    "primeval_treetops_arch": (
+        command: Dialed,
+        portal_sprite_name: "Treetops Arch Portal",
+        ring_sprite_name: "Treetops Arch Ring",
+    ),
+    "primeval_canopy_arch": (
+        command: Dialed,
+        portal_sprite_name: "Canopy Arch Portal",
+        ring_sprite_name: "Canopy Arch Ring",
+    ),
+    "primeval_tar_pits_arch": (
+        command: Dialed,
+        portal_sprite_name: "Tar Pits Arch Portal",
+        ring_sprite_name: "Tar Pits Arch Ring",
+    ),
+    // The gravity trail's orchard, in the Science dimension.
+    "orchard_gate": (
+        command: Dialed,
+        portal_sprite_name: "Gravity Trail Gate Portal",
+        ring_sprite_name: "Gravity Trail Gate Ring",
+    ),
+    // The orbital station's gate dock.
+    "orbital_station_gate_arrival": (
+        command: Dialed,
+        portal_sprite_name: "Orbital Gate (Dock) Portal",
+        ring_sprite_name: "Orbital Gate (Dock) Ring",
+    ),
+    // Eureka's gate court (the science dimension's institute town).
+    "eureka_gate_arrival": (
+        command: Dialed,
+        portal_sprite_name: "Eureka Gate (Court) Portal",
+        ring_sprite_name: "Eureka Gate (Court) Ring",
+    ),
+    // The pirate port's gate plaza.
+    "pirate_port_gate_arrival": (
+        command: Dialed,
+        portal_sprite_name: "Port Gate (Plaza) Portal",
+        ring_sprite_name: "Port Gate (Plaza) Ring",
+    ),
+    // Level 1's gate, in the clearing above the village.
+    "hobford_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Clearing Gate Portal",
+        ring_sprite_name: "Clearing Gate Ring",
+    ),
+    // The ninja village's gate shrine.
+    "ninja_village_gate_arrival": (
+        command: Dialed,
+        portal_sprite_name: "Village Gate (Shrine) Portal",
+        ring_sprite_name: "Village Gate (Shrine) Ring",
+    ),
+    // Mary-O's dimension: the Starlight gate garden (DESTINY).
+    "magical_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Starlight Gate Portal",
+        ring_sprite_name: "Starlight Gate Ring",
+    ),
+    // Magical's local arches (portal rings).
+    "magical_heights_arch": (
+        command: Dialed,
+        portal_sprite_name: "Heights Arch Portal",
+        ring_sprite_name: "Heights Arch Ring",
+    ),
+    "magical_keep_arch": (
+        command: Dialed,
+        portal_sprite_name: "Keep Arch Portal",
+        ring_sprite_name: "Keep Arch Ring",
+    ),
+    "magical_heart_arch": (
+        command: Dialed,
+        portal_sprite_name: "Heart Arch Portal",
+        ring_sprite_name: "Heart Arch Ring",
+    ),
+    // The Art dimension's Painter's Plaza (EASEL).
+    "art_plaza_gate": (
+        command: Dialed,
+        portal_sprite_name: "Plaza Gate Portal",
+        ring_sprite_name: "Plaza Gate Ring",
+    ),
+    // The History dimension's ring, in the Cradle.
+    "history_cradle_gate": (
+        command: Dialed,
+        portal_sprite_name: "Cradle Gate Portal",
+        ring_sprite_name: "Cradle Gate Ring",
+    ),
+    // The History dimension's second ring, in Haiti (ANTILLES).
+    "history_ayiti_gate": (
+        command: Dialed,
+        portal_sprite_name: "Ayiti Gate Portal",
+        ring_sprite_name: "Ayiti Gate Ring",
+    ),
+    // The Boss dimension's ring, in the lobby of the final tour (LEGACY).
+    "boss_lobby_gate": (
+        command: Dialed,
+        portal_sprite_name: "Lobby Gate Portal",
+        ring_sprite_name: "Lobby Gate Ring",
+    ),
+    // The Frontier's ring, on Pad Three of Dry Dock (LEADENSADDLE).
+    "frontier_capital_gate": (
+        command: Dialed,
+        portal_sprite_name: "Iron Road Gate Portal",
+        ring_sprite_name: "Iron Road Gate Ring",
+    ),
+    "frontier_pad_gate": (
+        command: Dialed,
+        portal_sprite_name: "Pad Three Gate Portal",
+        ring_sprite_name: "Pad Three Gate Ring",
+    ),
+    // The Business dimension's gate, in Founders' Plaza (DEALINGS).
+    "business_plaza_gate": (
+        command: Dialed,
+        portal_sprite_name: "Founders' Plaza Gate Portal",
+        ring_sprite_name: "Founders' Plaza Gate Ring",
+    ),
+    // The Neural dimension's gate, on the Callosum (LATENT).
+    "neural_callosum_gate": (
+        command: Dialed,
+        portal_sprite_name: "Callosum Gate Portal",
+        ring_sprite_name: "Callosum Gate Ring",
+    ),
+    // The Gate Authority's own gate, on the Concourse (LEGAL).
+    "authority_concourse_gate": (
+        command: Dialed,
+        portal_sprite_name: "Concourse Gate Portal",
+        ring_sprite_name: "Concourse Gate Ring",
+    ),
+    // The Unfinished dimension's gate, in the Staging Area (INSTALLING).
+    "unfinished_staging_gate": (
+        command: Dialed,
+        portal_sprite_name: "Staging Gate Portal",
+        ring_sprite_name: "Staging Gate Ring",
+    ),
+    // The Automaton dimension's gate, in the Works (CELLS).
+    "automaton_works_gate": (
+        command: Dialed,
+        portal_sprite_name: "Works Gate Portal",
+        ring_sprite_name: "Works Gate Ring",
+    ),
+    // The Frontier's auxiliary gate at Halfway Siding (SIDING).
+    "frontier_siding_gate": (
+        command: Dialed,
+        portal_sprite_name: "Halfway Siding Gate Portal",
+        ring_sprite_name: "Halfway Siding Gate Ring",
+    ),
+    // The Noodle dimension's ring, in the square of Brothlehem.
+    "noodle_village_gate": (
+        command: Dialed,
+        portal_sprite_name: "Brothlehem Gate Portal",
+        ring_sprite_name: "Brothlehem Gate Ring",
+    ),
+    // The military gate annex, off the General's tower (SENTINEL).
+    "military_gate_zone": (
+        command: Dialed,
+        portal_sprite_name: "Military Gate (Annex) Portal",
+        ring_sprite_name: "Military Gate (Annex) Ring",
+    ),
+    // The military survey ring on the gravity trail's last tower (TESLA,
+    // receive only).
+    "trail_survey_gate": (
+        command: Dialed,
+        portal_sprite_name: "Trail Survey Gate Portal",
+        ring_sprite_name: "Trail Survey Gate Ring",
+    ),
+}

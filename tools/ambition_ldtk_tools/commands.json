@@ -1,0 +1,39 @@
+{
+  "commands": [
+    {
+      "id": "ldtk",
+      "title": "Edit an LDtk room with semantic operations",
+      "owner": "tools/ambition_ldtk_tools",
+      "command": "PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools --help",
+      "help": "PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools --help",
+      "requires": [
+        "tools/ambition_ldtk_tools/ambition_ldtk_tools/__main__.py"
+      ],
+      "docs": "tools/ambition_ldtk_tools/README.md",
+      "inputs": "LDtk world or authored operation spec.",
+      "outputs": "Validation, query results, or transactional edits.",
+      "mutation": "Help and queries read only. Explicit edit operations write worlds.",
+      "build": "No Cargo build. Use the owner Python environment.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
+      "id": "ldtk_editor_pictures",
+      "title": "Show each room's look and each entity's art in the LDtk editor",
+      "owner": "tools/ambition_ldtk_tools",
+      "command": "bash scripts/regen/editor_pictures.sh rooms && bash scripts/regen/editor_pictures.sh entities",
+      "help": "bash scripts/regen/editor_pictures.sh --help",
+      "requires": [
+        "scripts/regen/editor_pictures.sh",
+        "tools/ambition_ldtk_tools/ambition_ldtk_tools/editor_pictures.py"
+      ],
+      "docs": "tools/ambition_ldtk_tools/README.md",
+      "inputs": "Worlds, their card files, published sprite and parallax art.",
+      "outputs": "Room pictures and the entity picture atlas under the map repository's editor_art/ (untracked).",
+      "mutation": "Sets each room's LDtk background and each pictured entity's editor-only `picture` field.",
+      "build": "No Cargo build. Uses the sprite renderer's Python for published frames.",
+      "status": "active",
+      "cwd": "repository root"
+    }
+  ]
+}

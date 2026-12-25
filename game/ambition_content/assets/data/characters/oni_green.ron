@@ -1,0 +1,19 @@
+(
+    characters: {
+        "oni_green": (
+            display_name: "Green Oni",
+            manifest: "sprites/full/oni_green_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(105.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
+            hall_dialogue_id: Some("hall_oni_green"),
+            max_health: Some(6),
+            barks: (hall: ["My left horn caught a falling beam. I kept the beam, too."]),
+        ),
+    },
+)

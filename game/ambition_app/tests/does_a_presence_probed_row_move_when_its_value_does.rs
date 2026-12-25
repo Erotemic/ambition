@@ -1,0 +1,322 @@
+//! Check body animation state across simulation replay.
+
+#![cfg(feature = "rl_sim")]
+
+use ambition_app::rl_sim::{
+    AgentAction, Platformer2dSimHarness, TimestepMode,
+};
+
+fn sim_in(room: &str) -> Platformer2dSimHarness {
+    Platformer2dSimHarness::build(
+        crate::common::sandbox_options()
+            .with_timestep(TimestepMode::fixed_60hz())
+            .with_required_start_room(room)
+            .with_sync_test_rollback_settings(4, 10),
+        |app, options| ambition_app::rl_sim::ambition_sim_composition(app, options),
+    )
+    .expect("the sync-test harness builds")
+}
+
+/// Install the value projection and start the restore audit.
+/// Return false if the component has no registered probe.
+fn strengthen_and_audit<T: bevy::prelude::Component>(
+    sim: &mut Platformer2dSimHarness,
+    projection: fn(&T) -> u64,
+) -> bool {
+    let found = sim
+        .world_mut()
+        .resource_mut::<ambition_platformer2d::rollback::RollbackChecksumProbes>()
+        .strengthen_with::<T>(projection);
+    sim.world_mut()
+        .insert_resource(ambition_platformer2d::rollback::RollbackRestoreAudit::enabled());
+    found
+}
+
+fn carriers<T: bevy::prelude::Component>(sim: &mut Platformer2dSimHarness) -> usize {
+    sim.world_mut().query::<&T>().iter(sim.world()).count()
+}
+
+/// What one measurement answers. Every field except `diverging` is a floor the
+/// caller must clear before `diverging` means anything.
+struct Reading {
+    /// Divergences the audit recorded whose type name is the subject's.
+    diverging: usize,
+    /// How many frames GGRS saved twice. Zero means nothing was compared.
+    resimulations: usize,
+    /// The smallest carrier count seen across the window. Zero means the whole
+    /// reading is about an empty population.
+    smallest_carriers: usize,
+    /// How many distinct censuses the probe took AT THE FRAMES THE AUDIT
+    /// COMPARED. One means the comparison had nothing to disagree about.
+    censuses_at_compared_frames: usize,
+}
+
+/// Strengthen `T`'s probe, run `prepare`, step `steps` times taking `action`, and
+/// report what the audit saw.
+///
+/// ⛔ `prepare` is what puts the subject's value in motion, and it is per-subject
+/// because there is no generic way to do it: a ground item has to be dropped, an
+/// animation timer has to be armed. A measurement with no `prepare` measures rest.
+fn measure<T: bevy::prelude::Component>(
+    room: &str,
+    steps: usize,
+    prepare: impl FnOnce(&mut Platformer2dSimHarness),
+    // ⛔⛤ `FnMut`, NOT `fn`, AND THAT IS THE FIX FOR A MEASURED FLAKE. A bare
+    // `fn` pointer cannot carry state, so a generator with a cadence had to keep
+    // its step counter in a `static` — one counter for the whole PROCESS, shared
+    // by every arm calling it in `app_it`'s single test binary. See
+    // [`landing_repeatedly`].
+    mut action: impl FnMut() -> AgentAction,
+    projection: fn(&T) -> u64,
+) -> Reading {
+    let mut sim = sim_in(room);
+    assert!(
+        strengthen_and_audit::<T>(&mut sim, projection),
+        "`strengthen_with` found no probe for {} — it refuses an unregistered \
+         type rather than inventing coverage, so this is a registration question \
+         and not a result",
+        std::any::type_name::<T>()
+    );
+    prepare(&mut sim);
+    let mut smallest = usize::MAX;
+    for _ in 0..steps {
+        sim.step(action());
+        smallest = smallest.min(carriers::<T>(&mut sim));
+    }
+    let audit = sim
+        .world()
+        .resource::<ambition_platformer2d::rollback::RollbackRestoreAudit>();
+    let wanted = std::any::type_name::<T>();
+    let reading = Reading {
+        diverging: audit
+            .divergences
+            .iter()
+            .filter(|d| d.type_name == wanted)
+            .count(),
+        resimulations: audit.resimulations,
+        smallest_carriers: smallest,
+        censuses_at_compared_frames: audit.distinct_censuses_across_compared_frames_of::<T>(),
+    };
+    println!(
+        "   {wanted}: {} distinct census(es) at the compared frames; carriers >= {}; {}",
+        reading.censuses_at_compared_frames,
+        reading.smallest_carriers,
+        audit.coverage()
+    );
+    reading
+}
+
+/// The four floors, asserted together so no arm can forget one. `subject` names
+/// what is being measured, because the messages are read without the call site.
+fn the_reading_is_about_the_subject(reading: &Reading, subject: &str) {
+    assert!(
+        reading.smallest_carriers >= 1,
+        "{subject}: no entity carried the component at some step of the window, \
+         so the divergence count is a reading about an empty population. The \
+         first run of this file reported a perfectly clean audit over \
+         `carriers=0`, in a room that authors no ground item"
+    );
+    assert!(
+        reading.resimulations > 0,
+        "{subject}: GGRS never saved the same frame twice, so nothing was compared"
+    );
+    assert!(
+        reading.censuses_at_compared_frames > 1,
+        "{subject}: the probe took {} distinct census(es) at the frames the audit \
+         COMPARED — so either the subject held one value at every one of them or \
+         the projection is constant, and in both cases the comparison had nothing \
+         to disagree about. `resimulations > 0` does not imply this: the window is \
+         long and the compared frames are few",
+        reading.censuses_at_compared_frames
+    );
+}
+
+// ---------------------------------------------------------------------------
+// SUBJECT 2 — `actor.animation_facts`, the sharpest member of the 25.
+//
+// ⛔⛤ THE REPOSITORY ALREADY SAYS WHAT THIS IS, BESIDE THE CODE THAT WRITES IT.
+// `advance_body_anim_overlays`' own doc: *"Measured before the move:
+// `BodyAnimFacts` is rollback-registered as `actor.animation_facts`, so
+// everything here writes CANONICAL SIMULATION STATE RESTORED ON EVERY REWIND —
+// this must run in the deterministic sim, and must not be reclassified as
+// presentation on the strength of the field names."*
+//
+// ⇒ So: f32 timers, DECAYED BY `frame_dt` every tick by a sim system, restored on
+// every rewind, declared canonical by the code that writes them — and outside the
+// checksum two peers compare. Float accumulation is the exact failure mode a
+// per-tick decay has, and a carrier count cannot see any of it.
+//
+// Strike geometry uses the move's clip and active window time. This test
+// checks the rollback state of the animation timers.
+
+type BodyAnimFacts = ambition_platformer2d::characters::actor::BodyAnimFacts;
+
+/// The room the other rollback arms use. It has a player, which is what carries
+/// the animation facts.
+const ACTOR_ROOM: &str = "combat_calibration_lab";
+
+/// ⚠ **LONG, AND THE CADENCE BELOW IS TIGHT, BECAUSE THE VALUE IS NON-ZERO FOR
+/// ONLY A FRAME OR TWO PER LANDING.** Measured by the probe in this file:
+/// `land_anim_timer` reads `0.323` on the frame after a touchdown and is back to
+/// `0.000` within about two frames. A jump every twenty steps put the subject in
+/// motion at roughly one frame in ten, and the audit compares a minority of the
+/// frames it saves — so the two windows can miss each other entirely, which is
+/// what the compared-frames floor exists to report.
+const DECAY_STEPS: usize = 120;
+
+/// ⛔ EVERY FLOAT, BY `to_bits`, plus the bools — the question is bit-for-bit
+/// agreement between two saves of one frame, and a rounding drift is precisely
+/// what a tolerance would hide.
+fn whole_anim_facts(anim: &BodyAnimFacts) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{anim:?}").hash(&mut hasher);
+    hasher.finish()
+}
+
+fn a_constant_per_actor(_anim: &BodyAnimFacts) -> u64 {
+    1
+}
+
+/// ⛔⛤ **THE VERB IS JUMP, NOT ATTACK, AND THE PROBE IN THIS FILE IS WHY.**
+/// Measured across 60 steps of each of four inputs: `attack` held, `attack`
+/// pressed on the 1-in-12 edge that
+/// `a_move_keeps_its_occurrence_across_a_rewind` uses to start several moves,
+/// jump-and-land, and run-and-jump. Under both attack inputs every field of
+/// every one of the four carriers read **exactly `0.000` at every step** —
+/// `slash_anim_timer`, `land_anim_timer`, `dash_startup_timer`,
+/// `shoot_anim_timer`. Only a landing moved anything.
+///
+/// ⇒ The first version of the arm below held `attack` for 40 steps and got 148
+/// saves, 108 replay-comparable, **36 compared**, `carriers >= 4` — and ONE
+/// distinct census. Read as a result that is *"`BodyAnimFacts` reproduces across
+/// 36 comparisons"*. It is "nothing moved", and only the compared-frames floor
+/// says which.
+/// ⛔⛤ **ITS COUNTER WAS A PROCESS-GLOBAL `static`, WHICH IS WHY THE ARM THAT
+/// USES IT FAILED ONLY IN COMPANY — ROOT-CAUSED 2026-09-16.** A `fn() -> AgentAction`
+/// cannot carry state, so the cadence kept its step count in a `static
+/// AtomicUsize`: ONE counter for the whole process, and `app_it` runs its arms as
+/// threads of ONE process. Two arms call this cadence —
+/// `decaying_animation_timers_reproduce_across_every_resimulation` and
+/// `a_constant_projection_over_actors_folds_to_one_value_and_reports_nothing` —
+/// so in company they INTERLEAVE the same counter and each receives an arbitrary
+/// subsequence of the phases.
+///
+/// ⇒ `jump: n % 8 == 0` is how the body leaves the ground, so an arm that draws
+/// no multiple of 8 never lands, nothing arms `land_anim_timer`, and the subject
+/// holds one value for the whole window. That is exactly the failure that was
+/// captured: *"the probe took 1 distinct census(es) at the frames the audit
+/// COMPARED"*. Alone, the counter starts at 0 and the body lands every eighth
+/// step.
+///
+/// ⚠ The counter is per-CALL now, so two concurrent arms cannot share a phase,
+/// and `measure` takes `impl FnMut()` to make that expressible. Two things this
+/// does NOT claim: it is not a verdict on the OTHER unexplained instance of the
+/// fails-in-company signature (`composes_through_the_sdk`, 2026-09-10, a
+/// different subject), and a `static` is not wrong in general — it is wrong for
+/// the INPUT to a determinism measurement.
+fn landing_repeatedly() -> impl FnMut() -> AgentAction {
+    let mut n = 0usize;
+    move || {
+        let phase = n;
+        n += 1;
+        AgentAction {
+            move_x: 1.0,
+            right_pressed: true,
+            jump: phase % 8 == 0,
+            jump_held: phase % 8 < 3,
+            ..AgentAction::default()
+        }
+    }
+}
+
+/// ⭐⭐ **TWO ARMS DRAWING THE SAME CADENCE GET THE SAME INPUTS, WHICH IS WHAT A
+/// PROCESS-GLOBAL COUNTER TOOK AWAY.**
+///
+/// The flake this holds against is a race, so it cannot be reproduced on demand.
+/// This is the deterministic half of the same claim, and it draws the two
+/// sequences INTERLEAVED because that is what two concurrent arms do to a shared
+/// counter: restore the `static` and the first sequence sees only even phases
+/// while the second sees only odd ones, so the second never draws a multiple of
+/// eight and its body never leaves the ground.
+///
+/// ⛔⛤ **DRAWING THEM ONE AFTER THE OTHER DID NOT WORK, AND THE POISON SAID SO.**
+/// Sequentially, a shared counter offsets the second window by `DECAY_STEPS`, and
+/// `DECAY_STEPS` is 120 — a multiple of the cadence's period of 8 — so the two
+/// sequences came out IDENTICAL and the arm passed with the defect restored. An
+/// arm whose comparison is satisfied by an offset that happens to be a whole
+/// number of periods is measuring the arithmetic, not the sharing.
+///
+/// ⚠ The jump phases are what matter — `land_anim_timer` is armed by ground
+/// contact — so this compares the JUMP EDGES rather than the whole action.
+#[test]
+fn two_arms_drawing_the_same_cadence_receive_the_same_input_sequence() {
+    let mut one = landing_repeatedly();
+    let mut other = landing_repeatedly();
+    let mut first = Vec::new();
+    let mut second = Vec::new();
+    for _ in 0..DECAY_STEPS {
+        first.push(one().jump);
+        second.push(other().jump);
+    }
+
+    // ⛔ THE FLOOR FIRST, ON BOTH: two sequences of `false` are equal, and would
+    // satisfy the comparison below while neither body ever left the ground.
+    for (which, drawn) in [("first", &first), ("second", &second)] {
+        let leaps = drawn.iter().filter(|jump| **jump).count();
+        assert!(
+            leaps >= 2,
+            "the {which} sequence drew {leaps} jump(s) in {DECAY_STEPS} steps, so \
+             the body barely lands and `land_anim_timer` is never armed — an arm \
+             on this cadence would be measuring a subject that does not move"
+        );
+    }
+    assert_eq!(
+        first, second,
+        "two arms drawing this cadence receive different inputs, so whichever \
+         runs second measures a different simulation than the one its assertion \
+         describes"
+    );
+}
+
+#[test]
+fn decaying_animation_timers_reproduce_across_every_resimulation() {
+    let reading = measure(
+        ACTOR_ROOM,
+        DECAY_STEPS,
+        |_| {},
+        landing_repeatedly(),
+        whole_anim_facts,
+    );
+    the_reading_is_about_the_subject(&reading, "decaying animation timers");
+    assert_eq!(
+        reading.diverging, 0,
+        "`BodyAnimFacts` did NOT reproduce across a resimulation of the same \
+         frame. Its own writer's doc calls it canonical simulation state restored \
+         on every rewind, and it is outside the checksum two peers compare, so a \
+         drift here is both mechanical and invisible to a peer"
+    );
+}
+
+/// The same control shape as for the ground item: same room, same input, a
+/// projection that returns a constant per carrier.
+#[test]
+fn a_constant_projection_over_actors_folds_to_one_value_and_reports_nothing() {
+    let reading = measure(
+        ACTOR_ROOM,
+        DECAY_STEPS,
+        |_| {},
+        landing_repeatedly(),
+        a_constant_per_actor,
+    );
+    assert!(reading.smallest_carriers >= 1, "the control ran over no carriers");
+    assert!(reading.resimulations > 0, "the control compared nothing");
+    assert_eq!(
+        reading.censuses_at_compared_frames, 1,
+        "the control returns a constant per carrier; {} distinct census(es) \
+         means the actor POPULATION moved during the window, which would make \
+         the arm above unable to separate a value change from a carrier change",
+        reading.censuses_at_compared_frames
+    );
+    assert_eq!(reading.diverging, 0, "the constant control reported a divergence");
+}

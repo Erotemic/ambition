@@ -1,0 +1,51 @@
+[package]
+name = "ambition_abilities"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "The WIELDED ability kit: ranged (beam, meteor, shockwave, volley, vortex, sentry, bomb), thrown gravity grenades, the traversal verbs a held item fires (blink, dive, grapple, mark/recall), and the cooldown they share. Carved from the actor kernel (D33, 2026-09-03). ⛔ NOT possession/teleport/trapdoor/flyline — those are control authority and runtime-registered, and actor-monolith-decomposition.md records why they stay."
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+# ⛔ The kernel's remaining abilities (the puppy-slug gun) test against the same
+# fixtures this crate moved. Exporting them behind a feature is how the gun keeps
+# its tests without the kernel reaching into a private module of a lower crate.
+test-support = []
+
+[dependencies]
+# `DrivenBodies`: the bodies whose presses are somebody's.
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
+ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+ambition_resource_spec = { path = "../ambition_resource_spec" }
+# The Mana declaration (authored data) the spend rules here read.
+ambition_entity_catalog = { path = "../ambition_entity_catalog" }
+ambition_authored_logic = { path = "../ambition_authored_logic" }
+ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
+ambition_characters = { path = "../ambition_characters" }
+ambition_combat = { path = "../ambition_combat" }
+ambition_held_items = { path = "../ambition_held_items" }
+# The core's read models this domain states its rows in.
+ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
+# The saddle a summoned ride reads and leaves (`ride`); already reached
+# through ambition_held_items.
+ambition_mount = { path = "../ambition_mount" }
+ambition_projectiles = { path = "../ambition_projectiles" }
+ambition_sfx = { path = "../ambition_sfx" }
+ambition_vfx = { path = "../ambition_vfx" }
+ambition_time = { path = "../ambition_time" }
+# The wielded-use extension ports and their adapters (fast-iteration I7).
+ambition_combat_port = { path = "../ambition_combat_port" }
+ambition_extension_host = { path = "../ambition_extension_host" }
+ambition_persistence = { path = "../ambition_persistence" }
+ambition_extension_sdk = { path = "../ambition_extension_sdk" }
+# ⛔ NEVER ambition_platformer2d_actor: that edge is what the carve removed.
+bevy = { version = "0.19.1", default-features = false, features = ["bevy_state"] }
+
+[dev-dependencies]
+ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
+# `body_conditions`' tests read an `AbilitySet` back as JSON.
+serde_json = "1"

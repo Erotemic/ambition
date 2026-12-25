@@ -1,0 +1,2091 @@
+// The source of the moves of `npc_pirate_admiral`.
+// The game loads this file through the content pack (`assets/pack.ron`); edit it here.
+// Its grab boxes are stated for its standing height (71.6), not for the 48 of a
+// row that states none: a grab is the reach of the body, so it grows with the body.
+//
+// DESIGN NOTES, carried from the Rust table this file replaced. A note in
+// parentheses names the line it was written beside.
+//
+// R. Badely's authored Smash repertoire.
+//
+// The kit emphasizes cutlass reach and a summoned vehicle for a recovery: the
+// up-B calls a burning flying shark and rides it (D207). The pistol remains
+// an `ActionSet` capability, not a move-table entry, so ranged execution has
+// one authority.
+//
+// `SHARK_CHARACTER` = "npc_burning_flying_shark":
+// The character the admiral's up-B summons to ride.
+//
+// `npc_burning_flying_shark` is the mount half of the pirate sky-rider pair
+// from ADR 0020 (a `Mountable` of class `shark` with an authored saddle
+// offset), so he rides the same shark his raiders fly.
+//
+// `SHARK_AT_S` = 0.18:
+// When in the up-B the shark arrives. Long enough to read as a summon and be
+// punishable; short enough to still be a recovery.
+//
+// `SHARK_ENDS_S` = 0.34:
+// When the move ends. The ride outlives it; the tail is only the animation
+// of having called the shark.
+//
+// `SHARK_RIDE_SECONDS` = 5.0:
+// How long the admiral may stay aboard. A first-pass design value (Jon);
+// expect it to be tuned down.
+//
+// `ADMIRAL_GUN_SWORD` = "admiral_gun_sword":
+// The weapon the side-B draws. His own row, not the shared `gun_sword`
+// (an adventure pickup and a raider's sidearm), so the side-special can be
+// balanced separately.
+//
+// `GUNS_FIRE_AT_S` = 0.20:
+// When the side-B fires. Long enough that the draw reads as a draw and the
+// move is punishable on reaction; short enough to still answer a press.
+//
+// `GUNS_ENDS_S` = 0.52:
+// When the side-B ends, and with it the brandish. The tail is him putting
+// the gun-sword away, so the draw reads as temporary.
+//
+// `pirate_admiral_moveset`:
+// See the module doc. Fifteen moves: the genre's standard verb map plus four
+// specials.
+//
+// (`let mut f_smash = strike(Strike {`)
+// The slowest and hardest kill move of the three tables: a full cutlass
+// swing costs 0.38s of standing still afterwards.
+//
+// Four mechanisms: one fires forward and shoves him backward; one adds to
+// his current motion; one draws and fires a weapon; one commands a full
+// stop. The shared `strike` shape is the same, so they differ in what they
+// do to the admiral.
+//
+// (`half_extents: (48.0, 22.0),`)
+// The authored shark body, matching its `Mountable` saddle offset.
+//
+// (`reach: SHARK_RIDE_SECONDS * 260.0 * 0.5,`)
+// Half the ride's straight-line distance (the shark's `run_speed` is
+// 260px/s for five seconds). Under the arithmetic on purpose: a recovery
+// turns back toward the stage, and an over-claiming search kills the
+// fighter it tries to save.
+//
+// (`let forward_throw = author_throw(`)
+// An upward throw in the forward slot, on purpose. He heaves a body up and
+// slightly forward (`0.55` lateral, `-1.0` vertical) so it lands in front of
+// him. Less knockback than George's (`104` vs `138`) and more growth (`2.4`
+// vs `1.9`): weak early, strong late.
+//
+// (`capture: SmashCaptureRepertoire {`)
+// Authored through this crate, not the smash demo, which shows the capture
+// vocabulary is not tied to one game-owned file.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_pirate_admiral",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                moveset: Some((
+                    verbs: {
+                        "attack": "jab",
+                        "attack_air": "air_neutral",
+                        "attack_air_back": "air_back",
+                        "attack_air_down": "air_down",
+                        "attack_air_forward": "air_forward",
+                        "attack_air_up": "air_up",
+                        "attack_dash": "pirate_admiral_dash_attack",
+                        "attack_down": "tilt_down",
+                        "attack_forward": "tilt_forward",
+                        "attack_up": "tilt_up",
+                        "capture_pummel": "pirate_pummel",
+                        "capture_throw_back": "pirate_bthrow",
+                        "capture_throw_down": "pirate_dthrow",
+                        "capture_throw_forward": "pirate_fthrow",
+                        "capture_throw_up": "pirate_uthrow",
+                        "grab": "pirate_grab",
+                        "grab_dash": "pirate_grab_dash",
+                        "smash_down": "smash_down",
+                        "smash_forward": "smash_forward",
+                        "smash_up": "smash_up",
+                        "special": "grapeshot",
+                        "special_down": "heave_to",
+                        "special_forward": "run_out_the_guns",
+                        "special_up": "call_the_shark",
+                        "taunt": "pirate_admiral_taunt",
+                    },
+                    moves: [
+                        // (`let jab = strike(Strike {`)
+                        // Even the jab is a blade: it starts slower than the goblin's whole punish
+                        // window and reaches half a body further.
+                        (
+                            id: "jab",
+                            display_name: None,
+                            clip: (
+                                clip: "jab",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.29,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.06,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.06,
+                                    end_s: 0.13,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (30.0, 0.0),
+                                                half_extents: (22.0, 14.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 55.0,
+                                            knockback_growth: Some(1.1),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.13,
+                                    end_s: 0.29,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let f_tilt = strike(Strike {`)
+                        // The forward tilt, so "forward" is not answered by a jab. A level cut at
+                        // chest height: the longest tilt on the grid, and slower than the goblin's
+                        // jab.
+                        (
+                            id: "tilt_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_side",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.38,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.1,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1,
+                                    end_s: 0.18,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (38.0, -4.0),
+                                                half_extents: (26.0, 14.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 78.0,
+                                            knockback_growth: Some(1.3),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: Some("player.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.18,
+                                    end_s: 0.38,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.1,
+                                    kind: Vfx(
+                                        effect: "air_slice",
+                                        at: (38.0, -4.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1,
+                                    kind: Sfx(
+                                        cue: "enemy.pirate.cutlass_swing",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let up_tilt = strike(Strike {`)
+                        // A rising cutlass arc. Wide, because a sword's up-tilt covers the space in
+                        // front of the shoulder as well as above it.
+                        (
+                            id: "tilt_up",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.36,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.09,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.09,
+                                    end_s: 0.17,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (14.0, -28.0),
+                                                half_extents: (22.0, 24.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 186.4,
+                                            knockback_growth: Some(4.91),
+                                            launch_dir: Some((0.25, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.17,
+                                    end_s: 0.36,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let down_tilt = strike(Strike {`)
+                        // A low sweep along the deck. Long, shallow, and it sends them along the
+                        // ground rather than up — the setup, not the finish.
+                        (
+                            id: "tilt_down",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.33,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.08,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.08,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (30.0, 14.0),
+                                                half_extents: (24.0, 9.0),
+                                            ),
+                                            damage: 5,
+                                            knockback: 60.0,
+                                            knockback_growth: Some(1.2),
+                                            launch_dir: Some((1.0, -0.18)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.15,
+                                    end_s: 0.33,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "smash_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_forward",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.8,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.34,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.34,
+                                    end_s: 0.42000002,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (44.0, -4.0),
+                                                half_extents: (30.0, 20.0),
+                                            ),
+                                            damage: 17,
+                                            knockback: 160.0,
+                                            knockback_growth: Some(4.09),
+                                            launch_dir: Some((1.0, -0.42)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.42000002,
+                                    end_s: 0.8,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.7,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "smash_up",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.73,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.3,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.3,
+                                    end_s: 0.39000002,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (8.0, -34.0),
+                                                half_extents: (24.0, 30.0),
+                                            ),
+                                            damage: 15,
+                                            knockback: 155.0,
+                                            knockback_growth: Some(6.4),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.39000002,
+                                    end_s: 0.73,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.7,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let mut down_smash = strike(Strike {`)
+                        // Both sides at deck height — the boarding-action answer to being flanked.
+                        (
+                            id: "smash_down",
+                            display_name: None,
+                            clip: (
+                                clip: "smash_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.74,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.28,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.28,
+                                    end_s: 0.38,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 16.0),
+                                                half_extents: (40.0, 12.0),
+                                            ),
+                                            damage: 13,
+                                            knockback: 140.0,
+                                            knockback_growth: Some(3.55),
+                                            launch_dir: Some((0.9, -0.5)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.38,
+                                    end_s: 0.74,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.7,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "air_neutral",
+                            display_name: None,
+                            clip: (
+                                clip: "air_neutral",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.35,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.07,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.19,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 0.0),
+                                                half_extents: (26.0, 22.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 70.0,
+                                            knockback_growth: Some(1.3),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19,
+                                    end_s: 0.35,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "air_forward",
+                            display_name: None,
+                            clip: (
+                                clip: "air_forward",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.39,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.11,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.11,
+                                    end_s: 0.19,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (32.0, -2.0),
+                                                half_extents: (24.0, 18.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 100.0,
+                                            knockback_growth: Some(1.9),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19,
+                                    end_s: 0.39,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "air_back",
+                            display_name: None,
+                            clip: (
+                                clip: "air_back",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.44,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.13,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.13,
+                                    end_s: 0.19999999,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (-34.0, 0.0),
+                                                half_extents: (24.0, 18.0),
+                                            ),
+                                            damage: 11,
+                                            knockback: 135.0,
+                                            knockback_growth: Some(2.55),
+                                            launch_dir: Some((1.0, -0.35)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.19999999,
+                                    end_s: 0.44,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "air_up",
+                            display_name: None,
+                            clip: (
+                                clip: "air_up",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.34,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.08,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.08,
+                                    end_s: 0.17,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (2.0, -30.0),
+                                                half_extents: (20.0, 24.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 90.0,
+                                            knockback_growth: Some(1.85),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: Some("player.robot.slash.impact.flesh.light"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.17,
+                                    end_s: 0.34,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.08,
+                                    kind: Impulse(
+                                        local: (0.0, -360.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "player.robot.slash.air",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.08,
+                                    kind: Vfx(
+                                        effect: "burst_round",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let u_air = impulse(u_air, 0.08, (0.0, -360.0), ImpulseMode::Set);`)
+                        // The stall: a rising overhead that carries the admiral up, so he can chain
+                        // one hit into the next without falling out of his own combo.
+                        //
+                        // (`let d_air = strike(Strike {`)
+                        // A real spike: point-down cutlass into the blast zone. No `on_hit`
+                        // rebound; only the robot can bounce off what it hits.
+                        (
+                            id: "air_down",
+                            display_name: None,
+                            clip: (
+                                clip: "air_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.48,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.14,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.22,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (6.0, 28.0),
+                                                half_extents: (20.0, 20.0),
+                                            ),
+                                            damage: 11,
+                                            knockback: 130.0,
+                                            knockback_growth: Some(2.3),
+                                            launch_dir: Some((0.0, 1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.22,
+                                    end_s: 0.48,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Airborne,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_admiral_taunt",
+                            display_name: None,
+                            clip: (
+                                clip: "taunt",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.9,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.9,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_admiral_dash_attack",
+                            display_name: None,
+                            clip: (
+                                clip: "dash_attack",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.39999998,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.05,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.05,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (34.0, -2.0),
+                                                half_extents: (24.0, 18.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 97.5,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: Some((0.92, -0.39)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.39999998,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.05,
+                                    kind: Impulse(
+                                        local: (260.0, 0.0),
+                                        mode: Add,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let neutral_b = strike(Strike {`)
+                        // Neutral: `grapeshot`. A pistol at the hip, and its recoil. The volume is
+                        // short and wide; the admiral is thrown backward, a spacing tool and a way
+                        // to leave the stage.
+                        (
+                            id: "grapeshot",
+                            display_name: None,
+                            clip: (
+                                clip: "special",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.44,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.14,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.2,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (38.0, -4.0),
+                                                half_extents: (30.0, 16.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 120.0,
+                                            knockback_growth: Some(1.9),
+                                            launch_dir: Some((0.85, -0.55)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: Some("world.rock.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2,
+                                    end_s: 0.44,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.14,
+                                    kind: Impulse(
+                                        local: (-560.0, -120.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "player.attack.charge",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.14,
+                                    kind: Sfx(
+                                        cue: "player.slash",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.14,
+                                    kind: Vfx(
+                                        effect: "smoke_burst",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let neutral_b = impulse(neutral_b, 0.14, (-560.0, -120.0), ImpulseMode::`)
+                        // The negative side is the move. The catalog reads it as a route with
+                        // `lift_side < 0`, which carries its owner away from its facing. A recovery
+                        // search may propose it and the kernel declines it when thrown toward the
+                        // stage. No rule is needed.
+                        //
+                        // (`let side_b = ambition_entity_catalog::authoring::hitless_special(`)
+                        // Side: `run_out_the_guns`. He draws the gun-sword and fires it.
+                        //
+                        // Jon: *"The pirate side b should briefly equip the lasergun sword and fire
+                        // a lasersword projectile"* left or right as directed, aimed at the nearest
+                        // opponent if they are in that half plane.
+                        //
+                        // The draw is `MoveSpec::equips`. The move's clock is the timer: an
+                        // interrupted move puts the sword away at once, and `MoveBrandishedItem`
+                        // restores what it displaced.
+                        //
+                        // The shot is `MoveEventKind::Ranged`, which fires the weapon in hand (the
+                        // drawn `admiral_gun_sword`, not his pistol). Its look and sound come from
+                        // that weapon's authored `Discharge`: the spinning `lasersword` projectile,
+                        // the muzzle at his hand, `weapon.lasersword.fire`, the heavier recoil.
+                        // Checked by `the_admirals_side_b_fires_the_gun_swords_discharge`.
+                        //
+                        // The angle is the weapon's `AimAssist::half_plane`. The player picks the
+                        // side; the weapon picks the angle.
+                        //
+                        // No melee volume: the projectile is the damage.
+                        //
+                        // It keeps a forward step: an `Add` impulse, so the shot goes furthest out of
+                        // a run. It advertises no route (an additive impulse cannot be read
+                        // statically), so recovery search never proposes it.
+                        (
+                            id: "run_out_the_guns",
+                            display_name: Some("Run Out the Guns"),
+                            clip: (
+                                clip: "special",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.52,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.2,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2,
+                                    end_s: 0.52,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.2,
+                                    kind: Ranged,
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Impulse(
+                                        local: (210.0, 0.0),
+                                        mode: Add,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "player.attack.charge",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2,
+                                    kind: Vfx(
+                                        effect: "muzzle_flash",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: Some("admiral_gun_sword"),
+                            flow: None,
+                        ),
+                        // (`let up_b = ambition_entity_catalog::authoring::hitless_special(`)
+                        // Up: `call_the_shark`. The recovery is a vehicle. Jon: *"their up-b should
+                        // summon a burning flying shark that they can mount and ride"*, flown with
+                        // the stick for a limited time.
+                        //
+                        // No attack hitbox. Jon: *"it's purely a mobility special"*, so it is a
+                        // `hitless_special`.
+                        //
+                        // The shark still has a hurtbox: it dies to a damage threshold, so an
+                        // opponent can gimp the recovery by killing it. It is `Neutral` and deals no
+                        // contact damage.
+                        //
+                        // The cost is the budget, not freefall. `author_summon_ride` sets one shark
+                        // per airtime and no helpless state (a rider must be able to act). It is a
+                        // strong recovery on purpose; balancing comes later.
+                        //
+                        // No impulse: the shark appears where he is and the player steers the climb.
+                        // Adding a rise is the first knob if the ride does not save him.
+                        (
+                            id: "call_the_shark",
+                            display_name: None,
+                            clip: (
+                                clip: "special_up",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.34,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.18,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.18,
+                                    end_s: 0.34,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.18,
+                                    kind: Effect((
+                                        key: "smash.summon_ride",
+                                        params: ({
+                                            // The shark takes its summoner on when it comes this
+                                            // near (px). A shark that misses him is not refused at
+                                            // once: it waits out its deadline (seconds) and
+                                            // leaves, and the admiral loses the up-B.
+                                            "board_deadline_s": 1.0,
+                                            "board_radius": 48.0,
+                                            "entry_speed": 2400.0,
+                                            "character_id": "npc_burning_flying_shark",
+                                            "half_extents": [
+                                                48.0,
+                                                22.0,
+                                            ],
+                                            // The punishment the shark takes before it dies. Jon's
+                                            // rule: about three hits. It must exceed the largest
+                                            // single hit in the Smash cast: George Booul's forward
+                                            // smash, `damage: 21` at `charge_mult = 1.7`, is 36
+                                            // exactly, so 40 clears it. The authored shark has 6,
+                                            // fair in its own game; the summon writes over it.
+                                            // `a_recovery_mount_cannot_be_deleted_by_one_hit` reads
+                                            // the whole selectable cast, so a bigger smash trips it.
+                                            "health": 40,
+                                            "reach": 650.0,
+                                            "seconds": 5.0,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "player.attack.charge",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.18,
+                                    kind: Sfx(
+                                        cue: "player.robot.slash.air",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.18,
+                                    kind: Vfx(
+                                        effect: "classic_burst",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: SpendWithoutFreefall,
+                                while_held: Refused,
+                                roots_steering: false,
+                                recovery_route: Some(SustainedAuthority(
+                                    seconds: 5.0,
+                                    reach: 650.0,
+                                )),
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let up_b = vfx(up_b, SHARK_AT_S, "classic_burst");`)
+                        // A recovery gets its own burst, so the other player sees it.
+                        //
+                        // (`let down_b = strike(Strike {`)
+                        // Down: `heave_to`. The anchor: a `Set` of `(0, 0)`, a full stop.
+                        //
+                        // It cancels the drift from a launch. It advertises no route (`local.1` is
+                        // not negative, so the lift derivation skips it), which is correct.
+                        (
+                            id: "heave_to",
+                            display_name: None,
+                            clip: (
+                                clip: "special_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.52,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.12,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.12,
+                                    end_s: 0.22,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 22.0),
+                                                half_extents: (30.0, 20.0),
+                                            ),
+                                            damage: 10,
+                                            knockback: 105.0,
+                                            knockback_growth: Some(1.75),
+                                            launch_dir: Some((0.0, 1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.22,
+                                    end_s: 0.52,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.12,
+                                    kind: Impulse(
+                                        local: (0.0, 0.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.12,
+                                    kind: Sfx(
+                                        cue: "player.slash",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.12,
+                                    kind: Vfx(
+                                        effect: "starburst",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let grab = author_standing_grab(`)
+                        // The opposite of George's grab, through a different provider, sharing no
+                        // numbers.
+                        //
+                        // Fast (`0.07` startup vs George's `0.14`) and short (`19` reach vs `26`):
+                        // he must be close to board. Recovery `0.20` vs `0.30`: his grab is a
+                        // scramble tool, George's a commitment.
+                        //
+                        // The hold sits close and low (`13` forward, `+3` down): against the chest.
+                        (
+                            id: "pirate_grab",
+                            display_name: None,
+                            clip: (
+                                clip: "grab",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.32,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.07,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.120000005,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: Some((
+                                        key: "smash.capture_attempt",
+                                        params: ({
+                                            "half_extents": [
+                                                28.3,
+                                                23.9,
+                                            ],
+                                            "hold_offset": [
+                                                19.4,
+                                                4.5,
+                                            ],
+                                            "offset": [
+                                                17.9,
+                                                1.5,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    start_s: 0.120000005,
+                                    end_s: 0.32,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_grab_dash",
+                            display_name: None,
+                            clip: (
+                                clip: "grab",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.55333334,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.10333334,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.10333334,
+                                    end_s: 0.15333334,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: Some((
+                                        key: "smash.capture_attempt",
+                                        params: ({
+                                            "half_extents": [
+                                                28.3,
+                                                23.9,
+                                            ],
+                                            "hold_offset": [
+                                                19.4,
+                                                4.5,
+                                            ],
+                                            "offset": [
+                                                17.9,
+                                                1.5,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    start_s: 0.15333334,
+                                    end_s: 0.55333334,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // (`let pummel = author_pummel(`)
+                        // A fast, light pummel: `0.13` and `2` vs George's `0.24` and `4`. About the
+                        // same damage per second, but each beat is a chance for the hold to break.
+                        (
+                            id: "pirate_pummel",
+                            display_name: None,
+                            clip: (
+                                clip: "pummel",
+                                fallbacks: [
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.13,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.06,
+                                    kind: Effect((
+                                        key: "smash.capture_pummel",
+                                        params: ({
+                                            "damage": 2,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.06,
+                                    kind: Sfx(
+                                        cue: "hit.impact.light",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_fthrow",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_forward",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.26,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.14,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 8,
+                                            "knockback": 104.0,
+                                            "knockback_growth": 2.4,
+                                            "launch_dir": [
+                                                0.55,
+                                                -1.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.14,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_bthrow",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_back",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.28,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.15,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 9,
+                                            "knockback": 112.32,
+                                            "knockback_growth": 2.52,
+                                            "launch_dir": [
+                                                -1.0,
+                                                -0.62,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.15,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_uthrow",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_up",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.27,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.14,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 8,
+                                            "knockback": 108.16,
+                                            "knockback_growth": 2.45,
+                                            "launch_dir": [
+                                                0.0,
+                                                -1.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.14,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        (
+                            id: "pirate_dthrow",
+                            display_name: None,
+                            clip: (
+                                clip: "throw_down",
+                                fallbacks: [
+                                    "throw",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.29,
+                            windows: [],
+                            events: [
+                                (
+                                    at_s: 0.15,
+                                    kind: Effect((
+                                        key: "smash.capture_throw",
+                                        params: ({
+                                            "damage": 6,
+                                            "knockback": 76.96,
+                                            "knockback_growth": 1.92,
+                                            "launch_dir": [
+                                                0.22,
+                                                -0.92,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.15,
+                                    kind: Sfx(
+                                        cue: "swing.heavy",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

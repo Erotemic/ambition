@@ -1,0 +1,3386 @@
+// Authored boss behavior profiles. Shape: `{ "<id>": BossBehaviorProfile }`.
+// Bosses without a row use the generic fallback.
+// `Cycle` rotates through `attacks` with flat durations; `Scripted` uses per-phase
+// Telegraph/Strike/Rest timelines.
+// `Strike("key")` selects body-mounted geometry; `Special("key")` dispatches a
+// content-owned technique with no body geometry.
+{
+    // Clockwork Warden / Gradient Sentinel: scripted multi-phase profile.
+    "clockwork_warden": (
+        id: "clockwork_warden",
+        character: "npc_clockwork_warden",
+        reward_ability: Some("markrecall"),
+        movement: AnchorSway(
+            x_radius: 130.0,
+            y_bob: 18.0,
+            x_frequency: 0.72,
+            y_frequency: 1.10,
+            chase_scale: 0.18,
+            chase_limit: 70.0,
+            speed: 220.0,
+        ),
+        // Phase 2 swaps to a wide AirSwoop — boss reads as breaking
+        // its anchor and flying across the arena.
+        movement_phase2: Some(AirSwoop(
+            x_radius: 360.0,
+            y_radius: 110.0,
+            x_frequency: 0.95,
+            y_frequency: 0.72,
+            chase_scale: 0.35,
+            chase_limit: 220.0,
+            speed: 320.0,
+        )),
+        // Enrage commits visually to chasing.
+        movement_enrage: Some(AirSwoop(
+            x_radius: 380.0,
+            y_radius: 140.0,
+            x_frequency: 1.35,
+            y_frequency: 0.95,
+            chase_scale: 0.55,
+            chase_limit: 280.0,
+            speed: 420.0,
+        )),
+        // Hold roughly steady while a special strike is live —
+        // World-anchored hitboxes shouldn't drift mid-strike.
+        strike_speed_scale: 0.20,
+        macro_tuning: (
+            // Close enough for his sweep, his slam and his column to reach:
+            // held at 220, he swung at air for as long as you stood there.
+            too_close_distance: 60.0,
+            too_far_distance: 200.0,
+            engage_distance: 110.0,
+            approach_duration_s: 3.2,
+            retreat_duration_s: 1.6,
+            engage_max_duration_s: 9.0,
+            approach_speed_scale: 1.50,
+            retreat_speed_scale: 0.80,
+            retreat_distance: 190.0,
+        ),
+        // Scripted timing ignores `attacks`; the list remains the profile's diagnostic vocabulary.
+        attacks: [
+            Strike("floor_slam"),
+            Strike("side_sweep"),
+            Strike("full_body_pulse"),
+            Strike("hazard_column"),
+            Special("overfit_volley"),
+            Special("minima_trap"),
+            Special("saddle_point"),
+            Special("gradient_cascade"),
+        ],
+        attack_cooldown: 1.35,
+        attack_windup: 0.52,
+        attack_active: 0.32,
+        // The engine's column is inside his own body, where only a player who
+        // stands in him meets it. His rises past him on both sides: step back.
+        strike_geometry: {
+            "hazard_column": [(
+                offset_factor: (0.0, 0.0),
+                half_factor: (0.5, 1.8),
+                half_const: (70.0, 0.0),
+            )],
+        },
+        attack_damage: 2,
+        body_damage: 1,
+        attack_pattern: Scripted(
+            // Single show-of-force beat to anchor the tone.
+            phase1: (steps: [
+                // Beat 1: FloorSlam — familiar ground-pound.
+                Telegraph(profile: Strike("floor_slam"), duration: 1.2),
+                Strike(profile: Strike("floor_slam"), duration: 0.4),
+                Rest(duration: 1.4),
+                // Beat 2: HazardColumn — vertical hazard column.
+                Telegraph(profile: Strike("hazard_column"), duration: 1.4),
+                Strike(profile: Strike("hazard_column"), duration: 1.0),
+                Rest(duration: 1.0),
+                // Beat 3: MemorizedVolley — markers track player.
+                Telegraph(profile: Special("overfit_volley"), duration: 1.4),
+                Strike(profile: Special("overfit_volley"), duration: 0.30),
+                Rest(duration: 1.5),
+                // Beat 4: SideSweep — classic two-arm sweep.
+                Telegraph(profile: Strike("side_sweep"), duration: 0.9),
+                Strike(profile: Strike("side_sweep"), duration: 0.4),
+                // Long breather closes the loop.
+                Rest(duration: 2.0),
+            ]),
+            // Pure 3 s rest so the music swap has space.
+            phase2: (steps: [
+                // Beat 1: PitTrap — pit + puppy_slug spawn.
+                Telegraph(profile: Special("minima_trap"), duration: 1.0),
+                Strike(profile: Special("minima_trap"), duration: 0.6),
+                Rest(duration: 1.4),
+                // Beat 2: RotatingCross — rotating cross hazard.
+                Telegraph(profile: Special("saddle_point"), duration: 1.4),
+                Strike(profile: Special("saddle_point"), duration: 4.8),
+                Rest(duration: 1.2),
+                // Beat 3: MinionCascade — 2 slop minions (npc_ai_slop).
+                Telegraph(profile: Special("gradient_cascade"), duration: 1.2),
+                Strike(profile: Special("gradient_cascade"), duration: 0.4),
+                Rest(duration: 2.4),
+                // Beat 4: MemorizedVolley returns, faster.
+                Telegraph(profile: Special("overfit_volley"), duration: 1.2),
+                Strike(profile: Special("overfit_volley"), duration: 0.30),
+                Rest(duration: 1.4),
+                // Beat 5: FullBodyPulse — close-range pulse.
+                Telegraph(profile: Strike("full_body_pulse"), duration: 1.1),
+                Strike(profile: Strike("full_body_pulse"), duration: 0.5),
+                Rest(duration: 1.0),
+            ]),
+            enrage: (steps: [
+                // Tight PitTrap → MemorizedVolley combo.
+                Telegraph(profile: Special("minima_trap"), duration: 0.7),
+                Strike(profile: Special("minima_trap"), duration: 0.5),
+                Telegraph(profile: Special("overfit_volley"), duration: 0.7),
+                Strike(profile: Special("overfit_volley"), duration: 0.3),
+                Rest(duration: 0.6),
+                // Faster RotatingCross — shorter total exposure.
+                Telegraph(profile: Special("saddle_point"), duration: 1.0),
+                Strike(profile: Special("saddle_point"), duration: 3.0),
+                // HazardColumn closer for the final punish.
+                Telegraph(profile: Strike("hazard_column"), duration: 0.7),
+                Strike(profile: Strike("hazard_column"), duration: 0.8),
+                Rest(duration: 1.2),
+            ]),
+        ),
+    ),
+    // ============================================================
+    // The Mockingbird — the AIR CHASE (`docs/planning/game/bosses.md`, "The
+    // Mockingbird"; Jon, 2026-10-06). Conducted: these `Special` keys say
+    // which move and when; `ambition_content_modules::mockingbird` flies it,
+    // fires its shots, raises and drops its guard and draws its rows.
+    //
+    // It holds the left of an open sky over a flock of burning sharks that
+    // drift toward it. Out there its hull turns every blow; it fires missiles
+    // off its wingtip and fireballs from its throat, and snaps at whoever
+    // rides a shark into reach. Then it DIVES at you and bites, and that opens
+    // it: winded, it hangs in the sky with its guard down (each dive's Rest is
+    // that stun and its flight home), the fight's punish window.
+    // Phase 2: salvoes, a wider fan, and a dive that turns and comes twice.
+    // Enraged: a strafing run along the top of the sky raining fire on the
+    // flock, and a low pass back under it.
+    // ============================================================
+    "mockingbird": (
+        id: "mockingbird",
+        // The sky's camera shows the whole flock.
+        view_reach: 0.0,
+        character: "npc_mockingbird_boss",
+        signature_gauntlet: Some("volley"),
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        movement_phase2: None,
+        movement_enrage: None,
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("mockingbird_missile"),
+            Special("mockingbird_salvo"),
+            Special("mockingbird_fireballs"),
+            Special("mockingbird_fire_fan"),
+            Special("mockingbird_snap"),
+            Special("mockingbird_dive"),
+            Special("mockingbird_double_dive"),
+            Special("mockingbird_strafe"),
+            Special("mockingbird_lightsabers"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.5,
+        attack_active: 0.3,
+        attack_damage: 2,
+        body_damage: 1,
+        attack_pattern: Scripted(
+            // PHASE 1: shots from its side, a snap at whoever rides into
+            // reach, then the dive. The Rest after the dive is the stun.
+            phase1: (steps: [
+                Telegraph(profile: Special("mockingbird_missile"), duration: 0.8,
+                    telegraph: Some((pose: Some("missile"), cue: Some("boss.mockingbird.lock_on")))),
+                Strike(profile: Special("mockingbird_missile"), duration: 0.45),
+                Rest(duration: 0.9),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("mockingbird_snap"), duration: 0.75,
+                            telegraph: Some((pose: Some("chomp"), cue: Some("boss.mockingbird.growl")))),
+                        Strike(profile: Special("mockingbird_snap"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("mockingbird_fireballs"), duration: 0.7,
+                            telegraph: Some((pose: Some("slash"), cue: Some("boss.mockingbird.charge")))),
+                        Strike(profile: Special("mockingbird_fireballs"), duration: 0.35),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+                Telegraph(profile: Special("mockingbird_missile"), duration: 0.8,
+                    telegraph: Some((pose: Some("missile"), cue: Some("boss.mockingbird.lock_on")))),
+                Strike(profile: Special("mockingbird_missile"), duration: 0.45),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("mockingbird_dive"), duration: 0.95,
+                    telegraph: Some((pose: Some("dive"), cue: Some("boss.mockingbird.spool")))),
+                Strike(profile: Special("mockingbird_dive"), duration: 1.2),
+                Rest(duration: 3.3),
+            ]),
+            // PHASE 2: it has lit itself on fire. Salvoes and a wider fan; the
+            // dive turns and comes twice; burning lightsabers from its mouth.
+            phase2: (steps: [
+                Telegraph(profile: Special("mockingbird_salvo"), duration: 0.7,
+                    telegraph: Some((pose: Some("missile"), cue: Some("boss.mockingbird.lock_on_salvo")))),
+                Strike(profile: Special("mockingbird_salvo"), duration: 0.9),
+                Rest(duration: 0.7),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("mockingbird_snap"), duration: 0.75,
+                            telegraph: Some((pose: Some("chomp"), cue: Some("boss.mockingbird.growl")))),
+                        Strike(profile: Special("mockingbird_snap"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("mockingbird_fire_fan"), duration: 0.65,
+                            telegraph: Some((pose: Some("slash"), cue: Some("boss.mockingbird.charge_fan")))),
+                        Strike(profile: Special("mockingbird_fire_fan"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                ]),
+                Telegraph(profile: Special("mockingbird_double_dive"), duration: 0.85,
+                    telegraph: Some((pose: Some("screech"), cue: Some("boss.mockingbird.spool")))),
+                Strike(profile: Special("mockingbird_double_dive"), duration: 2.0),
+                Rest(duration: 3.0),
+                // On fire now, it spits burning lightsabers: they spin out
+                // and come back, so the Rest is their flight home.
+                Telegraph(profile: Special("mockingbird_lightsabers"), duration: 0.8,
+                    telegraph: Some((pose: Some("chomp"), cue: Some("boss.mockingbird.charge")))),
+                Strike(profile: Special("mockingbird_lightsabers"), duration: 0.4),
+                Rest(duration: 1.3),
+                Telegraph(profile: Special("mockingbird_dive"), duration: 0.95,
+                    telegraph: Some((pose: Some("dive"), cue: Some("boss.mockingbird.spool")))),
+                Strike(profile: Special("mockingbird_dive"), duration: 1.2),
+                Rest(duration: 2.8),
+            ]),
+            // PHASE 3: its fire is cold (blue) and the sky has climbed into
+            // space. No blow hurts it now (its conductor holds its guard up in
+            // each of its moves); only the moon ends it, and the moon strikes
+            // it while it dives or hangs winded after a bite
+            // (`ambition_content::bosses::mockingbird::strike_it_with_the_moon`).
+            // So this pattern dives often: each dive is a chance to lure it
+            // into the moon's path.
+            enrage: (steps: [
+                Telegraph(profile: Special("mockingbird_strafe"), duration: 0.8,
+                    telegraph: Some((pose: Some("thrust"), cue: Some("boss.mockingbird.screech")))),
+                Strike(profile: Special("mockingbird_strafe"), duration: 4.2),
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("mockingbird_salvo"), duration: 0.7,
+                    telegraph: Some((pose: Some("missile"), cue: Some("boss.mockingbird.lock_on_salvo")))),
+                Strike(profile: Special("mockingbird_salvo"), duration: 0.9),
+                Rest(duration: 0.5),
+                Telegraph(profile: Special("mockingbird_dive"), duration: 0.95,
+                    telegraph: Some((pose: Some("dive"), cue: Some("boss.mockingbird.spool")))),
+                Strike(profile: Special("mockingbird_dive"), duration: 1.2),
+                Rest(duration: 2.4),
+                Telegraph(profile: Special("mockingbird_lightsabers"), duration: 0.8,
+                    telegraph: Some((pose: Some("chomp"), cue: Some("boss.mockingbird.charge")))),
+                Strike(profile: Special("mockingbird_lightsabers"), duration: 0.4),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("mockingbird_double_dive"), duration: 0.85,
+                    telegraph: Some((pose: Some("screech"), cue: Some("boss.mockingbird.spool")))),
+                Strike(profile: Special("mockingbird_double_dive"), duration: 2.0),
+                Rest(duration: 2.6),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("mockingbird_snap"), duration: 0.75,
+                            telegraph: Some((pose: Some("chomp"), cue: Some("boss.mockingbird.growl")))),
+                        Strike(profile: Special("mockingbird_snap"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("mockingbird_fire_fan"), duration: 0.65,
+                            telegraph: Some((pose: Some("slash"), cue: Some("boss.mockingbird.charge_fan")))),
+                        Strike(profile: Special("mockingbird_fire_fan"), duration: 0.35),
+                        Rest(duration: 0.5),
+                    ]),
+                ]),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 500),
+            offset: (0.0, 24.0),
+            size: (56.0, 56.0),
+        ),
+    ),
+    // ============================================================
+    // GNU-ton RIDER — "Principia". The scholar is the boss (BossConfig +
+    // encounter HP); he rides the `giant_gnu` MOUNT and CONDUCTS its two fists.
+    // Every move is a `Special`: the brain decides WHAT he does, and
+    // `ambition_content::bosses::gnu_ton::conductor` performs it with the fists
+    // (see `choreography.rs` for the shapes). Each move is one of his laws,
+    // demonstrated on the player, and each contains its own refutation:
+    //   * demonstrate and demonstrate_pair. A fist tracks its target, stops,
+    //     and falls. A strike against the fist can send the attacker up.
+    //   * pendulum — a fist on a string, released from high on one side, sweeping
+    //     the floor where you stood. Double jump it, twice.
+    //   * fluxions(_pair) — his signature: he DRAWS the curve in the air, then a
+    //     fist traces it. It dips to the floor where you stood; stand where it
+    //     is high.
+    //   * cradle — Newton's cradle: the fists trade one impulse, clack by clack.
+    //   * orbit — the fists orbit him like planets. Slip between them.
+    //   * buck and stomp. The buck throws fighters from the back. The stomp
+    //     sends a shock along the floor and opens a route to a shoulder.
+    //   * apple_rain. Apples fall from branches into the source portals. The
+    //     first rain precedes the golden apple that knocks GNU-ton down.
+    "gnu_ton_rider": (
+        bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
+        id: "gnu_ton_rider",
+        // Its conductor frames the fight.
+        view_reach: 0.0,
+        character: "npc_gnu_ton_boss",
+        reward_ability: Some("fireball"),
+        signature_gauntlet: Some("meteor"),
+        // He rides nothing: he fights beside his giant (the arena's
+        // `fights_beside`) and stands on its shoulders.
+        // Possess the scholar and your verbs conduct his fists.
+        possessed_verbs: [
+            ("attack", "demonstrate"),
+            ("attack_down", "stomp"),
+            ("attack_forward", "pendulum"),
+            ("attack_up", "apple_rain"),
+        ],
+        movement: StationaryGiant(
+            sway_amplitude: 0.0,
+            sway_frequency: 0.0,
+            speed: 0.0,
+        ),
+        movement_phase2: None,
+        movement_enrage: None,
+        strike_speed_scale: 1.0,
+        self_dodge: None,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("demonstrate"),
+            Special("demonstrate_pair"),
+            Special("pendulum"),
+            Special("fluxions"),
+            Special("fluxions_pair"),
+            Special("cradle"),
+            Special("orbit"),
+            Special("buck"),
+            Special("stomp"),
+            Special("apple_rain"),
+            Special("portal_punch"),
+            Special("portal_kick"),
+        ],
+        attack_cooldown: 0.0,
+        attack_windup: 0.0,
+        attack_active: 0.0,
+        attack_damage: 2,
+        // The scholar deals no contact damage: his fists are the threat.
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // Teach the return route with the first hammer. Later attacks respond to the target.
+            phase1: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 2.0, when: None, steps: [
+                            Telegraph(profile: Special("portal_punch"), duration: 0.85,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_punch"), duration: 2.99),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: None, steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: Some(HpBelow(0.84)), steps: [
+                            Telegraph(profile: Special("portal_punch"), duration: 0.7,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_punch"), duration: 3.04),
+                            Rest(duration: 0.45),
+                            Telegraph(profile: Special("portal_punch"), duration: 0.65,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_punch"), duration: 3.06),
+                            Rest(duration: 0.65),
+                        ]),
+                    ]),
+                ],
+                stances: { "first_pair": [
+                    Telegraph(profile: Special("portal_punch"), duration: 1.2,
+                        telegraph: Some((pose: Some("rest"), cue: None))),
+                    Strike(profile: Special("portal_punch"), duration: 2.87),
+                    Rest(duration: 0.75),
+                    Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                        telegraph: Some((pose: Some("rest"), cue: None))),
+                    Strike(profile: Special("portal_kick"), duration: 2.91),
+                    Rest(duration: 0.65),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Phase1), cooldown_s: 0.0, enter: "first_pair")],
+            ),
+            // Open a route to the scholar after the clamp. The fists follow.
+            phase2: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 1.2, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("stomp"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("stomp"), duration: 1.55),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: None, steps: [
+                            Telegraph(profile: Special("demonstrate"), duration: 1.0,
+                                telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("demonstrate"), duration: 1.5),
+                            Rest(duration: 0.85),
+                        ]),
+                        (weight: 1.5, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.1, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("pendulum"), duration: 0.86,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("pendulum"), duration: 1.75),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.0, when: Some(PlayerAbove), steps: [
+                            Telegraph(profile: Special("fluxions"), duration: 1.15,
+                                telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("fluxions"), duration: 1.35),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.0, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("cradle"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("cradle"), duration: 2.3),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 2.4, when: Some(HpBelow(0.55)), steps: [
+                            Telegraph(profile: Special("apple_rain"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("apple_rain"), duration: 2.45),
+                            Rest(duration: 3.5),
+                        ]),
+                    ]),
+                ],
+                stances: { "detached_fists": [
+                    Telegraph(profile: Special("stomp"), duration: 0.95,
+                        telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                    Strike(profile: Special("stomp"), duration: 1.55),
+                    Rest(duration: 1.65),
+                    Telegraph(profile: Special("demonstrate"), duration: 1.0,
+                        telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                    Strike(profile: Special("demonstrate"), duration: 1.5),
+                    Rest(duration: 0.85),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Phase2), cooldown_s: 0.0, enter: "detached_fists")],
+            ),
+            // The orbit gives GNU2 time to enter. The stomp opens a route onto its back.
+            enrage: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 1.3, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("stomp"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("stomp"), duration: 1.55),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: None, steps: [
+                            Telegraph(profile: Special("demonstrate_pair"), duration: 0.95,
+                                telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("demonstrate_pair"), duration: 1.8),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: Some(PlayerAbove), steps: [
+                            Telegraph(profile: Special("fluxions_pair"), duration: 1.15,
+                                telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("fluxions_pair"), duration: 1.6),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.3, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: None))),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.3, when: None, steps: [
+                            Telegraph(profile: Special("apple_rain"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("apple_rain"), duration: 2.45),
+                            Rest(duration: 3.5),
+                        ]),
+                    ]),
+                ],
+                stances: { "the_orbit": [
+                    Telegraph(profile: Special("orbit"), duration: 1.0,
+                        telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.snort")))),
+                    Strike(profile: Special("orbit"), duration: 2.55),
+                    Rest(duration: 0.9),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Enrage), cooldown_s: 0.0, enter: "the_orbit")],
+            ),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 500),
+            offset: (0.0, 30.0),
+            size: (52.0, 52.0),
+        ),
+    ),
+    // ============================================================
+    // GNU2 joins the arena through a portal and gives GNU-ton another shoulder to fight on.
+    "gnu2": (
+        bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
+        id: "gnu2",
+        // GNU-ton's conductor frames the pair.
+        view_reach: 0.0,
+        character: "npc_giant_gnu2",
+        reward_ability: None,
+        signature_gauntlet: None,
+        pilotable_mount_classes: [],
+        movement: StationaryGiant(
+            sway_amplitude: 0.0,
+            sway_frequency: 0.0,
+            speed: 0.0,
+        ),
+        movement_phase2: None,
+        movement_enrage: None,
+        strike_speed_scale: 1.0,
+        self_dodge: None,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+            // It stays where its walk left it: its pattern's own target
+            // would be its spawn, in the cell.
+            hold_position_while_engaged: true,
+        ),
+        attacks: [],
+        attack_cooldown: 0.0,
+        attack_windup: 0.0,
+        attack_active: 0.0,
+        attack_damage: 0,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            phase1: (steps: [Rest(duration: 1.0)]),
+            phase2: (steps: [Rest(duration: 1.0)]),
+            enrage: (steps: [Rest(duration: 1.0)]),
+        ),
+        reward: None,
+    ),
+    // ============================================================
+    // The bossofthegame — the final boss (`docs/planning/game/final-boss.md`).
+    //
+    // He stands on the shoulders of Full Stack (`npc_full_stack`), the
+    // giant amp-stack robot, as GNU-ton stands on his giant: the robot is a
+    // mount and the stage. The bossofthegame takes the hits.
+    // A defeat on the main stage starts his departure scene. His moves are
+    // `rhai/bossofthegame.rhai`.
+    // ============================================================
+    "bossofthegame": (
+        id: "bossofthegame",
+        character: "npc_bossofthegame",
+        title: Some("Until the day he dies… or retires"),
+        title_reveal: Some((lead: "Until the day he dies…", seconds_after_wake: 1.7)),
+        retreat_scene: Some("boss_leaves_the_stage"),
+        mount_talks: Some("boss_band_full_stack"),
+        bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
+        reward_ability: None,
+        signature_gauntlet: None,
+        // He rides a `giant`-class mount (ADR 0020).
+        pilotable_mount_classes: ["giant"],
+        movement: StationaryGiant(
+            sway_amplitude: 0.0,
+            sway_frequency: 0.0,
+            speed: 0.0,
+        ),
+        movement_phase2: None,
+        movement_enrage: None,
+        strike_speed_scale: 1.0,
+        self_dodge: None,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("boss_solo"),
+            Special("boss_knee_slide"),
+            Special("stack_power_chord"),
+            Special("boss_keystroke_rain"),
+            Special("boss_call_geppetto"),
+            Special("boss_call_clause_wren"),
+            Special("boss_last_solo"),
+        ],
+        attack_cooldown: 0.0,
+        attack_windup: 0.0,
+        attack_active: 0.0,
+        attack_damage: 1,
+        // He deals no contact damage: what he types and what it plays are
+        // the threat.
+        body_damage: 0,
+        // What he throws leaves from his keyboard.
+        projectile_origin_offset: (24.0, -10.0),
+        // What each move does is `rhai/bossofthegame.rhai`. Its times are here,
+        // in whole beats of his song (0.4 s at 150 beats a minute), so the
+        // fight keeps the song's time. Each move tells by a row of his own: he
+        // sings for the solo (`mic_sing`), winds up for the knee slide
+        // (`side_sweep`), raises the pen to count in the chord
+        // (`spike_halo`), types the rain (`floor_slam`), and holds the mic up
+        // to call Geppetto (`mic_call`). The stage jets share the encore's
+        // pose (`mic_encore`) and have a cue of their own.
+        attack_pattern: Scripted(
+            // Phase 1, "Make No Mistakes": the three moves to learn, one at a
+            // time, with a long rest after the slide and the chord.
+            phase1: (steps: [
+                Rest(duration: 1.6),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.6),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Select(table: [
+                    (weight: 1.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                            telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                        Strike(profile: Special("stack_power_chord"), duration: 0.4),
+                        Rest(duration: 1.6),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                            telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                        Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                            telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                        Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                        Rest(duration: 1.6),
+                    ]),
+                ]),
+            ]),
+            // Phase 2, "Manual Override": he types too, and what he types falls.
+            phase2: (steps: [
+                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.8,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("boss_keystroke_rain"), duration: 3.2),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 3.2),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.6),
+            ],
+            // "Do I need to get Geppetto to do it?" He does, once, as the
+            // phase opens.
+            stances: {
+                "call_geppetto": [
+                    Telegraph(profile: Special("boss_call_geppetto"), duration: 0.9,
+                        telegraph: Some((pose: Some("mic_call"), cue: None))),
+                    Strike(profile: Special("boss_call_geppetto"), duration: 0.4),
+                    Rest(duration: 0.8),
+                ],
+            },
+            interrupts: [
+                (on: OnPhaseEnter(phase: Phase2), cooldown_s: 0.0, enter: "call_geppetto"),
+            ]),
+            // Enrage, "The Encore": the long solo, and everything else between.
+            enrage: (steps: [
+                Telegraph(profile: Special("boss_solo"), duration: 0.8,
+                    telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                Strike(profile: Special("boss_solo"), duration: 6.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("boss_knee_slide"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("boss_knee_slide"), duration: 0.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
+                    telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
+                Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("boss_keystroke_rain"), duration: 0.8,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("boss_keystroke_rain"), duration: 3.2),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("stack_power_chord"), duration: 0.8,
+                    telegraph: Some((pose: Some("spike_halo"), cue: None))),
+                Strike(profile: Special("stack_power_chord"), duration: 0.8),
+                Rest(duration: 1.2),
+            ],
+            stances: {
+                // The last solo: him and you. He takes no blows until you have
+                // cut enough of the phrase, and each try asks for less.
+                "last_solo": [
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                    Telegraph(profile: Special("boss_last_solo"), duration: 1.6,
+                        telegraph: Some((pose: Some("mic_sing"), cue: None))),
+                    Strike(profile: Special("boss_last_solo"), duration: 6.4),
+                    Rest(duration: 4.8),
+                ],
+                "call_clause_wren": [
+                    Telegraph(profile: Special("boss_call_clause_wren"), duration: 0.9,
+                        telegraph: Some((pose: Some("mic_encore"), cue: None))),
+                    Strike(profile: Special("boss_call_clause_wren"), duration: 0.4),
+                    Rest(duration: 0.8),
+                    Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
+                        telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
+                    Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
+                    Rest(duration: 0.7),
+                ],
+            },
+            interrupts: [
+                (on: OnPhaseEnter(phase: Enrage), cooldown_s: 0.0, enter: "call_clause_wren"),
+                // The cooldown is the length of the stance: it comes round
+                // again for as long as he stands.
+                (on: OnHpBelow(fraction: 0.075), cooldown_s: 51.2, enter: "last_solo"),
+            ]),
+        ),
+        // His severance: what he leaves the one who made him retire.
+        reward: DropChest(
+            pickup: Currency(amount: 1000),
+            offset: (0.0, 30.0),
+            size: (52.0, 52.0),
+        ),
+    ),
+    // ============================================================
+    // Smirking Behemoth — "You Have To Cut The Rope" parody boss.
+    //
+    // The player cannot attrition this boss down. Player damage is
+    // ignored in the cut-rope arena; the intended clear condition is
+    // cutting the LDtk-authored rope above the boss so the anvil prop
+    // drops onto its head.
+    // ============================================================
+    "smirking_behemoth_boss": (
+        id: "smirking_behemoth_boss",
+        character: "npc_smirking_behemoth_boss",
+        signature_gauntlet: Some("beam"),
+        // Environmental puzzle boss: ordinary slashes/projectiles never
+        // damage it; the only kill condition is the LDtk-authored
+        // rope/anvil trap (see ambition_content::bosses::cut_rope).
+        environmental_kill_only: true,
+        movement: AnchorSway(
+            // Smirking Behemoth's movement should be macro-driven:
+            // Approach closes distance to the player, Engage holds
+            // position and maybe fires the eye beam. Zeroing the sway
+            // prevents the old spawn-anchor drift from looking like a
+            // retreat after the boss has run in.
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 135.0,
+        ),
+        movement_phase2: Some(AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 150.0,
+        )),
+        movement_enrage: Some(AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 165.0,
+        )),
+        strike_speed_scale: 0.20,
+        macro_tuning: (
+            // Contact boss: never retreat from the player just because
+            // they are close. Approach moves toward the player until it
+            // is either in body-contact range or blocked by a front wall;
+            // Engage then holds position. In both it probabilistically
+            // starts an eye-beam after the minimum Rest beat: it shoots as
+            // it comes (`suppress_attacks_while_moving: false`). When it
+            // shot only once it had arrived, every beam was fired at a
+            // player that touched it, across its own body.
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 8.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            front_wall_standoff: 48.0,
+            idle_attack_chance_per_second: 0.55,
+            hold_position_while_engaged: true,
+            approach_speed_scale: 1.05,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+            suppress_attacks_while_moving: false,
+        ),
+        attacks: [
+            Special("eye_beam"),
+        ],
+        attack_cooldown: 0.0,
+        attack_windup: 0.0,
+        attack_active: 0.0,
+        attack_damage: 1,
+        body_damage: 1,
+        // The eye, from the centre of the body, for a body that faces +x
+        // (the adapter mirrors x with the facing). The sheet draws the eye at
+        // (164, 96) of its 208 x 288 frame and the body's centre is (104, 155).
+        projectile_origin_offset: (60.0, -59.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 1.4),
+                Telegraph(profile: Special("eye_beam"), duration: 0.75),
+                Strike(profile: Special("eye_beam"), duration: 0.25),
+            ]),
+            phase2: (steps: [
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("eye_beam"), duration: 0.65),
+                Strike(profile: Special("eye_beam"), duration: 0.25),
+            ]),
+            enrage: (steps: [
+                Rest(duration: 0.95),
+                Telegraph(profile: Special("eye_beam"), duration: 0.55),
+                Strike(profile: Special("eye_beam"), duration: 0.22),
+            ]),
+        ),
+        // The fight's one way to end. Cutting the rope fires the gate
+        // `rope_cut`: the behemoth is walked under the anvil prop (at 150 wu/s,
+        // stopping within 42 wu of it) and the anvil drops once it is there; its
+        // impact fires `cut_rope_impact`, which kills it. 42 wu is the rope's
+        // alignment tolerance, wider than 0.18 of the 208 wu body.
+        encounter_script: [
+            (
+                when: Gate("rope_cut"),
+                then: [
+                    CommandMoveTo(member: 0, to_prop: "cut_rope_anvil", speed: 150.0, arrive_tolerance: 42.0),
+                    DropHazard(
+                        prop: "cut_rope_anvil",
+                        gravity: 1400.0,
+                        terminal: 920.0,
+                        align_tolerance: 42.0,
+                        target_member: 0,
+                        impact_gate: "cut_rope_impact",
+                    ),
+                ],
+            ),
+            (when: Gate("cut_rope_impact"), then: [ForceKill(0)]),
+        ],
+    ),
+    // Flying Spaghetti Monster — a false-god boss (canon: Jon).
+    //
+    // Its moves are its own (`Special` keys the content conductor performs,
+    // `game/ambition_content/src/bosses/fsm/conductor.rs`): the conductor flies
+    // it — swimming in beats with its noodles hanging to just over your head,
+    // diving onto the floor, lying stranded there — and performs each move's
+    // volume, shots and row. This pattern says only which move and when.
+    //
+    // THE SHAPE: its noodles sting, so the bell is the target, reached from
+    // the ledges or when it lies stranded after a dive (the Rest after every
+    // `noodly_dive` IS the punish window). Phase 1 teaches each move once;
+    // Phase 2 adds the noodlings; Enrage chains the dive into the pulse.
+    "flying_spaghetti_monster_boss": (
+        // Over his eyes: they stand on stalks, well above his body.
+        bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -84.0),
+        id: "flying_spaghetti_monster_boss",
+        character: "npc_flying_spaghetti_monster_boss",
+        reward_ability: Some("eyelaser"),
+        // The conductor owns its flight (`PoseOwnedExternally`), so it names
+        // no route of its own: a profile at rest.
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("noodle_lash"),
+            Special("meatball_volley"),
+            Special("noodly_pulse"),
+            Special("noodly_dive"),
+            Special("noodly_grasp"),
+            Special("lesser_appendages"),
+        ],
+        attack_cooldown: 1.1,
+        attack_windup: 0.5,
+        attack_active: 0.32,
+        attack_damage: 2,
+        // Its bell is soft: the harm is in the noodles (the conductor's sting).
+        body_damage: 0,
+        projectile_origin_offset: (0.0, -20.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Telegraph(profile: Special("meatball_volley"), duration: 1.1,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("meatball_volley"), duration: 0.35),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("noodle_lash"), duration: 0.9,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("noodle_lash"), duration: 0.4),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("noodly_grasp"), duration: 0.9,
+                    telegraph: Some((pose: Some("grasp"), cue: None))),
+                Strike(profile: Special("noodly_grasp"), duration: 0.5),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("noodly_dive"), duration: 1.2,
+                    telegraph: Some((pose: Some("dive"), cue: None))),
+                Strike(profile: Special("noodly_dive"), duration: 0.5),
+                // Stranded on the floor: the punish window.
+                Rest(duration: 2.2),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("lesser_appendages"), duration: 1.0,
+                    telegraph: Some((pose: Some("summon"), cue: None))),
+                Strike(profile: Special("lesser_appendages"), duration: 0.45),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("meatball_volley"), duration: 0.95,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("meatball_volley"), duration: 0.35),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("noodly_pulse"), duration: 0.9,
+                    telegraph: Some((pose: Some("pulse"), cue: None))),
+                Strike(profile: Special("noodly_pulse"), duration: 0.45),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("noodly_dive"), duration: 1.0,
+                    telegraph: Some((pose: Some("dive"), cue: None))),
+                Strike(profile: Special("noodly_dive"), duration: 0.5),
+                Rest(duration: 1.9),
+                Telegraph(profile: Special("noodle_lash"), duration: 0.8,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("noodle_lash"), duration: 0.4),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("noodly_grasp"), duration: 0.8,
+                    telegraph: Some((pose: Some("grasp"), cue: None))),
+                Strike(profile: Special("noodly_grasp"), duration: 0.5),
+                Rest(duration: 1.0),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("noodly_dive"), duration: 0.85,
+                    telegraph: Some((pose: Some("dive"), cue: None))),
+                Strike(profile: Special("noodly_dive"), duration: 0.5),
+                Rest(duration: 1.2),
+                // It rises straight into the pulse: leave before it is up.
+                Telegraph(profile: Special("noodly_pulse"), duration: 0.7,
+                    telegraph: Some((pose: Some("pulse"), cue: None))),
+                Strike(profile: Special("noodly_pulse"), duration: 0.45),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("meatball_volley"), duration: 0.8,
+                    telegraph: Some((pose: Some("floor_slam"), cue: None))),
+                Strike(profile: Special("meatball_volley"), duration: 0.35),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("lesser_appendages"), duration: 0.8,
+                    telegraph: Some((pose: Some("summon"), cue: None))),
+                Strike(profile: Special("lesser_appendages"), duration: 0.45),
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("noodle_lash"), duration: 0.65,
+                    telegraph: Some((pose: Some("side_sweep"), cue: None))),
+                Strike(profile: Special("noodle_lash"), duration: 0.4),
+                Rest(duration: 0.8),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 300),
+            offset: (0.0, 24.0),
+            size: (54.0, 54.0),
+        ),
+    ),
+    // The Tyrant King (T-rex) — a grounded PATTERN boss
+    // (`docs/planning/game/bosses.md`, "The Tyrant King"). Conducted: these
+    // `Special` keys say which move and when; `ambition_content_modules::trex`
+    // walks him, swings each move's volume from his art, and draws his rows.
+    // Each loop answers where you stand twice — a snap if you are above him, the
+    // tail if you are behind, the bite if you are near — and then charges: the
+    // run into the wall and the stun are the long punish window. His trunk hurts
+    // to touch (a volume of the module's), so `body_damage` is 0.
+    "trex_boss": (
+        id: "trex_boss",
+        character: "npc_trex_enemy",
+        reward_ability: Some("grapple"),
+        signature_gauntlet: Some("shockwave"),
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("trex_bite"),
+            Special("trex_double_bite"),
+            Special("trex_tail_whip"),
+            Special("trex_charge"),
+            Special("trex_snap_up"),
+            Special("trex_stomp"),
+            Special("trex_roar"),
+            Special("trex_leap"),
+            Special("trex_jaw_grab"),
+            Special("trex_call"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.5,
+        attack_active: 0.34,
+        attack_damage: 2,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // PHASE 1, THE HUNT: whatever you do near him is answered (a bite in
+            // front, the tail behind, a snap up at a ledge); far away, he stalks
+            // you. Then the charge.
+            phase1: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.8,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.8,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("trex_bite"), duration: 0.4),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Rest(duration: 1.2),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.8,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.8,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("trex_bite"), duration: 0.4),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Rest(duration: 1.1),
+                    ]),
+                ]),
+                // The charge: roar and scrape, then the hall at a run into the
+                // wall. The rest after it is the run and the stun: the fight's
+                // long punish window.
+                Telegraph(profile: Special("trex_charge"), duration: 1.1,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.growl_rise_a")))),
+                Strike(profile: Special("trex_charge"), duration: 0.5),
+                Rest(duration: 3.4),
+            ]),
+            // PHASE 2, THE QUAKE: his bite comes twice (a clack of teeth is its
+            // tell), and keeping away is answered by the stomp: a shock runs the
+            // floor both ways (jump it) and rocks fall where dust trickles first.
+            phase2: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.75,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.7,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_b")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_double_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_low_b")))),
+                        Strike(profile: Special("trex_double_bite"), duration: 0.9),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_jaw_grab"), duration: 0.85,
+                            telegraph: Some((pose: Some("grab_reach"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("trex_jaw_grab"), duration: 0.4),
+                        Rest(duration: 2.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("trex_stomp"), duration: 0.8,
+                            telegraph: Some((pose: Some("stomp"), cue: Some("boss.trex.growl_grunt_b")))),
+                        Strike(profile: Special("trex_stomp"), duration: 0.4),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+                // He calls his kin: parrots from the high corners, only while
+                // fewer than four of his summons live (trex.rs counts them).
+                Telegraph(profile: Special("trex_call"), duration: 0.9,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.growl_chuff_a")))),
+                Strike(profile: Special("trex_call"), duration: 0.45),
+                Rest(duration: 0.8),
+                // One stomp every cycle: the quake is this phase's voice.
+                Telegraph(profile: Special("trex_stomp"), duration: 0.85,
+                    telegraph: Some((pose: Some("stomp"), cue: Some("boss.trex.growl_grunt_b")))),
+                Strike(profile: Special("trex_stomp"), duration: 0.4),
+                Rest(duration: 1.0),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.75,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.7,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_b")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_double_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_low_b")))),
+                        Strike(profile: Special("trex_double_bite"), duration: 0.9),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_jaw_grab"), duration: 0.85,
+                            telegraph: Some((pose: Some("grab_reach"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("trex_jaw_grab"), duration: 0.4),
+                        Rest(duration: 2.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("trex_stomp"), duration: 0.8,
+                            telegraph: Some((pose: Some("stomp"), cue: Some("boss.trex.growl_grunt_b")))),
+                        Strike(profile: Special("trex_stomp"), duration: 0.4),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+                // The charge: roar and scrape, then the hall at a run into the
+                // wall. The rest after it is the run and the stun: the fight's
+                // long punish window.
+                Telegraph(profile: Special("trex_charge"), duration: 0.95,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.growl_rise_b")))),
+                Strike(profile: Special("trex_charge"), duration: 0.5),
+                Rest(duration: 3.0),
+            ]),
+            // ENRAGE, EXTINCTION: a roar that blows you back and brings the
+            // ceiling down, a leap at where you stood that lands with a quake,
+            // and a charge that turns once at the wall and comes back
+            // (`trex.rs` turns it, `BossConduct::enraged`).
+            enrage: (steps: [
+                Telegraph(profile: Special("trex_roar"), duration: 0.7,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.roar")))),
+                Strike(profile: Special("trex_roar"), duration: 0.5),
+                Rest(duration: 1.1),
+                // Enraged, his call brings raptors along the floor too.
+                Telegraph(profile: Special("trex_call"), duration: 0.85,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.growl_chuff_a")))),
+                Strike(profile: Special("trex_call"), duration: 0.45),
+                Rest(duration: 0.7),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.75,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.6,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_b")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_double_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_low_b")))),
+                        Strike(profile: Special("trex_double_bite"), duration: 0.9),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_jaw_grab"), duration: 0.85,
+                            telegraph: Some((pose: Some("grab_reach"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("trex_jaw_grab"), duration: 0.4),
+                        Rest(duration: 2.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("trex_stomp"), duration: 0.7,
+                            telegraph: Some((pose: Some("stomp"), cue: Some("boss.trex.growl_grunt_b")))),
+                        Strike(profile: Special("trex_stomp"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                Telegraph(profile: Special("trex_leap"), duration: 0.75,
+                    telegraph: Some((pose: Some("leap"), cue: Some("boss.trex.growl_grunt_a")))),
+                Strike(profile: Special("trex_leap"), duration: 1.1),
+                Rest(duration: 0.9),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("trex_snap_up"), duration: 0.75,
+                            telegraph: Some((pose: Some("snap_up"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("trex_snap_up"), duration: 0.35),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("trex_tail_whip"), duration: 0.6,
+                            telegraph: Some((pose: Some("tail_swipe"), cue: Some("boss.trex.growl_huff_b")))),
+                        Strike(profile: Special("trex_tail_whip"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_double_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite"), cue: Some("boss.trex.growl_low_b")))),
+                        Strike(profile: Special("trex_double_bite"), duration: 0.9),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("trex_jaw_grab"), duration: 0.85,
+                            telegraph: Some((pose: Some("grab_reach"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("trex_jaw_grab"), duration: 0.4),
+                        Rest(duration: 2.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("trex_stomp"), duration: 0.7,
+                            telegraph: Some((pose: Some("stomp"), cue: Some("boss.trex.growl_grunt_b")))),
+                        Strike(profile: Special("trex_stomp"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                // The turning charge: the run is twice the hall, so the rest is
+                // longer than phase 2's for the same stun.
+                Telegraph(profile: Special("trex_charge"), duration: 0.8,
+                    telegraph: Some((pose: Some("roar"), cue: Some("boss.trex.growl_rise_b")))),
+                Strike(profile: Special("trex_charge"), duration: 0.5),
+                Rest(duration: 3.4),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 250),
+            offset: (0.0, 26.0),
+            size: (56.0, 56.0),
+        ),
+    ),
+    // Mode Collapse — a floating summoner boss (a training failure that keeps
+    // generating the SAME output, so it floods the arena with identical lesser
+    // copies). Reuses proven attack profiles; the MinionCascade summon leads
+    // every phase, with MemorizedVolley + RotatingCross pressuring the player while
+    // the adds close. Behavior only — encounter numbers live in
+    // boss_encounters/mode_collapse_boss.ron.
+    "mode_collapse_boss": (
+        id: "mode_collapse_boss",
+        character: "npc_mode_collapse",
+        signature_gauntlet: Some("vortex"),
+        movement: AirSwoop(
+            x_radius: 130.0,
+            y_radius: 46.0,
+            x_frequency: 0.5,
+            y_frequency: 0.9,
+            chase_scale: 0.10,
+            chase_limit: 90.0,
+            speed: 175.0,
+        ),
+        movement_phase2: Some(AirSwoop(
+            x_radius: 170.0,
+            y_radius: 64.0,
+            x_frequency: 0.72,
+            y_frequency: 0.95,
+            chase_scale: 0.22,
+            chase_limit: 140.0,
+            speed: 225.0,
+        )),
+        movement_enrage: Some(AirSwoop(
+            x_radius: 210.0,
+            y_radius: 80.0,
+            x_frequency: 1.0,
+            y_frequency: 1.05,
+            chase_scale: 0.40,
+            chase_limit: 210.0,
+            speed: 300.0,
+        )),
+        strike_speed_scale: 0.30,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("gradient_cascade"),
+            Special("overfit_volley"),
+            Special("saddle_point"),
+            Special("mode_collapse_converge"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.5,
+        attack_active: 0.32,
+        attack_damage: 2,
+        body_damage: 1,
+        projectile_origin_offset: (0.0, -36.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Telegraph(profile: Special("gradient_cascade"), duration: 1.2),
+                Strike(profile: Special("gradient_cascade"), duration: 0.5),
+                Rest(duration: 1.4),
+                Telegraph(profile: Special("overfit_volley"), duration: 1.2),
+                Strike(profile: Special("overfit_volley"), duration: 0.32),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("saddle_point"), duration: 1.1),
+                Strike(profile: Special("saddle_point"), duration: 0.8),
+                Rest(duration: 1.5),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("gradient_cascade"), duration: 1.0),
+                Strike(profile: Special("gradient_cascade"), duration: 0.5),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("overfit_volley"), duration: 1.0),
+                Strike(profile: Special("overfit_volley"), duration: 0.30),
+                Rest(duration: 0.9),
+                // Mode collapse: the diverse population converges onto the spot
+                // you stood on during the long telegraph — step off the mode.
+                Telegraph(profile: Special("mode_collapse_converge"), duration: 1.5),
+                Strike(profile: Special("mode_collapse_converge"), duration: 0.4),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("gradient_cascade"), duration: 1.0),
+                Strike(profile: Special("gradient_cascade"), duration: 0.5),
+                Rest(duration: 1.1),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("gradient_cascade"), duration: 0.8),
+                Strike(profile: Special("gradient_cascade"), duration: 0.45),
+                Telegraph(profile: Special("overfit_volley"), duration: 0.7),
+                Strike(profile: Special("overfit_volley"), duration: 0.28),
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("saddle_point"), duration: 0.7),
+                Strike(profile: Special("saddle_point"), duration: 0.7),
+                Rest(duration: 0.7),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 250),
+            offset: (0.0, 24.0),
+            size: (54.0, 54.0),
+        ),
+    ),
+    // Exploding Gradient — a floating ranged-pressure boss (a divergent training
+    // run: the gradients blow up, so its barrages escalate into chaos). No
+    // summons — pure projectile pressure that ramps each phase. Reuses proven
+    // attack profiles. Encounter numbers in boss_encounters/exploding_gradient_boss.ron.
+    // ============================================================
+    // The Gram Reaper. Rhai sets the danger areas and controls the poses.
+    // ============================================================
+    "gram_reaper_boss": (
+        id: "gram_reaper_boss",
+        character: "npc_gram_reaper",
+        movement: StationaryGiant(sway_amplitude: 0.0, sway_frequency: 0.0, speed: 0.0),
+        strike_speed_scale: 0.08,
+        telegraph_speed_scale: Some(0.09),
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 220.0,
+            approach_duration_s: 0.25,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.10,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+            front_wall_standoff: 0.0,
+            hold_position_while_engaged: true,
+            suppress_attacks_while_moving: false,
+        ),
+        attacks: [
+            Special("reaper_graph_cut"),
+            Special("reaper_projection"),
+            Special("reaper_edge_volley"),
+            Special("reaper_null_space"),
+            Special("reaper_transpose"),
+        ],
+        possessed_verbs: [
+            ("attack", "reaper_graph_cut"),
+            ("attack_down", "reaper_projection"),
+            ("attack_up", "reaper_edge_volley"),
+        ],
+        attack_cooldown: 1.2,
+        attack_windup: 0.5,
+        attack_active: 0.3,
+        attack_damage: 8,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 0.50),
+                Select(table: [
+                    (weight: 1.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("reaper_graph_cut"), duration: 0.70,
+                            telegraph: Some((pose: Some("attack_side"), cue: None))),
+                        Strike(profile: Special("reaper_graph_cut"), duration: 0.34),
+                        Rest(duration: 0.67),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("reaper_edge_volley"), duration: 0.85,
+                            telegraph: Some((pose: Some("edge_volley"), cue: None))),
+                        Strike(profile: Special("reaper_edge_volley"), duration: 0.60),
+                        Rest(duration: 0.66),
+                    ]),
+                ]),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("reaper_transpose"), duration: 0.75,
+                    telegraph: Some((pose: Some("vanish"), cue: None))),
+                Strike(profile: Special("reaper_transpose"), duration: 0.55),
+                Rest(duration: 0.47),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("reaper_graph_cut"), duration: 0.70,
+                            telegraph: Some((pose: Some("attack_side"), cue: None))),
+                        Strike(profile: Special("reaper_graph_cut"), duration: 0.34),
+                        Rest(duration: 0.67),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("reaper_projection"), duration: 0.89,
+                            telegraph: Some((pose: Some("ortho_slash"), cue: None))),
+                        Strike(profile: Special("reaper_projection"), duration: 0.46),
+                        Rest(duration: 0.65),
+                    ]),
+                    (weight: 2.0, when: None, steps: [
+                        Telegraph(profile: Special("reaper_edge_volley"), duration: 0.85,
+                            telegraph: Some((pose: Some("edge_volley"), cue: None))),
+                        Strike(profile: Special("reaper_edge_volley"), duration: 0.60),
+                        Rest(duration: 0.66),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 1.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("reaper_graph_cut"), duration: 0.70,
+                            telegraph: Some((pose: Some("attack_side"), cue: None))),
+                        Strike(profile: Special("reaper_graph_cut"), duration: 0.34),
+                        Rest(duration: 0.67),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("reaper_projection"), duration: 0.89,
+                            telegraph: Some((pose: Some("ortho_slash"), cue: None))),
+                        Strike(profile: Special("reaper_projection"), duration: 0.46),
+                        Rest(duration: 0.65),
+                    ]),
+                ]),
+            ]),
+            enrage: (steps: [
+                Rest(duration: 0.46),
+                Telegraph(profile: Special("reaper_null_space"), duration: 1.22,
+                    telegraph: Some((pose: Some("null_space"), cue: None))),
+                Strike(profile: Special("reaper_null_space"), duration: 0.36),
+                Rest(duration: 0.77),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("reaper_graph_cut"), duration: 0.70,
+                            telegraph: Some((pose: Some("attack_side"), cue: None))),
+                        Strike(profile: Special("reaper_graph_cut"), duration: 0.34),
+                        Rest(duration: 0.67),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("reaper_transpose"), duration: 0.75,
+                            telegraph: Some((pose: Some("vanish"), cue: None))),
+                        Strike(profile: Special("reaper_transpose"), duration: 0.55),
+                        Rest(duration: 0.47),
+                    ]),
+                    (weight: 2.0, when: None, steps: [
+                        Telegraph(profile: Special("reaper_projection"), duration: 0.89,
+                            telegraph: Some((pose: Some("ortho_slash"), cue: None))),
+                        Strike(profile: Special("reaper_projection"), duration: 0.46),
+                        Rest(duration: 0.65),
+                    ]),
+                ]),
+                Telegraph(profile: Special("reaper_edge_volley"), duration: 0.85,
+                    telegraph: Some((pose: Some("edge_volley"), cue: None))),
+                Strike(profile: Special("reaper_edge_volley"), duration: 0.60),
+                Rest(duration: 0.66),
+            ]),
+        ),
+    ),
+    // ============================================================
+    // A NEW CAR! (`docs/planning/game/bosses.md`; Jon, 2026-11-29): the prize
+    // of the game show, awake. Conducted: these `Special` keys say which move
+    // and when; `rhai/new_car.rhai` drives the car (`ambition.boss.drive`),
+    // opens its portals, holds its hit boxes and draws its rows. It optimises
+    // speed in straight lines: hit it while it brakes, turns, spins out or
+    // flies. On the ground at speed its steel turns blows.
+    // ============================================================
+    "new_car": (
+        id: "new_car",
+        // It charges from wall to wall, so it is seen from anywhere on its stage.
+        view_reach: 1500.0,
+        character: "npc_new_car",
+        title: Some("Tonight's Grand Prize"),
+        // Its script drives it; its pattern holds it still.
+        movement: StationaryGiant(sway_amplitude: 0.0, sway_frequency: 0.0, speed: 0.0),
+        movement_phase2: None,
+        movement_enrage: None,
+        strike_speed_scale: 1.0,
+        self_dodge: None,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+            hold_position_while_engaged: true,
+        ),
+        attacks: [
+            Special("car_charge"),
+            Special("car_donut"),
+            Special("car_portal_jump"),
+            Special("car_spring_charge"),
+            Special("car_leap"),
+            Special("car_dive"),
+        ],
+        attack_cooldown: 0.0,
+        attack_windup: 0.0,
+        attack_active: 0.0,
+        attack_damage: 3,
+        // An awake car hurts to touch, even parked (the contact path skips a
+        // sleeping boss and its intro). Its script holds the harder boxes of
+        // a car at speed.
+        body_damage: 1,
+        attack_pattern: Scripted(
+            // Each strike is long enough for the drive across the showroom
+            // and its brake; the rest is the turn round: the window.
+            phase1: (steps: [
+                Telegraph(profile: Special("car_charge"), duration: 1.0,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
+                Strike(profile: Special("car_charge"), duration: 2.6),
+                Rest(duration: 1.3),
+                Telegraph(profile: Special("car_charge"), duration: 0.95,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
+                Strike(profile: Special("car_charge"), duration: 2.6),
+                Rest(duration: 1.3),
+                Telegraph(profile: Special("car_donut"), duration: 0.8,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.skid")))),
+                Strike(profile: Special("car_donut"), duration: 1.7),
+                Rest(duration: 1.4),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("car_portal_jump"), duration: 1.15,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.horn")))),
+                Strike(profile: Special("car_portal_jump"), duration: 3.4),
+                Rest(duration: 1.3),
+                Telegraph(profile: Special("car_charge"), duration: 0.85,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
+                Strike(profile: Special("car_charge"), duration: 2.6),
+                Rest(duration: 1.1),
+                // Into the wall and up out of the floor where you are.
+                Telegraph(profile: Special("car_leap"), duration: 1.05,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.leap_tell")))),
+                Strike(profile: Special("car_leap"), duration: 2.3),
+                Rest(duration: 1.3),
+                Telegraph(profile: Special("car_donut"), duration: 0.7,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.skid")))),
+                Strike(profile: Special("car_donut"), duration: 1.7),
+                Rest(duration: 1.2),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("car_spring_charge"), duration: 0.9,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.spring_coil")))),
+                Strike(profile: Special("car_spring_charge"), duration: 2.8),
+                Rest(duration: 1.0),
+                // Into the wall, down out of the ceiling onto you, into a
+                // portal in the floor and out of the far wall.
+                Telegraph(profile: Special("car_dive"), duration: 1.0,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.dive_tell")))),
+                Strike(profile: Special("car_dive"), duration: 2.3),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("car_portal_jump"), duration: 0.95,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.horn")))),
+                Strike(profile: Special("car_portal_jump"), duration: 3.6),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("car_charge"), duration: 0.8,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
+                Strike(profile: Special("car_charge"), duration: 2.6),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("car_leap"), duration: 0.9,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.leap_tell")))),
+                Strike(profile: Special("car_leap"), duration: 2.3),
+                Rest(duration: 1.0),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 500),
+            offset: (0.0, 30.0),
+            size: (52.0, 52.0),
+        ),
+    ),
+    // ============================================================
+    // The Hunny Horror (`docs/planning/game/bosses.md`, "The Hunny Horror";
+    // Jon, 2026-10-14). Conducted: these `Special` keys say which move and
+    // when; `ambition_content_modules::hunny` walks him, performs each move
+    // and draws its row.
+    //
+    // THE RULE OF THE FIGHT: his face is the tell. Sweet, he is harmless:
+    // his body does not hurt to touch while he walks or sits. Every attack
+    // turns him into the monster first (fur up, eyes glowing, teeth), and
+    // only then does anything hurt.
+    //
+    // Near: a claw swipe (a two-paw maul from phase 2), or the HUG (arms
+    // open wide, a giggle: caught, he squeezes you and throws you; mash to get
+    // free). Far: he lobs honey that lands in puddles that slow whoever steps
+    // in them. Each cycle ends with the RED BALLOON: he rises on it over the
+    // room, lets go and pounces at where you are, and sits dazed where he
+    // lands, bees round his head: the long punish window. Enraged, the
+    // balloon comes twice a cycle and the honey five globs at a time.
+    // ============================================================
+    "hunny_horror_boss": (
+        id: "hunny_horror_boss",
+        character: "npc_hunny_horror_boss",
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("hunny_swipe"),
+            Special("hunny_maul"),
+            Special("hunny_hug"),
+            Special("hunny_spit"),
+            Special("hunny_balloon"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.5,
+        attack_active: 0.34,
+        attack_damage: 2,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // PHASE 1, BEDTIME.
+            phase1: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_swipe"), duration: 0.75,
+                            telegraph: Some((pose: Some("slash"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_swipe"), duration: 0.45),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.9,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.9,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_swipe"), duration: 0.75,
+                            telegraph: Some((pose: Some("slash"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_swipe"), duration: 0.45),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.9,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.9,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 1.1),
+                    ]),
+                ]),
+                // The balloon: up over the room, then the pounce. The rest after
+                // it is his daze where he landed: the fight's long punish window.
+                Telegraph(profile: Special("hunny_balloon"), duration: 1.1,
+                    telegraph: Some((pose: Some("float"), cue: Some("boss.mockingbird.growl")))),
+                Strike(profile: Special("hunny_balloon"), duration: 1.9),
+                Rest(duration: 3.0),
+            ]),
+            // PHASE 2, RUMBLY TUMMY.
+            phase2: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_maul"), duration: 0.75,
+                            telegraph: Some((pose: Some("punch"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_maul"), duration: 0.8),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.85,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.85,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_maul"), duration: 0.75,
+                            telegraph: Some((pose: Some("punch"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_maul"), duration: 0.8),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.85,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.85,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+                Telegraph(profile: Special("hunny_balloon"), duration: 0.95,
+                    telegraph: Some((pose: Some("float"), cue: Some("boss.mockingbird.growl")))),
+                Strike(profile: Special("hunny_balloon"), duration: 1.9),
+                Rest(duration: 2.7),
+            ]),
+            // ENRAGE, THE EMPTY POT.
+            enrage: (steps: [
+                Telegraph(profile: Special("hunny_balloon"), duration: 0.8,
+                    telegraph: Some((pose: Some("float"), cue: Some("boss.mockingbird.growl")))),
+                Strike(profile: Special("hunny_balloon"), duration: 1.9),
+                Rest(duration: 1.6),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_maul"), duration: 0.75,
+                            telegraph: Some((pose: Some("punch"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_maul"), duration: 0.8),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.8,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.75,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_maul"), duration: 0.75,
+                            telegraph: Some((pose: Some("punch"), cue: Some("boss.bear_mauler.swipe")))),
+                        Strike(profile: Special("hunny_maul"), duration: 0.8),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("hunny_hug"), duration: 0.8,
+                            telegraph: Some((pose: Some("hug"), cue: Some("boss.dark_lord.laugh")))),
+                        Strike(profile: Special("hunny_hug"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("hunny_spit"), duration: 0.75,
+                            telegraph: Some((pose: Some("spit"), cue: Some("enemy.slime.alert")))),
+                        Strike(profile: Special("hunny_spit"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                Telegraph(profile: Special("hunny_balloon"), duration: 0.8,
+                    telegraph: Some((pose: Some("float"), cue: Some("boss.mockingbird.growl")))),
+                Strike(profile: Special("hunny_balloon"), duration: 1.9),
+                Rest(duration: 2.6),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 250),
+            offset: (0.0, 26.0),
+            size: (56.0, 56.0),
+        ),
+    ),
+    // Overflow — a counter that cannot stop counting. The conductor
+    // `rhai/overflow.rhai` performs each `Special` and keeps the register: his
+    // attacks and your hits fill it, a fuller register throws more, and past
+    // 255 it goes round to zero and he falls, open. This pattern says which
+    // move and when.
+    "overflow_boss": (
+        id: "overflow_boss",
+        character: "npc_overflow",
+        signature_gauntlet: Some("dive"),
+        movement: AirSwoop(
+            x_radius: 120.0,
+            y_radius: 70.0,
+            x_frequency: 0.9,
+            y_frequency: 1.3,
+            chase_scale: 0.40,
+            chase_limit: 220.0,
+            speed: 300.0,
+        ),
+        movement_phase2: Some(AirSwoop(
+            x_radius: 140.0,
+            y_radius: 80.0,
+            x_frequency: 1.1,
+            y_frequency: 1.4,
+            chase_scale: 0.60,
+            chase_limit: 280.0,
+            speed: 360.0,
+        )),
+        movement_enrage: Some(AirSwoop(
+            x_radius: 160.0,
+            y_radius: 90.0,
+            x_frequency: 1.3,
+            y_frequency: 1.5,
+            chase_scale: 0.70,
+            chase_limit: 320.0,
+            speed: 400.0,
+        )),
+        strike_speed_scale: 0.30,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [Special("ov_claws"), Special("ov_burst"), Special("ov_shift"), Special("ov_flood")],
+        attack_cooldown: 0.85,
+        attack_windup: 0.45,
+        attack_active: 0.34,
+        attack_damage: 3,
+        body_damage: 2,
+        projectile_origin_offset: (0.0, -34.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Telegraph(profile: Special("ov_shift"), duration: 1.0),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.2),
+                Telegraph(profile: Special("ov_claws"), duration: 0.9),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 1.1),
+                Telegraph(profile: Special("ov_shift"), duration: 0.95),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("ov_burst"), duration: 1.1),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.3),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("ov_flood"), duration: 1.3),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.7),
+                Telegraph(profile: Special("ov_shift"), duration: 0.9),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_claws"), duration: 0.8),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("ov_burst"), duration: 1.0),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 1.1),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("ov_shift"), duration: 0.8),
+                Strike(profile: Special("ov_shift"), duration: 0.36),
+                Rest(duration: 0.7),
+                Telegraph(profile: Special("ov_burst"), duration: 0.9),
+                Strike(profile: Special("ov_burst"), duration: 0.46),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("ov_flood"), duration: 1.2),
+                Strike(profile: Special("ov_flood"), duration: 0.30),
+                Rest(duration: 1.5),
+                Telegraph(profile: Special("ov_claws"), duration: 0.7),
+                Strike(profile: Special("ov_claws"), duration: 0.34),
+                Rest(duration: 0.9),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 300),
+            offset: (0.0, 24.0),
+            size: (54.0, 54.0),
+        ),
+    ),
+    // Wolfenstein — the boss of Castle Godwin (the Evil dimension):
+    // Frankenstein's monster with the head of a mad wolf. The fight is "the
+    // leash" (`docs/planning/game/bosses.md`): built to obey, and the wolf in
+    // him cannot. Conducted: this pattern decides which move and when, and
+    // `ambition_content_modules::wolfenstein` performs each one (where he
+    // walks, what hurts, the row he is drawn with). Every move has one dodge
+    // and a window after it; every cycle closes on the galvanize, and the rest
+    // after it is the flatline: his charge spent, the long punish window.
+    "wolfenstein_boss": (
+        id: "wolfenstein_boss",
+        // The arena's camera shows the whole stage.
+        view_reach: 0.0,
+        character: "npc_wolfenstein_boss",
+        title: Some("The Galvanic Wolf"),
+        // He does not drift on his own: the conductor walks him.
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("wolf_rake"),
+            Special("wolf_rake_thrice"),
+            Special("wolf_hammer"),
+            Special("wolf_lunge"),
+            Special("wolf_stab"),
+            Special("wolf_bound"),
+            Special("wolf_howl"),
+            Special("wolf_galvanize"),
+            Special("wolf_lash"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.6,
+        attack_active: 0.4,
+        attack_damage: 2,
+        // His body hurts only while a strike is live (the conductor's trunk).
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // His wake-up is conducted (dead, the jolt, the howl): no move.
+            // PHASE 1, THE ORDER: drilled and slow, one move at a time.
+            phase1: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_rake"), duration: 0.6),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.0),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_rake"), duration: 0.6),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.1),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.0),
+                    ]),
+                ]),
+                // The cycle closes on the galvanize. The rest after it is
+                // the flatline: his charge spent, the long punish window.
+                Telegraph(profile: Special("wolf_galvanize"), duration: 1.3,
+                    telegraph: Some((pose: Some("galvanize_tell"), cue: Some("ability.lightning.charge")))),
+                Strike(profile: Special("wolf_galvanize"), duration: 0.5),
+                Rest(duration: 2.4),
+            ]),
+            // The leash breaks: lightning finds him (conducted).
+            // PHASE 2, THE WOLF: what phase 1 taught, two at a time, and the
+            // bound and the pack. The warnings are as long as phase 1's (Jon's
+            // fight brief, 2026-12-22): the pairs are what is harder. A pair
+            // has a breath inside it and a window after it.
+            phase2: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                ]),
+                // The cycle closes on the galvanize. The rest after it is
+                // the flatline: his charge spent, the long punish window.
+                Telegraph(profile: Special("wolf_galvanize"), duration: 1.3,
+                    telegraph: Some((pose: Some("galvanize_tell"), cue: Some("ability.lightning.charge")))),
+                Strike(profile: Special("wolf_galvanize"), duration: 0.5),
+                Rest(duration: 2.4),
+            ]),
+            // ENRAGE, INSANITY: the same warnings, other pairs.
+            enrage: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 1.2),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("wolf_lash"), duration: 0.85,
+                            telegraph: Some((pose: Some("lash_tell"), cue: Some("ability.lightning.arc_loop")))),
+                        Strike(profile: Special("wolf_lash"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_stab"), duration: 0.75,
+                            telegraph: Some((pose: Some("stab_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("wolf_stab"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("wolf_howl"), duration: 0.9,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("wolf_howl"), duration: 0.45),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_lunge"), duration: 0.85,
+                            telegraph: Some((pose: Some("lunge_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("wolf_lunge"), duration: 0.8),
+                        Rest(duration: 0.8),
+                        Telegraph(profile: Special("wolf_hammer"), duration: 1.1,
+                            telegraph: Some((pose: Some("hammer_tell"), cue: Some("boss.trex.growl_grunt_a")))),
+                        Strike(profile: Special("wolf_hammer"), duration: 0.5),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("wolf_bound"), duration: 0.9,
+                            telegraph: Some((pose: Some("bound_rise"), cue: Some("boss.trex.growl_rise_b")))),
+                        Strike(profile: Special("wolf_bound"), duration: 1.5),
+                        Rest(duration: 1.7),
+                        Telegraph(profile: Special("wolf_rake_thrice"), duration: 0.7,
+                            telegraph: Some((pose: Some("rake_tell"), cue: Some("boss.trex.growl_snarl_b")))),
+                        Strike(profile: Special("wolf_rake_thrice"), duration: 0.9),
+                        Rest(duration: 1.2),
+                    ]),
+                ]),
+                // The cycle closes on the galvanize. The rest after it is
+                // the flatline: his charge spent, the long punish window.
+                Telegraph(profile: Special("wolf_galvanize"), duration: 1.3,
+                    telegraph: Some((pose: Some("galvanize_tell"), cue: Some("ability.lightning.charge")))),
+                Strike(profile: Special("wolf_galvanize"), duration: 0.5),
+                Rest(duration: 2.0),
+            ]),
+        ),
+        // The chest he leaves is the Inugami's now: the fight is over when his
+        // head falls (`wolfenstein_inugami`).
+        reward: None,
+    ),
+    // The Inugami (Jon, 2026-10-20): Wolfenstein's head, torn off his body
+    // and risen as a red spirit. A boss of its own that wakes when he is
+    // cleared (its placement's `wakes_after`). Its pattern decides which move
+    // and when; `ambition_content_modules::inugami` performs each one (where
+    // it flies, what hurts, the row it is drawn with). Every move has one
+    // dodge and a window after it; a long cycle of three moves ends in the
+    // gutter, its fire spent on the floor: the long punish window.
+    "wolfenstein_inugami": (
+        id: "wolfenstein_inugami",
+        // Its conductor frames it; on the run the zones show the way ahead.
+        view_reach: 0.0,
+        character: "npc_wolfenstein_inugami",
+        title: Some("The Wolf Unsewn"),
+        // It does not drift on its own: the conductor flies it.
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("inu_bite"),
+            Special("inu_dive"),
+            Special("inu_storm"),
+            Special("inu_howl"),
+            Special("inu_leash"),
+            Special("inu_gutter"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.6,
+        attack_active: 0.4,
+        attack_damage: 2,
+        // Attack volumes own the fire damage and its launch direction.
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // PHASE 1: one move at a time, long tells. Three moves, then its fire
+            // is spent once (Jon, 2026-10-22: "it probably shouldn't get tired so much").
+            phase1: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_storm"), duration: 0.8,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.9,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.9),
+                        Rest(duration: 1.3),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.6,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.6,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_dive"), duration: 0.9,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.8,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_storm"), duration: 0.8,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.6,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 1.5, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.9,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.9),
+                        Rest(duration: 1.3),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.9,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.9),
+                        Rest(duration: 1.3),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_dive"), duration: 0.9,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.6,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.75,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.7),
+                    ]),
+                ]),
+                Telegraph(profile: Special("inu_gutter"), duration: 0.8,
+                    telegraph: Some((pose: Some("gutter"), cue: Some("ability.fire.power_down")))),
+                Strike(profile: Special("inu_gutter"), duration: 0.25),
+                Rest(duration: 1.8),
+            ]),
+            // PHASE 2 (from the transition): shorter tells, two lunges in a chain,
+            // and lightning answers the howl on each side of it.
+            phase2: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.55,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.25),
+                        Telegraph(profile: Special("inu_bite"), duration: 0.45,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_storm"), duration: 0.7,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.5),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.75,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.75),
+                        Rest(duration: 1.3),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.5,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.5),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.75,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.75),
+                        Rest(duration: 1.3),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_dive"), duration: 0.75,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.6,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.6),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.5,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.5),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.6,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.6),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 2.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.75,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.75),
+                        Rest(duration: 1.3),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_storm"), duration: 0.7,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.5),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_dive"), duration: 0.75,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.9),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.5,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.5),
+                    ]),
+                ]),
+                Telegraph(profile: Special("inu_gutter"), duration: 0.8,
+                    telegraph: Some((pose: Some("gutter"), cue: Some("ability.fire.power_down")))),
+                Strike(profile: Special("inu_gutter"), duration: 0.25),
+                Rest(duration: 1.5),
+            ]),
+            // ENRAGE (its last fifth): frantic: moves in chains, the leash after a lunge.
+            enrage: (steps: [
+                Select(table: [
+                    (weight: 3.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.45,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.25),
+                        Telegraph(profile: Special("inu_leash"), duration: 0.6,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.75),
+                        Rest(duration: 1.3),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_storm"), duration: 0.6,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.3),
+                        Telegraph(profile: Special("inu_dive"), duration: 0.6,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.45,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.3),
+                        Telegraph(profile: Special("inu_dive"), duration: 0.6,
+                            telegraph: Some((pose: Some("dive_tell"), cue: Some("boss.trex.growl_rise_a")))),
+                        Strike(profile: Special("inu_dive"), duration: 0.3),
+                        Rest(duration: 1.2),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_leash"), duration: 0.6,
+                            telegraph: Some((pose: Some("leash_tell"), cue: Some("boss.trex.growl_low_a")))),
+                        Strike(profile: Special("inu_leash"), duration: 0.75),
+                        Rest(duration: 1.3),
+                    ]),
+                ]),
+                Select(table: [
+                    (weight: 2.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.45,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.25),
+                        Telegraph(profile: Special("inu_bite"), duration: 0.4,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.3),
+                    ]),
+                    (weight: 2.5, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.4,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.3),
+                        Telegraph(profile: Special("inu_storm"), duration: 0.6,
+                            telegraph: Some((pose: Some("storm_tell"), cue: Some("boss.wolfenstein.zap")))),
+                        Strike(profile: Special("inu_storm"), duration: 0.4),
+                        Rest(duration: 0.3),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("inu_howl"), duration: 0.45,
+                            telegraph: Some((pose: Some("howl_tell"), cue: Some("boss.trex.growl_huff_a")))),
+                        Strike(profile: Special("inu_howl"), duration: 0.5),
+                        Rest(duration: 0.3),
+                    ]),
+                    (weight: 2.0, when: Some(PlayerBehind), steps: [
+                        Telegraph(profile: Special("inu_bite"), duration: 0.4,
+                            telegraph: Some((pose: Some("bite_tell"), cue: Some("boss.trex.growl_snarl_a")))),
+                        Strike(profile: Special("inu_bite"), duration: 0.45),
+                        Rest(duration: 0.3),
+                    ]),
+                ]),
+                Telegraph(profile: Special("inu_gutter"), duration: 0.8,
+                    telegraph: Some((pose: Some("gutter"), cue: Some("ability.fire.power_down")))),
+                Strike(profile: Special("inu_gutter"), duration: 0.25),
+                Rest(duration: 1.3),
+            ]),
+        ),
+        // The chest of the whole fight: the bolts out of his neck, still warm.
+        reward: DropChest(
+            pickup: Custom("galvanic_bolts"),
+            offset: (0.0, 24.0),
+            size: (54.0, 54.0),
+        ),
+    ),
+    // ============================================================
+    // Marshal Gallus, the law of Dry Dock (`docs/planning/game/leadensaddle.md`):
+    // a rooster built back up as a machine, in a hat. He walks the Ore Corral
+    // and fights like a gunfighter: the quickdraw at range, the spur kick up
+    // close, the lasso that hauls you from across the yard to that kick.
+    // His moves are the Rhai script `rhai/marshal_gallus.rhai`; the spur kick
+    // is the body's `side_sweep`. Each move tells by a row of his own.
+    //
+    // Phase 1, "Morning Shift": the draw, then the kick, the dynamite or the
+    // draw again by where you stand. Phase 2, "Overtime": the shift whistle
+    // (rings along the floor) and the tumbleweeds it drives in, the lasso
+    // into the kick. Enrage, "High Noon": he marks where you stand and fans
+    // the hammer down that line; everything else comes faster.
+    // ============================================================
+    "marshal_gallus": (
+        id: "marshal_gallus",
+        character: "npc_marshal_gallus",
+        title: Some("Cock of the Walk"),
+        reward_ability: None,
+        signature_gauntlet: None,
+        movement: AnchorSway(
+            x_radius: 260.0,
+            y_bob: 0.0,
+            x_frequency: 0.35,
+            y_frequency: 0.0,
+            chase_scale: 0.3,
+            chase_limit: 200.0,
+            speed: 150.0,
+        ),
+        movement_phase2: Some(AnchorSway(
+            x_radius: 300.0,
+            y_bob: 0.0,
+            x_frequency: 0.45,
+            y_frequency: 0.0,
+            chase_scale: 0.4,
+            chase_limit: 260.0,
+            speed: 190.0,
+        )),
+        movement_enrage: Some(AnchorSway(
+            x_radius: 320.0,
+            y_bob: 0.0,
+            x_frequency: 0.6,
+            y_frequency: 0.0,
+            chase_scale: 0.55,
+            chase_limit: 300.0,
+            speed: 240.0,
+        )),
+        // He plants his feet to shoot.
+        strike_speed_scale: 0.15,
+        macro_tuning: (
+            too_close_distance: 100.0,
+            too_far_distance: 520.0,
+            engage_distance: 240.0,
+            approach_duration_s: 2.6,
+            retreat_duration_s: 1.8,
+            engage_max_duration_s: 8.0,
+            approach_speed_scale: 1.3,
+            retreat_speed_scale: 0.8,
+            retreat_distance: 240.0,
+        ),
+        attacks: [
+            Strike("side_sweep"),
+            Special("gallus_quickdraw"),
+            Special("gallus_dynamite"),
+            Special("gallus_tumbleweeds"),
+            Special("gallus_whistle"),
+            Special("gallus_lasso"),
+            Special("gallus_high_noon"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.5,
+        attack_active: 0.35,
+        attack_damage: 2,
+        body_damage: 1,
+        projectile_origin_offset: (70.0, -18.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.8,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 0.9),
+                Select(table: [
+                    // Up close: the spur kick.
+                    (weight: 1.2, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.6,
+                            telegraph: Some((pose: Some("spur_kick"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 1.0),
+                    ]),
+                    // Across the yard: the dynamite.
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("gallus_dynamite"), duration: 0.9,
+                            telegraph: Some((pose: Some("dynamite"), cue: None))),
+                        Strike(profile: Special("gallus_dynamite"), duration: 0.6),
+                        Rest(duration: 1.1),
+                    ]),
+                    // On a catwalk: the draw again.
+                    (weight: 1.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("gallus_quickdraw"), duration: 0.7,
+                            telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("gallus_whistle"), duration: 0.9,
+                    telegraph: Some((pose: Some("whistle"), cue: None))),
+                Strike(profile: Special("gallus_whistle"), duration: 0.3),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("gallus_tumbleweeds"), duration: 0.5,
+                    telegraph: Some((pose: Some("call"), cue: None))),
+                Strike(profile: Special("gallus_tumbleweeds"), duration: 2.2),
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("gallus_lasso"), duration: 0.8,
+                    telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                // The haul lands you at his feet: a breath to act before the kick.
+                Rest(duration: 0.25),
+                Telegraph(profile: Strike("side_sweep"), duration: 0.5,
+                    telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                Strike(profile: Strike("side_sweep"), duration: 0.35),
+                Rest(duration: 1.2),
+                Select(table: [
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("gallus_dynamite"), duration: 0.8,
+                            telegraph: Some((pose: Some("dynamite"), cue: None))),
+                        Strike(profile: Special("gallus_dynamite"), duration: 0.6),
+                        Rest(duration: 1.0),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("gallus_quickdraw"), duration: 0.6,
+                            telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.55,
+                            telegraph: Some((pose: Some("spur_kick"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+            ]),
+            enrage: (steps: [
+                // High noon: the mark, the hammer fanned down that line, and
+                // the reload after it, the long window.
+                Telegraph(profile: Special("gallus_high_noon"), duration: 1.1,
+                    telegraph: Some((pose: Some("high_noon"), cue: None))),
+                Strike(profile: Special("gallus_high_noon"), duration: 0.5),
+                Rest(duration: 1.4),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.5,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("gallus_tumbleweeds"), duration: 0.5,
+                    telegraph: Some((pose: Some("call"), cue: None))),
+                Strike(profile: Special("gallus_tumbleweeds"), duration: 3.2),
+                Rest(duration: 0.4),
+                Telegraph(profile: Special("gallus_lasso"), duration: 0.6,
+                    telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                // The haul lands you at his feet: a breath to act before the kick.
+                Rest(duration: 0.25),
+                Telegraph(profile: Strike("side_sweep"), duration: 0.5,
+                    telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                Strike(profile: Strike("side_sweep"), duration: 0.35),
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("gallus_dynamite"), duration: 0.6,
+                    telegraph: Some((pose: Some("dynamite"), cue: None))),
+                Strike(profile: Special("gallus_dynamite"), duration: 0.6),
+                Rest(duration: 1.0),
+            ]),
+        ),
+        reward: DropChest(
+            pickup: Currency(amount: 300),
+            offset: (0.0, 30.0),
+            size: (52.0, 52.0),
+        ),
+    ),
+    // ============================================================
+    // ROCQ, on the roof of a box car (`frontier_freight_tail`). The story ends
+    // this fight before he falls (`cutscenes/west.ron`). He has the marshal's
+    // draw, kick and rope (`rhai/marshal_gallus.rhai`), and he keeps to the
+    // 480 px of the roof he is robbing.
+    // ============================================================
+    "rocq": (
+        id: "rocq",
+        character: "npc_rocq",
+        title: Some("The Coal Robbery"),
+        reward_ability: None,
+        signature_gauntlet: None,
+        movement: AnchorSway(
+            x_radius: 50.0,
+            y_bob: 0.0,
+            x_frequency: 0.35,
+            y_frequency: 0.0,
+            chase_scale: 0.3,
+            chase_limit: 65.0,
+            speed: 140.0,
+        ),
+        // He plants his feet to shoot.
+        strike_speed_scale: 0.15,
+        // He does not leave the roof he is robbing.
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Strike("side_sweep"),
+            Special("gallus_quickdraw"),
+            Special("gallus_lasso"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.6,
+        attack_active: 0.35,
+        attack_damage: 2,
+        body_damage: 1,
+        projectile_origin_offset: (70.0, -18.0),
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.9,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 1.0),
+                Select(table: [
+                    (weight: 1.2, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.65,
+                            telegraph: Some((pose: Some("spur_kick"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 1.0),
+                    ]),
+                    // At a distance: the rope, then the kick it hauls you to.
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("gallus_lasso"), duration: 0.9,
+                            telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                        Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                        Rest(duration: 0.35),
+                        Telegraph(profile: Strike("side_sweep"), duration: 0.55,
+                            telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                        Strike(profile: Strike("side_sweep"), duration: 0.35),
+                        Rest(duration: 1.1),
+                    ]),
+                ]),
+            ]),
+            // Behind on his timetable, he opens with the rope.
+            phase2: (steps: [
+                Telegraph(profile: Special("gallus_lasso"), duration: 0.8,
+                    telegraph: Some((pose: Some("lasso"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_lasso"), duration: 0.4),
+                Rest(duration: 0.3),
+                Telegraph(profile: Strike("side_sweep"), duration: 0.5,
+                    telegraph: Some((pose: Some("spur_kick"), cue: None))),
+                Strike(profile: Strike("side_sweep"), duration: 0.35),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("gallus_quickdraw"), duration: 0.75,
+                    telegraph: Some((pose: Some("quickdraw"), cue: Some("enemy.chicken.tell")))),
+                Strike(profile: Special("gallus_quickdraw"), duration: 0.5),
+                Rest(duration: 1.0),
+            ]),
+            // The story ends the fight before this.
+            enrage: (steps: [Rest(duration: 1.0)]),
+        ),
+        reward: None,
+    ),
+
+    // The Supreme Leader (2026-11-21; `docs/planning/game/bosses.md`, "The
+    // Supreme Leader"). His pattern decides which move and when;
+    // `ambition_content_modules::supreme_leader` performs each one, runs his
+    // Command Uplink (his orders go through it, and he is guarded while they
+    // do) and stages his beats. Three acts: the COMMAND (his uplink at the
+    // west end; orders and his own sceptre), the DISRUPTION (a new uplink at
+    // the east end; the crossfire and the gate step join), and the EMERGENCY
+    // POWERS (the uplink drained into his sceptre; the Mandate, its overheat
+    // the long window, and the gate step chained). Every move has one dodge
+    // and a window after it; a broken uplink turns every order into a window.
+    "supreme_leader": (
+        id: "supreme_leader",
+        character: "npc_supreme_leader",
+        title: Some("Everything According to Plan"),
+        reward_ability: None,
+        signature_gauntlet: None,
+        // He does not drift on his own: the conductor walks him.
+        movement: AnchorSway(
+            x_radius: 0.0,
+            y_bob: 0.0,
+            x_frequency: 0.0,
+            y_frequency: 0.0,
+            chase_scale: 0.0,
+            chase_limit: 0.0,
+            speed: 0.0,
+        ),
+        strike_speed_scale: 1.0,
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 0.0,
+            engage_distance: 0.0,
+            approach_duration_s: 0.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+        ),
+        attacks: [
+            Special("sl_lines"),
+            Special("sl_decree"),
+            Special("sl_crossfire"),
+            Special("sl_precision"),
+            Special("sl_sweep"),
+            Special("sl_gate_step"),
+            Special("sl_mandate"),
+        ],
+        attack_cooldown: 1.0,
+        attack_windup: 0.6,
+        attack_active: 0.4,
+        attack_damage: 2,
+        // His body hurts nobody: his moves do.
+        body_damage: 0,
+        attack_pattern: Scripted(
+            // PHASE 1, THE COMMAND: an order, his own answer to where you
+            // are, an order, his own answer again.
+            phase1: (steps: [
+                Rest(duration: 0.6),
+                Telegraph(profile: Special("sl_lines"), duration: 1.0,
+                    telegraph: Some((pose: Some("order"), cue: Some("faction.military.radio_chirp")))),
+                Strike(profile: Special("sl_lines"), duration: 1.0),
+                Rest(duration: 0.9),
+                Select(table: [
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("sl_sweep"), duration: 0.6,
+                            telegraph: Some((pose: Some("sweep"), cue: Some("swing.charge_release")))),
+                        Strike(profile: Special("sl_sweep"), duration: 0.35),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("sl_precision"), duration: 0.75,
+                            telegraph: Some((pose: Some("aim"), cue: Some("projectile.energy_orb.charge")))),
+                        Strike(profile: Special("sl_precision"), duration: 0.9),
+                        Rest(duration: 0.9),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("sl_decree"), duration: 1.1,
+                            telegraph: Some((pose: Some("decree"), cue: Some("boss.mockingbird.charge_fan")))),
+                        Strike(profile: Special("sl_decree"), duration: 1.2),
+                        Rest(duration: 1.1),
+                    ]),
+                ]),
+                Telegraph(profile: Special("sl_decree"), duration: 1.1,
+                    telegraph: Some((pose: Some("decree"), cue: Some("boss.mockingbird.charge_fan")))),
+                Strike(profile: Special("sl_decree"), duration: 1.2),
+                Rest(duration: 1.1),
+                Select(table: [
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("sl_sweep"), duration: 0.6,
+                            telegraph: Some((pose: Some("sweep"), cue: Some("swing.charge_release")))),
+                        Strike(profile: Special("sl_sweep"), duration: 0.35),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 1.0, when: None, steps: [
+                        Telegraph(profile: Special("sl_precision"), duration: 0.75,
+                            telegraph: Some((pose: Some("aim"), cue: Some("projectile.energy_orb.charge")))),
+                        Strike(profile: Special("sl_precision"), duration: 0.9),
+                        Rest(duration: 0.9),
+                    ]),
+                ]),
+            ]),
+            // PHASE 2, THE DISRUPTION: the crossfire and the gate step join;
+            // the decree marks five places.
+            phase2: (steps: [
+                Telegraph(profile: Special("sl_crossfire"), duration: 1.1,
+                    telegraph: Some((pose: Some("order"), cue: Some("boss.mockingbird.charge")))),
+                Strike(profile: Special("sl_crossfire"), duration: 0.45),
+                Rest(duration: 0.9),
+                Telegraph(profile: Special("sl_gate_step"), duration: 0.65,
+                    telegraph: Some((pose: Some("gate_out"), cue: Some("world.portal.enter")))),
+                Strike(profile: Special("sl_gate_step"), duration: 0.8),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("sl_lines"), duration: 0.9,
+                    telegraph: Some((pose: Some("order"), cue: Some("faction.military.radio_chirp")))),
+                Strike(profile: Special("sl_lines"), duration: 1.0),
+                Rest(duration: 0.8),
+                Select(table: [
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("sl_sweep"), duration: 0.55,
+                            telegraph: Some((pose: Some("sweep"), cue: Some("swing.charge_release")))),
+                        Strike(profile: Special("sl_sweep"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerFar), steps: [
+                        Telegraph(profile: Special("sl_precision"), duration: 0.7,
+                            telegraph: Some((pose: Some("aim"), cue: Some("projectile.energy_orb.charge")))),
+                        Strike(profile: Special("sl_precision"), duration: 0.9),
+                        Rest(duration: 0.8),
+                    ]),
+                    (weight: 1.0, when: Some(PlayerAbove), steps: [
+                        Telegraph(profile: Special("sl_decree"), duration: 1.0,
+                            telegraph: Some((pose: Some("decree"), cue: Some("boss.mockingbird.charge_fan")))),
+                        Strike(profile: Special("sl_decree"), duration: 1.2),
+                        Rest(duration: 1.0),
+                    ]),
+                ]),
+                Telegraph(profile: Special("sl_decree"), duration: 1.0,
+                    telegraph: Some((pose: Some("decree"), cue: Some("boss.mockingbird.charge_fan")))),
+                Strike(profile: Special("sl_decree"), duration: 1.2),
+                Rest(duration: 1.0),
+                Telegraph(profile: Special("sl_gate_step"), duration: 0.6,
+                    telegraph: Some((pose: Some("gate_out"), cue: Some("world.portal.enter")))),
+                Strike(profile: Special("sl_gate_step"), duration: 0.8),
+                Rest(duration: 0.9),
+            ]),
+            // THE EMERGENCY POWERS: the Mandate, then the overheat (the long
+            // window); the gate step twice; five bolts.
+            enrage: (steps: [
+                Telegraph(profile: Special("sl_mandate"), duration: 1.0,
+                    telegraph: Some((pose: Some("mandate"), cue: Some("vfx.projectile_polygon.charge_build")))),
+                Strike(profile: Special("sl_mandate"), duration: 1.6),
+                Rest(duration: 1.8),
+                Telegraph(profile: Special("sl_gate_step"), duration: 0.55,
+                    telegraph: Some((pose: Some("gate_out"), cue: Some("world.portal.enter")))),
+                Strike(profile: Special("sl_gate_step"), duration: 0.8),
+                Rest(duration: 0.45),
+                Telegraph(profile: Special("sl_gate_step"), duration: 0.55,
+                    telegraph: Some((pose: Some("gate_out"), cue: Some("world.portal.enter")))),
+                Strike(profile: Special("sl_gate_step"), duration: 0.8),
+                Rest(duration: 0.8),
+                Telegraph(profile: Special("sl_precision"), duration: 0.6,
+                    telegraph: Some((pose: Some("aim"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("sl_precision"), duration: 0.9),
+                Rest(duration: 0.8),
+                Select(table: [
+                    (weight: 1.5, when: Some(PlayerNear), steps: [
+                        Telegraph(profile: Special("sl_sweep"), duration: 0.5,
+                            telegraph: Some((pose: Some("sweep"), cue: Some("swing.charge_release")))),
+                        Strike(profile: Special("sl_sweep"), duration: 0.35),
+                        Rest(duration: 0.7),
+                    ]),
+                    (weight: 1.0, when: None, steps: [
+                        Telegraph(profile: Special("sl_precision"), duration: 0.6,
+                            telegraph: Some((pose: Some("aim"), cue: Some("projectile.energy_orb.charge")))),
+                        Strike(profile: Special("sl_precision"), duration: 0.9),
+                        Rest(duration: 0.8),
+                    ]),
+                ]),
+            ]),
+        ),
+        // His chest: the fight is over when the gate takes him.
+        reward: DropChest(
+            pickup: Currency(amount: 400),
+            offset: (0.0, 30.0),
+            size: (52.0, 52.0),
+        ),
+    ),
+    "mother_lode": (
+        id: "mother_lode",
+        character: "mother_lode",
+        title: Some("Keeper of the Listening Seam"),
+        reward_ability: None,
+        movement: StationaryGiant(sway_amplitude: 0.0, sway_frequency: 0.0, speed: 86.0),
+        strike_speed_scale: 0.06,
+        telegraph_speed_scale: Some(0.06),
+        macro_tuning: (
+            too_close_distance: 0.0,
+            too_far_distance: 700.0,
+            engage_distance: 460.0,
+            approach_duration_s: 2.0,
+            retreat_duration_s: 0.0,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 1.0,
+            retreat_distance: 0.0,
+            hold_position_while_engaged: true,
+        ),
+        attacks: [Special("lode_hammer"), Special("lode_fault"), Special("lode_shed"), Special("lode_split")],
+        attack_cooldown: 1.2,
+        attack_windup: 0.9,
+        attack_active: 0.36,
+        attack_damage: 2,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 0.65),
+                Telegraph(profile: Special("lode_hammer"), duration: 0.98,
+                    telegraph: Some((pose: Some("hammer_lift"), cue: Some("swing.charge_release")))),
+                Strike(profile: Special("lode_hammer"), duration: 0.36),
+                Rest(duration: 1.15),
+                Telegraph(profile: Special("lode_fault"), duration: 1.02,
+                    telegraph: Some((pose: Some("fault_coil"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_fault"), duration: 0.47),
+                Rest(duration: 1.08),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("lode_shed"), duration: 1.18,
+                    telegraph: Some((pose: Some("shed_tell"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_shed"), duration: 0.98),
+                Rest(duration: 1.12),
+                Telegraph(profile: Special("lode_hammer"), duration: 0.88,
+                    telegraph: Some((pose: Some("hammer_lift"), cue: Some("swing.charge_release")))),
+                Strike(profile: Special("lode_hammer"), duration: 0.34),
+                Rest(duration: 1.04),
+                Telegraph(profile: Special("lode_fault"), duration: 0.94,
+                    telegraph: Some((pose: Some("fault_coil"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_fault"), duration: 0.44),
+                Rest(duration: 1.02),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("lode_split"), duration: 1.30,
+                    telegraph: Some((pose: Some("split_tell"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_split"), duration: 0.38),
+                Rest(duration: 1.46),
+                Telegraph(profile: Special("lode_shed"), duration: 1.04,
+                    telegraph: Some((pose: Some("shed_tell"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_shed"), duration: 0.98),
+                Rest(duration: 0.98),
+                Telegraph(profile: Special("lode_fault"), duration: 0.84,
+                    telegraph: Some((pose: Some("fault_coil"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("lode_fault"), duration: 0.40),
+                Rest(duration: 0.95),
+            ]),
+        ),
+    ),
+    "barrow_king": (
+        id: "barrow_king",
+        character: "barrow_king",
+        title: Some("King of the Valley"),
+        reward_ability: None,
+        movement: AnchorSway(x_radius: 0.0, y_bob: 0.0, x_frequency: 0.0, y_frequency: 0.0,
+            chase_scale: 0.0, chase_limit: 0.0, speed: 106.0),
+        strike_speed_scale: 0.06,
+        telegraph_speed_scale: Some(0.06),
+        macro_tuning: (
+            too_close_distance: 44.0,
+            // Inside what his scythe and his sceptre reach (about 150 past his
+            // middle): between that and a wider stop he stood and swung at air.
+            too_far_distance: 140.0,
+            engage_distance: 126.0,
+            approach_duration_s: 1.9,
+            retreat_duration_s: 0.70,
+            engage_max_duration_s: 0.0,
+            approach_speed_scale: 1.0,
+            retreat_speed_scale: 0.68,
+            retreat_distance: 124.0,
+            hold_position_while_engaged: true,
+            suppress_attacks_while_moving: true,
+        ),
+        attacks: [Special("barrow_reap"), Special("barrow_sceptre"), Special("barrow_brand"), Special("barrow_sentence"), Special("barrow_aftershock")],
+        attack_cooldown: 1.0,
+        attack_windup: 0.84,
+        attack_active: 0.34,
+        attack_damage: 3,
+        body_damage: 0,
+        attack_pattern: Scripted(
+            phase1: (steps: [
+                Rest(duration: 0.60),
+                Telegraph(profile: Special("barrow_reap"), duration: 0.84,
+                    telegraph: Some((pose: Some("reap_tell"), cue: Some("enemy.decomposing_specter.tell")))),
+                Strike(profile: Special("barrow_reap"), duration: 0.34),
+                Rest(duration: 1.12),
+                Telegraph(profile: Special("barrow_sceptre"), duration: 0.95,
+                    telegraph: Some((pose: Some("sceptre_tell"), cue: Some("swing.charge_release")))),
+                Strike(profile: Special("barrow_sceptre"), duration: 0.38),
+                Rest(duration: 1.20),
+            ]),
+            phase2: (steps: [
+                Telegraph(profile: Special("barrow_brand"), duration: 1.10,
+                    telegraph: Some((pose: Some("brand_tell"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("barrow_brand"), duration: 0.36),
+                Rest(duration: 1.16),
+                Telegraph(profile: Special("barrow_reap"), duration: 0.72,
+                    telegraph: Some((pose: Some("reap_tell"), cue: Some("enemy.decomposing_specter.tell")))),
+                Strike(profile: Special("barrow_reap"), duration: 0.32),
+                Rest(duration: 0.97),
+                Telegraph(profile: Special("barrow_sceptre"), duration: 0.86,
+                    telegraph: Some((pose: Some("sceptre_tell"), cue: Some("swing.charge_release")))),
+                Strike(profile: Special("barrow_sceptre"), duration: 0.35),
+                Rest(duration: 1.10),
+            ]),
+            enrage: (steps: [
+                Telegraph(profile: Special("barrow_sentence"), duration: 1.18,
+                    telegraph: Some((pose: Some("sentence_tell"), cue: Some("projectile.energy_orb.charge")))),
+                Strike(profile: Special("barrow_sentence"), duration: 0.60),
+                Rest(duration: 1.30),
+                Telegraph(profile: Special("barrow_aftershock"), duration: 0.94,
+                    telegraph: Some((pose: Some("sceptre_tell"), cue: Some("ability.fire.charge")))),
+                Strike(profile: Special("barrow_aftershock"), duration: 0.72),
+                Rest(duration: 1.16),
+                Telegraph(profile: Special("barrow_reap"), duration: 0.64,
+                    telegraph: Some((pose: Some("reap_tell"), cue: Some("enemy.decomposing_specter.tell")))),
+                Strike(profile: Special("barrow_reap"), duration: 0.30),
+                Rest(duration: 0.92),
+            ]),
+        ),
+    ),
+}

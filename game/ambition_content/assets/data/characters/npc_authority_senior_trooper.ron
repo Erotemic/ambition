@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_authority_senior_trooper": (
+            display_name: "GA Senior Trooper",
+            ground_ring: Triangle,
+            manifest: "sprites/full/authority_senior_trooper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 177 cm.
+            standing_height: Some(68.6),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "military", "humanoid", "ga_rank_senior_trooper", "ga_duty_enforcement"],
+            barks: (
+                idle: ["Ten years on this post. The post has not moved either.", "Keep left. The right is for people with clearance."],
+                hall: ["Senior Trooper. Senior means I remember the last armistice.", "New troopers ask what the job is. Standing. The job is standing."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_senior_trooper"),
+        ),
+    },
+)

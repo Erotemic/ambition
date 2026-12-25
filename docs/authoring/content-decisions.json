@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "default_status": "unaudited",
+  "decisions": [
+    {
+      "id": "fantasy.opening.awakening.first_line",
+      "status": "protected",
+      "subject": "Opening greeting",
+      "requirement": "Preserve: Hey you, you're finally awake.",
+      "source": "maintainer opening revision direction, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/cutscenes/intro.ron"
+      ]
+    },
+    {
+      "id": "fantasy.opening.death.directions",
+      "status": "rejected",
+      "subject": "Dying maker directs Scout to Alice",
+      "requirement": "Remove the instruction. The final conversation must suit his condition. The lead to Alice is established elsewhere.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/cutscenes/intro.ron"
+      ]
+    },
+    {
+      "id": "fantasy.opening.travel.continuity",
+      "status": "protected",
+      "subject": "Cartographer travel",
+      "requirement": "Followable physical journeys, independent of the player. No mandatory escort. Do not substitute a destination spawn for a journey.",
+      "source": "maintainer opening revision direction, 2026-12-13",
+      "locations": [
+        "docs/planning/game/hobford-polish.md"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.inn.name",
+      "status": "rejected",
+      "subject": "Displayed inn name The Plough",
+      "requirement": "Choose a better name later. Do not rename stable room IDs as part of a display-name change.",
+      "source": "maintainer opening revision direction, 2026-12-13",
+      "locations": [
+        "docs/planning/game/level-zero-report.md"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.mayor.species",
+      "status": "protected",
+      "subject": "Widdershins species",
+      "requirement": "Badger. Only the species is approved by this entry.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters/npc_hobford_widdershins.ron"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.mayor.hat",
+      "status": "delegated",
+      "subject": "Widdershins accessory",
+      "requirement": "Add a top hat; exact style and asset authoring are delegated.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters/npc_hobford_widdershins.ron"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.gherkin.appearance",
+      "status": "rejected",
+      "subject": "Pink-eyed hostile goblin look",
+      "requirement": "Use a friendly goblin appearance; do not reuse the hostile raider look.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters/npc_hobford_gherkin.ron"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.duckworth.appearance",
+      "status": "rejected",
+      "subject": "Richard Duckling look",
+      "requirement": "Give Duckworth a distinct appearance, retaining his identity as a duck adventurer.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters/npc_hobford_duckworth.ron"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.cricket.appearance",
+      "status": "unaudited",
+      "subject": "Reused Wizard of Odds look",
+      "requirement": "Revisit the placeholder look. No approval to preserve it. No mandatory replacement style is specified.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters/npc_hobford_cricket.ron"
+      ]
+    },
+    {
+      "id": "fantasy.hobford.residents.dialogue",
+      "status": "unaudited",
+      "subject": "Delegated background resident writing",
+      "requirement": "Freely edit or replace unless a more specific decision protects the property. Preserve established character identities and the economic disruption premise.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/dialogue/sandbox/intro.yarn"
+      ]
+    },
+    {
+      "id": "fantasy.woods.frogs.presence",
+      "status": "protected",
+      "subject": "Wild frogs in the Woods",
+      "requirement": "Keep wild frogs. Placement and count can change with geography; preserve their presence in the brook habitat.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters",
+        "game/ambition_map_assets"
+      ]
+    },
+    {
+      "id": "fantasy.woods.frogs.interaction",
+      "status": "delegated",
+      "subject": "Wild frog response",
+      "requirement": "Interact produces a short nonblocking Ribbit speech bubble; no modal menu or dialogue lock.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters"
+      ]
+    },
+    {
+      "id": "fantasy.woods.ground.geometry",
+      "status": "delegated",
+      "subject": "Ground plane and traversal",
+      "requirement": "Rework the ground plane and improve readable platforming; preserve access and test both directions.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_map_assets"
+      ]
+    },
+    {
+      "id": "fantasy.woods.faerie.dialogue",
+      "status": "rejected",
+      "subject": "Obsolete reference to Bob surveying here",
+      "requirement": "Remove the stale location claim. Use plain speech from her actual context.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/dialogue/sandbox/fantasy.yarn"
+      ]
+    },
+    {
+      "id": "fantasy.millstream.faerie.dialogue",
+      "status": "rejected",
+      "subject": "Wheel keeps time / river takes that as a suggestion",
+      "requirement": "Replace the contrived metaphor with ordinary speech.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/dialogue/sandbox/fantasy.yarn"
+      ]
+    },
+    {
+      "id": "fantasy.barrows.eli.appearance",
+      "status": "rejected",
+      "subject": "Generic merchant sprite",
+      "requirement": "Use the actual Barrow Boy / small ghost look. Create or locate the correct asset instead of substituting a random merchant.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters"
+      ]
+    },
+    {
+      "id": "fantasy.barrows.eli.dialogue",
+      "status": "rejected",
+      "subject": "Wheel-stopped metaphor",
+      "requirement": "Plain speech appropriate to a minor ghost; no forced aphorism.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/dialogue/sandbox/intro.yarn"
+      ]
+    },
+    {
+      "id": "fantasy.barrows.bob.joke",
+      "status": "protected",
+      "subject": "Cryptographer joke",
+      "requirement": "Preserve the played wording and entirely serious delivery after release. Bob does not realize the pun. The cage and room placement are not protected.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/cutscenes/intro.ron"
+      ]
+    },
+    {
+      "id": "fantasy.barrows.bob.confinement",
+      "status": "delegated",
+      "subject": "Bob confinement geometry",
+      "requirement": "Replace the unsatisfactory cage setup. Prefer a room before the King, not the same arena. Use a clear lock/key rescue; validate actor departure.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_map_assets",
+        "game/ambition_content/assets/data/cutscenes/intro.ron"
+      ]
+    },
+    {
+      "id": "fantasy.barrows.entrances",
+      "status": "delegated",
+      "subject": "Initial entry and shortcut",
+      "requirement": "One normally accessible initial entrance. Additional entrances are completion-unlocked shortcuts.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_map_assets"
+      ]
+    },
+    {
+      "id": "fantasy.gate.perimeter",
+      "status": "delegated",
+      "subject": "GA perimeter and arena",
+      "requirement": "Separate the Authority-controlled perimeter from Hobford with visible infrastructure and transition. Provide an open, sufficiently flat bear arena. Keep a usable route to the Barrows independent of gate operation.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_map_assets"
+      ]
+    },
+    {
+      "id": "fantasy.gate.departure.destination",
+      "status": "protected",
+      "subject": "Cartographer intended destination",
+      "requirement": "They cut short the survey after learning about the death and intend to return to HQ. Use HQ or actual place names; the Western detour remains.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/dialogue/sandbox/intro.yarn",
+        "game/ambition_content/assets/data/cutscenes/intro.ron"
+      ]
+    },
+    {
+      "id": "game.treasure_chests.placements_contents",
+      "status": "placeholder",
+      "subject": "Existing treasure chests and rewards",
+      "requirement": "All existing placements, contents and quantities are provisional. Move, replace or remove freely. Preserve required progression functions, not their current chest, location or quantity. This is not permission to break reachability or save semantics.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_map_assets"
+      ]
+    },
+    {
+      "id": "game.temporary_sprite_assignments",
+      "status": "placeholder",
+      "subject": "Temporary appearances",
+      "requirement": "Unapproved placeholder sprite assignments may change; respect the more specific character identity and visual decisions.",
+      "source": "maintainer human playtest, 2026-12-13",
+      "locations": [
+        "game/ambition_content/assets/data/characters"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+// The stages where a player can sit in with a band.
+//
+// A player who uses an instrument on the stage in `room` starts the song, or
+// joins the one that plays. `song` is the music cue, and `section` the part of
+// it that is played one time. `parts` gives the layer of the song that each
+// instrument plays (`npc_lives.ron` places the instruments); each layer has
+// its own chart, `charts/<song>.<layer>.chart.ron`. When the song is over, a
+// story asks `activity.ended song.<id>` for `great`, `good`, `rough` or
+// `left`, and `activity.ended song.<id>.players` for `one` or `more`.
+[
+    (
+        id: "hobford_inn",
+        name: "The band at the inn",
+        room: "hobford_plough",
+        song: "shoulders_at_rest",
+        section: "town",
+        parts: {
+            "inn_stage_piano": "tune",
+            "inn_stage_drums": "groove",
+            "inn_stage_guitar": "comp",
+            "inn_stage_bass": "bass",
+            "inn_stage_triangle": "triangle",
+        },
+    ),
+    (
+        id: "wet_whistle",
+        name: "The trio at the Wet Whistle",
+        room: "frontier_wet_whistle",
+        song: "flat_since_spring",
+        section: "set",
+        parts: {
+            "whistle_stage_piano": "piano",
+            "whistle_stage_bass": "bass",
+            "whistle_stage_drums": "drums",
+        },
+    ),
+]

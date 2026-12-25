@@ -1,0 +1,1187 @@
+# The places of the History atlas: each node is a place in a time.
+# This is a finite representative superset, not a list of mandatory rooms.
+#
+# id        - unique; a built node's room id is in `room`.
+# title     - the place, as a sign would say it.
+# region    - a region of `frame.yaml`.
+# years     - [from, to]; negative is BCE (deep time: years before now,
+#             written as negative years, near enough at that scale).
+# status    - built (a room of history.ldtk), planned (in the waves of
+#             docs/planning/game/history-dimension.md), candidate (the pool).
+# countries - the modern countries whose players find their history here.
+# peoples   - peoples of `peoples.yaml` whose history this is.
+# topics    - topics of `topics.yaml` this place shows.
+# mode      - grounded (default), parody (the famous, comically), sober
+#             (a catastrophe told plainly), archive (Clio compares sources).
+# shape     - room (default), corridor, hub, pocket, tall (`frame.yaml`).
+# note      - what the room must get right, or what is wrong now.
+
+nodes:
+  # =========================================================================
+  # AFRICA
+  # =========================================================================
+  - {id: cradle, title: "The Cradle (the Great Rift Valley)", region: east_africa, years: [-300000, -200000], status: built, room: history_cradle,
+     countries: [ETH, KEN, TZA], topics: [human_origins, first_art], note: "Lucy (3.2 million years) is deep time, not a neighbour; fire was tended long before: say carried, not first"}
+  - {id: many_cradles, title: "Many cradles (Jebel Irhoud, Omo, Florisbad)", region: maghreb, years: [-315000, -200000], status: planned, shape: corridor,
+     countries: [MAR, ETH, ZAF], peoples: [amazigh], topics: [human_origins], mode: archive,
+     note: "the oldest Homo sapiens are from Morocco: Africa as a whole is the cradle, not one valley"}
+  - {id: southern_coast, title: "The southern coast (Blombos)", region: southern_africa, years: [-100000, -70000], status: built, room: history_southern_coast,
+     countries: [ZAF], topics: [first_art, dispersal]}
+  - {id: kalahari_san, title: "The San of the Kalahari and Tsodilo", region: southern_africa, years: [-40000, 1900], status: planned,
+     countries: [BWA, NAM, ZAF], peoples: [san], topics: [first_art, indigenous_resistance, forager_foodways], note: "the oldest continuous way of life in the atlas; their own rock art, not sacred designs"}
+  - {id: ishango, title: "Ishango and the counting bone", region: central_africa, years: [-25000, -18000], status: built, room: history_ishango,
+     countries: [COD, UGA], topics: [mathematics, first_art]}
+  - {id: green_sahara, title: "The Green Sahara", region: sahel, years: [-9000, -3500], status: built, room: history_green_sahara,
+     countries: [TCD, NER, LBY, DZA, MLI, MRT, SDN, EGY], peoples: [amazigh, tuareg], topics: [herding, climate_and_collapse, first_art],
+     note: "herding is not crop farming: say so"}
+  - {id: nile_valley, title: "The Nile", region: nile, years: [-3100, -30], status: built, room: history_nile_valley,
+     countries: [EGY], topics: [egypt, first_cities, writing, monumental_building]}
+  - {id: pyramid_tomb, title: "The pyramid tomb", region: nile, years: [-2600, -2500], status: built, room: history_pyramid_tomb, shape: pocket,
+     countries: [EGY], topics: [egypt, monumental_building]}
+  - {id: punt, title: "The land of Punt", region: horn, years: [-2500, -1100], status: planned,
+     countries: [ERI, DJI, SOM, ETH, EGY], topics: [indian_ocean_trade, women_rulers], note: "Hatshepsut's expedition; where Punt was is still argued"}
+  - {id: kerma_kush, title: "Kerma and Kush", region: nile, years: [-2500, 350], status: planned,
+     countries: [SDN, SSD, EGY], topics: [african_kingdoms, women_rulers, bronze_and_iron]}
+  - {id: aksum_and_kush, title: "Aksum and Kush", region: horn, years: [-300, 600], status: built, room: history_aksum_and_kush,
+     countries: [ETH, ERI, SDN], topics: [african_kingdoms, money, spread_of_religions], note: "two states and two eras: split later"}
+  - {id: garamantes, title: "The Garamantes and the foggaras", region: maghreb, years: [-500, 700], status: candidate,
+     countries: [LBY, NER, TCD], peoples: [amazigh, tuareg], topics: [trans_saharan_trade, climate_and_collapse]}
+  - {id: carthage, title: "Carthage", region: maghreb, years: [-814, -146], status: planned,
+     countries: [TUN, LBN, DZA, ESP, ITA], peoples: [amazigh], topics: [alphabet, rome, age_of_sail], note: "Phoenician colony, Punic Wars, Hannibal: a pun waits"}
+  - {id: nok, title: "Nok and the first iron of West Africa", region: west_africa_coast, years: [-1500, 500], status: planned,
+     countries: [NGA], topics: [bronze_and_iron, first_art, african_kingdoms]}
+  - {id: bantu_expansion, title: "The Bantu expansion", region: central_africa, years: [-2000, 1000], status: planned, shape: corridor,
+     countries: [CMR, NGA, GAB, COG, COD, GNQ, CAF, AGO, ZMB, MWI, KEN, TZA, UGA, MOZ], peoples: [baaka],
+     topics: [farming_origins, bronze_and_iron, dispersal], note: "a language family and a slow spread over 3,000 years, not one march"}
+  - {id: forest_peoples, title: "The forest of the Congo basin", region: central_africa, years: [-20000, 2000], status: candidate,
+     countries: [CAF, COG, CMR, COD, GAB], peoples: [baaka], topics: [indigenous_resistance]}
+  - {id: senegambia_circles, title: "The stone circles of Senegambia", region: west_africa_coast, years: [-300, 1600], status: candidate,
+     countries: [SEN, GMB], topics: [monumental_building]}
+  - {id: ghana_wagadu, title: "Wagadu (old Ghana) and Koumbi Saleh", region: sahel, years: [300, 1100], status: planned,
+     countries: [MRT, MLI, GHA], topics: [african_kingdoms, trans_saharan_trade, money]}
+  - {id: timbuktu_coast, title: "Timbuktu and the monsoon coast", region: sahel, years: [1300, 1450], status: built, room: history_timbuktu_coast,
+     countries: [MLI, KEN, TZA], topics: [african_kingdoms, trans_saharan_trade, indian_ocean_trade, money],
+     note: "Timbuktu is inland; the dhow and Zheng He belong at Kilwa: split when Kilwa is built"}
+  - {id: timbuktu_library, title: "The libraries of Timbuktu", region: sahel, years: [1400, 2013], status: built, room: history_timbuktu_library, shape: pocket,
+     countries: [MLI], topics: [universities, islamic_golden_age]}
+  - {id: kanem_bornu, title: "Kanem-Bornu at Lake Chad", region: sahel, years: [700, 1893], status: candidate,
+     countries: [TCD, NER, NGA, CMR], topics: [african_kingdoms, trans_saharan_trade]}
+  - {id: ife_igbo_ukwu, title: "Ife and Igbo-Ukwu", region: west_africa_coast, years: [900, 1400], status: planned,
+     countries: [NGA], topics: [african_kingdoms, first_art, bronze_and_iron], note: "the Ife heads; Igbo-Ukwu's bronzes of the 800s", peoples: [yoruba, igbo]}
+  - {id: benin_city, title: "Benin City", region: west_africa_coast, years: [1200, 1897], status: built, room: history_benin_city,
+     countries: [NGA, BEN], topics: [african_kingdoms, colonialism, women_rulers]}
+  - {id: hausa_kano, title: "Kano and the Hausa cities", region: sahel, years: [1000, 1804], status: candidate,
+     countries: [NGA, NER], topics: [african_kingdoms, trans_saharan_trade]}
+  - {id: songhai_gao, title: "Gao and Songhai", region: sahel, years: [1430, 1591], status: candidate,
+     countries: [MLI, NER, BFA], topics: [african_kingdoms]}
+  - {id: mossi, title: "The Mossi kingdoms", region: sahel, years: [1100, 1896], status: candidate,
+     countries: [BFA, GHA, TGO], topics: [african_kingdoms]}
+  - {id: lalibela, title: "Lalibela, cut from the rock", region: horn, years: [1150, 1270], status: planned,
+     countries: [ETH, ERI], topics: [monumental_building, spread_of_religions]}
+  - {id: makuria, title: "Makuria, the Christian Nubia", region: nile, years: [500, 1400], status: candidate,
+     countries: [SDN, EGY], topics: [african_kingdoms, spread_of_religions]}
+  - {id: fez_qarawiyyin, title: "Fez and al-Qarawiyyin", region: maghreb, years: [859, 1350], status: planned,
+     countries: [MAR, TUN, DZA], peoples: [amazigh], topics: [universities, women_rulers, islamic_golden_age],
+     note: "founded by Fatima al-Fihri in 859"}
+  - {id: kilwa, title: "Kilwa and the Swahili coast", region: swahili_coast, years: [1100, 1505], status: planned, shape: hub,
+     countries: [TZA, KEN, MOZ, COM, SOM], topics: [indian_ocean_trade, african_kingdoms, money], peoples: [swahili]}
+  - {id: mogadishu, title: "Mogadishu and the Horn's ports", region: horn, years: [900, 1500], status: candidate,
+     countries: [SOM, DJI], topics: [indian_ocean_trade]}
+  - {id: mapungubwe, title: "Mapungubwe", region: southern_africa, years: [1075, 1220], status: candidate,
+     countries: [ZAF, BWA, ZWE], topics: [african_kingdoms, money]}
+  - {id: great_zimbabwe, title: "Great Zimbabwe", region: southern_africa, years: [1100, 1450], status: planned, shape: tall,
+     countries: [ZWE, MOZ, ZAF], topics: [african_kingdoms, monumental_building, indian_ocean_trade],
+     note: "built by the ancestors of the Shona; colonial writers denied it, say so"}
+  - {id: mutapa_maravi, title: "Mutapa and Maravi", region: southern_africa, years: [1430, 1760], status: candidate,
+     countries: [ZWE, MOZ, MWI, ZMB], topics: [african_kingdoms]}
+  - {id: great_lakes_kingdoms, title: "Buganda, Rwanda and the kingdoms of the lakes", region: great_lakes, years: [1300, 1900], status: planned,
+     countries: [UGA, RWA, BDI, TZA, KEN], topics: [african_kingdoms]}
+  - {id: madagascar, title: "Madagascar, where Borneo met Africa", region: madagascar, years: [500, 1897], status: planned,
+     countries: [MDG, COM], topics: [peopling_of_pacific, seafaring, african_kingdoms], note: "Malagasy is an Austronesian language"}
+  - {id: kongo, title: "The kingdom of Kongo", region: central_africa, years: [1390, 1665], status: built, room: history_kongo,
+     countries: [AGO, COD, COG], topics: [african_kingdoms, atlantic_slave_trade, slavery_and_resistance],
+     note: "Afonso I wrote to Portugal against the trade in 1526"}
+  - {id: nzinga, title: "Ndongo and Matamba, Queen Nzinga's war", region: central_africa, years: [1620, 1663], status: built, room: history_ndongo,
+     countries: [AGO], topics: [women_rulers, slavery_and_resistance, colonialism]}
+  - {id: plantation_islands, title: "São Tomé and Cabo Verde, the first plantation islands", region: atlantic_islands, years: [1460, 1600], status: planned,
+     countries: [STP, CPV], topics: [atlantic_slave_trade, crops], mode: sober}
+  - {id: door_of_no_return, title: "The fort of the Door of No Return", region: west_africa_coast, years: [1700, 1800], status: built, room: history_door_of_no_return,
+     countries: [GHA, SEN, GMB, BEN, NGA], peoples: [african_americans, afro_caribbeans, afro_latin_americans], topics: [atlantic_slave_trade], mode: sober}
+  - {id: asante_dahomey, title: "Asante and Dahomey", region: west_africa_coast, years: [1670, 1900], status: planned,
+     countries: [GHA, BEN, TGO, CIV], topics: [african_kingdoms, women_rulers, colonialism],
+     note: "the golden stool and Yaa Asantewaa; the Agojie of Dahomey; both took part in the slave trade: say so"}
+  - {id: sokoto, title: "The Sokoto Caliphate", region: sahel, years: [1804, 1903], status: candidate,
+     countries: [NGA, NER, CMR], topics: [african_kingdoms, women_rulers], note: "Nana Asma'u, poet and teacher"}
+  - {id: freetown_liberia, title: "Freetown and Monrovia", region: west_africa_coast, years: [1787, 1900], status: planned,
+     countries: [SLE, LBR, GIN, GNB], peoples: [african_americans, black_british], topics: [abolition, migration, colonialism]}
+  - {id: samori, title: "Samori Ture's resistance", region: west_africa_coast, years: [1878, 1898], status: candidate,
+     countries: [GIN, MLI, CIV], topics: [indigenous_resistance, scramble_for_africa]}
+  - {id: zulu_moshoeshoe, title: "The Zulu kingdom and Moshoeshoe's mountain", region: southern_africa, years: [1816, 1879], status: planned, shape: tall,
+     countries: [ZAF, LSO, SWZ], topics: [african_kingdoms, indigenous_resistance]}
+  - {id: oman_zanzibar, title: "Zanzibar, the cloves and the Omani sultans", region: swahili_coast, years: [1698, 1964], status: candidate,
+     countries: [TZA, OMN, KEN], topics: [indian_ocean_trade, slavery_and_resistance, crops]}
+  - {id: mauritius, title: "Mauritius, the dodo and the indenture", region: madagascar, years: [1598, 1920], status: planned,
+     countries: [MUS, SYC, MDG], peoples: [indian_diaspora], topics: [indentured_labour, climate_and_collapse, slavery_and_resistance]}
+  - {id: scramble, title: "The Berlin table, 1884", region: central_africa, years: [1884, 1914], status: planned, mode: archive,
+     countries: [COD, NAM, TZA, CMR, TGO, KEN, UGA, NGA, SEN, DZA], topics: [scramble_for_africa, colonialism]}
+  - {id: congo_free_state, title: "The Congo Free State", region: central_africa, years: [1885, 1908], status: built, room: history_congo_free_state, mode: sober,
+     countries: [COD, BEL], topics: [colonialism, genocide], note: "rubber, the hands; the campaigners who exposed it"}
+  - {id: herero_nama, title: "The Herero and Nama genocide", region: southern_africa, years: [1904, 1908], status: candidate, mode: sober, shape: pocket,
+     countries: [NAM, DEU], topics: [genocide, colonialism]}
+  - {id: adwa, title: "Adwa, 1896", region: horn, years: [1889, 1896], status: planned,
+     countries: [ETH, ERI, ITA], topics: [indigenous_resistance, scramble_for_africa, women_rulers], note: "Empress Taytu at Adwa"}
+  - {id: maji_maji, title: "Maji Maji", region: swahili_coast, years: [1905, 1907], status: candidate,
+     countries: [TZA], topics: [indigenous_resistance, colonialism]}
+  - {id: year_of_africa, title: "The year of Africa", region: west_africa_coast, years: [1957, 1965], status: planned, shape: hub,
+     countries: [GHA, NGA, SEN, CIV, CMR, TGO, BEN, NER, BFA, MLI, MRT, TCD, CAF, COG, GAB, COD, MDG, SOM, GIN, SLE, TZA, UGA, KEN, ZMB, MWI, BDI, RWA, DZA, TUN, MAR, SDN, GMB, BWA, LSO],
+     topics: [decolonization, nationalism, decolonial_cooperation]}
+  - {id: liberation_wars, title: "The liberation wars of Guinea-Bissau, Angola and Mozambique", region: atlantic_islands, years: [1961, 1975], status: candidate,
+     countries: [GNB, CPV, AGO, MOZ, STP], topics: [decolonization], note: "Amílcar Cabral"}
+  - {id: algiers, title: "The Battle of Algiers", region: maghreb, years: [1954, 1962], status: candidate,
+     countries: [DZA, FRA], topics: [decolonization]}
+  - {id: mau_mau, title: "Kenya and the Mau Mau war", region: great_lakes, years: [1952, 1963], status: candidate, mode: sober,
+     countries: [KEN, GBR], topics: [decolonization]}
+  - {id: suez, title: "Suez, 1956", region: nile, years: [1952, 1970], status: candidate,
+     countries: [EGY], topics: [decolonization, cold_war]}
+  - {id: apartheid, title: "Soweto, 1976, and the end of apartheid", region: southern_africa, years: [1948, 1994], status: planned,
+     countries: [ZAF, NAM, BWA, SWZ, LSO], topics: [civil_rights, nonviolence, decolonization]}
+  - {id: rwanda_1994, title: "Rwanda, 1994", region: great_lakes, years: [1994, 1994], status: candidate, mode: sober, shape: pocket,
+     countries: [RWA, BDI], topics: [genocide], note: "the genocide against the Tutsi; the rebuilding"}
+  - {id: sahrawi, title: "Western Sahara", region: maghreb, years: [1975, 2024], status: planned, mode: archive,
+     countries: [ESH, MAR, MRT], topics: [decolonization], note: "contested: state both claims and the UN's status"}
+  - {id: south_sudan, title: "South Sudan, the newest state", region: nile, years: [2005, 2011], status: candidate,
+     countries: [SSD, SDN], topics: [nationalism]}
+  - {id: lagos_nairobi_now, title: "Lagos and Nairobi now", region: west_africa_coast, years: [2000, 2025], status: planned, shape: hub,
+     countries: [NGA, KEN, GHA, ETH, RWA, CIV, SEN, ZAF, EGY], topics: [internet, globalization, migration],
+     note: "Nollywood, Afrobeats, M-Pesa (2007): Africa's present as the start, not the end"}
+  - {id: arab_spring, title: "The Arab Spring", region: maghreb, years: [2010, 2012], status: candidate, mode: archive,
+     countries: [TUN, EGY, LBY, SYR, YEM, BHR], topics: [nonviolence, internet]}
+
+  - {id: ethiopia_1935, title: "Ethiopia, 1935: the emperor at the League", region: horn, years: [1935, 1941], status: planned,
+     countries: [ETH, ERI, SOM, ITA], topics: [world_war_two, colonialism, indigenous_resistance], note: "Haile Selassie's speech, 1936; the patriots; poison gas"}
+  - {id: african_soldiers, title: "The tirailleurs, the askari and Thiaroye", region: west_africa_coast, years: [1914, 1945], status: planned, mode: sober,
+     countries: [SEN, MLI, BFA, CIV, GIN, GHA, NGA, KEN, TZA, MAR, DZA], topics: [world_war_one, world_war_two, colonialism], note: "Africa's soldiers of both wars; the massacre at Thiaroye, 1944"}
+
+  # =========================================================================
+  # SOUTHWEST ASIA
+  # =========================================================================
+  - {id: levant, title: "The Levant", region: levant, years: [-70000, -45000], status: built, room: history_levant,
+     countries: [ISR, PSE, LBN, SYR, JOR], topics: [dispersal, other_humans]}
+  - {id: gobekli_tepe, title: "Göbekli Tepe", region: anatolia, years: [-9500, -8000], status: planned,
+     countries: [TUR], topics: [monumental_building, farming_origins], note: "monuments before farms"}
+  - {id: fertile_crescent, title: "The Fertile Crescent", region: mesopotamia, years: [-9500, -7000], status: built, room: history_fertile_crescent,
+     countries: [IRQ, SYR, TUR, IRN], peoples: [kurds, assyrians], topics: [farming_origins, herding, law]}
+  - {id: jericho_catalhoyuk, title: "Jericho and Çatalhöyük", region: anatolia, years: [-9000, -6000], status: candidate,
+     countries: [PSE, TUR], topics: [first_cities, farming_origins]}
+  - {id: georgian_wine, title: "The first wine", region: caucasus, years: [-6000, -4000], status: candidate,
+     countries: [GEO, ARM, AZE], topics: [crops]}
+  - {id: temple_granary, title: "The temple granary", region: mesopotamia, years: [-3300, -3000], status: built, room: history_temple_granary, shape: pocket,
+     countries: [IRQ], topics: [writing, money, mesopotamia]}
+  - {id: uruk, title: "Uruk", region: mesopotamia, years: [-3500, -3000], status: built, room: history_uruk,
+     countries: [IRQ, KWT], topics: [first_cities, writing, mesopotamia, bronze_age_collapse],
+     note: "the Sea Peoples came 2,000 years after Uruk's peak: a later layer, say so"}
+  - {id: dilmun_magan, title: "Dilmun and Magan", region: arabia, years: [-2500, -1500], status: planned,
+     countries: [BHR, OMN, ARE, KWT, SAU, QAT], topics: [indian_ocean_trade, bronze_and_iron],
+     note: "Gulf trade between Sumer and the Indus; Magan's copper"}
+  - {id: hittites_ugarit, title: "Hattusa and Ugarit", region: anatolia, years: [-1600, -1185], status: planned,
+     countries: [TUR, SYR, CYP], topics: [alphabet, bronze_age_collapse, law, bronze_and_iron]}
+  - {id: phoenicia, title: "Tyre, Byblos and the purple", region: levant, years: [-1200, -332], status: planned,
+     countries: [LBN, SYR, CYP], topics: [alphabet, age_of_sail, money]}
+  - {id: israel_judah, title: "Israel, Judah and the exile", region: levant, years: [-1000, -400], status: candidate, mode: archive,
+     countries: [ISR, PSE, JOR, IRQ], peoples: [jewish_people], topics: [jewish_history, writing], note: "archaeology and text side by side; no founder"}
+  - {id: saba, title: "Saba and the Marib dam", region: arabia, years: [-1000, 575], status: planned,
+     countries: [YEM, ETH, ERI, SAU], topics: [indian_ocean_trade, crops, climate_and_collapse], note: "frankincense"}
+  - {id: assyria_babylon, title: "Nineveh and Babylon", region: mesopotamia, years: [-900, -539], status: candidate,
+     countries: [IRQ, SYR], peoples: [assyrians], topics: [mesopotamia, law, universities], note: "Ashurbanipal's library"}
+  - {id: achaemenids, title: "Persepolis and the Royal Road", region: iran, years: [-550, -330], status: planned, shape: corridor,
+     countries: [IRN, IRQ, TUR, AFG, EGY], topics: [persia, law, money]}
+  - {id: petra_nabataeans, title: "Petra and the incense road", region: arabia, years: [-300, 106], status: planned, shape: corridor,
+     countries: [JOR, SAU, YEM, OMN], topics: [indian_ocean_trade, crops, monumental_building]}
+  - {id: palmyra_zenobia, title: "Palmyra, Queen Zenobia's city", region: levant, years: [260, 273], status: candidate,
+     countries: [SYR], topics: [women_rulers, rome]}
+  - {id: armenia_first, title: "Armenia and its alphabet", region: caucasus, years: [301, 1045], status: planned,
+     countries: [ARM, GEO, AZE, TUR, IRN], peoples: [armenians], topics: [scripts, spread_of_religions]}
+  - {id: sasanian, title: "Ctesiphon and the Sasanians", region: iran, years: [224, 651], status: candidate,
+     countries: [IRN, IRQ], topics: [persia]}
+  - {id: house_of_wisdom, title: "Baghdad and the House of Wisdom", region: mesopotamia, years: [762, 1258], status: planned, shape: hub,
+     countries: [IRQ, IRN, SYR, UZB, SAU], peoples: [assyrians, kurds], topics: [islamic_golden_age, mathematics, astronomy, medicine, universities],
+     note: "al-Khwarizmi, the translators; the sack of 1258"}
+  - {id: crusades, title: "The Crusades from both sides", region: levant, years: [1095, 1291], status: planned, mode: archive,
+     countries: [ISR, PSE, LBN, SYR, JOR, TUR, EGY, FRA, DEU, ITA, GBR], peoples: [kurds, jewish_people], topics: [crusades, spread_of_religions],
+     note: "Saladin was a Kurd; Arab accounts beside Frankish ones"}
+  - {id: queen_tamar, title: "Georgia under Queen Tamar", region: caucasus, years: [1184, 1213], status: candidate,
+     countries: [GEO], topics: [women_rulers]}
+  - {id: istanbul_1453, title: "Istanbul and the coffee house", region: anatolia, years: [1453, 1700], status: planned, shape: hub,
+     countries: [TUR, GRC, BGR, EGY, SYR, IRQ, SAU, YEM, BIH], topics: [ottomans, byzantium, crops]}
+  - {id: isfahan, title: "Isfahan, half the world", region: iran, years: [1501, 1736], status: candidate,
+     countries: [IRN, AZE, ARM, GEO], topics: [persia, monumental_building]}
+  - {id: mocha_coffee, title: "Mocha and the coffee trade", region: arabia, years: [1450, 1720], status: candidate,
+     countries: [YEM, ETH], topics: [crops, indian_ocean_trade]}
+  - {id: gulf_pearls, title: "The pearling coast", region: arabia, years: [1800, 1932], status: candidate,
+     countries: [BHR, QAT, KWT, ARE, OMN], topics: [indian_ocean_trade, labour_movements]}
+  - {id: armenian_genocide, title: "1915", region: anatolia, years: [1915, 1923], status: planned, mode: sober, shape: pocket,
+     countries: [ARM, TUR, SYR, LBN], peoples: [armenians, assyrians], topics: [genocide, world_war_one]}
+  - {id: ataturk_republic, title: "The republic of 1923", region: anatolia, years: [1923, 1938], status: candidate,
+     countries: [TUR], topics: [nationalism, womens_suffrage]}
+  - {id: baku_oil, title: "Baku and the oil", region: caucasus, years: [1870, 1945], status: candidate,
+     countries: [AZE, RUS], topics: [industrial_revolution, labour_movements]}
+  - {id: oil_age, title: "The oil age", region: arabia, years: [1932, 1979], status: planned,
+     countries: [SAU, KWT, ARE, QAT, BHR, OMN, IRQ, IRN, LBY, VEN], topics: [globalization, cold_war, climate_change]}
+  - {id: mossadegh_1979, title: "Tehran, 1953 and 1979", region: iran, years: [1951, 1979], status: candidate, mode: archive,
+     countries: [IRN], topics: [cold_war, nationalism]}
+  - {id: palestine_israel_1948, title: "1948, two names for one year", region: levant, years: [1947, 1949], status: planned, mode: archive,
+     countries: [ISR, PSE, JOR, LBN, SYR, EGY], peoples: [jewish_people, palestinians], topics: [partition, migration, jewish_history, decolonization],
+     note: "Independence and the Nakba, each told by its own people, side by side; observe, do not adjudicate"}
+  - {id: kurdistan_halabja, title: "Halabja, 1988", region: mesopotamia, years: [1988, 1988], status: candidate, mode: sober, shape: pocket,
+     countries: [IRQ], peoples: [kurds], topics: [genocide]}
+  - {id: cyprus_copper, title: "Cyprus, the copper island", region: levant, years: [-2500, 1974], status: candidate,
+     countries: [CYP, GRC, TUR], topics: [bronze_and_iron, partition]}
+  - {id: beirut_now, title: "Beirut, the diaspora at home", region: levant, years: [1975, 2020], status: planned,
+     countries: [LBN], peoples: [lebanese_diaspora], topics: [migration]}
+
+  # =========================================================================
+  # EUROPE
+  # =========================================================================
+  - {id: ice_age_europe, title: "Ice Age Europe", region: western_europe, years: [-40000, -15000], status: built, room: history_ice_age_europe,
+     countries: [FRA, ESP, DEU, CZE], topics: [ice_age, other_humans]}
+  - {id: painted_cave, title: "The painted cave", region: western_europe, years: [-36000, -17000], status: built, room: history_painted_cave, shape: pocket,
+     countries: [FRA, ESP], topics: [first_art]}
+  - {id: first_farmers_of_europe, title: "The first farmers of Europe", region: balkans, years: [-6500, -5000], status: built, room: history_first_farmers_of_europe,
+     countries: [GRC, BGR, SRB, HUN, DEU, AUT, ITA], topics: [farming_origins, migration]}
+  - {id: malta_temples, title: "The temples of Malta", region: italy, years: [-3600, -2500], status: planned,
+     countries: [MLT], topics: [monumental_building], note: "older than Stonehenge and the pyramids"}
+  - {id: megalith_builders, title: "The megalith builders", region: british_isles, years: [-4500, -1500], status: built, room: history_megalith_builders,
+     countries: [GBR, IRL, FRA, ESP, PRT, DNK], topics: [monumental_building, astronomy]}
+  - {id: minoans_mycenae, title: "Knossos and Mycenae", region: aegean, years: [-2000, -1100], status: planned,
+     countries: [GRC], topics: [bronze_age_collapse, writing, sport_and_play], note: "Linear B is Greek; Linear A is still unread"}
+  - {id: steppe_herders_yamnaya, title: "The Yamnaya and the horse", region: eastern_europe, years: [-3300, -2600], status: planned, shape: corridor,
+     countries: [UKR, RUS, KAZ, MDA, ROU], topics: [herding, migration, steppe_empires],
+     note: "a steppe migration whose genes are in most Europeans; where the horse was first ridden is still argued"}
+  - {id: classical_shore, title: "The classical shore", region: aegean, years: [-500, 400], status: built, room: history_classical_shore,
+     countries: [GRC, ITA, TUR, CYP, ALB, MKD], topics: [greece, rome, persia, law], mode: parody,
+     note: "Confucius and others visit across centuries: mark it as Clio's guest list"}
+  - {id: colosseum, title: "The Colosseum", region: italy, years: [80, 404], status: built, room: history_colosseum, shape: pocket,
+     countries: [ITA], topics: [rome, sport_and_play, monumental_building]}
+  - {id: dacia, title: "Dacia and Trajan's column", region: balkans, years: [-82, 271], status: candidate,
+     countries: [ROU, MDA, BGR], topics: [rome]}
+  - {id: celtic_frontier, title: "The Celtic frontier", region: british_isles, years: [-300, 150], status: built, room: history_celtic_frontier,
+     countries: [GBR, IRL, FRA, BEL, CHE, ESP, DEU, AUT, CZE], topics: [rome, women_rulers, bronze_and_iron]}
+  - {id: constantinople, title: "Constantinople", region: balkans, years: [330, 1453], status: planned, shape: hub,
+     countries: [TUR, GRC, BGR, SRB, MKD, ALB], topics: [byzantium, law, spread_of_religions], note: "Theodora; the walls; Hagia Sophia"}
+  - {id: first_bulgaria_cyrillic, title: "Preslav and the Cyrillic script", region: balkans, years: [681, 1018], status: planned,
+     countries: [BGR, MKD, SRB, RUS, UKR, BLR, MNE], topics: [scripts, spread_of_religions]}
+  - {id: al_andalus, title: "Córdoba and al-Andalus", region: iberia, years: [711, 1492], status: planned, shape: hub,
+     countries: [ESP, PRT, MAR, AND], peoples: [jewish_people, amazigh], topics: [islamic_golden_age, universities, jewish_history, mathematics],
+     note: "coexistence and its limits, both said"}
+  - {id: viking_north, title: "The Viking north", region: nordic, years: [793, 1066], status: built, room: history_viking_north,
+     countries: [NOR, SWE, DNK, ISL, GBR, IRL, RUS, UKR], topics: [age_of_sail, migration, steppe_empires]}
+  - {id: althing, title: "The Althing", region: nordic, years: [930, 1262], status: candidate,
+     countries: [ISL, NOR], topics: [law], note: "one of the oldest parliaments"}
+  - {id: kyivan_rus_novgorod, title: "Kyiv and Novgorod's birch-bark letters", region: eastern_europe, years: [882, 1240], status: planned,
+     countries: [UKR, RUS, BLR], topics: [writing, spread_of_religions, mongols], note: "ordinary people's letters, a boy's homework"}
+  - {id: medieval_village, title: "A medieval village and its lord", region: western_europe, years: [1000, 1350], status: planned,
+     countries: [FRA, DEU, GBR, BEL, NLD, LUX, CHE, AUT, CZE, POL], topics: [feudalism, labour_movements, everyday_life, household_work]}
+  - {id: alpine_passes, title: "The Alpine passes and the Swiss oath", region: central_europe, years: [1291, 1499], status: planned, shape: corridor,
+     countries: [CHE, LIE, AUT, ITA], topics: [law]}
+  - {id: monaco_andorra_sanmarino, title: "The small states that lasted", region: italy, years: [301, 1419], status: planned, shape: corridor, mode: parody,
+     countries: [SMR, MCO, AND, LIE, VAT, LUX], topics: [law, nationalism],
+     note: "San Marino (301); a Grimaldi dressed as a friar takes Monaco (1297); Andorra's two co-princes (1278)"}
+  - {id: hansa, title: "The Hanseatic towns", region: baltic, years: [1250, 1600], status: candidate, shape: corridor,
+     countries: [DEU, POL, EST, LVA, LTU, SWE, NOR, RUS], topics: [money, age_of_sail]}
+  - {id: grand_duchy_lithuania, title: "Vilnius and the Grand Duchy", region: baltic, years: [1236, 1795], status: candidate,
+     countries: [LTU, POL, BLR, UKR, LVA], peoples: [jewish_people], topics: [law, jewish_history], note: "the last pagan state of Europe; the 1791 constitution"}
+  - {id: black_death, title: "1348", region: italy, years: [1346, 1353], status: planned, mode: sober,
+     countries: [ITA, FRA, GBR, ESP, DEU, EGY, SYR, UKR, NOR], peoples: [jewish_people], topics: [black_death, medicine, climate_and_collapse, global_epidemics],
+     note: "from Caffa in Crimea; the massacres of Jews blamed for it; who was left got better pay"}
+  - {id: venice, title: "Venice", region: italy, years: [1100, 1500], status: candidate, shape: hub,
+     countries: [ITA, HRV, GRC, CYP], topics: [money, age_of_sail, renaissance]}
+  - {id: florence_mainz, title: "Florence and Mainz", region: italy, years: [1400, 1520], status: planned, shape: hub,
+     countries: [ITA, DEU, NLD], topics: [renaissance, printing, money]}
+  - {id: hussites_prague, title: "Prague", region: central_europe, years: [1348, 1620], status: candidate,
+     countries: [CZE, SVK], topics: [reformation, universities]}
+  - {id: reformation_print, title: "Print and the Reformation", region: central_europe, years: [1517, 1648], status: planned, mode: archive,
+     countries: [DEU, CHE, NLD, CZE, SWE, DNK, HUN, FRA, GBR], topics: [reformation, printing], note: "the history of print and states; no founder is a character"}
+  - {id: reconquista_1492, title: "Granada, 1492", region: iberia, years: [1492, 1609], status: planned, mode: sober,
+     countries: [ESP, PRT, MAR, TUR], peoples: [jewish_people], topics: [jewish_history, migration, spread_of_religions],
+     note: "the expulsions of Jews and Muslims; the Sephardic diaspora"}
+  - {id: age_of_sail, title: "The age of sail", region: iberia, years: [1450, 1800], status: built, room: history_age_of_sail,
+     countries: [PRT, ESP, GBR, NLD, FRA], topics: [age_of_sail, colonialism], mode: parody}
+  - {id: amsterdam_voc, title: "Amsterdam and the VOC", region: western_europe, years: [1602, 1799], status: planned,
+     countries: [NLD, IDN, ZAF, LKA], topics: [money, colonialism, globalization], note: "the first big joint-stock company, a boss: the robber baron's ancestor"}
+  - {id: commonwealth_poland, title: "The Commonwealth of the Two Nations", region: eastern_europe, years: [1569, 1795], status: candidate,
+     countries: [POL, LTU, UKR, BLR, LVA], peoples: [jewish_people], topics: [law, jewish_history]}
+  - {id: habsburg_vienna, title: "Vienna, 1683", region: central_europe, years: [1529, 1699], status: candidate,
+     countries: [AUT, HUN, CZE, SVK, HRV, SVN, TUR], topics: [ottomans]}
+  - {id: ottoman_balkans, title: "The Ottoman Balkans", region: balkans, years: [1389, 1878], status: planned,
+     countries: [SRB, XKX, BIH, MKD, ALB, MNE, BGR, GRC, ROU, HRV], peoples: [roma], topics: [ottomans, nationalism],
+     note: "Kosovo 1389 as each side tells it; Skanderbeg"}
+  - {id: scientific_revolution, title: "The telescope and the apple", region: italy, years: [1543, 1727], status: planned, mode: parody,
+     countries: [ITA, GBR, POL, DEU, DNK, NLD], topics: [scientific_revolution, astronomy]}
+  - {id: enlightenment_revolution, title: "Paris, 1789", region: western_europe, years: [1750, 1815], status: planned, shape: hub,
+     countries: [FRA, BEL, CHE, DEU], topics: [enlightenment, french_revolution, womens_suffrage],
+     note: "Olympe de Gouges; Napoleon is already Haiti's enemy"}
+  - {id: industrial_age, title: "The Industrial Age", region: british_isles, years: [1760, 1900], status: built, room: history_industrial_age,
+     countries: [GBR, BEL, DEU], topics: [industrial_revolution, labour_movements], mode: parody}
+  - {id: cotton_mill, title: "The cotton mill", region: british_isles, years: [1800, 1850], status: built, room: history_cotton_mill, shape: pocket,
+     countries: [GBR, IND, USA], topics: [industrial_revolution, labour_movements, slavery_and_resistance, cotton_textiles, everyday_life]}
+  - {id: irish_famine, title: "The Great Hunger", region: british_isles, years: [1845, 1852], status: planned, mode: sober,
+     countries: [IRL, GBR, USA, CAN, AUS], peoples: [irish_diaspora], topics: [famine, migration, colonialism]}
+  - {id: russian_serfs_1861, title: "Serfdom and its end", region: eastern_europe, years: [1649, 1861], status: candidate,
+     countries: [RUS, UKR, BLR], topics: [feudalism, abolition]}
+  - {id: nations_1848, title: "1848, the springtime of nations", region: central_europe, years: [1848, 1871], status: candidate,
+     countries: [DEU, ITA, HUN, AUT, CZE, POL, FRA, ROU], topics: [nationalism, labour_movements]}
+  - {id: suffragettes, title: "Votes for women", region: british_isles, years: [1893, 1928], status: planned,
+     countries: [GBR, NZL, FIN, NOR, AUS, USA], topics: [womens_suffrage, nonviolence], note: "New Zealand first (1893); Finland first in Europe (1906)"}
+  - {id: western_front, title: "The Western Front", region: western_europe, years: [1914, 1918], status: planned, mode: sober, shape: corridor,
+     countries: [FRA, BEL, DEU, GBR, CAN, AUS, NZL, IND, SEN, USA, ITA, AUT, TUR, SRB, BIH], topics: [world_war_one],
+     note: "Sarajevo to the Somme; the colonial soldiers; Gallipoli is its own memory for Australia, New Zealand and Türkiye"}
+  - {id: petrograd_1917, title: "Petrograd, 1917", region: eastern_europe, years: [1917, 1924], status: planned,
+     countries: [RUS, UKR, BLR, GEO, ARM, AZE, KAZ, UZB, EST, LVA, LTU, FIN], topics: [russian_revolution, labour_movements]}
+  - {id: holodomor, title: "The famines of 1932-1933", region: eastern_europe, years: [1932, 1933], status: candidate, mode: sober, shape: pocket,
+     countries: [UKR, KAZ, RUS], topics: [famine, genocide]}
+  - {id: holocaust, title: "The Holocaust", region: central_europe, years: [1933, 1945], status: planned, mode: sober, shape: pocket,
+     countries: [DEU, POL, AUT, CZE, HUN, NLD, FRA, LTU, LVA, UKR, BLR, GRC, ITA, ROU, HRV, SRB], peoples: [jewish_people, roma],
+     topics: [holocaust, genocide, world_war_two], note: "its own memorial room; the resisters and rescuers; the Porajmos of the Roma"}
+  - {id: world_war_two_europe, title: "The Second World War in Europe", region: eastern_europe, years: [1939, 1945], status: planned, mode: sober, shape: corridor,
+     countries: [POL, DEU, RUS, UKR, BLR, GBR, FRA, ITA, NOR, DNK, NLD, BEL, GRC, SRB, FIN, USA, CAN], topics: [world_war_two, war_civilians]}
+  - {id: berlin_wall, title: "The Wall", region: central_europe, years: [1961, 1989], status: planned,
+     countries: [DEU, POL, CZE, HUN, ROU, BGR, SVK, EST, LVA, LTU], topics: [cold_war, nonviolence],
+     note: "Solidarity, the Baltic Way, the Velvet Revolution"}
+  - {id: singing_revolution, title: "The Baltic Way", region: baltic, years: [1987, 1991], status: candidate,
+     countries: [EST, LVA, LTU], topics: [nonviolence, nationalism]}
+  - {id: european_union, title: "Coal, steel and a union", region: western_europe, years: [1951, 2004], status: candidate, mode: parody,
+     countries: [BEL, LUX, NLD, FRA, DEU, ITA, IRL, DNK, PRT, ESP, AUT, FIN, SWE, MLT, CYP, SVN, SVK, CZE, HUN, POL, EST, LVA, LTU, BGR, ROU, HRV, GRC],
+     topics: [globalization, nationalism]}
+  - {id: yugoslav_wars, title: "Sarajevo and Srebrenica", region: balkans, years: [1991, 2008], status: candidate, mode: sober,
+     countries: [BIH, SRB, HRV, SVN, MKD, MNE, XKX], topics: [genocide, nationalism]}
+  - {id: sami, title: "Sápmi", region: nordic, years: [500, 2000], status: planned,
+     countries: [NOR, SWE, FIN, RUS], peoples: [sami], topics: [herding, indigenous_resistance]}
+  - {id: roma_arrival, title: "The road of the Roma", region: balkans, years: [1000, 1856], status: candidate, shape: corridor,
+     countries: [ROU, BGR, HUN, SVK, SRB, ESP, TUR, IND], peoples: [roma], topics: [migration, slavery_and_resistance],
+     note: "from India; enslaved in Wallachia and Moldavia until 1856"}
+  - {id: chernobyl_ukraine, title: "Chernobyl", region: eastern_europe, years: [1986, 1991], status: candidate,
+     countries: [UKR, BLR, RUS], topics: [nuclear_age, cold_war]}
+  - {id: finland_winter_war, title: "The Winter War", region: nordic, years: [1939, 1940], status: candidate,
+     countries: [FIN, RUS], topics: [world_war_two]}
+
+  # =========================================================================
+  # CENTRAL ASIA AND THE STEPPE
+  # =========================================================================
+  - {id: mammoth_steppe, title: "The mammoth steppe", region: siberia, years: [-45000, -15000], status: built, room: history_mammoth_steppe,
+     countries: [RUS, MNG, KAZ, UKR], peoples: [siberian_peoples], topics: [ice_age, other_humans]}
+  - {id: scythians_saka, title: "The Scythians and the Saka", region: central_asia, years: [-900, -200], status: planned,
+     countries: [KAZ, UKR, RUS, KGZ, UZB, TJK, MNG], topics: [steppe_empires, women_rulers, first_art], note: "graves of women with weapons"}
+  - {id: bactria_gandhara, title: "Bactria and Gandhara", region: central_asia, years: [-250, 400], status: candidate,
+     countries: [AFG, PAK, TJK, UZB], topics: [spread_of_religions, silk_roads, greece]}
+  - {id: silk_road, title: "The Silk Road", region: silk_roads, years: [-130, 1450], status: built, room: history_silk_road, shape: corridor,
+     countries: [CHN, KAZ, KGZ, UZB, TJK, TKM, AFG, IRN], peoples: [uyghurs], topics: [silk_roads], mode: parody,
+     note: "Marco Polo and Confucius are centuries apart: Clio's guests"}
+  - {id: sogdiana_samarkand, title: "Samarkand, the Sogdian merchants", region: central_asia, years: [500, 1420], status: planned, shape: hub,
+     countries: [UZB, TJK, KAZ, KGZ, TKM, AFG], topics: [silk_roads, astronomy, money], note: "Ulugh Beg's observatory (1420s)"}
+  - {id: xiongnu_turks, title: "The Xiongnu and the first Turks", region: mongolia, years: [-209, 744], status: candidate,
+     countries: [MNG, CHN, KAZ, KGZ, TUR], topics: [steppe_empires, scripts], note: "the Orkhon inscriptions"}
+  - {id: mongol_steppe, title: "The Mongol steppe", region: mongolia, years: [1206, 1368], status: built, room: history_mongol_steppe,
+     countries: [MNG, CHN, KAZ, RUS], topics: [mongols, steppe_empires], mode: parody}
+  - {id: great_ger, title: "The great ger", region: mongolia, years: [1206, 1294], status: built, room: history_great_ger, shape: pocket,
+     countries: [MNG], topics: [mongols, law]}
+  - {id: siberia_conquest, title: "Siberia and the fur road", region: siberia, years: [1580, 1900], status: candidate, shape: corridor,
+     countries: [RUS, MNG], peoples: [siberian_peoples, inuit], topics: [colonialism, indigenous_resistance]}
+  - {id: gulag, title: "The Gulag", region: siberia, years: [1930, 1956], status: candidate, mode: sober, shape: pocket,
+     countries: [RUS, KAZ, UKR, POL, EST, LVA, LTU], topics: [genocide, labour_movements]}
+  - {id: baikonur, title: "Baikonur, 1961", region: central_asia, years: [1955, 1975], status: planned,
+     countries: [KAZ, RUS, USA], topics: [space_race, cold_war], note: "Gagarin, Tereshkova"}
+  - {id: aral_sea, title: "The Aral Sea", region: central_asia, years: [1960, 2020], status: candidate,
+     countries: [KAZ, UZB, TKM], topics: [climate_and_collapse, cold_war]}
+  - {id: afghanistan_crossroads, title: "Bamiyan and Herat", region: central_asia, years: [500, 2001], status: candidate,
+     countries: [AFG, IRN, PAK, TJK], topics: [spread_of_religions, silk_roads, cold_war]}
+
+  - {id: bukhara_khanates, title: "Bukhara and Khiva", region: central_asia, years: [1500, 1868], status: planned,
+     countries: [UZB, TKM, TJK, KAZ], topics: [silk_roads, slavery_and_resistance]}
+  - {id: great_game, title: "The Great Game", region: central_asia, years: [1830, 1907], status: planned, mode: parody,
+     countries: [AFG, UZB, TKM, KAZ, TJK, KGZ, IND, PAK, RUS, GBR], topics: [colonialism, steppe_empires], note: "two empires play chess on someone else's board"}
+  - {id: central_asia_now, title: "The new Silk Roads", region: central_asia, years: [1991, 2025], status: planned,
+     countries: [KAZ, UZB, KGZ, TJK, TKM, MNG], topics: [globalization]}
+
+  - {id: jeitun, title: "Jeitun, the first farmers of Central Asia", region: central_asia, years: [-6200, -4500], status: planned,
+     countries: [TKM, IRN, UZB], topics: [farming_origins, herding]}
+  - {id: oxus_bmac, title: "The Oxus civilization", region: central_asia, years: [-2300, -1700], status: planned, shape: hub,
+     countries: [TKM, UZB, AFG, TJK], topics: [first_cities, bronze_and_iron, monumental_building], note: "Gonur Depe: a Bronze Age civilization few have heard of"}
+
+  # =========================================================================
+  # SOUTH ASIA
+  # =========================================================================
+  - {id: southern_route, title: "The southern route", region: south_india, years: [-70000, -50000], status: built, room: history_southern_route,
+     countries: [IND, LKA, PAK, YEM, OMN], topics: [dispersal, seafaring]}
+  - {id: mehrgarh, title: "Mehrgarh", region: indus, years: [-7000, -2500], status: built, room: history_mehrgarh,
+     countries: [PAK], topics: [farming_origins, medicine]}
+  - {id: indus_cities, title: "The Indus cities", region: indus, years: [-2600, -1900], status: built, room: history_indus_cities,
+     countries: [PAK, IND, AFG], topics: [first_cities, writing, climate_and_collapse, indian_ocean_trade, water_sanitation]}
+  - {id: vedic_ganges, title: "The Ganges and the sixteen states", region: north_india, years: [-1500, -320], status: candidate, mode: archive,
+     countries: [IND, NPL, BGD], topics: [india_empires, spread_of_religions], note: "texts and their dates are argued: show the argument"}
+  - {id: ashoka, title: "Ashoka's pillars", region: north_india, years: [-322, -185], status: planned,
+     countries: [IND, NPL, PAK, BGD, AFG, LKA], topics: [india_empires, spread_of_religions, law, nonviolence]}
+  - {id: anuradhapura, title: "Anuradhapura and the tanks", region: south_india, years: [-377, 1017], status: planned,
+     countries: [LKA, MDV], peoples: [tamils], topics: [spread_of_religions, farming_origins, universities]}
+  - {id: gupta_zero, title: "Ujjain, chess and zero", region: north_india, years: [320, 650], status: planned,
+     countries: [IND, PAK, BGD, NPL], topics: [mathematics, astronomy, sport_and_play, india_empires],
+     note: "Aryabhata, Brahmagupta's zero (628); chess from chaturanga"}
+  - {id: nalanda, title: "Nalanda", region: north_india, years: [427, 1193], status: planned, shape: pocket,
+     countries: [IND, CHN, KOR, IDN, NPL, BTN], peoples: [tibetans], topics: [universities, spread_of_religions, education_and_apprenticeship]}
+  - {id: chola_sea, title: "The Chola fleets", region: south_india, years: [848, 1279], status: planned,
+     countries: [IND, LKA, MDV, IDN, MYS], peoples: [tamils], topics: [indian_ocean_trade, india_empires, monumental_building]}
+  - {id: maldives_cowries, title: "The cowrie islands", region: south_india, years: [500, 1800], status: candidate,
+     countries: [MDV, IND, BGD, NGA, BEN, GHA], topics: [money, indian_ocean_trade], note: "Maldive cowries were money from Bengal to West Africa"}
+  - {id: tibetan_empire, title: "The Tibetan empire", region: himalaya, years: [618, 842], status: candidate,
+     countries: [CHN, NPL, BTN, IND], peoples: [tibetans], topics: [steppe_empires, spread_of_religions, scripts]}
+  - {id: kathmandu_valley, title: "The Kathmandu valley", region: himalaya, years: [400, 1769], status: candidate,
+     countries: [NPL, BTN], topics: [monumental_building, spread_of_religions]}
+  - {id: delhi_sultanate, title: "Delhi, the sultanate", region: north_india, years: [1206, 1526], status: candidate,
+     countries: [IND, PAK, BGD], topics: [india_empires, women_rulers, mongols], note: "Razia Sultana"}
+  - {id: vijayanagara, title: "Hampi, the city of victory", region: south_india, years: [1336, 1646], status: planned, shape: tall,
+     countries: [IND], peoples: [tamils], topics: [india_empires, monumental_building]}
+  - {id: mughal_agra, title: "Agra and the Mughals", region: north_india, years: [1526, 1707], status: planned, shape: hub,
+     countries: [IND, PAK, BGD, AFG], peoples: [punjabis, bengalis], topics: [mughals, monumental_building, crops]}
+  - {id: bengal_muslin, title: "Dhaka muslin", region: bengal, years: [1600, 1850], status: built, room: history_dhaka_muslin,
+     countries: [BGD, IND, GBR], peoples: [bengalis], topics: [industrial_revolution, colonialism, crops, cotton_textiles, everyday_life],
+     note: "the cloth Britain copied and then undercut: the other end of the cotton mill"}
+  - {id: company_raj_1857, title: "The Company and 1857", region: north_india, years: [1757, 1858], status: built, room: history_company_raj, mode: archive,
+     countries: [IND, PAK, BGD, GBR], topics: [colonialism, indigenous_resistance, women_rulers], note: "Rani Lakshmibai; 'mutiny' or 'first war of independence'"}
+  - {id: indenture_ships, title: "The indenture ships", region: indian_ocean, years: [1834, 1920], status: planned, shape: corridor,
+     countries: [IND, MUS, TTO, GUY, SUR, FJI, ZAF, JAM], peoples: [indian_diaspora], topics: [indentured_labour, migration]}
+  - {id: salt_march, title: "The salt march", region: north_india, years: [1915, 1947], status: planned, shape: corridor,
+     countries: [IND, PAK, BGD, ZAF], topics: [nonviolence, decolonization]}
+  - {id: partition_1947, title: "1947", region: north_india, years: [1947, 1948], status: planned, mode: sober,
+     countries: [IND, PAK, BGD], peoples: [punjabis, bengalis, sikhs], topics: [partition, migration, sikh_history]}
+  - {id: bangladesh_language, title: "The language movement and 1971", region: bengal, years: [1952, 1971], status: built, room: history_ekushey,
+     countries: [BGD, PAK, IND], peoples: [bengalis], topics: [nationalism, scripts, genocide], note: "21 February, Mother Language Day"}
+  - {id: everest_1953, title: "Everest, 1953", region: himalaya, years: [1953, 1953], status: candidate,
+     countries: [NPL, NZL, IND, CHN], topics: [sport_and_play], note: "Tenzing Norgay and Edmund Hillary"}
+  - {id: bangalore_now, title: "Bengaluru now", region: south_india, years: [1991, 2025], status: candidate,
+     countries: [IND], topics: [internet, globalization, space_race], note: "Chandrayaan-3 (2023)"}
+  - {id: green_revolution_punjab, title: "The Green Revolution", region: indus, years: [1960, 1990], status: planned,
+     countries: [IND, PAK, MEX, PHL], peoples: [punjabis, sikhs], topics: [green_revolution, famine, sikh_history]}
+  - {id: sri_lanka_war, title: "Sri Lanka's war", region: south_india, years: [1983, 2009], status: candidate, mode: sober,
+     countries: [LKA], peoples: [tamils], topics: [nationalism]}
+
+  # =========================================================================
+  # EAST ASIA
+  # =========================================================================
+  - {id: jomon, title: "Jōmon, among the first pots", region: japan, years: [-14000, -300], status: built, room: history_jomon,
+     countries: [JPN], peoples: [ainu, ryukyuans], topics: [first_art, aquaculture], note: "among the oldest pottery on Earth (China's is older), made by foragers"}
+  - {id: yangtze_rice, title: "The Yangtze rice fields", region: china, years: [-8000, -3000], status: planned,
+     countries: [CHN, KOR, JPN, VNM], topics: [farming_origins, crops]}
+  - {id: yellow_river, title: "The Yellow River", region: china, years: [-7000, -2000], status: built, room: history_yellow_river,
+     countries: [CHN], topics: [farming_origins, crops]}
+  - {id: taiwan_homeland, title: "Taiwan, the Austronesian homeland", region: taiwan, years: [-4000, -1500], status: built, room: history_taiwan,
+     countries: [TWN, PHL, IDN], peoples: [taiwanese_indigenous], topics: [peopling_of_pacific, seafaring]}
+  - {id: shang_court, title: "The Shang court", region: china, years: [-1250, -1046], status: built, room: history_shang_court,
+     countries: [CHN], topics: [writing, bronze_and_iron, china_dynasties, women_rulers]}
+  - {id: sanxingdui, title: "Sanxingdui", region: china, years: [-1200, -1000], status: candidate,
+     countries: [CHN], topics: [first_art, bronze_and_iron]}
+  - {id: qin_han, title: "The first emperor and the Han", region: china, years: [-221, 220], status: planned, shape: corridor,
+     countries: [CHN, VNM, KOR], topics: [china_dynasties, printing, law, monumental_building], note: "paper (105 CE); the walls of many dynasties"}
+  - {id: gojoseon_three_kingdoms, title: "Silla and Gyeongju", region: korea, years: [57, 935], status: built, room: history_silla,
+     countries: [KOR, PRK], topics: [astronomy, women_rulers, monumental_building], note: "Queen Seondeok's star tower"}
+  - {id: yamato_nara, title: "Nara", region: japan, years: [538, 794], status: candidate,
+     countries: [JPN], topics: [spread_of_religions, monumental_building]}
+  - {id: tang_changan, title: "Chang'an", region: china, years: [618, 907], status: planned, shape: hub,
+     countries: [CHN, JPN, KOR, UZB, IRN], topics: [china_dynasties, silk_roads, women_rulers], note: "Wu Zetian; the city of a million"}
+  - {id: heian, title: "Heian-kyō", region: japan, years: [794, 1185], status: built, room: history_heian,
+     countries: [JPN], topics: [writing, women_rulers], note: "Murasaki Shikibu, The Tale of Genji"}
+  - {id: song_kaifeng, title: "Kaifeng and Hangzhou", region: china, years: [960, 1279], status: built, room: history_song, shape: hub,
+     countries: [CHN], topics: [printing, money, china_dynasties, mathematics, education_and_apprenticeship, communication_media], note: "movable type, paper money, the compass, gunpowder"}
+  - {id: goryeo_jikji, title: "Goryeo and the metal type", region: korea, years: [918, 1392], status: planned,
+     countries: [KOR, PRK], topics: [printing, mongols], note: "Jikji (1377)"}
+  - {id: kamakura_mongols, title: "The kamikaze, 1274 and 1281", region: japan, years: [1185, 1333], status: built, room: history_kamakura,
+     countries: [JPN, KOR, MNG, CHN], topics: [mongols, feudalism]}
+  - {id: ming_fleets, title: "The treasure fleets", region: indian_ocean, years: [1405, 1433], status: planned, shape: corridor,
+     countries: [CHN, IDN, MYS, LKA, IND, OMN, KEN, SOM], topics: [age_of_sail, indian_ocean_trade, china_dynasties],
+     note: "Zheng He: moves here from Timbuktu"}
+  - {id: joseon_hangul, title: "King Sejong's letters", region: korea, years: [1418, 1450], status: built, room: history_joseon,
+     countries: [KOR, PRK], topics: [scripts, astronomy]}
+  - {id: ryukyu, title: "The Ryukyu kingdom", region: japan, years: [1429, 1879], status: candidate,
+     countries: [JPN], peoples: [ryukyuans], topics: [indian_ocean_trade, colonialism]}
+  - {id: ainu_mosir, title: "Ainu Mosir", region: japan, years: [1200, 1899], status: candidate,
+     countries: [JPN, RUS], peoples: [ainu], topics: [indigenous_resistance]}
+  - {id: edo, title: "Edo", region: japan, years: [1603, 1868], status: built, room: history_edo, shape: hub,
+     countries: [JPN], topics: [feudalism, first_art]}
+  - {id: qing_canton, title: "Canton, tea and opium", region: china, years: [1757, 1860], status: planned, mode: archive,
+     countries: [CHN, GBR, IND, HKG, MAC], topics: [opium_wars, crops, colonialism, silver_circuits]}
+  - {id: taiping, title: "The Taiping war", region: china, years: [1850, 1864], status: candidate, mode: sober,
+     countries: [CHN], topics: [famine]}
+  - {id: meiji, title: "Meiji", region: japan, years: [1868, 1912], status: built, room: history_meiji,
+     countries: [JPN, KOR, TWN], topics: [meiji, industrial_revolution, colonialism]}
+  - {id: xinhai_1911, title: "1911 and 1919", region: china, years: [1911, 1937], status: candidate,
+     countries: [CHN, TWN], topics: [nationalism]}
+  - {id: pacific_war, title: "The war in Asia and the Pacific", region: china, years: [1931, 1945], status: planned, mode: sober, shape: corridor,
+     countries: [CHN, JPN, KOR, PHL, IDN, MYS, SGP, MMR, VNM, PNG, SLB, AUS, USA, IND], topics: [world_war_two, war_civilians],
+     note: "Nanjing; the forced labour and the 'comfort women'; the Burma railway"}
+  - {id: hiroshima, title: "Hiroshima and Nagasaki", region: japan, years: [1945, 1945], status: planned, mode: sober, shape: pocket,
+     countries: [JPN, KOR, USA], topics: [nuclear_age, world_war_two], note: "Korean workers died there too"}
+  - {id: korean_war, title: "The Korean War", region: korea, years: [1950, 1953], status: planned, mode: sober,
+     countries: [KOR, PRK, CHN, USA], topics: [cold_war, partition]}
+  - {id: great_leap, title: "The Great Leap and its famine", region: china, years: [1958, 1962], status: candidate, mode: sober, shape: pocket,
+     countries: [CHN], topics: [famine, cold_war]}
+  - {id: shenzhen_now, title: "Shenzhen now", region: china, years: [1978, 2025], status: planned, shape: hub,
+     countries: [CHN, HKG, TWN], topics: [globalization, internet]}
+  - {id: seoul_now, title: "Seoul now", region: korea, years: [1987, 2025], status: candidate,
+     countries: [KOR], topics: [globalization, internet], note: "democracy (1987) and the Korean wave"}
+  - {id: shinkansen, title: "The bullet train", region: japan, years: [1945, 1990], status: candidate,
+     countries: [JPN], topics: [globalization]}
+
+  # =========================================================================
+  # SOUTHEAST ASIA
+  # =========================================================================
+  - {id: sulawesi_art, title: "Sulawesi, the oldest painted story", region: island_southeast_asia, years: [-52000, -40000], status: built, room: history_sulawesi,
+     countries: [IDN], topics: [first_art, other_humans], note: "a hunting scene at least 51,200 years old"}
+  - {id: flores_luzon, title: "The small humans of Flores and Luzon", region: island_southeast_asia, years: [-100000, -50000], status: candidate, shape: pocket,
+     countries: [IDN, PHL], topics: [other_humans]}
+  - {id: niah_cave, title: "Niah cave", region: island_southeast_asia, years: [-50000, -2000], status: candidate,
+     countries: [MYS, BRN], topics: [dispersal]}
+  - {id: ban_chiang, title: "Ban Chiang", region: mainland_southeast_asia, years: [-2000, 200], status: candidate,
+     countries: [THA, LAO], topics: [bronze_and_iron, farming_origins]}
+  - {id: dong_son, title: "Dong Son and the drums", region: mainland_southeast_asia, years: [-1000, 43], status: built, room: history_dong_son,
+     countries: [VNM, LAO, THA, IDN, MYS], topics: [bronze_and_iron, women_rulers], note: "the Trưng sisters' rising, 40 CE"}
+  - {id: funan_oc_eo, title: "Funan and Óc Eo", region: mainland_southeast_asia, years: [100, 550], status: candidate,
+     countries: [KHM, VNM], topics: [indian_ocean_trade]}
+  - {id: srivijaya, title: "Srivijaya and the strait", region: island_southeast_asia, years: [650, 1290], status: built, room: history_srivijaya, shape: corridor,
+     countries: [IDN, MYS, SGP, THA, BRN], topics: [maritime_southeast_asia, indian_ocean_trade, spread_of_religions]}
+  - {id: borobudur, title: "Borobudur", region: island_southeast_asia, years: [780, 850], status: built, room: history_borobudur, shape: tall,
+     countries: [IDN], topics: [monumental_building, spread_of_religions], peoples: [javanese]}
+  - {id: angkor, title: "Angkor", region: mainland_southeast_asia, years: [802, 1431], status: built, room: history_angkor, shape: hub,
+     countries: [KHM, THA, LAO, VNM], topics: [monumental_building, climate_and_collapse, farming_origins], note: "a city of water: the barays"}
+  - {id: bagan, title: "Bagan", region: mainland_southeast_asia, years: [849, 1297], status: candidate,
+     countries: [MMR], topics: [monumental_building, spread_of_religions]}
+  - {id: champa_dai_viet, title: "Champa and Đại Việt", region: mainland_southeast_asia, years: [192, 1471], status: candidate,
+     countries: [VNM, KHM], topics: [indian_ocean_trade]}
+  - {id: majapahit, title: "Majapahit", region: island_southeast_asia, years: [1293, 1527], status: candidate,
+     countries: [IDN, MYS, SGP, BRN, PHL, TLS], topics: [maritime_southeast_asia]}
+  - {id: malacca, title: "Melaka", region: island_southeast_asia, years: [1400, 1641], status: planned, shape: hub,
+     countries: [MYS, SGP, IDN, BRN, THA], peoples: [chinese_diaspora, tamils], topics: [maritime_southeast_asia, indian_ocean_trade, colonialism]}
+  - {id: ayutthaya_lan_xang, title: "Ayutthaya and Lan Xang", region: mainland_southeast_asia, years: [1351, 1767], status: candidate,
+     countries: [THA, LAO, MMR, KHM], topics: [indian_ocean_trade]}
+  - {id: spice_islands, title: "The Banda islands and the nutmeg", region: island_southeast_asia, years: [1512, 1667], status: planned, mode: sober,
+     countries: [IDN, NLD, PRT, GBR], topics: [crops, colonialism, genocide], note: "the VOC's massacre of 1621; Run traded for Manhattan"}
+  - {id: manila_galleons, title: "The Manila galleons", region: pacific, years: [1565, 1815], status: planned, shape: corridor,
+     countries: [PHL, MEX, CHN, PER, BOL], peoples: [chinese_diaspora, filipino_diaspora], topics: [manila_galleons, money, globalization, silver_circuits],
+     note: "Potosí silver to China: the first trade round the world"}
+  - {id: brunei_sulu, title: "Brunei and Sulu", region: island_southeast_asia, years: [1400, 1900], status: candidate,
+     countries: [BRN, PHL, MYS], topics: [maritime_southeast_asia]}
+  - {id: philippine_revolution, title: "Manila, 1896", region: island_southeast_asia, years: [1872, 1946], status: planned,
+     countries: [PHL, ESP, USA], peoples: [filipino_diaspora], topics: [nationalism, colonialism], note: "Rizal's novels, the Katipunan, then the Americans"}
+  - {id: siam_chulalongkorn, title: "Siam keeps its throne", region: mainland_southeast_asia, years: [1851, 1910], status: candidate,
+     countries: [THA, LAO, KHM], topics: [colonialism, nationalism]}
+  - {id: indonesia_1945, title: "Merdeka, 1945", region: island_southeast_asia, years: [1945, 1955], status: candidate,
+     countries: [IDN, NLD], topics: [decolonization], note: "Bandung, 1955: the meeting of the new nations"}
+  - {id: vietnam_war, title: "The Vietnam War", region: mainland_southeast_asia, years: [1945, 1975], status: planned, mode: sober,
+     countries: [VNM, LAO, KHM, USA, FRA], peoples: [hmong], topics: [cold_war, decolonization]}
+  - {id: khmer_rouge, title: "Year Zero", region: mainland_southeast_asia, years: [1975, 1979], status: candidate, mode: sober, shape: pocket,
+     countries: [KHM], topics: [genocide]}
+  - {id: singapore_now, title: "Singapore now", region: island_southeast_asia, years: [1965, 2025], status: candidate,
+     countries: [SGP, MYS], peoples: [chinese_diaspora, tamils], topics: [globalization]}
+  - {id: timor_2002, title: "Timor-Leste, 2002", region: island_southeast_asia, years: [1975, 2002], status: planned,
+     countries: [TLS, IDN, PRT], topics: [decolonization, genocide]}
+  - {id: rohingya_myanmar, title: "Myanmar and the Rohingya", region: mainland_southeast_asia, years: [1948, 2017], status: planned, mode: sober,
+     countries: [MMR, BGD], peoples: [rohingya], topics: [genocide, migration]}
+
+  - {id: austronesian_islands, title: "The Austronesians come to the islands", region: island_southeast_asia, years: [-2500, -500], status: built, room: history_austronesian_islands,
+     countries: [PHL, IDN, MYS, BRN, TLS], topics: [peopling_of_pacific, seafaring, farming_origins]}
+
+  # =========================================================================
+  # OCEANIA
+  # =========================================================================
+  - {id: sahul, title: "Sahul", region: australia, years: [-65000, -45000], status: built, room: history_sahul,
+     countries: [AUS, PNG], peoples: [aboriginal_australians, torres_strait_islanders], topics: [seafaring, dispersal, forager_foodways]}
+  - {id: lake_mungo, title: "Lake Mungo", region: australia, years: [-42000, -20000], status: built, room: history_lake_mungo,
+     countries: [AUS], peoples: [aboriginal_australians], topics: [ice_age, first_art], note: "Mungo Lady, one of the oldest known cremations, came home in 1992; Mungo Man, in 2017"}
+  - {id: murujuga, title: "Murujuga", region: australia, years: [-40000, 1800], status: candidate,
+     countries: [AUS], peoples: [aboriginal_australians], topics: [first_art], note: "a million petroglyphs; show skill and age, no sacred designs"}
+  - {id: budj_bim, title: "Budj Bim and the eel traps", region: australia, years: [-4600, 1840], status: built, room: history_budj_bim, shape: tall,
+     countries: [AUS], peoples: [aboriginal_australians], topics: [aquaculture, farming_origins, indigenous_resistance, indigenous_agriculture],
+     note: "Gunditjmara channels, at least 6,600 years old; stone houses"}
+  - {id: new_guinea_highlands, title: "The New Guinea highlands", region: melanesia, years: [-7000, -4000], status: built, room: history_new_guinea_highlands,
+     countries: [PNG], topics: [farming_origins, crops, indigenous_agriculture]}
+  - {id: lapita_voyagers, title: "The Lapita voyagers", region: melanesia, years: [-1500, -500], status: built, room: history_lapita_voyagers,
+     countries: [PNG, SLB, VUT, NCL, FJI, TON, WSM], peoples: [pasifika], topics: [peopling_of_pacific, seafaring]}
+  - {id: wayfinders, title: "The wayfinders", region: polynesia, years: [1000, 1300], status: built, room: history_wayfinders,
+     countries: [PYF, COK, WSM, TON, NZL, USA, FJI], peoples: [pasifika, native_hawaiians, maori], topics: [pacific_navigation, peopling_of_pacific]}
+  - {id: rapa_nui, title: "Rapa Nui", region: polynesia, years: [1200, 1862], status: built, room: history_rapa_nui,
+     countries: [CHL], peoples: [pasifika], topics: [pacific_navigation, monumental_building, climate_and_collapse, slavery_and_resistance]}
+  - {id: tonga_samoa, title: "The Tuʻi Tonga and Samoa", region: polynesia, years: [950, 1865], status: built, room: history_tonga_samoa, shape: hub,
+     countries: [TON, WSM, FJI, COK, TUV, ASM], peoples: [pasifika], topics: [pacific_navigation, monumental_building, everyday_life, performance_oral_history],
+     note: "a sea empire of chiefly marriages; Tonga was never a colony (a British protectorate only)"}
+  - {id: marianas, title: "The Marianas and the latte", region: micronesia, years: [-1500, 1700], status: built, room: history_marianas,
+     countries: [GUM, MNP], peoples: [chamorro], topics: [peopling_of_pacific, seafaring, monumental_building, everyday_life, colonialism, indigenous_resistance],
+     note: "the CHamoru sailed from island Southeast Asia about 1500 BCE; the Spanish-Chamorro wars, 1668-1695"}
+  - {id: nan_madol, title: "Nan Madol", region: micronesia, years: [1180, 1628], status: built, room: history_nan_madol,
+     countries: [FSM], topics: [monumental_building], note: "the Saudeleur's city of basalt on the reef; Isokelekel"}
+  - {id: yap_stone_money, title: "The stone money of Yap", region: micronesia, years: [1500, 1900], status: built, room: history_yap,
+     countries: [FSM, PLW], topics: [money, pacific_navigation], note: "rai quarried in Palau; a stone's worth is its story"}
+  - {id: marshall_stick_charts, title: "The stick charts", region: micronesia, years: [1500, 1900], status: built, room: history_marshalls,
+     countries: [MHL, KIR, NRU], topics: [pacific_navigation]}
+  - {id: aotearoa_arrival, title: "Aotearoa", region: aotearoa, years: [1250, 1769], status: built, room: history_aotearoa, shape: tall,
+     countries: [NZL], peoples: [maori], topics: [peopling_of_pacific, pacific_navigation, climate_and_collapse], note: "the moa; the pā on its hill"}
+  - {id: hawaii_kingdom, title: "The Hawaiian kingdom", region: polynesia, years: [1795, 1898], status: planned,
+     countries: [USA], peoples: [native_hawaiians], topics: [women_rulers, colonialism, indigenous_resistance], note: "Liliʻuokalani, overthrown 1893"}
+  - {id: tupaia, title: "Tupaia's map", region: polynesia, years: [1760, 1770], status: candidate, mode: archive,
+     countries: [PYF, NZL, AUS], peoples: [pasifika, maori], topics: [pacific_navigation, age_of_sail], note: "the navigator who guided Cook"}
+  - {id: waitangi, title: "Waitangi, 1840: two texts", region: aotearoa, years: [1840, 1872], status: built, room: history_waitangi, mode: archive,
+     countries: [NZL], peoples: [maori], topics: [colonialism, indigenous_resistance, law], note: "the English and Māori texts say different things"}
+  - {id: australian_frontier, title: "Sydney Cove, 1788, and the frontier", region: australia, years: [1788, 1928], status: built, room: history_sydney_cove, mode: sober,
+     countries: [AUS, GBR, IRL], peoples: [aboriginal_australians, irish_diaspora], topics: [colonialism, indigenous_resistance, genocide]}
+  - {id: blackbirding, title: "Blackbirding", region: melanesia, years: [1863, 1904], status: candidate, mode: sober,
+     countries: [VUT, SLB, FJI, AUS, PNG, KIR], peoples: [pasifika], topics: [indentured_labour, slavery_and_resistance]}
+  - {id: samoa_mau, title: "The Mau", region: polynesia, years: [1908, 1962], status: candidate,
+     countries: [WSM, NZL], peoples: [pasifika], topics: [nonviolence, decolonization]}
+  - {id: nauru_phosphate, title: "Nauru and the phosphate", region: micronesia, years: [1906, 1999], status: built, room: history_nauru,
+     countries: [NRU, AUS, NZL, GBR], topics: [colonialism, climate_and_collapse]}
+  - {id: bikini_moruroa, title: "Bikini and Moruroa", region: micronesia, years: [1946, 1996], status: built, room: history_bikini, mode: sober,
+     countries: [MHL, PYF, KIR, USA, FRA, GBR, AUS], topics: [nuclear_age, colonialism], peoples: [marshallese]}
+  - {id: kanaky, title: "Kanaky and New Caledonia", region: melanesia, years: [1853, 2021], status: candidate, mode: archive,
+     countries: [NCL, FRA], topics: [decolonization, indigenous_resistance]}
+  - {id: mabo_1992, title: "Mabo, 1992", region: australia, years: [1967, 1992], status: planned,
+     countries: [AUS], peoples: [torres_strait_islanders, aboriginal_australians], topics: [civil_rights, indigenous_resistance, law],
+     note: "terra nullius overturned; the 1967 referendum; the Freedom Ride of 1965"}
+  - {id: rising_seas, title: "The rising sea", region: polynesia, years: [1990, 2025], status: planned,
+     countries: [TUV, KIR, MHL, FJI, MDV], peoples: [pasifika], topics: [climate_change], note: "Tuvalu: a country moving itself online"}
+  - {id: png_first_contact, title: "The highlands, 1933", region: melanesia, years: [1930, 1975], status: candidate,
+     countries: [PNG], topics: [colonialism, decolonization]}
+
+  # =========================================================================
+  # NORTH AMERICA
+  # =========================================================================
+  - {id: beringia, title: "Beringia", region: beringia, years: [-25000, -15000], status: built, room: history_beringia, shape: tall,
+     countries: [USA, RUS, CAN], peoples: [native_americans, first_nations, inuit], topics: [peopling_of_americas, ice_age]}
+  - {id: white_sands, title: "White Sands, the footprints", region: southwest, years: [-23000, -21000], status: candidate,
+     countries: [USA], topics: [peopling_of_americas]}
+  - {id: pacific_northwest, title: "The cedar coast", region: pacific_northwest, years: [500, 1880], status: planned,
+     countries: [CAN, USA], peoples: [first_nations, native_americans], topics: [aquaculture, law, first_art], note: "the potlatch, banned 1884-1951"}
+  - {id: thule_inuit, title: "The Thule and the Inuit", region: arctic, years: [1000, 1500], status: planned,
+     countries: [CAN, GRL, USA, DNK], peoples: [inuit], topics: [peopling_of_americas, climate_and_collapse], note: "they met the Norse of Greenland"}
+  - {id: cahokia, title: "Cahokia", region: north_america_east, years: [1050, 1350], status: planned, shape: tall,
+     countries: [USA], peoples: [native_americans], topics: [american_civilizations, first_cities, monumental_building]}
+  - {id: chaco_mesa_verde, title: "Chaco and Mesa Verde", region: southwest, years: [850, 1300], status: planned, shape: tall,
+     countries: [USA], peoples: [native_americans], topics: [american_civilizations, astronomy, climate_and_collapse]}
+  - {id: haudenosaunee, title: "The Great Law of Peace", region: north_america_east, years: [1142, 1779], status: planned,
+     countries: [USA, CAN], peoples: [haudenosaunee, native_americans, first_nations], topics: [law, women_rulers], note: "clan mothers choose the chiefs; the founding date is argued"}
+  - {id: new_france_new_england, title: "Quebec and the fur trade", region: north_america_east, years: [1608, 1763], status: candidate,
+     countries: [CAN, USA, FRA], peoples: [first_nations], topics: [colonialism, crops]}
+  - {id: jamestown_1619, title: "Virginia, 1619", region: north_america_east, years: [1607, 1676], status: planned, mode: sober,
+     countries: [USA, AGO, GBR], peoples: [african_americans, native_americans], topics: [atlantic_slave_trade, colonialism],
+     note: "the first enslaved Africans in Virginia came from Ndongo, in Angola"}
+  - {id: american_revolution, title: "Philadelphia, 1776", region: north_america_east, years: [1765, 1791], status: planned, mode: parody,
+     countries: [USA, GBR, FRA], peoples: [african_americans, haudenosaunee], topics: [american_revolution, enlightenment],
+     note: "liberty for whom: the enslaved and the Haudenosaunee each chose sides"}
+  - {id: plains_horse, title: "The horse nations of the Plains", region: plains, years: [1680, 1890], status: planned,
+     countries: [USA, CAN], peoples: [lakota, native_americans], topics: [herding, indigenous_resistance, columbian_exchange]}
+  - {id: sequoyah, title: "Sequoyah's syllabary and the Trail of Tears", region: north_america_east, years: [1821, 1839], status: planned,
+     countries: [USA], peoples: [cherokee, native_americans], topics: [scripts, genocide, indigenous_resistance]}
+  - {id: underground_railroad, title: "The Underground Railroad", region: north_america_east, years: [1830, 1865], status: planned, shape: corridor,
+     countries: [USA, CAN], peoples: [african_americans], topics: [slavery_and_resistance, abolition], note: "Harriet Tubman"}
+  - {id: civil_war_reconstruction, title: "The Civil War and Reconstruction", region: north_america_east, years: [1861, 1877], status: planned, mode: sober,
+     countries: [USA], peoples: [african_americans], topics: [abolition, civil_rights]}
+  - {id: metis_riel, title: "The Red River and Louis Riel", region: plains, years: [1869, 1885], status: candidate,
+     countries: [CAN], peoples: [first_nations], topics: [indigenous_resistance]}
+  - {id: ellis_island, title: "Ellis Island and Angel Island", region: north_america_east, years: [1892, 1924], status: candidate,
+     countries: [USA, ITA, IRL, POL, CHN, JPN, RUS, MEX], peoples: [jewish_people, chinese_diaspora, irish_diaspora], topics: [migration]}
+  - {id: dust_bowl_depression, title: "The Dust Bowl", region: plains, years: [1929, 1939], status: candidate,
+     countries: [USA, CAN], topics: [great_depression, climate_and_collapse]}
+  - {id: residential_schools, title: "The residential schools", region: north_america_east, years: [1879, 1996], status: candidate, mode: sober, shape: pocket,
+     countries: [CAN, USA], peoples: [first_nations, native_americans, inuit], topics: [colonialism, genocide]}
+  - {id: civil_rights_usa, title: "Montgomery, Selma, Washington", region: north_america_east, years: [1954, 1968], status: planned, shape: corridor,
+     countries: [USA], peoples: [african_americans], topics: [civil_rights, nonviolence]}
+  - {id: apollo_silicon, title: "The Moon and the chip", region: north_america_east, years: [1957, 2000], status: planned,
+     countries: [USA, KAZ, RUS], topics: [space_race, internet, cold_war], note: "Katherine Johnson's sums"}
+
+  - {id: poverty_point, title: "Watson Brake and Poverty Point", region: north_america_east, years: [-3500, -1100], status: planned, shape: tall,
+     countries: [USA], peoples: [native_americans], topics: [monumental_building, american_civilizations], note: "earthworks built by foragers, before farming"}
+  - {id: hopewell, title: "The Hopewell roads", region: north_america_east, years: [-100, 500], status: candidate,
+     countries: [USA], peoples: [native_americans], topics: [american_civilizations, astronomy]}
+  - {id: code_talkers, title: "The code talkers", region: southwest, years: [1918, 1945], status: planned,
+     countries: [USA], peoples: [native_americans], topics: [world_war_two, scripts], note: "Navajo, Choctaw and Comanche; their languages had been punished in the schools"}
+  - {id: basque_whalers, title: "The Basque whalers of Red Bay", region: north_america_east, years: [1530, 1600], status: planned,
+     countries: [ESP, FRA, CAN], peoples: [basques, first_nations], topics: [age_of_sail]}
+  - {id: native_nations_now, title: "Sovereign nations now", region: plains, years: [1968, 2025], status: candidate,
+     countries: [USA, CAN], peoples: [native_americans, lakota, first_nations], topics: [indigenous_resistance, civil_rights], note: "the Red Power movement; Standing Rock, 2016"}
+
+  # =========================================================================
+  # MESOAMERICA AND THE CARIBBEAN
+  # =========================================================================
+  - {id: hoyo_negro, title: "Hoyo Negro: Naia", region: mesoamerica, years: [-11000, -10000], status: planned, shape: pocket,
+     countries: [MEX], topics: [peopling_of_americas], note: "a girl of about 13,000 years ago, in a cave the sea later filled"}
+  - {id: paso_de_la_amada, title: "Paso de la Amada, the first ballcourt", region: mesoamerica, years: [-1900, -1400], status: planned,
+     countries: [MEX, GTM], topics: [sport_and_play, american_civilizations]}
+  - {id: first_maize, title: "The first maize", region: mesoamerica, years: [-7000, -5000], status: built, room: history_first_maize,
+     countries: [MEX], peoples: [nahua], topics: [farming_origins, crops]}
+  - {id: olmec_heartland, title: "The Olmec heartland", region: mesoamerica, years: [-1500, -400], status: built, room: history_olmec_heartland,
+     countries: [MEX], topics: [american_civilizations, sport_and_play, crops]}
+  - {id: monte_alban, title: "Monte Albán", region: mesoamerica, years: [-500, 800], status: candidate,
+     countries: [MEX], peoples: [nahua], topics: [writing, american_civilizations]}
+  - {id: teotihuacan, title: "Teotihuacan", region: mesoamerica, years: [-100, 550], status: planned, shape: hub,
+     countries: [MEX, GTM], peoples: [nahua], topics: [first_cities, american_civilizations, monumental_building]}
+  - {id: maya_city, title: "The Maya city", region: mesoamerica, years: [250, 900], status: built, room: history_maya_city,
+     countries: [MEX, GTM, BLZ, HND, SLV], peoples: [maya_peoples], topics: [mathematics, astronomy, writing, sport_and_play, women_rulers, climate_and_collapse]}
+  - {id: copan_central_america, title: "Copán and the isthmus", region: central_america, years: [400, 1500], status: planned,
+     countries: [HND, SLV, NIC, CRI, PAN], peoples: [maya_peoples], topics: [american_civilizations], note: "the stone spheres of the Diquís (Costa Rica)"}
+  - {id: taino_islands, title: "The Taíno islands", region: caribbean, years: [1000, 1492], status: built, room: history_taino_islands,
+     countries: [PRI, DOM, HTI, CUB, JAM, BHS], peoples: [taino_descendants], topics: [epidemics_in_americas, sport_and_play, indigenous_resistance]}
+  - {id: kalinago, title: "The Kalinago and the Garifuna", region: caribbean, years: [1200, 1797], status: planned,
+     countries: [DMA, VCT, LCA, GRD, HND, BLZ, GTM, NIC], peoples: [garifuna], topics: [indigenous_resistance, migration]}
+  - {id: tenochtitlan, title: "Tenochtitlan", region: mesoamerica, years: [1325, 1521], status: planned, shape: hub,
+     countries: [MEX], peoples: [nahua], topics: [american_civilizations, first_cities, epidemics_in_americas], note: "a city on a lake, bigger than any in Spain"}
+  - {id: barbados_sugar, title: "Barbados and sugar", region: caribbean, years: [1627, 1834], status: planned, mode: sober,
+     countries: [BRB, JAM, ATG, KNA, GLP, MTQ, GBR], peoples: [afro_caribbeans], topics: [atlantic_slave_trade, crops, slavery_and_resistance]}
+  - {id: jamaica_maroons, title: "Nanny Town and the Maroons", region: caribbean, years: [1655, 1796], status: planned, shape: tall,
+     countries: [JAM, SUR, BRA, COL], peoples: [maroons, afro_caribbeans], topics: [slavery_and_resistance, women_rulers], note: "Queen Nanny"}
+  - {id: haitian_revolution, title: "The Haitian Revolution", region: caribbean, years: [1791, 1804], status: built, room: history_haitian_revolution,
+     countries: [HTI, DOM, FRA], peoples: [afro_caribbeans], topics: [haitian_revolution, abolition, slavery_and_resistance]}
+  - {id: mexico_1810_1910, title: "Dolores, 1810, and the revolution of 1910", region: mesoamerica, years: [1810, 1920], status: planned,
+     countries: [MEX], peoples: [nahua], topics: [latin_american_independence, labour_movements], note: "Zapata: land and liberty"}
+  - {id: mexico_oil_1938, title: "Mexico takes back its oil, 1938", region: mesoamerica, years: [1934, 1940], status: planned,
+     countries: [MEX], topics: [nationalism, great_depression]}
+  - {id: panama_canal, title: "The Panama Canal", region: central_america, years: [1881, 1914], status: candidate, shape: corridor,
+     countries: [PAN, USA, JAM, BRB, COL], peoples: [afro_caribbeans], topics: [globalization, labour_movements], note: "dug by West Indian workers"}
+  - {id: trinidad_carnival, title: "Port of Spain, carnival and steelpan", region: caribbean, years: [1838, 1962], status: planned,
+     countries: [TTO, GRD, LCA, VCT, DMA, BRB, GUY], peoples: [afro_caribbeans, indian_diaspora], topics: [sport_and_play, indentured_labour, decolonization, performance_oral_history]}
+  - {id: cuba_1959, title: "Havana, 1959", region: caribbean, years: [1953, 1991], status: candidate, mode: archive,
+     countries: [CUB, USA], topics: [cold_war]}
+  - {id: windrush, title: "Windrush, 1948", region: atlantic, years: [1948, 2018], status: planned, shape: corridor,
+     countries: [JAM, TTO, BRB, GBR, GUY], peoples: [black_british, afro_caribbeans], topics: [migration, civil_rights]}
+  - {id: caribbean_independence, title: "The islands go free", region: caribbean, years: [1962, 1983], status: planned,
+     countries: [JAM, TTO, BRB, BHS, GRD, DMA, LCA, VCT, ATG, KNA, GUY, SUR, BLZ], topics: [decolonization]}
+  - {id: costa_rica_1948, title: "The country that gave up its army", region: central_america, years: [1948, 1987], status: candidate,
+     countries: [CRI], topics: [nonviolence]}
+  - {id: central_american_wars, title: "The wars of Central America", region: central_america, years: [1960, 1996], status: planned, mode: sober,
+     countries: [GTM, SLV, NIC, HND], peoples: [maya_peoples], topics: [cold_war, genocide]}
+
+  - {id: curacao_tula, title: "Willemstad and Tula's revolt", region: caribbean, years: [1634, 1863], status: planned,
+     countries: [CUW, SUR, NLD], peoples: [afro_caribbeans, maroons], topics: [slavery_and_resistance, atlantic_slave_trade], note: "Tula's rising, 1795; Papiamentu"}
+  - {id: zapatistas_border, title: "Chiapas, 1994, and the border", region: mesoamerica, years: [1994, 2025], status: planned,
+     countries: [MEX, USA, GTM], peoples: [maya_peoples], topics: [indigenous_resistance, migration, globalization]}
+
+  # =========================================================================
+  # SOUTH AMERICA
+  # =========================================================================
+  - {id: monte_verde, title: "Monte Verde", region: southern_cone, years: [-14500, -14000], status: planned,
+     countries: [CHL], peoples: [mapuche], topics: [peopling_of_americas]}
+  - {id: andean_highlands, title: "The Andean highlands", region: andes, years: [-8000, -5000], status: built, room: history_andean_highlands,
+     countries: [PER, BOL, ECU], peoples: [quechua_aymara], topics: [farming_origins, crops, herding, famine, indigenous_agriculture]}
+  - {id: valdivia, title: "Valdivia, the first pots of the Americas", region: andes, years: [-3800, -1500], status: candidate,
+     countries: [ECU], topics: [first_art]}
+  - {id: caral, title: "Caral", region: andes, years: [-3000, -1800], status: built, room: history_caral,
+     countries: [PER], peoples: [quechua_aymara], topics: [first_cities, american_civilizations, writing]}
+  - {id: chavin, title: "Chavín de Huántar", region: andes, years: [-900, -200], status: candidate,
+     countries: [PER], topics: [american_civilizations, monumental_building]}
+  - {id: nazca_moche, title: "Nazca and the Moche", region: andes, years: [-100, 800], status: planned,
+     countries: [PER], topics: [american_civilizations, first_art, women_rulers], note: "the Lady of Cao"}
+  - {id: amazonian_earthworks, title: "The garden cities of the Amazon", region: amazonia, years: [-500, 1500], status: built, room: history_amazonia, shape: tall,
+     countries: [BRA, BOL, ECU, PER, COL, GUY, SUR, GUF, VEN], peoples: [amazonian_peoples],
+     topics: [american_civilizations, farming_origins, climate_and_collapse, indigenous_agriculture], note: "terra preta, the geoglyphs, the Casarabe towns: the forest was a garden"}
+  - {id: tiwanaku_wari, title: "Tiwanaku and Wari", region: andes, years: [500, 1000], status: planned, shape: tall,
+     countries: [BOL, PER, CHL], peoples: [quechua_aymara], topics: [american_civilizations, farming_origins]}
+  - {id: muisca, title: "The Muisca and the legend of El Dorado", region: andes, years: [800, 1537], status: candidate, mode: parody,
+     countries: [COL, VEN], topics: [american_civilizations, money], note: "the ceremony was real, the city of gold was not"}
+  - {id: chan_chan, title: "Chan Chan", region: andes, years: [900, 1470], status: candidate,
+     countries: [PER], topics: [first_cities, american_civilizations]}
+  - {id: qhapaq_nan, title: "The Qhapaq Ñan", region: andes, years: [1438, 1533], status: planned, shape: corridor,
+     countries: [PER, BOL, ECU, CHL, ARG, COL], peoples: [quechua_aymara], topics: [american_civilizations, writing, epidemics_in_americas],
+     note: "the Inca road, 30,000 km; the chasquis; the quipu"}
+  - {id: mapuche_frontier, title: "The Mapuche frontier", region: southern_cone, years: [1541, 1883], status: planned,
+     countries: [CHL, ARG], peoples: [mapuche], topics: [indigenous_resistance]}
+  - {id: guarani_missions, title: "The Guaraní missions", region: southern_cone, years: [1609, 1768], status: planned,
+     countries: [PRY, ARG, BRA, URY], peoples: [guarani], topics: [colonialism, spread_of_religions]}
+  - {id: potosi, title: "Potosí, the mountain of silver", region: andes, years: [1545, 1825], status: planned, mode: sober, shape: tall,
+     countries: [BOL, PER, ESP], peoples: [quechua_aymara], topics: [money, colonialism, labour_movements, silver_circuits], note: "the mita"}
+  - {id: palmares, title: "Palmares", region: amazonia, years: [1605, 1694], status: built, room: history_palmares,
+     countries: [BRA, AGO], peoples: [afro_latin_americans, maroons], topics: [slavery_and_resistance], note: "Zumbi and Dandara"}
+  - {id: tupac_amaru, title: "The rising of Túpac Amaru II and Micaela Bastidas", region: andes, years: [1780, 1783], status: candidate,
+     countries: [PER, BOL], peoples: [quechua_aymara], topics: [indigenous_resistance, women_rulers]}
+  - {id: bolivar_san_martin, title: "The liberators", region: andes, years: [1808, 1826], status: planned, mode: parody, shape: corridor,
+     countries: [VEN, COL, ECU, PER, BOL, ARG, CHL, URY, PRY, PAN], topics: [latin_american_independence], note: "Manuela Sáenz too"}
+  - {id: galapagos_darwin, title: "The Galápagos, 1835", region: andes, years: [1835, 1859], status: candidate, mode: parody,
+     countries: [ECU], topics: [scientific_revolution]}
+  - {id: triple_alliance, title: "The War of the Triple Alliance", region: southern_cone, years: [1864, 1870], status: candidate, mode: sober,
+     countries: [PRY, BRA, ARG, URY], peoples: [guarani], topics: [nationalism]}
+  - {id: brazil_1888, title: "Rio, 1888", region: brazil_atlantic, years: [1850, 1888], status: built, room: history_rio_1888,
+     countries: [BRA], peoples: [afro_latin_americans], topics: [abolition, migration], note: "the last abolition in the Americas"}
+  - {id: rubber_boom, title: "Manaus and the rubber", region: amazonia, years: [1879, 1912], status: candidate, mode: sober,
+     countries: [BRA, PER, COL, BOL], peoples: [amazonian_peoples], topics: [colonialism, globalization]}
+  - {id: buenos_aires_migrants, title: "Buenos Aires, the port of migrants", region: southern_cone, years: [1880, 1930], status: candidate,
+     countries: [ARG, URY, ITA, ESP], peoples: [lebanese_diaspora, jewish_people], topics: [migration, sport_and_play], note: "the tango"}
+  - {id: dirty_wars, title: "The Mothers of the Plaza de Mayo", region: southern_cone, years: [1973, 1990], status: planned, mode: sober,
+     countries: [ARG, CHL, URY, PRY, BOL, BRA], topics: [cold_war, nonviolence, women_rulers]}
+  - {id: amazon_now, title: "The Amazon now", region: amazonia, years: [1988, 2025], status: candidate,
+     countries: [BRA, PER, COL, BOL, ECU, VEN, GUY, SUR], peoples: [amazonian_peoples], topics: [climate_change, indigenous_resistance], note: "Chico Mendes"}
+
+  - {id: chaco_war, title: "The Chaco War", region: southern_cone, years: [1932, 1935], status: candidate, mode: sober,
+     countries: [BOL, PRY], peoples: [guarani], topics: [nationalism]}
+  - {id: bolivia_now, title: "La Paz, the water war and after", region: andes, years: [2000, 2025], status: candidate,
+     countries: [BOL], peoples: [quechua_aymara], topics: [indigenous_resistance, globalization]}
+  - {id: ljubljana_wheel, title: "The oldest wheel", region: central_europe, years: [-3200, -3100], status: planned, shape: pocket,
+     countries: [SVN, HRV, AUT], topics: [bronze_and_iron, herding], note: "the Ljubljana Marshes wheel and axle, about 5,150 years old"}
+  - {id: nahda, title: "Cairo and Beirut: the awakening", region: levant, years: [1850, 1914], status: candidate,
+     countries: [EGY, LBN, SYR], topics: [printing, nationalism, womens_suffrage]}
+
+  # =========================================================================
+  # THE SEAS AND THE WHOLE WORLD
+  # =========================================================================
+  - {id: middle_passage, title: "The Middle Passage", region: atlantic, years: [1501, 1866], status: candidate, mode: sober, shape: corridor,
+     countries: [GHA, NGA, AGO, SEN, BEN, BRA, HTI, JAM, USA, CUB], peoples: [african_americans, afro_caribbeans, afro_latin_americans],
+     topics: [atlantic_slave_trade], note: "if ever built: no ship of chained people to walk through; a sea and the names"}
+  - {id: columbian_exchange_market, title: "The market of the Columbian exchange", region: atlantic, years: [1492, 1700], status: planned, shape: hub,
+     countries: [MEX, PER, ESP, ITA, IND, CHN, NGA, IRL], topics: [columbian_exchange, crops, epidemics_in_americas],
+     note: "tomatoes in Italy, chillies in India, cassava in Nigeria, potatoes in Ireland"}
+  - {id: monsoon_sea, title: "The monsoon sea", region: indian_ocean, years: [-100, 1500], status: planned, shape: corridor,
+     countries: [KEN, TZA, SOM, OMN, YEM, IND, LKA, IDN, MDV], topics: [indian_ocean_trade, seafaring], note: "the dhow sails east in summer and west in winter"}
+  - {id: smallpox_1980, title: "The last case of smallpox", region: world, years: [1967, 1980], status: planned, shape: pocket,
+     countries: [SOM, BGD, IND, ETH, USA, RUS], topics: [smallpox_eradication, medicine, global_epidemics], note: "Ali Maow Maalin, Merca, 1977; eradicated 1980"}
+  - {id: united_nations_1945, title: "San Francisco, 1945", region: world, years: [1945, 1948], status: candidate, mode: archive,
+     countries: [USA, GBR, CHN, RUS, FRA, IND, BRA, MEX, EGY], topics: [decolonization, law], note: "the Universal Declaration (1948)"}
+  - {id: great_depression_world, title: "1929", region: world, years: [1929, 1939], status: planned, mode: archive,
+     countries: [USA, DEU, GBR, ARG, BRA, AUS], topics: [great_depression]}
+  - {id: internet_now, title: "The network", region: world, years: [1969, 2025], status: planned, shape: hub,
+     countries: [USA, CHN, IND, KOR, KEN, BRA, NGA, EST], topics: [internet, globalization, communication_media], note: "every region's present meets here"}
+  - {id: climate_now, title: "The warming world", region: world, years: [1958, 2025], status: planned, mode: archive,
+     countries: [USA, CHN, IND, TUV, KIR, BGD, NLD, BRA], topics: [climate_change], note: "the Keeling curve and who pays first"}
+
+  # BEGIN history-atlas-representative-superset-20261105
+  # =========================================================================
+  # REPRESENTATIVE SUPERSET ADDITIONS (2026-11-05)
+  # These are editorial atlas subjects, not additional required game rooms.
+  # All are candidates for future selection. (The CHamoru latte village
+  # planned here for direct Marianas coverage is the built `marianas` node.)
+  # Discovery source: WhenAtlas entities CSV, CC BY 4.0,
+  # https://whenatlas.com/dataset (record references noted below).
+  # Crosswalk, datasets and license: docs/related-work/history-atlas-sources-and-provenance.md
+  # This is original Ambition node description, not imported dataset prose.
+  # =========================================================================
+
+  # ---- African states and regional networks ----
+  # WhenAtlas: polity.q184536 (Mali Empire).
+  - {id: mali_empire_mansa_musa, title: "Mali, Mansa Musa and the Niger bend", region: sahel, years: [1235, 1600], status: candidate,
+     countries: [MLI, GIN, SEN, MRT, GMB], topics: [african_kingdoms, trans_saharan_trade, money, universities],
+     note: "Distinguish the Mali polity from the Timbuktu city room; Sundiata, gold routes and the 1324 pilgrimage, not a single timeless West Africa."}
+  # WhenAtlas: polity.q849623 (Oyo Empire), whose wider dates differ from this peak-era snapshot.
+  - {id: oyo_empire, title: "Oyo and the Yoruba cavalry states", region: west_africa_coast, years: [1600, 1836], status: candidate,
+     countries: [NGA, BEN, TGO], topics: [african_kingdoms, atlantic_slave_trade, slavery_and_resistance],
+     note: "Oyo's political economy and regional power; do not confuse it with Benin City or treat all Yoruba societies as one kingdom."}
+  - {id: luba_lunda, title: "Luba and Lunda in the central savannas", region: central_africa, years: [1500, 1900], status: candidate,
+     countries: [COD, AGO, ZMB], topics: [african_kingdoms, money, colonialism],
+     note: "Two distinct Central African political traditions; compare tribute, exchange and later encounters without merging them into one empire."}
+  # WhenAtlas: polity.q282428 (Mamluk Sultanate of Egypt).
+  - {id: mamluk_cairo, title: "Cairo under the Mamluks", region: nile, years: [1250, 1517], status: candidate,
+     countries: [EGY, SYR, PSE], topics: [crusades, money, trans_saharan_trade, indian_ocean_trade],
+     note: "Mamluk rule, Cairo's scholarship and Red Sea trade, and the changing routes after the Mongol invasion."}
+
+  # ---- Southwest Asian and Mediterranean transformations ----
+  - {id: medina_first_community, title: "Medina and the first Islamic community", region: arabia, years: [622, 661], status: candidate, mode: archive,
+     countries: [SAU], topics: [spread_of_religions, law],
+     note: "The early community, institutions and succession debates; historical narration without depicting a religious founder as an NPC."}
+  # WhenAtlas: polity.q8575586 (Umayyad Caliphate).
+  - {id: umayyad_damascus, title: "Damascus and the Umayyad caliphate", region: levant, years: [661, 750], status: candidate,
+     countries: [SYR, JOR, LBN], topics: [spread_of_religions, law, money],
+     note: "Damascus as capital; expansion and administrative change; do not make the later Abbasid scholarly world synonymous with the early caliphates."}
+  - {id: jerusalem_second_temple, title: "Jerusalem in the Second Temple period", region: levant, years: [-516, 70], status: candidate, mode: archive,
+     countries: [ISR, PSE], peoples: [jewish_people], topics: [jewish_history, law, spread_of_religions],
+     note: "Jewish religious and civic life under successive rulers; distinguish archaeological evidence, textual traditions and later interpretations."}
+  - {id: antioch_early_christians, title: "Antioch and the early Christian communities", region: levant, years: [50, 350], status: candidate, mode: archive,
+     countries: [TUR, SYR], topics: [spread_of_religions, jewish_history],
+     note: "Networks of early Christianity in a diverse Roman city; avoid presenting one uniform church or an invented founder character."}
+  # WhenAtlas: polity.q1986139 (Parthian Empire).
+  - {id: parthian_caravans, title: "Parthia and the caravan cities", region: iran, years: [-247, 224], status: candidate,
+     countries: [IRN, IRQ, ARM], topics: [persia, silk_roads, rome, money],
+     note: "Parthian and Roman contact across the Euphrates; trade and political power between Achaemenid and Sasanian settings."}
+
+  # ---- Classical and medieval Europe ----
+  # WhenAtlas: polity.q17167 (ancient Roman Republic); do not confuse q175881 (1798 republic).
+  - {id: roman_republic, title: "The Roman Forum before the emperors", region: italy, years: [-509, -27], status: candidate,
+     countries: [ITA], topics: [rome, law],
+     note: "Senate, citizenship, offices, enslavement and civil wars; political participation was restricted, not modern democracy."}
+  # WhenAtlas: conflict.q8409 (Alexander's conquests).
+  - {id: hellenistic_alexandria, title: "Alexandria and the Hellenistic kingdoms", region: nile, years: [-323, -30], status: candidate,
+     countries: [EGY, GRC, TUR], topics: [greece, persia, astronomy, universities],
+     note: "Alexander's conquests preceded competing successor kingdoms; Mediterranean and West Asian peoples retained diverse traditions."}
+  # WhenAtlas: polity.q31929 (Carolingian Empire; broader dates than this Aachen scene).
+  - {id: aachen_carolingian, title: "Aachen and the Carolingian court", region: central_europe, years: [768, 814], status: candidate,
+     countries: [DEU, FRA, BEL], topics: [law, feudalism, spread_of_religions, writing],
+     note: "Royal courts, schooling and manuscript production; not an undifferentiated dark age."}
+  # WhenAtlas: conflict.q2487 (Thirty Years' War).
+  - {id: thirty_years_war, title: "Prague and the Thirty Years' War", region: central_europe, years: [1618, 1648], status: candidate, mode: sober,
+     countries: [CZE, DEU, AUT, SWE, FRA], topics: [reformation, law, nationalism, war_civilians],
+     note: "Confessional and dynastic politics, civilian devastation, and the 1648 treaties; avoid simplifying Westphalia into the invention of sovereignty."}
+  - {id: irish_independence, title: "Dublin, 1916, and Irish independence", region: british_isles, years: [1916, 1922], status: candidate,
+     countries: [IRL, GBR], topics: [nationalism, colonialism, law],
+     note: "Rising, war, partition and treaty; keep Northern Ireland's separate history visible."}
+  - {id: versailles_1919, title: "Paris and the peace settlement of 1919", region: western_europe, years: [1919, 1923], status: candidate, mode: archive,
+     countries: [FRA, DEU, GBR, USA], topics: [world_war_one, nationalism, colonialism, law],
+     note: "Several treaties and mandated territories, not just one document; show exclusion and self-determination arguments."}
+
+  # ---- Central and South Asian states ----
+  # WhenAtlas: polity.q79965 (Golden Horde), polity.q7313 (Yuan dynasty).
+  - {id: golden_horde_sarai, title: "Sarai and the Golden Horde", region: central_asia, years: [1243, 1502], status: candidate,
+     countries: [RUS, KAZ, UKR], topics: [mongols, steppe_empires, money, law],
+     note: "Lower Volga capital, tributary networks and multiethnic rule; a successor state, not a duplicate Mongol tent."}
+  - {id: yuan_dadu, title: "Dadu, the Yuan capital", region: china, years: [1271, 1368], status: candidate,
+     countries: [CHN, MNG], topics: [china_dynasties, mongols, silk_roads],
+     note: "A Chinese capital under Yuan rule; contrast court institutions with the southern Song and steppe networks."}
+  # WhenAtlas: polity.q83618 (Maratha Empire), polity.q83572 (Sikh Empire).
+  - {id: maratha_deccan, title: "The Marathas and the Deccan forts", region: south_india, years: [1674, 1818], status: candidate,
+     countries: [IND], topics: [india_empires, mughals, colonialism],
+     note: "Maratha states and confederate politics after Mughal expansion; do not equate the empire with a single ethnicity."}
+  - {id: sikh_empire_punjab, title: "Lahore, Amritsar and the Sikh Empire", region: punjab, years: [1799, 1849], status: candidate,
+     countries: [PAK, IND], peoples: [sikhs, punjabis], topics: [india_empires, sikh_history, law, colonialism],
+     note: "Ranjit Singh, the Lahore court and its diverse administration; annexation after the Anglo-Sikh wars."}
+
+  # ---- Networks and the remaking of Asia ----
+  - {id: hoabinhian_foragers, title: "Hoabinhian rockshelters and foraging", region: mainland_southeast_asia, years: [-12000, -4000], status: candidate, mode: archive,
+     countries: [VNM, LAO, THA], topics: [forager_foodways, climate_and_collapse],
+     note: "An archaeological stone-tool tradition, not one homogeneous people; do not claim these sites invented farming."}
+  - {id: korea_colonial_1910, title: "Seoul under Japanese colonial rule", region: korea, years: [1910, 1945], status: candidate, mode: sober,
+     countries: [KOR, PRK, JPN], topics: [colonialism, nationalism, labour_movements, war_civilians],
+     note: "Colonial rule, daily life and resistance; center Korean historical perspectives rather than reducing the era to a prelude to war."}
+  - {id: beijing_1949, title: "Beijing, 1949", region: china, years: [1945, 1949], status: candidate, mode: archive,
+     countries: [CHN], topics: [nationalism, cold_war, migration],
+     note: "Civil war, founding of the People's Republic and consequences for the mainland and Taiwan; distinguish from 1911 and the Great Leap."}
+  - {id: singapore_occupation, title: "Singapore under wartime occupation", region: island_southeast_asia, years: [1942, 1945], status: candidate, mode: sober,
+     countries: [SGP, MYS], topics: [world_war_two, colonialism, war_civilians],
+     note: "Occupation, forced labour, civilian experiences and resistance; situated Southeast Asian history, not merely a Pacific War label."}
+  - {id: bandung_1955, title: "Bandung, 1955: the Asian-African Conference", region: island_southeast_asia, years: [1955, 1955], status: candidate,
+     countries: [IDN, IND, PAK, MMR, LKA, CHN, EGY, ETH], topics: [decolonization, decolonial_cooperation, cold_war],
+     note: "Twenty-nine participating governments in April 1955; distinguish solidarity, disagreements and later Non-Aligned Movement institutions."}
+
+  # ---- Indigenous lifeways and colonial encounters ----
+  - {id: eastern_agricultural_complex, title: "The Eastern Woodlands seed gardens", region: north_america_east, years: [-3000, -800], status: candidate,
+     countries: [USA], peoples: [native_americans], topics: [farming_origins, indigenous_agriculture, everyday_life],
+     note: "Eastern North American domestication of native seed crops predates maize-based farming; no claim of a single ancestral nation."}
+  - {id: ohlone_bay_communities, title: "Villages around San Francisco Bay before the missions", region: california, years: [1200, 1769], status: candidate,
+     countries: [USA], peoples: [native_americans], topics: [forager_foodways, money, everyday_life],
+     note: "Diverse Ohlone-speaking communities with local identities, trade and foodways; avoid one generic California tribe."}
+  - {id: california_mission_frontier, title: "California's mission frontier", region: california, years: [1769, 1834], status: candidate, mode: sober,
+     countries: [USA], peoples: [native_americans], topics: [colonialism, indigenous_resistance, migration],
+     note: "Ohlone and other California Indigenous experiences of missions, coercion and survival; not a civilizing-mission narrative."}
+  - {id: sakha_siberian_frontier, title: "Sakha communities and the Siberian fur frontier", region: siberia, years: [1600, 1900], status: candidate,
+     countries: [RUS], peoples: [siberian_peoples], topics: [colonialism, indigenous_resistance, migration],
+     note: "Sakha political, pastoral and cultural histories amid Russian expansion; not a stand-in for all Indigenous Siberians."}
+  - {id: guadalcanal_solomons, title: "Guadalcanal and the Solomon Islanders", region: melanesia, years: [1942, 1943], status: candidate, mode: sober,
+     countries: [SLB], topics: [world_war_two, war_civilians],
+     note: "Solomon Islander scouts, carriers and civilians as active participants; not simply an island battlefield for foreign armies."}
+  - {id: cusco_tawantinsuyu, title: "Cusco and Tawantinsuyu", region: andes, years: [1438, 1533], status: candidate,
+     countries: [PER, BOL, ECU], peoples: [quechua_aymara], topics: [american_civilizations, monumental_building, law, everyday_life],
+     note: "Inca statecraft, labor obligations and households; complements the existing Qhapaq Nan route rather than duplicating it."}
+
+  # ---- Political economy and public health in the modern world ----
+  - {id: brazil_vargas, title: "Rio and Brazil under Vargas", region: brazil_atlantic, years: [1930, 1945], status: candidate,
+     countries: [BRA], topics: [great_depression, nationalism, labour_movements, world_war_two],
+     note: "State-building, industrial policy, labour law and dictatorship, including Brazil's wartime involvement."}
+  - {id: germ_theory_sanitation, title: "Cities, microbes and modern sanitation", region: western_europe, years: [1850, 1900], status: candidate,
+     countries: [GBR, FRA, DEU], topics: [medicine, everyday_life],
+     note: "Urban water and sewage infrastructure, bacteriology and public health; no single heroic discoverer or instant consensus."}
+  - {id: bombay_influenza_1918, title: "Bombay during the 1918 influenza pandemic", region: western_india, years: [1918, 1919], status: candidate, mode: sober,
+     countries: [IND], topics: [medicine, global_epidemics, colonialism, war_civilians],
+     note: "India suffered enormous mortality under colonial administration; this city is a situated account of a global pandemic."}
+  - {id: nyc_aids_activism, title: "New York and the AIDS activism movement", region: north_america_east, years: [1981, 1996], status: candidate, mode: sober,
+     countries: [USA], topics: [medicine, global_epidemics, civil_rights],
+     note: "People living with HIV, treatment research and advocacy; this is one local strand, not the global origin story."}
+  - {id: durban_hiv_response, title: "Durban and the struggle for HIV treatment", region: southern_africa, years: [1990, 2010], status: candidate, mode: sober,
+     countries: [ZAF], topics: [medicine, global_epidemics, civil_rights],
+     note: "The 2000 Durban AIDS conference and South African treatment-access movements; respect people living with HIV."}
+  - {id: wuhan_covid_2020, title: "Wuhan and the COVID-19 pandemic", region: china, years: [2019, 2022], status: candidate, mode: sober,
+     countries: [CHN], topics: [medicine, global_epidemics, globalization],
+     note: "An early recognized outbreak and city-level experience in a worldwide pandemic; no blame assigned to a people or place."}
+  # END history-atlas-representative-superset-20261105
+
+  # BEGIN history-atlas-second-pass-20261105
+  # ---- Local histories missing behind broad regional proxies ----
+  - {id: kaabu_gabu, title: "Kaabu and the Senegambian hinterland", region: west_africa_coast, years: [1500, 1867], status: candidate,
+     countries: [GNB, SEN, GMB, GIN], topics: [african_kingdoms, atlantic_slave_trade, slavery_and_resistance],
+     note: "Mandinka-led Kaabu developed out of Mali's western provinces; account for Balanta, Jola and Fula communities and coercive trade, not only the ruling court."}
+  - {id: chollo_upper_nile, title: "The Chollo kingdom of the Upper Nile", region: nile, years: [1550, 1850], status: candidate,
+     countries: [SSD, SDN], topics: [african_kingdoms, herding, everyday_life, law],
+     note: "Riverine Shilluk/Chollo kingship around Fashoda, agriculture, cattle and neighboring societies; not a proxy for all South Sudanese peoples."}
+  - {id: punakha_dzong_bhutan, title: "Punakha and the formation of Bhutan", region: himalaya, years: [1616, 1907], status: candidate,
+     countries: [BTN], topics: [spread_of_religions, law, monumental_building],
+     note: "Zhabdrung Ngawang Namgyal's 17th-century state formation, Punakha Dzong and religious-civil governance; distinguish the 1637 building from the longer institutional history."}
+
+  # ---- Food revolutions with independent African evidence ----
+  - {id: tilemsi_pearl_millet, title: "Pearl millet in the western Sahel", region: sahel, years: [-2500, -1800], status: candidate, mode: archive,
+     countries: [MLI], topics: [farming_origins, crops, herding],
+     note: "Late Neolithic millet selection and cultivation in the Tilemsi area; domestication was prolonged and its earliest locus is debated."}
+  - {id: inland_niger_african_rice, title: "African rice on the inland Niger", region: sahel, years: [-300, 600], status: candidate, mode: archive,
+     countries: [MLI], topics: [farming_origins, crops, everyday_life],
+     note: "Jenne-jeno and floodplain rice-fish-cattle livelihoods; African rice is distinct from Asian rice, and the first domestication site is not settled."}
+
+  # ---- Everyday history inside already-represented societies ----
+  - {id: old_babylonian_scribal_school, title: "A scribal school in Old Babylonian Mesopotamia", region: mesopotamia, years: [-1900, -1600], status: candidate, shape: pocket,
+     countries: [IRQ], topics: [writing, education_and_apprenticeship, everyday_life],
+     note: "Clay tablets, exercises, teachers and apprentices; a household-scale history of literacy, rather than another royal palace."}
+  - {id: song_kaifeng_workshop, title: "A print and paper workshop in Song Kaifeng", region: china, years: [1020, 1200], status: candidate, shape: pocket,
+     countries: [CHN], topics: [printing, education_and_apprenticeship, communication_media, everyday_life],
+     note: "Artisans, commerce and printed pages in the Song capital; do not equate printing with modern mass literacy."}
+  - {id: maya_maize_household, title: "A Maya household and maize garden", region: mesoamerica, years: [600, 850], status: candidate, shape: pocket,
+     countries: [GTM, MEX, BLZ], peoples: [maya_peoples], topics: [everyday_life, crops, household_work],
+     note: "Food processing, household craft and garden work among diverse Classic Maya communities; not one uniform Maya lifestyle."}
+  - {id: kilwa_courtyard, title: "An everyday courtyard in medieval Kilwa", region: swahili_coast, years: [1250, 1450], status: candidate, shape: pocket,
+     countries: [TZA], peoples: [swahili], topics: [everyday_life, indian_ocean_trade, household_work],
+     note: "Coastal domestic architecture, household exchange and crafts; complement the port's merchant and political history."}
+  - {id: angkor_water_households, title: "Households and waterworks around Angkor", region: mainland_southeast_asia, years: [1050, 1250], status: candidate, shape: pocket,
+     countries: [KHM], topics: [everyday_life, monumental_building, farming_origins, household_work],
+     note: "Farm work, reservoirs, canal maintenance and ordinary neighborhoods; Angkor was an inhabited landscape, not only temples."}
+  - {id: ottoman_coffeehouse, title: "An Ottoman coffeehouse in Istanbul", region: anatolia, years: [1560, 1720], status: candidate, shape: pocket,
+     countries: [TUR], topics: [everyday_life, crops, indian_ocean_trade],
+     note: "Coffee consumption, urban public conversation and state oversight; imported beans pass through complex networks rather than a single direct voyage."}
+
+  # ---- Oral, musical and modern media cultures ----
+  - {id: mande_griot_courts, title: "Griot traditions of the Mande-speaking world", region: sahel, years: [1250, 1550], status: candidate,
+     countries: [MLI, GIN, SEN], topics: [performance_oral_history, african_kingdoms, everyday_life],
+     note: "Jeli storytelling, genealogy and musical knowledge transmitted by performers; traditions continue and differ among communities."}
+  - {id: new_orleans_early_jazz, title: "New Orleans and early jazz", region: north_america_east, years: [1890, 1930], status: candidate,
+     countries: [USA], peoples: [african_americans], topics: [performance_oral_history, migration, everyday_life],
+     note: "Black and Creole musicians, dance halls and musical exchange; not a claim that one person or night invented jazz."}
+  - {id: kingston_sound_system_culture, title: "Kingston sound systems, ska and reggae", region: caribbean, years: [1950, 1980], status: candidate,
+     countries: [JAM], peoples: [afro_caribbeans], topics: [performance_oral_history, communication_media, civil_rights],
+     note: "Neighborhood sound systems, studio innovation and social commentary; reggae emerges from several Jamaican and international musical traditions."}
+  - {id: rio_samba_communities, title: "Rio's samba communities", region: brazil_atlantic, years: [1910, 1940], status: candidate,
+     countries: [BRA], peoples: [afro_latin_americans], topics: [performance_oral_history, everyday_life, civil_rights],
+     note: "Afro-Brazilian cultural organizations, neighborhood musicians, celebration and state politics; cultural history beyond an official parade."}
+  - {id: java_gamelan_cultures, title: "Javanese gamelan and performance", region: island_southeast_asia, years: [1750, 1900], status: candidate,
+     countries: [IDN], peoples: [javanese], topics: [performance_oral_history, everyday_life],
+     note: "An era-specific window into long-lived instrumental and theatrical traditions; not their purported time of origin."}
+  - {id: mumbai_cinema, title: "Bombay's cinema studios and audiences", region: western_india, years: [1930, 1970], status: candidate,
+     countries: [IND], topics: [communication_media, everyday_life, labour_movements],
+     note: "Film workers, songs, popular language and a mass audience across colonial and independent India; not a synonym for every Indian cinema."}
+  - {id: lagos_home_video, title: "Lagos and the home-video film boom", region: west_africa_coast, years: [1990, 2010], status: candidate,
+     countries: [NGA], topics: [communication_media, globalization, everyday_life],
+     note: "The rise of Nigerian video production and distribution often called Nollywood; treat its industries and regional languages distinctly."}
+
+  # ---- Local histories of World War II, not interchangeable theaters ----
+  - {id: burma_wartime_occupation, title: "Burma during the Second World War", region: mainland_southeast_asia, years: [1942, 1945], status: candidate, mode: sober,
+     countries: [MMR], topics: [world_war_two, colonialism, war_civilians],
+     note: "Japanese occupation, the Burma campaign and civilians of multiple ethnic communities; resistance and allegiances varied and changed."}
+  - {id: manila_occupation_liberation, title: "Manila under occupation and in 1945", region: island_southeast_asia, years: [1942, 1945], status: candidate, mode: sober,
+     countries: [PHL], topics: [world_war_two, war_civilians, colonialism],
+     note: "Filipino civilians, resistance and the devastation of Manila in 1945; do not reduce Philippine wartime experience to foreign armies."}
+  - {id: java_wartime_romusha, title: "Java under occupation and forced labor", region: island_southeast_asia, years: [1942, 1945], status: candidate, mode: sober,
+     countries: [IDN], topics: [world_war_two, war_civilians, colonialism, labour_movements],
+     note: "Occupation, local political movements and romusha forced labor; the transition to independence was complex."}
+  - {id: kokoda_papuan_carriers, title: "Papuan carriers on the Kokoda Track", region: melanesia, years: [1942, 1942], status: candidate, mode: sober,
+     countries: [PNG], topics: [world_war_two, war_civilians, labour_movements],
+     note: "Papuan soldiers, carriers and communities; include coercive recruitment, hardship and agency rather than the one-sided 'Fuzzy Wuzzy Angels' myth."}
+
+  # ---- Regional economic and political transformations ----
+  - {id: atacama_nitrate_workers, title: "The nitrate towns of the Atacama", region: atacama, years: [1880, 1930], status: candidate,
+     countries: [CHL, PER, BOL], topics: [labour_movements, industrial_revolution, nationalism],
+     note: "Nitrate extraction, labor organizing, and the international markets and territorial conflicts around the Atacama desert."}
+  - {id: buenos_aires_peronism, title: "Buenos Aires and Peronist labor politics", region: southern_cone, years: [1945, 1955], status: candidate,
+     countries: [ARG], topics: [labour_movements, nationalism, womens_suffrage],
+     note: "Organized workers, Eva Peron, social welfare and political conflict; neither a purely heroic nor purely dictatorial tableau."}
+  - {id: ukraine_independence_1991, title: "Ukraine's independence referendum of 1991", region: eastern_europe, years: [1991, 1991], status: candidate,
+     countries: [UKR], topics: [cold_war, nationalism, decolonization],
+     note: "Independence and popular voting during the Soviet dissolution; maintain distinct Ukrainian history beyond Cold War superpower narratives."}
+  - {id: nairobi_mobile_money, title: "Nairobi and mobile money", region: great_lakes, years: [2007, 2015], status: candidate,
+     countries: [KEN], topics: [money, internet, globalization, everyday_life],
+     note: "Mobile payments and daily economic life in Kenya, including M-Pesa; distinguish telecommunications systems from the Internet itself."}
+  - {id: lahore_partition_lives, title: "Lahore households during Partition", region: punjab, years: [1947, 1948], status: candidate, mode: sober, shape: pocket,
+     countries: [PAK, IND], peoples: [punjabis, sikhs], topics: [partition, migration, war_civilians, household_work],
+     note: "Displacement, neighbor relations and family survival across religious communities; the lived history behind a border on an atlas."}
+  - {id: brazil_coffee_labor, title: "Coffee estates and work in southeastern Brazil", region: brazil_atlantic, years: [1850, 1930], status: candidate,
+     countries: [BRA], topics: [crops, slavery_and_resistance, abolition, labour_movements],
+     note: "Coffee markets, slavery before 1888, and varied forms of work and migration after abolition; avoid a simple progression to free labor."}
+  - {id: cairo_black_death, title: "Cairo during the Black Death", region: nile, years: [1347, 1351], status: candidate, mode: sober,
+     countries: [EGY], topics: [black_death, medicine, global_epidemics, everyday_life],
+     note: "The Egyptian and Mamluk-era experience of a transregional pandemic; public life, work and loss beyond European plague narratives."}
+  - {id: kimberley_diamond_labor, title: "Kimberley and southern African diamond mining", region: southern_africa, years: [1867, 1914], status: candidate,
+     countries: [ZAF], topics: [colonialism, labour_movements, industrial_revolution, everyday_life],
+     note: "Mining, land, migrant labor and unequal power in the southern African mineral revolution; not just an industrial spectacle."}
+  # END history-atlas-second-pass-20261105
+
+  # BEGIN history-atlas-crash-course-20261105
+  - {id: seven_years_war_global, title: The Seven Years War on several continents, region: world, years: [1756, 1763], status: candidate, countries: [
+        GBR, FRA, DEU, USA, CAN, IND], topics: [colonialism, age_of_sail, indian_ocean_trade], note: 'Fighting in Europe, North America and South Asia
+        formed linked but distinct theaters; the war preceded major British colonial expansion. (Crash Course I #26)', shape: corridor}
+  - {id: little_ice_age_alps, title: Alpine villages during the Little Ice Age, region: central_europe, years: [1550, 1850], status: candidate, countries: [
+        CHE, AUT, FRA], topics: [climate_and_collapse, crops, everyday_life], note: 'Advance and retreat of mountain glaciers and local effects on farming;
+        do not treat the Little Ice Age as a simultaneous uniform global cooling. (Crash Course II #206)'}
+  - {id: madras_famine_1876, title: The Madras famine of 1876-1878, region: south_india, years: [1876, 1878], status: candidate, countries: [IND], topics: [
+        famine, colonialism, crops, migration], note: 'Drought, colonial policies, grain markets, mortality and relief debates in southern India; avoid
+        explaining famine only by rainfall. (Crash Course II #208)', mode: sober}
+  - {id: liverpool_manchester_railway, title: The Liverpool and Manchester Railway, region: british_isles, years: [1825, 1840], status: candidate, countries: [
+        GBR], topics: [industrial_revolution, labour_movements, migration], note: 'Steam rail transport connected workers, ports, factories and new timetables;
+        the line opened in 1830. (Crash Course II #214)', shape: corridor}
+  - {id: charles_v_holy_roman_empire, title: Charles V and the Holy Roman Empire, region: central_europe, years: [1519, 1556], status: candidate, countries: [
+        DEU, AUT, ESP, NLD, BEL, ITA], topics: [reformation, law, age_of_sail], note: 'Imperial elections, religious divisions and composite Habsburg realms;
+        distinguish the Holy Roman Empire from the Spanish monarchy and the ruler of both. (Crash Course II #219)'}
+  - {id: congo_wars_1996_2003, title: The First and Second Congo Wars, region: central_africa, years: [1996, 2003], status: candidate, countries: [COD,
+        RWA, UGA, BDI, AGO, ZWE], topics: [war_civilians, migration, decolonization], note: 'Cross-border fighting, displacement, exploitation and civilian
+        consequences in the DRC and neighboring states; distinct from Leopold II''s Congo Free State. (Crash Course II #221)', mode: sober}
+  - {id: early_buddhist_sangha, title: Early Buddhist communities in the Ganges plain, region: north_india, years: [-500, -250], status: candidate, countries: [
+        IND, NPL], topics: [spread_of_religions, everyday_life, education_and_apprenticeship], note: 'The early sangha, monastic life and transmission
+        of teachings; early chronology and exact locations are debated. (Crash Course I #6)'}
+  - {id: confucius_late_zhou, title: Confucius and the late Zhou schools, region: china, years: [-550, -250], status: candidate, countries: [CHN], topics: [
+        china_dynasties, law, education_and_apprenticeship], note: 'Ethical, political and educational debates in the Eastern Zhou world; Confucian traditions
+        developed after the historical Confucius. (Crash Course I #7)'}
+  - {id: alexander_campaigns, title: Alexander's campaigns across the Achaemenid Empire, region: iran, years: [-334, -323], status: candidate, countries: [
+        GRC, TUR, EGY, IRN, AFG, PAK], topics: [greece, persia, india_empires], note: 'Macedonian conquest from Anatolia to western South Asia; distinguish
+        military campaigns from diverse Hellenistic successor kingdoms. (Crash Course I #8)'}
+  - {id: medina_early_community_practice, title: Community life in early Medina, region: arabia, years: [622, 661], status: candidate, countries: [SAU],
+      topics: [spread_of_religions, law, everyday_life], note: 'An era-specific view of collective worship, obligations and communal institutions, without
+        depicting a religious founder as a game character. (Crash Course I #13)', shape: pocket}
+  - {id: da_gama_calicut_1498, title: Vasco da Gama arrives in Calicut, region: south_india, years: [1497, 1503], status: candidate, countries: [IND, PRT],
+      topics: [indian_ocean_trade, age_of_sail, colonialism], note: 'Portuguese fleets entered established Indian Ocean trading networks; show Calicut
+        merchants and local diplomacy rather than a European discovery of India. (Crash Course I #21)'}
+  - {id: cook_pacific_encounters, title: Pacific voyages and Indigenous encounters in Cook's era, region: polynesia, years: [1768, 1779], status: candidate,
+      countries: [GBR, PYF, NZL, AUS], topics: [pacific_navigation, age_of_sail, indigenous_resistance], note: 'Tupaia''s navigational knowledge and encounters
+        with different Pacific communities; European logs are not the only viewpoint. (Crash Course I #27)'}
+  - {id: seville_price_revolution, title: Seville and the early modern Price Revolution, region: iberia, years: [1500, 1650], status: candidate, countries: [
+        ESP], topics: [money, silver_circuits, globalization], note: 'Inflation in early modern Europe reflected complex monetary, population and market
+        changes alongside American silver flows. (Crash Course I #25)'}
+  - {id: brazil_independence_1822, title: Rio de Janeiro and Brazilian independence, region: brazil_atlantic, years: [1821, 1825], status: candidate, countries: [
+        BRA, PRT], topics: [latin_american_independence, nationalism, colonialism], note: 'Brazilian independence in 1822 followed a different political
+        trajectory from Spanish American republics; slavery continued. (Crash Course I #31)'}
+  - {id: chartist_workers, title: Chartists and working-class politics in Britain, region: british_isles, years: [1838, 1858], status: candidate, countries: [
+        GBR], topics: [labour_movements, industrial_revolution, law], note: 'Organized demands for parliamentary reform, mass petitions and working-class
+        political participation alongside capitalist industrialization. (Crash Course I #33)'}
+  - {id: zomia_swidden_highlands, title: Swidden agriculture and highland communities of mainland Southeast Asia, region: mainland_southeast_asia, years: [
+        1700, 1950], status: candidate, countries: [MMR, THA, LAO, VNM, CHN], topics: [indigenous_agriculture, forager_foodways, indigenous_resistance],
+      note: 'Diverse shifting-cultivation practices and relationships with lowland states; Zomia is an analytical region, not a single people or timeless
+        state-free society. (Crash Course II #201)'}
+  - {id: old_babylonian_debt_relief, title: Debt relief edicts in Old Babylonian cities, region: mesopotamia, years: [-1900, -1600], status: candidate,
+      countries: [IRQ], topics: [money, law, everyday_life], note: 'Royal debt-remission edicts and obligations recorded on tablets; ancient credit existed
+        alongside exchange, not after a universal barter phase. (Crash Course II #202)', shape: pocket}
+  - {id: sarajevo_july_crisis, title: Sarajevo and the July Crisis, region: balkans, years: [1914, 1914], status: candidate, countries: [BIH, AUT, SRB,
+        DEU], topics: [world_war_one, nationalism, war_civilians], note: 'Assassination in Sarajevo and diplomatic escalation to war; separate the event
+        from competing explanations of responsibility. (Crash Course II #209)', mode: sober}
+  - {id: eastern_mediterranean_bronze_crisis, title: Eastern Mediterranean networks in the Late Bronze Age crisis, region: levant, years: [-1250, -1150],
+      status: candidate, countries: [SYR, TUR, GRC, CYP, LBN], topics: [bronze_age_collapse, bronze_and_iron, climate_and_collapse, migration], note: 'Interacting
+        changes in trade, warfare, migrations and political systems; no single cause explains the varied disruptions around 1200 BCE. (Crash Course II
+        #211)', shape: corridor}
+  - {id: calcutta_antiimperial_thought, title: Calcutta and anti-imperial literary debate, region: bengal, years: [1880, 1920], status: candidate, countries: [
+        IND], topics: [colonialism, nationalism, education_and_apprenticeship], note: 'Public debate about empire, nationalism and education, including
+        Tagore; avoid attributing one political program to every Bengali thinker. (Crash Course II #213)'}
+  - {id: liang_qichao_reform_press, title: Liang Qichao and the reform press, region: china, years: [1895, 1920], status: candidate, countries: [CHN, JPN],
+      topics: [nationalism, china_dynasties, printing, communication_media], note: 'Reform, journalism and constitutional debate in late Qing and early
+        Republican China; ideas circulated through transnational Asian networks. (Crash Course II #213)'}
+  - {id: cairo_religious_reform_politics, title: Cairo and debates over Islamic reform and politics, region: nile, years: [1870, 1954], status: candidate,
+      countries: [EGY], topics: [spread_of_religions, colonialism, nationalism, education_and_apprenticeship], note: 'Al-Afghani, Muhammad Abduh and later
+        political movements represented distinct positions and eras; political Islam cannot be reduced to a single movement. (Crash Course II #213, #216)'}
+  - {id: bombay_thane_railway, title: The first passenger railway in colonial India, region: western_india, years: [1853, 1880], status: candidate, countries: [
+        IND], topics: [industrial_revolution, colonialism, migration], note: 'Bombay-Thane line opened in 1853; connect mobility, investment, labor and
+        colonial administration without assuming benefits were equally shared. (Crash Course II #214)', shape: corridor}
+  - {id: malthus_population_debate, title: Malthus and the population debates, region: british_isles, years: [1798, 1850], status: candidate, countries: [
+        GBR], topics: [famine, crops, climate_and_collapse], note: 'Published population theories and their critiques; do not present Malthusian predictions
+        as settled laws or famines as inevitable. (Crash Course II #215)'}
+  - {id: east_indies_oil_and_war, title: 'Oil, occupation and war in the Dutch East Indies', region: island_southeast_asia, years: [1940, 1945], status: candidate,
+      countries: [IDN, JPN, NLD], topics: [world_war_two, colonialism, war_civilians], note: 'Petroleum and strategic resource pressures were among several
+        factors in Japanese wartime expansion, occupation and civilian suffering. (Crash Course II #220)', mode: sober}
+  - {id: british_mandate_palestine, title: Palestine under the British Mandate, region: levant, years: [1922, 1948], status: candidate, countries: [PSE,
+        ISR, GBR], topics: [colonialism, nationalism, migration, war_civilians], note: 'The Mandate, Palestinian Arab and Jewish communities, competing
+        national movements, British governance and escalating conflict; neither community has a single viewpoint. (Crash Course II #223)', mode: sober}
+  - {id: post_1967_israel_palestine, title: Israel and Palestinian territories after 1967, region: levant, years: [1967, 1995], status: candidate, countries: [
+        PSE, ISR], topics: [nationalism, migration, war_civilians], note: 'The 1967 war, occupation, Palestinian civilian life, Israeli security and political
+        debates, and efforts toward a negotiated settlement; the conflict continued beyond this snapshot. (Crash Course II #223)', mode: sober}
+  - {id: singapore_container_port, title: Singapore and containerized global shipping, region: island_southeast_asia, years: [1965, 2000], status: candidate,
+      countries: [SGP], topics: [globalization, indian_ocean_trade, labour_movements], note: 'Container ports, standardization and worldwide supply chains;
+        modern maritime globalization has diverse hubs, workers and consequences. (Crash Course I #41-42)'}
+  - {id: bretton_woods_1944, title: Bretton Woods and the postwar monetary institutions, region: north_america_east, years: [1944, 1971], status: candidate,
+      countries: [USA], topics: [money, globalization, law], note: '1944 conference and subsequent IMF/World Bank institutions; an institutional example
+        for comparing postwar economic paths and unequal influence. (Crash Course I #41, II #230)'}
+  # END history-atlas-crash-course-20261105

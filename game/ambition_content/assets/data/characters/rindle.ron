@@ -1,0 +1,21 @@
+(
+    characters: {
+        // Rindle: the little blue speed grotesque who steals rings to keep them from their owners (ambition_story adventures/stolen-wedding-ring.md). Troublesome, not a villain.
+        "rindle": (
+            display_name: "Rindle",
+            manifest: "sprites/full/rindle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "troublesome", "speedster", "thief"],
+            authoring_description: "A little blue, very fast ring-stealing grotesque on the speedster rig: no quills, no gloves, no shoes.",
+            barks: (hall: ["Mine now. Not mine. Nobody's. Bye!"]),
+            hall_dialogue_id: Some("hall_rindle"),
+        ),
+    },
+)

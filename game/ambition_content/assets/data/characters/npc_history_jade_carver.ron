@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_jade_carver": (
+            display_name: "Jade Carver of Fengtian",
+            // An original jade carver of Taiwan, about 2500 BCE, with a green jade adze and a cord saw.
+            manifest: "sprites/full/history_jade_carver_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 155 cm.
+            standing_height: Some(60.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "taiwan", "peaceful"],
+            barks: (
+                idle: ["Green as a river.", "*sand, water, the cord: back and forth*", "Patience is harder than jade."],
+                hall: ["Fengtian jade from Taiwan travelled by boat to the Philippines, Vietnam, Thailand and Borneo: one of the longest sea roads of any stone in the ancient world.", "Of the ten oldest branches of the Austronesian languages, nine grow only on Taiwan. The grandchildren left in canoes. The grandmothers stayed."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_jade_carver"),
+        ),
+    },
+)

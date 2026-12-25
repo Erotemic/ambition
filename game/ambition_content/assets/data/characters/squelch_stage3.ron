@@ -1,0 +1,19 @@
+(
+    characters: {
+        "squelch_stage3": (
+            display_name: "Void Squelch",
+            manifest: "sprites/full/squelch_stage3_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(112.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["magical", "grotesque", "squelch_family", "stage_3", "void"],
+            authoring_description: "Void Squelch: massive quadruped with luminous lateral eyes, annular maw, animated void ruff and flowing monochrome carapace.",
+            form_of: Some("squelch"),
+        ),
+    },
+)

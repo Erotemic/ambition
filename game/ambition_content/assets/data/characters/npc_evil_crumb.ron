@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_evil_crumb": (
+            display_name: "Prudence Crumb",
+            // Bakes the castle's bread and the hamlet's, which are not the same bread.
+            manifest: "sprites/full/evil_crumb_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "castle_godwin", "peaceful"],
+            barks: (
+                idle: ["Mind the flour.", "Gone by noon."],
+                hall: ["Two breads: the castle's keeps for a year, ours is gone by noon.", "Nobody's ever thought to check what I bake second."],
+            ),
+            hall_dialogue_id: Some("hall_npc_evil_crumb"),
+        ),
+    },
+)

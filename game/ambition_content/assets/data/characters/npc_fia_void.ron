@@ -1,0 +1,27 @@
+(
+    characters: {
+        "npc_fia_void": (
+            display_name: "Fia (void)",
+            manifest: "sprites/full/fia_void_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm: the void changes how she looks, not how tall she is.
+            // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.
+            standing_height: Some(70.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["story", "variant", "void", "smash_skin"],
+            barks: (
+                idle: ["Quiet. At last.", "Nothing out of place."],
+                hall: ["I can hear every loose part in the world from here.", "It wants nothing. That is what makes it easy to talk to.", "Don't worry. I can stop whenever I like."],
+            ),
+            // The void-embraced look of Fia: the Hall shows it on her body
+            // (`<<transform>>` in `hall_npc_fia`).
+            form_of: Some("npc_fia"),
+        ),
+    },
+)

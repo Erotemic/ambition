@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_math_monty": (
+            display_name: "Monty Carlo",
+            // Hosts the three doors in Hylbert's ballroom; always says switch.
+            manifest: "sprites/full/math_monty_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["developed", "townsfolk", "math_town", "peaceful"],
+            barks: (
+                idle: ["Three doors! One car!", "Switch! Always switch!"],
+                hall: ["You pick a door, I show you a goat, you switch. Two times in three. Everybody switches eventually.", "Hundreds of mathematicians wrote in to say I was wrong. I sent each of them a goat."],
+            ),
+            hall_dialogue_id: Some("hall_npc_math_monty"),
+        ),
+    },
+)

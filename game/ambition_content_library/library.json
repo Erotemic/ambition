@@ -1,0 +1,119 @@
+{
+  "schema": "ambition.content_library.v1",
+  "id": "ambition_shared",
+  "version": "0.1.0",
+  "asset_roots": {
+    "authored": "authored/runtime",
+    "generated": "generated/runtime/full",
+    "half": "generated/runtime/half",
+    "quarter": "generated/runtime/quarter",
+    "potato": "generated/runtime/potato"
+  },
+  "publication": "generated/art_publication",
+  "producers": {
+    "fonts": {
+      "tool": "font_download",
+      "policy": "authored/fonts.json",
+      "roots": [
+        "fonts"
+      ]
+    },
+    "backgrounds": {
+      "tool": "ambition_sprite2d_renderer",
+      "profiles": "all",
+      "required_outputs": [
+        "backgrounds/default/sky.png",
+        "backgrounds/default/manifest.txt",
+        "backgrounds/parallax_layers/full/hub_sky.png",
+        "backgrounds/parallax_layers/full/hub_clean_sky.png",
+        "backgrounds/sky_parts/mockingbird_moon.png",
+        "room_dressing/lab_fill.png"
+      ],
+      "roots": [
+        "backgrounds",
+        "room_dressing"
+      ]
+    },
+    "sprites": {
+      "tool": "ambition_sprite2d_renderer",
+      "collection": "runtime",
+      "policy": "authored/sprites.yaml",
+      "encounter_heights": {"bossofthegame_boss": 112.0, "full_stack_giant": 480.0},
+      "character_catalogs": [
+        "game/ambition_app/assets/data/character_catalog.ron",
+        "game/ambition_content/assets/data/character_catalog.ron",
+        "game/ambition_content/assets/data/characters",
+        "game/ambition_demo_mary_o/assets/data/character_catalog.ron",
+        "game/ambition_demo_pocket/assets/data/character_catalog.ron",
+        "game/ambition_demo_sanic/assets/data/character_catalog.ron",
+        "game/ambition_demo_smash/assets/data/character_catalog.ron",
+        "game/ambition_demo_twintrack/assets/data/character_catalog.ron"
+      ],
+      "sources": [
+        "authored/sprites.yaml",
+        "authored/references"
+      ]
+    },
+    "variants": {
+      "tool": "ambition_sprite2d_renderer",
+      "roots": [
+        "backgrounds/parallax_layers/half",
+        "backgrounds/parallax_layers/quarter",
+        "backgrounds/parallax_layers/potato"
+      ]
+    },
+    "music": {
+      "tool": "ambition_music_renderer",
+      "collection": "radio",
+      "encoding_profiles": {
+        "android": {"mix_quality": 4, "stem_quality": 3}
+      },
+      "registry": "audio/music_registry.ron",
+      "policy": "authored/music.json",
+      "roots": [
+        "audio/music",
+        "audio/music_registry.ron"
+      ]
+    },
+    "sfx": {
+      "tool": "ambition_sfx_renderer",
+      "collection": "active",
+      "roots": [
+        "audio/sfx.bank"
+      ]
+    }
+  },
+  "catalog": "authored/catalog.json",
+  "embedded": [
+    "fonts/bundled/InterDisplay-Regular.otf",
+    "fonts/bundled/InterDisplay-SemiBold.otf",
+    "fonts/bundled/JetBrainsMono-Regular.ttf",
+    "sprites/full/player_robot_v3_portraits.png",
+    "sprites/full/player_robot_v3_parts.png",
+    "sprites/full/robot_spritesheet.png",
+    "sprites/full/robot_parts.png",
+    "sprites/full/goblin_spritesheet.png",
+    "sprites/full/goblin_parts.png",
+    "sprites/full/sandbag_spritesheet.png",
+    "sprites/full/sandbag_parts.png",
+    "sprites/full/entities/chest_closed.png",
+    "sprites/full/entities/chest_open.png",
+    "sprites/full/entities/pickup_health.png",
+    "sprites/full/entities/pickup_currency.png",
+    "sprites/full/entities/pickup_ability.png",
+    "sprites/full/entities/door_zone.png",
+    "sprites/full/entities/edge_exit.png",
+    "sprites/full/entities/projectile_energy.png",
+    "sprites/full/entities/solid_tile.png",
+    "sprites/full/entities/one_way_tile.png",
+    "sprites/full/entities/hazard_tile.png",
+    "sprites/full/entities/boss_core.png",
+    "audio/sfx.bank",
+    "sprites/full/director_parts.png",
+    "sprites/full/director_closeup_parts.png",
+    "sprites/full/player_robot_v3_closeup_parts.png",
+    "sprites/full/gamepad.png",
+    "sprites/full/apple_pie.png"
+  ],
+  "provenance": "generated/asset_provenance"
+}

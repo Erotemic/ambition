@@ -1,0 +1,14 @@
+# Station I. Station H is in portal_similarity_slice.yaml; station J is its own room, portal_chain_lab_area.ron.
+level_id: portal_lab
+entities:
+- type: DebugLabel
+  px:
+  - 1210
+  - 660
+  size:
+  - 400
+  - 36
+  fields:
+    name: lab_sign_i
+    text: 'I: In Reflection mode, carry the javelin through the wall pair twice.'
+    category: Custom

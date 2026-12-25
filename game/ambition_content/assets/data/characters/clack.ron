@@ -1,0 +1,20 @@
+(
+    characters: {
+        "clack": (
+            display_name: "Clack",
+            manifest: "sprites/full/clack_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(30.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "civilian", "jaw_body"],
+            authoring_description: "A pair of enormous fleshy pink lips, rounded ivory teeth, protruding eyes and sturdy scaly chicken legs. The whole mouth opens when Clack talks.",
+            barks: (hall: ["*clack clack*", "Talking is the whole of me. Listening is harder."]),
+            hall_dialogue_id: Some("hall_clack"),
+        ),
+    },
+)

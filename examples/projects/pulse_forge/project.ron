@@ -1,0 +1,8 @@
+(
+    schema: "ambition.project.v1",
+    name: "Pulse Forge",
+    content: Some("content"),
+    worlds: Some("worlds"),
+    modules: ["modules"],
+    starting_items: Some([]),
+)

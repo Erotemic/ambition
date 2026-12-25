@@ -1,0 +1,27 @@
+(
+    characters: {
+        "npc_hobford_kit": (
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `gnome_tinker`.
+            display_name: "Kit",
+            tumbles: true,
+            manifest: "sprites/full/gnome_tinker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(41.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
+            locomotion: Some((run_speed: 106.0, move_style: Walk)),
+            tags: ["developed", "intro", "hobford"],
+            barks: (
+                idle: ["I need some more wire.", "I hope Temper's got that bracket ready.", "I ought to tidy that bench."],
+                on_hit: ["Ow!", "What was that for?"],
+                provoked: ["Keep back!"],
+                hall: ["Lamps and radios, mostly. Bring them in if they won't work.", "I got my first radio out of a rubbish pile."],
+            ),
+        ),
+    },
+)

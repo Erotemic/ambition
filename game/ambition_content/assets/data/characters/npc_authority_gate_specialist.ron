@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_authority_gate_specialist": (
+            display_name: "GA Gate Operations Specialist",
+            ground_ring: Triangle,
+            manifest: "sprites/full/authority_gate_specialist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(67.1),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Do not touch the frame. It remembers hands.", "The gate is calibrated. Its passengers are less so."],
+                hall: ["Gate Operations. I keep the doorway a doorway.", "A gate that opens on time is a gate nobody thanks. I thank it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_authority_gate_specialist"),
+        ),
+    },
+)

@@ -1,0 +1,215 @@
+use super::*;
+
+#[test]
+fn hard_fall_no_shake_without_a_landing_event() {
+    assert_eq!(hard_fall_shake_amplitude(None), 0.0);
+}
+
+#[test]
+fn hard_fall_no_shake_below_floor_vy() {
+    // A soft hop (vy < HARD_FALL_SHAKE_FLOOR_VY) shouldn't shake the camera.
+    assert_eq!(
+        hard_fall_shake_amplitude(Some(200.0)),
+        0.0,
+        "soft landing → no shake"
+    );
+    // Right at the floor: still no shake (clamp at zero).
+    assert_eq!(
+        hard_fall_shake_amplitude(Some(HARD_FALL_SHAKE_FLOOR_VY)),
+        0.0
+    );
+}
+
+#[test]
+fn hard_fall_amplitude_scales_with_excess_vy() {
+    let amp_a = hard_fall_shake_amplitude(Some(HARD_FALL_SHAKE_FLOOR_VY + 60.0));
+    let amp_b = hard_fall_shake_amplitude(Some(HARD_FALL_SHAKE_FLOOR_VY + 360.0));
+    assert!(amp_a > 0.0, "kick fires above floor_vy");
+    assert!(amp_b > amp_a, "bigger fall → bigger amplitude");
+    // Amplitude scales linearly with excess: 6× the excess → 6× the kick.
+    let ratio = amp_b / amp_a;
+    assert!(
+        (ratio - 6.0).abs() < 0.01,
+        "ratio should be ~6.0, got {ratio}"
+    );
+}
+
+/// A REFERENCE CONNECT SHAKES NOTHING, AND A SMASH SHAKES HARD — the whole
+/// of what P4.37 asked for, expressed as a scale rather than a special case.
+///
+///  the three assertions are three different claims and none implies the
+/// others: a dead zone at the reference, a real jolt at the ceiling, and
+/// MONOTONICITY between them. A function that returned a constant above the
+/// floor would satisfy the first two.
+#[test]
+fn only_a_hit_harder_than_standard_moves_the_camera() {
+    // The engine's shipped reference and the `hitlag_duration` band around it:
+    // floored at half, capped at 4x.
+    const REFERENCE: f32 = 0.070;
+
+    assert_eq!(
+        super::hit_shake_amplitude(REFERENCE * ae::hit_response::MIN_HITLAG_SCALE, REFERENCE),
+        0.0,
+        "the weakest connect the hitlag law admits must not rattle the camera — \
+         it is already a readable beat through hitlag, and a shake there would \
+         mean the screen moves on literally every hit in the game"
+    );
+
+    // Every hit in Ambition's own combat landed under the old dead zone, so the camera could
+    // not move in the shipped game at all.
+    let ordinary = super::hit_shake_amplitude(REFERENCE * 0.85, REFERENCE);
+    assert!(
+        ordinary > 0.0,
+        "the hardest connect an authored Ambition fight actually produces \
+         (0.85x reference, measured in duel_arena) shook the camera by nothing, \
+         so the dead zone has climbed back above the game's real combat and \
+         this feature is dead outside a growth-knockback ruleset"
+    );
+
+    let hardest = super::hit_shake_amplitude(REFERENCE * 4.0, REFERENCE);
+    assert!(
+        (9.0..=13.0).contains(&hardest),
+        "the hardest possible connect should be a heavy jolt that still leaves \
+         headroom under the {DEFAULT_CAMERA_SHAKE_MAX_PX}px cap a hard fall can \
+         reach — got {hardest}"
+    );
+    assert!(
+        hardest > ordinary * 5.0,
+        "a smash ({hardest}px) must feel MATERIALLY different from an ordinary \
+         trade ({ordinary}px), which is the whole of what P4.37 asked for — a \
+         dead zone low enough to include everything flattens the difference just \
+         as surely as one high enough to exclude everything"
+    );
+
+    //  MONOTONIC, which is the property that makes this a SCALE. Sampled
+    // across the whole band rather than at two points, so a step function cannot
+    // pass.
+    let mut previous = 0.0;
+    for step in 0..=8 {
+        let scale = ae::hit_response::MIN_HITLAG_SCALE
+            + (step as f32) * (4.0 - ae::hit_response::MIN_HITLAG_SCALE) / 8.0;
+        let shake = super::hit_shake_amplitude(REFERENCE * scale, REFERENCE);
+        assert!(
+            shake >= previous,
+            "a harder hit shook the camera LESS at scale {scale}: {shake} < {previous}"
+        );
+        previous = shake;
+    }
+    assert!(
+        previous > 0.0,
+        "the sweep ended at zero, so it measured a function that is flat at the \
+         floor rather than a scale"
+    );
+}
+
+/// The reference is the ROUTE's number, not this crate's.
+///
+/// Read the route's hitlag tuning rather than restating a literal. A route that
+/// retunes hitlag must move the camera threshold with it.
+#[test]
+fn a_routes_own_hitlag_decides_what_counts_as_a_hard_hit() {
+    let freeze = 0.140;
+    let snappy = super::hit_shake_amplitude(freeze, 0.040);
+    let heavy = super::hit_shake_amplitude(freeze, 0.140);
+    assert!(
+        snappy > heavy,
+        "a 0.140s freeze is 3.5x reference under a snappy route and merely \
+         standard under a heavy one, so it must shake the snappy route's camera \
+         HARDER — got {snappy}px vs {heavy}px, which means the route's reference \
+         is not reaching the law"
+    );
+    assert_eq!(
+        super::hit_shake_amplitude(0.140 * ae::hit_response::MIN_HITLAG_SCALE, 0.140),
+        0.0,
+        "and the dead zone travels with the route too: the weakest connect a \
+         HEAVY route admits must be as silent as the weakest a snappy one does"
+    );
+}
+
+/// ⭐⭐ `reset_to_spawn` DOES BOTH, which is why placers no longer call the pair.
+///
+/// ⛔⛔ THE TWO-STEP WAS THE BUG. `reset()` clears the snap, so a placer that
+/// wrote it and forgot the second line silently produced Jon's 440px pan — and
+/// both call sites had forgotten it. This asserts the two halves together, which
+/// is the only way they can now be spelled.
+#[test]
+fn resetting_to_spawn_clears_the_blink_and_keeps_the_snap() {
+    let mut cam = super::PlayerBlinkCameraState::default();
+    cam.blink_in_timer = 0.4;
+    cam.blink_camera_from = ae::Vec2::new(9.0, 9.0);
+
+    cam.reset_to_spawn(0.08);
+
+    assert_eq!(
+        cam.blink_in_timer, 0.0,
+        "the old blink survived a reset, so the camera eases from a position \
+         two rooms ago"
+    );
+    assert_eq!(
+        cam.camera_snap_timer, 0.08,
+        "the reset cleared the snap it was supposed to keep — this is the exact \
+         defect, and it is the one a two-step spelling let each placer make \
+         independently"
+    );
+}
+
+/// ⭐⭐ A RESET CLEARS THE BLINK AND STILL LETS THE PLACER ASK FOR A SNAP.
+///
+/// ⛔⛔ THE ORDER IS THE BUG THIS PINS. `reset()` is right to clear the blink —
+/// the old blink is over — but it clears the SNAP with it, so the one moment the
+/// camera most needs to jump was the one moment it had been told to ease. Jon
+/// measured the result: a same-room teleport panned the camera 440px over about
+/// forty ticks.
+///
+/// ⭐ AND `snap_after_placement` TAKES THE LONGER WINDOW rather than assigning,
+/// so a body placed while a door snap is still running does not SHORTEN it.
+#[test]
+fn a_placement_can_ask_for_a_snap_that_a_reset_would_otherwise_have_cleared() {
+    let mut cam = super::PlayerBlinkCameraState::default();
+    cam.blink_in_timer = 0.4;
+    cam.camera_snap_timer = 0.05;
+
+    cam.reset();
+    assert_eq!(
+        cam.camera_snap_timer, 0.0,
+        "the reset left a snap standing, so this test is not describing the \
+         situation the placer has to repair"
+    );
+    assert_eq!(cam.blink_in_timer, 0.0, "the reset kept the old blink");
+
+    cam.snap_after_placement(0.08);
+    assert_eq!(
+        cam.camera_snap_timer, 0.08,
+        "the placer asked for a snap and did not get one — the camera will ease \
+         to a body that was teleported"
+    );
+
+    // A shorter request must not shorten a longer window already running.
+    cam.snap_after_placement(0.01);
+    assert_eq!(
+        cam.camera_snap_timer, 0.08,
+        "a second, shorter placement cut the snap window short"
+    );
+}
+
+/// A room is zoomed by the largest request for it, and a domain's next
+/// publication replaces its last. The first room is asked for 1.2 by one
+/// domain and 1.5 by another; the second is asked for nothing. When the
+/// larger asker publishes nothing, the first room falls back to 1.2 and not
+/// to scale.
+#[test]
+fn a_room_is_zoomed_by_the_largest_request_and_a_publication_replaces_the_last() {
+    use crate::lifecycle::LiveRoomInstance;
+    let first = Some(LiveRoomInstance::ACTIVATION.next());
+    let second = first.map(LiveRoomInstance::next);
+    let mut requests = RoomZoomRequests::default();
+    requests.publish("waves", [(first, 1.2)]);
+    requests.publish("bosses", [(first, 1.5), (second, 1.0)]);
+    assert_eq!(
+        (requests.zoom_in(first), requests.zoom_in(second), requests.zoom_in(None)),
+        (1.5, 1.0, 1.0),
+        "(the room two domains zoom, the room asked for scale, no room)"
+    );
+    requests.publish("bosses", []);
+    assert_eq!(requests.zoom_in(first), 1.2, "the other domain's request stands");
+}

@@ -1,0 +1,35 @@
+[package]
+name = "ambition_shrine"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Heal/save shrines: the rest interaction that heals each driven body at a placed shrine and establishes one checkpoint through the session. An optional capability; a composition installs ShrinePlugin."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+# The bag a rest restocks (`ItemMeta::restock_at_rest`).
+ambition_items = { path = "../ambition_items" }
+# Component, Query, Res and MessageWriter only. This crate draws nothing.
+bevy = { version = "0.19.1", default-features = false }
+# `BodyKinematics`, `SweepSample`, `ActorResources` and the AABB test.
+ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+# `BodyHealth` (the heal) and `ActorControl` (the interact edge).
+ambition_characters = { path = "../ambition_characters" }
+# `DrivenBodies`: every body a seat drives can rest.
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
+# The mana resource that a rest refills.
+ambition_abilities = { path = "../ambition_abilities" }
+# `LiveRooms`, the primary-player marker and the schedule vocabulary.
+ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+# `HealShrine`: the placed rest point.
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
+# `RestCheckpoints`: the checkpoint a rest establishes.
+ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
+ambition_sfx = { path = "../ambition_sfx" }
+
+[dev-dependencies]
+# The save a test reads its checkpoint from.
+ambition_persistence = { path = "../ambition_persistence" }

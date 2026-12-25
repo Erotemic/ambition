@@ -1,0 +1,20 @@
+(
+    characters: {
+        "drake": (
+            display_name: "Drake",
+            manifest: "sprites/full/drake_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(88.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "drake_bite",
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("drake_defender"),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            tags: ["fantasy", "beast", "dragon", "quadruped", "no_hands", "drake"],
+            hall_dialogue_id: Some("hall_drake"),
+            max_health: Some(10),
+            barks: (hall: ["*it scrapes a long claw across the rock*"]),
+        ),
+    },
+)

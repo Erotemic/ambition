@@ -1,0 +1,2219 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#7796b9",
+    "#e4dce1"
+  ],
+  "fog_color": "#d5d6e2",
+  "fog_distance": 2700,
+  "fog_max": 0.66,
+  "camera": {
+    "target": [
+      1040,
+      235
+    ],
+    "view_height": 580,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "cards": [
+    {
+      "id": "sky-0",
+      "target": "math_layer_float_torus",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -900,
+        1450,
+        -2700
+      ],
+      "scale": 2.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-1",
+      "target": "math_layer_float_mobius",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        120,
+        750,
+        -1600
+      ],
+      "scale": 1.2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-2",
+      "target": "math_layer_float_roots",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        820,
+        1800,
+        -2800
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-3",
+      "target": "math_layer_float_icosahedron",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1550,
+        1520,
+        -1500
+      ],
+      "scale": 1.65,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-4",
+      "target": "math_layer_float_trefoil",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2350,
+        2050,
+        -2900
+      ],
+      "scale": 2.7,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-5",
+      "target": "math_layer_float_infinity",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3100,
+        1480,
+        -1850
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-6",
+      "target": "math_layer_float_lattice",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3950,
+        1750,
+        -2400
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "sky-7",
+      "target": "math_layer_float_rose",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        4800,
+        1000,
+        -1300
+      ],
+      "scale": 1.2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "linear-0",
+      "target": "math_landscape_eigenspace",
+      "module": "math_landscape_layers",
+      "category": "props",
+      "pos": [
+        450,
+        1150,
+        -2600
+      ],
+      "scale": 2.4,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.73
+    },
+    {
+      "id": "linear-1",
+      "target": "math_landscape_subspace_planes",
+      "module": "math_landscape_layers",
+      "category": "props",
+      "pos": [
+        2650,
+        1800,
+        -3200
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.73
+    },
+    {
+      "id": "linear-2",
+      "target": "math_landscape_vector_field",
+      "module": "math_landscape_layers",
+      "category": "props",
+      "pos": [
+        3800,
+        950,
+        -1200
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.73
+    },
+    {
+      "id": "pascal-0",
+      "target": "math_mountain_pascal_crystal",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        1050,
+        1380,
+        -1100
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "pascal-1",
+      "target": "math_mountain_pascal_crystal",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        2850,
+        1850,
+        -2100
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "pascal-2",
+      "target": "math_mountain_pascal_crystal",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        -650,
+        850,
+        -1800
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "math-sky",
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "cloud-0",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -2100,
+        1350,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-1",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -850,
+        1580,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-2",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        400,
+        1810,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-3",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1650,
+        1350,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-4",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2900,
+        1580,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-5",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        4150,
+        1810,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "cloud-6",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        5400,
+        1350,
+        -3500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "clouds",
+      "paint": 0,
+      "opacity": 0.72
+    },
+    {
+      "id": "far-ground-0-0",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -4024.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-1",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -3112.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-2",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -2200.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-3",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1288.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-4",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -376.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-5",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        536.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-6",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1448.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-7",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2360.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-8",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3272.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-9",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        4184.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-10",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        5096.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-11",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        6008.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-12",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        6920.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-0-13",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        7832.0,
+        -216.0,
+        -2800
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.6958333333333333,
+        0.6
+      ]
+    },
+    {
+      "id": "far-0-0",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        -2800,
+        -297.0,
+        -2800
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-0-1",
+      "target": "math_mountain_far_1",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        -500,
+        -297.0,
+        -2800
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-0-2",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        1800,
+        -297.0,
+        -2800
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-0-3",
+      "target": "math_mountain_far_1",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        4100,
+        -297.0,
+        -2800
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-0-4",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        6400,
+        -297.0,
+        -2800
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-ground-1-0",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -4024.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-1",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -3112.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-2",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -2200.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-3",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1288.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-4",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -376.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-5",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        536.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-6",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1448.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-7",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2360.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-8",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3272.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-9",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        4184.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-10",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        5096.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-11",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        6008.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-12",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        6920.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "far-ground-1-13",
+      "target": "math_biome_grass_woods",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        7832.0,
+        -186.0,
+        -1450
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.6958333333333333,
+        0.6
+      ]
+    },
+    {
+      "id": "far-1-0",
+      "target": "math_mountain_far_1",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        -2800,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-1-1",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        -1100,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-1-2",
+      "target": "math_mountain_far_1",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        600,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-1-3",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        2300,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-1-4",
+      "target": "math_mountain_far_1",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        4000,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "far-1-5",
+      "target": "math_mountain_far_0",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        5700,
+        -253.4,
+        -1450
+      ],
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-mountains",
+      "paint": 0
+    },
+    {
+      "id": "main-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -32,
+        32,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-1",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        320,
+        96,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-2",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        608,
+        160,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-3",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        832,
+        224,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-4",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1184,
+        288,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-5",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1472,
+        352,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-6",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1824,
+        416,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "main-7",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        2112,
+        480,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "upper-0",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        320,
+        416,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "upper-1",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        544,
+        480,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "upper-2",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        896,
+        544,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "upper-3",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1184,
+        608,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "upper-4",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1408,
+        672,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
+    },
+    {
+      "id": "depth-0-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -284.8,
+        484.8,
+        -1500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-0-0",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -114.0,
+        430.488,
+        -1500
+      ],
+      "scale": 0.5319999999999999,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-0-1",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        355.2,
+        612.8,
+        -1500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-0-1",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        526.0,
+        558.488,
+        -1500
+      ],
+      "scale": 0.5319999999999999,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-0-2",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        931.2,
+        740.8,
+        -1500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-0-2",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1102.0,
+        686.488,
+        -1500
+      ],
+      "scale": 0.5319999999999999,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-0-3",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1571.2,
+        868.8,
+        -1500
+      ],
+      "scale": 2.8,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-0-3",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1742.0,
+        814.488,
+        -1500
+      ],
+      "scale": 0.5319999999999999,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-1-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        134.4,
+        -314.4,
+        -850
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-1-0",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        232.0,
+        -345.864,
+        -850
+      ],
+      "scale": 0.30400000000000005,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-1-1",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        774.4,
+        -186.4,
+        -850
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-1-1",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        872.0,
+        -217.864,
+        -850
+      ],
+      "scale": 0.30400000000000005,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-1-2",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1350.4,
+        -58.4,
+        -850
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-1-2",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1448.0,
+        -89.864,
+        -850
+      ],
+      "scale": 0.30400000000000005,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-1-3",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1990.4,
+        69.6,
+        -850
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-1-3",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2088.0,
+        38.136,
+        -850
+      ],
+      "scale": 0.30400000000000005,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-2-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -187.2,
+        -522.8,
+        130
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-2-0",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -83.5,
+        -556.168,
+        130
+      ],
+      "scale": 0.323,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-2-1",
+      "target": "math_highland_island_b",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        452.8,
+        -394.8,
+        130
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-2-1",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        556.5,
+        -428.168,
+        130
+      ],
+      "scale": 0.323,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-2-2",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1028.8,
+        -266.8,
+        130
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-2-2",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1132.5,
+        -300.168,
+        130
+      ],
+      "scale": 0.323,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "depth-2-3",
+      "target": "math_highland_island_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1668.8,
+        -138.8,
+        130
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "fern-2-3",
+      "target": "math_biome_fern_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1772.5,
+        -172.168,
+        130
+      ],
+      "scale": 0.323,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "vegetation",
+      "paint": 3
+    },
+    {
+      "id": "near-island-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -157.6,
+        -242.4,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-island-1",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1442.4,
+        -322.4,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-island-2",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        2342.4,
+        257.6,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "v21-island-root-0",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        160.0,
+        -45,
+        -35
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-island-root-2",
+      "target": "math_foreground_pendant_root_mauve",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        752.0,
+        83,
+        -35
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-island-root-3",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1024.0,
+        147,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-root-5",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1664.0,
+        275,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-root-7",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        2304.0,
+        403,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-near-fold",
+      "target": "math_foreground_split_overhang",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        360,
+        830,
+        175
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v21-island-lower-rib",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1540,
+        -80,
+        210
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "cantor-near-west",
+      "target": "math_foreground_cantor_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        180,
+        730,
+        220
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "cantor-near-east",
+      "target": "math_foreground_cantor_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1720,
+        770,
+        240
+      ],
+      "scale": 1.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "cantor-low-fold",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1180,
+        40,
+        175
+      ],
+      "scale": 0.95,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        1000,
+        192,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.55,
+      "band": "play-plane",
+      "paint": 50
+    }
+  ]
+}

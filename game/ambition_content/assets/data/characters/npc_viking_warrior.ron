@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_viking_warrior": (
+            display_name: "Viking Warrior",
+            tumbles: true,
+            manifest: "sprites/full/viking_warrior_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 185 cm.
+            standing_height: Some(71.6),
+            composition: None,
+            default_brain: "melee_brute_striker",
+            default_action_set: "striker_swipe",
+            tags: ["enemy"],
+        barks: (
+            on_hit: ["Death comes for you!", "Worthy foe!", "Skål — to your defeat!"],
+            provoked: ["To battle!"],
+            hall: ["No mead, no glory, decent ceiling height. The warrior compromises.", "If this is the afterlife, the warrior has notes for management."],
+        ),
+        hall_dialogue_id: Some("hall_npc_viking_warrior"),
+        ),
+    },
+)

@@ -1,0 +1,19 @@
+(
+    character: "performer",
+    knockback_weight: Some(0.91),
+    body: Some((
+        max_run_speed: Some(304.0),
+        initial_dash_speed: Some(375.0),
+        max_air_speed: Some(266.0),
+        gravity: Some(1110.0),
+    )),
+    move_damage: {
+        "performer_dash_attack": [9],
+    },
+    move_timing: {
+        "performer_jab": (hit_s: 0.0500, last_s: 0.1000, total_s: 0.2833, swing: Some("swing.light")),
+        "performer_dash_attack": (hit_s: 0.1333, last_s: 0.2333, total_s: 0.5333, swing: Some("swing.light")),
+        "performer_smash_forward": (hit_s: 0.1833, last_s: 0.2833, total_s: 0.6667, swing: Some("swing.heavy")),
+        "performer_smash_up": (hit_s: 0.2000, last_s: 0.2833, total_s: 0.6167, swing: Some("swing.heavy")),
+    },
+)

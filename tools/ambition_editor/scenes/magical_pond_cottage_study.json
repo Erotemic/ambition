@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#c5c5e2",
+    "#f1dfcb"
+  ],
+  "fog_color": "#d9d8d3",
+  "fog_distance": 550,
+  "fog_max": 0.52,
+  "camera": {
+    "target": [
+      0,
+      115
+    ],
+    "view_height": 350,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "cards": [
+    {
+      "id": "distant-grove-0",
+      "target": "fantasy_forest_deep_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -480,
+        16,
+        -340
+      ],
+      "scale": 0.64,
+      "anchor": [
+        0.5,
+        0.9574468085106383
+      ],
+      "band": "far-woods",
+      "tint": "#c3ccd0",
+      "flip": false
+    },
+    {
+      "id": "distant-grove-1",
+      "target": "fantasy_forest_deep_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        16,
+        -340
+      ],
+      "scale": 0.64,
+      "anchor": [
+        0.5,
+        0.9574468085106383
+      ],
+      "band": "far-woods",
+      "tint": "#c3ccd0",
+      "flip": true
+    },
+    {
+      "id": "distant-grove-2",
+      "target": "fantasy_forest_deep_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        480,
+        16,
+        -340
+      ],
+      "scale": 0.64,
+      "anchor": [
+        0.5,
+        0.9574468085106383
+      ],
+      "band": "far-woods",
+      "tint": "#c3ccd0",
+      "flip": false
+    },
+    {
+      "id": "left-grove",
+      "target": "fantasy_forest_edge_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -310,
+        7,
+        -145
+      ],
+      "scale": 0.63,
+      "anchor": [
+        0.5,
+        0.9583333333333334
+      ],
+      "band": "woods",
+      "tint": "#d0d6bf"
+    },
+    {
+      "id": "right-grove",
+      "target": "fantasy_forest_edge_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        310,
+        7,
+        -145
+      ],
+      "scale": 0.63,
+      "anchor": [
+        0.5,
+        0.9583333333333334
+      ],
+      "band": "woods",
+      "tint": "#d0d6bf",
+      "flip": true
+    },
+    {
+      "id": "left-tree",
+      "target": "fantasy_forest_oak",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -245,
+        0,
+        -60
+      ],
+      "scale": 0.71,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "band": "woods"
+    },
+    {
+      "id": "right-tree",
+      "target": "fantasy_forest_ash",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        253,
+        0,
+        -64
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0.9615384615384616
+      ],
+      "band": "woods"
+    },
+    {
+      "id": "rear-ground",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        0,
+        -25
+      ],
+      "scale": 0.7,
+      "anchor": [
+        0.5,
+        0.0782608695652174
+      ],
+      "band": "ground"
+    },
+    {
+      "id": "walk-face",
+      "target": "fantasy_forest_walk_face",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.7,
+      "anchor": [
+        0.5,
+        0.13
+      ],
+      "band": "reference-geometry"
+    },
+    {
+      "id": "stool-cottage",
+      "target": "magical_pond_cottage",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        0,
+        0,
+        -7
+      ],
+      "scale": 0.3333333333333333,
+      "anchor": [
+        0.5,
+        0.9815789473684211
+      ],
+      "band": "house"
+    },
+    {
+      "id": "logs",
+      "target": "magical_pond_cottage_logpile",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        -172,
+        0,
+        -5
+      ],
+      "scale": 0.3333333333333333,
+      "anchor": [
+        0.5,
+        0.9117647058823529
+      ],
+      "band": "garden"
+    },
+    {
+      "id": "mail",
+      "target": "magical_pond_cottage_mailbox",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        -127,
+        0,
+        -3
+      ],
+      "scale": 0.3333333333333333,
+      "anchor": [
+        0.5,
+        0.9293478260869565
+      ],
+      "band": "garden"
+    },
+    {
+      "id": "flower-box",
+      "target": "magical_pond_cottage_planter",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        133,
+        0,
+        -3
+      ],
+      "scale": 0.3333333333333333,
+      "anchor": [
+        0.5,
+        0.875
+      ],
+      "band": "garden"
+    },
+    {
+      "id": "flower-bank-0",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        -233,
+        0,
+        -11
+      ],
+      "scale": 0.44,
+      "anchor": [
+        0.5,
+        0.9166666666666666
+      ],
+      "band": "garden",
+      "flip": false
+    },
+    {
+      "id": "flower-bank-1",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        204,
+        0,
+        -11
+      ],
+      "scale": 0.44,
+      "anchor": [
+        0.5,
+        0.9166666666666666
+      ],
+      "band": "garden",
+      "flip": true
+    },
+    {
+      "id": "flower-bank-2",
+      "target": "magical_pond_cottage_flowers",
+      "module": "magical_pond_cottage",
+      "category": "props",
+      "pos": [
+        264,
+        0,
+        -11
+      ],
+      "scale": 0.44,
+      "anchor": [
+        0.5,
+        0.9166666666666666
+      ],
+      "band": "garden",
+      "flip": false
+    },
+    {
+      "id": "fern-0",
+      "target": "fantasy_forest_ferns",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -255,
+        0,
+        -10
+      ],
+      "scale": 0.6,
+      "anchor": [
+        0.5,
+        0.8727272727272727
+      ],
+      "band": "garden",
+      "flip": false
+    },
+    {
+      "id": "fern-1",
+      "target": "fantasy_forest_ferns",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        246,
+        0,
+        -10
+      ],
+      "scale": 0.6,
+      "anchor": [
+        0.5,
+        0.8727272727272727
+      ],
+      "band": "garden",
+      "flip": true
+    },
+    {
+      "id": "fungi-0",
+      "target": "fantasy_forest_fungi",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -210,
+        0,
+        -2
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        0.8243243243243243
+      ],
+      "band": "garden",
+      "flip": false
+    },
+    {
+      "id": "fungi-1",
+      "target": "fantasy_forest_fungi",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        211,
+        0,
+        -2
+      ],
+      "scale": 0.45,
+      "anchor": [
+        0.5,
+        0.8243243243243243
+      ],
+      "band": "garden",
+      "flip": true
+    },
+    {
+      "id": "ground-behind-woods-0",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        20,
+        -333
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        0.0782608695652174
+      ],
+      "band": "ground",
+      "tint": "#b4c0ae"
+    },
+    {
+      "id": "ground-behind-woods-1",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        9,
+        -138
+      ],
+      "scale": 0.86,
+      "anchor": [
+        0.5,
+        0.0782608695652174
+      ],
+      "band": "ground",
+      "tint": "#bdc9ac"
+    },
+    {
+      "id": "ground-behind-woods-2",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        0,
+        3,
+        -58
+      ],
+      "scale": 0.76,
+      "anchor": [
+        0.5,
+        0.0782608695652174
+      ],
+      "band": "ground",
+      "tint": "#d3d6ba"
+    }
+  ]
+}

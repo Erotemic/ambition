@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Benin City (wave A, the Atlantic world). The brass caster is an
+        // original man of the casters' guild; Iyoba Idia is the real first
+        // queen mother of Benin, told with respect; Lord Finders-Keepers is a
+        // parody of the looters of 1897 and of the museums that keep the loot.
+        "npc_history_brass_caster": (
+            display_name: "Brass Caster of Igun Street",
+            // An original Edo brass caster of the Igun Eronmwon guild, with a wax model and a crucible in tongs.
+            manifest: "sprites/full/history_brass_caster_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "benin_city", "peaceful"],
+            barks: (
+                idle: ["Wax, clay, fire, brass. In that order. Never any other order.", "This one is a horn player. Listen closely and you can almost hear him.", "*he squints into the furnace, and judges the heat by its colour*"],
+                hall: ["Only our guild may cast brass in Benin, and only for the Oba. The plaques on the palace pillars are ours: the history of the court, in metal.", "The Portuguese bring brass rings by the shipload. We melt them and make them worth something."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_brass_caster"),
+        ),
+    },
+)

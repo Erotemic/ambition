@@ -1,0 +1,16 @@
+(
+    id: "mother_lode",
+    name: "Mother Lode",
+    max_hp: 30,
+    slow_motion_finish: true,
+    phase1_to_transition_hp: 0.72,
+    phase2_to_enrage_hp: 0.40,
+    intro_seconds: 1.05,
+    transition_seconds: 0.48,
+    enrage_seconds: 1.38,
+    wake_radius: Some(360.0),
+    music_intro: "fast_paced_violin_boss",
+    music_phase1: "fast_paced_violin_boss",
+    music_phase2: "fast_paced_violin_boss",
+    music_enrage: "fast_paced_violin_boss",
+)

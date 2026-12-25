@@ -1,0 +1,27 @@
+type: ipfs-sidecar
+cid: bafybeifvnqvblny57zbvqdwlvmpsg3hwyaj6sr7tvznozmpauwef3ppq7u
+rel_path: concept_art
+size: 178.58 MiB
+num_items: 122
+add_config:
+  path: concept_art
+  name: null
+  recursive: true
+  progress: true
+  cid_version: 1
+  raw_leaves: false
+  only_hash: false
+  pin: true
+  sidecar: true
+  update_gitignore: true
+  git_add_sidecar: true
+  dry_run: false
+add_datetime: 2026-10-25T105820-5
+add_duration: 30.282884481945075
+local_quickstat:
+  kind: dir
+  bytes: 187252759
+  mtime: 1792525592.1875417
+  nfiles: 105
+pin_name: pkg:github/Erotemic/ambition#assets/concept_art
+pin_name_source: generated

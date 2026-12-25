@@ -1,0 +1,13 @@
+(
+    characters: {
+        "npc_bob_01_puppet": (
+            display_name: "Bob (Jointed Puppet)",
+            manifest: "sprites/full/bob_01_puppet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_bob"),
+            generation: Some((lineage: "bob", era: "puppet")),
+            tags: ["smash_skin"],
+        ),
+    },
+)

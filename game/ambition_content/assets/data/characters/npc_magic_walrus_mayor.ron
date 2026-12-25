@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_magic_walrus_mayor": (
+            display_name: "Mayor Huckleberry",
+            manifest: "sprites/full/magic_walrus_mayor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(44.5),
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            locomotion: Some((run_speed: 80.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            max_health: Some(4),
+            tags: ["townsfolk", "peaceful"],
+            cast: (importance: Tertiary),
+            authoring_description: "The blueberry-shaped walrus mayor of the Magic Dimension.",
+        ),
+    },
+)

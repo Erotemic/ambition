@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The kraken arm: one huge tentacle of the monster of the old maps,
+        // up out of a cargo hatch. Slow and heavy: it scoots its hatch along
+        // the deck, rears high over it (its windup row) and slams down flat on
+        // the deck in front. The slam stays down a beat: that is the opening.
+        "kraken_arm": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Kraken Arm",
+            manifest: "sprites/full/kraken_arm_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(96.0),
+            composition: None,
+            default_action_set: "kraken_arm_slam",
+            locomotion: Some((run_speed: 60.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 500.0,
+                attack_range: 64.0,
+                patrol_effort: 0.2,
+                chase_effort: 0.6,
+                // It lies on the deck after the slam: walk over it, or hit it.
+                attack_cooldown_s: 1.3,
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true, footsies: Some((hold_px: 100.0, wait_s: 0.9))),
+            )),
+            max_health: Some(10),
+            mass: Some(6.0),
+            tags: ["enemy", "history", "sail", "kraken"],
+        barks: (
+            on_hit: ["*the arm curls up tight*", "*a hiss from the hold*"],
+            provoked: ["*the hatch creaks open*"],
+            idle: ["*drip*", "*something big turns over in the hold*", "*the tip curls, and uncurls, and curls*"],
+            hall: ["*on the hatch, in old ink: HERE BE DRAGONS. Somebody has crossed out DRAGONS.*", "*the old maps drew monsters where nobody had sailed yet. It was a way to say: we do not know. This arm says it louder.*"],
+        ),
+        hall_dialogue_id: Some("hall_kraken_arm"),
+        ),
+    },
+)

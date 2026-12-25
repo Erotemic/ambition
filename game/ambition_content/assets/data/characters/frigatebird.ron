@@ -1,0 +1,36 @@
+(
+    characters: {
+        // The frigatebird: the great frigatebird of the open ocean, black, with
+        // long crooked wings, a forked tail and a red throat pouch puffed up.
+        // It glides; it lifts its wings high (its windup row) and swoops at
+        // you hooked bill first. It has no shot: a floater that strikes in
+        // melee swoops, so it is `Aerial`.
+        "frigatebird": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Frigatebird",
+            manifest: "sprites/full/frigatebird_spritesheet.ron",
+            tier: Giant,
+            body_kind: Floating,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "frigatebird_swoop",
+            locomotion: Some((run_speed: 190.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 620.0,
+                attack_range: 160.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.4, notice_s: 0.4),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "history", "wayfinders", "bird"],
+        barks: (
+            on_hit: ["KRRAK!", "The pouch! It took twenty minutes to puff that up!"],
+            provoked: ["*the red pouch swells, and swells*"],
+            idle: ["*it hangs on the wind and does not flap once*", "*clack-clack of the long bill*"],
+            hall: ["I cannot land on the sea: my feathers are not waterproof. So at dusk I fly home to land, and every navigator on the ocean watches which way I go.", "Other birds catch fish. I catch the other birds, shake them until they drop the fish, and catch the fish before it hits the water. It is called efficiency."],
+        ),
+        hall_dialogue_id: Some("hall_frigatebird"),
+        ),
+    },
+)

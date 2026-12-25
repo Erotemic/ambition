@@ -1,0 +1,31 @@
+(
+    characters: {
+        // Air elemental: whorled cloud banks with a cutting gust attack.
+        "air_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Air Elemental",
+            hall_dialogue_id: Some("hall_air_elemental"),
+            manifest: "sprites/full/air_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(58.0),
+            composition: None,
+            default_action_set: "air_elemental_gust",
+            locomotion: Some((run_speed: 110.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 500.0,
+                attack_range: 135.0,
+                tactics: (dive_tell_s: 0.40, notice_s: 0.45),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "fantasy", "elemental", "air", "wind"],
+            barks: (
+                hall: ["*a cold draft passes by*"],
+                on_hit: ["*the gale breaks and gathers again*"],
+                provoked: ["*a cutting gust rises*"],
+                idle: ["*whorl*", "*a cold draft passes by*"],
+            ),
+        ),
+    },
+)

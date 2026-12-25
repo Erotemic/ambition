@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_castle_dunmore": (
+            display_name: "Brigid Dunmore",
+            // Shop steward of the castle's henchpersons.
+            manifest: "sprites/full/castle_dunmore_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 172 cm.
+            standing_height: Some(66.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "castle_godwin", "peaceful"],
+            barks: (
+                idle: ["Helmets with eyeholes. It is not a lot to ask.", "Local Six-Six-Six of the Henchpersons' Guild is in session. That means the kettle is on."],
+                hall: ["We are not against evil. We are against evil without a pension.", "Every hero who comes through here gets a free hit on one of my members. We are negotiating that."],
+            ),
+            hall_dialogue_id: Some("hall_npc_castle_dunmore"),
+        ),
+    },
+)

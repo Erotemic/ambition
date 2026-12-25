@@ -1,0 +1,429 @@
+# Continuous surface-to-space travel: the design spike
+
+**State:** ACTIVE, **selected for Western (Jon, 2026-12-23),** and in the hands
+of the space travel session; see the
+[Western queue](../queues/western.md#sky-and-space).
+S2 and S3 are built: turn on flight in any outdoor room of
+the Western, go up into space, and come down on the Western, on Eureka (the
+science dimension's planet) or on the little moon, where the aliens live. S4
+(space from a chart, with rocks to break) and the warp of S5 are built too.
+The first voyage of S5 is built; the others are content. An agent judges each step
+from traces and captured frames; no step waits for a person to fly it.
+**Jon, 2026-12-24: the Western and Eureka must not share a space.** They are two
+dimensions, and only a gate joins them. What this page says of a flight between
+them is what is built now, and not what is wanted:
+[each dimension has its own space](../game/space-by-dimension.md).
+**Jon, 2026-12-23:** a room change at the space boundary is acceptable for
+now, if the parts that can make it seamless later stay in place. On 2026-12-24 he
+asked for the seamless one:
+[from the ground to another planet with no cut](../game/unbroken-space-flight.md). A first set of
+measurements ran on 2026-12-22. Story mechanics SM18,
+[`../game/story-mechanics.md`](../game/story-mechanics.md).
+
+**Customer:** the story's Ship of the Imagination voyages: a learned
+technique that manifests a small vessel and flies it from a planet's
+surface, through the sky, to another planet in the same dimension, with
+no loading zone in between. The story asks for a smooth, consistent
+crossing, not a literal astronomical simulation.
+
+## What exists
+
+- Per-body gravity and directional gravity zones
+  (`ambition_platformer2d_shared_tangle::gravity`). A zone is a box with
+  one fixed direction.
+- One static circular world is planned as CV4 in
+  [curved surfaces and local gravity](curved-surfaces-and-local-gravity.md);
+  that page says not to build CV5 (a named surface field) or moving
+  planets yet.
+- Free flight (`AbilitySet::fly`) and the TwinTrack spacecraft, which is
+  permanent free flight with no gravity.
+- Rooms and edges: open-world residency keeps more than one room live,
+  and a "Continuous" room exit changes only how a crossing looks.
+- A space layer that the space elevator reaches through a room crossing
+  ([world layers](../game/world-layers-and-travel.md)).
+
+## The question
+
+Can one long, continuous region carry a body from standing on a planet,
+through a gravity transition, into free flight, and down onto a second
+body, while rooms stream in and out under it, without a visible crossing
+and without breaking rollback, portals or the camera?
+
+## The spike
+
+Build it in a throwaway branch, in one development room set. Measure,
+then delete the branch and keep the findings.
+
+1. **One planet.** A circular body (CV4) whose gravity points to its
+   centre while the body is within its well, as a gravity source rather
+   than a box zone.
+2. **One moon.** A second, smaller circular body at a fixed position,
+   with its own well. Where the wells meet, the stronger pull wins; a body
+   between them falls toward one of them.
+3. **One vessel.** A mount (ADR 0020) with free flight and thrust. A body
+   that boards it in a well rises out of the well under thrust and flies
+   free outside both wells.
+4. **Streaming.** The region is several rooms joined by continuous edges.
+   The vessel crosses at least two of them on the way.
+
+## What to measure
+
+| Question | Pass |
+|---|---|
+| The walker on a curved surface | A body walks once round the planet with its feet on the surface and its pose upright to the local down, at 60 Hz, with no stall or tunnel. |
+| The handover between wells | A body that leaves one well and enters the other changes down smoothly; no frame has two downs. |
+| Rollback | A sync-test session with a rewind across the handover and across a room edge stays bit-identical. |
+| Streaming | The vessel crosses two room edges at full speed with no hitch the player sees, and no body is left behind in an unloaded room. |
+| Camera | The camera turns with the local down without a snap. |
+| Cost | The region's sim time per tick at 144 Hz on the VM, with Tracy off. |
+
+## The decision it informs
+
+- **All pass:** select CV5 as a gravity-source field, a pilotable vessel
+  form for the Ship of the Imagination, and a continuous-region room
+  layout. Write the work as numbered cards on this page.
+- **Walking or rollback fails:** keep planets as authored set pieces
+  (a room per orbit, crossings dressed as a continuous flight), and say so
+  to the maintainer before any voyage content is authored.
+- **Only streaming or cost fails:** keep the planets and the vessel, and
+  put a short dressed transition where the space leg crosses rooms.
+
+The maintainer decides between these with the measurements in hand.
+
+## Findings, 2026-12-22
+
+The spike ran against the engine as it is: no circular world exists (CV4
+in [curved surfaces](curved-surfaces-and-local-gravity.md) is unbuilt, and
+it needs CV3, the continuous-down walker). Each question was measured with
+a throwaway app test in the sandbox (debug build, 60 Hz fixed step); the
+test was deleted after the run, as this page asks.
+
+| Question | Measured | Result |
+|---|---|---|
+| The walker on a curved surface | A room's ambient down turned 20 degrees off vertical, the player walking on a flat floor for 120 ticks: on the ground 0 of 120 ticks; it slid 595 px. At 45 degrees: 0 of 120, 684 px. Control, vertical down: 117 of 120, 403 px | **Fails.** The walker grounds only on a cardinal down, as the curved-surfaces page predicts (CV3) |
+| The handover between wells | The room's down flipped from +y to -y mid-air: the body's height stayed continuous and turned smoothly (229.99 at the apex, no jump), and each tick had one down | **Passes** for a turn of the whole room's down; a per-body field between two wells is not built |
+| Rollback | Not run across a gravity handover. The rewinding schedule restores a room's ambient down (`BaseGravity` logs each turn for a rewind) | **Not measured** |
+| Streaming | The train lab ([story mechanics SM1 T2](../game/story-mechanics.md)): a rider carried across a room edge at 200 px/s arrives on the same car | **Passes** at train speed; a vessel's speed is not measured |
+| Camera | Not measured | — |
+| Cost | 12.2 ms a step in the debug build (opt-level 0, the lab room); not comparable to the 144 Hz release budget | **Not measured** in release |
+
+**Outcome:** the walking question fails, so the decision table's second
+row applies: keep planets as authored set pieces (a room per orbit, the
+crossings dressed as a continuous flight) unless the maintainer chooses to
+build CV3 and CV4 first. A later pass repeats the table after CV4, with a
+release build and a sync-test session across the handover.
+
+**Decision (2026-12-22, Jon):** the flight is continuous. Authored set
+pieces with scripted crossings, this table's second row, are rejected: they
+are the loading zones the story asks to avoid.
+
+## The design (Jon, 2026-12-22)
+
+> "I think space should be fairly large and open, and the different worlds
+> should be their own LDTK files [...] anywhere where there's like a ceiling
+> opening could be somewhere where you could potentially land. It's basically
+> a transition from the sky of one world into space, and then from space into
+> the sky of another world. [...] the camera can rotate pretty much freely
+> when you're in space, and then it aligns to whatever gravity field of the
+> world that you're in. So we would just really need to build the seamless
+> transition between the sky and the space, and then the other sky."
+
+- **Space is large and mostly procedural.** It has its own authoring format:
+  not drawn level geometry, but a chart. The chart states the planets, the
+  stations and other placed things by position, and names fields (debris,
+  asteroids, dust, stars) with a density and a seed. The rest is generated in
+  cells as the ship nears them. A cell is a room with an address, resolved
+  through the `RoomSource` that Hylbert's Hotel uses
+  ([addressed rooms](../../architecture/spatial-model.md#addressed-and-generated-rooms)), so
+  the same address always gives the same cell, on every peer and after a
+  rewind.
+- **Each world keeps its own level file and its flat ground,** and its
+  surface is a **ring**: walk far enough one way and you come back to where
+  you began. That is the side view of a round planet, whose rim is a circle.
+  The ring is made of rooms: the last one joins the first by an ordinary edge
+  exit, so no room has to wrap round on itself.
+- **Only some dimensions are planets.** Science and Western are (Jon,
+  2026-12-22). Math is not. The others are open: do not build for them, and
+  do not assume either answer.
+- **You land where you come down.** The angle of approach round the planet
+  maps to a place along the ring, and leaving maps back the same way. There
+  are no landing spots: anywhere with a sky will do.
+- **A band of sky** lies over the whole ring, as a level file of its own, so
+  that every angle has a way in. A place along its bottom edge is the place
+  on the ground under it, so where you fall decides where you arrive. Rooms
+  with an open top join it from below. A roof, a mountain or a closed room is
+  something you come down ON or beside, never a dead angle. Underground rooms
+  and interiors are not on the ring. The story settled this shape for Western
+  before (D13, `worlds/western.md`); it asks that only sky travel break the
+  flat map, never travel on the ground.
+- **The camera** turns freely in space and turns to the planet's down as the
+  ship enters its pull. By the time the sky begins, down is the room's down,
+  so no room has tilted gravity and nobody walks on a curve. CV3 and CV4 do
+  not block this. `CameraReferenceFrame::SubjectFrame` already turns a view
+  to its subject's down; start there.
+- **Warp** shortens the long legs. The screen can not show where a fast ship
+  is going, so (proposed) the player picks a destination first, the ship
+  stands at the trailing side of a wide view, and warp ends by itself at the
+  planet's pull.
+
+## Is it worth it?
+
+Not decided. Jon, 2026-12-22: "I'm not even sure if this makes it into the
+game. It might be too complicated, but we can certainly plan it out." So the
+work is in steps that each give the game something and can each be the last:
+
+| Step | Gives | Risk |
+|---|---|---|
+| **S1. A ring world** | A planet you can walk all the way round. Good without any ship | **Built for Western:** the Iron Road and the desert road wrap at the Outer and West Salt Plains, 64,944 units round ([world composition](../game/world-composition.md#western-capital)). Science is open at both ends |
+| **S2. The band of sky** | Flight over a whole world, and dropping in anywhere | **[Built](#s2-the-sky-over-the-whole-ring)** |
+| **S3. Space and a second planet** | Sky to space to another sky | **[Built](#s3-space-and-a-second-planet)** |
+| **S4. Space from a chart** | A large place to fly in | **[Built](#s4-space-from-a-chart)** |
+| **S5. Warp and voyages** | The Society's expeditions | **[Warp](#s5-warp-and-voyages) and [the first voyage](#the-first-voyage) are built** |
+
+### The first slice
+
+Jon: "seeing the seamless transition, going up and then sort of just seeing
+what it feels like is the first right step." It needs no ship: Scout flies
+with God Mode's All Abilities, which also lifts the Mana cost of flight.
+
+1. One stretch of the Western road, and a sky over that stretch alone.
+2. Fly up: the view pulls back, the sky thins to stars, the ground's far ends
+   bend down, and Scout is in space over a round planet. No cut.
+3. Turn, fly part of the way round, and come down on another part of the same
+   stretch.
+
+One planet is enough. It is a trial to look at, so placeholder art will do,
+and it may be thrown away.
+
+**Built 2026-12-23, and replaced the same day by [S2](#s2-the-sky-over-the-whole-ring),**
+which keeps its geometry and its picture. The room is in the history at
+`ce2600539f`. It showed the climb from the road to space with no room change,
+which is the pattern for a seamless S2.
+
+- **There is no seam to match.** The simulation stays one flat room: across is
+  a place on the ring, up is height. Only the picture bends. One set of meshes
+  draws the road and the planet, flat below 800 px and a full circle above
+  2,600 px, so no picture takes the place of another. Gravity does not tilt.
+- **The place under the body is the place it lands on,** at every height. This
+  is the design's "you land where you come down" with no mapping to do.
+- **The planet is at true size.** The ring is two stretches of the road (Sage
+  Basin and Red Mesa), 8,192 px round, a radius of 1,304 px.
+- **It writes no map.** It reads `frontier_belt_sage_basin` and
+  `frontier_belt_red_mesa` from `frontier.ldtk` when the room is made: their
+  blocks, props, scenery and coach roofs. New land in them shows in the trial.
+  It needs each of them 4,096 px wide with the road at y 1408, and it does not
+  draw a platform that moves.
+- **The far country** keeps its parallax over the road and comes to stand on
+  the rim as the ground bends.
+- **The stars** stay fixed while the body goes round, so the turn shows.
+- **The camera** needed one engine part: a camera zone can state how fast its
+  zoom follows (`zoom_hz`). The view's own fixed rate fell behind a body that
+  climbs at flight speed.
+- **Checked:** `the_sky_trial_flies_to_space_and_back` flies the trip with the
+  player's controls, and flies it again under a session that rewinds 4 ticks
+  each tick: the two paths are the same.
+
+What it does not answer:
+
+| Question | Now |
+|---|---|
+| Scout is very small in space (about 14 px on a 1080p screen, less farther out) | A ship three times as long helps. A marker or a smaller planet are the other ways |
+| A real world's size | Western's ring is 64,944 px, a radius of 10,336 px. At true size Scout is not visible beside it, so a real planet must shrink as the ground bends |
+| Another planet | Not built. Near a planet, down is always the planet. The free turn of the camera begins where a second one pulls |
+| Things that live on the road (the beests) | Left out: a body is drawn flat, so it would float when the ground bends |
+| The ends of the room | The ring repeats five times side by side and the sky stops at 5,000 px. A real ring joins its ends |
+| Cost | Not measured in a release build |
+
+### The ship
+
+**Scout's ship is built** (`imagination_ship.rs`, item `imaginationship`).
+
+- The menu's Use brings the ship out beside Scout with its `summon` row. Use
+  sends it away again with `dismiss`, but not while a rider is in it.
+- Interact boards it and gets out, with the hatch rows. It is a mount
+  (ADR 0020) that states `encloses`, so its rider is not drawn.
+- Inside, Scout has the ship's controls and none of Scout's own: no attack, no
+  item, and Interact only gets out (`EnclosesRider::controls`). The control gate
+  and the on-screen prompt read the same scheme.
+- Inside, Scout is out of the world's reach (`DepthPlane::INSIDE`): nothing
+  hits, grabs, targets or talks to Scout, and Scout does none of these. The ship
+  is neutral, so nobody attacks it.
+- The rider's stick flies it. It goes up through a sky and across space as
+  Scout's own flight does.
+- A ship that is left in a room is gone. Scout can call it again.
+- Every run starts with the item (Jon, 2026-12-24). No event in the world has
+  to give it.
+
+Not built: the interior (a concept only, a separate room behind the hatch),
+and the Society's own ship, which has art but no catalog row.
+
+**Start with Western.** Its ring exists, its road is outdoors, and its sky is
+already the point of the view: the gas giant. S2 there is one sky file over
+the belt (`frontier_belt` and the three rooms of the Number 9, x -7200 to 57744). The towns stand
+over the road, at y -1536 to 0, so for much of the ring the first ground
+under the sky is a town and not the road. Science comes second: mine yard,
+test range, gate court, quad and elevator station run west to east (x -4672
+to 6272), and its ring needs one new stretch to close. S3 then has its two
+real worlds, with no test planet.
+
+Open: the scale from ring to rim (Western is 64,944 units round, a rim of
+about 10,300 radius at full size, so the planet in space must be drawn
+smaller), whether Western is a moon, a belt or a cloud world (the story keeps
+all three), and what stands in the sky over a place whose rooms
+are tall.
+
+## S2, the sky over the whole ring
+
+**Built 2026-12-23.** `game/ambition_content/src/sky.rs` (the room source) and
+`presentation/sky.rs` (the picture). In the game: any outdoor room of the
+Western, flight on, go up. Directly: `--start-room sky/western`.
+
+- **The openings are derived, not authored.** A room source can open ways into
+  its rooms from the authored ones (`RoomSource::openings`). The sky opens the
+  clear part of the top of each outdoor `frontier_*` room, from where the map
+  puts it (`RoomMetadata::map_origin`). New land needs no edit for the sky. A
+  room with another right over it has no opening there: the way up is through
+  the upper one. An interior has none.
+- **Only flight goes up.** A jump from a high ledge does not leave the sky.
+- **You land where you are over.** The way down at each place leads to the
+  highest open room there. From a lower room you can go up, and you come down
+  on the higher one.
+- **The sky is about 8 times smaller than the country.** The ring is 64,944
+  units on the ground and 8,192 in the sky, so a turn takes about 11 seconds
+  at flight speed, and Scout stays visible beside the planet.
+- **The join is a new kind of opening,** `LoadingZonePresentation::Boundary`:
+  the world goes on at another scale. The room changes under its cover, and
+  the body keeps its share of the opening's width.
+- **The picture is the real country.** The largest cards and props of each
+  room under the open sky stand on the rim at the sky's scale. They are the
+  room's own art, not a baked strip. Each is drawn straight on its place; only
+  the ground and the air bend.
+- **Checked:** `the_western_sky_leads_to_space_and_back` flies with the
+  player's controls from a road room and from a town, goes part of the way
+  round, and lands in another room, the one that was under the body. The road
+  trip goes through the same rooms under a session that rewinds 4 ticks each
+  tick.
+
+| Not done | Now |
+|---|---|
+| No cut at the boundary | The room changes. To remove it, the sky must draw the room below at true size near the opening, or keep both rooms live. The bend already runs from flat to round, and the place maps one to one |
+| The ends of the sky | It holds five turns side by side, with a wall at each far end. A lap that never ends needs its ends joined |
+| Things that move | The trains and the people are not seen from the sky |
+| Cost in a release build | Not measured |
+
+## S3, space and a second planet
+
+**Built 2026-12-23,** in the same two files. Directly: `--start-room
+sky/space`.
+
+- **Space is one room,** `sky/space`, in true two dimensions. Each planet is a
+  round body at the size that its sky draws it, where
+  [the chart](#s4-space-from-a-chart) puts it.
+- **The second planet is Eureka,** the science dimension: the mine yard, the
+  test range, the gate court, the quad, the observatory and the elevator
+  station. Its land does not close yet, so the sky's ring joins its two ends.
+- **The crossing is exact.** A place at the top of a sky is one place in space
+  (`Planet::to_space`, `to_sky`). A room source states where a body arrives
+  and how far its speed turns (`RoomSource::carried`, `turned`). Pictures from
+  the two sides agree: the planet, the stars and the body are in the same
+  places on the screen.
+- **A planet pulls toward its middle.** A gravity zone with no direction is a
+  round well. Its pull ends 1,800 units above the sky; past that, down is the
+  room's down.
+- **The view turns with down.** A room can state the frame of its views
+  (`RoomMetadata::view_frame`), over the player's setting, and the stick is
+  read in the same frame. The camera eases from one down to the next.
+- **Marks.** Scout is about 12 px high here on a 1080p screen, so a ring marks
+  the body, and an arrow points to each planet that is out of view.
+- **Checked:** `a_flight_crosses_space_to_another_planet` flies from the
+  Western to Eureka and lands, with and without rewinds, and checks that no
+  crossing moves the body in space.
+
+| Not done | Now |
+|---|---|
+| No cut between a sky and space | The room still changes, but the pictures agree, so the change only has to stop showing |
+| Speed round a planet | At the top of a sky a sideways flight covers more of space than the same flight does in space (3 times at the Western, 6 at Eureka) |
+| Lands that close | Eureka's two ends still need a road between them on the ground |
+| Cost in a release build | Not measured |
+
+## S4, space from a chart
+
+**Built 2026-12-23.** `game/ambition_content/src/sky/chart.ron` places the
+planets and the gas giant, and names the fields of rocks. `sky/chart.rs` makes
+the rocks from it.
+
+- **A field states a middle, a reach, how thick it is, a seed and the shapes
+  of its rocks.** The rocks are made cell by cell, each cell from the seed and
+  its own place, so the same chart gives the same rocks on every peer.
+- **All the rocks are in one room.** The design asked for cells that load as
+  the ship nears them. At this size one room holds them all (its limit is 512
+  breakables at once, pieces included). Cells become rooms when space outgrows
+  that.
+- **The way between two planets is clear.** No rock is within 5,200 units of
+  the line between any two, so a traveler who flies at a planet meets none.
+- **The rocks are a small asteroids game** (Jon, 2026-12-23: "it would be kind
+  of fun if space was basically a little asteroids minigame"). One blow or shot
+  breaks a rock, and a wide one comes apart into two smaller ones, three sizes
+  deep. The view comes near among them. A field is whole again at the next
+  visit. They are ordinary breakables (`sky/rocks.rs`).
+- **The art** is `space_asteroid_*` in the sprite renderer.
+
+Not built: rocks that drift, a score or a reward, and things that shoot back.
+
+### The little moon
+
+Jon, 2026-12-23: "a second moon around the gas giant, and that second moon used
+our little green men and grays aliens, and maybe even our custom aliens. [...]
+it can have effectively no consequences for the game."
+
+- **Two rooms,** `alien_moon_flats` and `alien_moon_shelves`, in their own
+  `alien_moon.ldtk`, from `generators/alien_moon/make_specs.py`. They join at
+  both ends, so a walk goes all the way round.
+- **All fourteen aliens of the catalog live there** and say their Hall lines.
+  Nothing in the story reads the place. It may change when the canon of the
+  aliens is settled.
+- **The way there is the sky only.** No gate has it.
+- **The Western sees it.** Every two and a half minutes a small green-grey moon
+  goes by in the sky of each outdoor room (`presentation/passing_moon.rs`).
+
+## S5, warp and voyages
+
+**Warp is built (2026-12-23),** `sky/warp.rs`. It is an upgrade of Scout's
+ship: the item `warpdrive` puts a Warp button on Dash, inside the ship only.
+One press starts warp and the next one ends it. In warp the ship goes faster
+the way it is steered: up to 1.6 times its speed in a room, 3 in a sky and 10
+in space, where it slows before the pull of a planet ahead. The screen names
+the button while the ship can warp, and streaks go by in warp. God mode's
+Every Item always fits the drive. The first version had no button: a body
+that flew toward a planet went faster by itself, and nobody could tell how to
+travel fast. Warp is a timed effect on the ship (`NumericAttribute::Flight`),
+so it rewinds. Between the planets nothing pulls, so a body whose flight is
+off drifts. It keeps its last down there (`KeptDown`), and the next planet turns it
+only when the stick is let go: a held stick goes one way all the way across.
+The story gives the drive at the end of [the first voyage](#the-first-voyage).
+
+### The first voyage
+
+**The Man Who Lives on a Comet** is the first of the Society's voyages, from the
+story repo's `arcs/stargan-voyages.md`. That page lists it as a pitch that is
+not selected. An agent picked it on 2026-12-24 as the smallest one that uses the
+flight between planets, and the maintainer can put another in its place.
+
+- **The comet** is a fourth planet of the chart, with a tail. Its two rooms are
+  in `comet.ldtk`, from `generators/comet/make_specs.py`.
+- **The story** is in `dialogue/sandbox/comet.yarn` and the quest is
+  `comet_dinner`. Carl tells of a house on a comet. Its owner wants three
+  guests: one from the Western, one from Eureka and one from the little moon.
+  They come when all three have said yes.
+- **The thanks for it is the Warp Drive,** so the first voyage is flown without
+  one.
+- **A guest is in one place.** From the time that all three are asked until
+  dinner is over, Elias, the Patent Clerk, the mechanic and Carl are not at home
+  (`present_when` on each home placement).
+- **Checked:** `three_guests_come_to_dinner_on_a_comet` plays each conversation
+  and looks for each guest at home, at dinner and at home again.
+
+**The engine part of this plan ends here.** The story page states no number of
+voyages and selects none, so each later one is a story choice of the maintainer,
+and then content of the same parts: a planet of the chart, its rooms, a
+dialogue file and a quest.

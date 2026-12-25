@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_glyph": (
+            display_name: "Glyph",
+            manifest: "sprites/full/robot_glyph_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(32.0),
+            default_brain: "stand_still",
+            default_action_set: "civic_robot_hover_clamp",
+            locomotion: Some((run_speed: 80.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Flight, Attack]),
+            max_health: Some(3),
+            tags: ["machine", "civilian_robot", "peaceful", "hover_robot", "arch"],
+            cast: (importance: Background),
+            authoring_description: "Archivist. Proposed objective: Retrieve, preserve and reshelve entrusted records.",
+        ),
+    },
+)

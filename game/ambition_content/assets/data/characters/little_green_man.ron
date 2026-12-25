@@ -1,0 +1,18 @@
+(
+    characters: {
+        "little_green_man": (
+            display_name: "Little Green Man",
+            manifest: "sprites/full/little_green_man_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["alien", "little_green_man", "humanoid", "western"],
+            hall_dialogue_id: Some("hall_little_green_man"),
+            max_health: Some(3),
+            barks: (hall: ["I used to navigate by stars. The gates have made that a bit complicated."]),
+        ),
+    },
+)

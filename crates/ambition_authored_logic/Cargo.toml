@@ -1,0 +1,18 @@
+[package]
+name = "ambition_authored_logic"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Authored conditions and commands: the catalogs that domains publish into, the lines that content writes, and the runner that performs a command."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+ambition_extension_sdk = { path = "../ambition_extension_sdk" }
+ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+bevy = { version = "0.19.1", default-features = false, features = ["bevy_state"] }
+serde = { workspace = true }
+tracing = "0.1"

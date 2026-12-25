@@ -1,0 +1,24 @@
+// Boss encounter spec — the Gram Reaper, the boss of the haunted floors of
+// Hylbert's Hotel (Jon, 2026-10-31): a hooded spectral executioner that
+// severs connections in an inner-product space.
+//
+// Behaviour lives in `assets/data/boss_profiles.ron` ("gram_reaper_boss");
+// its art in `boss_sheets.ron`. Music: `gram_reaper_boss`, the haunted wing's
+// ballroom band gone hot (kin to the wing's `hylbert_haunted_wing`).
+(
+    id: "gram_reaper_boss",
+    name: "Gram Reaper",
+    max_hp: 34,
+    slow_motion_finish: true,
+    phase1_to_transition_hp: 0.65,
+    phase2_to_enrage_hp: 0.29,
+    intro_seconds: 1.02,
+    transition_seconds: 1.10,
+    enrage_seconds: 1.10,
+    phase_shockwave: false,
+    wake_radius: Some(400.0),
+    music_intro: "gram_reaper_boss",
+    music_phase1: "gram_reaper_boss",
+    music_phase2: "gram_reaper_boss",
+    music_enrage: "gram_reaper_boss",
+)

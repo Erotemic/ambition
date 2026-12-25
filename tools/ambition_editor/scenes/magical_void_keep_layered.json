@@ -1,0 +1,1512 @@
+{
+  "version": 1,
+  "resolution": [
+    1800,
+    577
+  ],
+  "camera": {
+    "target": [
+      1280.0,
+      -384.0
+    ],
+    "view_height": 820,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#59436a",
+    "#bf8e9b"
+  ],
+  "fog_color": "#382c46",
+  "fog_distance": 3100,
+  "fog_max": 0.32,
+  "cards": [
+    {
+      "id": "horizon-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_horizon",
+      "pos": [
+        -420,
+        -760,
+        -1400
+      ],
+      "scale": 1.65,
+      "band": "far-horizon"
+    },
+    {
+      "id": "horizon-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_horizon_alt",
+      "pos": [
+        860,
+        -760,
+        -1400
+      ],
+      "scale": 1.65,
+      "band": "far-horizon"
+    },
+    {
+      "id": "horizon-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_horizon",
+      "pos": [
+        2140,
+        -760,
+        -1400
+      ],
+      "scale": 1.65,
+      "band": "far-horizon"
+    },
+    {
+      "id": "horizon-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_horizon_alt",
+      "pos": [
+        3420,
+        -760,
+        -1400
+      ],
+      "scale": 1.65,
+      "band": "far-horizon"
+    },
+    {
+      "id": "window-bay-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_a",
+      "pos": [
+        -480,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_b",
+      "pos": [
+        0,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_a",
+      "pos": [
+        480,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_b",
+      "pos": [
+        960,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_a",
+      "pos": [
+        1440,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_b",
+      "pos": [
+        1920,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-6",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_a",
+      "pos": [
+        2400,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "window-bay-7",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_window_b",
+      "pos": [
+        2880,
+        -720,
+        -280
+      ],
+      "scale": 1.2,
+      "band": "wall",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "pilaster-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        -480,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        0,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        480,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        960,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        1440,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        1920,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-6",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        2400,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "pilaster-7",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        2880,
+        -678,
+        -125
+      ],
+      "scale": 1.07,
+      "band": "wall-detail"
+    },
+    {
+      "id": "rose-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rose",
+      "pos": [
+        405,
+        -170,
+        -135
+      ],
+      "scale": 0.55,
+      "band": "wall-detail",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "rose-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rose",
+      "pos": [
+        1020,
+        -170,
+        -135
+      ],
+      "scale": 0.55,
+      "band": "wall-detail",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "rose-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rose",
+      "pos": [
+        1540,
+        -170,
+        -135
+      ],
+      "scale": 0.55,
+      "band": "wall-detail",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "rose-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rose",
+      "pos": [
+        2090,
+        -170,
+        -135
+      ],
+      "scale": 0.55,
+      "band": "wall-detail",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "cornice-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        -256,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        0,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        256,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        512,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        768,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        1024,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-6",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        1280,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-7",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        1536,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-8",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        1792,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-9",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        2048,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-10",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        2304,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-11",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        2560,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cornice-12",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_roof",
+      "pos": [
+        2816,
+        -12,
+        -125
+      ],
+      "scale": 1,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "west-entrance",
+      "module": "magical_void_props",
+      "target": "keep_gate",
+      "pos": [
+        0,
+        -150,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "banner-0",
+      "module": "magical_void_props",
+      "target": "keep_banner",
+      "pos": [
+        640,
+        -82,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "banner-1",
+      "module": "magical_void_props",
+      "target": "keep_banner",
+      "pos": [
+        1640,
+        -82,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "banner-2",
+      "module": "magical_void_props",
+      "target": "keep_banner",
+      "pos": [
+        2240,
+        -82,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "inked-statue",
+      "module": "magical_void_props",
+      "target": "keep_star_statue",
+      "pos": [
+        1220,
+        -400,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "stair-0",
+      "module": "magical_void_props",
+      "target": "keep_stair",
+      "pos": [
+        448,
+        -564,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "stair-1",
+      "module": "magical_void_props",
+      "target": "keep_stair",
+      "pos": [
+        1968,
+        -564,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 2
+    },
+    {
+      "id": "gallery-platform-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_ledge",
+      "pos": [
+        849.4117647058823,
+        -471.7647058823529,
+        0
+      ],
+      "scale": 1.1764705882352942,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 1
+    },
+    {
+      "id": "gallery-platform-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_ledge",
+      "pos": [
+        1469.4117647058824,
+        -471.7647058823529,
+        0
+      ],
+      "scale": 1.1764705882352942,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 1
+    },
+    {
+      "id": "gallery-platform-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_ledge",
+      "pos": [
+        1148.6554621848738,
+        -343.1764705882353,
+        0
+      ],
+      "scale": 1.2605042016806722,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 1
+    },
+    {
+      "id": "arch",
+      "module": "starlit_arch",
+      "target": "starlit_arch_ring",
+      "pos": [
+        2167.6666666666665,
+        -450.6666666666667,
+        0
+      ],
+      "scale": 0.6666666666666666,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 3
+    },
+    {
+      "id": "arch-dialer",
+      "module": "gate_network_props",
+      "target": "gate_dialer_triangle",
+      "pos": [
+        2419.4594594594596,
+        -583.4954954954954,
+        0
+      ],
+      "scale": 0.5045045045045045,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 3
+    },
+    {
+      "id": "floor-0-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        0,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-0-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        256,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0,
+      "clip_rect": [
+        0,
+        0,
+        0.875,
+        1
+      ]
+    },
+    {
+      "id": "floor-1-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        544,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-1-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        800,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-1-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        1056,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-1-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        1312,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-1-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        1568,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-1-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        1824,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0,
+      "clip_rect": [
+        0,
+        0,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "id": "floor-2-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        2064,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0
+    },
+    {
+      "id": "floor-2-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor",
+      "pos": [
+        2320,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "paint": 0,
+      "clip_rect": [
+        0,
+        0,
+        0.9375,
+        1
+      ]
+    },
+    {
+      "id": "near-0-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        215.0,
+        -735,
+        85
+      ],
+      "scale": 0.85,
+      "band": "foreground-bank",
+      "opacity": 0.94
+    },
+    {
+      "id": "near-1-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        808.3333333333334,
+        -735,
+        85
+      ],
+      "scale": 0.85,
+      "band": "foreground-bank",
+      "opacity": 0.94
+    },
+    {
+      "id": "near-1-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        1265.0,
+        -735,
+        85
+      ],
+      "scale": 0.85,
+      "band": "foreground-bank",
+      "opacity": 0.94
+    },
+    {
+      "id": "near-1-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        1721.6666666666667,
+        -735,
+        85
+      ],
+      "scale": 0.85,
+      "band": "foreground-bank",
+      "opacity": 0.94
+    },
+    {
+      "id": "near-2-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        2330.0,
+        -735,
+        85
+      ],
+      "scale": 0.85,
+      "band": "foreground-bank",
+      "opacity": 0.94
+    },
+    {
+      "id": "scout-reference",
+      "module": "player_robot_v3",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        1100,
+        -640,
+        0
+      ],
+      "scale": 0.49,
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "paint": 4
+    },
+    {
+      "id": "frame-pilaster-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        -130,
+        -700,
+        170
+      ],
+      "scale": 1.42,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "frame-pilaster-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        2575,
+        -700,
+        170
+      ],
+      "scale": 1.42,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "near-0-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        20,
+        -740,
+        105
+      ],
+      "scale": 1.0,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "near-2-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        2590,
+        -740,
+        105
+      ],
+      "scale": 1.0,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "near-1-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        1950,
+        -740,
+        105
+      ],
+      "scale": 0.94,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "upper-ledge-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_ledge",
+      "pos": [
+        690,
+        -300,
+        -30
+      ],
+      "scale": 0.88,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "upper-ledge-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_ledge",
+      "pos": [
+        1760,
+        -310,
+        -30
+      ],
+      "scale": 0.82,
+      "band": "wall-detail",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "keep-over-banner-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_banner",
+      "pos": [
+        340,
+        -16,
+        180
+      ],
+      "scale": 0.86,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "keep-over-banner-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_banner",
+      "pos": [
+        1325,
+        -16,
+        180
+      ],
+      "scale": 0.92,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "keep-over-banner-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_banner",
+      "pos": [
+        2290,
+        -16,
+        180
+      ],
+      "scale": 0.86,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true
+    },
+    {
+      "id": "keep-over-chain-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_chain",
+      "pos": [
+        720,
+        -16,
+        170
+      ],
+      "scale": 0.85,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "keep-over-chain-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_chain",
+      "pos": [
+        1910,
+        -16,
+        170
+      ],
+      "scale": 0.85,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "keep-fg-parapet-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_parapet",
+      "pos": [
+        420,
+        -690,
+        128
+      ],
+      "scale": 0.72,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "keep-fg-parapet-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_parapet",
+      "pos": [
+        1325,
+        -690,
+        132
+      ],
+      "scale": 0.78,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "keep-fg-parapet-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_parapet",
+      "pos": [
+        2230,
+        -690,
+        128
+      ],
+      "scale": 0.72,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "keep-fg-base-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_column_base",
+      "pos": [
+        120,
+        -684,
+        146
+      ],
+      "scale": 0.84,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "keep-fg-base-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_column_base",
+      "pos": [
+        2470,
+        -684,
+        146
+      ],
+      "scale": 0.84,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_bank_a",
+      "pos": [
+        120,
+        -748,
+        115
+      ],
+      "scale": 0.7962962962962963,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_bank_b",
+      "pos": [
+        760,
+        -748,
+        115
+      ],
+      "scale": 0.8333333333333334,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_bank_a",
+      "pos": [
+        1360,
+        -748,
+        115
+      ],
+      "scale": 0.8333333333333334,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_bank_b",
+      "pos": [
+        1850,
+        -748,
+        115
+      ],
+      "scale": 0.6481481481481481,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-4",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_bank_a",
+      "pos": [
+        2420,
+        -748,
+        115
+      ],
+      "scale": 0.5185185185185185,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_weathered_seam",
+      "pos": [
+        600,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_weathered_seam",
+      "pos": [
+        1840,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_overhang_a",
+      "pos": [
+        250,
+        0,
+        140
+      ],
+      "scale": 0.85,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_overhang_b",
+      "pos": [
+        1540,
+        0,
+        140
+      ],
+      "scale": 0.85,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_haze",
+      "pos": [
+        780.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_haze",
+      "pos": [
+        1760.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-masonry-end-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_masonry_end",
+      "pos": [
+        40,
+        -710,
+        150
+      ],
+      "scale": 1.15,
+      "band": "interface-frame",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-masonry-end-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_castle_masonry_end",
+      "pos": [
+        2520,
+        -710,
+        150
+      ],
+      "scale": 1.15,
+      "band": "interface-frame",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+[package]
+name = "ambition_cards"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Ambition's poker tables: the saloon skin, its seated characters and their personalities, the launcher route and the story commands, on bevy_cards."
+
+[dependencies]
+bevy_cards = { path = "../../crates/bevy_cards" }
+# The tables of the world, which the simulation runs.
+ambition_tables = { path = "../ambition_tables" }
+bevy = { version = "0.19.1", default-features = false, features = ["ui_api", "2d_bevy_render", "ui_bevy_render", "png"] }
+# The shell (route, launcher row) and the UI fonts. Only a drawing composition
+# links this crate.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["ambition_render", "basic_shell_presentation"] }
+serde = { workspace = true }
+ron = { workspace = true }
+rand = { version = "0.8", default-features = false, features = ["std"] }
+rand_chacha = "0.3"
+
+[features]
+# The table follows the game's renderer: in depth when the game draws in
+# 2.5D (the card view), flat in 2D.
+card_view = ["bevy_cards/spatial", "ambition_platformer2d/card_view"]

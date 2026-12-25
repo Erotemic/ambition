@@ -1,0 +1,66 @@
+[package]
+name = "ambition_demo_sanic_app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "The Sanic demo's thin SHELL: foundation + PlatformerEnginePlugins + PlatformerHostPlugins + the demo's content and rules crates. Playbook exit 3, executable."
+autotests = false
+
+[[bin]]
+name = "sanic_demo"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = []
+# Native windowed host. Rendering alone also supports offscreen and web hosts.
+desktop = ["visible", "ambition_platformer2d/desktop_platform", "ambition_platformer2d/frame_pacing"]
+# Embed the demo's content pack: see `ambition_demo_sanic`.
+static_content = ["ambition_demo_sanic/static_content"]
+# Draw the world AND make it playable. Adds the engine's generic presentation face
+# (OV1), the renderer's `visible` chain, AND the standard host input path (`input`)
+# — a windowed demo that ignored the keyboard would not be a playable-persona demo.
+# Without it the shell steps the sim headlessly (`tests/exit_3.rs`, the `sanic_demo`
+# bin default).
+# Offscreen capture: the `capture_sanic` binary. Implies `visible` and adds the
+# engine's capture module + its PNG encoder. Off by default so nothing that ships
+# links an encoder.
+capture = ["visible", "ambition_platformer2d/capture"]
+visible = ["dep:ambition_menu_opinions", "ambition_platformer2d/visible", "ambition_platformer2d/basic_shell_presentation", "ambition_platformer2d/audio", "ambition_platformer2d/portal_render", "input", "dep:bevy_kira_audio"]
+# Allocation and archetype-churn attribution: `ambition_dev_tools::perf_probe`.
+# Wraps the global allocator (see `src/lib.rs`).
+perf_probe = ["ambition_platformer2d/perf_probe"]
+# Folded into `visible` above so the windowed binary is interactive; also usable alone for the
+# headless `tests/standard_input_path.rs` proof.
+input = ["ambition_platformer2d/input"]
+
+[dependencies]
+ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
+ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
+# The engine, host, and vocabulary — through the ONE umbrella surface. A demo app
+# depends on `ambition_platformer2d`, never on `ambition_app`. That is the demo gate.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["all_capabilities"] }
+# The demo's own content + rules. The shell names nothing else.
+ambition_demo_sanic = { path = "../ambition_demo_sanic", features = ["render"] }
+# Bevy's derives cannot be reached through a re-export (see the content crate's
+# manifest). The shell needs none, but `App`/`Update` come from here.
+bevy = { version = "0.19.1", default-features = false }
+bevy_kira_audio = { workspace = true, features = ["ogg"], optional = true }
+
+# ONE aggregated integration-test binary instead of 11. See tests/sanic_it.rs.
+[[test]]
+name = "sanic_it"
+path = "tests/sanic_it.rs"
+
+# `required-features`, or `cargo check --all-targets` builds this against a
+# crate whose windowed builder is behind `visible`.
+[[bin]]
+name = "capture_sanic"
+path = "src/bin/capture_sanic.rs"
+required-features = ["capture"]
+
+[dev-dependencies]
+
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["test-support"] }

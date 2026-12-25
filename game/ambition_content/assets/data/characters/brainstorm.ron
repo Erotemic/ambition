@@ -1,0 +1,27 @@
+(
+    characters: {
+        "brainstorm": (
+            display_name: "Brainstorm",
+            hall_dialogue_id: Some("hall_brainstorm"),
+            manifest: "sprites/full/brainstorm_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(50.0),
+            default_action_set: "brainstorm_discharge",
+            locomotion: Some((run_speed: 96.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 360.0,
+                attack_range: 198.0,
+                patrol_effort: 0.3,
+                chase_effort: 0.75,
+                ranged_volley: Some((windup_s: 0.18, firing_s: 0.50, recovery_s: 1.20)),
+                tactics: (notice_s: 0.4),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "neural", "electric"],
+            barks: (hall: ["I have another idea!"]),
+        ),
+    },
+)

@@ -1,0 +1,24 @@
+(
+    characters: {
+        "npc_history_mansa_moolah": (
+            display_name: "Mansa Moolah",
+            // Gives gold to everybody in the Sahel; a parody of Mansa Musa.
+            manifest: "sprites/full/history_mansa_moolah_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 182 cm.
+            standing_height: Some(70.5),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "peaceful"],
+            barks: (
+                on_hit: ["Ow! Here, take some gold. Please. Take it.", "You hit me? I will build you a mosque anyway."],
+                provoked: ["I could buy this whole fight. I could buy it twice, and the price would still go down."],
+                idle: ["Gold for you. And for you. And for your camel.", "Have you eaten? Have some gold."],
+                hall: ["In 1324 I went to Mecca through Cairo, and I gave gold to everybody I met. The price of gold in Cairo fell for twelve years. Economists still send me letters.", "I took sixty thousand people and eighty camels of gold on one trip. On the way home I ran out and had to borrow money in Cairo. Nobody tells you that part.", "Timbuktu has scholars, libraries and books from all over the world. The gold was only the bit people remember.", "The richest person ever, they say. I prefer: the most generous person ever. With the side effect of inflation."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_mansa_moolah"),
+        ),
+    },
+)

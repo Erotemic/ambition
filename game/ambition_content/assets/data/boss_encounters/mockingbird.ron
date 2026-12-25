@@ -1,0 +1,34 @@
+// Boss encounter spec — Mockingbird.
+//
+// Pirate-faction boss, fought as an AIR CHASE over a flock of burning
+// sharks (`boss_profiles.ron`, `ambition_content_modules::mockingbird`). It
+// is open to damage only after its dives, so its pool is sized for windows,
+// not attrition: 40, in three phases. Uses the `how_to_kill_a_mockingbird`
+// score (rendered separately by the music renderer); falls back
+// to existing boss tracks if the audio asset isn't on disk.
+//
+// The profile lives in
+// `crates/ambition_platformer2d_actor/src/boss_encounter/`.
+//
+//  this comment used to point at `crates/ambition_engine/`, which no longer
+// exists — that crate was collapsed years ago — and to claim the spec
+// equivalence was "pinned by
+// `mockingbird_profile_encounter_matches_hardcoded_constructor`", which is not
+// a test in this tree. What DOES cover this profile is
+// `mockingbird_profile_registers_in_the_catalog` and
+// `mockingbird_profile_declares_reward_chest`.
+
+(
+    id: "mockingbird",
+    name: "Mockingbird",
+    max_hp: 40,
+    slow_motion_finish: true,
+    phase1_to_transition_hp: 0.60,
+    phase2_to_enrage_hp: 0.25,
+    intro_seconds: 2.0,
+    transition_seconds: 1.4,
+    music_intro: "how_to_kill_a_mockingbird",
+    music_phase1: "how_to_kill_a_mockingbird",
+    music_phase2: "how_to_kill_a_mockingbird",
+    music_enrage: "how_to_kill_a_mockingbird",
+)

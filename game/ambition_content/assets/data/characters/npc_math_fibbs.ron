@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_math_fibbs": (
+            display_name: "Farmer Fibbs",
+            // Keeps the Fibonacci Meadow, east of the Fractal Woods.
+            manifest: "sprites/full/math_fibbs_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 176 cm.
+            standing_height: Some(68.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "peaceful"],
+            barks: (
+                idle: ["Last month's and the month before's.", "*counts rabbits, gives up*"],
+                hall: ["Started with two rabbits. Now I have the sum of the last two, every month, forever.", "The mites in the field divide. Rabbits add. I know which I'd rather."],
+            ),
+            hall_dialogue_id: Some("hall_npc_math_fibbs"),
+        ),
+    },
+)

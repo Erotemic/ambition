@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_neville_neanderthal": (
+            display_name: "Neville the Neanderthal",
+            // A broad, kind Neanderthal with a big nose, a fur cloak, an eagle-talon necklace and a bone flute (original).
+            manifest: "sprites/full/history_neville_neanderthal_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "levant", "peaceful"],
+            barks: (
+                idle: ["Hello! Mind the fire. Mind the brow. Mind everything, really.", "*he plays three notes on the bone flute, very pleased with all three*", "We buried our dead with flowers. Write that down instead of the club thing."],
+                hall: ["My brain was bigger than yours. I do not make a point of it. I am making a point of it now, but only the once.", "We met your people here in the Levant, more than once. If you have roots outside Africa, a little of you is a little of me. Hello, cousin."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_neville_neanderthal"),
+        ),
+    },
+)

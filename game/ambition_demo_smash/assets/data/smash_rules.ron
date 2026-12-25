@@ -1,0 +1,286 @@
+// Smash's own match flow (schema `smash_rules`, owned by this demo). The
+// rules every fighting game shares are in `match_rules.ron`.
+// An edit here is played at the next start, with no Rust build.
+(
+    // The fighter ids the select grid asks for, in grid order; the layout
+    // follows the list's length. The grid shows the ids the composition has,
+    // in this order, so a fighter of a pack that is not loaded is left out.
+    // Cross-game fighters are shared by id: do not declare a copy of a
+    // character here (the stand-ins below are the one exception).
+    roster: [
+        // The content catalog's robot v3; the demo does not declare its own
+        // copy.
+        "player_robot_v3",
+        // This demo's own, on a sheet nobody else claims.
+        "smash_george_booul",
+        // Mary-O's tall form. Both Mary-O ids have identical kits; only the
+        // sheet differs, so no test notices a swap.
+        "mary_o_tall",
+        "avecicicic_runner",
+        // Ambition's own cast.
+        "npc_pirate_admiral",
+        "npc_ninja_shadow_oni_leader",
+        "npc_alice",
+        "npc_bob",
+        "npc_oiler",
+        "npc_fia",
+        "npc_mallory",
+        "npc_eve",
+        "perfect_cellular_automaton",
+        "goblin",
+        "npc_emmy_noether",
+        // Both author their own repertoire (their catalog rows), like every
+        // id on this roster: no seated fighter falls back to a generic
+        // repertoire.
+        "npc_carl_stargan",
+        "special_patent_clerk",
+        // The scholar of the GNU-ton boss fight, as a fighter: a light fencer
+        // with a quill and a book (his own table, `movesets/gnu_ton.ron`).
+        "npc_gnu_ton",
+        // The mathematician of the hall, as a fighter: light, and his blows
+        // are symbols written at arm's length from him (his own table,
+        // `movesets/ramen_nujan.ron`). His grab is his scarf.
+        "npc_ramen_nujan",
+        // The three named agents of the bossofthegame, each on its own table
+        // (`movesets/clause.ron`, `geppetto.ron`, `wren.ron`).
+        "npc_clause",
+        "npc_geppetto",
+        "npc_wren",
+        // The deliberately simple SVG-rigged humanoid reference fighter: a
+        // real character owned by Ambition content.
+        "pointed_polygon",
+        // The ranged one: a beast biped whose neutral special fires from a
+        // head-mounted cannon. The grid's only body-authored projectile kit,
+        // so it tests that a ranged kit survives the same seating, scoring
+        // and rules.
+        "projectile_polygon",
+        "pugnacious_polygon",
+        // The four easter eggs, after the archetypes they borrow and before
+        // the stand-ins. Each is a polygon archetype wearing a different
+        // person: same skeleton, clips and frame data under its own move
+        // names. The two faceted ones come first; the two hand-drawn ones
+        // follow their archetype (the Performer after the Director, the Medic
+        // after the Officer). Neither hand-drawn one has gameplay rules for
+        // her own specials yet.
+        "director",
+        "performer",
+        "officer",
+        "medic",
+        // The stand-ins, last; see `stand_ins`.
+        "smash_duelist_a",
+        "smash_duelist_b",
+    ],
+    // The demo declares two rows on the robot lineage's sheets, copies of
+    // characters Ambition's catalog already has. They keep the standalone app
+    // from being a one-portrait grid, and each steps aside once the
+    // character it stands in for is in the composition. `ambition_app`'s
+    // guard ("did every buildable fighter reach the grid") reads this list to
+    // tell a fighter dropped by a bug from one that stood down.
+    stand_ins: [
+        (copy: "smash_duelist_a", stands_in_for: "player_robot_v3"),
+        (copy: "smash_duelist_b", stands_in_for: "player_robot_v2"),
+    ],
+    // The results card stays this long before the select screen, in real
+    // seconds: long enough for the winner and a line per fighter, so the
+    // players read it.
+    return_to_select_seconds: 6.0,
+    // The sounds of the match, by their ids in the sound bank.
+    cues: (
+        count: "ui.toggle.on",
+        go: "match.go",
+        sudden_death: "show.reveal_crash",
+        winner: "show.crowd_cheer",
+        draw: "show.crowd_aww",
+    ),
+    // The fanfare over the results card, once, in place of the stage's song
+    // (`dev/compose_smash_victory.py` in the music renderer: one tune, six
+    // bands). Each is shorter than `return_to_select_seconds`.
+    winner_music: (
+        // A team, and each fighter not named below.
+        anyone: "smash_victory_house",
+        fighters: {
+            "avecicicic_runner": "smash_victory_rock",
+            "director": "smash_victory_rock",
+            "performer": "smash_victory_rock",
+            "npc_pirate_admiral": "smash_victory_shanty",
+            "npc_oiler": "smash_victory_shanty",
+            "goblin": "smash_victory_shanty",
+            "npc_geppetto": "smash_victory_shanty",
+            "smash_george_booul": "smash_victory_scholars",
+            "npc_alice": "smash_victory_scholars",
+            "npc_emmy_noether": "smash_victory_scholars",
+            "npc_carl_stargan": "smash_victory_scholars",
+            "special_patent_clerk": "smash_victory_scholars",
+            "npc_gnu_ton": "smash_victory_scholars",
+            "npc_ramen_nujan": "smash_victory_scholars",
+            "npc_wren": "smash_victory_scholars",
+            "player_robot_v3": "smash_victory_machines",
+            "perfect_cellular_automaton": "smash_victory_machines",
+            "npc_clause": "smash_victory_machines",
+            "pointed_polygon": "smash_victory_machines",
+            "projectile_polygon": "smash_victory_machines",
+            "pugnacious_polygon": "smash_victory_machines",
+            "smash_duelist_a": "smash_victory_machines",
+            "smash_duelist_b": "smash_victory_machines",
+            "npc_ninja_shadow_oni_leader": "smash_victory_shadow",
+            "npc_mallory": "smash_victory_shadow",
+            "npc_eve": "smash_victory_shadow",
+        },
+    ),
+    // Seconds one press burns off a sleep (the Performer's song, the Shadow
+    // Oni's seal: every sleep shares it). Against a mash of about ten presses
+    // a second, a sleep decays at about 1.0 + 10 * 0.05 = 1.5 times the clock,
+    // so a 1.4 s song holds a struggling fighter for about 0.93 s: the mash
+    // buys back a third and cannot beat the clock.
+    sleep_mash_seconds: 0.05,
+    // Seconds one press burns off a paralysis (the Patent Clerk's light
+    // argument). A paralysis is short, so a press is worth less of it: at
+    // about ten presses a second a 0.6 s hold decays at 1.0 + 10 * 0.03 = 1.3
+    // times the clock and lasts about 0.46 s.
+    paralysis_mash_seconds: 0.03,
+    // Seconds one press digs off a burial (Bob's pile driver). At about ten
+    // presses a second a 1.0 s burial decays at 1.0 + 10 * 0.04 = 1.4 times
+    // the clock and lasts about 0.71 s.
+    bury_mash_seconds: 0.04,
+    // Seconds one press thaws off a freeze (the Perfect Cellular Automaton's
+    // still life). At about ten presses a second a 1.2 s freeze decays at
+    // 1.0 + 10 * 0.04 = 1.4 times the clock and lasts about 0.86 s.
+    freeze_mash_seconds: 0.04,
+    // The stock counts the stocks button offers, in the order it walks them.
+    // A match starts on `stocks` in match_rules.ron (3: every ladder number
+    // was measured there), so that count is one of these. One leaves no room
+    // to learn the matchup; five makes an early mistake recoverable.
+    stock_choices: [1, 3, 5],
+    // The match clocks the clock button offers, in seconds, in the order it
+    // walks them. A match starts on `time_limit_ticks` in match_rules.ron
+    // (eight minutes), so that clock is one of these. Three and five minutes
+    // are the short sets of a training evening.
+    clock_choices_seconds: [180, 300, 480],
+    // The handicaps each card's button offers, in percent: the fighter starts
+    // every life on this much damage. Zero is the start and must stay in the
+    // list. 50% is a light hit from launching range; 100% is where most
+    // finishers kill, so the strongest handicap still has to be hit.
+    handicap_choices: [0, 50, 100],
+    // The teams each card's team button offers after "Solo": what the team is
+    // called, and the colour of its button and of its fighters' percents.
+    teams: [
+        (label: "Red Team", color: (0.98, 0.36, 0.36)),
+        (label: "Blue Team", color: (0.36, 0.62, 0.99)),
+    ],
+    // The fighter-brain levels a CPU card's level button walks: every rung of
+    // the ladder, each a published `duelist_l{level}` policy. A CPU card
+    // starts on `default_cpu_level`, the level the stage's own `duelist`
+    // policy plays at (a test holds the two together).
+    cpu_levels: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    default_cpu_level: 5,
+    // The training dummies the same button offers after the last level: a
+    // published policy and what the button reads.
+    dummies: [
+        (policy: "stand_still", label: "Stand"),
+        (policy: "dummy_crouch", label: "Crouch"),
+        (policy: "dummy_jump", label: "Jump"),
+        (policy: "dummy_guard", label: "Shield"),
+        (policy: "dummy_jab", label: "Jab"),
+        (policy: "dummy_influence_in", label: "DI in"),
+        (policy: "dummy_influence_out", label: "DI out"),
+    ],
+    // How long Back is held on the select screen before it leaves (seconds).
+    // A tap moves a token; a hold leaves.
+    back_hold_to_leave_seconds: 0.55,
+    // How the select cursor feels.
+    select_cursor: (
+        // Portrait cells a fully pushed stick crosses each second. Speed goes
+        // as the push squared, so a half push moves at a quarter speed.
+        cells_per_second: 3.6,
+        // A push this hard (0 to 1) or harder builds speed; a gentler push
+        // never does: it places the hand.
+        ramp_arm_deflection: 0.6,
+        // A hard push holds base speed this long before it builds, so a
+        // correction never speeds up.
+        ramp_arm_seconds: 0.18,
+        // How long the build takes, on a smooth curve.
+        ramp_to_full_seconds: 0.6,
+        // Top speed, as a multiple of base speed: reached after about 0.78 s
+        // of hard push, longer than most grid crossings.
+        ramp_max_multiplier: 2.2,
+    ),
+    // The select screen's colours (sRGB, 0 to 1).
+    select_look: (
+        // One per slot, in the order a couch fills up: far apart in hue, so
+        // a token and its card match at a glance.
+        slots: ((0.98, 0.36, 0.36), (0.36, 0.62, 0.99), (0.99, 0.82, 0.30), (0.44, 0.90, 0.52)),
+        // The hand of the one input source more than there are slots.
+        extra_hand: (0.80, 0.52, 0.98),
+        ink: (0.94, 0.96, 1.0),
+        dim_ink: (0.55, 0.60, 0.72),
+        panel: (0.07, 0.08, 0.13),
+        panel_edge: (0.20, 0.23, 0.33),
+        backdrop: (0.03, 0.035, 0.06),
+        // The fill of the stage, stocks and Back buttons.
+        button: (0.11, 0.12, 0.18),
+        // Behind the faces of the grid, in turn: muted, so a face stays the
+        // brightest thing in its square.
+        plates: (
+            (0.24, 0.36, 0.48),
+            (0.44, 0.27, 0.32),
+            (0.25, 0.42, 0.38),
+            (0.36, 0.29, 0.50),
+            (0.46, 0.38, 0.24),
+            (0.22, 0.40, 0.50),
+            (0.45, 0.26, 0.42),
+        ),
+        // The letters of a portrait that has no art.
+        monogram_ink: (0.28, 0.31, 0.42),
+        // In the stage button's picture: a platform that travels, a hazard.
+        stage_moving: (0.45, 0.78, 0.98),
+        stage_hazard: (0.96, 0.42, 0.30),
+        // The rim of a slot's token (red, green, blue, alpha).
+        token_rim: (1.0, 1.0, 1.0, 0.85),
+    ),
+    // The swing a fighter that authors no kit is seated with. Many of
+    // Ambition's cast are peaceful; seated in the arena, each throws this. It
+    // is the duelists' swipe (character_catalog.ron, `duelist`): a hit must
+    // launch, or a fighter cannot knock anybody off anything.
+    seating_melee: Swipe((windup_s: 0.22, active_s: 0.08, recover_s: 0.26, damage: 4, reach_px: 34.0)),
+    // The Limit: the meter every seat holds, empty at the start and after a
+    // respawn, and what fills it. Each source is independent; 0 turns one off.
+    limit: (
+        // The ceiling. A move that spends the Limit costs this much
+        // (`bivalence`'s `costs`).
+        cap: 60.0,
+        // One point every 2 seconds, whatever anybody does.
+        per_second: 0.5,
+        // Each hit a fighter lands, and each point of its damage.
+        on_damage_dealt: 1.0,
+        per_damage_dealt: 0.1,
+        // Each hit a fighter takes, and each point of its damage: twice what
+        // landing it pays, so the fighter who is behind fills faster.
+        on_damage_taken: 2.0,
+        per_damage_taken: 0.2,
+        // Each strike blocked: one landed hit's worth.
+        on_block: 1.0,
+        // No drain: a fighter keeps the meter it earned until it spends it.
+        decay_per_second: 0.0,
+    ),
+    // Fighters who change form as a match goes (`ascent.rs`). Mallory starts
+    // as herself, turns to Malice on the first hit she lands or takes, and a full Limit turns
+    // her to Heart of Gold until the meter runs down, then back to Malice. A
+    // lost stock starts her over.
+    ascents: [
+        (
+            fighter: "npc_mallory",
+            on_first_hit: "npc_mallory_malice",
+            on_full_limit: "npc_mallory_heart_of_gold",
+            full_limit_seconds: 12.0,
+        ),
+    ],
+    // Skins beyond the catalog's own looks of a fighter: another character's
+    // sheet drawn on this fighter's body and kit. The void polygons are their
+    // own enemies in the adventure, and here the polygons' void skins.
+    skins: {
+        "avecicicic_runner": ["sanic"],
+        "pointed_polygon": ["void_pointed_polygon"],
+        "pugnacious_polygon": ["void_pugnacious_polygon"],
+        "projectile_polygon": ["void_projectile_polygon"],
+    },
+)

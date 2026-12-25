@@ -1,0 +1,7 @@
+# Experiment artifacts: rendered captures and logs are reproducible outputs,
+# not sources. Keep them out of Git (no binaries in this repo).
+captures/
+audit_*.log
+floating_sweep.log
+audit_report*.json
+candidates.json

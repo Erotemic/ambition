@@ -1,0 +1,779 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      0,
+      265
+    ],
+    "view_height": 1370,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "cards": [
+    {
+      "id": "planet",
+      "target": "frontier_layer_gas_giant",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky",
+      "pos": [
+        1050,
+        1170,
+        -3900
+      ],
+      "scale": 2.1,
+      "opacity": 0.68
+    },
+    {
+      "id": "distant-0",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -3450,
+        -350,
+        -2600
+      ],
+      "scale": 1.95,
+      "tint": "#a6acbf"
+    },
+    {
+      "id": "distant-1",
+      "target": "frontier_terrain_hoodoo_ridge",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        -970,
+        -320,
+        -2450
+      ],
+      "scale": 1.4,
+      "tint": "#a4a7ba"
+    },
+    {
+      "id": "distant-2",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        620,
+        -320,
+        -2650
+      ],
+      "scale": 1.45,
+      "tint": "#b1a9b7"
+    },
+    {
+      "id": "distant-3",
+      "target": "frontier_terrain_split_butte",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-mesas",
+      "pos": [
+        2380,
+        -315,
+        -2500
+      ],
+      "scale": 1.4,
+      "tint": "#b1a7b6"
+    },
+    {
+      "id": "distant-4",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        -2230,
+        -320,
+        -1450
+      ],
+      "scale": 1.4,
+      "tint": "#bb9f9d"
+    },
+    {
+      "id": "distant-5",
+      "target": "frontier_terrain_hoodoo_ridge",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        -470,
+        -320,
+        -1300
+      ],
+      "scale": 1.04,
+      "tint": "#c1a7a4"
+    },
+    {
+      "id": "distant-6",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        580,
+        -320,
+        -1550
+      ],
+      "scale": 1.26,
+      "tint": "#c4a9a1"
+    },
+    {
+      "id": "distant-7",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        -1450,
+        -280,
+        -650
+      ],
+      "scale": 1.15,
+      "tint": "#d7b7a5"
+    },
+    {
+      "id": "distant-8",
+      "target": "frontier_terrain_split_butte",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        130,
+        -285,
+        -800
+      ],
+      "scale": 0.85,
+      "tint": "#cba89e"
+    },
+    {
+      "id": "distant-9",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        800,
+        -280,
+        -620
+      ],
+      "scale": 1.4,
+      "tint": "#d4b6a2"
+    },
+    {
+      "id": "far-basin-floor",
+      "target": "frontier_terrain_basin_fill",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "far-basin",
+      "pos": [
+        -3100,
+        -860,
+        -2000
+      ],
+      "scale": 4.15,
+      "tint": "#bda8ae"
+    },
+    {
+      "id": "distant-basin-floor",
+      "target": "frontier_terrain_basin_fill",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "basin-fill",
+      "pos": [
+        -2040,
+        -765,
+        -420
+      ],
+      "scale": 2.75,
+      "tint": "#c9b0a5"
+    },
+    {
+      "id": "route-0",
+      "target": "frontier_terrain_stair_mesa",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "route-silhouettes",
+      "pos": [
+        -1330,
+        -340,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 2,
+      "tint": "#f7dfcb"
+    },
+    {
+      "id": "ledge-scrub-0-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -1146.0,
+        -135.0,
+        -3
+      ],
+      "scale": 0.28
+    },
+    {
+      "id": "ledge-scrub-0-2",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -867.0,
+        72.0,
+        -3
+      ],
+      "scale": 0.28
+    },
+    {
+      "id": "ledge-scrub-0-3",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -700.0,
+        196.0,
+        -3
+      ],
+      "scale": 0.36000000000000004
+    },
+    {
+      "id": "route-1",
+      "target": "frontier_terrain_arch_mesa",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "route-silhouettes",
+      "pos": [
+        -482,
+        -340,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 2,
+      "tint": "#ffe5c9"
+    },
+    {
+      "id": "route-2",
+      "target": "frontier_terrain_rim_mesa",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "route-silhouettes",
+      "pos": [
+        290,
+        -340,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 2,
+      "tint": "#ead1bd"
+    },
+    {
+      "id": "ledge-scrub-2-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        459.0,
+        -115.0,
+        -3
+      ],
+      "scale": 0.28
+    },
+    {
+      "id": "ledge-scrub-2-1",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        574.0,
+        11.0,
+        -3
+      ],
+      "scale": 0.36000000000000004
+    },
+    {
+      "id": "ledge-scrub-2-3",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        947.0,
+        388.0,
+        -3
+      ],
+      "scale": 0.36000000000000004
+    },
+    {
+      "id": "ledge-scrub-2-4",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        1096.0,
+        389.0,
+        -3
+      ],
+      "scale": 0.28
+    },
+    {
+      "id": "valley",
+      "target": "frontier_layer_street_cut",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "valley-floor",
+      "pos": [
+        -1430,
+        -308,
+        0
+      ],
+      "scale": 1.85,
+      "paint": 3
+    },
+    {
+      "id": "canyon-bench",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "middle-mesas",
+      "pos": [
+        180,
+        -353,
+        -50
+      ],
+      "scale": 0.44,
+      "tint": "#d8b7a2"
+    },
+    {
+      "id": "valley-plant-0",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-vegetation",
+      "pos": [
+        -1120,
+        -312,
+        6
+      ],
+      "scale": 0.45
+    },
+    {
+      "id": "valley-plant-1",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-vegetation",
+      "pos": [
+        -460,
+        -312,
+        6
+      ],
+      "scale": 0.38
+    },
+    {
+      "id": "valley-plant-2",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-vegetation",
+      "pos": [
+        -330,
+        -312,
+        6
+      ],
+      "scale": 0.3
+    },
+    {
+      "id": "valley-plant-3",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-vegetation",
+      "pos": [
+        255,
+        -312,
+        6
+      ],
+      "scale": 0.44
+    },
+    {
+      "id": "valley-plant-4",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-vegetation",
+      "pos": [
+        1220,
+        -312,
+        6
+      ],
+      "scale": 0.5
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        -979.5,
+        -23.0,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 6
+    },
+    {
+      "id": "near-0",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground",
+      "pos": [
+        -1590,
+        -450,
+        240
+      ],
+      "scale": 1.05,
+      "tint": "#7d655e"
+    },
+    {
+      "id": "near-1",
+      "target": "frontier_terrain_low_bench",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground",
+      "pos": [
+        1035,
+        -445,
+        210
+      ],
+      "scale": 1.05,
+      "tint": "#80695f"
+    },
+    {
+      "id": "near-scrub-0",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "pos": [
+        -1280,
+        -445,
+        155
+      ],
+      "scale": 0.65,
+      "tint": "#8d8171"
+    },
+    {
+      "id": "near-scrub-1",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "pos": [
+        1135,
+        -430,
+        150
+      ],
+      "scale": 0.65,
+      "tint": "#8d8171"
+    },
+    {
+      "id": "face-shelf-scrub-0-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -991.0,
+        -207.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-0-4",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -665.0,
+        -139.0,
+        2
+      ],
+      "scale": 0.295,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-0-7",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -592.0,
+        26.0,
+        2
+      ],
+      "scale": 0.295,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        585.0,
+        -172.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-5",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        1180.0,
+        -97.0,
+        2
+      ],
+      "scale": 0.35,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-9",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        961.0,
+        153.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-12",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        1139.0,
+        289.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    }
+  ],
+  "supports": [],
+  "background": [
+    "#789bb5",
+    "#efd0a9"
+  ],
+  "fog_color": "#d6b8b0",
+  "fog_distance": 3500,
+  "fog_max": 0.74,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ]
+}

@@ -1,0 +1,24 @@
+[package]
+name = "ambition_rhythm"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Ambition's rhythm game: its songs, their charts, the stage and the launcher route, on bevy_note_highway."
+
+[dependencies]
+# The band songs that a player joins in the world: this crate draws them.
+ambition_tables = { path = "../ambition_tables" }
+bevy_note_highway = { path = "../../crates/bevy_note_highway" }
+bevy = { version = "0.19.1", default-features = false, features = ["ui_api", "ui_bevy_render", "bevy_pbr", "png"] }
+# Sample-exact stems and the record scratch need a sound of our own on the
+# game's one audio backend.
+bevy_kira_audio = { workspace = true, features = ["ogg"] }
+# The shell (route, launcher row), the audio selection and the UI fonts.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", features = ["ambition_render", "audio", "card_view", "basic_shell_presentation"] }
+ron = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
+leafwing-input-manager = "0.21"

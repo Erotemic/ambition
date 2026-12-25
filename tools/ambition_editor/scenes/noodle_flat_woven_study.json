@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      15
+    ],
+    "view_height": 510,
+    "fov": 22
+  },
+  "background": [
+    "#202e35",
+    "#425a5a"
+  ],
+  "fog_max": 0,
+  "cards": [
+    {
+      "id": "willow-0",
+      "module": "noodle_flora",
+      "target": "noodle_flora_spaghetti_willow",
+      "pos": [
+        -290,
+        -15,
+        0
+      ],
+      "scale": 1.05,
+      "band": "study"
+    },
+    {
+      "id": "willow-1",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_willow_broad",
+      "pos": [
+        0,
+        -15,
+        0
+      ],
+      "scale": 1.05,
+      "band": "study"
+    },
+    {
+      "id": "willow-2",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_willow_slender",
+      "pos": [
+        290,
+        -15,
+        0
+      ],
+      "scale": 1.05,
+      "band": "study"
+    },
+    {
+      "id": "bridge-rear",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_bridge_rear",
+      "pos": [
+        0,
+        -222,
+        -16
+      ],
+      "scale": 2.2,
+      "band": "study"
+    },
+    {
+      "id": "bridge-middle",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_bridge_middle",
+      "pos": [
+        0,
+        -222,
+        0
+      ],
+      "scale": 2.2,
+      "band": "study"
+    },
+    {
+      "id": "bridge-front",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_bridge_front",
+      "pos": [
+        0,
+        -222,
+        16
+      ],
+      "scale": 2.2,
+      "band": "study"
+    }
+  ]
+}

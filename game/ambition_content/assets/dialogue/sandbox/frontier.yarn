@@ -1,0 +1,1389 @@
+title: frontier_coal_bear
+---
+<<present_speaker "npc_coal_bear">>
+Papa Bear: Careful with that wagon. I weighed every lump myself.
+-> Is this coal for the trains?
+    Papa Bear: Of course. I've got receipts for every load that came in.
+    Papa Bear: The dispatcher wants to see receipts for loads going out. An altogether different set of books.
+-> ‹go›
+===
+title: frontier_clerk
+---
+<<present_speaker "npc_frontier_clerk">>
+<<if verdict("encounter.cleared", "frontier.marshal_gallus") == "satisfied">>
+    Dolores: Name, origin, cargo. Sorry. I say it even when I recognize people.
+    -> The Marshal is beaten.
+        Dolores: I heard the whistle stop. I have a queue of people asking whether they still owe him twelve credits.
+        Dolores: The toll box is still in his office. I'm recording arrivals in a separate book until we find out who has a right to collect.
+        Dolores: Ruth asked whether I could pay the night crew out of it. I told her I couldn't just start spending money from the toll box myself.
+    -> ‹go›
+<<elseif verdict("encounter.cleared", "frontier.marshal_gallus") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "frontier_clerk_met") == "satisfied">>
+    Dolores: Still logged. Still here. Pad Three, arrivals.
+    -> Who gets the toll?
+        Dolores: Gallus. Twelve credits a head, through the gate or off a ship. I have to put the receipts in his box.
+        Dolores: He used to have authority to collect it. Nobody here has seen his new warrant. The box still goes to his office.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_clerk_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_clerk_met" true>>
+    Dolores: Hold it. Arrivals sign in.
+    Dolores: Name, origin, cargo.
+    -> I came through the gate.
+        Dolores: Origin: gate. Cargo: none. Fine.
+        Dolores: Gallus will want his toll. He's got men watching the arrivals.
+    -> ‹say nothing›
+        Dolores: Origin: unknown. That's allowed. I've logged worse.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_liveryman
+---
+<<present_speaker "npc_frontier_liveryman">>
+<<if verdict("world.flag_set", "frontier_liveryman_met") == "satisfied">>
+    Gus: Mules by the day. Same price as yesterday.
+    -> Why not something with an engine?
+        Gus: Dust gets in an engine on the pass and the engine stops. A mule stops too, but you can argue with a mule.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_liveryman_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_liveryman_met" true>>
+    Gus: If you want a horse, I don't have one. Don't ask me again.
+    -> I didn't ask.
+        Gus: You were going to. Folks look at me and they think I've got cousins out back.
+        Gus: Mules. Six of them. My sister shoes them and I do the rest.
+    -> ‹say nothing›
+        Gus: Mules by the day, then. Bring the same number of legs back.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_barkeep
+---
+<<present_speaker "npc_frontier_barkeep">>
+<<if condition_pair("resident.is_owed", "npc_frontier_barkeep", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_frontier_barkeep", "@initiator")>>
+        Mae: That's {owed_to("npc_frontier_barkeep")} coins of mine on the floor. I'm not pouring for you until it's paid.
+    <<else>>
+        Mae: {owed_to("npc_frontier_barkeep")} for the breakage. I count them when I sweep up.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_frontier_barkeep", "@initiator")>>
+        <<command "resident.settle" "npc_frontier_barkeep" "@initiator">>
+        Mae: Thank you. Mind your feet, there's always one piece left.
+    -> I could sweep up.
+        <<command "world.wait" 3>>
+        <<command "resident.forgive" "npc_frontier_barkeep" "@initiator">>
+        Mae: Three hours. You're thorough, I'll give you that. We're even.
+    -> Later.
+        Mae: It'll be the same number later.
+    <<stop>>
+<<endif>>
+<<if verdict("encounter.cleared", "frontier.marshal_gallus") == "satisfied">>
+    Mae: First glass of water's on the house. Three of the night crew came in together, and for once nobody got up to listen for the whistle.
+    -> How are they doing?
+        Mae: Tired. They put their money together for one pot of coffee. I sent three cups and told them to come back after the meeting with Ruth.
+    -> ‹go›
+<<elseif verdict("encounter.cleared", "frontier.marshal_gallus") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "frontier_barkeep_met") == "satisfied">>
+    Mae: Water's two. Coffee's three.
+    -> Tell me about the Marshal.
+        Mae: He drinks here at noon. Coffee, black. He sometimes comes in with a coyote. That one pays his own tab. Gallus tells me to put it down to the Marshal's office.
+        Mae: When he's mad he goes to the corral and shoots at cans. When he's very mad he whistles.
+        Mae: Don't be in the yard when he whistles.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_barkeep_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_barkeep_met" true>>
+    Mae: Welcome to the Whistle. You look dry.
+    -> What's good?
+        Mae: Water. It came eleven hundred miles on a tanker, so it's the best thing on the shelf.
+        Mae: The blue stuff is coolant. Somebody drinks it every month.
+    -> ‹say nothing›
+        Mae: Suit yourself. The stool's free.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_pianist
+---
+<<present_speaker "npc_frontier_pianist">>
+<<if condition_pair("activity.ended", "song.wet_whistle", "great")>>
+    Bea: You. You played like the piano was in tune. I nearly believed it.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "good")>>
+    Bea: You kept up. The last one who sat in got as far as the bass solo and went for a drink.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "rough")>>
+    Bea: Well, you finished it. So did we, a little after you.
+<<elseif condition_pair("activity.ended", "song.wet_whistle", "left")>>
+    Bea: You left in the middle of the tune. In here that means a gunfight, so we all got under the piano.
+<<else>>
+    Bea: Bea Flatt. Yes, I know. My mother played the clarinet.
+<<endif>>
+-> When do you play?
+    Bea: Noon to midnight. The Marshal takes his coffee at noon and likes something under it.
+-> Could I sit in?
+    Bea: Take any seat with somebody in it. We don't mind. My feet hurt.
+    Bea: Four lanes, and hit the note when it gets to you. If you miss, the whole room hears it, so don't.
+-> What are the keys made of?
+    Bea: Celluloid. I asked before I took the job. I asked twice.
+-> ‹go›
+===
+title: frontier_bassist
+---
+<<present_speaker "npc_frontier_bassist">>
+Low Tom: The piano's been flat since spring. I tune down to it every week.
+-> How far down are you?
+    Low Tom: There's one string I can only feel in the floor. Mae says it shakes the coffee.
+-> Can't somebody tune it?
+    Low Tom: There's a tuner on the train. She gets as far as the yard, and then the train goes back.
+-> ‹go›
+===
+title: frontier_drummer
+---
+<<present_speaker "npc_frontier_drummer">>
+Hattie: Hattie! High Hattie. Watch the hat, it's holding up the ears.
+-> Were you always a drummer?
+    Hattie: I was in a magic act. Twice nightly, out by the ears. One night I stayed in the hat and kept time on the brim.
+-> Does anyone ever shoot at the stage?
+    Hattie: They used to. Then Mae put the sign up, and now they shoot at the sign.
+-> ‹go›
+===
+title: frontier_mechanical_bull
+---
+<<present_speaker "mechanical_bull">>
+Mechanical Bull: Gus keeps my oil up here. The mules don't like the sound of the valves.
+-> Show me the minotaur.
+    <<transform "mechanical_bull_minotaur">>
+-> Show me the bull.
+    <<transform "mechanical_bull">>
+===
+title: frontier_train_robber
+---
+<<present_speaker "train_robber">>
+Train Robber: They closed the siding. Good thing I can get around without tracks.
+-> Show me the robot.
+    <<transform "train_robber_robot">>
+-> Show me the locomotive.
+    <<transform "train_robber">>
+===
+title: frontier_prospector
+---
+<<present_speaker "npc_frontier_prospector">>
+<<if verdict("world.flag_set", "frontier_prospector_met") == "satisfied">>
+    Elias: Sit down, sit down.
+    -> Where's the lead?
+        Elias: In the creek, if you believe me, and nobody does. Lead in the gravel, grey as a bad tooth.
+        Elias: The refinery pays by the pound. Gallus has been taking his cut before I get to the weigh station.
+    -> A man on a comet wants dinner guests. <<if verdict("world.flag_set", "comet_dinner_on") == "satisfied" and verdict("world.flag_set", "comet_elias_coming") == "not_satisfied">>
+        Elias: Has he heard about the lead?
+        Elias: None of it? (He is already up.) Where's my hat? Never mind, I'm wearing it. Tell him I'm coming.
+        <<command "world.set_flag" "comet_elias_coming" true>>
+        <<if verdict("world.flag_set", "comet_clerk_coming") == "satisfied" and verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
+            <<command "world.set_flag" "comet_guests_ready" true>>
+        <<endif>>
+    -> How did the Marshal end up with all those mechanical parts?
+        Elias: Accident at the cracking tower, back when he was a plain rooster on a plain farm. So they say.
+        Elias: Then the company built him back up out of the parts they had. I'd have asked for fewer guns.
+    -> Is there a card game in this town?
+        <<if verdict("world.flag_set", "poker.wet_whistle.won") == "satisfied">>
+            Elias: You know there is. You took the shark's hat money last time. He's been sulking.
+        <<else>>
+            Elias: The back table. Hold'em, ten and twenty. The fellow in the hat deals himself friendly, so watch his hands.
+        <<endif>>
+        -> Deal me in — 40g <<if condition_pair("poker.can_sit", "@initiator", "wet_whistle")>>
+            Elias: Pull up a chair. I'll hold your coat.
+            <<command "poker.sit" "@initiator" "wet_whistle">>
+        -> Is there a game with no money in it?
+            Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
+            <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
+        -> Do you play anything yourself? <<if condition("fifty_two.open", "npc_frontier_prospector")>>
+            <<if verdict("world.flag_set", "fifty_two.npc_frontier_prospector.won") == "satisfied">>
+                Elias: You know what I play. Again?
+            <<else>>
+                Elias: 52 Pickup. Forty years, and I've never lost a hand. Want a game?
+            <<endif>>
+            -> Yes.
+                Elias: Mind your eyes.
+                <<command "fifty_two.throw" "@initiator" "npc_frontier_prospector">>
+                Elias: There. I've done my part.
+            -> No.
+                Elias: Everybody asks what the rules are first. You're quick.
+        -> Another time.
+            Elias: The cards'll wait. They always do.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_prospector_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_prospector_met" true>>
+    Elias: You're new. Good. Everybody else has heard all of it.
+    Elias: Forty years in this pass. Panned every creek from here to the far pads. Found lead.
+    -> Lead?
+        Elias: Lead! I used to sell a bag or two a week. Now they want to know where I found it.
+    -> ‹say nothing›
+        Elias: That's fine. I'll talk for both of us.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_foreman
+---
+<<present_speaker "npc_frontier_foreman">>
+<<if verdict("encounter.cleared", "frontier.marshal_gallus") == "satisfied">>
+    Ruth: I stopped the carts after the fight. We had two men out on the terrace who hadn't slept.
+    Ruth: I've called the morning crew in at seven. I'm going to ask them what hours they can actually work.
+    -> What about their pay?
+        Ruth: Dolores has the toll accounts. She wants proper authority before we pay the night crew from them. Fair enough. I still have to face the crew at seven.
+    -> ‹go›
+<<elseif verdict("encounter.cleared", "frontier.marshal_gallus") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "frontier_foreman_met") == "satisfied">>
+    Ruth: Hat on, or off the terrace.
+    -> What does he expect from the crew?
+        Ruth: Ore in the carts. Nobody on the road after the whistle. His toll, his cut, his rules on a board.
+        Ruth: He still acts like he runs the place. Four in the morning, even when the carts are backed up and there's nowhere to put the ore.
+    -> How do I get to the corral?
+        Ruth: Up the road past the tower. Mind the chickens on the way.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_foreman_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_foreman_met" true>>
+    Ruth: You're on my terrace without a hard hat.
+    -> Sorry.
+        Ruth: Mind the chickens, then. They're his. They don't swerve.
+    -> I'm going to the corral.
+        Ruth: To see the Marshal? He'll see you first. The road goes up past the tower.
+        Ruth: If you get him to lie in past four, the whole shift owes you a drink.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_station_agent
+---
+<<present_speaker "npc_frontier_station_agent">>
+<<if verdict("world.flag_set", "frontier_station_agent_met") == "satisfied">>
+    Augusta: Gate tickets on the left, train tickets on the right. Same window.
+<<elseif verdict("world.flag_set", "frontier_station_agent_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_station_agent_met" true>>
+    Augusta: Off the gate? Sit on the bench a minute before you walk anywhere.
+    Augusta: The inn's up the street if the bench isn't enough. Most people need the inn.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump frontier_station_agent__topics>>
+===
+
+title: frontier_station_agent__topics
+---
+-> Is there a bigger gate terminal nearby?
+    Augusta: This is «Halfway Siding», the auxiliary. The main pads are at Dry Dock, down the line. Dial «Dry Dock, Pad Three» if you're taking the ring instead of the road.
+    <<command "world.set_flag" "gate.known.LEADENSADDLE" true>>
+    Augusta: We get the overflow and the detours.
+    <<jump frontier_station_agent__topics>>
+-> When's the passenger train? <<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Augusta: It's at the platform, and it's staying there. There's coal on the line at Cinder Reach. I've sold four tickets and given back four fares.
+    <<jump frontier_station_agent__topics>>
+-> When's the next freight?
+    Augusta: The Number 9 goes down the gulch at 9:40. It's freight. It doesn't stop for people.
+    <<jump frontier_station_agent__topics>>
+-> Does Hettie get her parts by train?
+    Augusta: When she can. She brings me the part numbers herself. If a crate comes in with only her name on it, I send it to the workshop unopened.
+    <<jump frontier_station_agent__topics>>
+-> ‹go›
+===
+title: frontier_innkeeper
+---
+<<present_speaker "npc_frontier_innkeeper">>
+<<if verdict("world.flag_set", "frontier_innkeeper_met") == "satisfied">>
+    Pearl: Lie down or move along, dear. The cots are for lying down.
+    -> Can I charge up here?
+        Pearl: Just past the last cot. Mind the buckets.
+    -> Where are Alice and Bob? <<if verdict("story.now", "west.at_the_inn") == "satisfied">>
+        Pearl: The cots by the window. Try not to open the curtains all at once.
+    -> Where are Alice and Bob? <<if verdict("story.reached", "west.repaired") == "satisfied">>
+        Pearl: Oh, you poor thing. They thought you were at the bottom of the gulch.
+        Pearl: They were out two nights with every lamp I own. Then they went home through the ring to tell somebody. Bob paid for a cot for you, in case.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_innkeeper_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_innkeeper_met" true>>
+    Pearl: Welcome to the Lie-Down. A cot by the hour, a bucket with every cot.
+    -> I'm a robot. I don't get gate-sick.
+        Pearl: Then you can carry buckets. No, I'm teasing. There's a charger past the last cot.
+        <<if verdict("story.now", "west.at_the_inn") == "satisfied">>
+            Pearl: Two surveyors are by the window. Try not to let the sun in on them.
+        <<endif>>
+    -> ‹go›
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_station_alice
+---
+// Alice is one body: once she is at the inn, this is her inn talk.
+<<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied">>
+    <<jump frontier_inn_alice>>
+<<elseif verdict("world.flag_set", "intro_arrived_siding") == "unanswerable">>
+    <<stop>>
+<<endif>>
+<<present_speaker "npc_alice">>
+Alice: Just a minute, Scout. I don't feel very well.
+-> ‹go›
+===
+
+title: frontier_station_bob
+---
+<<if verdict("story.now", "west.bob_at_the_trestle") == "satisfied">>
+    <<jump frontier_trestle_bob>>
+<<elseif verdict("story.now", "west.on_the_bridge") == "satisfied">>
+    <<present_speaker "npc_bob">>
+    Bob: After you. Mind the loose ones in the middle.
+    -> ‹go›
+        <<stop>>
+<<endif>>
+// Bob is one body: once he is at the inn, this is his inn talk.
+<<if verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
+    <<jump frontier_inn_bob>>
+<<elseif verdict("world.flag_set", "intro_bob_at_the_inn") == "unanswerable">>
+    <<stop>>
+<<endif>>
+<<present_speaker "npc_bob">>
+Bob: I think I'd better sit down.
+-> ‹go›
+===
+
+title: frontier_inn_alice
+---
+<<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "frontier_inn_alice_met") == "satisfied">>
+    Alice: A little better, thanks. We're not quite ready to go yet.
+<<elseif verdict("world.flag_set", "frontier_inn_alice_met") == "not_satisfied">>
+    Alice: There you are, Scout. We'll need about an hour before we can face another gate.
+    <<command "world.set_flag" "frontier_inn_alice_met" true>>
+    // The arrival is kept: a death after it comes back here.
+    <<checkpoint>>
+    Alice: Feel free to have a look around. We'll be here.
+<<else>>
+    <<stop>>
+<<endif>>
+-> Where can I find the mechanic?
+    Alice: Across the trestle, on Sprocket Row.
+-> I'll wait with you.
+    Alice: Thank you, Scout.
+-> ‹go›
+===
+title: frontier_trestle_bob
+---
+<<present_speaker "npc_bob">>
+Bob: Oh, there you are. I feel better on my feet.
+Bob: Alice says there's a mechanic over on Sprocket Row. I could walk you across, if you like.
+-> Let's go. #route
+    <<command "world.set_flag" "bridge_outing_accepted" true>>
+    Bob: Good. Mind the loose ones in the middle.
+-> Is Alice all right?
+    Bob: She's asleep. I put the bucket where she can reach it.
+-> Not yet.
+    Bob: That's fine. I'm in no hurry. It's a nice view if you don't look straight down.
+===
+
+title: frontier_engine_driver
+---
+<<present_speaker "npc_frontier_engine_driver">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Walt: You're up. I didn't think you would be.
+    Walt: We looked for you. Your surveyors had the lamps, and Nessa and I took the far bank. Two nights.
+    -> Have you found your engine?
+        Walt: She's in the coal yard. I can hear her from here when the wind's right. They're running her too hot.
+    -> You pushed me off a bridge.
+        Walt: Abel did. I was standing there, so I don't say that to get out of it. I'm sorry.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Walt: We're waiting for somebody.
+    -> ‹go›
+<<else>>
+    Walt: This is the Twelve's bay. You can see she's not in it.
+    -> Where is she?
+        Walt: Ask the Authority. A boy came with a clipboard and a paper, and drove her off to the coal yard. He'd never driven one before. You could hear it.
+    -> What do you do now?
+        Walt: Come in at four and look at the wall.
+    -> ‹go›
+<<endif>>
+===
+
+title: frontier_engine_fireman
+---
+<<present_speaker "npc_frontier_engine_fireman">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Nessa: You've been put back together well. Who did the knees?
+    Nessa: I nailed those planks down myself. They'd been loose since spring, and we all just said "mind the planks".
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Nessa: Not now.
+    -> ‹go›
+<<else>>
+    Nessa: Mind where you step. I've swept.
+    -> What's under the paint there?
+        Nessa: That's where she stood. Nineteen years of steam. It doesn't come off, and Walt won't let me try.
+    -> ‹go›
+<<endif>>
+===
+
+title: frontier_coal_heaver
+---
+<<present_speaker "npc_frontier_coal_heaver">>
+<<if verdict("world.flag_set", "west_line_clear") == "satisfied">>
+    Abel: They paid me for the coal at Cinder Reach. A day's wage, for a day's work. It's been a while.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Abel: You're up.
+    Abel: I didn't know those planks would go. I meant you to go home. I didn't mean that.
+    -> What happened here?
+        Abel: The ones who robbed the Number 9 cut her last wagon loose. Nothing can pass until the coal's off the rails.
+        Abel: The line asked who could shift it. I thought, well. It's coal.
+    -> Can I help?
+        Abel: Three heaps. You've got a sword and I've got a shovel. Break them up and I'll put it over the side.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.repaired") == "satisfied">>
+    Abel: I didn't know they'd go.
+    -> The planks?
+        Abel: I meant you to go home. I didn't mean that.
+    -> ‹go›
+<<elseif verdict("story.reached", "west.bob_at_the_trestle") == "satisfied">>
+    Abel: Move along.
+    -> ‹go›
+<<else>>
+    Abel: Eleven ton of coal in the bunker and nothing to put it in.
+    -> ‹go›
+<<endif>>
+===
+
+title: capital_sheriff_calls
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: Five coal trains since spring. The Number 9 was the fifth, and I hear you were on the roof of it.
+-> I fell on it.
+    Crook: Good. That's a witness with no opinion.
+-> ‹say nothing›
+Oiler: The railway has guards for that, Winnie.
+Crook: The railway has guards for the coal. I want to know where it goes. Somebody pays for those robberies, and somebody sells what comes off them.
+Fia: And on Tuesday they chained up the Contrary Mary.
+-> Who is the Contrary Mary?
+    Fia: An engine. Hettie Marsh owns her. She's the only one on the line who'll haul a small mine's coal, and she does it for two-thirds of what Papa Bear charges.
+    Crook: Her certificate was nine days out of date. That's the law. In eleven years, nobody else has been stopped for it.
+    Fia: So there's no train on the salt line until somebody finds the right stamp.
+Crook: Two people met the man with the money, because he paid them. Rocq and Peyote Lean.
+-> You want me to arrest them?
+    Crook: No. I want them as witnesses. I've told them so. I had to shout it, because they were leaving.
+-> Why me?
+    Crook: They run from a star. They've already thrown you off a train, so there's nothing left to be shy about.
+Crook: I can prove there are witnesses. I just can't produce them.
+Crook: There's smoke in Sage Basin, by the cliff on the far side of the thorns. Tell them they're not being charged.
+<<command "world.set_flag" "west_witnesses_wanted" true>>
+===
+
+title: capital_sheriff
+---
+<<present_speaker "npc_frontier_sheriff">>
+<<if verdict("world.flag_set", "west_bear_acquitted") == "satisfied">>
+    Crook: Next time I'll write "whatever he is by then".
+    -> ‹go›
+        <<stop>>
+<<endif>>
+Crook: Sage Basin. Along the line, a stop past the bridge. Look for smoke by the east cliff.
+-> What did they see?
+    Crook: That's what I'm trying to establish.
+-> What about the Contrary Mary?
+    Crook: I signed for her release. Then somebody at the yard found he needed it in blue ink. I went back with blue ink. The office had closed.
+-> ‹go›
+===
+
+title: civic_sheriff
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: He's in the good cell. He asked for a chair, a newspaper, and a different newspaper.
+-> What happens now?
+    Crook: A judge reads it, and so do his lawyers. He has four. I've got a filing cabinet and a coyote.
+-> And Rocq and Lean?
+    Crook: They signed what they saw and went out by the window. The door was open. I think it's a habit.
+-> ‹go›
+===
+
+title: basin_outlaws
+---
+<<if verdict("world.flag_set", "west_witnesses_agreed") == "satisfied">>
+    <<present_speaker "npc_rocq">>
+    Rocq: We said we'd come. Take your road and we'll take ours. Ours is quicker, and nobody asks for a ticket.
+<<else>>
+    <<present_speaker "npc_rocq">>
+    Rocq: I threw you off a train.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: You did.
+    <<present_speaker "npc_rocq">>
+    Rocq: Somebody's mended you. That's good work. That knee's new.
+    -> The sheriff wants to see you. #route
+    -> ‹go›
+        <<stop>>
+    Rocq: On what charges?
+    -> You're not being charged. She needs witnesses. #route
+    <<present_speaker "npc_peyote_lean">>
+    Lean: Witnesses to what?
+    -> That's what she's trying to establish. #route
+    <<present_speaker "npc_rocq">>
+    Rocq: Nice try. She shouted the same thing at us across a river.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: There is a man who pays for the coal.
+    <<present_speaker "npc_rocq">>
+    Rocq: Lean.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: I didn't say who. I said there is one.
+    -> Do you owe him anything? #route
+    <<present_speaker "npc_rocq">>
+    Rocq: He owes us. He docked our pay for the wagon at Cinder Reach. Cutting it loose was in the plan. I showed him the plan. He said it was a beautiful plan.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: He was eating coal.
+    <<present_speaker "npc_rocq">>
+    Rocq: We walk in the front, we say it once, and we leave by whichever way I like. That's the deal.
+    <<present_speaker "npc_peyote_lean">>
+    Lean: I'll say what I saw. I won't say what I think.
+    <<command "world.set_flag" "west_witnesses_agreed" true>>
+    <<command "actor.stage_offscreen" "npc_fia" "frontier_capital_salvage" "yard_fia">>
+    <<present_speaker "npc_rocq">>
+    Rocq: The salvage yard, then, in the capital. He'll be standing by his wagon. He counts it.
+<<endif>>
+===
+
+title: capital_warrant
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: Papa Bear. I've a warrant for your books. Both sets.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: Both! I've never owned two books in my life. Ask anybody I pay.
+<<present_speaker "npc_frontier_sheriff">>
+Crook: I did. Who paid for the robbery of the Number 9?
+<<present_speaker "npc_peyote_lean">>
+Lean: He did. It was a Thursday. He stood where he is standing. He gave us ninety dollars and he was eating a lump of coal.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: You'd take the word of a train robber?
+<<present_speaker "npc_rocq">>
+Rocq: You did. You said, "I like your word, it's a strong word."
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I've never met these two. I taught them everything they know. And I'll tell you who's behind it: engines without certificates!
+<<present_speaker "npc_fia">>
+Fia: You wrote the Contrary Mary's ticket yourself. You spelled "Mary" with a "B".
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I had a statement. Where's my statement? I can't read this. There are no words on it.
+-> That's the warrant.
+-> ‹wait›
+Papa Bear: Fine. Fine! I'll do it without one.
+<<command "world.set_flag" "west_warrant_read" true>>
+===
+
+title: capital_bear_live
+---
+<<present_speaker "npc_coal_bear">>
+Papa Bear: We'll do it live. WE'LL DO IT LIVE!
+<<transform "npc_coal_bear_elemental">>
+===
+
+title: capital_bear_taken
+---
+<<transform "npc_coal_bear">>
+<<present_speaker "npc_frontier_sheriff">>
+Crook: You're coming to the courthouse. You can bring the hat.
+<<present_speaker "npc_coal_bear">>
+Papa Bear: I'm delighted to help. It was my idea. Write that down: it was his idea to go.
+<<present_speaker "npc_rocq">>
+Rocq: Well, we've witnessed that too. No extra charge.
+===
+
+title: capital_verdict
+---
+<<present_speaker "npc_frontier_sheriff">>
+Crook: He's out. Judge Judy threw it over before lunch.
+<<present_speaker "npc_oiler">>
+Oiler: Two witnesses, and a set of books.
+<<present_speaker "npc_frontier_sheriff">>
+Crook: She believed the witnesses. She read the books twice. Then his lawyers asked what I'd written on the warrant, and I'd written "a bear".
+Crook: At the time of the arrest he was sixty-one parts in a hundred coal. They'd had him weighed.
+-> So he isn't a bear?
+    Crook: In law, he's a mineral. You can't arrest a mineral. You can stake a claim on it.
+    Crook: He'd already staked it. He owns himself outright.
+-> That's not fair.
+    Crook: No. It's spelled correctly, though, and that's what she has to go on.
+Crook: The Contrary Mary keeps her stamp. I wrote that one in blue.
+<<present_speaker "npc_oiler">>
+Oiler: Where is he now?
+<<present_speaker "npc_frontier_sheriff">>
+Crook: By his wagon. Counting it.
+<<present_speaker "npc_oiler">>
+Oiler: I left a jack out in that yard.
+<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "keeps_to_its_tasks" "-">>
+<<command "world.set_flag" "west_bear_away" false>>
+<<command "world.set_flag" "west_bear_acquitted" true>>
+===
+
+title: capital_oiler_buff
+---
+<<present_speaker "npc_oiler">>
+Oiler: It's an old boiler, but it holds pressure.
+<<transform "npc_oiler_buff">>
+===
+
+title: mary_platform
+---
+<<present_speaker "npc_oiler">>
+Oiler: That's her. The Contrary Mary. She'll go any speed you ask her for, once you've asked her twice.
+Oiler: I'll ride up with her and do the asking. You'll have the run of the roofs.
+-> What am I listening for?
+    Oiler: Looking, mostly. There's a box car in the middle that shakes when she's at about half. One end of it does. The other end is blameless.
+-> Has it always done that?
+    Oiler: Since the spring. Three yards have looked at it, standing still. It doesn't do it standing still.
+Oiler: Here's a radio. If I say "low bridge", I've said it a second too late.
+-> I'm ready.
+    <<command "world.set_flag" "west_ride_began" true>>
+-> Not yet.
+    Oiler: She's in no hurry. That's half of what's wrong with her.
+===
+title: mary_mended
+---
+<<present_speaker "npc_oiler">>
+Oiler: She's at the same speed as before. Listen to that.
+-> I can't hear anything.
+    Oiler: No.
+-> Listen to what?
+    Oiler: That's right.
+Oiler: People thank you for a thing that starts working. Nobody ever noticed a thing that didn't stop.
+-> The Mary noticed.
+    Oiler: She did, didn't she? She's been humming to herself instead.
+-> I noticed.
+    Oiler: Then that's two of us, and her.
+Oiler: Sit down for a while. It's forty minutes back, and the sun comes up on that side.
+<<command "world.set_flag" "west_ride_over" true>>
+===
+title: ride_after
+---
+<<present_speaker "npc_fia">>
+Fia: Did you find your hum?
+<<present_speaker "npc_oiler">>
+Oiler: East end. Scout stood on it until it gave up. And we were robbed.
+<<present_speaker "npc_fia">>
+Fia: Both of you?
+<<present_speaker "npc_oiler">>
+Oiler: They tried to rob a wagon of washers. How was the coffee?
+<<present_speaker "npc_galwah">>
+Galwah: We played some cards.
+<<present_speaker "npc_fia">>
+Fia: I won a hand, and two men took it badly. Galwah explained it to them.
+<<present_speaker "npc_galwah">>
+Galwah: The mirror's all right.
+-> What happened to the two men?
+    <<present_speaker "npc_fia">>
+    Fia: The mirror's all right.
+-> Was it a good date?
+    <<present_speaker "npc_galwah">>
+    Galwah: I've nothing to compare it with. I thought it went well.
+    <<present_speaker "npc_fia">>
+    Fia: It did.
+<<present_speaker "npc_fia">>
+Fia: Now walk to the door and back, and let me hear that knee.
+<<command "world.set_flag" "west_ride_told" true>>
+<<command "world.set_flag" "west_date_home" true>>
+===
+title: home_invitation
+---
+<<command "world.set_flag" "west_dinner_asked" true>>
+<<present_speaker "npc_oiler">>
+Oiler: We're having dinner. You coming, Scout?
+-> Nutritional intake is not required.
+    Oiler: Didn't ask if you were eating.
+    <<command "world.set_flag" "west_dinner_agreed" true>>
+-> I'll come up.
+    Oiler: Good. It's Fia's stew. Say something about the carrots, she grew them in a boiler.
+    <<command "world.set_flag" "west_dinner_agreed" true>>
+-> Not this evening.
+    Oiler: It's up the stair when you want it. There's always too much.
+===
+title: home_supper
+---
+<<present_speaker "npc_fia">>
+Fia: Sit anywhere. Not that one, that one breaks.
+<<present_speaker "npc_galwah">>
+Galwah: I came in by the front door.
+<<present_speaker "npc_oiler">>
+Oiler: I heard. It sticks.
+<<present_speaker "npc_galwah">>
+Galwah: Did everybody know that it sticks?
+<<present_speaker "npc_fia">>
+Fia: Everybody who uses it.
+-> Is it a good stew?
+    <<present_speaker "npc_oiler">>
+    Oiler: It's hot.
+    <<present_speaker "npc_fia">>
+    Fia: He means yes.
+-> How do you grow a carrot in a boiler?
+    <<present_speaker "npc_fia">>
+    Fia: You take the fire out first.
+<<present_speaker "npc_galwah">>
+Galwah: Dry Dock's letting me read the freight rates at the town meeting. All of them, out loud.
+<<present_speaker "npc_oiler">>
+Oiler: How many are there?
+<<present_speaker "npc_galwah">>
+Galwah: They charge by the wagon, by the wheel, and by the hour the wheel stands still. I've got forty-one so far.
+<<present_speaker "npc_fia">>
+Fia: You'll put the whole town to sleep.
+<<present_speaker "npc_galwah">>
+Galwah: I'm hoping they wake up angry.
+-> Will that work?
+    <<present_speaker "npc_oiler">>
+    Oiler: It might. It's worth doing properly. I'd still keep a spare.
+    <<present_speaker "npc_fia">>
+    Fia: He keeps a spare of everything. We own nine kettles.
+-> Who are they charging?
+    <<present_speaker "npc_galwah">>
+    Galwah: Everybody who needs a train and doesn't own one.
+<<present_speaker "npc_fia">>
+Fia: Scout. The cot at the end is yours.
+Fia: I built it the day I found you. I didn't mention it, because I wasn't sure you'd wake up.
+-> I don't need to sleep.
+    Fia: Oiler doesn't need nine kettles.
+-> It's red.
+    Fia: It's out of a dining car. The other one had gum on it.
+-> Thank you.
+    Fia: You're welcome. The lead comes off the shop's main, so don't trip on it or we'll all be in the dark.
+<<present_speaker "npc_oiler">>
+Oiler: The rent's the washing up. You're the only one here that can't get scalded.
+<<command "world.set_flag" "west_supper_over" true>>
+===
+title: research_invitation
+---
+<<command "world.set_flag" "west_research_asked" true>>
+<<present_speaker "npc_fia">>
+Fia: How's your throwing arm?
+-> Which one?
+    Fia: Whichever one isn't mine.
+-> It's in good order.
+    Fia: I know. I put it in.
+Fia: Galwah and I have a site, up in the high country. There's a cave the wind blows out of, and at the far end of it the wind stops.
+Fia: There's something in the rock there. I'd rather you saw it than have me describe it. I've tried describing it, and Galwah's still cross.
+<<jump research_invitation__ready>>
+===
+title: research_invitation__ready
+---
+<<present_speaker "npc_fia">>
+Fia: Are you coming? He's got a crate of things to throw at it.
+-> I'm coming.
+    <<command "world.set_flag" "west_research_agreed" true>>
+    Fia: West out of the terminus. Get up on the flume and follow it, or take the stream bed. When your ears stop hurting, you're there.
+-> Is it safe?
+    Fia: I've eaten lunch next to it. Don't put your hand in.
+    <<jump research_invitation__ready>>
+-> Not today.
+    Fia: It's been there longer than the railway. It'll wait.
+===
+title: research_arrival
+---
+<<command "world.set_flag" "west_research_began" true>>
+<<present_speaker "npc_galwah">>
+Galwah: You found it! Mind the rope. It's not to keep it in. It's to keep Fia out.
+<<present_speaker "npc_fia">>
+Fia: I leaned over once.
+-> What is it?
+    <<present_speaker "npc_galwah">>
+    Galwah: We've stopped saying what it is. We've got a list of what it does. The list's short, and it's all true.
+-> There's nothing there.
+    <<present_speaker "npc_fia">>
+    Fia: That's the best anybody's done at it so far.
+<<present_speaker "npc_fia">>
+Fia: Nothing's come out of it, ever. It doesn't pull, it doesn't hum, and it doesn't mind you standing here. But whatever goes in, we only get some of it back.
+<<present_speaker "npc_galwah">>
+Galwah: There's a stone, a jar, a lantern and a hammer. Throw them in, in any order you like. If you do one twice, I'll be delighted.
+<<present_speaker "npc_fia">>
+Fia: The hammer's mine, so be quick about it.
+===
+title: research_waiting
+---
+<<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_part_brought_out") == "satisfied">>
+    Fia: The part's by the rope. Give it a good throw.
+    -> I've lost it.
+        Fia: Oiler's got a box of them. Here.
+        <<command "world.set_flag" "west_part_asked_for" true>>
+    -> What do you think will happen?
+        Fia: I think I've been thinking about it since I was nine.
+    -> ‹go›
+<<else>>
+    Fia: Lantern, then hammer. Then I've got something in the bag.
+    -> Why those two?
+        Fia: They're each two things that somebody joined. I want to know what it makes of a join.
+    -> What's in the bag?
+        Fia: Lunch, on top.
+    -> ‹go›
+<<endif>>
+===
+title: research_waiting_galwah
+---
+<<present_speaker "npc_galwah">>
+Galwah: I tried to weigh it on Tuesday. I'm short a scale.
+-> Could you cut a piece off?
+    Galwah: With what?
+-> Could you put it in a box?
+    Galwah: A box is a thing. It takes things. I've been round and round that, and I keep coming out at the same door.
+    Galwah: I haven't got it written down properly yet. Don't tell Fia I said the door.
+-> ‹go›
+===
+title: research_result
+---
+<<present_speaker "npc_fia">>
+Fia: Don't anybody touch it. Let me look.
+Fia: It's clean. The bed it was set in is still bright. There isn't a scratch on the brass.
+<<present_speaker "npc_galwah">>
+Galwah: And the black?
+<<present_speaker "npc_fia">>
+Fia: There isn't any black.
+-> So it can take them off the gates.
+    <<present_speaker "npc_galwah">>
+    Galwah: It can take one off any gate that somebody throws into a cave.
+-> Is that what you wanted?
+    <<present_speaker "npc_fia">>
+    Fia: It's the first time in thirty years that anybody's got one off and still had the gate's half.
+<<present_speaker "npc_fia">>
+Fia: So we take some of it to the gate. A little. We only need a little.
+<<present_speaker "npc_galwah">>
+Galwah: In what?
+<<present_speaker "npc_fia">>
+Fia: I'll build something.
+<<present_speaker "npc_galwah">>
+Galwah: Whatever you build, it'll be made of something. You saw the jar. I don't think it's a matter of finding a better jar, Fia. I think there isn't one.
+<<present_speaker "npc_fia">>
+Fia: You said that about the pump.
+<<present_speaker "npc_galwah">>
+Galwah: I was wrong about the pump. I've checked this three times.
+<<present_speaker "npc_fia">>
+Fia: You checked the pump three times.
+-> I think Galwah's right.
+    <<present_speaker "npc_galwah">>
+    Galwah: Thank you. That isn't evidence, but thank you.
+-> I think Fia will find a way.
+    <<present_speaker "npc_fia">>
+    Fia: So do I. That's one each, if he votes.
+-> What would settle it?
+    <<present_speaker "npc_galwah">>
+    Galwah: A proof. I've got most of one. The part I haven't got is the part she'll ask about.
+    <<present_speaker "npc_fia">>
+    Fia: I'm asking about it now.
+<<present_speaker "npc_fia">>
+Fia: Come on. If we go now we can have this argument in front of Oiler, and there'll be food.
+<<command "world.set_flag" "west_research_over" true>>
+===
+title: research_told
+---
+<<present_speaker "npc_oiler">>
+Oiler: Pass it here. Well. I've had one of these in the vice, on and off, for eleven years.
+<<present_speaker "npc_fia">>
+Fia: You always said they'd come off if you found the right end.
+<<present_speaker "npc_oiler">>
+Oiler: I said it so you'd go to bed.
+<<present_speaker "npc_oiler">>
+Oiler: I'll start on what goes in its place. If the gate's got nobody's rules on it, it'll want ours, and I'd sooner not be drawing them up in a hurry.
+<<present_speaker "npc_galwah">>
+Galwah: We won't need it. I've got nine towns that'll sign. When it's all of us asking, they'll have to say yes, or say no out loud.
+-> And if they say no out loud?
+    <<present_speaker "npc_galwah">>
+    Galwah: Then everybody will have heard them. That's worth a good deal.
+    <<present_speaker "npc_oiler">>
+    Oiler: It is. I'd still like the other thing in a drawer.
+-> You could do both.
+    <<present_speaker "npc_oiler">>
+    Oiler: That's the idea. He gets on with the good way, and I keep a spare.
+<<present_speaker "npc_fia">>
+Fia: It isn't a thing you can keep in a drawer yet.
+<<present_speaker "npc_galwah">>
+Galwah: That's what I've been saying.
+<<present_speaker "npc_fia">>
+Fia: I said yet.
+<<present_speaker "npc_oiler">>
+Oiler: Eat. It's hot.
+<<command "world.set_flag" "west_research_told" true>>
+===
+title: capital_oiler_settles
+---
+<<transform "npc_oiler">>
+<<present_speaker "npc_oiler">>
+Oiler: Found the jack.
+Oiler: I'm going back to the shop. Come by when you've finished looking at the sky.
+===
+
+title: capital_fia_repair
+---
+<<present_speaker "npc_fia">>
+Fia: Don't get up yet. Move the left hand for me. Good. Now the right.
+Fia: I'm Fia. You were in the sorting pit at the wreckers' yard, under a pile of axle boxes. I'd gone for a spring.
+-> How long was I off?
+    Fia: Two days, about. I had to make one of the knees.
+-> There were two surveyors.
+    Fia: Nobody was with you. If they come asking at the yard, Odile will send them here.
+-> What did you change?
+    Fia: Nothing you'd notice. I put back what was broken.
+    Fia: There's a slot behind your chest plate for somebody to tell you what you're for. It was empty when I opened it, and I left it empty.
+Fia: Walk about on it for a while. If anything rattles, come back and tell me what it sounds like.
+-> ‹go›
+===
+
+title: frontier_inn_bob
+---
+<<present_speaker "npc_bob">>
+<<if verdict("world.flag_set", "frontier_inn_bob_met") == "satisfied">>
+    Bob: I think I'll give it another few minutes.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_inn_bob_met") == "not_satisfied">>
+    Bob: I tried looking at the map. That was a mistake.
+    <<command "world.set_flag" "frontier_inn_bob_met" true>>
+    Bob: I'll have another look at it in a bit.
+    -> ‹go›
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_mechanic
+---
+<<present_speaker "npc_frontier_mechanic">>
+<<if verdict("world.flag_set", "frontier_mechanic_met") == "satisfied">>
+    Hettie: Back again. Anything rattling?
+<<elseif verdict("world.flag_set", "frontier_mechanic_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_mechanic_met" true>>
+    Hettie: Hettie Gimbal. Pumps, windmills, wagons, the odd automaton. What's broken?
+<<else>>
+    <<stop>>
+<<endif>>
+-> Could you check my joints?
+    Hettie: Turn round. Lift that foot. Hm. A dent, a scuff, nothing loose. You're fine.
+    Hettie: If it starts rattling under load, bring it back before it drops off. Saves us both work.
+-> What do you work on here?
+    Hettie: Mostly the pumps and wagons. See that spring? Came off a freight wagon. Been waiting two weeks for its replacement. Augusta checks for the crate every time a train comes in.
+    Hettie: I could ask her to open the other boxes and look, but she is quite right not to do that.
+-> ‹go›
+===
+title: frontier_brakeman
+---
+<<present_speaker "npc_frontier_brakeman">>
+Hollis: Where did you come from? Never mind. That isn't our engine up front.
+Hollis: Something coupled on at the head of the train in the night. The engine crew jumped off at the water stop. The train just kept going.
+Hollis: Keep off the couplings. If you fall between the cars, you're under the train.
+-> ‹go›
+===
+title: frontier_yardmaster
+---
+<<present_speaker "npc_frontier_yardmaster">>
+<<if verdict("world.flag_set", "frontier_yardmaster_met") == "satisfied">>
+    Lou: The tipple road goes up to the works. The street goes under it to the Row. Both come out at the railhead.
+<<elseif verdict("world.flag_set", "frontier_yardmaster_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_yardmaster_met" true>>
+    Lou: You came off the Number 9. At speed. I saw that.
+    Lou: That engine's been through four times this month and taken cars every time. Nobody in this yard is going to stand on the line and argue with it.
+<<else>>
+    <<stop>>
+<<endif>>
+-> Where am I?
+    Lou: Clinker Flats. The smelter town. Dry Dock's east along the line, past the railhead.
+-> Do people travel out from here?
+    Lou: Mostly for a day or two. One of the men went to the coast and sent me a postcard of a lovely clean beach. He was back on Monday, in the same filthy coat.
+-> ‹go›
+===
+title: frontier_crane_driver
+---
+<<present_speaker "npc_frontier_crane_driver">>
+<<if verdict("world.flag_set", "frontier_crane_driver_met") == "satisfied">>
+    Magda: Keep off the pots. I'm not fishing you out of the slag.
+    -> Do you live near the works?
+        Magda: Near enough. I leave a clean shirt with Ida before a shift so I have something to change into. She says I ought to make the manager do his own washing for a week.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "frontier_crane_driver_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_crane_driver_met" true>>
+    Magda: I tip the slag pots from up there. Forty a shift, if the crane doesn't stick. It sticks worse in the cold.
+    Magda: You're standing where the ladle swings, by the way.
+    -> ‹go›
+<<else>>
+    <<stop>>
+<<endif>>
+===
+title: frontier_laundress
+---
+<<present_speaker "npc_frontier_laundress">>
+<<if verdict("world.flag_set", "frontier_laundress_met") == "satisfied">>
+    Ida: Same as yesterday. Wash it at noon, the works lets out soot at one, wash it again.
+<<elseif verdict("world.flag_set", "frontier_laundress_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_laundress_met" true>>
+    Ida: Mind the lines. That's the whole night shift's shirts. The bundles with a red thread are for the smelter crew.
+<<else>>
+    <<stop>>
+<<endif>>
+-> Is it difficult living so close to the works?
+    Ida: The wind can't get in, the rent's low, and the soot's free.
+-> Who leaves clothes with you?
+    Ida: Magda brings me a clean shirt before work and takes a clean one home after. I wash the dirty one. The works manager pays me by the piece and never asks why she needs two a day.
+-> Do you ever get the soot out?
+    Ida: Yes. There is a blue shirt in that basket. It was blue when it got here, and by goodness it will be blue when it leaves.
+-> ‹go›
+===
+title: capital_dispatcher
+---
+<<present_speaker "npc_capital_dispatcher">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Nell: That's the nine-forty, and she's late. I'm not at work. I can just hear her from here.
+    <<stop>>
+<<endif>>
+Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
+-> Where does the raised walk go?
+    Nell: Terrace Market. Same place as the street, but you'll miss the handcarts. Take the steps beside the platforms.
+-> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Nell: Only as far as Dry Dock. There's coal all over the line at Cinder Reach. From Dry Dock you'd have to walk it. The road goes under the hill.
+-> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") != "satisfied">>
+    Nell: The westbound does. Ask for the Siding when you buy a ticket. If you just say "the station," they'll sell you a seat here and wish you a pleasant wait.
+-> Is there a train to the salt plains? <<if verdict("world.flag_set", "region.rail_frontier_salt_line.closed") == "satisfied">>
+    Nell: Not today. It was the Contrary Mary's run, and there's a chain on her wheels. Nine days late with a certificate. I've got conductors older than that ink.
+-> ‹go›
+===
+title: capital_vendor
+---
+<<present_speaker "npc_capital_vendor">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Rima: I'm shut. I get up at three, so this is the middle of my night. You're all right. Come by the stall.
+    <<stop>>
+<<endif>>
+Rima: Fresh rolls on the left. The ones on the right are for the night shift. They like a crust you can knock on.
+-> What's down the street?
+    Rima: Oiler takes repairs under the green roof. Keep going and you get the salvage yard. If you see Merritt, tell him I've put his bread aside.
+-> Where did you learn to bake?
+    Rima: In a dining car. You learn to close the oven with your knee before the driver brakes.
+-> ‹go›
+===
+title: capital_salvager
+---
+<<present_speaker "npc_capital_salvager">>
+<<if verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied">>
+    Merritt: I don't bring work home. That's a lamp. It was a lamp when I found it.
+    <<stop>>
+<<endif>>
+Merritt: Brass on the low rack, steel on the high rack. Keep a hand out of a crate you haven't opened. Springs hold a grudge.
+-> What are you taking apart?
+    Merritt: An old sleeper. The bogies go back to the railway. Rima asked for a rack from the galley. I have yet to see what she means to put on it.
+-> Where does that door lead?
+    Merritt: Oiler's loading bay. You can walk through the workshop to the market. Keep your feet clear of the trolley rails.
+-> Do you buy stones? Gold?
+    Merritt: Stones and nuggets, at the assay price. I weigh them on the brass scale, not the steel one.
+    <<sell_valuables>>
+-> ‹go›
+===
+title: capital_oiler
+---
+<<present_speaker "npc_oiler">>
+<<if verdict("world.flag_set", "west_dinner_asked") == "satisfied" && verdict("world.flag_set", "west_dinner_agreed") == "not_satisfied">>
+    Oiler: Supper's at six. It's been at six since Fia could reach the table. Are you coming up?
+    -> I'll come up.
+        <<command "world.set_flag" "west_dinner_agreed" true>>
+        <<stop>>
+    -> Later.
+        Oiler: It keeps.
+        <<stop>>
+<<elseif verdict("world.flag_set", "west_dinner_agreed") == "satisfied" && verdict("world.flag_set", "west_supper_over") == "not_satisfied">>
+    Oiler: Up the stair. Hold the rail, it's there for a reason.
+    <<stop>>
+<<elseif verdict("world.flag_set", "west_supper_over") == "satisfied" && (verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied")>>
+    Oiler: Shop's shut. If it's urgent it'll be louder in the morning.
+    -> What's in the pot?
+        Oiler: Yesterday's, mostly. It's got better.
+    -> ‹go›
+    <<stop>>
+<<endif>>
+Oiler: Set it on the bench when you come in. If it still runs, let me hear it first.
+-> What are you working on?
+    Oiler: A carriage pump. Merritt has sent us three worn housings. One will do if I turn a new sleeve for it.
+-> Is Fia your apprentice?
+    Oiler: She was. I still teach her things, but she does her own work. The bench by the loading bay is hers.
+-> ‹go›
+===
+title: capital_fia
+---
+<<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_research_began") == "satisfied" && verdict("world.flag_set", "west_research_over") == "not_satisfied">>
+    <<jump research_waiting>>
+<<elseif verdict("world.flag_set", "west_research_asked") == "satisfied" && verdict("world.flag_set", "west_research_agreed") == "not_satisfied">>
+    <<jump research_invitation__ready>>
+<<endif>>
+<<if verdict("world.flag_set", "west_date_dealt") == "satisfied" && verdict("world.flag_set", "west_date_over") == "not_satisfied">>
+    Fia: Stay close.
+    <<stop>>
+<<elseif verdict("world.flag_set", "west_date_talked") == "satisfied" && verdict("world.flag_set", "west_date_dealt") == "not_satisfied">>
+    <<jump whistle_date__deal>>
+<<elseif verdict("world.flag_set", "west_date_asked") == "satisfied" && verdict("world.flag_set", "west_date_agreed") == "not_satisfied">>
+    Fia: Ready to go?
+    -> Ready.
+        <<command "world.set_flag" "west_date_agreed" true>>
+    -> Nearly.
+        Fia: He's been ready since the spring. Another minute won't hurt him.
+    <<stop>>
+<<endif>>
+<<if verdict("world.flag_set", "west_bear_in_custody") == "satisfied" && verdict("world.flag_set", "west_rode_the_mary") == "not_satisfied">>
+    Fia: The Contrary Mary's running. Hettie says you ride for nothing, out to the dunes and back. Sit on the left. The right side rattles.
+<<endif>>
+<<if verdict("world.flag_set", "west_supper_over") == "satisfied" && (verdict("world.day_phase", "evening") == "satisfied" || verdict("world.day_phase", "night") == "satisfied")>>
+    Fia: Is the lead long enough? I can splice in another yard.
+    -> It's long enough.
+        Fia: Tell me if that changes. Things move about up here.
+    -> What are you drawing on the slate?
+        Fia: The same ring in different places. If I turn it the right way round, the gap ought to stay where it is.
+        Fia: It doesn't yet.
+    -> ‹go›
+    <<stop>>
+<<endif>>
+Fia: Give that spool a little room. I want the bearing to run true before I bolt it back in.
+-> Can I help?
+    Fia: Keep your hand on the trolley a moment. There. Hear how the knock stopped? It wasn't the bearing after all.
+-> Where's everyone on their break?
+    Fia: Rima's stall. Galwah will probably be on the walk above it. If you bring back two rolls, make one of them the soft kind. He forgets to eat when he's writing.
+-> ‹go›
+===
+title: capital_galwah
+---
+<<present_speaker "npc_galwah">>
+<<if verdict("world.flag_set", "west_research_began") == "satisfied" && verdict("world.flag_set", "west_research_over") == "not_satisfied">>
+    <<jump research_waiting_galwah>>
+<<endif>>
+Galwah: The railway has put up the freight rates again. I thought I'd add the figures to their notice where people can see them.
+-> Will they take your notice down?
+    Galwah: Probably. I've made six. It takes less time to put one up than it takes to look offended and find a ladder.
+-> Have you been up here long?
+    Galwah: Long enough for Rima to send me a roll on a broom handle. There are worse ways to get reminded to eat.
+-> ‹go›
+===
+title: capital_date
+---
+<<command "world.set_flag" "west_date_asked" true>>
+<<present_speaker "npc_galwah">>
+Galwah: Fia? Are you busy?
+<<present_speaker "npc_fia">>
+Fia: I'm halfway into a bearing. Come down, I can't talk to your boots.
+<<present_speaker "npc_galwah">>
+Galwah: I can't. I rehearsed it from up here.
+Galwah: I'd like to take you to the Wet Whistle this evening. I'd like it to be a date.
+<<present_speaker "npc_fia">>
+Fia: You were here yesterday. You ate half my bread.
+<<present_speaker "npc_galwah">>
+Galwah: That was a visit. I've looked into the difference.
+<<present_speaker "npc_fia">>
+Fia: And what is it?
+<<present_speaker "npc_galwah">>
+Galwah: I think I pay for the bread.
+<<present_speaker "npc_fia">>
+Fia: Then yes. I'd like that.
+<<present_speaker "npc_oiler">>
+Oiler: I'll be out on the line till morning. The Contrary Mary has a wagon that hums, and nobody can tell me which end.
+Oiler: It only does it when she's moving. I could use somebody who can jump, Scout.
+-> I'd better stay off it.
+    <<present_speaker "npc_fia">>
+    Fia: You'd better. I made that knee myself. I haven't heard it take a stair yet.
+    Fia: You can't sit here by yourself all night, either.
+-> I'll come.
+    <<present_speaker "npc_fia">>
+    Fia: On a moving wagon. With that knee.
+    <<present_speaker "npc_oiler">>
+    Oiler: I can't think of a better test for it.
+    <<present_speaker "npc_fia">>
+    Fia: Write down what it sounds like.
+    <<present_speaker "npc_galwah">>
+    Galwah: Then it'll be the two of us.
+    <<present_speaker "npc_fia">>
+    Fia: That's what you asked for.
+    <<present_speaker "npc_galwah">>
+    Galwah: I know. I only rehearsed as far as the asking.
+    <<present_speaker "npc_oiler">>
+    Oiler: She leaves from the terminus. I'll be down on the platform.
+    <<command "world.set_flag" "west_ride_agreed" true>>
+    <<stop>>
+-> I've never been on a date.
+    <<present_speaker "npc_galwah">>
+    Galwah: Neither have I. Not officially.
+    <<present_speaker "npc_fia">>
+<<present_speaker "npc_fia">>
+Fia: Come with us. You can sit down the whole time.
+<<present_speaker "npc_galwah">>
+Galwah: Yes. Of course. All three of us.
+-> Ready when you are.
+    <<command "world.set_flag" "west_date_agreed" true>>
+-> I need a minute.
+    <<present_speaker "npc_fia">>
+    Fia: Tell me when. I'll go and find a clean shirt.
+===
+title: whistle_date
+---
+<<command "world.set_flag" "west_date_talked" true>>
+<<present_speaker "npc_fia">>
+Fia: Take the wall. Nobody can walk into you there. How's the knee?
+-> It clicks.
+    Fia: Going up or coming down?
+    -> Coming down.
+        Fia: That's the new pin. It'll wear in.
+-> It's fine.
+    Fia: Good. Tell me when it isn't.
+<<present_speaker "npc_galwah">>
+Galwah: I made a list of things to talk about. It's in my other coat.
+<<present_speaker "npc_fia">>
+Fia: You only have the one coat.
+<<present_speaker "npc_galwah">>
+Galwah: Then I've lost it. I remember the last one. If nothing in the capital needed mending tomorrow, what would you do?
+<<present_speaker "npc_fia">>
+Fia: Take something apart. Something big, that nobody was fond of. Then I'd sign the gap.
+<<present_speaker "npc_galwah">>
+Galwah: I'd put down "rest".
+<<present_speaker "npc_frontier_barkeep">>
+Mae: Two coffees. What does the little one drink?
+-> Water, please.
+    Mae: Best thing on the shelf.
+-> The blue one.
+    Mae: No, you don't.
+<<present_speaker "npc_fia">>
+Fia: You keep looking over my shoulder.
+<<present_speaker "npc_galwah">>
+Galwah: I was looking at you. There happens to be a card game behind you.
+<<present_speaker "card_shark">>
+Card Shark: Three chairs going, if anybody's tired of talking.
+<<present_speaker "npc_galwah">>
+Galwah: Does the house take a cut?
+<<present_speaker "loan_shark">>
+Loan Shark: There's no house here. Only us fish.
+<<jump whistle_date__deal>>
+===
+title: whistle_date__deal
+---
+<<present_speaker "npc_fia">>
+Fia: Four hands, and then I want my coffee. Scout, do you play?
+-> Deal me in.
+    <<present_speaker "card_shark">>
+    Card Shark: Pull up a chair. A thousand in chips each, and it's all friendly.
+    <<command "poker.sit" "@initiator" "wet_whistle_date">>
+    <<command "world.set_flag" "west_date_dealt" true>>
+-> I'll watch.
+    <<present_speaker "npc_fia">>
+    Fia: Watch his sleeves, then. Tell me after.
+    <<command "world.set_flag" "west_date_dealt" true>>
+-> Give me a minute.
+    <<present_speaker "npc_fia">>
+    Fia: The cards aren't going anywhere.
+===
+title: whistle_after
+---
+<<present_speaker "npc_frontier_barkeep">>
+<<if verdict("breakable.broken", "placement:whistle_mirror") == "satisfied">>
+    Mae: That mirror came over the pass in a feather bed. Nineteen years I've had it.
+<<else>>
+    Mae: Nobody hit the mirror. I want you all to know I noticed.
+<<endif>>
+Mae: They ran off without their chips. That'll do for the rest.
+<<present_speaker "npc_galwah">>
+Galwah: I'd thought we might walk out to the water tower afterwards.
+<<present_speaker "npc_fia">>
+Fia: We still can.
+<<present_speaker "npc_galwah">>
+Galwah: I drew a pistol at dinner.
+<<present_speaker "npc_fia">>
+Fia: You didn't shoot the piano. There's a sign about it.
+-> Is it always like this?
+    <<present_speaker "npc_galwah">>
+    Galwah: I've nothing to compare it with. I thought it went well.
+    <<present_speaker "npc_fia">>
+    Fia: It did.
+-> I can find my own way home.
+    Fia: I know. I heard you go up those steps. The pin's fine.
+<<present_speaker "npc_fia">>
+Fia: Go on, Scout. We'll be back late. Leave the lamp.
+<<command "world.set_flag" "west_date_over" true>>
+===
+title: whistle_card_shark
+---
+<<present_speaker "card_shark">>
+Card Shark: I'm not here for the music.
+===
+title: whistle_loan_shark
+---
+<<present_speaker "loan_shark">>
+Loan Shark: You've got an honest face. I could lend you a better one.
+===
+title: frontier_piano_tuner
+---
+<<present_speaker "npc_frontier_piano_tuner">>
+<<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Hester: Sit anywhere you like. We aren't going anywhere.
+<<else>>
+    Hester: Sit anywhere you like. Not on the case.
+<<endif>>
+-> Where are you headed?
+    Hester: Dry Dock. The Wet Whistle has a piano that nobody has loved since spring.
+    Hester: I tune it going out and I tune it coming back. The smoke undoes the middle.
+-> What's the train like to listen to?
+    Hester: B flat on the straight. It goes sharp on the trestle.
+    Hester: If it ever goes quiet, hold on to something.
+-> ‹go›
+===
+title: frontier_seed_salesman
+---
+<<present_speaker "npc_frontier_seed_salesman">>
+Clem: Beans, squash, bluebonnets. You look like a squash person.
+-> Do people buy seeds out here?
+    Clem: Every spring. Then they buy them again in May, when the goats have been.
+-> What are the ropes by the track for?
+    Clem: For people on the roof. The ropes slap you, and then there is a bridge. You want to be lying low by the bridge.
+    Clem: I know it because a conductor told me. I have never been on a roof. I have samples.
+-> ‹go›
+===
+title: frontier_schoolteacher
+---
+<<present_speaker "npc_frontier_schoolteacher">>
+Prudence: Good day. Mind the essays. They are in order.
+-> What are you going to the capital for?
+    Prudence: Slates. I have nineteen pupils and six slates, so each lesson begins with an argument about fractions.
+-> Are the essays any good?
+    Prudence: One is about a horse. It was meant to be about the railway. The horse is very well described.
+-> ‹go›
+===
+title: frontier_shearer
+---
+<<present_speaker "npc_frontier_shearer">>
+Ike: Afternoon. If you hear a thump up top, that is only the bridge meeting somebody.
+-> People ride on the roof?
+    Ike: Most days. The sensible ones crouch when the ropes touch them. Or they drop down between the cars and come in here.
+-> Is there anything up there worth having?
+    Ike: The mail cranes hang a bag out by the line. A good jump would take it off the hook.
+    Ike: I didn't say that. Prudence is listening.
+-> ‹go›
+===
+title: frontier_wrecker
+---
+<<present_speaker "npc_frontier_wrecker">>
+<<if verdict("story.reached", "west.repaired") == "satisfied">>
+    Odile: You were in my pit on Tuesday. I had you down as scrap iron until Fia said you were somebody.
+<<endif>>
+Odile: Morning. Don't lean on the stack.
+-> How do I get through?
+    Odile: Up through the hatch in the green one, along the mail car, and down. I keep meaning to clear the road, but the bottom one is flat now and the others are sitting on it.
+-> Can I ride the magnet?
+    Odile: On top of it, yes. If you're made of iron, stay on top of it.
+-> What happened to that engine?
+    Odile: Came off the bridge one night with nobody in it. The railway said it was my property if I'd stop asking.
+-> ‹go›
+===
+title: frontier_salt_raker
+---
+<<present_speaker "npc_frontier_salt_raker">>
+Barnaby: Going out to the white? Bring water. Then bring more.
+-> What's out there?
+    Barnaby: Salt. Nine feet of it where I work. It creaks at night when the ground cools.
+    Barnaby: People say it is empty. I have three neighbors.
+-> Is that a new rake?
+    Barnaby: Ash handle. The last one was pine and the salt ate it.
+-> ‹go›
+===
+title: frontier_telegraphist
+---
+<<present_speaker "npc_frontier_telegraphist">>
+Tess: Hello. If I tap on the seat, ignore it. I am only thinking.
+-> What are you looking for out here?
+    Tess: A quiet spot. The line drops out for a minute, most evenings, somewhere past Copper.
+    Tess: I shall ride it until it happens, then get off and look at a pole.
+-> Can you hear the messages go by?
+    Tess: I can feel them when the train stops under the wire. That one was somebody's birthday.
+-> ‹go›
+===

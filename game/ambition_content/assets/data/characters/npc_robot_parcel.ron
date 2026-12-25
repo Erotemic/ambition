@@ -1,0 +1,19 @@
+(
+    characters: {
+        "npc_robot_parcel": (
+            display_name: "Parcel",
+            manifest: "sprites/full/robot_parcel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(30.0),
+            default_brain: "stand_still",
+            default_action_set: "civic_robot_hover_clamp",
+            locomotion: Some((run_speed: 80.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Flight, Attack]),
+            max_health: Some(3),
+            tags: ["machine", "civilian_robot", "peaceful", "hover_robot", "saucer"],
+            cast: (importance: Background),
+            authoring_description: "Courier. Proposed objective: Deliver entrusted parcels to their intended recipients.",
+        ),
+    },
+)

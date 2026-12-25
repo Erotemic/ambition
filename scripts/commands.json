@@ -1,0 +1,125 @@
+{
+  "commands": [
+    {
+      "id": "sprites",
+      "title": "Author characters and inspect sprite generation",
+      "owner": "tools/ambition_sprite2d_renderer",
+      "command": "bash scripts/regen/sprites.sh --list",
+      "help": "bash scripts/regen/sprites.sh --help",
+      "requires": [
+        "scripts/regen/sprites.sh",
+        "tools/ambition_sprite2d_renderer/README.md",
+        "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/publication.py"
+      ],
+      "inputs": "Authored character sources and publication selection.",
+      "outputs": "Generation plan and sprite products.",
+      "mutation": "List reads data. Explicit publication writes selected bundles.",
+      "docs": "tools/ambition_sprite2d_renderer/README.md",
+      "build": "No Cargo build. Use the sprite renderer environment.",
+      "cwd": "repository root",
+      "status": "active"
+    },
+    {
+      "id": "chargen-studio",
+      "title": "Edit character parameters and preview source poses",
+      "owner": "tools/ambition_sprite2d_renderer",
+      "command": "./scripts/chargen_studio.sh --open",
+      "help": "./scripts/chargen_studio.sh --help",
+      "requires": [
+        "scripts/chargen_studio.sh",
+        "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/studio.py"
+      ],
+      "docs": "tools/ambition_sprite2d_renderer/README.md",
+      "inputs": "Character specs and target pose recipes.",
+      "outputs": "Source pose previews and spec drafts.",
+      "mutation": "Export a spec draft. Sprite publication is a separate command.",
+      "build": "Use the sprite renderer environment.",
+      "cwd": "repository root",
+      "url": "http://127.0.0.1:8765/",
+      "status": "active"
+    },
+    {
+      "id": "godot-pose-editor",
+      "title": "Edit character poses and clips in Godot",
+      "owner": "tools/ambition_sprite2d_renderer",
+      "command": "uv run --project tools/ambition_sprite2d_renderer python -m ambition_sprite2d_renderer.devtools.godot_motion_tool open-clips",
+      "help": "uv run --project tools/ambition_sprite2d_renderer python -m ambition_sprite2d_renderer.devtools.godot_motion_tool --help",
+      "requires": [
+        "tools/ambition_sprite2d_renderer/godot/pose_editor/project.godot",
+        "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/devtools/godot_motion_tool.py"
+      ],
+      "docs": "tools/ambition_sprite2d_renderer/godot/pose_editor/README.md",
+      "inputs": "SVG rigs and the Ambition motion library.",
+      "outputs": "A Godot project with native pose and animation controls, and exported motion drafts.",
+      "mutation": "Apply an export to change motion source. Publish with the sprite renderer.",
+      "build": "Use the pinned Godot editor from the sprite repository.",
+      "cwd": "repository root",
+      "status": "active"
+    },
+    {
+      "id": "music",
+      "title": "Review generated music",
+      "owner": "tools/ambition_music_renderer",
+      "command": "bash tools/ambition_music_renderer/review_music.sh",
+      "help": "bash tools/ambition_music_renderer/review_music.sh --help",
+      "requires": [
+        "tools/ambition_music_renderer/review_music.sh",
+        "tools/ambition_music_renderer/ambition_music_renderer/music_review_gui.py"
+      ],
+      "inputs": "MusicIR scores and existing audio.",
+      "outputs": "Music review window and diagnostics.",
+      "mutation": "Review edits and render actions write owner data.",
+      "docs": "tools/ambition_music_renderer/README.md",
+      "build": "No Cargo build. Use the renderer environment. Music review needs uv and Qt.",
+      "cwd": "repository root",
+      "status": "active"
+    },
+    {
+      "id": "music-stem-lab",
+      "title": "Compare stems and notes across music renders",
+      "owner": "tools/ambition_music_renderer",
+      "command": "bash tools/ambition_music_renderer/stem_lab.sh",
+      "help": "bash tools/ambition_music_renderer/stem_lab.sh --help",
+      "requires": ["tools/ambition_music_renderer/stem_lab.sh"],
+      "docs": "tools/ambition_music_renderer/docs/stem_lab.md",
+      "inputs": "Existing music renders and note timelines.",
+      "outputs": "Stem routing and synchronized playback.",
+      "mutation": "Playback choices affect the audition.",
+      "build": "Use the music renderer environment and its Qt dependencies.",
+      "cwd": "repository root",
+      "status": "active"
+    },
+    {
+      "id": "music-instruments",
+      "title": "Browse instruments and audition effects",
+      "owner": "tools/ambition_music_renderer",
+      "command": "bash tools/ambition_music_renderer/instrument_inspector.sh",
+      "help": "bash tools/ambition_music_renderer/instrument_inspector.sh --help",
+      "requires": ["tools/ambition_music_renderer/instrument_inspector.sh"],
+      "docs": "tools/ambition_music_renderer/README.md",
+      "inputs": "Instrument catalogs, optional score settings, and probe notes.",
+      "outputs": "Audio probes and reusable YAML fragments.",
+      "mutation": "Edit probe settings. Apply exported fragments in the owner score.",
+      "build": "Use the music renderer environment and its audio backends.",
+      "cwd": "repository root",
+      "status": "active"
+    },
+    {
+      "id": "sfx",
+      "title": "Inspect sound effect authoring commands",
+      "owner": "tools/ambition_sfx_renderer",
+      "command": "PYTHONPATH=tools/ambition_sfx_renderer python3 -m ambition_sfx_renderer --help",
+      "help": "PYTHONPATH=tools/ambition_sfx_renderer python3 -m ambition_sfx_renderer --help",
+      "requires": [
+        "tools/ambition_sfx_renderer/ambition_sfx_renderer/__main__.py"
+      ],
+      "inputs": "SFXIR sources.",
+      "outputs": "Command help; renderer commands produce audio and manifests.",
+      "mutation": "Help reads only. Render and publication commands write outputs.",
+      "docs": "tools/ambition_sfx_renderer/README.md",
+      "build": "No Cargo build. Use the SFX renderer environment.",
+      "cwd": "repository root",
+      "status": "active"
+    }
+  ]
+}

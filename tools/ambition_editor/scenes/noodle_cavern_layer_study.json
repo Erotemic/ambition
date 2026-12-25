@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "resolution": [
+    1600,
+    900
+  ],
+  "background": [
+    "#182d31",
+    "#344b46"
+  ],
+  "fog_color": "#4b6761",
+  "fog_distance": 1420,
+  "fog_max": 0.48,
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 790,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "study-hollow",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_recess_hollow",
+      "pos": [
+        -320,
+        -270,
+        -350
+      ],
+      "scale": 1.0,
+      "band": "far-cavern",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "study-mantle",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_vault_mantle",
+      "pos": [
+        -320,
+        215,
+        -320
+      ],
+      "scale": 0.94,
+      "band": "far-cavern",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-ridge",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_mineral_shelf_low",
+      "pos": [
+        -320,
+        -260,
+        -250
+      ],
+      "scale": 1.15,
+      "band": "far-cavern",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "study-needles",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_stalagmite_bank",
+      "pos": [
+        -205,
+        -225,
+        -205
+      ],
+      "scale": 0.9,
+      "band": "far-cavern",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "study-ragged",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_vault_ragged",
+      "pos": [
+        330,
+        365,
+        -40
+      ],
+      "scale": 0.84,
+      "band": "far-cavern",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-drapery",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery",
+      "pos": [
+        175,
+        165,
+        0
+      ],
+      "scale": 0.96,
+      "band": "foreground",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-drapery-fine",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery_fine",
+      "pos": [
+        460,
+        165,
+        0
+      ],
+      "scale": 0.96,
+      "band": "foreground",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-high-shelf",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_mineral_shelf_high",
+      "pos": [
+        330,
+        -352,
+        -10
+      ],
+      "scale": 1.03,
+      "band": "far-cavern",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "study-stalactites",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_stalactite_bank",
+      "pos": [
+        -475,
+        65,
+        -180
+      ],
+      "scale": 0.7,
+      "band": "far-cavern",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-canopy",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_canopy_rim",
+      "pos": [
+        -320,
+        355,
+        10
+      ],
+      "scale": 0.8,
+      "band": "foreground",
+      "tint": "#ffffff",
+      "anchor": [
+        0.5,
+        0
+      ]
+    }
+  ]
+}

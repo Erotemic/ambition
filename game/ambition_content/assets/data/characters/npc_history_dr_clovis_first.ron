@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_dr_clovis_first": (
+            display_name: "Dr. Clovis-First",
+            // Insists nobody reached the Americas before Clovis; a parody of the "Clovis first" archaeologists of the 1950s.
+            manifest: "sprites/full/history_dr_clovis_first_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "beringia", "peaceful"],
+            barks: (
+                idle: ["Clovis. First. Next question.", "That site is older? Then the site is WRONG.", "Fluted points, young person. Nobody fluted before Clovis."],
+                hall: ["Monte Verde, in Chile, is a thousand years older than Clovis. I have decided not to have heard of Chile.", "They found human footprints at White Sands, twenty-three thousand years old. I say somebody walked there very recently, in very old shoes."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_dr_clovis_first"),
+        ),
+    },
+)

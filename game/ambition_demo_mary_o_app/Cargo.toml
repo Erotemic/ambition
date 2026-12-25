@@ -1,0 +1,83 @@
+[package]
+name = "ambition_demo_mary_o_app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "The Super Mary-O demo's thin SHELL: foundation + PlatformerEnginePlugins + PlatformerHostPlugins + the demo's content and rules crates. Playbook exit 3, executable."
+autotests = false
+
+[[bin]]
+name = "mary_o_demo"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = []
+# Native windowed host. Rendering alone also supports offscreen and web hosts.
+desktop = ["visible", "ambition_platformer2d/desktop_platform", "ambition_platformer2d/frame_pacing"]
+# Embed the demo's content pack: see `ambition_demo_mary_o`.
+static_content = ["ambition_demo_mary_o/static_content"]
+# Browser host with the same presentation and provider as the desktop host.
+web = ["visible", "static_content", "ambition_demo_mary_o/served_content", "ambition_platformer2d/web_platform", "ambition_platformer2d/web_served", "ambition_platformer2d/mobile_touch", "dep:wasm-bindgen", "dep:console_error_panic_hook"]
+# Draw the world AND make it playable. Adds the engine's generic presentation
+# face (OV1), the renderer's `visible` chain, AND the standard host input path
+# (`input`) — a windowed demo you cannot control is not a playable demo. Without
+# it the shell steps the sim headlessly (`tests/exit_3.rs`, the `mary_o_demo`
+# bin default).
+# Offscreen capture: the `capture_mary_o` binary. Implies `visible`, because a
+# capture of a game with no renderer is a blank file, and adds the engine's
+# capture module + its PNG encoder. Off by default so nothing that ships links
+# an encoder.
+capture = ["visible", "ambition_platformer2d/capture"]
+visible = ["dep:ambition_menu_opinions", "ambition_platformer2d/visible", "ambition_platformer2d/basic_shell_presentation", "ambition_platformer2d/audio", "input", "dep:bevy_kira_audio"]
+# Allocation and archetype-churn attribution: `ambition_dev_tools::perf_probe`.
+# Wraps the global allocator (see `src/lib.rs`).
+perf_probe = ["ambition_platformer2d/perf_probe"]
+# Folded into `visible` so the windowed binary is interactive.
+input = ["ambition_platformer2d/input"]
+
+[dependencies]
+ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
+ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
+# The engine, host, and vocabulary — through the ONE umbrella surface. A demo app
+# depends on `ambition_platformer2d`, never on `ambition_app`. That is the demo gate.
+# `wasm_modules`: a developer run loads the enemy brains from `.wasm` files
+# (`AMBITION_EXTENSION_MODULES`), so an enemy edit rebuilds only
+# `ambition_demo_mary_o_modules` and not this app.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback", "ldtk", "ambition_render", "ambition_touch_input", "ambition_settings_menu"] }
+# The demo's own content + rules. The shell names nothing else.
+ambition_demo_mary_o = { path = "../ambition_demo_mary_o", features = ["render"] }
+# Bevy's derives cannot be reached through a re-export (see the content crate's
+# manifest). The shell needs none, but `App`/`Update` come from here.
+bevy = { version = "0.19.1", default-features = false }
+# The windowed shell's audio face (jump SFX + music) uses the Kira backend, exactly
+# like the Sanic demo shell. Optional: the sim-only bin and exit-3 test never link it.
+bevy_kira_audio = { workspace = true, features = ["ogg"], optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# File-based module loading is for native development (`.wasm` builds and
+# `.rhai` scripts). Browser builds link the same modules.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["wasm_modules", "script_modules"] }
+
+[dev-dependencies]
+# The Void Lizard's module schedule: the authority its witness compares with.
+ambition_demo_mary_o_modules = { path = "../ambition_demo_mary_o_modules" }
+
+# ONE aggregated integration-test binary instead of 11. See tests/mary_o_it.rs.
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["test-support"] }
+
+[[test]]
+name = "mary_o_it"
+path = "tests/mary_o_it.rs"
+
+# `required-features`, or `cargo check --all-targets` (the no-warnings job)
+# tries to build this against a crate whose `build_windowed_demo_app` and
+# `RenderMode` are both behind `visible` and fails on a binary nobody asked for.
+[[bin]]
+name = "capture_mary_o"
+path = "src/bin/capture_mary_o.rs"
+required-features = ["capture"]

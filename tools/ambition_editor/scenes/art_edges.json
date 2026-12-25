@@ -1,0 +1,26 @@
+{
+ "_comment": "Pictures whose straight edges are the thing's own shape, not a cut, with why. `scenery edges` measures every other straight edge as a cut that must not show. A name ending in * is a prefix. See scenery_edges.py.",
+ "finished": {
+  "fantasy_barrow_broken_round_arcade": "masonry arch",
+  "fantasy_barrow_choir_memorial": "carved wall panel",
+  "fantasy_barrow_offering_candle_wall": "carved wall panel",
+  "fantasy_barrow_tally_tablet": "stone tablet",
+  "fantasy_barrow_votive_broken_wall": "masonry wall",
+  "fantasy_grave_niche": "masonry niche",
+  "frontier_biome_saguaro": "cactus trunk",
+  "frontier_capital_layer_retaining_*": "masonry wall",
+  "frontier_capital_metro_*": "building",
+  "frontier_street_scale_skyline_*": "building",
+  "magical_highland_castle_horizon": "castle walls",
+  "magical_maximal_crystals_*": "crystal faces",
+  "math_biome_fib_terraces": "squares of the Fibonacci tiling",
+  "math_landscape_converging_aqueduct": "masonry span",
+  "math_landscape_dyadic_cliff": "dyadic blocks",
+  "math_layer_annular_archive": "building",
+  "math_layer_hackenbush": "planter wall",
+  "math_layer_hyperbolic_tower": "building",
+  "math_mountain_ridge_bridge_support": "stepped blocks",
+  "noodle_sanctuary_mosaic_panel": "wall panel",
+  "noodle_temple_farfalle_pilaster": "pilaster"
+ }
+}

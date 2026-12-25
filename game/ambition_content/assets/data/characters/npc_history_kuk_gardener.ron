@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_history_kuk_gardener": (
+            display_name: "Kuk Gardener",
+            // An original gardener of the Kuk swamp in the New Guinea highlands, where farming began on its own.
+            manifest: "sprites/full/history_kuk_gardener_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 160 cm.
+            standing_height: Some(62.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "highlands", "peaceful"],
+            barks: (
+                idle: ["Dig the drain, build the mound, plant the taro.", "Bananas: we grew them first. You may thank us.", "The swamp gives if you ask it right."],
+                hall: ["Farming began in only a few places in the world, on its own. This swamp is one of them. We did not copy anybody.", "Our drains are seven thousand years old and the archaeologists still find them. Good drains last."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_kuk_gardener"),
+        ),
+    },
+)

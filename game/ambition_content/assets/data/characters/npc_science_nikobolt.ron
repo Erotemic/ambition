@@ -1,0 +1,28 @@
+(
+    characters: {
+        // Nicholas Tezla, an inventor who lives in peace in the Science
+        // dimension: a sympathetic Tesla parody (renderer
+        // `data/townsfolk/science_nikobolt.chargen.yaml`, drawn with the
+        // hand-made overlay `data/overlays/nikobolt_tezla.overlay.svg`).
+        // Others took his inventions; he is not a villain. His home is not
+        // built yet.
+        "npc_science_nikobolt": (
+            display_name: "Nicholas Tezla",
+            cast: (importance: Secondary, roles: {"service": ["inventor"]}),
+            manifest: "sprites/full/science_nikobolt_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 188 cm.
+            standing_height: Some(72.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["developed", "science", "inventor", "peaceful"],
+            barks: (
+                idle: ["...twenty-six, twenty-seven. Good. Twenty-seven.", "Eighteen napkins. Then I can eat."],
+                hall: ["The lamp by my door has no wire. Please stop looking for one. You are standing in the tulips.", "My coil drawings went missing. I have heard reports of a lightning machine at Castle Godwin.", "Coulomba feeds the pigeons on the roof. I tried counting them from the window."],
+            ),
+            hall_dialogue_id: Some("hall_npc_science_nikobolt"),
+        ),
+    },
+)

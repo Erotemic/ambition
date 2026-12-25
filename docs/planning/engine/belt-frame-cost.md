@@ -1,0 +1,231 @@
+# Make the railway room cheap
+
+**State:** PLANNED. Agent 5 has corrected some causes already; see
+[the frame cost of the belt](../queues/engine-and-release.md#the-frame-cost-of-the-belt).
+**Direction:** Jon, 2026-12-24: on the railway "my framerate drops dramatically
+from over 100 fps on toothbrush to 20-30." The game had 4 CPUs of its own, which no
+agent could use. "They're loading too much. Especially because I was moving fast
+across the desert." Write it as a plan for later.
+**Queue:** [engine and release](../queues/engine-and-release.md#items), item 6.
+**Evidence:** two captures of 2026-12-24 and a read of the code. This plan
+measured nothing new.
+
+## What happens
+
+The railway is one room, `frontier_belt`: 14 stretches, 57,344 px wide. All of it is
+live wherever the player stands. Two costs come from that: work that a player **sets off
+by crossing it**, and work that every frame pays.
+
+### Crossing it sets off large pieces of work
+
+| Cause | Evidence | Sure |
+|---|---|---|
+| **A creature that needs a route builds a map of the whole room, inside the tick** | In the capture of 22:36Z, the worst frame in the belt took 1.96 s. The longest call of `advise_navigation` in that run took 1.89 s. Tracy makes both times too large | 85% |
+| **Passing a door prepares the room behind it** | `NEIGHBOR_PREFETCH_ROOM_BUDGET` keeps the four nearest rooms ready. A crossing changes them about five times | 80% that it is seen as a hitch |
+| **The same art is decoded again** | The capture of 21:01Z decoded the parts of the camel, the sodium elemental and the snake eyes three times each. All three live in the belt | 95% that it happens; its share is not known |
+
+- **The maps.** `RoomNavigation` keeps one for each kind of body, and builds it whole
+  when it is first asked for. The belt has 79 placed creatures of 33 characters, and it
+  keeps 16 spare maps. A hostile sleeps until a player is within 2,560 px, so a fast
+  player wakes one kind after another. Waking is not enough: a map is built when
+  a creature wants a place that it cannot walk straight to, such as a player on the
+  rails over it. The default method (`SimulationBacked`) tries each jump with the movement kernel.
+- **Few CPUs make it worse.** The build is shared between Bevy's compute threads: 8 on a
+  machine with 16 CPUs, and **2 with 4 CPUs**. The captures had 16. Pictures are decoded by 4 threads there, and by 1 here.
+- **One long frame makes more.** The next frame runs up to 15 ticks to catch up (stage 7).
+
+### Every frame pays for the whole room
+
+| Count | In the room | In view, or needed |
+|---|---|---|
+| Sprites (VM count) | 1,423 | 41 |
+| Triangles sent (VM count) | 1,576 | 174 |
+| Bodies that step each tick | 77 | those near a player |
+| Moving platforms | 183 | 54 move; 129 have a speed of 0, and 122 of those are hidden floors |
+| Props | 637 | those near a view |
+
+**A slow tick is paid more than once.** The simulation runs 60 ticks a second at
+any frame rate, so a frame costs `R / (1 - 60 T)`. `T` is the time of a tick and `R` is the
+rest of the frame. In the belt `T` is 5.5 ms and `R` is 9.7 ms: 14.5 ms, or 69 fps.
+
+**That alone is not Jon's case.** It gives 20 to 30 fps only when all code runs 1.6 to
+1.9 times slower than in the capture. Four CPUs can do some of that, and the pieces of
+work above come on top. Stage 1 measures the shares.
+
+What a cut is worth when the code runs 1.75 times slower:
+
+| | `T` 5.5 ms | `T` 4 ms |
+|---|---|---|
+| **`R` 9.7 ms** | 40 ms (25 fps) | 29 ms (34 fps) |
+| **`R` 7 ms** | 29 ms (34 fps) | 21 ms (47 fps) |
+
+## Stage 1: see it
+
+On toothbrush, with the present `main` and `scripts/measure/profile_desktop.sh --no-tracy`.
+**Give the game 4 CPUs** (`taskset -c 0-3`), as Jon had, and then all of them:
+
+- a small Western room;
+- the belt, standing in Sage Basin;
+- **the belt, crossed fast from one end to the other**, by the road and on a train.
+
+Record the frame time along the way, the ticks in each frame, each build of a route map
+(which body, how long), each room that the prefetch prepares, and the commit.
+An agent on a VM can count the builds and the prepared rooms with no picture:
+`RoomNavigation::builds` and `prefetch_preparations` exist. It can compare the times of
+one body with `hall_bench --room frontier_belt`, which also selects the method.
+
+## Stage 2: no route map of the whole room in a tick
+
+**A crossing does not build them (measured 2026-12-24).** `hall_bench --room
+frontier_belt --cross 600` carries a player from one end to the other: no tick took
+over 100 ms in a debug build, and no map was made with the movement kernel. No sleeping
+hostile of the belt has a brain that navigates. The people who roam use the
+estimated method. So the first row of the table above is wrong about the cause. The
+capture has one long call, 45 s after the player came in, and does not say whose. A
+visit or an errand is the likely one: both always use the movement kernel. The bench
+prints who was on the way when such a map is made.
+
+**First part BUILT, 2026-12-24.** In a room wider than 7,680 px a map has links only
+in the band of 2,560 px that the body is in and the band on each side
+(`NavBand`). A goal past them still asks for the whole room. Work for one map in the
+belt, `hall_bench --room frontier_belt --route-maps` (debug build, one thread; trials of
+the movement kernel, then time):
+
+| Body | Whole room | Band |
+|---|---|---|
+| camel | 13,649, 50 s | 2,338, 10 s |
+| salt elemental | 6,960, 28 s | 790, 2.9 s |
+| crow | 18,149, 52 s | 603, 1.9 s |
+| wrecker | 21,136, 63 s | 88, 0.6 s |
+
+**Not done:** a map is still built inside one tick, and again in each band. It is
+not timed in a release build. The estimated method takes 0.04 s for the whole room
+and finds a quarter or less of the links, because it refuses the slopes.
+
+Do this first after stage 1. The largest single stop comes from here.
+
+- **Build a map of a part.** A creature of Sage Basin needs the ground near it, not the
+  57,344 px. Limit a map to a band of the room around the body, with fixed edges, so
+  that bodies in one band share it. A trip out of the band goes from band to band.
+- **Use the cheap method for a chase.** `Approximate` and `Hybrid` exist and estimate the jumps.
+  Check that the creatures of the belt still reach what they reached.
+- **Do not move the build to a background thread as it is.** The advice is part of the
+  simulation: if it arrives on another tick on another machine, the peers differ, and
+  so does a rewind. Do a fixed amount of work in each tick, or build while the room is prepared.
+- **Test:** cross the belt with a body that wakes each kind. No tick builds more than a
+  fixed number of surfaces, and the result is the same under a rewind.
+
+## Stage 3: a door that you only pass prepares nothing
+
+**First part BUILT, 2026-12-24** (`door_is_approached`). In a room longer than 7,680 px,
+the room behind a door is prepared only when a player is within 1,280 px of the door
+and not faster than 450 px/s. What is prepared stays while the door is one of the
+four nearest. A door taken at speed uses the covered transition. Unit tested; not
+counted in a crossing of the belt.
+
+A passenger of a train is as fast as the train (`speed_through_the_room`).
+
+**Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
+belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
+`frontier_freight_cars` (the belt is not its neighbour) and loads again in
+`frontier_rustler_head`: 10 pictures. `RoomResidencyOwners` does this on purpose, and
+it lets the hall's 129 characters leave a phone. In the 21:01Z capture an art publish
+caused the third load. Not worth a new rule.
+
+- `prefetch_neighbor_room_preparation_system` takes the four nearest doors at any
+  distance. In a wide room, that is every door on the way. The next room can be
+  heavy: `frontier_high_country` has 90 props and a cast.
+- Its own note says 10 ms and more on the main thread for a room with a cast. It also
+  asks for the art of all of the room, which is then decoded and sent to the GPU.
+- **Build:** take a door only when a player is near it, and not when they go past it at
+  speed. Keep a prepared room until another one is needed, so that a turn back costs nothing.
+- **Then find why art is decoded again.** A room change drops the characters that it
+  does not need (`retire_realizations_except`). A way in and out of the belt can drop its
+  cast and load it again. Keep the last room's cast for a while.
+- **Test:** cross the belt and count `prefetch_preparations`: it is 0 between the doors.
+
+## Stage 4: far bodies sleep (less `T`)
+
+- **Now** only a brain sleeps, and only the brain of a hostile
+  (`crates/ambition_platformer2d_actor/src/body/dormancy.rs`; 2,560 px in Ambition).
+  An NPC never sleeps. The physics of each body always runs. The largest system of
+  a tick is `integrate_sim_bodies`. A resting body can reuse its last step
+  (`SettledMotion`); 46 of 76 did.
+- **Build:** a body that is far from each player, at rest on still ground, and
+  that no encounter, scene, mount or train needs, is not visited at all. A placed
+  NPC can sleep in the same way when the room is wide.
+- **Keep it the same on each peer.** Take the choice from simulation state only
+  (the players' bodies, never a camera), as `assess_dormancy` does.
+- **A passenger is not at rest.** Its train carries it, so it stays awake or goes
+  back to its seat (`rides`) when it wakes.
+- **People with hours and journeys** must keep their time. `journey_dormancy.rs`
+  moves a traveler with no live body. Look at it before you add another way.
+
+## Stage 5: still floors are not platforms (less `T`)
+
+122 of the 183 platforms are hidden floors with a speed of 0: tracks, decks and
+steps (`rail_line.hidden`, `rail_belt.hidden_deck`). Each tick treats them as if they could move:
+
+- `hold_rail_sections` (`trains.rs`) reads all the save's flags and writes to each platform;
+- `RoomCollision` adds each platform to the room's shapes again
+  (`crates/ambition_platformer2d_world/src/collision.rs`).
+
+**Build:** make them part of the authored ground when the room is prepared, one
+way or solid as they are now. Do it in the engine for each platform that can
+never move, so no map changes. `hold_rail_sections` then visits only platforms on
+a path, and writes only a changed limit. How much time this saves is not known:
+measure before and after.
+
+**First part BUILT, 2026-12-24.** The still floors stay platforms, but the train
+timetable and the obstruction list pass them by. Hazards ask once which bodies can
+be hurt, and breakables that no weight breaks are left alone. `hall_bench --room
+frontier_belt`, debug build, three runs each in turn: the median tick is 20.4 ms
+against 20.9 (3%; the old build is from 22:05, so it lacks other small changes too).
+
+## Stage 6: far pictures cost nothing (less `R`)
+
+**Ranked from the 22:36Z capture:** about two thirds of what a belt frame costs more
+is catch-up ticks. The rest is no single system: about 40 take 0.05 to 0.3 ms each,
+and many run at the same time. So this stage is worth less than stage 4.
+
+**First part BUILT, 2026-12-24.** The five gate systems no longer look at each prop
+each frame (`GateProps`), a prop with one picture is drawn once (`animate_props`), and
+the autosave compares the save only after a write. Not timed in a game.
+
+- The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
+  `Update` takes 5.6 ms against 3.1 ms.
+- **Build:** put the cards, props and labels of a wide room in bands by x. A band
+  far from each view is hidden, and the per-frame systems skip it. Bring a
+  band back before it can be seen: a train goes 600 px/s, and a body that flies
+  or a ship is faster.
+- More than one view can look at the room: split screen, a portal, the map.
+  Ask each view, not the player.
+- `sync_moving_platform_visuals` writes a transform and advances a sheet for each
+  drawn platform each frame, on screen or not. Skip the ones out of view, and
+  write only a change.
+
+## Stage 7: a hitch does not make a second one
+
+**BUILT 2026-12-24** (`limit_local_catch_up`): 4 ticks, for a game with no other
+machine in it. In the 22:36Z capture the stop of 1.96 s was followed by 8 frames of
+about 300 ms, so it was more than 4 s to the player. Unit tested, not seen in a game.
+
+Bevy gives at most 250 ms to one frame, and nothing here sets another limit. So one
+long frame can cause 15 ticks in the next one. For a local game, limit it to about 4
+ticks: a hitch then loses a moment of game time and ends. **This does not help
+20 to 30 fps,** where a frame needs only 2 or 3 ticks. Do not limit hosted or networked
+play in this way: a peer that drops time falls behind.
+
+## If it is not enough
+
+Then the stage must not be live all at once:
+[step 2 of the railway](../game/seamless-railway.md), which Jon deferred.
+
+## Done when
+
+- **On 4 CPUs of toothbrush, a fast crossing of the belt has no frame over 33 ms,** and
+  stays over 60 fps where a small Western room does.
+- Standing in it, a frame takes at most 1.2 times the frame of a small Western room
+  (1.4 times in the capture).
+- `the_western_line` passes, and a rewind across a body that wakes gives the same state.
+- The table in [the railway](../game/seamless-railway.md#what-it-costs) has the new numbers.

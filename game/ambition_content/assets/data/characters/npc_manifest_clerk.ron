@@ -1,0 +1,25 @@
+(
+    characters: {
+        "npc_manifest_clerk": (
+            display_name: "Manifest Clerk",
+            // His own art since 2026-10-23: the old registrar with the fanfold
+            // manifest (`manifest_clerk`). He wore the Architect's sheet before.
+            manifest: "sprites/full/manifest_clerk_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 173 cm.
+            standing_height: Some(67.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "utility"],
+        barks: (
+            on_hit: ["That wasn't cleared!", "Form 7-B! Now!", "Unauthorized contact!"],
+            provoked: ["Incident report filed!"],
+            idle: ["One crate. Two signatures.", "Where is the second copy?", "Next consignment, please."],
+            hall: ["If you're not on the manifest, you're a discrepancy.", "The form exists, therefore the thing is real. That's the system."],
+        ),
+        hall_dialogue_id: Some("hall_npc_manifest_clerk"),
+        ),
+    },
+)

@@ -1,0 +1,405 @@
+// The points of Ambition's story (schema `milestones`, owned by
+// `ambition_persistence::story`).
+//
+// A milestone is reached on the tick its `when` line holds, if each milestone
+// in `after` is reached. The save keeps it. `when` is any condition line that a
+// scene can start on. `replaced_by` names the milestones that end it.
+//
+// A scene, a door or a conversation asks for one with `story.now <id>` (from
+// the time it is reached until it is replaced) or `story.reached <id>` (from
+// then on). Ask for the point that a scene belongs to: do not list the facts
+// that its neighbours leave behind.
+//
+// `lead` is what to do next, in the words of a character. The quest page shows
+// it while the story is at the milestone.
+//
+// `start` is how a run begins at a milestone (`--start-milestone <id>`, or a
+// test). It has the facts and the milestones before it already: state only its
+// room, what it adds and which earlier facts are over.
+//
+// `not_yet` names each fact that content reads before anything writes it. The
+// content check refuses any other unwritten fact, and refuses a row here once
+// the fact has a writer.
+(
+    milestones: [
+        // The first day, and the rest that ends it.
+        (
+            id: "act0.day",
+            when: "world.flag_set intro_wake_seen",
+            replaced_by: ["act0.night"],
+            start: (room: "intro_wake_room", facts: ["intro_started"]),
+        ),
+        // Scout goes to the charger. The workshop closes and Alice goes home.
+        (
+            id: "act0.night",
+            after: ["act0.day"],
+            when: "world.flag_set intro_rest_requested",
+            replaced_by: ["act0.raid"],
+            start: (
+                room: "intro_wake_room",
+                facts: ["intro_recharge_ready", "alice_met_scout", "alice_at_the_workshop"],
+                cast: [("npc_alice", "intro_wake_room", "alice_visit")],
+                items: [("swordstance", 1), ("fieldsurvey", 1), ("mappingkit", 1)],
+            ),
+        ),
+        (
+            id: "act0.raid",
+            after: ["act0.night"],
+            when: "world.flag_set intro_raid_ready",
+            replaced_by: ["act0.bob_is_held", "act0.bob_is_out"],
+            start: (
+                room: "intro_wake_room",
+                facts: [
+                    "intro_workshop_closed_for_the_night", "alice_left_workshop",
+                    "intro_nightfall_seen", "intro_door_barred", "alice_back_at_the_plough",
+                    "hobford_survey_meeting_done", "intro_survey_meeting_ended",
+                ],
+                cast: [
+                    ("npc_alice", "hobford_plough", "alice_lodging"),
+                    ("npc_bob", "intro_barrow_gaol", "bob_cell_cot"),
+                ],
+            ),
+        ),
+        // Garrett is dead, and the king has Bob. A Scout who beat the king on
+        // the first day does not come here: Bob is at the inn.
+        (
+            id: "act0.bob_is_held",
+            after: ["act0.raid"],
+            when: "world.flag_set intro_creator_dead and not world.flag_set bob_avoided_capture",
+            replaced_by: ["act0.bob_is_out"],
+            lead: Some((from: "npc_alice", says: "If you've missed Bob at the meadow, try the Barrows. He wanted to count the steps down to the vault.")),
+            start: (
+                room: "hobford_plough",
+                facts: [
+                    "intro_raid_arrival_seen", "intro_brute_scene_seen", "intro_case_taken", "intro_case_in_transit",
+                    "intro_dennis_wounded", "intro_creator_fragment_seen", "intro_creator_fragment_normal",
+                ],
+                over: ["intro_door_barred"],
+            ),
+        ),
+        // Scout opens the cell, or Bob was never in it.
+        (
+            id: "act0.bob_is_out",
+            after: ["act0.raid"],
+            when: "world.flag_set bob_cage_unlocked or world.flag_set bob_avoided_capture",
+            replaced_by: ["act0.together"],
+            lead: Some((from: "npc_bob", says: "I'm going back to Hobford. I'll be at the inn.")),
+            start: (
+                room: "intro_barrow_gaol",
+                facts: [
+                    "intro_raid_arrival_seen", "intro_brute_scene_seen", "intro_case_taken", "intro_case_in_transit",
+                    "intro_dennis_wounded", "intro_creator_fragment_seen", "intro_creator_fragment_normal", "intro_creator_dead",
+                    "intro_barrow_king_woke", "intro_barrow_king_fell", "bob_came_to_the_bars", "bob_met_in_crypt",
+                ],
+                over: ["intro_door_barred"],
+                items: [("barrowwardkey", 1), ("barrowcrownkey", 1), ("barrowcryptkey", 1)],
+            ),
+        ),
+        // Both cartographers are at the Plough.
+        (
+            id: "act0.together",
+            after: ["act0.bob_is_out"],
+            when: "world.flag_set bob_back_at_the_plough and world.flag_set alice_back_at_the_plough",
+            replaced_by: ["act0.all_know"],
+            start: (
+                room: "hobford_plough",
+                facts: ["bob_freed", "intro_bob_freed_seen"],
+                cast: [("npc_bob", "hobford_plough", "bob_lodging")],
+            ),
+        ),
+        // They have told each other, and have asked Scout to come.
+        (
+            id: "act0.all_know",
+            after: ["act0.together"],
+            when: "world.flag_set intro_cartographers_informed and world.flag_set intro_reunited",
+            replaced_by: ["act0.departure"],
+            lead: Some((from: "npc_alice", says: "Meet us outside the gate office. We'll wait until we're all there.")),
+            start: (
+                room: "hobford_plough",
+                facts: ["knows.npc_alice.dennis", "knows.npc_bob.dennis", "intro_reunion_hello_seen"],
+            ),
+        ),
+        // Scout goes with them.
+        (
+            id: "act0.departure",
+            after: ["act0.all_know"],
+            when: "world.flag_set intro_departure_begun",
+            replaced_by: ["act0.the_bear"],
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["intro_cartographers_departure_sent", "alice_at_the_gate", "bob_at_the_gate"],
+                cast: [
+                    ("npc_alice", "intro_gate_clearing", "alice_gate_wait"),
+                    ("npc_bob", "intro_gate_clearing", "bob_gate_wait"),
+                ],
+            ),
+        ),
+        (
+            id: "act0.the_bear",
+            after: ["act0.departure"],
+            when: "world.flag_set intro_bear_on_the_dial_seen",
+            replaced_by: ["act0.freight_run"],
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["hobford_dial_smashed", "hobford_barrier_lifted", "intro_bear_drop"],
+                cast: [
+                    ("npc_alice", "intro_gate_clearing", "alice_gate_defense"),
+                    ("npc_bob", "intro_gate_clearing", "bob_gate_defense"),
+                ],
+            ),
+        ),
+        // The bear has run, and the smashed dial keeps one address.
+        (
+            id: "act0.freight_run",
+            after: ["act0.the_bear"],
+            when: "world.flag_set intro_bear_runs_seen",
+            replaced_by: ["west.arrival"],
+            lead: Some((from: "npc_alice", says: "Would you try dialing it, Scout?")),
+            start: (
+                room: "intro_gate_clearing",
+                facts: ["intro_bear_fight_begun", "gate.known.SIDING"],
+                over: ["intro_bear_drop"],
+            ),
+        ),
+        // The West. Alice and Bob come out of the ring behind Scout, gate-sick.
+        (
+            id: "west.arrival",
+            after: ["act0.freight_run"],
+            when: "world.flag_set intro_alice_at_station and world.flag_set intro_bob_at_station",
+            replaced_by: ["west.walk_to_the_inn"],
+            start: (
+                room: "frontier_siding_station",
+                facts: ["intro_boarding_started"],
+                cast: [
+                    ("npc_alice", "frontier_siding_station", "alice_station_rest"),
+                    ("npc_bob", "frontier_siding_station", "bob_station_rest"),
+                ],
+            ),
+        ),
+        // They walk to the Lie-Down Inn while Scout plays on.
+        (
+            id: "west.walk_to_the_inn",
+            after: ["west.arrival"],
+            when: "world.flag_set intro_siding_arrival_seen",
+            replaced_by: ["west.at_the_inn"],
+            lead: Some((from: "npc_bob", says: "There's an inn down the street.")),
+            start: (room: "frontier_siding_station", facts: ["intro_departed"]),
+        ),
+        // Both have a cot.
+        (
+            id: "west.at_the_inn",
+            after: ["west.walk_to_the_inn"],
+            when: "world.flag_set intro_arrived_siding and world.flag_set intro_bob_at_the_inn",
+            replaced_by: ["west.bob_at_the_trestle"],
+            lead: Some((from: "npc_alice", says: "We'll need about an hour before we can face another gate. The mechanic is across the trestle, on Sprocket Row.")),
+            start: (
+                room: "frontier_lie_down_inn",
+                facts: ["intro_siding_walk_begun"],
+                cast: [
+                    ("npc_alice", "frontier_lie_down_inn", "alice_inn_rest"),
+                    ("npc_bob", "frontier_lie_down_inn", "bob_inn_rest"),
+                ],
+            ),
+        ),
+        // Bob is up, and offers to walk Scout over to the mechanic. He waits.
+        (
+            id: "west.bob_at_the_trestle",
+            after: ["west.at_the_inn"],
+            when: "world.flag_set bob_at_the_trestle",
+            replaced_by: ["west.on_the_bridge"],
+            lead: Some((from: "npc_bob", says: "The mechanic is just over the trestle. I'll walk you across when you're ready.")),
+            start: (
+                room: "frontier_siding_trestle",
+                facts: ["frontier_inn_alice_met", "west_bob_got_up"],
+                cast: [
+                    ("npc_bob", "frontier_siding_trestle", "bob_trestle_wait"),
+                    ("npc_frontier_engine_driver", "frontier_siding_trestle", "trestle_driver_far"),
+                    ("npc_frontier_engine_fireman", "frontier_siding_trestle", "trestle_fireman_far"),
+                    ("npc_frontier_coal_heaver", "frontier_siding_trestle", "trestle_heaver_far"),
+                ],
+            ),
+        ),
+        (
+            id: "west.on_the_bridge",
+            after: ["west.bob_at_the_trestle"],
+            when: "world.flag_set bridge_outing_accepted",
+            replaced_by: ["west.on_the_freight"],
+            lead: Some((from: "npc_bob", says: "Mind the loose ones in the middle.")),
+            start: (room: "frontier_siding_trestle"),
+        ),
+        // Through the bridge, onto the Number 9 freight, onto Rocq.
+        (
+            id: "west.on_the_freight",
+            after: ["west.on_the_bridge"],
+            when: "world.flag_set west_fell_from_the_bridge",
+            replaced_by: ["west.repaired"],
+            start: (room: "frontier_freight_tail", facts: ["west_on_the_planks", "west_the_bridge_seen", "erased_trestle_loose_planks"]),
+        ),
+        // Two days later, on Fia's bench.
+        (
+            id: "west.repaired",
+            after: ["west.on_the_freight"],
+            when: "world.flag_set west_repaired",
+            replaced_by: ["west.witnesses_wanted"],
+            lead: Some((from: "npc_fia", says: "Walk about on it for a while. If anything rattles, come back and tell me what it sounds like.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_rocq_fight", "west_rocq_fight_over", "west_thrown_from_the_freight", "west_shut_down", "coal_at_cinder_reach", "region.rail_frontier_siding_line.closed"],
+            ),
+        ),
+        // The coal is off the line. The sheriff wants the two people who met
+        // the man with the money.
+        (
+            id: "west.witnesses_wanted",
+            after: ["west.repaired"],
+            when: "world.flag_set west_witnesses_wanted",
+            replaced_by: ["west.bear_in_custody"],
+            lead: Some((from: "npc_frontier_sheriff", says: "There's smoke in Sage Basin, by the cliff on the far side of the thorns. Tell them they're not being charged.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_search_over", "west_line_clear", "region.rail_frontier_salt_line.closed"],
+                over: ["coal_at_cinder_reach", "region.rail_frontier_siding_line.closed", "erased_trestle_loose_planks"],
+            ),
+        ),
+        // The warrant is read and answered, and the salt line opens.
+        (
+            id: "west.bear_in_custody",
+            after: ["west.witnesses_wanted"],
+            when: "world.flag_set west_bear_in_custody",
+            replaced_by: ["west.bear_over_the_horizon"],
+            lead: Some((from: "npc_fia", says: "I'm going to take a chain off an engine. You'll hear her from the platform. She's the loud one.")),
+            start: (
+                room: "frontier_capital_salvage",
+                facts: ["west_witnesses_agreed", "west_warrant_read", "west_bear_beaten", "west_bear_away"],
+                over: ["region.rail_frontier_salt_line.closed"],
+            ),
+        ),
+        // The judge lets him go, and Oiler does not.
+        (
+            id: "west.bear_over_the_horizon",
+            after: ["west.bear_in_custody"],
+            when: "world.flag_set west_bear_over_the_horizon",
+            replaced_by: ["west.at_the_whistle", "west.on_the_line"],
+            lead: Some((from: "npc_oiler", says: "I'm going back to the shop. Come by when you've finished looking at the sky.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_rode_the_mary", "west_bear_acquitted", "west_oiler_went_home", "west_galwah_at_the_window"],
+                cast: [("npc_galwah", "frontier_capital_workshop", "shop_window")],
+            ),
+        ),
+        // Fia and Galwah go out together, and Scout goes with them.
+        (
+            id: "west.at_the_whistle",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_date_agreed",
+            replaced_by: ["west.after_the_whistle"],
+            lead: Some((from: "npc_fia", says: "Come with us. You can sit down the whole time.")),
+            start: (
+                room: "frontier_main_street",
+                facts: ["west_date_asked", "west_left_for_the_whistle", "west_date_at_the_whistle"],
+                cast: [
+                    ("npc_fia", "frontier_wet_whistle", "whistle_fia"),
+                    ("npc_galwah", "frontier_wet_whistle", "whistle_galwah"),
+                ],
+            ),
+        ),
+        // The sharks have gone, and so has some of the glass.
+        (
+            id: "west.after_the_whistle",
+            after: ["west.at_the_whistle"],
+            when: "world.flag_set west_date_over",
+            replaced_by: ["west.at_home"],
+            start: (
+                room: "frontier_main_street",
+                facts: ["west_date_talked", "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone"],
+                cast: [
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_workshop", "shop_window"),
+                ],
+            ),
+        ),
+        // Or Scout goes out on the line with Oiler, and the two go without them.
+        (
+            id: "west.on_the_line",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_ride_agreed",
+            replaced_by: ["west.after_the_ride"],
+            lead: Some((from: "npc_oiler", says: "She leaves from the terminus. I'll be down on the platform.")),
+            start: (
+                room: "frontier_belt",
+                facts: ["west_date_asked", "west_left_for_the_mary", "west_oiler_on_the_platform"],
+                cast: [
+                    ("npc_oiler", "frontier_belt", "mary_oiler"),
+                    ("npc_fia", "frontier_wet_whistle", "whistle_fia"),
+                    ("npc_galwah", "frontier_wet_whistle", "whistle_galwah"),
+                ],
+            ),
+        ),
+        (
+            id: "west.after_the_ride",
+            after: ["west.on_the_line"],
+            when: "world.flag_set west_ride_over",
+            replaced_by: ["west.at_home"],
+            start: (
+                room: "frontier_capital_terminus",
+                facts: [
+                    "west_ride_began", "west_on_the_mary", "west_wagon_looked_for", "west_hum_found", "west_mary_at_copper", "west_copper_fight",
+                    "west_copper_quiet", "west_bandits_went_home", "west_wagon_shown", "west_wagon_mended", "west_ride_home", "west_ride_morning",
+                ],
+                cast: [
+                    ("npc_oiler", "frontier_capital_workshop", "shop_oiler"),
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_workshop", "shop_window"),
+                ],
+            ),
+        ),
+        // After either outing: supper on the loft, and a cot of one's own.
+        (
+            id: "west.at_home",
+            after: ["west.bear_over_the_horizon"],
+            when: "world.flag_set west_supper_over",
+            start: (
+                room: "frontier_capital_workshop",
+                facts: [
+                    "west_date_asked", "west_date_agreed", "west_left_for_the_whistle", "west_date_at_the_whistle", "west_date_talked",
+                    "west_date_dealt", "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone", "west_date_over", "west_date_home",
+                    "west_front_door", "west_day_in_town", "west_day_after_the_whistle",
+                    "west_dinner_asked", "west_dinner_agreed", "west_went_up", "west_galwah_said_good_night",
+                ],
+            ),
+        ),
+        // A site at the still end of the cave in the high country.
+        (
+            id: "west.at_the_site",
+            after: ["west.at_home"],
+            when: "world.flag_set west_research_began",
+            lead: Some((from: "npc_fia", says: "West out of the terminus, up onto the flume, and down to where the wind stops. Bring your throwing arm.")),
+            start: (
+                room: "frontier_high_country",
+                facts: ["west_day_after_supper", "west_field_day", "west_research_asked", "west_research_agreed", "west_research_left", "west_fia_set_out", "west_fia_went_ahead"],
+                cast: [
+                    ("npc_fia", "frontier_high_country", "field_fia"),
+                    ("npc_galwah", "frontier_high_country", "field_galwah"),
+                ],
+            ),
+        ),
+        (
+            id: "west.the_part_is_clean",
+            after: ["west.at_the_site"],
+            when: "world.flag_set west_research_told",
+            lead: Some((from: "npc_galwah", says: "One lantern, one hammer, and then whatever Fia has in that bag.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_lab_lantern", "west_lab_hammer", "west_part_brought_out", "west_research_over", "west_left_the_site", "west_home_before_scout", "west_galwah_went_to_write"],
+                cast: [
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_market", "market_galwah"),
+                ],
+            ),
+        ),
+    ],
+    not_yet: [
+        (fact: "hobford_eastern_pass_open", why: "no chapter opens the eastern pass"),
+        (fact: "coverage.here", why: "the demo scenes of a remote message; a story scene names its own coverage"),
+    ],
+)

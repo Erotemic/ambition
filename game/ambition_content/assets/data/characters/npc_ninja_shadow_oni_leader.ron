@@ -1,0 +1,43 @@
+(
+    characters: {
+        // ===== Ninja dojo.
+        "npc_ninja_shadow_oni_leader": (
+            // Zorlack 65536, the last of the numbered leaders of the Shadow
+            // Clan: the ancestral wall has 65536 places and his is the last.
+            display_name: "Zorlack 65536",
+            cast: (importance: Primary),
+            tumbles: true,
+            manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 183 cm.
+            standing_height: Some(70.8),
+            composition: None,
+            // He points his sword at the foe before he closes.
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 220.0,
+                attack_range: 46.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                attack_cooldown_s: 0.26,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
+            )),
+            default_action_set: "ninja_blade",
+            // Its strikes draw its own sheet (`ninja_shadow_oni_leader_strike_fx`), not the stand-in wedge.
+            attack_vfx: Some("ninja_shadow_oni_leader_strike_fx"),
+            // THE BODY: the striker's chase speed (110). It makes the body
+            // complete, which is what let the body-assist seam go.
+            locomotion: Some((run_speed: 110.0, move_style: Walk)),
+            max_health: Some(6),
+            tags: ["ninja", "faction_leader"],
+            cues: (notice: Some("enemy.oni_leader.notice"), tell: Some("enemy.oni_leader.tell"), swing: Some("enemy.oni_leader.swing")),
+        barks: (
+            on_hit: ["A poor guard on my part.", "Better.", "Again."],
+            provoked: ["Very well. Draw."],
+            hall: ["We have a shipment to guard.", "I have sent three more applications to the Business Dimension."],
+        ),
+        hall_dialogue_id: Some("hall_npc_ninja_shadow_oni_leader"),
+        ),
+    },
+)

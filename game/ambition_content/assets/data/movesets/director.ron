@@ -1,0 +1,773 @@
+// This file is the source of the director's moves. It borrows the Pointed Polygon's table
+// under its own name (`borrows`), so tuning the archetype tunes this fighter too.
+// `moveset` holds only what this fighter changes: a move with an archetype move's
+// id replaces it, a new move is added, and a verb it binds is rebound.
+//
+// DESIGN NOTES, carried from the Rust table this file replaced. A note in
+// parentheses names the line it was written beside.
+//
+// The Director: the sword archetype's table, wielded with a pen.
+//
+// His rig is the Pointed Polygon's, retargeted: the pen has the arming
+// sword's axis and length, so all 136 archetype clips read correctly on him.
+// His spacing follows from that reach, so his frame data is the archetype's,
+// not a copy that would drift.
+//
+// His own parts are the name and several specials (including the recovery).
+// See [`director_moveset`].
+//
+// `BOLT_AT_S` = 0.20:
+// When the thought leaves him.
+//
+// `BOLT_ENDS_S` = 0.46:
+// When the move releases him. It must end before the bolt's lifetime does,
+// or a whiff pins him through his own punish window.
+//
+// `TELEPORT_AT_S` = 0.18:
+// When he vanishes. Slower than the robot's blink: his is a written edit, not
+// a machine's phase-out.
+//
+// `TELEPORT_ENDS_S` = 0.48:
+// When the move ends. The tail is him being drawn back in.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "director",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                borrows: Some((
+                    archetype: "pointed_polygon",
+                    prefixes: [
+                        "polygon",
+                        "pointed_polygon",
+                    ],
+                )),
+                moveset: Some((
+                    verbs: {
+                        "special": "director_chekhovs_gun",
+                        // In the air too: the archetype has an air move of its own there.
+                        "special_air_down": "director_guitar_solo",
+                        "special_down": "director_guitar_solo",
+                        "special_forward": "director_train_of_thought",
+                        "special_up": "director_revision",
+                    },
+                    moves: [
+                        // Complete sword-fundamentals repertoire, attributed to the Director.
+                        //
+                        // His up-B is his own. Jon: *"Mewtwo / Palutena / Zelda style teleports"*, a
+                        // teleport that looks like an affine transform to a point, with a star
+                        // flash out and the reverse at the destination.
+                        //
+                        // The mechanic is the robot's; the look is not. Both author the same
+                        // `smash.teleport` technique and ledge assist, and differ only in the two
+                        // effect ids, so the look lives in the params, not in the engine.
+                        //
+                        // It replaces the archetype's `rising_edge`, which stays the Pointed
+                        // Polygon's.
+                        //
+                        // One art row is used twice. `four_point_glint` is the star flash; the
+                        // converging reverse is not drawn yet, so both ends use the existing row
+                        // until it is.
+                        //
+                        // (`ambition_entity_catalog::smash_mark::mark_move_in(`)
+                        // His low poke leaves a delayed mark: the revision lands later.
+                        //
+                        // It is on his weakest move (`director_tilt_down`, 4 damage) on purpose.
+                        // On the forward smash it would only make a strong move stronger; here it
+                        // turns a neutral-game tool into a threat, so the opponent must decide what
+                        // to do for the next second and a half.
+                        //
+                        // 1.4s is a decision, not a late hit: long enough to run, shield, or stand
+                        // next to him and trade the blast (the detonation is `Environment`, so it
+                        // hits anyone).
+                        //
+                        // No new engine authority: `OnHitEffectMessage` carries the victim,
+                        // `HitVolume::on_hit` the payload, `DamageBoxEffect` the blast, and the clock
+                        // is a ruleset component like `PlacedMine`.
+                        (
+                            id: "director_tilt_down",
+                            display_name: None,
+                            clip: (
+                                clip: "attack_down",
+                                fallbacks: [
+                                    "attack_side",
+                                    "attack",
+                                    "slash",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.3,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.07,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.14,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (30.0, 11.0),
+                                                half_extents: (25.0, 10.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 58.0,
+                                            knockback_growth: Some(1.22),
+                                            launch_dir: Some((1.0, -0.18)),
+                                            reaction: None,
+                                            on_hit: Some((
+                                                key: "smash.mark_body",
+                                                params: ({
+                                                    "blast_radius": 44.0,
+                                                    // As a bomb's blast.
+                                                    "blast_s": 0.08,
+                                                    "damage": 6,
+                                                    "fuse_s": 1.4,
+                                                    "knockback": 1.2,
+                                                }),
+                                            )),
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.14,
+                                    end_s: 0.3,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                stance: Grounded,
+                                recovery: r#None,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // The Director's recovery: he edits himself out and back in somewhere else.
+                        //
+                        // (`behind_nearest_foe: false,`)
+                        // Aimed, like every recovery: any direction given between the press and
+                        // the transit at `TELEPORT_AT_S`, straight up if none. The startup is the
+                        // aim window. See `TeleportParams::behind_nearest_foe`.
+                        //
+                        // (`distance: 250.0,`)
+                        // Further than the robot's, and slower to come out.
+                        //
+                        // (`ledge_assist: 44.0,`)
+                        // Same ledge assist radius as the robot: it belongs to recovering onto a
+                        // stage, not to either fighter.
+                        //
+                        // (`intangible_s: 0.12,`)
+                        // Same intangible window as the robot, for the same reason.
+                        //
+                        // (`ambition_entity_catalog::smash_repertoire::UpSpecial::Standard(spec).int`)
+                        // No authored blink cue. `apply_authored_teleports` emits `PLAYER_BLINK`
+                        // at the transit for every authored teleport, so an event here would play
+                        // it twice. The rule is whether the move runs the teleport executor: moves
+                        // that do not (the Performer's trap, Alice's side-B impulse) choose their
+                        // own cue; any move authored through `author_teleport` must not carry one.
+                        // Wrap through the slot so `gates.recovery` is stamped: this is inserted
+                        // after `SmashRepertoire::into_contract`, and an up-B that costs nothing is
+                        // flight.
+                        (
+                            id: "director_revision",
+                            display_name: Some("Revision"),
+                            clip: (
+                                clip: "special_up",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.48,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.18,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.18,
+                                    end_s: 0.48,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.18,
+                                    end_s: 0.3,
+                                    tag: Invuln,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.18,
+                                    kind: Effect((
+                                        key: "smash.teleport",
+                                        params: ({
+                                            "arrive_vfx": "starburst",
+                                            "behind_gap": 0.0,
+                                            "behind_nearest_foe": false,
+                                            "depart_vfx": "four_point_glint",
+                                            "distance": 250.0,
+                                            "intangible_s": 0.12,
+                                            "ledge_assist": 44.0,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "player.attack.charge",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: SpendAndFreefall,
+                                roots_steering: false,
+                                recovery_route: Some(Teleport(
+                                    distance: 250.0,
+                                )),
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // The Director's counter: you land the blow, and it is revised out of the scene.
+                        //
+                        // Swordies get a counter, and the Director is the sword archetype.
+                        //
+                        // The response is his teleport in ambush mode (`behind_nearest_foe`), which
+                        // arrives on the far side of the foe: you swing, and he is behind you. It is
+                        // his up-B's technique with one flag changed, and it differs from George's
+                        // `riposte` (which grabs).
+                        //
+                        // This is the first authored user of `behind_nearest_foe: true`, so it also
+                        // exercises the ambush arrival, foe selection and facing rule.
+                        //
+                        // He absorbs shots instead of returning them, unlike `riposte`: an author
+                        // deletes your sentence. This also keeps the move from being strictly better
+                        // than George's: reposition or reflection, not both.
+                        //
+                        // (`0.05,`)
+                        // Faster to open than the riposte and shorter: he is noticing, not
+                        // blocking.
+                        // Down special, on the ground and in the air: he pulls out the toy guitar (the held item
+                        // `toy_guitar`, which anybody can pick up) and plays its five-note riff
+                        // (`moveset_prefabs::riff`), at Smash's numbers. A note track (`ambition_riff_track`) runs out of the
+                        // background over the ground before him, and each note that reaches him hits everybody who
+                        // stands on it: the first four hold them there and the last one launches.
+                        // The knockback of a note that holds is only its hitstun: until the
+                        // next note.
+                        //
+                        // The rhythm is that of the call of the Smash theme (`RIFF_NOTES_S`). The sounds
+                        // follow the chords and the beat of the track that plays (`tuned` in
+                        // `sfx_registry.ron`); the hits do not wait for it.
+                        //
+                        // The skill shot is in `beats`: a Special press as a note reaches him
+                        // plays it, and hits for a little more. All five are 7 more on top of 12.
+                        // Which direction is held does not matter. His own hands key the notes
+                        // (`devtools/director_solo_keys.py` of the renderer): change the seconds
+                        // in both.
+                        //
+                        // It replaces his counter (Second Draft). The answer to it is to jump, or
+                        // to be behind him: he plays on for the whole 1.7 s.
+                        (
+                            id: "director_guitar_solo",
+                            display_name: Some("Guitar Solo"),
+                            clip: (
+                                clip: "guitar_solo",
+                                fallbacks: ["taunt", "idle"],
+                            ),
+                            duration_s: 1.7,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                                (
+                                    start_s: 0.36,
+                                    end_s: 0.42,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (112.0, 4.0),
+                                                half_extents: (92.0, 30.0),
+                                            ),
+                                            damage: 2,
+                                            knockback: 240.0,
+                                            knockback_growth: Some(0.0),
+                                            launch_dir: None,
+                                            reaction: Some(Autolink((
+                                                anchor: (92.0, 0.0),
+                                                carry: 0.0,
+                                                pull: 7.0,
+                                                max_speed: 420.0,
+                                            ))),
+                                            on_hit: None,
+                                            vfx: None,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (start_s: 0.42, end_s: 0.557, tag: Recovery, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                                (
+                                    start_s: 0.557,
+                                    end_s: 0.617,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (112.0, 4.0),
+                                                half_extents: (92.0, 30.0),
+                                            ),
+                                            damage: 2,
+                                            knockback: 240.0,
+                                            knockback_growth: Some(0.0),
+                                            launch_dir: None,
+                                            reaction: Some(Autolink((
+                                                anchor: (92.0, 0.0),
+                                                carry: 0.0,
+                                                pull: 7.0,
+                                                max_speed: 420.0,
+                                            ))),
+                                            on_hit: None,
+                                            vfx: None,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (start_s: 0.617, end_s: 0.755, tag: Recovery, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                                (
+                                    start_s: 0.755,
+                                    end_s: 0.815,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (112.0, 4.0),
+                                                half_extents: (92.0, 30.0),
+                                            ),
+                                            damage: 2,
+                                            knockback: 380.0,
+                                            knockback_growth: Some(0.0),
+                                            launch_dir: None,
+                                            reaction: Some(Autolink((
+                                                anchor: (92.0, 0.0),
+                                                carry: 0.0,
+                                                pull: 7.0,
+                                                max_speed: 420.0,
+                                            ))),
+                                            on_hit: None,
+                                            vfx: None,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (start_s: 0.815, end_s: 1.15, tag: Recovery, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                                (
+                                    start_s: 1.15,
+                                    end_s: 1.21,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (112.0, 4.0),
+                                                half_extents: (92.0, 30.0),
+                                            ),
+                                            damage: 2,
+                                            knockback: 240.0,
+                                            knockback_growth: Some(0.0),
+                                            launch_dir: None,
+                                            reaction: Some(Autolink((
+                                                anchor: (92.0, 0.0),
+                                                carry: 0.0,
+                                                pull: 7.0,
+                                                max_speed: 420.0,
+                                            ))),
+                                            on_hit: None,
+                                            vfx: None,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (start_s: 1.21, end_s: 1.347, tag: Recovery, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                                (
+                                    start_s: 1.347,
+                                    end_s: 1.407,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (112.0, 4.0),
+                                                half_extents: (92.0, 30.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 62.0,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: Some((0.85, -0.55)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: None,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (start_s: 1.407, end_s: 1.7, tag: Recovery, volumes: [], motion_scale: 0.0, sustain_effect: None),
+                            ],
+                            events: [
+                                (at_s: 0.36, kind: Sfx(cue: "fighter.director.riff.1")),
+                                (at_s: 0.557, kind: Sfx(cue: "fighter.director.riff.2")),
+                                (at_s: 0.755, kind: Sfx(cue: "fighter.director.riff.3")),
+                                (at_s: 1.15, kind: Sfx(cue: "fighter.director.riff.4")),
+                                (at_s: 1.347, kind: Sfx(cue: "fighter.director.riff.5")),
+                            ],
+                            beats: Some((
+                                window_s: 0.09,
+                                guard_s: 0.06,
+                                beats: [
+                                    (
+                                        at_s: 0.36,
+                                        lane: 1,
+                                        on_time: (
+                                            key: "smash.riposte_strike",
+                                            params: ({"damage": 1, "knockback": 0.05, "reach": 112.0, "half_extents": (92.0, 30.0), "lifetime_s": 0.05, "hit_sfx": None}),
+                                        ),
+                                        cue: Some("fighter.director.solo.1"),
+                                    ),
+                                    (
+                                        at_s: 0.557,
+                                        lane: 3,
+                                        on_time: (
+                                            key: "smash.riposte_strike",
+                                            params: ({"damage": 1, "knockback": 0.05, "reach": 112.0, "half_extents": (92.0, 30.0), "lifetime_s": 0.05, "hit_sfx": None}),
+                                        ),
+                                        cue: Some("fighter.director.solo.2"),
+                                    ),
+                                    (
+                                        at_s: 0.755,
+                                        lane: 2,
+                                        on_time: (
+                                            key: "smash.riposte_strike",
+                                            params: ({"damage": 1, "knockback": 0.05, "reach": 112.0, "half_extents": (92.0, 30.0), "lifetime_s": 0.05, "hit_sfx": None}),
+                                        ),
+                                        cue: Some("fighter.director.solo.3"),
+                                    ),
+                                    (
+                                        at_s: 1.15,
+                                        lane: 4,
+                                        on_time: (
+                                            key: "smash.riposte_strike",
+                                            params: ({"damage": 1, "knockback": 0.05, "reach": 112.0, "half_extents": (92.0, 30.0), "lifetime_s": 0.05, "hit_sfx": None}),
+                                        ),
+                                        cue: Some("fighter.director.solo.4"),
+                                    ),
+                                    (
+                                        at_s: 1.347,
+                                        lane: 0,
+                                        on_time: (
+                                            key: "smash.riposte_strike",
+                                            params: ({"damage": 3, "knockback": 1.1, "reach": 112.0, "half_extents": (92.0, 30.0), "lifetime_s": 0.05, "hit_sfx": None}),
+                                        ),
+                                        cue: Some("fighter.director.solo.5"),
+                                    ),
+                                ],
+                            )),
+                            gates: (
+                                stance: Either,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                            ),
+                            equips: Some("toy_guitar"),
+                        ),
+                        // Side special: he sends a thought out and flies it with the stick.
+                        //
+                        // A PK-Thunder-style "mind" attack. It replaces the archetype's
+                        // `vector_lunge`; a writer steering a thought fits him.
+                        //
+                        // No input lease is needed. `ActorControlFrame::steer_axis()` publishes the
+                        // player's stick separately from what the body may move by (a rooted move
+                        // reads `locomotion` as zero), so he keeps his seat and the bolt reads his
+                        // live stick. Steering is not possession.
+                        //
+                        // Flying it into his own back is a recovery: see `self_launch`.
+                        //
+                        // He is not helpless while it is out. The move roots him to 0.46s; the
+                        // thought lives 2.2s, and a test requires that gap. The cost is that one
+                        // stick walks him and turns the thought, so every step he takes also turns
+                        // the bolt.
+                        //
+                        // (`speed: 300.0,`)
+                        // Slow enough to steer and fast enough to cross a gap.
+                        //
+                        // (`turn_rate_deg: 220.0,`)
+                        // The key number: at 220°/s a full reversal takes most of a second, so a
+                        // turn costs distance. Too low is a straight shot; too high is a missile
+                        // that cannot miss.
+                        //
+                        // (`lifetime_s: 2.2,`)
+                        // Long enough to go out and come back; short enough that a whiff is a
+                        // real punish window.
+                        //
+                        // (`knockback: 1.6,`)
+                        // A feel multiplier (see `SteeredBoltParams::knockback`), not raw
+                        // knockback. In band with the boss blast's 1.6.
+                        //
+                        // (`self_launch: 700.0,`)
+                        // The recovery's whole range. Well above the bolt's speed, or the
+                        // self-launch would be slower than walking.
+                        //
+                        // (`offset: (24.0, -12.0),`)
+                        // At arm's length and slightly above, so it visibly leaves.
+                        //
+                        // (`trail_vfx: "four_point_glint".to_string(),`)
+                        // The bolt must be visible: steering it is the mechanic. His own star
+                        // flash, marked often enough that the path reads as a line.
+                        (
+                            id: "director_train_of_thought",
+                            display_name: None,
+                            clip: (
+                                clip: "special_forward",
+                                fallbacks: [
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.46,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.2,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2,
+                                    end_s: 0.46,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.2,
+                                    kind: Effect((
+                                        key: "smash.steered_bolt",
+                                        params: ({
+                                            "damage": 8,
+                                            // A hit that lands where the bolt is spent:
+                                            // shorter than a blast, as the bolt is small.
+                                            "hit_s": 0.06,
+                                            "knockback": 1.6,
+                                            "lifetime_s": 2.2,
+                                            "offset": [
+                                                24.0,
+                                                -12.0,
+                                            ],
+                                            "radius": 11.0,
+                                            "self_launch": 700.0,
+                                            "speed": 300.0,
+                                            "trail_every_s": 0.045,
+                                            "trail_vfx": "starburst",
+                                            "turn_rate_deg": 220.0,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2,
+                                    kind: Sfx(
+                                        cue: "player.theorem_1",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // Neutral special: Chekhov's Gun. A shot shown in the first act must
+                        // go off by the last: it locks the nearest foe ahead of him
+                        // (`smash.seeker`) and follows that one foe, turning toward it, until it
+                        // lands or its clock runs out. It replaces the archetype's `polygon_point`.
+                        //
+                        // The answer to it is to move: it never speeds up, and at 150°/s a foe
+                        // who crosses its path outruns its turn. A foe knocked out is not
+                        // replaced; the shot flies on straight.
+                        //
+                        // (`speed: 260.0,`)
+                        // Slower than his steered thought (300): a shot that follows has to be
+                        // outrun, and at 300 nobody on foot could.
+                        //
+                        // (`lock_range: 560.0,`)
+                        // Most of a stage: the lock is the move's promise, so it should find
+                        // somebody when somebody is there.
+                        //
+                        // (`damage: 7,`)
+                        // Below the thought's 8: a shot that aims itself should not also win on
+                        // damage.
+                        (
+                            id: "director_chekhovs_gun",
+                            display_name: Some("Chekhov's Gun"),
+                            clip: (
+                                clip: "special",
+                                fallbacks: [
+                                    "special_forward",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.52,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.24,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.24,
+                                    end_s: 0.52,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (at_s: 0.24, kind: Vfx(effect: "fixed_point_acquire", at: (24.0, -12.0), scale: 0.65, sfx: None)),
+                                (
+                                    at_s: 0.24,
+                                    kind: Effect((
+                                        key: "smash.seeker",
+                                        params: ({
+                                            "damage": 7,
+                                            "hit_s": 0.06,
+                                            "knockback": 1.2,
+                                            "lifetime_s": 2.4,
+                                            "lock_range": 560.0,
+                                            "offset": [
+                                                24.0,
+                                                -12.0,
+                                            ],
+                                            "radius": 10.0,
+                                            "speed": 260.0,
+                                            "trail_every_s": 0.07,
+                                            "trail_vfx": "four_point_glint",
+                                            "turn_rate_deg": 150.0,
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.24,
+                                    kind: Sfx(
+                                        cue: "player.theorem_2",
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                stance: Either,
+                                recovery: r#None,
+                                roots_steering: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

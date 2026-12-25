@@ -1,0 +1,27 @@
+// The props that take what a hand lets go into them (schema `item_wells`,
+// owned by the items capability), by prop kind.
+//
+// `mouth` is the part of the prop's box that takes a thing: left, top, right
+// and bottom, from 0 to 1. `takes` says what is left of each held item:
+// `Whole` takes all of it, and `AllBut("x")` leaves the held item `x`. Another
+// item passes through. The well sets the flag `<fact>_<item>` for the first of
+// an item, and `<fact>_<item>_again` for each later one.
+{
+    // The outcrop at the still end of the cave of the high country. A thing of
+    // one stuff goes whole. A thing that is two stuffs loses one of them, to
+    // the seam between them and no farther.
+    "frontier_high_outcrop": (
+        mouth: (0.14, 0.2, 0.7, 0.94),
+        fact: "west_outcrop",
+        takes: {
+            "field_stone": Whole,
+            "glass_jar": Whole,
+            "mine_lantern": AllBut("lantern_frame"),
+            "lantern_frame": Whole,
+            "rock_hammer": AllBut("hammer_handle"),
+            "hammer_handle": Whole,
+            "gate_part": AllBut("gate_part_clean"),
+            "gate_part_clean": Whole,
+        },
+    ),
+}

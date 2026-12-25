@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_math_zeno": (
+            display_name: "Zeno Halfway",
+            // Always halfway to the reservoir on Zeno's Aqueduct.
+            manifest: "sprites/full/math_zeno_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 176 cm.
+            standing_height: Some(68.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "peaceful"],
+            barks: (
+                idle: ["Halfway!", "Half of what's left. Every day."],
+                hall: ["I set out for the reservoir at dawn, some years ago. I'm always halfway.", "An arrow I fired in my youth is still in the air. We keep each other company."],
+            ),
+            hall_dialogue_id: Some("hall_npc_math_zeno"),
+        ),
+    },
+)

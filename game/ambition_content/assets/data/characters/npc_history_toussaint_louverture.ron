@@ -1,0 +1,25 @@
+(
+    characters: {
+        // Haiti (wave A, the Atlantic world). Toussaint Louverture and
+        // Catherine Flon are real people, told with respect; the cook is an
+        // original resident. Nothing in this room is a joke.
+        "npc_history_toussaint_louverture": (
+            display_name: "Toussaint Louverture",
+            // The leader of the Haitian Revolution (about 1743-1803), born enslaved: a bicorne over a madras scarf, a general's coat, a book.
+            manifest: "sprites/full/history_toussaint_louverture_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "history", "haitian_revolution", "peaceful"],
+            barks: (
+                idle: ["*he dictates a letter, then another, then another*", "*he reads, one finger on the line, and looks up when you come near*", "The mountains are on our side. They always were."],
+                hall: ["I was born enslaved, tended horses and taught myself to read. In 1791 I joined the rising, and by 1801 I governed the island.", "They took me to France in chains in 1802, and I died there the next spring. The tree of liberty grew back from its roots. I told them it would."],
+            ),
+            hall_dialogue_id: Some("hall_npc_history_toussaint_louverture"),
+        ),
+    },
+)

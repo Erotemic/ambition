@@ -1,0 +1,28 @@
+(
+    characters: {
+        "npc_ninja_shadow_duelist_blue_scarf": (
+            display_name: "Blue Scarf Duelist",
+            tumbles: true,
+            manifest: "sprites/full/ninja_shadow_duelist_blue_scarf_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm, as the Shadow Duelist.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "",
+            default_action_set: "ninja_blade",
+            // The striker preset's chase speed, so the duelist closes at the
+            // pace it always did.
+            locomotion: Some((run_speed: 110.0, move_style: Walk)),
+            named_autonomous_profile: Some("ninja_star_thrower"),
+            tags: ["ninja", "enemy"],
+            cues: (notice: Some("enemy.shadow_oni.alert"), tell: Some("enemy.ninja_duelist.tell"), swing: Some("enemy.shadow_oni.slash")),
+        barks: (
+            on_hit: ["Tch.", "Guard!", "Well placed."],
+            provoked: ["The blue line holds."],
+            hall: ["Red is the dojo's colour. I earned another.", "A straight blade forgives nothing. Neither do I."],
+        ),
+        hall_dialogue_id: Some("hall_npc_ninja_shadow_duelist_blue_scarf"),
+        ),
+    },
+)

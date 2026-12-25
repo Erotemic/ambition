@@ -1,0 +1,39 @@
+(
+    characters: {
+        // The Immortal: a Persian royal guard in a robe of saffron and lapis,
+        // with a wicker shield and a spear with a silver pomegranate at its
+        // butt. They come in numbers and call out to each other: when one
+        // falls, another steps up (its death row).
+        "immortal": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Immortal",
+            manifest: "sprites/full/immortal_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "immortal_thrust",
+            locomotion: Some((run_speed: 130.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 520.0,
+                attack_range: 60.0,
+                patrol_effort: 0.5,
+                chase_effort: 0.9,
+                attack_cooldown_s: 0.8,
+                shares_sightings: true,
+                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 84.0, wait_s: 0.6))),
+            )),
+            max_health: Some(4),
+            mass: Some(2.0),
+            tags: ["enemy", "history", "classical", "soldier"],
+        barks: (
+            on_hit: ["Next!", "There are ten thousand of us. Well. Nine thousand, nine hundred and ninety-nine."],
+            provoked: ["For the Great King!"],
+            idle: ["*he stands to attention*", "Ten thousand. Always ten thousand.", "We are called the Immortals. The name is doing a lot of work."],
+            hall: ["When one of us falls, another steps up, and the count never changes. Herodotus wrote that down, so it must be true.", "The silver pomegranate on my spear is not for eating. I asked."],
+        ),
+        hall_dialogue_id: Some("hall_immortal"),
+        ),
+    },
+)

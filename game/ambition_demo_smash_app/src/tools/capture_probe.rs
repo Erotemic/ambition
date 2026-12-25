@@ -1,0 +1,473 @@
+//! Probe capture behavior in an unarranged CPU match.
+//!
+//! `cargo run -p ambition_demo_smash_app --bin smash_tool -- capture-probe [-- SECONDS]`
+//!
+//! Reports capture attempts, established holds, pummels, and coarse ending
+//! classifications. It is observational and intentionally has no pass/fail threshold.
+
+use std::collections::HashMap;
+
+use ambition_platformer2d::characters::smash_hold_state::SmashHoldState;
+
+
+use ambition_platformer2d::combat::capture::{CaptureAttemptRequested, CapturedBy};
+
+/// Capture attempts requested by the adapter, distinguished from accepted holds.
+#[derive(bevy::prelude::Resource, Default)]
+struct AttemptsSeen(u32);
+
+/// Inject grab input inside the simulation schedule, before fighter control is consumed.
+#[derive(bevy::prelude::Resource, Default)]
+struct Forced(u32);
+
+fn force_a_grab_in_range(
+    mut forced: bevy::prelude::ResMut<Forced>,
+    mut bodies: bevy::prelude::Query<(
+        bevy::prelude::Entity,
+        &ambition_platformer2d::engine_core::BodyKinematics,
+        &mut ambition_platformer2d::characters::control::ActorControl,
+        Option<&ambition_platformer2d::combat::moveset::MovePlayback>,
+    )>,
+) {
+    let mut rows: Vec<(bevy::prelude::Entity, f32, f32, bool)> = bodies
+        .iter()
+        .map(|(entity, kin, _, playback)| (entity, kin.pos.x, kin.facing, playback.is_some()))
+        .collect();
+    if rows.len() != 2 {
+        return;
+    }
+    rows.sort_by_key(|(entity, ..)| *entity);
+    let gap = (rows[0].1 - rows[1].1).abs();
+    if gap > 30.0 {
+        return;
+    }
+    for index in 0..2 {
+        let (entity, x, facing, busy) = rows[index];
+        let toward = (rows[1 - index].1 - x).signum();
+        if busy || facing.signum() != toward {
+            continue;
+        }
+        if let Ok((_, _, mut control, _)) = bodies.get_mut(entity) {
+            control.0.grab_pressed = true;
+            forced.0 += 1;
+        }
+        return;
+    }
+}
+
+fn count_attempts(
+    mut attempts: bevy::prelude::MessageReader<CaptureAttemptRequested>,
+    mut seen: bevy::prelude::ResMut<AttemptsSeen>,
+) {
+    seen.0 += attempts.read().count() as u32;
+}
+
+#[derive(clap::Args, Debug)]
+pub struct CaptureProbeArgs {
+    /// How many seconds of match to simulate (60 ticks each).
+    ///
+    /// Once both fighters are eliminated, further ticks add nothing, so asking
+    /// for more seconds than a match lasts buys no data. A census over a full
+    /// match covers the whole fight: a move absent from it is absent from the
+    /// match.
+    #[arg(default_value_t = 60.0)]
+    pub seconds: f32,
+    /// Press Grab for them when a person would. The CPU's timing is a policy
+    /// question; whether the live game can produce a hold at all is not.
+    /// Taking the timing out of the AI's hands separates the two.
+    #[arg(long)]
+    pub force: bool,
+    /// Which fighter takes the first seat (default: the demo's stand-in).
+    ///
+    /// A move census is only about the fighters it ran. The defaults are the
+    /// two stand-ins, which carry `smash_duelist_a.ron`'s table (18 verbs against
+    /// George's 26), so they say nothing about the demo's authored fighter.
+    #[arg(long, value_name = "ID")]
+    pub character: Option<String>,
+    /// Which fighter takes the second seat (default: the demo's other stand-in).
+    #[arg(long, value_name = "ID")]
+    pub opponent: Option<String>,
+    /// Load a difficulty ladder from a `.ron` and play it in place of the
+    /// rows of Smash's pack (`data/fighter_brain_ladder.ron`).
+    #[arg(long, value_name = "PATH")]
+    pub ladder: Option<String>,
+}
+
+pub fn run(args: CaptureProbeArgs) {
+    run_with(args, crate::build_demo_app)
+}
+
+/// [`run`] on an app `build` composes — see `match_report::run_with`.
+pub fn run_with(args: CaptureProbeArgs, build: fn() -> bevy::prelude::App) {
+    use bevy::prelude::IntoScheduleConfigs as _;
+    let seconds: f32 = args.seconds;
+    // Resolved once and reported below, so a census names its subject.
+    let character = args
+        .character
+        .clone()
+        .unwrap_or_else(|| ambition_demo_smash::SMASH_CHARACTER_ID.to_string());
+    let opponent = args
+        .opponent
+        .clone()
+        .unwrap_or_else(|| ambition_demo_smash::SMASH_OPPONENT_ID.to_string());
+    println!("[capture_probe] fighters: `{character}` vs `{opponent}`");
+    // A parse failure exits instead of falling back to the floor, so the
+    // header cannot claim rows the fighters do not carry.
+    let authored_ladder = args.ladder.as_deref().map(|path| {
+        let text = std::fs::read_to_string(path).unwrap_or_else(|err| {
+            eprintln!("[capture_probe] --ladder {path}: {err}");
+            std::process::exit(2);
+        });
+        let ladder =
+            ambition_platformer2d::characters::brain::fighter::FighterBrainLadder::from_ron(&text)
+                .unwrap_or_else(|err| {
+                    eprintln!("[capture_probe] --ladder {path} did not parse: {err}");
+                    std::process::exit(2);
+                });
+        ladder
+    });
+    println!(
+        "[capture_probe] ladder: {}",
+        if authored_ladder.is_some() {
+            "the rows of the --ladder file"
+        } else {
+            "the rows of Smash's pack (`data/fighter_brain_ladder.ron`)"
+        }
+    );
+    let ticks = (seconds * 60.0) as u32;
+    // `--force` presses on the tick the two are inside grab range and the
+    // presser is not committed to a move: the moment a player picks.
+    let force = args.force;
+
+    let mut app = build();
+    // Insert before the warm-up: `project_authored_fighter_ladder` applies
+    // rows on `Added<Brain>`, so a later ladder reaches nobody.
+    if let Some(ladder) = authored_ladder {
+        super::declare_smash_ladder(&mut app, ladder);
+    }
+    app.init_resource::<AttemptsSeen>();
+    app.add_systems(bevy::prelude::Update, count_attempts);
+    app.init_resource::<Forced>();
+    if force {
+        let sim =
+            ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(&mut app);
+        app.add_systems(
+            sim,
+            // After the brain, not only before combat: `.before(C)` does not
+            // order this against other systems before C, and the brain's own
+            // `*out = frame` would overwrite the press.
+            force_a_grab_in_range
+                .after(
+                    ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep,
+                )
+                .before(ambition_platformer2d::platformer::schedule::CombatSet::Trigger),
+        );
+    }
+    for _ in 0..30 {
+        app.update();
+    }
+    // CPU seats, not the select screen's: `SmashSelect::roster` makes every
+    // locked seat human, and humans with no controller stand still.
+    app.world_mut()
+        // `--character` / `--opponent` name the fighters (the same flags as
+        // `ladder_rig`), and the header says which ran.
+        .insert_resource(ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [
+            character.clone(),
+            opponent.clone(),
+        ]));
+    app.world_mut()
+        .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
+            ambition_platformer2d::game_shell::ShellRouteId::new(
+                ambition_demo_smash::SMASH_GAMEPLAY_ROUTE,
+            ),
+        ));
+    for _ in 0..240 {
+        app.update();
+    }
+
+    #[derive(Default)]
+    struct Tally {
+        holds: u32,
+        pummels: u32,
+        deepest: u8,
+        thrown_or_broken: u32,
+        escaped: u32,
+        timed_out: u32,
+        held_ticks: u32,
+    }
+    // Does the body own a grab? A fighter whose contract binds no grab verb
+    // can never be offered one.
+    {
+        let world = app.world_mut();
+        let mut query = world.query::<(
+            &ambition_platformer2d::actor::MatchSeat,
+            &ambition_platformer2d::combat::moveset::ActorMoveset,
+            Option<&ambition_platformer2d::engine_core::BodyAbilities>,
+        )>();
+        let mut rows: Vec<String> = query
+            .iter(world)
+            .map(|(seat, moveset, abilities)| {
+                let grab = moveset
+                    .0
+                    .move_for_directional_verb(
+                        ambition_platformer2d::entity_catalog::GRAB_VERB,
+                        ambition_platformer2d::characters::actor::attack_gesture::AttackDir::Neutral,
+                        true,
+                    )
+                    .map(|spec| spec.id.clone());
+                let verbs: Vec<&str> =
+                    moveset.0.verbs.keys().map(|verb| verb.as_str()).collect();
+                format!(
+                    "seat {} grab={:?} can_grab={:?} verbs={:?}",
+                    seat.0,
+                    grab,
+                    abilities.map(|a| a.abilities.grab),
+                    verbs
+                )
+            })
+            .collect();
+        rows.sort();
+        for row in rows {
+            println!("[capture_probe] {row}");
+        }
+    }
+
+    let mut tally = Tally::default();
+    // Where a zero comes from. "No grabs happened" can mean: the kit offers
+    // none, the brain never chooses one, the press never reaches the body,
+    // the move never plays, or acquisition declines. Counting presses and the
+    // moves that played localizes it in one run.
+    let mut grab_presses = 0u32;
+    // Presses made while the presser was committed to a move, so the press
+    // could not start anything.
+    let mut grab_presses_while_committed = 0u32;
+    let mut attempts_reported = 0u32;
+    // The closest the two ever get. A 42px grab cannot land in a fight held
+    // at 100px; that is spacing, not capture.
+    let mut closest = f32::MAX;
+    let mut ticks_in_grab_range = 0u32;
+    let mut moves_started: HashMap<String, u32> = HashMap::new();
+    let mut last_move: HashMap<bevy::prelude::Entity, String> = HashMap::new();
+    // `CapturedBy` says only who holds whom, so the probe tracks `SmashHoldState` across ticks.
+    let mut live: HashMap<bevy::prelude::Entity, SmashHoldState> = HashMap::new();
+
+    for _ in 0..ticks {
+        app.update();
+        let world = app.world_mut();
+        let mut query = world.query::<(
+            bevy::prelude::Entity,
+            &CapturedBy,
+            &ambition_platformer2d::characters::smash_hold_state::SmashHoldState,
+        )>();
+        let now: HashMap<bevy::prelude::Entity, SmashHoldState> =
+            query.iter(world).map(|(e, _, state)| (e, *state)).collect();
+        for (victim, held) in &now {
+            if !live.contains_key(victim) {
+                tally.holds += 1;
+            }
+            tally.held_ticks += 1;
+            tally.deepest = tally.deepest.max(held.pummels_landed);
+            if let Some(before) = live.get(victim) {
+                tally.pummels += u32::from(held.pummels_landed - before.pummels_landed);
+            }
+        }
+        for (victim, last) in &live {
+            if now.contains_key(victim) {
+                continue;
+            }
+            if last.escaped() {
+                tally.escaped += 1;
+            } else if last.held_for >= 3.9 {
+                tally.timed_out += 1;
+            } else {
+                tally.thrown_or_broken += 1;
+            }
+        }
+        live = now;
+
+        // Why an attempt was declined: print the eligibility predicate's own
+        // terms on the ticks it ran.
+        {
+            let world = app.world_mut();
+            let mut seats = world.query::<(
+                &ambition_platformer2d::actor::MatchSeat,
+                &ambition_platformer2d::engine_core::BodyKinematics,
+            )>();
+            let mut xs: Vec<f32> = seats.iter(world).map(|(_, kin)| kin.pos.x).collect();
+            if xs.len() == 2 {
+                xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                let gap = xs[1] - xs[0];
+                closest = closest.min(gap);
+                if gap <= 42.0 {
+                    ticks_in_grab_range += 1;
+                }
+            }
+        }
+
+        let asked = app.world().resource::<AttemptsSeen>().0;
+        if asked > attempts_reported {
+            attempts_reported = asked;
+            let world = app.world_mut();
+            let mut query = world.query::<(
+                &ambition_platformer2d::actor::MatchSeat,
+                &ambition_platformer2d::engine_core::BodyKinematics,
+                &ambition_platformer2d::engine_core::BodyGroundState,
+                Option<&ambition_platformer2d::characters::actor::BodyHealth>,
+                Option<&ambition_platformer2d::characters::actor::BodyCombat>,
+                Option<&ambition_platformer2d::engine_core::BodyFlightState>,
+                Option<&ambition_platformer2d::engine_core::body_clusters::ActorSurfaceState>,
+                Option<&ambition_platformer2d::combat::targeting::MatchTeam>,
+            )>();
+            let mut rows: Vec<String> = query
+                .iter(world)
+                .map(|(seat, kin, ground, health, combat, flight, surface, team)| {
+                    format!(
+                        "seat {} at ({:.0},{:.0}) facing {:+.0} ground={}                          health={} combat={} flight={} surface={} team={:?}",
+                        seat.0,
+                        kin.pos.x,
+                        kin.pos.y,
+                        kin.facing,
+                        ground.on_ground,
+                        health.is_some(),
+                        combat.is_some(),
+                        flight.is_some(),
+                        surface.is_some(),
+                        team.map(|t| t.as_str().to_string()),
+                    )
+                })
+                .collect();
+            rows.sort();
+            println!("[capture_probe] attempt #{asked}:");
+            for row in rows {
+                println!("[capture_probe]   {row}");
+            }
+        }
+
+        let world = app.world_mut();
+        let mut controls = world.query::<(
+            bevy::prelude::Entity,
+            &ambition_platformer2d::characters::control::ActorControl,
+        )>();
+        let pressing: Vec<bevy::prelude::Entity> = controls
+            .iter(world)
+            .filter(|(_, control)| control.0.grab_pressed)
+            .map(|(entity, _)| entity)
+            .collect();
+        grab_presses += pressing.len() as u32;
+        if !pressing.is_empty() {
+            // Was the presser free to act? `trigger_moveset_moves` drops a
+            // requested move when a `MovePlayback` is running and its cancel
+            // window does not permit the new one (never, for a smash into a
+            // grab). This separates grabbing at the wrong distance from grabbing
+            // at the wrong time.
+            let mut committed = world.query::<(
+                bevy::prelude::Entity,
+                &ambition_platformer2d::combat::moveset::MovePlayback,
+            )>();
+            let busy: std::collections::HashMap<bevy::prelude::Entity, String> = committed
+                .iter(world)
+                .map(|(entity, pb)| (entity, pb.spec.id.clone()))
+                .collect();
+            let blocked: Vec<&String> = pressing.iter().filter_map(|e| busy.get(e)).collect();
+            grab_presses_while_committed += blocked.len() as u32;
+            let mut seats = world.query::<(
+                &ambition_platformer2d::actor::MatchSeat,
+                &ambition_platformer2d::engine_core::BodyKinematics,
+            )>();
+            let mut xs: Vec<f32> = seats.iter(world).map(|(_, kin)| kin.pos.x).collect();
+            xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            if xs.len() == 2 {
+                let gap = xs[1] - xs[0];
+                match blocked.as_slice() {
+                    [] => println!(
+                        "[capture_probe] Grab pressed with the two {gap:.0}px apart — body FREE"
+                    ),
+                    busy_ids => println!(
+                        "[capture_probe] Grab pressed with the two {gap:.0}px apart — \
+                         SPENT mid-`{}`",
+                        busy_ids
+                            .iter()
+                            .map(|id| id.as_str())
+                            .collect::<Vec<_>>()
+                            .join("`, mid-`")
+                    ),
+                }
+            }
+        }
+
+        let mut playbacks = world.query::<(
+            bevy::prelude::Entity,
+            &ambition_platformer2d::combat::moveset::MovePlayback,
+        )>();
+        let playing: Vec<(bevy::prelude::Entity, String)> = playbacks
+            .iter(world)
+            .map(|(entity, playback)| (entity, playback.spec.id.clone()))
+            .collect();
+        for (body, id) in &playing {
+            if last_move.get(body) != Some(id) {
+                *moves_started.entry(id.clone()).or_default() += 1;
+            }
+        }
+        last_move = playing.into_iter().collect();
+    }
+
+    println!("[capture_probe] {seconds:.0}s of CPU-versus-CPU");
+    println!("[capture_probe]   holds established     {}", tally.holds);
+    println!(
+        "[capture_probe]   time spent held       {:.1}s ({:.1}% of the match)",
+        tally.held_ticks as f32 / 60.0,
+        100.0 * tally.held_ticks as f32 / ticks as f32
+    );
+    println!("[capture_probe]   pummels landed        {}", tally.pummels);
+    println!(
+        "[capture_probe]   deepest hold          {} pummel(s)",
+        tally.deepest
+    );
+    println!(
+        "[capture_probe]   ended by throw/hit    {}",
+        tally.thrown_or_broken
+    );
+    println!("[capture_probe]   ended by escape       {}", tally.escaped);
+    println!(
+        "[capture_probe]   ended by the clock    {}",
+        tally.timed_out
+    );
+    println!("[capture_probe]   Grab pressed          {grab_presses} tick(s)");
+    println!(
+        "[capture_probe]     …while COMMITTED    {grab_presses_while_committed} tick(s) (the press \
+         cannot start a move and is spent)"
+    );
+    println!(
+        "[capture_probe]   Grab FORCED           {} tick(s)",
+        app.world().resource::<Forced>().0
+    );
+    println!(
+        "[capture_probe]   closest approach      {closest:.0}px; inside a grab's \
+         42px on {ticks_in_grab_range} tick(s) ({:.1}% of the match)",
+        100.0 * ticks_in_grab_range as f32 / ticks as f32
+    );
+    println!(
+        "[capture_probe]   attempts requested    {}",
+        app.world().resource::<AttemptsSeen>().0
+    );
+    let mut started: Vec<(String, u32)> = moves_started.into_iter().collect();
+    started.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    // The distinct count is the answer; the rows illustrate. Print it
+    // first, so a new move is not lost past the row limit.
+    println!(
+        "[capture_probe]   moves started: {} distinct",
+        started.len()
+    );
+    for (id, count) in started.iter().take(12) {
+        println!("[capture_probe]     {count:>4}  {id}");
+    }
+    if started.len() > 12 {
+        println!(
+            "[capture_probe]     … and {} more not shown — re-read the distinct count above",
+            started.len() - 12
+        );
+    }
+    if started.is_empty() {
+        println!("[capture_probe]     (none — nobody swung at all, so this match was not a fight)");
+    }
+}

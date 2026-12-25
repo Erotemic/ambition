@@ -1,0 +1,703 @@
+// Item CATALOG (schema `item_catalog`): every item the game knows.
+//
+// Top-level shape: `[ItemMeta]`. Each row is one item, named by its `id`: the
+// stable lowercase identity saves, scripts and presentations use
+// (`inventory_has("portalgun")`). Rows have no position: the order here is
+// only the catalog's listing order, and an item a menu does not show is still
+// an item (a body can carry it, a script can give it). How the pause menu lays
+// items out is `inventory_grid.ron`, a presentation fact.
+//
+// A body equips an item in one of two ways:
+//
+// * `Held`: the item goes in the hand. `held_item_id` names the HeldItem.
+// * `Ability`: the body wears the `wears` row. Rows that name the same
+//   `exclusive_slot` are mutually exclusive: to equip one replaces the
+//   other. A row that changes nothing (no grant, no modifier) is the body's
+//   OWN action on that slot: it is in effect while no other row holds the
+//   slot. An ability with no `wears` row is a placeholder.
+//
+// `stack` is the most of an item one store (the bag, or a body's own goods)
+// holds. A row with no `stack` is unique (1).
+// `use_effect` is what using one consumable does.
+// `starting` is how many the development starting bag gives
+// (`OwnedItems::starter`): the demo unlocks every real ability and held item,
+// and gives a few cells and a stock of bombs. A key item starts at none.
+[
+    // ---- Combat abilities. Projectile, then stance. ----
+    (
+        id: "fireball",
+        display_name: "Fireball",
+        description: "Hold to charge a bolt of fire, release to throw it.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own projectile.
+        wears: Some((id: "fireball", exclusive_slot: Some("projectile"))),
+        icon: Some("sprites/full/props/ability_fireball.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
+    ),
+    (
+        id: "eyelaser",
+        display_name: "Eye Laser",
+        description: "Hold to fire a wide laser from your whole visor. Spends mana while it burns.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "eye_laser",
+            exclusive_slot: Some("projectile"),
+            grants: [
+                Technique((
+                    id: ("eye_laser"),
+                    slot: Projectile,
+                    display_name: Some("Eye Laser"),
+                    gate: Technique("eye_laser"),
+                )),
+            ],
+        )),
+        icon: Some("sprites/full/props/ability_eye_laser.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
+    ),
+    (
+        id: "lightning",
+        display_name: "Lightning",
+        description: "Hold out your hand and lightning crackles from it in a short cone. Hold to keep it crackling; it spends mana while it does.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "lightning",
+            exclusive_slot: Some("projectile"),
+            grants: [Technique((
+                id: ("lightning"), slot: Projectile,
+                display_name: Some("Lightning"), gate: Technique("lightning"),
+            ))],
+        )),
+        icon: Some("sprites/full/props/ability_lightning.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
+    ),
+    // The three combat stances share the slot `stance`: wearing one takes it
+    // from the others. Each rebinds the whole home hit kit (attacks, air
+    // attacks, smashes) to moves of the robot's own table
+    // (`data/movesets/player_robot.ron`); specials, grabs and the taunt stay.
+    // Every stance has a pogo on its down-air. docs/planning/game/combat-stances.md
+    (
+        id: "swordstance",
+        display_name: "Stance I",
+        description: "Edge: the knight's 1-2. Short, safe swings that root no one, and a straight pogo.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own attack.
+        wears: Some((id: "sword_stance", exclusive_slot: Some("stance"))),
+        icon: Some("sprites/full/props/inventory_stance_edge.png"),
+        starting: 1,
+    ),
+    (
+        id: "lungestance",
+        display_name: "Stance II",
+        description: "Lunge: thrusts that carry you in and drills that hold what they strike. Land the thrust, then keep pressing.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "lunge_stance",
+            exclusive_slot: Some("stance"),
+            rebinds: {
+                "attack": "lunge_thrust",
+                "attack_forward": "lunge_thrust",
+                "attack_up": "lunge_corkscrew",
+                "attack_down": "lunge_slide",
+                "attack_air": "lunge_whirl",
+                "attack_air_forward": "lunge_air_thrust",
+                "attack_air_back": "lunge_back_kick",
+                "attack_air_up": "lunge_corkscrew",
+                "attack_air_down": "lunge_plunge",
+                "smash_forward": "lunge_smash_forward",
+                "smash_up": "lunge_smash_up",
+                "smash_down": "lunge_smash_down",
+            },
+        )),
+        icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+        starting: 1,
+    ),
+    (
+        id: "crescentstance",
+        display_name: "Stance III",
+        description: "Crescent: wide arcs that hit hardest at the tip, and a string that turns up or down with the stick.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "crescent_stance",
+            exclusive_slot: Some("stance"),
+            rebinds: {
+                "attack": "crescent_arc",
+                "attack_forward": "crescent_arc",
+                "attack_up": "crescent_overhead",
+                "attack_down": "crescent_low",
+                "attack_air": "crescent_air",
+                "attack_air_forward": "crescent_air_forward",
+                "attack_air_back": "crescent_air_back",
+                "attack_air_up": "crescent_air_up",
+                "attack_air_down": "crescent_pogo",
+                "smash_forward": "crescent_smash_forward",
+                "smash_up": "crescent_smash_up",
+                "smash_down": "crescent_smash_down",
+            },
+        )),
+        icon: Some("sprites/full/props/inventory_stance_crescent.png"),
+        starting: 1,
+    ),
+    // ---- Movement abilities (blink, then the three dashes), then a movement gauntlet. ----
+    (
+        id: "precisionblink",
+        display_name: "Precision Blink",
+        description: "Teleport a short distance in the direction you aim.",
+        category: Ability,
+        held_item_id: None,
+        // Level 1: the quick directional blink, without the aimed one.
+        // Level 2: the aimed blink, at full speed (no time slow).
+        // Level 3: the robot's whole blink (aimed, under the aim's time slow).
+        wears: Some((id: "precision_blink", exclusive_slot: Some("blink"), withholds: ["precision_blink"])),
+        levels: [
+            (id: "precision_blink_2", exclusive_slot: Some("blink"), withholds: ["blink_slow"]),
+            (id: "precision_blink_3", exclusive_slot: Some("blink")),
+        ],
+        stack: 3,
+        icon: Some("sprites/full/props/inventory_precision_blink.png"),
+        starting: 3,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["blink"],
+    ),
+    (
+        id: "contextualblink",
+        display_name: "Contextual Blink",
+        description: "Blink behind the nearest enemy, facing it. With no enemy near, a short blink the way you aim.",
+        category: Ability,
+        held_item_id: None,
+        // The Blink slot is the `contextual_blink` module's technique.
+        // Level 1: an enemy that is near. Level 2: one further away.
+        // Level 3: a double tap slows the world while held; aim picks the enemy.
+        wears: Some((
+            id: "contextual_blink",
+            exclusive_slot: Some("blink"),
+            grants: [Technique((
+                id: ("contextual_blink"), slot: Blink,
+                display_name: Some("Contextual Blink"), gate: Technique("contextual_blink"),
+            ))],
+        )),
+        levels: [
+            (
+                id: "contextual_blink_2",
+                exclusive_slot: Some("blink"),
+                grants: [Technique((
+                    id: ("contextual_blink_2"), slot: Blink,
+                    display_name: Some("Contextual Blink"), gate: Technique("contextual_blink_2"),
+                ))],
+            ),
+            (
+                id: "contextual_blink_3",
+                exclusive_slot: Some("blink"),
+                grants: [Technique((
+                    id: ("contextual_blink_3"), slot: Blink,
+                    display_name: Some("Contextual Blink"), gate: Technique("contextual_blink_3"),
+                ))],
+            ),
+        ],
+        stack: 3,
+        icon: Some("sprites/full/props/inventory_contextual_blink.png"),
+        starting: 3,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["blink"],
+    ),
+    (
+        id: "dash",
+        display_name: "Dash",
+        description: "A quick burst along the ground or through the air.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own dash.
+        wears: Some((id: "dash", exclusive_slot: Some("burst"))),
+        icon: Some("sprites/full/props/inventory_dash.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
+    ),
+    (
+        id: "dashtwo",
+        display_name: "Dash II",
+        description: "A surge: it starts faster and keeps its speed. Jump out of it to carry the speed into the air. The burst dashes on the ground too.",
+        category: Ability,
+        held_item_id: None,
+        // The surge style of the robot's dash. A body with a dash style
+        // answers the burst with its dash on the ground too, not the dodge.
+        wears: Some((id: "dash_2", exclusive_slot: Some("burst"), lends: ["surge_dash"])),
+        icon: Some("sprites/full/props/inventory_dash_2.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
+    ),
+    (
+        id: "dashthree",
+        display_name: "Dash III",
+        description: "A phase: a short, very fast dash that nothing can hit, stopping at a run. The burst dashes on the ground too.",
+        category: Ability,
+        held_item_id: None,
+        // The phase style of the robot's dash (see Dash II).
+        wears: Some((id: "dash_3", exclusive_slot: Some("burst"), lends: ["phase_dash"])),
+        icon: Some("sprites/full/props/inventory_dash_3.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["dash"],
+    ),
+    (
+        id: "doublejump",
+        display_name: "Air Jump",
+        description: "A second jump in the air.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own air jump. Owning it opens the verb; there is no
+        // slot to fill.
+        wears: Some((id: "air_jump")),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode's All Abilities lifts it).
+        unlocks: ["double_jump"],
+    ),
+    (
+        id: "flight",
+        display_name: "Flight",
+        description: "Take off and fly. Press it again to land.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own flight. Owning it opens the verb; no slot to fill.
+        wears: Some((id: "flight")),
+        icon: Some("sprites/full/props/inventory_flight.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["fly", "fly_toggle"],
+    ),
+    // ---- The guard kit: a guard stops an attack, a grab takes a guard, and an
+    //      attack beats a grab. The roll is the way out. ----
+    (
+        id: "shield",
+        display_name: "Shield",
+        description: "Hold up a bubble that stops attacks. It shrinks as it is spent, and a grab goes through it.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own bubble.
+        wears: Some((id: "shield")),
+        icon: Some("sprites/full/props/inventory_shield.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["shield"],
+    ),
+    (
+        id: "roll",
+        display_name: "Roll",
+        description: "Hold Shield and push left or right to roll through an attack, or down to dodge in place.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own evade (`AbilitySet::dodge`).
+        wears: Some((id: "roll")),
+        icon: Some("sprites/full/props/inventory_roll.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["dodge"],
+    ),
+    (
+        id: "grab",
+        display_name: "Grab",
+        description: "Take hold of someone, even behind a shield. Then strike, or push a way to throw.",
+        category: Ability,
+        held_item_id: None,
+        // The robot's own capture moves (`robot_grab`).
+        wears: Some((id: "grab")),
+        icon: Some("sprites/full/props/inventory_grab.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds the item
+        // (start_profiles.ron; god mode lifts it).
+        unlocks: ["grab"],
+    ),
+    (
+        id: "aura",
+        display_name: "Aura",
+        description: "A late form's power: harder hits, and hits that hurt less.",
+        category: Ability,
+        held_item_id: None,
+        // A form's all-round aura (story mechanics SM12): one worn row that
+        // scales the damage its wearer deals and takes. A story form names
+        // its own numbers, look and moves; this is the development row.
+        wears: Some((
+            id: "aura",
+            exclusive_slot: Some("form"),
+            modifiers: [
+                (param: "damage_dealt", op: Mul(1.5)),
+                (param: "damage_taken", op: Mul(0.6)),
+            ],
+        )),
+        starting: 1,
+    ),
+    (
+        id: "markrecall",
+        display_name: "Mark / Recall",
+        description: "Drop marks and recall to them — travel and combat tool. (planned)",
+        category: Held,
+        held_item_id: Some("mark_recall"),
+        icon: Some("sprites/full/props/gauntlet_mark_recall.png"),
+        starting: 1,
+    ),
+    // ---- Held weapons and tools. ----
+    (
+        id: "portalgun",
+        display_name: "Portal Gun",
+        description: "Fire a linked blue/orange portal pair. Carries momentum.",
+        category: Held,
+        held_item_id: Some("portal_gun"),
+        icon: Some("sprites/full/props/inventory_portal_gun.png"),
+        starting: 1,
+    ),
+    (
+        // Story mechanics SM14 (Jon, 2026-12-22: a thing to hold, as the portal
+        // gun is, not a power). Attack plays the Portal Slashes
+        // (`HeldItemSpec::rebinds`), and Interact selects the other end.
+        id: "portalsword",
+        display_name: "Portal Sword",
+        description: "Attack cuts one end of a portal, ahead, up or down. Interact switches ends: cut again elsewhere to open the way.",
+        category: Held,
+        held_item_id: Some("portal_sword"),
+        icon: Some("sprites/full/props/inventory_portal_edge.png"),
+        starting: 1,
+    ),
+    // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
+    // the hook moved here from the movement row on 2026-11-26 for Dash III.)
+    (
+        id: "grapple",
+        display_name: "Grapple Hook",
+        description: "Pull yourself toward anchor points. (planned)",
+        category: Held,
+        held_item_id: Some("grapple"),
+        icon: Some("sprites/full/props/grapple_icon.png"),
+        starting: 1,
+    ),
+    (
+        id: "gunsword",
+        display_name: "Gun-Sword",
+        description: "A laser sword with a gun on it that shoots swords. Fires aimed bolts.",
+        category: Held,
+        held_item_id: Some("gun_sword"),
+        icon: Some("sprites/full/props/inventory_gun_sword.png"),
+        starting: 1,
+    ),
+    (
+        id: "puppysluggun",
+        display_name: "Puppy-Slug Gun",
+        description: "Fires friendly puppy slugs that harry your enemies. (planned)",
+        category: Held,
+        held_item_id: Some("puppy_slug_gun"),
+        icon: Some("sprites/full/props/inventory_puppy_slug_gun.png"),
+        starting: 1,
+    ),
+    (
+        id: "bomb",
+        display_name: "Bomb",
+        description: "A thrown explosive. A hard throw sets it off where it strikes; a soft one bounces and goes off on its fuse.",
+        category: Held,
+        held_item_id: Some("bomb"),
+        icon: Some("sprites/full/props/gauntlet_bomb.png"),
+        // Each throw of an equipped bomb takes one from the bag, and the hand
+        // takes the next one until the bag has none.
+        stack: 9,
+        starting: 5,
+    ),
+    (
+        id: "gatepart",
+        display_name: "Gate Controller Part",
+        description: "Old brass with black glass set in it. The brass is Western. The glass is the Authority's, and it's still lit.",
+        category: Held,
+        held_item_id: Some("gate_part"),
+        icon: Some("sprites/full/props/gate_part.png"),
+        stack: 4,
+    ),
+    (
+        id: "barrowwardkey",
+        display_name: "Bronze Ward Key",
+        description: "From the offerings in the Votive Mound. It opens the bronze seal in the Tally Vault.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    // ---- Consumables, then key items. A key item is not equipment: the
+    // QUEST page lists it. ----
+    (
+        id: "healthcell",
+        display_name: "Health Cell",
+        description: "Restores health.",
+        category: Consumable,
+        held_item_id: None,
+        stack: 99,
+        icon: Some("sprites/full/props/inventory_health_cell.png"),
+        use_effect: Some(RestoreHealth(4)),
+        starting: 3,
+    ),
+    (
+        id: "fieldcharge",
+        display_name: "Field Charge",
+        description: "A charge the wireless receiver stores. A rest at a station fills it again.",
+        category: Consumable,
+        held_item_id: None,
+        stack: 3,
+        icon: Some("sprites/full/props/inventory_health_cell.png"),
+        use_effect: Some(RestoreHealth(4)),
+        // Story mechanics SM15: a fixed number of refills away from a
+        // station, which a station rest restores. A teacher or a shop gives
+        // the first ones; no start profile does.
+        restock_at_rest: 3,
+    ),
+    // ---- Valuables (story mechanics SM20): no use of their own; a merchant
+    // that buys valuables (`<<sell_valuables>>`) pays their `value`. ----
+    (
+        id: "gem",
+        display_name: "Gem",
+        description: "A cut stone. A jeweller or a pawn shop buys it.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 99,
+        value: 25,
+    ),
+    (
+        id: "goldnugget",
+        display_name: "Gold Nugget",
+        description: "Gold from a mine or a stream. A pawn shop buys it.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 99,
+        value: 10,
+    ),
+    (
+        id: "manacell",
+        display_name: "Mana Cell",
+        description: "Restores mana.",
+        category: Consumable,
+        held_item_id: None,
+        stack: 99,
+        icon: Some("sprites/full/props/inventory_mana_cell.png"),
+        use_effect: Some(RestoreMana(40.0)),
+        starting: 2,
+    ),
+    (
+        id: "sparebattery",
+        display_name: "Spare Battery",
+        description: "A spare battery. It does nothing yet.",
+        // A key item: it does nothing when used, so it is not equipment.
+        // The QUEST page shows it.
+        category: KeyItem,
+        held_item_id: None,
+        stack: 99,
+    ),
+    (
+        id: "lantern",
+        display_name: "Lantern",
+        description: "An iron lantern from Temper's forge. Turn it on to see farther in dark rooms.",
+        category: PresentationToggle(initial: On),
+        held_item_id: None,
+        icon: Some("sprites/full/props/inventory_lantern.png"),
+        // Dev mode: the starting bag holds the lantern. Remove this line to
+        // require buying it at Temper's (fantasy.yarn, fantasy_goods_smith).
+        starting: 1,
+    ),
+    (
+        id: "alicepencil",
+        display_name: "Alice's Pencil",
+        description: "A good pencil, sharpened at both ends. Bob borrowed it on Tuesday. Alice said you could keep it.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        id: "fieldsurvey",
+        display_name: "Field Survey",
+        description: "Alice’s digital map of Hobford Valley. It shows the public road and the gate precinct. Bob can add his survey.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        // Story mechanics SM3: possession needs the neural link. The
+        // development start holds one; a story game learns it.
+        id: "neurallink",
+        display_name: "Neural Link",
+        description: "A link that lets you drive another body. Hold Down and Interact beside one.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+        unlocks: ["possession"],
+    ),
+    (
+        // Story mechanics SM19: beeps faster near a buried find: a breakable
+        // with the look `buried` and an OnBreak reward.
+        id: "metaldetector",
+        display_name: "Metal Detector",
+        description: "Turn it on, and it beeps faster as you near something buried. Dig where it sings.",
+        // Silent until the player turns it on.
+        category: PresentationToggle(initial: Off),
+        held_item_id: None,
+        icon: Some("sprites/full/props/inventory_metal_detector.png"),
+    ),
+    (
+        // Scout's own ship. The menu's Use brings it out beside Scout, or
+        // sends it away. Interact boards it. Every run starts with it.
+        id: "imaginationship",
+        display_name: "Ship of the Imagination",
+        description: "Picture a ship, and there it is. Use it to bring the ship out, and again to send it away. Interact to climb in.",
+        category: Vehicle,
+        held_item_id: None,
+        calls: Some("scout_ship_of_the_imagination"),
+        icon: Some("sprites/full/props/inventory_imagination_ship.png"),
+        starting: 1,
+    ),
+    (
+        // An upgrade of the ship: its Warp button (`src/sky/warp.rs`). Every
+        // Item fits it always. In the story it is the thanks for the dinner on
+        // the comet (`comet_dinner` in `quests.ron`).
+        id: "warpdrive",
+        display_name: "Warp Drive",
+        description: "An upgrade for the Ship of the Imagination. Dash starts and stops warp: far faster in space, and faster everywhere.",
+        category: KeyItem,
+        held_item_id: None,
+        starting: 1,
+    ),
+    (
+        // Story mechanics SM15: the menu's Use calls through it, where
+        // there is coverage. It is kept.
+        id: "wirelessreceiver",
+        display_name: "Wireless Receiver",
+        description: "Use it to call home. It needs coverage, and there is not much out here.",
+        category: KeyItem,
+        held_item_id: None,
+        scene: Some("story_receiver_call"),
+    ),
+    (
+        // Story mechanics SM19: a playable instrument. Worn in the stance
+        // slot (the hands hold it, not the sword), it binds the attack
+        // directions to its five notes.
+        id: "ocarina",
+        display_name: "Ocarina",
+        description: "Five notes: Attack, and Attack with Up, Forward or Down, and in the air.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "ocarina",
+            exclusive_slot: Some("stance"),
+            rebinds: {
+                "attack": "ocarina_note_1",
+                "attack_up": "ocarina_note_2",
+                "attack_forward": "ocarina_note_3",
+                "attack_down": "ocarina_note_4",
+                "attack_air": "ocarina_note_5",
+                "attack_air_forward": "ocarina_note_5",
+                // A full tilt of the stick is a smash: the same notes.
+                "smash_up": "ocarina_note_2",
+                "smash_forward": "ocarina_note_3",
+                "smash_down": "ocarina_note_4",
+            },
+        )),
+        icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+    ),
+    (
+        id: "mappingkit",
+        display_name: "Mapping Kit",
+        description: "A plane table, a compass and a pencil. The rooms you explore go onto your map.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        id: "barrowcryptkey",
+        display_name: "Crypt Key",
+        description: "The Barrow King's key ring. One key is newer than the others, and fits the cage in his tomb.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        // The story's reward for the first victory over the Barrow King
+        // (barrows-and-hobford.md): it lies with his grave goods, behind the
+        // grille that opens when he falls.
+        id: "bombbag",
+        display_name: "The King's Bomb Bag",
+        description: "A leather satchel of quarry powder the Barrow King kept for his appliances. Bombs open cracked walls a blade cannot. Tuppence sells more.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        // The story's early gate authorization device (barrows-and-hobford.md,
+        // the salt mine): found at the top of the surveyors' chimney, a
+        // base-kit pogo climb. Who lost it, and what it opens, is not settled.
+        id: "gateauthorization",
+        display_name: "Gate Authorization Device",
+        description: "A Gate Authority device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
+        // Temper's health upgrade (story: opening-handoff.md). Each one in the
+        // bag raises Scout's health by 10 (`health_plates.rs`); he sells three.
+        id: "healthplate",
+        display_name: "Health Plate",
+        description: "A steel plate Temper beat to fit Scout's frame. Each one fitted raises Scout's health by 10.",
+        category: KeyItem,
+        held_item_id: None,
+        stack: 3,
+    ),
+    (
+        id: "barrowcrownkey",
+        display_name: "Crown Key",
+        description: "The old guard kept it in the Reliquary. Its three teeth match the seal on the royal tomb.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    // Costumes: clothes that change only how the wearer looks. `looks` gives
+    // each character that can wear one its look (a catalog row). The menu's
+    // Costume box opens to them (`inventory_grid.ron`).
+    (
+        // Garrett gives it when Scout first wakes, on or in the box
+        // (`creator_intro__first_questions`).
+        id: "scoutbow",
+        display_name: "Bow",
+        description: "A big bow. Garrett had it ready before he had finished the legs.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_bow"},
+        icon: Some("sprites/full/props/inventory_costume_bow.png"),
+    ),
+    (
+        id: "piratecostume",
+        display_name: "Pirate Costume",
+        description: "A hat, a coat and a patch for an eye that works perfectly well.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_pirate"},
+        icon: Some("sprites/full/props/inventory_costume_pirate.png"),
+        // Dev mode: in the starting bag until the story places it.
+        starting: 1,
+    ),
+    (
+        id: "ninjacostume",
+        display_name: "Ninja Costume",
+        description: "Dark cloth and a red headband. The antenna still sticks out.",
+        category: Costume,
+        held_item_id: None,
+        looks: {"player_robot_v3": "player_robot_v3_ninja"},
+        icon: Some("sprites/full/props/inventory_costume_ninja.png"),
+        // Dev mode: in the starting bag until the story places it.
+        starting: 1,
+    ),
+]

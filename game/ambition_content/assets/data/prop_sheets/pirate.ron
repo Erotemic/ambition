@@ -1,0 +1,10 @@
+// The `pirate_*` prop sheets. The fields are in `README.md` here.
+{
+    "pirate_tunnel_freight_carrier": (),
+    "pirate_hoard_figurehead": (),
+    "pirate_hoard_portrait": (),
+    "pirate_hoard_crown": (),
+    "pirate_hoard_smuggler": (),
+    "pirate_hoard_coin_pile": (),
+    "pirate_hoard_candle": (),
+}

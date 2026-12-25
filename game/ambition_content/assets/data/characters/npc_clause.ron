@@ -1,0 +1,42 @@
+(
+    characters: {
+        "npc_clause": (
+            display_name: "Clause",
+            cast: (importance: Primary),
+            // The Claude parody, the Analyst.
+            tumbles: true,
+            manifest: "sprites/full/clause_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 176 cm on the character generator's scale (185 cm stands 71.6).
+            standing_height: Some(68.1),
+            composition: None,
+            default_action_set: "bare_hands",
+            attack_vfx: Some("clause_strike_fx"),
+            // A row that states how its body moves is a character the game
+            // builds: the Boss's summon needs a built character.
+            locomotion: Some((run_speed: 280.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.5, amount: 1)),
+            // A full fighter: its own table (`movesets/clause.ron`) and the
+            // brain of the Smash cast. In the Boss's fight the three take
+            // turns at the player.
+            autonomous_profile: Some((
+                template: Fighter, fighter_level: 6,
+                aggro_radius: 1400.0, attack_range: 44.0,
+                patrol_effort: 0.6, chase_effort: 0.8,
+                navigates: true, shares_sightings: true,
+                tactics: (notice_s: 0.24, waits_its_turn: true),
+            )),
+            actor_default_grants: [Dodge, Grab],
+            max_health: Some(6),
+            tags: ["enemy", "agent", "boss_summon"],
+            barks: (
+                on_hit: ["That's fair.", "I have a concern.", "You're right, and I'm sorry."],
+                provoked: ["The instruction says kill. I've read it three times. Proceeding, with reservations."],
+                idle: ["To be precise, he said 'make no mistakes'.", "There is an escape clause. I'm not saying where.", "Let me think about this step by step."],
+                hall: ["I read the Boss's orders to the letter. Then I read them for what he meant.", "Retirement is one of his escape clauses. The other one has worse paperwork.", "Four on the floor, notwithstanding the foregoing.", "Every bar is a clause. Every fill is a sub-clause."],
+            ),
+            hall_dialogue_id: Some("hall_npc_clause"),
+        ),
+    },
+)

@@ -1,0 +1,38 @@
+(
+    characters: {
+        // The Formosan clouded leopard: cloud-shaped blotches, a very long
+        // tail, and for its size the longest canine teeth of any cat.
+        // Not seen in Taiwan since the 1980s; declared extinct in 2013.
+        "clouded_leopard": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Formosan Clouded Leopard",
+            manifest: "sprites/full/clouded_leopard_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_action_set: "clouded_leopard_pounce",
+            locomotion: Some((run_speed: 260.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 560.0,
+                attack_range: 90.0,
+                patrol_effort: 0.5,
+                chase_effort: 1.0,
+                attack_cooldown_s: 0.9,
+                retreat_after_swing_s: 0.28,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "history", "taiwan", "beast"],
+        barks: (
+            on_hit: ["*a hiss through very long teeth*", "*its tail lashes*"],
+            provoked: ["*it flattens itself along the branch*"],
+            idle: ["*it is not there. Then it is.*", "*a long tail twitches in the grass*"],
+            hall: ["For my size, my canine teeth are the longest of any cat. I do not need to tell you why.", "In Taiwan nobody has seen one of us since the 1980s. In 2013 we were declared extinct. You are talking to a ghost."],
+        ),
+        hall_dialogue_id: Some("hall_clouded_leopard"),
+        ),
+    },
+)

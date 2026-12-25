@@ -1,0 +1,19 @@
+(
+    characters: {
+        "nettle_cap_stage2": (
+            display_name: "Nettle Cap (Stage II)",
+            manifest: "sprites/full/nettle_cap_stage2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.7),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "peaceful",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(3),
+            tags: ["grotesque", "magical", "stage_2", "nettle_hood"],
+            authoring_description: "Middle-stage Nettle Cap with a peaked nettle crown, long ragged leaf mantle, branching catkins and seed-pod pouch.",
+            form_of: Some("nettle_cap"),
+        ),
+    },
+)

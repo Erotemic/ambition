@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 550,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#213c3e",
+    "#416060"
+  ],
+  "fog_color": "#597974",
+  "fog_distance": 1750,
+  "fog_max": 0.1,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "card_lights": [],
+  "cards": [
+    {
+      "id": "study-aperture",
+      "target": "noodle_karst_offset_aperture",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        0,
+        253,
+        -100
+      ],
+      "scale": 0.86,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#d2caa9"
+    },
+    {
+      "id": "study-reef",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -300,
+        -94,
+        -8
+      ],
+      "scale": 0.68,
+      "band": "study"
+    },
+    {
+      "id": "study-knot",
+      "target": "noodle_karst_macaroni_knot",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        0,
+        -92,
+        5
+      ],
+      "scale": 0.68,
+      "band": "study"
+    },
+    {
+      "id": "study-hanging",
+      "target": "noodle_karst_hanging_knot",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        300,
+        190,
+        -12
+      ],
+      "scale": 0.64,
+      "band": "study",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "study-ravioli",
+      "target": "noodle_karst_ravioli_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -230,
+        -247,
+        35
+      ],
+      "scale": 0.61,
+      "band": "study"
+    },
+    {
+      "id": "study-tortellini",
+      "target": "noodle_karst_tortellini_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        36,
+        -245,
+        40
+      ],
+      "scale": 0.65,
+      "band": "study"
+    },
+    {
+      "id": "study-braid",
+      "target": "noodle_karst_braided_fringe",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        309,
+        12,
+        45
+      ],
+      "scale": 0.68,
+      "band": "study",
+      "anchor": [
+        0.5,
+        0
+      ]
+    }
+  ]
+}

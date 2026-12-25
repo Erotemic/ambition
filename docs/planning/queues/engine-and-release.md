@@ -185,6 +185,3 @@ owner page. None has a new failing test yet.
   place that the author did not choose.
 - **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
   feature. `cargo test -p` of a set without `ambition_app` stops on it.
-- **Two unit tests fail on main.** (2026-12-24)
-  `items_that_replace_each_other_share_a_box` (the inventory page has no place for
-  `gatepart`) and `a_cart_drawn_from_parts_keeps_its_rider_between_its_panels`.

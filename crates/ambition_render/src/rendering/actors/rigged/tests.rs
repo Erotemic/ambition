@@ -3638,7 +3638,9 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
     let free_depth = app.world_mut().query_filtered::<&Transform, With<CardSpriteBody>>()
         .single(app.world()).unwrap().translation.z;
     assert!(far.2 < rider_card.1.z && rider_card.2 < before.1.z && before.2 < free_depth);
-    assert!(far.1.z < rider_card.1.z && rider_card.1.z < before.1.z && before.1.z < free_depth);
+    // One camera plane, so that no part slides against another as the camera
+    // moves. The paint order alone puts the rider between the panels.
+    assert_eq!([far.1.z, before.1.z], [rider_card.1.z; 2]);
     assert!(deck.2 < free_depth, "all parts of the deck are behind the free actor");
 
     app.world_mut().get_mut::<Transform>(near).unwrap().translation.x += 30.0;

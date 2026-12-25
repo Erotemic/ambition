@@ -61,6 +61,7 @@ impl TextKeys for HostText {
         TextKey::plain("menu.quest.title"),
         TextKey::plain("menu.system.title"),
         TextKey::with("menu.system.screen_title", &["screen"]),
+        TextKey::with("menu.map.time", &["day", "time"]),
         TextKey::plain("menu.map.unmapped"),
         TextKey::plain("menu.map.empty"),
         TextKey::plain("menu.map.here"),

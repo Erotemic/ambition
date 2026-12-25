@@ -67,6 +67,13 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
 - Name an `activity_rows` key only for a timed verb a window uses as its
   `linger`; any other key refuses the whole content pack at load.
 
+A visitor who does not walk in needs no life. Give the placement a
+`present_when` with the day of the week:
+`world.flag_set calendar.weekday.1 or world.flag_set calendar.weekday.6`.
+Day 1 is weekday 1. The visitor comes and goes at midnight.
+Do not use a character who has a life here: the life and its look attach to
+each placed body of the character.
+
 For conditions or choices that a schedule window cannot express, give the
 resident an HTN `domain`. It uses the same execution and travel systems.
 

@@ -1,7 +1,7 @@
 //! Chart presentation for the shared map page.
 
 use ambition_platformer2d::menu::map::browser::{
-    MapAction, MapBrowserView, MapEntryKind, MapEntryView,
+    MapAction, MapBrowserView, MapEntryKind, MapEntryView, MapTime,
 };
 use ambition_platformer2d::menu::map::view::{map_label, MapPinKind};
 use ambition_platformer2d::menu::{
@@ -79,6 +79,12 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
         colour(palette.label),
     );
 
+    if let Some(time) = view.time {
+        // In the top right of the plate, over the end of the title. Centred: the
+        // cube centres each text on its point.
+        model.text(75.0, 4.0, 1.9, time_line(time), MenuTextAlign::Center, colour(palette.label));
+    }
+
     draw_tools(&mut model, view);
     draw_chart(&mut model, &palette);
     draw_passages(&mut model, view, &palette);
@@ -91,6 +97,11 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
         draw_symbol(&mut model, &palette, *mark, Some(chart));
     }
     model
+}
+
+pub(super) fn time_line(time: MapTime) -> String {
+    let clock = format!("{:02}:{:02}", time.hour, time.minute);
+    crate::app::host_pack::host_text().fill("menu.map.time", &[("day", &time.day), ("time", &clock)])
 }
 
 fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook) {

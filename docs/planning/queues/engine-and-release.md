@@ -164,11 +164,6 @@ and 2.8.
 
 ## Requests
 
-- **The art store holds 1.7 million files, and 83,000 are in use.** (2026-12-25, for Jon) A walk of it fills
-  the file handles of the shared folder: `Too many open files` then stops a first build for a new target, the
-  packager, and git. `sprites.sh --gc --dry-run --grace-days 2` finds 40,215 old bundles and
-  17,768 pictures to remove, 109 GB. It must run with each game and tool closed, so Jon decides. Until
-  then, `echo 2 > /proc/sys/vm/drop_caches` each 20 seconds gets a build through.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
@@ -176,19 +171,17 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: the 2.5D view and character rigs; the other Python
-  tools and the submodules.
+- **A second static review, 2026-12-25.** It read the 2.5D view, the character rigs, the regeneration and package
+  scripts, the art publication, the sound renderer and the map tools. Its 14 findings are corrected. Not
+  read: the music renderer, the audio backends, `area_authoring.py` in part, the map validation rules, the rig shaders.
+- **A portal window in a split screen does not show the scenery cards in the 2D view.** (2026-12-25) Each view has
+  its own cards there, as it has its own motes. The 2.5D view is correct.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, the sky edge of `detect_room_transition_system`,
   the chest `drop_point` of a boss, `FrameAlongside`, and the speech bubble over
   a head.
-- **A boss's minions are matched by the `SimId` of their parent, not by the
-  room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
-  have two live rooms now. Compare the room, as `roster_of` does, before instanced
-  rooms come.
 - **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
   game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
   lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and

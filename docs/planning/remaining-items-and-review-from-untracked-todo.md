@@ -50,15 +50,6 @@ not use it when it is provoked; it gets the default provoked policy.
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
-- **R27.** The Hall's Gram Reaper room still has the cut wall panels that the
-  story room replaced. (T349, checked)
-- **R29.** The Hall of Bosses check skips each boss that is not a `PhaseScript`,
-  with no failure. Nothing is missed today. (T231)
-- **R31.** A castle rescue in Mary-O has about 4 s with no music. (T761)
-- **R33.** Fia's three specials still play the explosion sound that was removed from
-  grabs. `movesets/fia.ron`. (T789, T865)
-- **R34.** Lava pieces in `magical_void_bridge` overlap, so faint seams are
-  possible. (T469, suspected)
 
 ## 2. Work that remains
 

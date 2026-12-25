@@ -138,8 +138,11 @@ impl StepInput {
         {
             return Err(SettledMotionStatus::Control);
         }
-        if !ctx.world.water_regions.is_empty()
-            || !ctx.world.climbable_regions.is_empty()
+        // Regions are read each tick, so a region that arrives ends the reuse. The
+        // step asks for contact with this same box and no other.
+        let step_box = body.kinematics.aabb();
+        if ctx.world.water_at(step_box).is_some()
+            || ctx.world.climbable_at(step_box).is_some()
             || *body.env_contact != Default::default()
         {
             return Err(SettledMotionStatus::Environment);

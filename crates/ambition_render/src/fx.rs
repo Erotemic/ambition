@@ -980,7 +980,7 @@ pub fn update_particles(
         let size = match p.kind {
             ParticleKind::Spark => p.radius * (1.0 - 0.35 * t),
             ParticleKind::Dust | ParticleKind::Smoke => p.radius * (1.0 + 0.70 * t),
-            ParticleKind::Shard | ParticleKind::Coin => p.radius * (1.0 - 0.15 * t),
+            ParticleKind::Shard | ParticleKind::Coin | ParticleKind::Star => p.radius * (1.0 - 0.15 * t),
             // Swells in, then holds its size as it fades.
             ParticleKind::Heart => p.radius * (0.6 + 0.4 * (t * 5.0).min(1.0)),
             ParticleKind::Streak => p.radius * (1.0 - 0.5 * t),
@@ -1283,6 +1283,7 @@ const fn particle_drag(kind: ParticleKind) -> f32 {
         ParticleKind::Spark => 3.4,
         ParticleKind::Dust | ParticleKind::Smoke => 4.7,
         ParticleKind::Shard => 1.8,
+        ParticleKind::Star => 1.2,
         // A coin arcs; it does not drift to a halt in the air.
         ParticleKind::Coin => 0.0,
         ParticleKind::Heart => 0.9,
@@ -1296,6 +1297,7 @@ const fn particle_gravity(kind: ParticleKind) -> f32 {
         ParticleKind::Spark => 300.0,
         ParticleKind::Dust | ParticleKind::Smoke => 120.0,
         ParticleKind::Shard => 650.0,
+        ParticleKind::Star => 800.0,
         ParticleKind::Coin => 900.0,
         // Negative: a heart keeps rising (world y is down-positive).
         ParticleKind::Heart => -30.0,

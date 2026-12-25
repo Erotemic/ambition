@@ -27,6 +27,9 @@ story that we can trust.
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
+6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
+   let a game set the policy. Do stages 1 and 2 of the
+   [plan](../engine/solid-return-policy.md). It is independent of the items above.
 
 ## Story route
 
@@ -103,8 +106,10 @@ the ratios.
 - **Also corrected:** a dormant traveler with no row searched each placement of
   each room each tick, and its system made new query state each tick (481 us, the
   second largest system). `RoomSet::placement` is the index.
-- **Largest now:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. It reads
-  blocks and hills through an index, so this is the work of the bodies.
+- **Largest:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. A resting body
+  reuses its last step (`SettledMotion`), but water or a ladder anywhere in the
+  room stopped that for each body, and the belt has pools at its east end.
+  Corrected: only a region that touches the body stops it.
   Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.
@@ -123,11 +128,11 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: `movement/authority.rs` (second half) and the movement
-  `kernel.rs`; room `construction` and `publication`; fighter `recovery`,
-  `reeling`, `charge` and `ladder`; `actors/update.rs`; audio and camera files;
-  the drawing code; the Python tools and the submodules.
+- **Code that the static review of 2026-12-24 did not read.** Its
+  [coverage](../static-code-review-2026-12-24.md#coverage) lists what was read.
+  Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
+  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,

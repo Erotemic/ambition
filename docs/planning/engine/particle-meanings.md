@@ -21,8 +21,19 @@ senders use names. The senders in "Open" still give numbers.
 - **Two events that a player must tell apart are two cues.** Do not use a cue for
   a different event because its look is suitable.
 
+- **A module names a cue too**, on the port `ambition.feedback.cue` (`particle_cue`
+  in a script). Mary-O's squash and shell modules send `stomp`. The port is open to
+  `body_contact` entries. Install it for the boss phases when you convert them.
+
 To add a cue, add it to `crates/ambition_vfx/src/cue.rs` with a sentence that says
 what it means, and add its shared row. A test refuses a cue with no row.
+
+## The kinds
+
+Dust is a small round mote that stretches with its speed and shrinks as it fades. Do not let it grow:
+dust that grows reads as smoke, and a jump must not look like a smoke bomb. Smoke
+is only for a thing that smokes. Stars are for a comic blow. At the lowest quality
+every kind is a plain square.
 
 ## Open
 

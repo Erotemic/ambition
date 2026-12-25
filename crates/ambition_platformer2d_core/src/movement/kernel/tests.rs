@@ -110,6 +110,41 @@ fn floor_world() -> World {
     )
 }
 
+/// A pool or a ladder elsewhere in the room does not make a resting body pay
+/// for a full step. One that reaches the body does.
+#[test]
+fn a_resting_body_reuses_its_step_beside_far_water_and_ladders() {
+    let mut world = floor_world();
+    let far = crate::Aabb::new(Vec2::new(900.0, 200.0), Vec2::splat(20.0));
+    world.water_regions = vec![crate::WaterRegion::new(far, crate::WaterKind::Clear, Default::default())];
+    world.climbable_regions = vec![crate::ClimbableRegion::new(far, crate::ClimbableKind::Ladder, Default::default())];
+    let mut body = BodyClusterScratch::new_with_abilities(world.spawn, AbilitySet::sandbox_all());
+    let mut cache = crate::movement::SettledMotion::default();
+    let mut sample = SweepSample::at_rest(body.kinematics, Vec2::Y);
+    let mut step = |world: &World, body: &mut BodyClusterScratch| {
+        let ctx = MotionStepContext {
+            world,
+            admission: None,
+            input: InputState::default(),
+            frame: MotionFrame::from_direction(Vec2::Y, 900.0),
+            facing_intent: 0.0,
+            dt: DT,
+            contact: crate::movement::BodyContactField::NONE,
+            pose_owned_externally: false,
+            recovery_commitment_outstanding: false,
+        };
+        let (model, mut clusters) = body.parts();
+        clusters.settled = Some(&mut cache);
+        clusters.sweep = Some(&mut sample);
+        step_motion(model, &mut clusters, ctx);
+        cache.reused()
+    };
+    assert!((0..240).any(|_| step(&world, &mut body)), "a body at rest reuses its step");
+    world.water_regions[0].aabb = body.kinematics.aabb();
+    assert!(!step(&world, &mut body));
+    assert!(body.env_contact.water.is_some());
+}
+
 #[test]
 fn settled_steps_keep_contact_and_wake_when_support_changes() {
     use ambition_resource_spec::{ResourceDeclaration, ResourceId, ResourceStart};

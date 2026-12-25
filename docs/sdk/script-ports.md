@@ -285,6 +285,16 @@ Port `ambition.feedback.burst@1`, request: `this.requests.push(request("<alias>"
 | `color` | list of number | required |  |
 | `kind` | text | required |  |
 
+## `particle_cue`
+
+Port `ambition.feedback.cue@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `cue` | text | required |  |
+| `at` | [x, y] | required |  |
+| `size` | number | required |  |
+
 ## `camera_shake`
 
 Port `ambition.feedback.camera_shake@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

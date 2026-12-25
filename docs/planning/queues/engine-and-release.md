@@ -181,6 +181,9 @@ owner page. None has a new failing test yet.
   and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
   `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
   place that the author did not choose.
+- **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
+  of `hub_public_gate_zone`. The cause is not known:
+  `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.
 - **A room does not open when its entry music is missing.** (2026-12-25) `scripts/content_status.py` says that the
   game runs without the music. But the load of the first room fails, and the game stays on the
   launcher (`crates/ambition_platformer2d/src/world_flow/first_room_art.rs`). Decide if music can stop a room.

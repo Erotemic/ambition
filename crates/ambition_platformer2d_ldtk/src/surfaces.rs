@@ -107,6 +107,8 @@ pub struct LdtkSurfaceSpec {
     pub break_banner: bool,
     /// Only a blast breaks it (`BreakableSpec::blast_only`).
     pub blast_only: bool,
+    /// What it does when its place is occupied (`BreakableSpec::solid_return`).
+    pub solid_return: Option<ambition_entity_catalog::placements::SolidReturnSpec>,
 }
 
 impl LdtkSurfaceSpec {
@@ -135,6 +137,7 @@ impl LdtkSurfaceSpec {
             reward: Default::default(),
             break_banner: false,
             blast_only: false,
+            solid_return: None,
         }
     }
 }
@@ -205,6 +208,7 @@ pub(super) fn parse_surface_spec(
         reward: Default::default(),
         break_banner: false,
         blast_only: false,
+        solid_return: None,
     };
 
     match entity.identifier.as_str() {
@@ -298,6 +302,7 @@ pub(super) fn parse_surface_spec(
         spec.reward = parse_breakable_reward(entity)?;
         spec.break_banner = crate::fields::field_bool(entity, "break_banner").unwrap_or(false);
         spec.blast_only = crate::fields::field_bool(entity, "blast_only").unwrap_or(false);
+        spec.solid_return = parse_solid_return(entity)?;
     }
     Ok(spec)
 }
@@ -378,6 +383,18 @@ pub(crate) fn parse_fracture_style(
         Some("Sever") => Ok(Some(FractureStyle::Sever)),
         Some("SeverParts") => Ok(Some(FractureStyle::SeverParts)),
         Some(style) => Err(format!("Unknown fracture style '{style}'.")),
+    }
+}
+
+pub(crate) fn parse_solid_return(
+    entity: &LdtkEntityInstance,
+) -> Result<Option<ambition_entity_catalog::placements::SolidReturnSpec>, String> {
+    use ambition_entity_catalog::placements::SolidReturnSpec;
+    match field_string(entity, "solid_return").as_deref().map(str::trim) {
+        None | Some("") => Ok(None),
+        Some("Wait") => Ok(Some(SolidReturnSpec::Wait)),
+        Some("Push") => Ok(Some(SolidReturnSpec::Push)),
+        Some(rule) => Err(format!("Unknown solid_return '{rule}'.")),
     }
 }
 
@@ -547,6 +564,7 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             breakable.reward = spec.reward.clone();
             breakable.break_banner = spec.break_banner;
             breakable.blast_only = spec.blast_only;
+            breakable.solid_return = spec.solid_return;
             breakables.push(ambition_platformer2d_world::rooms::Authored::new(
                 spec.iid.clone(),
                 spec.name.clone(),

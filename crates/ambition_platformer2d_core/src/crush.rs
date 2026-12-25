@@ -113,6 +113,32 @@ impl Default for GameCrushPolicy {
     }
 }
 
+/// What a solid that returns does with what is in its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SolidReturn {
+    /// It stays away until the place is clear.
+    Wait,
+    /// It moves what is there to the nearest free place. With none, it waits.
+    Push,
+}
+
+/// The game's rule for a returning solid, under every solid that says nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct SolidReturnRule {
+    /// For a loose item.
+    pub items: SolidReturn,
+    /// For a living body. A wall that moves a player can put the player on the
+    /// wrong side of a puzzle, so the default waits.
+    pub bodies: SolidReturn,
+}
+
+impl Default for SolidReturnRule {
+    fn default() -> Self {
+        Self { items: SolidReturn::Push, bodies: SolidReturn::Wait }
+    }
+}
+
 /// The three levels of crushing policy: the game's rule, and the surfaces
 /// and bodies it names. A surface or body's own authored value, when it has
 /// one, is more specific still.
@@ -120,6 +146,9 @@ impl Default for GameCrushPolicy {
 pub struct CrushPolicy {
     #[serde(default)]
     pub game: GameCrushPolicy,
+    /// What a solid that returns to an occupied place does.
+    #[serde(default)]
+    pub returning: SolidReturnRule,
     /// By surface name (a moving platform's authored name).
     #[serde(default)]
     pub surfaces: BTreeMap<String, SurfaceAuthority>,
@@ -246,6 +275,7 @@ mod tests {
 
     fn policy() -> CrushPolicy {
         CrushPolicy {
+            returning: Default::default(),
             game: GameCrushPolicy { default_authority: SurfaceAuthority::Limited { max_overconstraint_px: 4.0 },
                 ..GameCrushPolicy::default() },
             surfaces: BTreeMap::from([("lift".to_string(), SurfaceAuthority::Yielding)]),

@@ -445,6 +445,10 @@ pub struct BreakableSpec {
     /// bombs open cracked walls that swords cannot break).
     #[serde(default)]
     pub blast_only: bool,
+    /// What it does when it returns and its place is occupied. `None`: the
+    /// game's rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solid_return: Option<SolidReturnSpec>,
 }
 
 impl BreakableSpec {
@@ -466,12 +470,22 @@ impl BreakableSpec {
             reward: BreakableReward::None,
             break_banner: false,
             blast_only: false,
+            solid_return: None,
         }
     }
 
     pub fn look(&self) -> Option<&str> {
         self.appearance.as_ref().map(|appearance| appearance.look.as_str()).or(self.look.as_deref())
     }
+}
+
+/// What a returning solid does with an item or a living body in its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SolidReturnSpec {
+    /// Stay away until the place is clear.
+    Wait,
+    /// Move it to the nearest free place, and wait when there is none.
+    Push,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -33,8 +33,8 @@ three readers, one part each. This is not a read of all the code around it.
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
 S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid that never
-returns while an item lies in its place) is now a plan:
-[solid return policy](engine/solid-return-policy.md).
+returns while an item lies in its place) is fixed:
+[obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
 
 **S50 to S68 were read against** `0e6606b491`. This is a deep read of old code that no
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was

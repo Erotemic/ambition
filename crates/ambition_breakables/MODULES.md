@@ -14,6 +14,7 @@
 | [`hits`](src/hits.rs) | This tick's hits on breakables: which breakable each hit reaches, the repeat-hit rule of the swing that made it, and the strike. |
 | [`observation`](src/observation.rs) | The breakables' geometry, for observation ( `docs/systems/developer-tools.md`): each breakable's impact bounds, with the causes that can strike it, inactive when broken. |
 | [`overlay`](src/overlay.rs) | A breakable's part of its room's collision overlay. |
+| [`returning`](src/returning.rs) | A solid that returns to an occupied place: it waits, or it moves what is there to the nearest free place (`ae::crush::SolidReturn`). |
 | [`returns`](src/returns.rs) | Mirror live breakable state into the world ledgers: the due time of a respawning breakable, and the `Spent` row of one broken for good. |
 | [`reward`](src/reward.rs) | Release a native pickup from the damage an object accepts. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
@@ -21,7 +22,7 @@
 | [`view_rows`](src/view_rows.rs) | The breakables' rows in the core's feature read models: the feature view index, the dynamic feature facts and the sever cuts. |
 | [`volumes`](src/volumes.rs) | Publish the damage volume of each live breakable. |
 
-_14 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_15 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

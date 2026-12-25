@@ -27,6 +27,10 @@ ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
 ambition_items = { path = "../ambition_items" }
+# A loose item in the place of a returning solid is moved out of it.
+ambition_held_items = { path = "../ambition_held_items" }
+# A shot in flight is not an occupant of that place.
+ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_world_returns = { path = "../ambition_world_returns" }
 ambition_time = { path = "../ambition_time" }
 ambition_sfx = { path = "../ambition_sfx" }

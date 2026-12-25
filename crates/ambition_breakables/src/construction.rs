@@ -149,6 +149,10 @@ pub fn spawn_breakable_into(
     feature.reward = authored.payload.reward.clone();
     feature.break_banner = authored.payload.break_banner;
     feature.blast_only = authored.payload.blast_only;
+    feature.solid_return = authored.payload.solid_return.map(|rule| match rule {
+        ambition_entity_catalog::placements::SolidReturnSpec::Wait => ae::crush::SolidReturn::Wait,
+        ambition_entity_catalog::placements::SolidReturnSpec::Push => ae::crush::SolidReturn::Push,
+    });
     scope.insert_room_in_session((
         Name::new(format!("Feature breakable: {}", authored.name)),
         FeatureSimEntity,

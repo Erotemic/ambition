@@ -751,6 +751,14 @@ its owner page; select it with the trigger named here.
   [unfinished](game/unfinished-dimension.md),
   [history roadmap](game/history-dimension-long-range-roadmap.md).
 
+- ▢ **A returning solid that crushes.** `SolidReturn` has `Wait` and `Push`. A
+  `Crush` choice needs an answer for a body that a solid appears around: the crush
+  response starts from a pinch between two surfaces, and a returning solid makes
+  none. Trigger: a game wants a trap wall. Locked walls (`gated_lock_walls.rs`)
+  and gates that close can use the same rule; first read what they do now with a
+  body or an item in the way. Owner:
+  [obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
+
 ## Moved from the queue (2026-11-27)
 
 These rows left [the work queues](queues/README.md) in the 2026-11-27 cleanup: each waits on a selection or a customer, not on engineering. Their text is unchanged.

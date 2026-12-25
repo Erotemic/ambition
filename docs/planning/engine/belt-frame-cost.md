@@ -6,7 +6,7 @@
 from over 100 fps on toothbrush to 20-30." The game had 4 CPUs of its own, which no
 agent could use. "They're loading too much. Especially because I was moving fast
 across the desert." Write it as a plan for later.
-**Queue:** [engine and release](../queues/engine-and-release.md#items), item 7.
+**Queue:** [engine and release](../queues/engine-and-release.md#items), item 6.
 **Evidence:** two captures of 2026-12-24 and a read of the code. This plan
 measured nothing new.
 

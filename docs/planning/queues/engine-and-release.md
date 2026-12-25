@@ -27,12 +27,9 @@ story that we can trust.
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
-6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
-   let a game set the policy. Do stages 1 and 2 of the
-   [plan](../engine/solid-return-policy.md). It is independent of the items above.
-7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
+6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
-   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
+   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
    Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
    Jon's capture of a fast crossing with 4 CPUs, then stage 6.
 

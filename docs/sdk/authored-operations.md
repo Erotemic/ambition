@@ -523,6 +523,14 @@ start an outing when the party is together and available
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<expedition>` (Name): the authored expedition
 
+### `fifty_two.throw <who> <thrower>`
+
+a character throws a deck of 52 cards about the room, for a player to pick up; `activity.ended fifty_two.<thrower>` answers won when the last card is picked up
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that picks the cards up: `@initiator` in a conversation, or the character id of the body a player drives
+- `<thrower>` (Name): the character id of who throws the deck, in the same room
+
 ### `fire.flare <name> <level> <seconds>`
 
 make the room's fires of a name leap, then settle at the level they had
@@ -1100,6 +1108,12 @@ the party ended the outing because its route failed
 the party ended the outing before it completed the objective
 
 - `<expedition>` (Name): the authored expedition
+
+### `fifty_two.open <thrower>`
+
+true where a character can throw a deck about the room: the character is in a live room, and no deck is on its floor
+
+- `<thrower>` (Name): the character id of who throws the deck, in the same room
 
 ### `fire.is_lit <name>`
 

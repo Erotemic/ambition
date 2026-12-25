@@ -21,6 +21,7 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::claim::{AtActivity, GuestPlayer};
+use crate::fifty_two::{Scatter, ScatteredDeck};
 use crate::poker::{OwnCards, PokerGames, PokerRow};
 use crate::war::{WarGames, WarRow};
 
@@ -33,6 +34,9 @@ pub struct TablesRow {
     claims: Vec<(u8, String, u8)>,
     poker: Vec<(String, PokerRow)>,
     war: Vec<(String, WarRow)>,
+    /// The cards on the floor as the host has them now. A late input can give
+    /// one to another player, which only the host's record shows.
+    scattered: Option<Scatter>,
 }
 
 /// The cards of one player at the poker tables of a room, for that player's
@@ -45,7 +49,7 @@ pub struct HandRow {
 
 impl TablesRow {
     fn is_empty(&self) -> bool {
-        self.claims.is_empty() && self.poker.is_empty() && self.war.is_empty()
+        self.claims.is_empty() && self.poker.is_empty() && self.war.is_empty() && self.scattered.is_none()
     }
 }
 
@@ -78,13 +82,13 @@ fn is_a_card_table(activity: &str) -> bool {
 /// On the host: a row for each live room with a table in play.
 fn write_rows(
     mut commands: Commands,
-    rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition, &PokerGames, &WarGames), With<RoomInstanceRoot>>,
+    rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition, &PokerGames, &WarGames, &ScatteredDeck), With<RoomInstanceRoot>>,
     seated: Query<(&AtActivity, &DrivingParticipant)>,
     (boundary, confirmations): (Option<Res<ConfirmedFrameBoundary>>, Option<Res<RoomConfirmations>>),
     mut rows: Query<(Entity, &RoomOf, &mut TablesRow)>,
 ) {
     let mut sent: BTreeMap<u32, (Entity, Mut<TablesRow>)> = rows.iter_mut().map(|(entity, room, row)| (room.room, (entity, row))).collect();
-    for (room, definition, poker, war) in &rooms {
+    for (room, definition, poker, war, deck) in &rooms {
         let place = room.ordinal();
         let old = sent.remove(&place);
         let final_at = |tick: u64| RoomConfirmations::is_confirmed_in(confirmations.as_deref(), boundary.as_deref(), place, tick as i32);
@@ -99,6 +103,7 @@ fn write_rows(
             claims,
             poker: poker.0.iter().map(|(id, game)| (id.clone(), game.row(final_at))).collect(),
             war: war.0.iter().map(|(id, game)| (id.clone(), game.row(final_at))).collect(),
+            scattered: deck.0.as_deref().cloned(),
         };
         match old {
             // An empty row stays while the room lives: it tells the guests
@@ -162,6 +167,7 @@ struct Taken {
     hand: HandRow,
     poker: PokerGames,
     war: WarGames,
+    scattered: Option<Arc<Scatter>>,
 }
 
 /// On a guest: put the row of the room it stands in on that room and on the
@@ -170,12 +176,12 @@ struct Taken {
 fn take_the_row(
     mut commands: Commands,
     (rows, hands, seat): (Query<&TablesRow>, Query<&HandRow>, Option<Res<LocalSeat>>),
-    mut rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition, &mut PokerGames, &mut WarGames), With<RoomInstanceRoot>>,
+    mut rooms: Query<(&LiveRoomInstance, &LiveRoomDefinition, &mut PokerGames, &mut WarGames, &mut ScatteredDeck), With<RoomInstanceRoot>>,
     bodies: Query<(Entity, &DrivingParticipant, &BodyKinematics, Option<&AtActivity>)>,
     live: LiveRooms,
     mut taken: Local<Taken>,
 ) {
-    for (room, definition, mut poker, mut war) in &mut rooms {
+    for (room, definition, mut poker, mut war, mut deck) in &mut rooms {
         let row = rows.iter().find(|row| row.room == definition.id().to_string()).cloned().unwrap_or_default();
         let hand = hands.iter().find(|hand| hand.room == row.room).cloned().unwrap_or_default();
         if taken.row != row || taken.hand != hand {
@@ -187,6 +193,7 @@ fn take_the_row(
             *taken = Taken {
                 poker: PokerGames(row.poker.iter().filter_map(|(id, row)| Some((id.clone(), Arc::new(row.game(own(id))?)))).collect()),
                 war: WarGames(row.war.iter().map(|(id, row)| (id.clone(), Arc::new(row.game()))).collect()),
+                scattered: row.scattered.clone().map(Arc::new),
                 row,
                 hand,
             };
@@ -196,6 +203,9 @@ fn take_the_row(
         }
         if !same(&war.0, &taken.war.0) {
             war.0.clone_from(&taken.war.0);
+        }
+        if deck.0.as_ref().map(Arc::as_ptr) != taken.scattered.as_ref().map(Arc::as_ptr) {
+            deck.0.clone_from(&taken.scattered);
         }
         for (body, driver, kin, claim) in &bodies {
             if live.of(body) != Some(*room) {

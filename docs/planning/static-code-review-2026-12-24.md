@@ -19,8 +19,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
 | S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
-| S50 | high | 90% | checked | Sanic is moved to another platform, up to a whole act away, when a monitor breaks while he stands on a one-way platform |
-| S51 | high | 90% | checked | A room with an authored rider and mount cannot be entered while a player has one of the two |
 | S52 | medium | 88% | checked | A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again |
 | S53 | medium | 88% | checked | The host sees the signs of a room that only a guest is in, over its own room |
 | S54 | low | 88% | checked | Charge and parry sounds are heard in every live room |
@@ -180,73 +178,6 @@ is the same place in every frame.
 
 **Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
 the position of the `FootPush` cue. Disproved if it is on the ceiling side.
-
-### S50. Sanic is moved to another platform when a monitor breaks while he stands on a one-way platform
-
-Static only. Confidence 90%. Checked. Severity: high.
-
-`crates/ambition_platformer2d_core/src/movement/surface_momentum/mod.rs:299`
-(`resolve_surface`), used by `step_riding`; `crates/ambition_platformer2d_world/src/collision.rs`
-(`apply_overlay_subtractions`)
-
-**Scenario:** a momentum body keeps its ground as `SurfaceRef::Block(i)`, an index into the
-composed list of blocks, from tick to tick. A broken monitor is hidden from that list, and
-each block after it then has an index one lower (`Layered::locate`). The room conversion
-puts entity blocks (the monitors) first and the painted tiles after them. In
-`sanic_speedway`, `monitor_speed` stands on the one-way perch at x 4560 to 4848. Sanic lands
-on the perch and rolls into the monitor. On the next step the same index names the next
-one-way platform, at x 64 to 320. His position follows the surface, so he jumps about
-4,500 px back, to the start of the act.
-
-**Why it survives:** nothing compares the surface with the place where the body was. The only
-guard is for an index with no block. The tests ride blocks in a world that does not change,
-or break a monitor over a painted chain, whose index does not move.
-
-**Reach:** `sanic_speedway`, `sanic_highway` (`monitor_rings_sky`) and `sanic_darkness` (the
-observatory). Also each other runner on a tile platform at that moment. The same is true of
-each change to the list under a rider: a portal that cuts a block (`carve_portal_apertures`)
-and a block that an overlay adds or drops.
-
-**Direction:** keep the `GeoId` of the block with the ride and find its index again on each
-step. Go airborne if it is gone.
-
-**Confidence:** 90% — the solver, `Layered`, the conversion order, the monitor code and the
-map data were read.
-
-**Confirm:** a kernel test: a rider on `blocks[1]`, a third block far away, then hide
-`blocks[0]` and step once. Disproved if the body stays on its block.
-
-### S51. A room with an authored rider and mount cannot be entered while a player has one of the two
-
-Static only. Confidence 90%. Checked. Severity: high.
-
-`crates/ambition_platformer2d_construction/src/lib.rs:2680` (`attach_authored_mount_links`),
-called from `crates/ambition_platformer2d_publication/src/construction/mod.rs`
-(`RoomFeatureConstructionPlan::prepare`)
-
-**Scenario:** `pirate_sky_lookout` authors pirates on sharks. The player possesses a raider, or
-takes a shark, and leaves the room with it. When the player goes back, the plan drops the row
-of the body that the player already has. `attach_authored_mount_links` then looks for both
-ends of each authored link in the rows that are left, does not find one, and returns
-`MountLinkNamesNobody`. The room is refused and the door fails, each time, until the player
-lets the body go. With two players, a shark that is left in the next room can keep the first
-room closed while the other player stays there.
-
-**Why it survives:** the error is for a typing fault in a map, but it is asked after the
-continuity step removed rows. The test that carries a body out and back starts from
-`vertical_shaft`, which has no mount link.
-
-**Reach:** `pirate_sky_lookout` and `pirate_sky_arena`.
-
-**Direction:** check the names against the authored spawns of the room. If an authored end
-has no row in this plan, skip the link and build the other end alone.
-
-**Confidence:** 90% — the planner, the continuity step, the custody rules and the two maps
-were read.
-
-**Confirm:** run `an_authored_actor_carried_out_of_its_room_and_back_does_not_meet_a_copy`
-with `pirate_sky_lookout` as home and `pirate_cove` as away, and possess the rider. Disproved
-if the player arrives.
 
 ### S52. A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again
 

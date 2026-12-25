@@ -314,6 +314,37 @@ fn resolve_surface(world: &World, on: SurfaceRef) -> Option<std::borrow::Cow<'_,
     }
 }
 
+/// The surface the body was on, in the list as it is now. `None`: it is gone.
+///
+/// A block is known by its place in the composed list. The list changes under a
+/// rider when a block before it goes (a broken monitor), is added or is cut by
+/// a portal, and the same place then names another block, which can be a whole
+/// act away. The place along the block (`s`) does not change, so the right block
+/// is the one that puts the body where it is.
+fn surface_under_the_rider(world: &World, on: SurfaceRef, s: f32, body: &SurfaceBody) -> Option<SurfaceRef> {
+    let SurfaceRef::Block(ridden) = on else {
+        return Some(on);
+    };
+    // A block has moved by its velocity since the body was put on it.
+    let off_by = |index: usize| {
+        let chain = resolve_surface(world, SurfaceRef::Block(index))?;
+        let frame = chain.frame_at(s);
+        let seat = frame.point + frame.normal * body.radius - world.blocks[index].velocity;
+        Some(seat.distance(body.pos))
+    };
+    // More than the lift that turns a body upright, less than a block away.
+    let near = body.radius * 2.0;
+    if off_by(ridden).is_some_and(|distance| distance <= near) {
+        return Some(on);
+    }
+    let reach = crate::Aabb::new(body.pos, Vec2::splat(near + body.radius));
+    world.blocks.indexed_swept_near(reach)
+        .filter_map(|(index, _)| Some((index, off_by(index)?)))
+        .filter(|(_, distance)| *distance <= near)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+        .map(|(index, _)| SurfaceRef::Block(index))
+}
+
 /// The contact source a ride on `on` reports (chains carry their segment;
 /// blocks carry their kind, matching the kinematic sweep's vocabulary).
 fn ride_contact_source(world: &World, on: SurfaceRef, segment: usize) -> ContactSource {
@@ -357,6 +388,10 @@ fn step_riding(
             }
             None => (on, s),
         };
+    let Some(on) = surface_under_the_rider(world, on, s, body) else {
+        body.motion = SurfaceMotion::Airborne;
+        return;
+    };
     let Some(chain) = resolve_surface(world, on) else {
         body.motion = SurfaceMotion::Airborne;
         return;

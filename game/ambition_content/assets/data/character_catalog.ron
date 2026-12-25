@@ -1992,6 +1992,21 @@
                 discharge: Some((muzzle: Offset(x: 0.46, y: -0.02), recoil: 0.0)),
             ))),
         ),
+        // Zorlack's star is as wide as an arm. It goes out 230 px, turns, and
+        // comes back to the hand that threw it, so it can hit once each way.
+        "zorlack_windmill": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 657.0,
+                damage: 2,
+                visual: Some("windmill_shuriken"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 1.40, half_extent: (15.0, 15.0), boomerang_return_s: Some(0.70))),
+                discharge: Some((muzzle: Offset(x: 0.584, y: 0.134), recoil: 0.0)),
+                max_live: Some(1),
+            ))),
+        ),
         "striker_swipe": (
             move_style: Walk,
             melee: Some(Swipe(

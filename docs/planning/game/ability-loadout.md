@@ -44,7 +44,7 @@ demo, every ability is unlocked.
 
 | Row | Cells |
 |---|---|
-| 1 | Fireball, Eye Laser, Lightning, Stance I, Stance II, Stance III ([combat stances](combat-stances.md)) |
+| 1 | Fireball, Eye Laser, Lightning, Shuriken, Stance I, Stance II, Stance III ([combat stances](combat-stances.md)) |
 | 2 | Precision Blink, Contextual Blink, Dash, Dash II, Dash III, Mark / Recall |
 | 3 | Portal Gun, Grapple, Gun-Sword, Puppy-Slug Gun, Bomb, (empty) |
 | 4 | Health Cell, Mana Cell, (Spare Battery\*), (empty), (Field Survey\*), (empty) |
@@ -55,7 +55,7 @@ rid of the javelin, axe, map fragment, sealed note"), the Javelin and the
 Sealed Note on 2026-11-10; each slot is an "Empty" reserved cell, so no other
 item's index moved. Alice now sends Bob a Spare Battery for his survey lamp
 in place of the note. Exclusive groups: `projectile` (Fireball,
-Eye Laser, Lightning), `stance` (Stance I, II, III), `blink` (Precision,
+Eye Laser, Lightning, Shuriken), `stance` (Stance I, II, III), `blink` (Precision,
 Contextual), `burst` (Dash, Dash II, Dash III). Grapple and Mark / Recall are
 held gauntlets; the grapple's swing, pull, whip and Smash recovery are in
 [grapple](grapple.md). Grapple moved from slot 10 to slot 13 (the Javelin's) on
@@ -94,7 +94,7 @@ bag holds all of them. A story starts with the sword and the ship.
 | Air jump | Air Jump | Open |
 | Blink | Precision Blink, Contextual Blink | Open |
 | Flight | Flight | Open |
-| Shot | Fireball, Eye Laser, Lightning | GNU-ton gives the Fireball, the Flying Spaghetti Monster the Eye Laser |
+| Shot | Fireball, Eye Laser, Lightning, Shuriken | GNU-ton gives the Fireball, the Flying Spaghetti Monster the Eye Laser |
 | Shield | Shield | Open |
 | Roll and spot dodge | Roll | Open |
 | Grab and throws | Grab | Open |
@@ -162,6 +162,14 @@ All three share the new look:
 
 Open: Jon plays II and III and picks one to promote to slot 8 (or keeps the
 old one). Tuning lives in the `SURGE_*` and `PHASE_*` constants.
+
+## Shuriken (built)
+
+A technique on the projectile slot (`rhai/shuriken.rhai`). Each press throws
+one star straight along the aim, and a hold throws one each 0.24 s. A star
+does 1, as a cut of the sword does. It is free and it does not charge.
+Scout throws from the upper body of the `shoot` row, so the legs walk,
+run and jump under it. Nobody gives it in the story yet.
 
 ## Eye Laser (built)
 

@@ -523,6 +523,11 @@ pub struct MovementTuning {
     /// it; positive values make the world slowly forget imparted momentum.
     #[serde(default)]
     pub carried_decay: f32,
+    /// A body that leaves a moving support keeps the support's sideways speed,
+    /// and the stick works relative to it until the body lands (a jump on the
+    /// roof of a train). `false`: the support carries only who stands on it.
+    #[serde(default)]
+    pub keeps_support_motion: bool,
     /// LAUNCH DECAY (px/s²): how fast airborne speed along the run axis
     /// BEYOND this body's own air top speed bleeds away, whether or not the
     /// stick is held — a knockback's slowdown, which the body's air friction
@@ -1136,6 +1141,9 @@ pub struct AxisLocomotion {
     /// See [`MovementTuning::carried_decay`].
     #[serde(default)]
     pub carried_decay: f32,
+    /// See [`MovementTuning::keeps_support_motion`].
+    #[serde(default)]
+    pub keeps_support_motion: bool,
     /// LAUNCH DECAY (px/s²): how fast airborne speed along the run axis
     /// BEYOND this body's own air top speed bleeds away, whether or not the
     /// stick is held — a knockback's slowdown, which the body's air friction
@@ -1791,6 +1799,7 @@ impl MovementTuning {
                 air_friction: self.air_friction,
                 air_stop_assist: self.air_stop_assist,
                 carried_decay: self.carried_decay,
+                keeps_support_motion: self.keeps_support_motion,
                 launch_decay: self.launch_decay,
                 max_run_speed: self.max_run_speed,
                 max_air_speed: self.max_air_speed,
@@ -1897,6 +1906,7 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     air_friction: AIR_FRICTION,
     air_stop_assist: AIR_STOP_ASSIST,
     carried_decay: 0.0,
+    keeps_support_motion: false,
     launch_decay: 0.0,
     max_run_speed: MAX_RUN_SPEED,
     // Zero inherits the ground run-speed cap.

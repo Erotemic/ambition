@@ -44,6 +44,8 @@ pub fn wells_take_items(
     };
     let mut loose: Vec<_> = released.iter().filter(|(_, _, custody, ..)| custody.in_world()).collect();
     loose.sort_by_key(|(.., id)| *id);
+    // The save has a flag only after this run.
+    let mut firsts = std::collections::BTreeSet::new();
     for (entity, item, _, body, id) in loose {
         let (Some(live), Some(definition)) = (rooms.live().of(entity), rooms.definition_of(entity)) else {
             continue;
@@ -76,7 +78,7 @@ pub fn wells_take_items(
             }
         }
         let [first, again] = well.facts(&item.spec.id);
-        let known = save.as_deref().is_some_and(|save| save.data().flag(&first));
+        let known = save.as_deref().is_some_and(|save| save.data().flag(&first)) || !firsts.insert(first.clone());
         set_flag.write(SetFlagsRequested {
             changes: vec![(if known { again } else { first }, true)],
             reply: None,
@@ -88,5 +90,46 @@ pub fn wells_take_items(
             color: OUTLINE,
         });
         commands.entity(entity).despawn();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_characters::brain::HeldItemSpec;
+    use ambition_held_items::Release;
+    use ambition_items::wells::ItemWell;
+    use ambition_platformer2d_world::rooms::{insert_room_set, PropSpec, RoomSet, RoomSpec};
+
+    /// Two of one item in one tick are the first one and a later one.
+    #[test]
+    fn two_of_one_item_in_a_tick_are_a_first_and_a_later_one() {
+        let mut app = App::new();
+        let mut wells = ItemWellRegistry::default();
+        let well = ItemWell { mouth: (0.0, 0.0, 1.0, 1.0), takes: [("apple".to_string(), WellTakes::Whole)].into(), fact: "well".into() };
+        wells.state("test", &[("vat".to_string(), well)].into()).unwrap();
+        app.insert_resource(wells)
+            .init_resource::<AmbitionGameSave>()
+            .add_message::<SetFlagsRequested>()
+            .add_message::<ambition_vfx::vfx::VfxInRoom>()
+            .add_systems(Update, wells_take_items);
+        let at = ae::Vec2::splat(100.0);
+        let mut room = RoomSpec::new("room", ae::World::new("room", ae::Vec2::splat(400.0), ae::Vec2::ZERO, Vec::new()));
+        room.props.push(PropSpec { id: "vat".into(), name: "vat".into(), kind: "vat".into(), pos: at, size: ae::Vec2::splat(50.0),
+            rotation_radians: 0.0, flip_x: false, flip_y: false, draw: Default::default(), draw_order: None, scenery_depth: None, present_when: None });
+        insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("room", vec![room], Vec::new()));
+        for name in ["one", "two"] {
+            let spec = HeldItemSpec { id: "apple".into(), ..Default::default() };
+            app.world_mut().spawn((
+                GroundItem::at_rest(spec, at, ae::Vec2::splat(5.0)),
+                ReleasedAs(Release::Drop),
+                SimId::placement(name),
+            ));
+        }
+        app.update();
+        let flags: Vec<_> = app.world_mut().resource_mut::<Messages<SetFlagsRequested>>().drain()
+            .flat_map(|request| request.changes).collect();
+        assert_eq!(flags, [("well_apple".to_string(), true), ("well_apple_again".to_string(), true)]);
+        assert_eq!(app.world_mut().query::<&GroundItem>().iter(app.world()).count(), 0);
     }
 }

@@ -73,6 +73,7 @@ mod ledge_grab;
 mod slopes;
 mod step_box_world_reads;
 mod stopping;
+mod support_frame;
 mod submerged;
 mod swimming;
 mod sweep_sample;

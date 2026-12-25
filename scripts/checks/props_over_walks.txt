@@ -61,7 +61,6 @@ evil_forest_roadside scenery
 evil_thorn_bush scenery
 fantasy_strata scenery
 farm_hay_barn scenery
-first_lab_room scenery
 forest_fallen_cedar scenery
 fossil_beds scenery
 frontier_assay_front scenery
@@ -435,3 +434,5 @@ frontier_wash_stand scenery
 noodle_slopes_ledge_sign scenery
 qed_news_backdrop scenery
 qed_studio_wall scenery
+first_lab_room scenery
+first_lab_camp_bed structure

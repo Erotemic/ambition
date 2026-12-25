@@ -152,12 +152,18 @@ pub fn transit_body(
     velocity: TransitVelocity,
 ) {
     clusters.kinematics.pos = pos;
+    // A blink on a train keeps the train's motion, as it keeps its own.
+    let kept = matches!(velocity, TransitVelocity::Keep).then_some((clusters.flight.support_run, clusters.flight.frame_run));
     match velocity {
         TransitVelocity::Keep => {}
         TransitVelocity::Zero => clusters.kinematics.vel = Vec2::ZERO,
         TransitVelocity::Set(vel) => clusters.kinematics.vel = vel,
     }
     reconcile_transit(model, clusters);
+    if let Some((support, frame)) = kept {
+        clusters.flight.support_run = support;
+        clusters.flight.frame_run = frame;
+    }
 }
 
 /// Admit a complete arrival pose before contact and path state are reset.
@@ -201,6 +207,8 @@ pub fn reconcile_transit(model: &mut MotionModel, clusters: &mut BodyClustersMut
 /// momentum body goes airborne, an attached crawler detaches.
 pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClustersMut<'_>) {
     clusters.ground.invalidate();
+    clusters.flight.support_run = 0.0;
+    clusters.flight.frame_run = 0.0;
     clusters.wall.on_wall = false;
     clusters.wall.wall_normal_x = 0.0;
     match model {

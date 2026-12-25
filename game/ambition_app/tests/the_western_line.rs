@@ -137,6 +137,39 @@ fn a_traveler_rides_from_halfway_siding_to_dry_dock_and_walks_back() {
     assert!((feet(&mut sim) - ROAD).abs() < 40.0, "she is on the road in Cinder Reach: feet {}", feet(&mut sim));
 }
 
+/// A jump in a coach at speed is a jump on still ground: she comes down where
+/// she jumped, and the stick moves her in the coach as it does in a room.
+#[test]
+fn a_rider_who_jumps_in_a_coach_at_speed_stays_with_it() {
+    let mut sim = fixed_60hz_room_sim(STAGE);
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    board_at_the_siding(&mut sim);
+    ride(&mut sim, |_, moved| moved > 6.0);
+    let seat = |sim: &mut Platformer2dSimHarness| sim.observation().player_pos.0 - car(sim, LINE, "coach_1").0 .0;
+    let mut hop = |axis: f32| {
+        let (from, floor) = (seat(&mut sim), feet(&mut sim));
+        sim.step(AgentAction { move_x: axis, jump: true, jump_held: true, ..base() });
+        let mut high = floor;
+        for _ in 0..90 {
+            high = high.min(feet(&mut sim));
+            if sim.observation().on_ground { break; }
+            sim.step(AgentAction { move_x: axis, jump_held: true, ..base() });
+        }
+        assert!((feet(&mut sim) - floor).abs() < 2.0, "she comes down on the coach's floor: {floor} to {}", feet(&mut sim));
+        assert!(floor - high > 60.0, "she jumped: {}", floor - high);
+        let went = seat(&mut sim) - from;
+        sim.step_n(base(), 20);
+        went
+    };
+    for _ in 0..3 {
+        let went = hop(0.0);
+        assert!(went.abs() < 8.0, "she comes down {went} px from where she jumped");
+    }
+    let (east, west) = (hop(1.0), hop(-1.0));
+    assert!((60.0..200.0).contains(&east) && (east + west).abs() < 16.0, "the stick moves her the same way each way: {east} and {west}");
+}
+
 /// Between two stations, past where one room ended and the next began: she
 /// drops through the coach's floor and the track, lands in the country under
 /// the train, and walks to a station.

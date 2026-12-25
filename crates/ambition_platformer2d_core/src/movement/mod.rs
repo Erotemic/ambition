@@ -51,6 +51,7 @@ mod ops;
 mod player;
 pub mod recovery;
 mod simulation;
+mod support_frame;
 pub(crate) mod surface_momentum;
 mod tuning;
 
@@ -851,6 +852,7 @@ fn update_body_simulation_inner(
     // drop-through / wall-jump / double-jump).
     let ops_before_jump = events.operations.len();
     let on_a_held_wire = state.wire.is_some_and(|wire| wire.held);
+    let stood = clusters.ground.on_ground;
     simulation::handle_jump_buffer_clusters(
         world,
         integration::platform_drop_requested(
@@ -876,6 +878,9 @@ fn update_body_simulation_inner(
         tuning,
         &mut events,
     );
+    if tuning.locomotion.keeps_support_motion && stood && !clusters.ground.on_ground {
+        support_frame::leave(clusters.kinematics, clusters.flight, frame);
+    }
     // A jump off a grapple's rope leaves with the swing's run, and the swing
     // is the world's momentum, as a fling is: the hands-off stop assist bleeds
     // toward it rather than to zero, or the swing would be gone in five ticks.
@@ -947,6 +952,7 @@ fn update_body_simulation_inner(
     );
     if state.ledge_grab.is_some() {
         events.airborne_arc = AirborneArc::Other;
+        clusters.flight.frame_run = 0.0;
     }
 
     (events, SimPhaseReach::Completed)
@@ -991,6 +997,14 @@ pub(crate) fn update_body_with_frame_clusters(
     } else {
         raw_dt
     };
+    let keeps_support_motion = tuning.locomotion.keeps_support_motion;
+    let mut lent = 0.0;
+    if keeps_support_motion {
+        support_frame::reconcile(clusters, frame);
+        support_frame::follow(world, clusters, frame, raw_dt);
+        lent = support_frame::lent(clusters);
+    }
+    support_frame::take_off(clusters, frame, lent);
     let mut events = update_body_control_in_frame(
         world,
         clusters,
@@ -1003,6 +1017,7 @@ pub(crate) fn update_body_with_frame_clusters(
         tuning,
         pose_owned_externally,
     );
+    support_frame::give_back(clusters, frame, lent);
     let baseline = if clusters.ground.contact_initialized {
         entry_baseline
     } else {
@@ -1015,6 +1030,9 @@ pub(crate) fn update_body_with_frame_clusters(
     // BEFORE the simulation half, which is where `tick_knockdown` clears the
     // tumble it resolves. Read after, this is always false.
     .falling_out_of_a_launch(state.tumble_until_landing);
+    if keeps_support_motion {
+        support_frame::reconcile(clusters, frame);
+    }
     // ONE READ, TWO SURFACES. The same fact the ground baseline just took is
     // what every contact this step produces is stamped with — a body thrown
     // into a wall and one that dashed into it are otherwise identical at the

@@ -1,7 +1,7 @@
 # Trains that feel right
 
-**State:** PLANNED, not started. Found by reading the code on 2026-12-24;
-nothing was run.
+**State:** stage 1 is built (2026-12-24), without the loose things. Stages 2 and 3
+are not started.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
@@ -15,92 +15,37 @@ are independent. Do stage 1 first.
 
 | Seen | Cause | Sure |
 |---|---|---|
-| A jump leaves the rider behind | The train carries a body by moving its position. The body's own velocity does not have the train's speed in it, and nothing adds it at take-off | 97% |
 | The train runs backwards for half of each trip | A line is a `Shuttle`: it goes out and comes back, and the engine is always the east end | 99% |
 | The wheels do not turn, and the smoke always blows west | Each car's sheet is one still frame, with the smoke painted in it | 97% |
 | The train is silent | No sound for a moving platform was found | 80% |
 
-**The size of the first one.** A jump lasts 0.56 s (`jump_speed` 630, `gravity`
-2250). On a line at 600 px/s the train goes 336 px in that time, more than half
-of a coach; at 420 px/s it goes 235 px. The top speed in the air is 270 px/s, so
-a rider who holds the stick forward still falls behind.
-
 ## Stage 1: a body keeps the motion of what it leaves
 
-**The rule.** A body that leaves a moving support keeps the support's sideways
-velocity. In the air, the stick works relative to that velocity. On landing, the
-body's velocity becomes relative to the new support.
+**Built 2026-12-24** (`movement/support_frame.rs`; `keeps_support_motion` in the
+platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 
-**Where it is now**
+- A body that stands keeps the sideways speed of its support in
+  `BodyFlightState::support_run`. When it leaves, that speed goes into its
+  velocity, and `frame_run` says how much of the velocity it is.
+- The stick, the stop assist, a dash, a second jump and a hit work on the
+  velocity without `frame_run`. So a jump on a roof is the jump on still ground.
+- At a landing the velocity becomes relative to the new support. A wall gives the
+  body the wall's motion. Water, a ladder, a rope, flight and a ledge end it. A
+  blink keeps it.
+- A body in the air over a moving block takes the block's present speed, so a
+  train that brakes does not leave its rider ahead.
+- **Only sideways.** A lift does not change the height of a jump.
 
-- The carry: `update_body_simulation_inner` and `carry_frozen_rider`
-  (`crates/ambition_platformer2d_core/src/movement/integration.rs`, `mod.rs`)
-  read `Contact::surface_velocity`, which is px for each **tick**, not each second.
-- The take-off: `launch_ground_jump` (`movement/simulation.rs`) and
-  `set_jump_velocity` keep the body's own sideways velocity and add nothing.
-- The air law: `integrate_normal_spine`. With no stick it brakes to
-  `BodyFlightState::carried_run`, which is 0 after a jump.
-- **The other movement model does this already.** `surface_momentum` adds the
-  surface's velocity in `shed` and takes it off at the landing. Copy that rule.
+**Open in this stage:**
 
-**`carried_run` alone is not enough.** It holds a speed while the stick is loose.
-But a stick held back then brakes toward -270 px/s in the world, which is -870
-from the train, and a stick held forward adds nothing.
-
-**Build**
-
-1. Add the frame's velocity to `BodyFlightState`. It is rollback state, so it
-   also goes in `snapshot_impls.rs`.
-2. Set it in the one place where a body goes from supported to not supported: a
-   jump, a walk off the edge, a drop through a floor, a launch. Add it to the
-   body's velocity there. A teleport or a room arrival does not set it.
-3. In `integrate_normal_spine`, take the frame's velocity off at the start and
-   add it back at the end. Then the stick, the stop assist, `carried_run` and
-   `launch_decay` all work relative to the train.
-4. At a landing, take the new support's velocity off and clear the frame. On
-   still ground the rider lands at the train's speed, and friction stops it in
-   about 24 px.
-5. Clear the frame at a wall (on that axis), in water, and at a ledge, ladder,
-   rope or mount. A portal turns it, as it turns the velocity.
-6. Look at each move that **sets** a sideways velocity in the air: dash, blink,
-   wall jump, recovery moves. Each must add the frame.
-7. **Follow the train while over it.** A train brakes at 160 px/s², which is a
-   drift of 25 px in one jump and more in a double jump. While a moving platform
-   with almost the same velocity is under the body, the frame takes that
-   platform's present velocity.
-
-**Only sideways.** A lift must not change the height of a jump:
-`a_jump_leaves_a_platform_that_goes_down_and_a_platform_that_goes_up_is_as_it_was`
-pins that, and shipped levels depend on it.
-
-**Each game chooses.** Put the choice in the platformer defaults: keep the
-motion, or drop it. Ambition keeps it. Mary-O, Sanic and Smash stay as they are.
-Let one platform override it, for a level that needs the old jump.
-
-**Then the loose things.** An item that a rider drops starts at zero velocity
-(`release_carried_item`), so it also falls behind (70%: the callers were not all
-read). Give a dropped or thrown item, a shot and a piece of debris the holder's
-frame. This can be a commit of its own.
-
-**First tests** (they fail now), beside `the_player_rides_a_horizontally_moving_platform`:
-
-- A body on a block that moves 10 px a tick jumps with no stick and lands on the
-  same place of the block.
-- The same body holds the stick forward, then back: it moves on the block as it
-  does on still ground.
-- A body jumps off the end of the block to still ground: it goes on at the
-  block's speed, then stops.
-- The same three under a session that rewinds.
-
-**Check the ride after it.** `rail_line.TRACKSIDE` was made with the old jump.
-The mail bags, the low bridges and the gaps between the cars all change. Before,
-a jump hung in place while the train passed under it; now the rider goes past
-the bag at the train's speed.
-
-**Done when** a rider can jump on the roofs and in a coach at full speed and at a
-stop, and lands where the same jump lands on still ground, to 8 px. The route
-tests of the levels with moving platforms pass (`the_western_line` and the
-others that use `MovingPlatform`).
+- **The loose things.** An item that a rider drops starts at zero velocity
+  (`release_carried_item`), so it falls behind (70%: the callers were not all
+  read). Give a dropped or thrown item, a shot and a piece of debris the
+  holder's motion.
+- **A walk from a train to a floor beside it** keeps no speed: only a body that
+  leaves the ground does.
+- **One platform that must drop its rider** has no field for it. Add it when a
+  level needs it.
 
 ## Stage 2: an engine at the front in both directions
 

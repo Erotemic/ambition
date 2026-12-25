@@ -219,7 +219,7 @@ pub const GRAB_VERB: &str = "grab";
 /// The running grab: the standing reach-out performed from a run. Unlike the
 /// dash attack (a separate move each fighter authors), it is derived from the
 /// fighter's own standing grab. Spelled here because
-/// [`MovesetContract::move_for_flat_verb`] needs a `&'static str`;
+/// [`MovesetContract::move_for_flat_verb`](crate::MovesetContract::move_for_flat_verb) needs a `&'static str`;
 /// `a_running_grabs_verb_is_the_dash_stance_of_the_grab` pins it to
 /// [`dash_stance_verb`].
 pub const GRAB_DASH_VERB: &str = "grab_dash";

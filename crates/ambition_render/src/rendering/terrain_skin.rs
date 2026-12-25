@@ -1291,6 +1291,9 @@ pub struct RoomTerrain {
     scatter_decor: Option<bool>,
     /// The blocks or the art of the room changed: lay its skin again.
     dirty: bool,
+    /// The pictures its last try had no size for. It is not tried again before
+    /// they are loaded: a try lays the whole room.
+    waiting_for: Vec<RoomDressingPart>,
     owners: std::collections::HashSet<Entity>,
     quads: Vec<SkinQuad>,
     chunks: std::collections::BTreeMap<SkinChunkKey, SkinChunk>,
@@ -1311,6 +1314,7 @@ impl RoomTerrain {
             world_size,
             scatter_decor: None,
             dirty: true,
+            waiting_for: Vec::new(),
             owners: Default::default(),
             quads: Vec::new(),
             chunks: Default::default(),
@@ -1511,6 +1515,10 @@ pub fn lay_room_terrain(
         if !terrain.dirty || !skins.attempted(terrain.theme) {
             continue;
         }
+        let loaded = |part: &RoomDressingPart| skins.get(theme, *part).is_none_or(|handle| images.contains(handle));
+        if !terrain.waiting_for.iter().all(loaded) {
+            continue;
+        }
         let room = stamp(at);
         let laid: Vec<(Entity, TerrainSurface, bool)> = blocks
             .iter()
@@ -1550,19 +1558,20 @@ pub fn lay_room_terrain(
         // Each picture the quads show must be loaded: its size places the
         // quads in it. A room whose pictures are not here yet waits.
         let mut sizes: std::collections::HashMap<RoomDressingPart, Vec2> = std::collections::HashMap::new();
-        let mut waiting = false;
+        let mut waiting: Vec<RoomDressingPart> = Vec::new();
         for quad in &quads {
-            if sizes.contains_key(&quad.part) {
+            if sizes.contains_key(&quad.part) || waiting.contains(&quad.part) {
                 continue;
             }
             match skins.get(theme, quad.part).and_then(|handle| images.get(handle)) {
                 Some(image) => {
                     sizes.insert(quad.part, image.size().as_vec2());
                 }
-                None => waiting = true,
+                None => waiting.push(quad.part),
             }
         }
-        if waiting {
+        terrain.waiting_for = waiting;
+        if !terrain.waiting_for.is_empty() {
             continue;
         }
         // Each block's own sprite: nothing where its quads draw it, the

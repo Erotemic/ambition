@@ -112,6 +112,20 @@ impl PreparedCondition {
         Ok(Self { shape })
     }
 
+    /// The questions the line opens with that name no role, joined: when
+    /// they do not hold, the line does not, whoever its roles are. `None`
+    /// for a line that opens with a role, or that is not joined by `and`.
+    pub fn opening(&self) -> Option<Self> {
+        let names_no_role = |part: &&PreparedCondition| {
+            part.questions().iter().all(|(_, args)| !args.iter().any(|arg| matches!(arg, AuthoredArg::Role(_))))
+        };
+        let Shape::All(parts) = &self.shape else {
+            return Some(self.clone()).filter(|line| names_no_role(&line));
+        };
+        let opening: Vec<_> = parts.iter().take_while(names_no_role).cloned().collect();
+        (!opening.is_empty()).then_some(Self { shape: Shape::All(opening) })
+    }
+
     /// Whether some question in it can be asked of one subject
     /// ([`ConditionCatalog::ask_for`]).
     pub fn answers_for_a_subject(&self, catalog: &ConditionCatalog) -> bool {

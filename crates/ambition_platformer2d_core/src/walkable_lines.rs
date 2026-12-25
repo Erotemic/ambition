@@ -13,7 +13,7 @@
 //!   in the line, and a flat box top beside it is the same rule.
 //! - A line is one-way. A body lands on it from above and passes it from
 //!   below and from the side; a drop through passes it from above.
-//! - A line that is the top of the earth ([`SurfaceChain::filled`]) is not
+//! - A line that is the top of the earth ([`SurfaceChain::filled`](crate::world::SurfaceChain::filled)) is not
 //!   passed: a body that rises, flies or drops into the hill slides along it.
 //! - A body that stood and did not jump is held on the line where the line
 //!   falls away under it within its slope limit, so it walks down a ramp, a
@@ -81,13 +81,6 @@ fn across(down: Vec2) -> Vec2 {
 /// `edge_overlap` of a line must be under the span (the box-top rule's
 /// [`ContactBands::edge_overlap`]).
 pub fn lines_under_feet(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, edge_overlap: f32) -> Vec<LineSupport> {
-    lines_under(world, body, down, above, below, edge_overlap, false)
-}
-
-/// [`lines_under_feet`], each line measured against `body` moved by the
-/// displacement that line made this tick: which line the body stood on as
-/// the tick began, when the lines that move have already moved.
-fn lines_under(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, edge_overlap: f32, with_motion: bool) -> Vec<LineSupport> {
     let mut found: Vec<LineSupport> = Vec::new();
     if world.chains.is_empty() || down == Vec2::ZERO {
         return found;
@@ -96,17 +89,15 @@ fn lines_under(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, ed
     let half = body.half_size();
     // The half width of the box across the floor.
     let half_span = half.x * side.x.abs() + half.y * side.y.abs();
-    for (ci, chain) in world.chains.iter().enumerate() {
-        // Where the body would be had it moved with this line: the motion of
-        // the line at its feet.
-        let centre = if with_motion && chain.moves() {
-            let feet_point = body.center() + down * (body.feet_coord(down) - body.center().dot(down));
-            body.center() + (chain.carried(feet_point) - feet_point)
-        } else {
-            body.center()
-        };
-        let (lo, hi) = (centre.dot(side) - half_span, centre.dot(side) + half_span);
-        let feet = Aabb::new(centre, half).feet_coord(down);
+    let (lo, hi) = (body.center().dot(side) - half_span, body.center().dot(side) + half_span);
+    let feet = body.feet_coord(down);
+    // Only the lines near the feet, where a grid can find them.
+    let region = crate::collision_semantics::support_region(body, down, above.max(below) + ON_LINE_EPSILON);
+    let lines = match region {
+        Some(region) => world.chains.indexed_near(region),
+        None => world.chains.iter().enumerate().collect(),
+    };
+    for (ci, chain) in lines {
         let mut best: Option<LineSupport> = None;
         for si in 0..chain.segment_count() {
             let (a, b) = chain.segment(si);
@@ -133,20 +124,7 @@ fn lines_under(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, ed
             let (p0, p1) = (at(u0), at(u1));
             let point = if p0.dot(down) <= p1.dot(down) { p0 } else { p1 };
             let coord = point.dot(down);
-            // A line that turned moved its points across the body's width by
-            // different amounts: the body, carried by the motion at the middle
-            // of its feet, is off its support by up to that much. A segment
-            // whose ends travelled apart differs across the width by the
-            // difference of its ends' travel, in proportion.
-            let turned = if !with_motion {
-                0.0
-            } else if chain.deforms() {
-                let spread = (chain.travel_at(si, 1.0) - chain.travel_at(si, 0.0)).length();
-                spread * (half_span * 2.0 / len).min(1.0)
-            } else {
-                chain.turn.abs() * half_span * 2.0
-            };
-            if coord < feet - above - turned || coord > feet + below + turned {
+            if coord < feet - above || coord > feet + below {
                 continue;
             }
             if best.is_none_or(|known| coord < known.feet_coord) {
@@ -180,15 +158,6 @@ pub fn line_under_feet(world: &World, body: Aabb, down: Vec2, above: f32, below:
 /// ramp the body stands beside) is not under them.
 pub fn standing_on_line(world: &World, body: Aabb, down: Vec2, bands: ContactBands) -> Option<LineSupport> {
     line_under_feet(world, body, down, ON_LINE_EPSILON, bands.contact, bands.edge_overlap)
-}
-
-/// [`standing_on_line`] as a tick begins: a line that moved this tick (a
-/// ridden mount's slope) is where the body stood on it once the body is
-/// moved with it.
-pub fn stood_on_line(world: &World, body: Aabb, down: Vec2, bands: ContactBands) -> Option<LineSupport> {
-    lines_under(world, body, down, ON_LINE_EPSILON, bands.contact, bands.edge_overlap, true)
-        .into_iter()
-        .min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord))
 }
 
 /// The extent across the floor (coordinates along `side`) of each walkable

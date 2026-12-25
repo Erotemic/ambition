@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_laurel": (
+            display_name: "Augusta Laurel",
+            // Teaches the robot apprentices at the Academy. A very good painter, and she believes every word of it.
+            manifest: "sprites/full/springtime_laurel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Again, from the horizon.", "Good. Now make it inevitable."],
+                hall: ["They paint better than my last class, and none of them asks where the last class went.", "Beauty is not an opinion. It is a department."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_laurel"),
+        ),
+    },
+)

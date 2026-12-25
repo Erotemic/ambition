@@ -23,6 +23,7 @@ ambition_extension_sdk::port_choices! {
         Hazard = 3 => "hazard",
         LeftTheWorld = 4 => "left_the_world",
         Pogo = 5 => "pogo",
+        Drowned = 6 => "drowned",
     }
 }
 

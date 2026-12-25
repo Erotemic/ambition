@@ -32,7 +32,7 @@ use ambition_combat::dormancy_rule::DormancyRule;
 ///   tick does not tick a boss.
 /// - A placed NPC never sleeps for its faction. The placed cast thinks whoever
 ///   watches it (the Hall is a load test as much as an exhibition). One that
-///   only wanders can sleep in a very long room: [`only_wanders`].
+///   only wanders can sleep in a very long room: `only_wanders`.
 /// - A player or a neutral prop has no brain to sleep.
 ///
 /// Two hostiles never sleep either. The encounter, not a distance, decides

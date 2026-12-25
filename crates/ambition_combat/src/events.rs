@@ -574,6 +574,10 @@ pub enum HitSource {
     /// fighter scores on exactly this source, so collapsing it into `Hazard` (as
     /// the kernel's reset gate once did) makes the genre unbuildable.
     LeftTheWorld,
+    /// The body was in water and cannot swim. Nobody struck it, and nothing
+    /// defends against it, as with [`Self::LeftTheWorld`]; but the body is
+    /// still in the world, so its respawn policy holds.
+    Drowned,
     /// A rebound from room geometry. The hit names the feature that
     /// supplied that geometry. Body rebounds use a resolved body hit.
     Pogo,
@@ -590,8 +594,15 @@ impl HitSource {
             Self::Contact => tags::SOURCE_CONTACT,
             Self::Hazard => tags::SOURCE_HAZARD,
             Self::LeftTheWorld => tags::SOURCE_LEFT_WORLD,
+            Self::Drowned => tags::SOURCE_DROWNED,
             Self::Pogo => tags::SOURCE_POGO,
         }
+    }
+
+    /// Whether the world itself ends the body. It is not a blow: no guard,
+    /// evade, armor, mortality rule or unbounded meter stands against it.
+    pub fn is_the_worlds_kill(&self) -> bool {
+        matches!(self, Self::LeftTheWorld | Self::Drowned)
     }
 
     /// Whether this unresolved strike still needs victim resolution.

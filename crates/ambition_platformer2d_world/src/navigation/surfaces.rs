@@ -56,7 +56,7 @@ impl NavFrame {
     }
 
     /// A box as (along min, along max, below min, below max).
-    fn span(&self, aabb: &ae::Aabb) -> (f32, f32, f32, f32) {
+    pub(super) fn span(&self, aabb: &ae::Aabb) -> (f32, f32, f32, f32) {
         let (a, b) = (self.along(aabb.min), self.along(aabb.max));
         let (c, d) = (self.below(aabb.min), self.below(aabb.max));
         (a.min(b), a.max(b), c.min(d), c.max(d))

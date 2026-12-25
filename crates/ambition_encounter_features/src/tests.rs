@@ -1334,6 +1334,7 @@ fn two_live_rooms_of_one_room_run_their_encounters_apart() {
         min: ae::Vec2::new(0.0, 0.0),
         size: ae::Vec2::new(400.0, 200.0),
         camera_zoom: None,
+        reward: None,
     });
     let hall_room = ambition_platformer2d_world::rooms::RoomSpec::new(
         "hall",
@@ -1495,6 +1496,7 @@ fn liveness_by_room(dead: usize,
         min: ae::Vec2::new(0.0, 0.0),
         size: ae::Vec2::new(400.0, 200.0),
         camera_zoom: None,
+        reward: None,
     });
     let hall_room = ambition_platformer2d_world::rooms::RoomSpec::new(
         "hall",
@@ -1703,4 +1705,28 @@ fn a_switch_dates_the_flags_it_turns_on_in_its_own_room() {
     }
     app.update();
     assert!(written(&app).iter().all(|(_, written)| written.is_none()), "{:?}", written(&app));
+}
+
+/// The chest of a cleared encounter holds what its trigger authors, and the
+/// small heal when it authors nothing.
+#[test]
+fn an_encounter_trigger_authors_what_its_chest_holds() {
+    use ambition_platformer2d_world::rooms::PickupKind;
+    let held = |reward: Option<PickupKind>| {
+        let mut room = ambition_platformer2d_world::rooms::RoomSpec::new(
+            "ring",
+            ae::World::new("ring", ae::Vec2::new(800.0, 600.0), ae::Vec2::new(16.0, 16.0), Vec::new()),
+        );
+        room.encounter_triggers.push(ambition_platformer2d_world::rooms::EncounterTriggerSpec {
+            id: "ring".into(),
+            min: ae::Vec2::ZERO,
+            size: ae::Vec2::new(400.0, 200.0),
+            camera_zoom: None,
+            reward,
+        });
+        crate::loading::prepare_room_encounter(&room, None).expect("the room has a trigger").reward
+    };
+    let star = PickupKind::Item { item_id: "shuriken".into() };
+    assert_eq!(held(Some(star.clone())), star);
+    assert_eq!(held(None), ambition_encounter::spec::default_encounter_reward());
 }

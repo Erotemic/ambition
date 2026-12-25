@@ -671,7 +671,7 @@ pub(crate) fn handle_player_damage_events(
             // The player's knockback i-frames are 0.75s — the longest window in the
             // game, armed by the very launch that throws them off the stage.
             facts.evading(),
-            matches!(damage.source, ambition_combat::HitSource::LeftTheWorld),
+            damage.source.is_the_worlds_kill(),
         )
     };
     // Worn armor and the wallet absorb a whole attack, so the window they open
@@ -697,7 +697,7 @@ pub(crate) fn handle_player_damage_events(
     if ruleset_owns_death {
         let knocked_out = match resolution {
             BodyHitResolution::Damaged { died, .. } => {
-                died || matches!(damage.source, ambition_combat::HitSource::LeftTheWorld)
+                died || damage.source.is_the_worlds_kill()
             }
             // An i-framed or already-refused hit is not a KO. `LeftTheWorld` is
             // passed as unstoppable above, so a ring-out cannot land here.

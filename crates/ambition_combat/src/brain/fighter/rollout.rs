@@ -284,7 +284,9 @@ impl ShadowState {
         // every airborne body fell through the world forever, which is a worse
         // model than the one the terrain actually supports.
         if me.ground_level.is_none() {
-            me.ground_level = landing.map(|floor| floor.min.dot(down_unit(gravity_down)));
+            // The height of the body's middle when its feet are on that floor.
+            let down = down_unit(gravity_down);
+            me.ground_level = landing.map(|floor| floor.min.dot(down).min(floor.max.dot(down)) - me.half_extent.y);
         }
         // See the KO block in `shadow_step`.
         let death = StageView {

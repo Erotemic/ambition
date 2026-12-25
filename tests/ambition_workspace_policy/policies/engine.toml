@@ -1654,7 +1654,7 @@ severity = "error"
 # installs the camera crate's request appliers (shake, finishing zoom) so a
 # headless run and a windowed one apply the same requests; the simulation only
 # publishes them, and the settle half stays the host's.
-allow = ["ambition_npc_lives", "ambition_authored_logic", "ambition_binding", "ambition_camera_presentation", "ambition_platformer2d_interaction", "ambition_asset_manager", "ambition_interaction", "ambition_body_seed", "ambition_breakables", "ambition_world_returns", "ambition_platformer2d_assets", "ambition_match", "ambition_platformer2d_session", "ambition_platformer2d_items", "ambition_projectile_combat", "ambition_platformer2d_actor", "ambition_platformer2d_actor_spawn", "ambition_projectiles", "ambition_combat", "ambition_encounter", "ambition_dialog", "ambition_characters", "ambition_portal2d", "ambition_sim_view", "ambition_vfx", "ambition_time", "ambition_input", "ambition_platformer2d_core", "ambition_sfx", "ambition_persistence", "ambition_menu", "ambition_items", "ambition_platformer2d_shared_tangle", "ambition_dev_tools", "ambition_platformer2d_world", "ambition_load",
+allow = ["ambition_durable_sections", "ambition_npc_lives", "ambition_authored_logic", "ambition_binding", "ambition_camera_presentation", "ambition_platformer2d_interaction", "ambition_asset_manager", "ambition_interaction", "ambition_body_seed", "ambition_breakables", "ambition_world_returns", "ambition_platformer2d_assets", "ambition_match", "ambition_platformer2d_session", "ambition_platformer2d_items", "ambition_projectile_combat", "ambition_platformer2d_actor", "ambition_platformer2d_actor_spawn", "ambition_projectiles", "ambition_combat", "ambition_encounter", "ambition_dialog", "ambition_characters", "ambition_portal2d", "ambition_sim_view", "ambition_vfx", "ambition_time", "ambition_input", "ambition_platformer2d_core", "ambition_sfx", "ambition_persistence", "ambition_menu", "ambition_items", "ambition_platformer2d_shared_tangle", "ambition_dev_tools", "ambition_platformer2d_world", "ambition_load",
     # Causal vocabulary is a foundation dependency used by runtime-side recording.
     "ambition_causal",
     # Carves out of the actor monolith the runtime composes: the room publication
@@ -2462,6 +2462,11 @@ forbid = [
     " body.pos.x = ", " body.pos.y = ",
 ]
 skip_paths = [
+    # A returning solid puts what is in its place beside it, across that solid:
+    # the obstruction resolver's ejection. An item it moves comes to rest.
+    "ambition_breakables/src/returning.rs",
+    # A benchmark puts its walker where the measurement needs it.
+    "ambition_app/examples/hall_bench.rs",
     # A guest adopts the host's replicated motion row whole (SIMULATION-ISLANDS
     # hosted world): the host is the authority for that body and the guest's
     # sleeping simulation does not move it, so no kernel step may admit it.
@@ -2633,6 +2638,11 @@ forbid = [
 # day somebody writes that comment again, and its emptiness is invisible to a
 # green suite.
 skip_paths = [
+    # A returning solid puts what is in its place beside it, across that solid:
+    # the obstruction resolver's ejection. An item it moves comes to rest.
+    "ambition_breakables/src/returning.rs",
+    # A benchmark puts its walker where the measurement needs it.
+    "ambition_app/examples/hall_bench.rs",
     # A guest adopts the host's replicated motion row whole (SIMULATION-ISLANDS
     # hosted world): the host is the authority for that body and the guest's
     # sleeping simulation does not move it, so no kernel step may admit it.
@@ -2760,6 +2770,9 @@ skip_paths = [
     # Free-body integrators resolve per body inline (dir_for) and feed the
     # shared world-forces seam through a local field value.
     "ambition_platformer2d_items/src/pickup/",
+    # Thrown cards are free bodies with no resolved frame: each falls by the
+    # gravity at its own place.
+    "ambition_tables/src/fifty_two.rs",
     # Presentation, dev tooling, and the RL observation port.
     "ambition_app/src/dev/",
     "ambition_app/src/rl_sim/",

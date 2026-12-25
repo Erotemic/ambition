@@ -370,11 +370,34 @@ fn wall_turn_facing(snapshot: &BrainSnapshot) -> Option<f32> {
     if snapshot.ground_ends_ahead {
         return Some(-facing);
     }
-    if !snapshot.turns_at_walls {
+    // A bank is the way out of the water, not a wall ([`swim_stroke`]).
+    if !snapshot.turns_at_walls || snapshot.bank_ahead {
         return None;
     }
     let wall_normal = snapshot.side_contact_normal?;
     (wall_normal.abs() > 0.5 && wall_normal * facing < 0.0).then_some(wall_normal.signum())
+}
+
+/// The swim of each autonomous body, whatever its brain: a stroke when it
+/// wants to go up, and when a bank stops it on its way. A brain steers a body
+/// on land and says nothing of water, so without this a body that fell into a
+/// pool walks against its wall for good. A body with no wish stays down.
+///
+/// The hold stays while the body rises out along the bank: a jump that is let
+/// go is cut short.
+pub fn swim_stroke(snapshot: &BrainSnapshot, out: &mut crate::actor::control::ActorControlFrame) {
+    if !snapshot.alive || snapshot.actor_aerial {
+        return;
+    }
+    let against = snapshot.side_contact_normal.is_some_and(|normal| normal * out.locomotion.x < 0.0);
+    let falls = snapshot.actor_vel_local().y;
+    let wants_up = out.locomotion.y < -0.5;
+    if snapshot.swimming && (wants_up || (against && snapshot.bank_ahead)) {
+        out.jump_pressed |= falls > -ae::navigation::SWIM_STROKE_AGAIN;
+        out.jump_held = true;
+    } else if !snapshot.swimming && !snapshot.actor_on_ground && against && falls < 0.0 {
+        out.jump_held = true;
+    }
 }
 
 /// Steer an idle walker along its authored route: face the route's next

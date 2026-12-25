@@ -726,7 +726,7 @@ pub(crate) fn emit_landing_splash(
 pub fn step_projectiles(
     mut commands: Commands,
     world_time: Res<ambition_time::WorldTime>,
-    collision: ambition_projectiles::collision_world::ProjectileCollisionWorld,
+    collision: crate::collision_world::ProjectileCollisionWorld,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     mut projectiles: Query<
         (

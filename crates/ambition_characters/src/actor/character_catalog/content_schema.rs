@@ -470,9 +470,16 @@ mod tests {
                 "locomotion_preset",
             ),
             (
-                "unknown_policy",
+                "swims_and_drowns",
                 "MORE",
-                r#"named_autonomous_profile: Some("brute"),"#,
+                "abilities: Some([Walk, Swim]), in_water: Some(Drowns),",
+                "in_water",
+            ),
+            (
+                // With no brain beside it: that is refused first, and at another field.
+                "unknown_policy",
+                r#"default_brain: "peaceful""#,
+                r#"default_brain: "", named_autonomous_profile: Some("brute")"#,
                 "named_autonomous_profile",
             ),
             (
@@ -682,7 +689,9 @@ mod tests {
         );
         let draft = draft("shared_display_name", &two);
         let failure = compile(&draft, &registry(), &AssetsUnchecked).expect_err("refused");
-        assert_eq!(failure.stage, CompileStage::FacetValidation);
+        // The cast is one file for each character, so a shared name shows where
+        // the files come together.
+        assert_eq!(failure.stage, CompileStage::Aggregation);
         assert!(failure.has(DiagnosticCode::ConflictingModuleContribution));
     }
 

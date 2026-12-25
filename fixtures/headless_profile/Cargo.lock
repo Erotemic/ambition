@@ -1032,7 +1032,6 @@ dependencies = [
  "ambition_input",
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
- "ambition_platformer2d_world",
  "ambition_projectile_spec",
  "ambition_vfx",
  "bevy",

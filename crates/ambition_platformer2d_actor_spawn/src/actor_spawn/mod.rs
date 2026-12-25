@@ -1082,6 +1082,9 @@ pub fn spawn_enemy_with_faction_into(sprite_content: &ambition_sprite_sheet::Spr
             faction,
             self::brain_builders::authored_provoked_policy(prepared, character.as_str()).is_some(),
         );
+        if let Some(reward) = &authored.payload.reward {
+            scope.insert(defeat_drops_of(&authored.id, reward));
+        }
         if let Some(plane) = plane {
             scope.insert(plane);
         }
@@ -1358,6 +1361,20 @@ fn attach_mount_role_from(
     if !pilotable.is_empty() {
         scope.insert(ambition_platformer2d_shared_tangle::body::Mass(mass));
     }
+}
+
+/// A placement's authored reward as the drops of the body it places.
+fn defeat_drops_of(source: &str, reward: &ambition_platformer2d_world::rooms::PickupKind) -> ambition_combat::components::DefeatDrops {
+    use ambition_platformer2d_world::rooms::PickupKind;
+    let mut drops = ambition_combat::components::DefeatDrops { source: source.to_owned(), ..Default::default() };
+    match reward {
+        PickupKind::Item { item_id } => drops.ability = Some(item_id.clone()),
+        PickupKind::Currency { amount } => drops.coins = *amount,
+        PickupKind::Health { amount } => drops.heal = *amount,
+        // The authoring adapter refuses these: neither falls as a thing.
+        PickupKind::StoryFlag { .. } | PickupKind::Custom(_) => {}
+    }
+    drops
 }
 
 /// Construct the same physical envelope that body integration publishes.

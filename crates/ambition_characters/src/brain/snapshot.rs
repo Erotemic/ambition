@@ -99,6 +99,11 @@ pub struct BrainSnapshot {
     /// Autonomous steering preference authored for simple walkers. Consumed by
     /// Patrol/Wanderer brains, never by movement integration or human control.
     pub turns_at_walls: bool,
+    /// The body is in water and swims.
+    pub swimming: bool,
+    /// The body swims against a side contact, and over the contact there is
+    /// room to get out of the water: a bank, and not the wall of a tank.
+    pub bank_ahead: bool,
     /// The ground this walker rides ends within a stride ahead, in its facing.
     /// A FACT from the movement kernel; `false` for a body whose profile does
     /// not turn at ledges (nobody asks) and for any body not riding a surface.
@@ -401,6 +406,8 @@ impl BrainSnapshot {
             actor_on_ground: true,
             side_contact_normal: None,
             turns_at_walls: false,
+            swimming: false,
+            bank_ahead: false,
             ground_ends_ahead: false,
             actor_aerial: false,
             attack_kit: Vec::new(),

@@ -7,7 +7,6 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`birth`](src/birth.rs) | Physical projectile construction and material admission. |
-| [`collision_world`](src/collision_world.rs) | The room geometry and aperture snapshot used by projectile contacts. |
 | [`content_schema`](src/content_schema.rs) | The `projectile_visuals` schema: a game's named projectile looks, as data in its pack. |
 | [`diagnostics`](src/diagnostics.rs) | Developer-facing logging and HUD summaries for the projectile system. |
 | [`entity`](src/entity.rs) | Per-projectile ECS entity components (Stage 19 Phase 3c-ii). |
@@ -19,7 +18,7 @@
 | [`state`](src/state.rs) | Per-player projectile controller state: charge machine, motion-input buffer, and tracked unlocks. |
 | [`visual`](src/visual.rs) | Projectile visual identity — an open, content-owned art registry. |
 
-_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

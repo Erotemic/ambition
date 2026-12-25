@@ -1714,6 +1714,23 @@ pub fn exit_mark(zone: ae::Aabb, room: ae::Vec2) -> (f32, BVec2) {
     }
 }
 
+/// The part of an edge exit that its mark is laid on: one cell deep, along the
+/// edge a body crosses to go out. A deep zone (the air under a bridge) is
+/// marked where it starts, and is not filled.
+fn exit_line(zone: ae::Aabb, room: ae::Vec2) -> ae::Aabb {
+    let (half, center) = (zone.half_size(), zone.center());
+    let along_x = half.y >= half.x;
+    let (depth, at, room) = if along_x { (half.x, center.x, room.x) } else { (half.y, center.y, room.y) };
+    let line = depth.min(EXIT_CELL_UNITS * 0.5);
+    // Toward the inside of the room, away from the side it goes out at.
+    let inward = if at * 2.0 < room { depth - line } else { line - depth };
+    if along_x {
+        ae::Aabb::new(center + ae::Vec2::new(inward, 0.0), ae::Vec2::new(line, half.y))
+    } else {
+        ae::Aabb::new(center + ae::Vec2::new(0.0, inward), ae::Vec2::new(half.x, line))
+    }
+}
+
 /// A zone drawn as a way that cannot be gone through both ways
 /// ([`one_way_sign`]).
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -1742,8 +1759,10 @@ pub fn spawn_loading_zone(
         zone.aabb.center() + ae::Vec2::new(0.0, if ceiling_exit { offset } else { -offset })
     };
     // Also over a zone whose picture the scene draws: a way with no return is
-    // never a surprise.
-    let one_way = one_way_sign(way);
+    // never a surprise. A place to arrive at says so only over a door drawn
+    // here. A gate's zone has no authored exit, and its dial leads through it;
+    // the foot of a train or a lift is no door at all.
+    let one_way = one_way_sign(way).filter(|_| way != ZoneWay::InOnly || zone.shows_marker());
     if let Some((warning, _)) = one_way {
         let sign = spawn_world_label(
             commands,
@@ -1770,9 +1789,11 @@ pub fn spawn_loading_zone(
     // A `Door` is a standing prop: a bottom-centre anchor plants its feet on
     // the floor face of the trigger box, and it keeps its authored aspect.
     // An edge-exit or walk zone is an opening of any length: one cell of its
-    // mark is repeated over the box and turned to the way out ([`exit_mark`]).
+    // mark is repeated over it and turned to the way out ([`exit_mark`]).
     let grounded = matches!(zone.activation, LoadingZoneActivation::Door);
-    let (turn, laid) = exit_mark(zone.aabb, world.size);
+    let marked = if edge_exit { exit_line(zone.aabb, world.size) } else { zone.aabb };
+    let (turn, _) = exit_mark(zone.aabb, world.size);
+    let (_, laid) = exit_mark(marked, world.size);
     let (render, sprite_pos, anchor) = if grounded {
         let height = size.y;
         let width = height * DOOR_SPRITE_ASPECT;
@@ -1780,7 +1801,7 @@ pub fn spawn_loading_zone(
         let foot = zone.aabb.center() + ae::Vec2::new(0.0, zone.aabb.half_size().y);
         (BVec2::new(width, height), foot, Anchor::BOTTOM_CENTER)
     } else {
-        (laid, zone.aabb.center(), Anchor::CENTER)
+        (laid, marked.center(), Anchor::CENTER)
     };
     let sprite_key = game_assets::loading_zone_sprite(zone.activation);
     let mut sprite = match assets {
@@ -3619,6 +3640,24 @@ mod zone_presentation_tests {
         assert_eq!(mark(200.0, 464.0, 160.0, 16.0), ((0.0, -1.0), (16.0, 160.0)));
     }
 
+    /// An exit is marked by one line where a body crosses into it: the ordinary
+    /// one is that line, and a deep one is not filled.
+    #[test]
+    fn an_exit_is_marked_by_one_line_at_its_inner_edge() {
+        let room = ae::Vec2::new(2400.0, 1536.0);
+        let zone = |min: (f32, f32), size: (f32, f32)| ae::aabb_from_min_size(ae::Vec2::new(min.0, min.1), ae::Vec2::new(size.0, size.1));
+        let c = EXIT_CELL_UNITS;
+        for (authored, line) in [
+            (zone((16.0, 1152.0), (2368.0, 384.0)), zone((16.0, 1152.0), (2368.0, c))),
+            (zone((0.0, 0.0), (2400.0, 64.0)), zone((0.0, 64.0 - c), (2400.0, c))),
+            (zone((0.0, 200.0), (32.0, 300.0)), zone((32.0 - c, 200.0), (c, 300.0))),
+            (zone((2368.0, 200.0), (32.0, 300.0)), zone((2368.0, 200.0), (c, 300.0))),
+            (zone((2400.0 - c, 200.0), (c, 300.0)), zone((2400.0 - c, 200.0), (c, 300.0))),
+        ] {
+            assert_eq!(exit_line(authored, room), line, "{authored:?}");
+        }
+    }
+
     #[test]
     fn equal_zone_ids_in_different_rooms_keep_their_authored_presentation() {
         let mut ecs = World::new();
@@ -3651,5 +3690,29 @@ mod zone_presentation_tests {
             .collect();
         label_by_room.sort_unstable();
         assert_eq!(label_by_room, [(visible_room, true), (scene_label_room, false)]);
+    }
+
+    /// A way out with no return says so in any presentation. A place to
+    /// arrive at says so only over a drawn door: a dialed gate has no
+    /// authored exit, and it does lead somewhere.
+    #[test]
+    fn only_a_drawn_door_says_that_it_is_no_exit() {
+        let room = ae::World::new("room", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new());
+        let signs = |presentation: LoadingZonePresentation, way: ZoneWay| {
+            let mut ecs = World::new();
+            let zone = LoadingZone {
+                id: "gate".into(), name: "the gate".into(),
+                activation: LoadingZoneActivation::Door,
+                aabb: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(16.0)),
+                presentation,
+            };
+            spawn_loading_zone(&mut ecs.commands(), SessionSpawnScope::UNSCOPED, &room, &zone, way, None, None);
+            ecs.flush();
+            let warning = one_way_sign(way).expect("a one-way zone").0;
+            ecs.query::<&Text2d>().iter(&ecs).filter(|text| text.0 == warning).count()
+        };
+        assert_eq!(signs(LoadingZonePresentation::SceneArt, ZoneWay::InOnly), 0);
+        assert_eq!(signs(LoadingZonePresentation::SceneLabel, ZoneWay::InOnly), 1);
+        assert_eq!(signs(LoadingZonePresentation::SceneArt, ZoneWay::OutOnly), 1);
     }
 }

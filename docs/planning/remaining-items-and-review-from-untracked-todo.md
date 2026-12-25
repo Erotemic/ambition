@@ -51,9 +51,6 @@ not use it when it is provoked; it gets the default provoked policy.
 
 - **R23.** The lever `hobford_barrier_lever` is public and opens both outpost
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
-- **R24.** The bear's music stop and impact picture depend on one scene id and one
-  sound name. A rename loses them with no error. `game/ambition_content/src/npc_lives.rs:211`,
-  `game/ambition_content/src/presentation/gate_terminal.rs:186`. (T584, T630)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
 - **R27.** The Hall's Gram Reaper room still has the cut wall panels that the

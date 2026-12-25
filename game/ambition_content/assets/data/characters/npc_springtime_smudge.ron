@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_smudge": (
+            display_name: "Percival Smudge",
+            // A painter whose work was not judged unacceptable, and he is deeply hurt.
+            manifest: "sprites/full/springtime_smudge_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.4),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Acceptable! Me!", "I put a goat in it. Nothing."],
+                hall: ["They banned everyone I admire. I got a certificate.", "I was told that my work is 'fine'. I haven't slept."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_smudge"),
+        ),
+    },
+)

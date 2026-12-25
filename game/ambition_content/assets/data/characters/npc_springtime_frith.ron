@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_frith": (
+            display_name: "Dudley Frith",
+            // A loyal citizen who comes to disapprove of the Unacceptable Art. This is his ninth visit.
+            manifest: "sprites/full/springtime_frith_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.6),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Disgusting. Budge up.", "I'm only here to be appalled."],
+                hall: ["I've been nine times. You can't be sure you're appalled after eight.", "Upstairs? Very fine. Very fine. I've not been."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_frith"),
+        ),
+    },
+)

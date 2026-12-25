@@ -220,6 +220,18 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
                 push(field, FindingKind::BothStated { inline_field, what });
             }
         }
+        // One file cannot say both that the character swims and that it drowns.
+        if entry.in_water == Some(super::InWater::Drowns)
+            && [entry.abilities.as_deref(), Some(&entry.actor_default_grants)]
+                .into_iter()
+                .flatten()
+                .any(|grants| ambition_platformer2d_core::AbilitySet::compose(grants).swim)
+        {
+            push(
+                "in_water",
+                FindingKind::BothStated { inline_field: "abilities", what: "answer to water" },
+            );
+        }
         if let Some(insets) = entry.hurtbox_insets {
             if entry.hurtboxes.is_some() {
                 push(

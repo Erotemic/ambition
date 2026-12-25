@@ -38,7 +38,8 @@ pub enum SettledMotionStatus {
     Aperture,
     Events,
     ReadyToProve,
-    ChangedState,
+    /// The step was quiet, and this part of the body was not the same after it.
+    ChangedState(&'static str),
     Proved(ProofMiss),
     Reused,
 }
@@ -209,7 +210,13 @@ macro_rules! fixed_body_state {
             }
 
             fn matches(&self, body: &BodyClustersMut<'_>) -> bool {
-                $(self.$field.same_bits(body.$field))&&+
+                self.changed(body).is_none()
+            }
+
+            /// The first part of `body` that is not the one captured.
+            fn changed(&self, body: &BodyClustersMut<'_>) -> Option<&'static str> {
+                $(if !self.$field.same_bits(body.$field) { return Some(stringify!($field)); })+
+                None
             }
         }
     };
@@ -354,10 +361,12 @@ impl SettledMotion {
         );
         if can_retain_result(&result, body) {
             encode_variable_state(model, body, &mut self.prior);
-            if prior_body.matches(body)
-                && self.prior == self.current
-                && same_motion(prior_motion.as_ref(), axis_motion(model))
-            {
+            let changed = prior_body.changed(body)
+                .or_else(|| (self.prior != self.current).then_some("variable state"))
+                .or_else(|| (!same_motion(prior_motion.as_ref(), axis_motion(model))).then_some("motion model"));
+            if let Some(changed) = changed {
+                self.status = SettledMotionStatus::ChangedState(changed);
+            } else {
                 result.events.contacts.share();
                 self.status = SettledMotionStatus::Proved(miss);
                 self.step = Some(Box::new(SettledStep {
@@ -373,8 +382,6 @@ impl SettledMotion {
                         .as_deref()
                         .expect("settled step records movement"),
                 }));
-            } else {
-                self.status = SettledMotionStatus::ChangedState;
             }
         }
         result

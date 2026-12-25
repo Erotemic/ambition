@@ -517,9 +517,20 @@ impl CardBodyDepth {
 /// The card view: install it beside the 2D presentation.
 pub struct CardViewPlugin;
 
+/// Sort lights into clusters on the CPU. The GPU road makes its buffers again
+/// and encodes five passes each frame for each 3D view, and the cards have no
+/// light. A stage with lights has a few of them. `PbrPlugin` makes the
+/// settings when it finishes, so this waits for the start.
+fn cluster_lights_on_the_cpu(settings: Option<ResMut<bevy::light::cluster::GlobalClusterSettings>>) {
+    if let Some(mut settings) = settings {
+        settings.gpu_clustering = None;
+    }
+}
+
 impl Plugin for CardViewPlugin {
     fn build(&self, app: &mut App) {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
+        app.add_systems(PreStartup, cluster_lights_on_the_cpu);
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
         app.init_resource::<CardRootDepths>();
@@ -661,6 +672,8 @@ pub fn present_card_view_rigs(
             // Indirect instance compaction can change the order of a
             // batch. Alpha-blended cards need their sorted order.
             bevy::render::view::NoIndirectDrawing,
+            // The cards are unlit: one cluster is enough for no lights.
+            bevy::light::cluster::ClusterConfig::Single,
             // As the TwinTrack spacetime view and the pause cube: a
             // higher-order Camera3d composited over the gameplay Camera2d,
             // its clear held to its own viewport.

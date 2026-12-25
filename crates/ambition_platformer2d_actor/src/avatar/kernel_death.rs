@@ -42,7 +42,8 @@ pub fn publish_kernel_reset_death(
 fn death_source_of(cause: ae::ResetCause) -> ambition_combat::HitSource {
     match cause {
         ae::ResetCause::LeftTheWorld => ambition_combat::HitSource::LeftTheWorld,
-        ae::ResetCause::Hazard | ae::ResetCause::Drowned | ae::ResetCause::Requested => {
+        ae::ResetCause::Drowned => ambition_combat::HitSource::Drowned,
+        ae::ResetCause::Hazard | ae::ResetCause::Requested => {
             ambition_combat::HitSource::Hazard
         }
     }

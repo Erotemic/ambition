@@ -88,6 +88,7 @@ fn tick_brain_with_view(
     // The nine ordinary arms answer for themselves — including the dead-actor
     // case, so there is exactly one place that decides what a corpse emits.
     if tick_simple_state_machine(sm, snapshot, out) {
+        ambition_characters::brain::state_machine::swim_stroke(snapshot, out);
         return;
     }
     // ⚠ EXHAUSTIVE over what the simple dispatcher declined. A new variant that
@@ -97,9 +98,10 @@ fn tick_brain_with_view(
         StateMachineCfg::BossPattern { cfg, state } => {
             tick_boss_pattern_via_state_machine(cfg, state, snapshot, out)
         }
-        StateMachineCfg::Smash { cfg, state } => ambition_combat::brain::smash::tick_smash(
-            cfg, state, actions, snapshot, perception.as_deref(), out,
-        ),
+        StateMachineCfg::Smash { cfg, state } => {
+            ambition_combat::brain::smash::tick_smash(cfg, state, actions, snapshot, perception.as_deref(), out);
+            ambition_characters::brain::state_machine::swim_stroke(snapshot, out);
+        }
         StateMachineCfg::Fighter { cfg, state } => {
             ambition_combat::brain::fighter::tick_fighter_owned(
                 cfg,

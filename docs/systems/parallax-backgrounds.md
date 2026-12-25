@@ -130,6 +130,7 @@ orbit cannot move a card. Cards at different depths paint in physical
 order; cards at one depth paint in their authored order. The 2D view
 projects each upright card head on from the eye of its view, an
 approximation of the perspective picture.
+Both views apply the haze of a card.
 
 ### Author a room's scenery
 

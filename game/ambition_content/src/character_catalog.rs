@@ -65,6 +65,8 @@ pub fn catalog_fragment(
     )?
     // What an Ambition character that states no verbs can do as an actor.
     .with_actor_default_abilities(ambition_platformer2d_core::AbilitySet::classic_actor())
+    // Each of them swims, unless its file says that it drowns (Jon).
+    .with_swimming_actors()
     // Ambition's actors keep the facing they jumped with, as Scout does (Jon,
     // 2026-10-30), so a back air strikes behind. A roll owes a recovery that a
     // person can punish. Scout's own roll owes none.

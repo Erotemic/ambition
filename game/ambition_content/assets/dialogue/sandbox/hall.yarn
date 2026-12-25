@@ -3072,6 +3072,48 @@ Prudence Crumb: Mind the flour. It's gone by noon.
     Prudence Crumb: Nobody's ever thought to check. Let's keep it that way.
 ===
 
+title: hall_npc_springtime_kerchief
+---
+Dorothea Kerchief: Hold still. Forehead. Good.
+-> What if it isn't good?
+    Dorothea Kerchief: Then you've done something. We'd work out what.
+===
+
+title: hall_npc_springtime_laurel
+---
+Augusta Laurel: Stand in the light, please. No, the approved light.
+-> Do the robots like painting?
+    Augusta Laurel: They're excellent at it. I've never thought to ask the other thing.
+===
+
+title: hall_npc_springtime_cartouche
+---
+Ambrose Cartouche: Everyone in this hall is worth something. I've a list.
+-> What am I worth?
+    Ambrose Cartouche: To whom?
+===
+
+title: hall_npc_springtime_smudge
+---
+Percival Smudge: Do I look unacceptable to you?
+-> Yes.
+    Percival Smudge: You're very kind.
+-> No.
+    Percival Smudge: That's what they said.
+===
+
+title: hall_npc_springtime_thorne
+---
+Nettie Thorne: Real flowers in this hall? No. I checked.
+-> Do you miss autumn?
+    Nettie Thorne: I'm not allowed to. I do it anyway, in the shed.
+===
+
+title: hall_npc_springtime_frith
+---
+Dudley Frith: I'm told some of the people in here are unsuitable. Which ones? I'd like to stand near them and tut.
+===
+
 title: hall_npc_evil_prentice
 ---
 Silas Prentice: You're not an inspector. Good.

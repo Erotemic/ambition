@@ -15,21 +15,35 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** *Done 2026-12-25:* a phone no longer gets the
-   separate parts of 124 songs that play only as a whole mix
-   (`unplayed_music_parts`): 375 files, 265 MiB. The files of the package are 2,217 MiB,
-   from 2,482, without the native library. This was read from the packager's own list;
-   no APK was built again. Before it, the Android APK set was 2,565 MiB (2026-12-24, a
-   debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
-   music 730, the native library 219. Nobody has run this set on a device. Lossless
-   WebP makes the full-size pictures 13% smaller and decodes at the same speed
+3. **Make the package smaller.** The Android APK set is 2,289 MiB (2026-12-25 05:35, a
+   debug-signed arm64 build on the VM, all 31,011 files checked), from 2,390 MiB that morning, 2,565 MiB on 2026-12-24 and 3,181 MiB on
+   2026-12-20: pictures 1,663, music and sound 483, the native library 212. A phone no
+   longer gets the separate parts of 124 songs that play only as a whole mix
+   (`unplayed_music_parts`, 265 MiB). The build script now clears the native libraries of
+   each other ABI: an old emulator library had put 183 MiB into the phone's APK. The
+   packager checked all 30,524 files. **Nobody has run this set on a phone.** The same code built
+   for x86_64 runs on the Android 15 emulator of the VM (2026-12-25): the menu, the hub, the HUD and the touch
+   controls. The arm64 set stops there at its first Java call, most likely a fault of the emulator's
+   ARM translation. Next:
+   lossless WebP makes the full-size pictures 13% smaller and decodes at the same speed
    (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
    from the bytes, and the package check compares the hash of each file, so
-   convert before the contract is made. The library is 895 MiB before compression, and the
-   sprite part tables are 391 MiB of it.
-4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
-   of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
-   the graph clearer. Do not carve only because a crate is large.
+   convert before the contract is made. The library is 866 MiB before compression, and the
+   sprite part tables are 391 MiB of it (2026-12-24).
+   **WebP costs more than it seemed (2026-12-25):** it saves 15% of a picture with its clear pixels kept
+   exact, but it needs a new decoder in 11 lock files and a loader in the place of Bevy's. A tighter PNG saves 0.7%.
+   Look first at the largest art. **Done:** three great forms (Fan Belly, Belle Bloom, Nettle Cap) kept a
+   new picture of each petal for each small bend. Their parts now fill 987 MiB of video memory at full
+   size, from 1,757, and about 70 MiB less of the APK set. GNU-ton's two whole-figure
+   sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
+   forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
+   wardrobes, effects and stages make their names at run time.
+4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
+   `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
+   nor the portals. No other link of the chain is one file: the next is the join of `actor_spawn`
+   with construction, about 70 files. Join two crates when that makes the graph clearer. Do not
+   carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
@@ -150,6 +164,12 @@ and 2.8.
 
 ## Requests
 
+- **The art store holds 1.7 million files, and 83,000 are in use.** (2026-12-25, for Jon) A walk of it fills
+  the file handles of the shared folder: `Too many open files` then stops a first build for a new target, the
+  packager, and git. `sprites.sh --gc --dry-run --grace-days 2` finds 40,215 old bundles and
+  17,768 pictures to remove, 109 GB. It must run with each game and tool closed, so Jon decides. Until
+  then, `echo 2 > /proc/sys/vm/drop_caches` each 20 seconds gets a build through.
+
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
 
@@ -157,9 +177,14 @@ owner page. None has a new failing test yet.
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
-  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  settled. Read next: the 2.5D view and character rigs; the other Python
   tools and the submodules.
+- **The foreground art is as large as the room.** (2026-12-25, for Jon) Its pictures frame a
+  view: things hang into the top and stand in the bottom, and the middle is empty. Since
+  2026-12-11 a foreground with no authored place is stretched over the whole room, so a view of a wide
+  room shows its empty middle. 324 rooms have a real picture. The
+  old way still works for a panel with no `SceneryLayout`. The pictures are plain
+  silhouettes, so Jon says first if he wants them back, redrawn, or gone.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
@@ -170,29 +195,16 @@ owner page. None has a new failing test yet.
   room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
   have two live rooms now. Compare the room, as `roster_of` does, before instanced
   rooms come.
-- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
-  and are corrected: she aims her lanes at each warning, and the light over a lane
-  goes when its crystal falls. The check now stops at the split: the test's player
-  is in the air, 21 px from the middle of the gap, when the blow lands
-  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
-  warning is too short from there, or if the test starts its walk too late:
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.
-- **Arrivals inside a painted wall.** (static review S56) The map validator now warns
-  of them: `science.ldtk` (the exit `LoadingZone-409754` of
-  `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
-  and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
-  `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
-  place that the author did not choose.
-- **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
-  feature. `cargo test -p` of a set without `ambition_app` stops on it.
-- **The policy lane is red.** (2026-12-25) `cargo test -p ambition_workspace_policy`, 9 findings. Correct
-  each, or name it in the policy with its reason:
-  - `game/ambition_tables/src/fifty_two.rs` reads `dir_at` three times. A card is not a body, so it
-    has no resolved frame.
-  - `crates/ambition_breakables/src/returning.rs` sets the place and the speed of an item that a
-    returning solid moves.
-  - `game/ambition_app/examples/hall_bench.rs` sets the place and the speed of its walker.
-  - `ambition_durable_sections` is not in the list of what the runtime can depend on.
-- **Two unit tests fail on main.** (2026-12-24)
-  `items_that_replace_each_other_share_a_box` (the inventory page has no place for
-  `gatepart`) and `a_cart_drawn_from_parts_keeps_its_rider_between_its_panels`.
+- **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
+  game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
+  lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and
+  `frontier_freight_tail_rail_west`.
+- **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
+  of `hub_public_gate_zone`. The cause is not known:
+  `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.
+- **A room does not open when its entry music is missing.** (2026-12-25) `scripts/content_status.py` says that the
+  game runs without the music. But the load of the first room fails, and the game stays on the
+  launcher (`crates/ambition_platformer2d/src/world_flow/first_room_art.rs`). Decide if music can stop a room.
+- **The peer input payload has a new value and no new identity.** (2026-12-25) `AttackStrengthHint::NoSmash` came with
+  `eb85b905d0`, and `test_the_input_payload_ratchet_holds_against_the_live_tree` is red on it: the identity is
+  still 12.

@@ -587,6 +587,8 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         actor_on_ground: true,
         side_contact_normal: None,
         turns_at_walls: false,
+        swimming: false,
+        bank_ahead: false,
         ground_ends_ahead: false,
         attack_kit: Vec::new(),
         melee_reach: None,
@@ -1672,6 +1674,51 @@ mod authored_enemy_reads_its_character {
             assert_eq!(*policy, aggression);
             assert_eq!(config.tuning.is_hostile, authored_disposition.is_hostile());
         }
+    }
+
+    /// A placement's `reward` is what its body leaves, and one that authors
+    /// none carries no drops of its own.
+    #[test]
+    fn a_placed_enemy_carries_its_authored_reward() {
+        use ambition_combat::components::DefeatDrops;
+        use ambition_platformer2d_world::rooms::PickupKind;
+        let drops = |reward: Option<PickupKind>| {
+            let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+            let mut spec = ambition_platformer2d_world::rooms::EnemySpawnSpec::new(
+                ambition_entity_catalog::placements::CharacterBrain::Custom("medium_striker".to_string()),
+                "npc_busy_beaver",
+            );
+            spec.reward = reward;
+            let authored = ambition_platformer2d_world::rooms::Authored::new(
+                "EnemySpawn-rich", "Beaver",
+                ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(20.0, 30.0)), spec,
+            );
+            let mut app = App::new();
+            app.insert_resource(crate::construction::fixtures::catalog());
+            app.insert_resource(prepared_complete());
+            app.add_systems(Update, move |mut commands: Commands,
+                prepared: bevy::prelude::Res<ambition_characters::prepared::PreparedCharacterRegistry>| {
+                let root = commands.spawn_empty().id();
+                ambition_platformer2d_actor_spawn::spawn_enemy_with_faction_into(&sprite_content,
+                    &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(
+                        &mut commands, SessionSpawnScope::UNSCOPED, root,
+                    ),
+                    &Default::default(), &prepared, &Default::default(), &authored, &[],
+                    ambition_characters::actor::ActorFaction::Enemy,
+                    ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
+                );
+            });
+            app.update();
+            let world = app.world_mut();
+            let mut q = world.query_filtered::<Option<&DefeatDrops>, bevy::prelude::With<ActorConfig>>();
+            q.single(world).expect("one constructed body").cloned()
+        };
+        let base = || DefeatDrops { source: "EnemySpawn-rich".into(), ..Default::default() };
+        assert_eq!(drops(None), None);
+        assert_eq!(drops(Some(PickupKind::Item { item_id: "shuriken".into() })),
+            Some(DefeatDrops { ability: Some("shuriken".into()), ..base() }));
+        assert_eq!(drops(Some(PickupKind::Currency { amount: 50 })), Some(DefeatDrops { coins: 50, ..base() }));
+        assert_eq!(drops(Some(PickupKind::Health { amount: 2 })), Some(DefeatDrops { heal: 2, ..base() }));
     }
 
     /// Spawn one enemy and report the respawn policy its body ended up with.

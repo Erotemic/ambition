@@ -128,17 +128,18 @@ machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the t
 the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
 and 2.8.
 
-- **The sprite tables** are 2.9 s of the 6.6 s, by the log lines at 1.6, 3.5 and
-  4.5 s. Preparing them in memory on the VM takes 1.0 s with 12 threads and 3.8 with
-  1 (debug build, warm caches). The rest is not known; reading the files is a
-  candidate.
+- **Timed on the VM** (debug build, warm files, from the pack to the end of
+  `init_sandbox_resources`): 2.7 s, with no large part. Libraries 0.55, pack 0.5, sprite
+  tables 0.9, the rest of the sprite content 0.65, characters 0.1. With 4 CPUs it is 3.1 s.
+  The 5.3 s of `AmbitionGameSimulationPlugin` in the Tracy capture holds these: a
+  build ran at the time.
 - **Done:** the first launch after an art publish projected the landmarks of the whole
   cast from text, because one cache row held them all. It now takes each table from
   its own row: 3.7 s to 0.31 (debug build, 12 threads). A launch with no change takes
   0.02 s. The rigs and portraits are read in parallel (1.2 s to 1.0).
-- **Next:** give `init_sandbox_resources` and the pack compile their own zones. The
-  Tracy capture gives 5.3 s to `AmbitionGameSimulationPlugin`, and the plugins in
-  it are 1.8 s of that.
+- **Done:** the index of the library's files is made once and not twice.
+- **Next, if it matters:** a cache of the prepared library index, keyed by
+  `published.json`. Each other step is under 0.4 s.
 
 ## Limits
 

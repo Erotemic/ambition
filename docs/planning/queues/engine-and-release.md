@@ -30,6 +30,9 @@ story that we can trust.
 6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
    let a game set the policy. Do stages 1 and 2 of the
    [plan](../engine/solid-return-policy.md). It is independent of the items above.
+7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
+   The [plan](../engine/belt-frame-cost.md) goes on from
+   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
 
 ## Story route
 

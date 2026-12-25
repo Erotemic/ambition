@@ -777,13 +777,15 @@ pub(super) enum FixturePlane {
 /// left to right. Solid ground that starts at or above the waterline hides the
 /// water it fills: a bank a player walks on is stone, not a pane of water.
 ///
-/// Ground that starts below the waterline is a bed, and the water covers it.
+/// Ground that starts below the waterline is a bed, and the water covers it. A
+/// block with no colour of its own (a reef rock) is drawn by a prop with another
+/// outline, and the water covers that too.
 /// This is presentation only. The region a body swims in does not change.
 fn open_water<'a>(region: &ae::WaterRegion, blocks: impl IntoIterator<Item = &'a ae::Block>) -> Vec<(ae::Vec2, ae::Vec2)> {
     let (min, max) = (region.aabb.center() - region.aabb.half_size(), region.aabb.center() + region.aabb.half_size());
     let solids: Vec<(ae::Vec2, ae::Vec2)> = blocks
         .into_iter()
-        .filter(|block| matches!(block.kind, ae::BlockKind::Solid))
+        .filter(|block| matches!(block.kind, ae::BlockKind::Solid) && block.art_color.is_none_or(|[.., alpha]| alpha > 0.0))
         .map(|block| {
             let (centre, half) = (block.aabb.center(), block.aabb.half_size());
             (centre - half, centre + half)
@@ -856,6 +858,9 @@ fn spawn_water_region(
                     size: render,
                 },
                 Name::new("Water backdrop"),
+                // It ends where the water ends. Farther back, the perspective
+                // draws it smaller and the scene shows between it and the bed.
+                FixturePlane::Water,
                 WorldSprite,
                 RoomVisual,
             ),
@@ -956,6 +961,9 @@ mod water_backdrop_tests {
             Default::default(),
         );
         assert_eq!(open_water(&water, &[]), vec![(v(0.0, 100.0), v(1000.0, 160.0))]);
+        let mut rock = ae::Block::solid("rock drawn by a prop", v(400.0, 50.0), v(80.0, 150.0));
+        rock.art_color = Some([0.0; 4]);
+        assert_eq!(open_water(&water, &[rock]), vec![(v(0.0, 100.0), v(1000.0, 160.0))]);
         let blocks = [
             ae::Block::solid("bank", v(-50.0, 100.0), v(250.0, 200.0)),
             ae::Block::solid("bed", v(300.0, 140.0), v(100.0, 60.0)),

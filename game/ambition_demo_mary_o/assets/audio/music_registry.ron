@@ -25,7 +25,7 @@
         // once on its opening hit, rather than crossfading.
         (id: "mary_o_you_died", display_name: "Mary O You Died", one_shot: true),
         // The course-clear sting over the flagpole, cutting in the same way:
-        // three bars at 132 bpm, about 5.5 s. Nothing is timed against it.
+        // three bars at 132 bpm, about 5.5 s. `flag.victory_music_seconds` holds the level for it.
         (id: "mary_o_flag_victory", display_name: "Mary O Flag Victory", one_shot: true),
         // The star. It LOOPS while the quasar burns, and the level theme
         // returns when the priority claim is released.

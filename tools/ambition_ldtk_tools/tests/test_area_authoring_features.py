@@ -324,6 +324,25 @@ def test_connect_to_inserts_reciprocal_loading_zone(tmp_path: Path) -> None:
         )
     print("ok: connect_to inserts reciprocal LoadingZone into the target level")
 
+    # A second run replaces its own door, with the same identity, and the hub
+    # still reads as its generator left it.
+    from ambition_ldtk_tools import generated_record
+
+    generated_record.record(ldtk_copy, ["central_hub_main"])
+    spec = json.loads(spec_path.read_text())
+    spec["connect_to"][0]["px"] = [256, 600]
+    spec_path.write_text(json.dumps(spec))
+    r = run_tool(spec_path, ldtk_copy, "--no-repair", "--replace-existing", "--overwrite-hand-edits")
+    assert r.returncode == 0, r.stderr
+    project = json.loads(ldtk_copy.read_text())
+    hub = next(l for l in project["levels"] if l["identifier"] == "central_hub_main")
+    doors = [
+        (e["iid"], e["px"]) for lay in hub["layerInstances"] for e in lay.get("entityInstances") or []
+        if any(f["__identifier"] == "id" and f.get("__value") == "connect_door" for f in e["fieldInstances"])
+    ]
+    assert doors == [(inst["iid"], [256, 600])]
+    assert generated_record.owner_in(ldtk_copy, hub, project)[0] == "generated"
+
 
 def test_unknown_entity_type_suggestion(tmp_path: Path) -> None:
     td = tmp_path

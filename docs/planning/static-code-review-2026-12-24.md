@@ -17,9 +17,7 @@ three readers, one part each. This is not a read of all the code around it.
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
-| S55 | low | 82% | checked | A brick that a rewind restores stays invisible |
 | S56 | low | 98% | run | The map validator does not see painted walls |
-| S57 | low | 97% | run | `area create --replace-existing` refuses a room with `connect_to` the second time |
 | S67 | low | 75% | traced | A save in the middle of a Monty round offers "door 0" and "door 0" |
 | S68 | low | 80% | checked | The custody handoff looks for the new holder on the session root, not the room root |
 
@@ -119,22 +117,6 @@ keeps its count was not read to the end.
 wait for the end of the battle, and compare each drawn pile with `War::count`. Disproved
 if they are equal.
 
-### S55. A brick that a rewind restores stays invisible
-
-Static only. Confidence 82%. Checked. Severity: low.
-
-`crates/ambition_render/src/rendering/world.rs` (`sync_removed_block_visuals`)
-
-**Scenario:** when a block is removed, its picture is despawned, and only a room load makes
-block pictures. `BrokenBricks` and `SpentMonitors` are rollback state. If a guest predicts a
-break that did not happen, the correction puts the block back in the collision and not in the
-picture. The block is solid and invisible until the room is loaded again.
-
-**Direction:** hide the picture and show it again, and do not despawn it.
-
-**Confirm:** put a name in `removed_block_names`, update, remove the name, update. Disproved if
-the picture is there.
-
 ### S56. The map validator does not see painted walls
 
 Static only for the game; the check was run on the shipped maps. Confidence 98%.
@@ -154,26 +136,6 @@ into the floor or an edge. In `frontier_freight_tail`, the whole body arrives in
 the arrivals it finds.
 
 **Confirm:** put an arrival inside painted wall in a scratch map and run the validator.
-
-### S57. `area create --replace-existing` refuses a room with `connect_to` the second time
-
-Static only for the game; reproduced with the tool on a scratch copy. Confidence 97%.
-Severity: low.
-
-`tools/ambition_ldtk_tools/ambition_ldtk_tools/area_authoring.py`
-(`add_reciprocal_loading_zone`), `area/plan.py`
-
-**Scenario:** the first run makes a door in the target room. The second run finds that door in
-the place where it wants to put it, and stops with "connect_to placement overlaps existing
-entity". The new door also changes the fingerprint of the target room, so the target reads as
-hand-edited and its own generator refuses it.
-
-**Reach:** the specs with `connect_to`: the portal and cellular labs, the dark room and
-`gate_network/`.
-
-**Direction:** replace the door that this area made before, and record the target room again.
-
-**Confirm:** run the command twice on a scratch copy of a world.
 
 ### S67. A save in the middle of a Monty round offers "door 0" and "door 0"
 

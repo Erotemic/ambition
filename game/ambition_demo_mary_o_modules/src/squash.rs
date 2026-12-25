@@ -72,7 +72,7 @@ pub fn stomper(contact: &BodyContact, band: f32) -> Option<usize> {
 /// The mark of a stomp on `stomped`: where the feet meet its head.
 pub fn stomp_cue(stomped: &ContactBody) -> Cue {
     let [x, y] = stomped.position;
-    Cue { cue: "stomp".into(), at: [x, y - stomped.size[1] * 0.5], size: stomped.size[1] }
+    Cue { cue: "stomp".into(), at: [x, y - stomped.size[1] * 0.5], size: stomped.size[1], ..Cue::default() }
 }
 
 fn squash(inv: &mut Invocation<'_>) -> Result<(), Fault> {

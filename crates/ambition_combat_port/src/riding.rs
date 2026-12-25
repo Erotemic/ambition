@@ -170,38 +170,57 @@ ambition_extension_sdk::script_port!(BurstPort);
 ///   states a look.
 /// * **Owner** — `ambition_abilities::extension` (`VfxMessage::Cue`), in the
 ///   live room of the body. A name that is no cue is refused with a warning.
-/// * **Time** — offered in `body_contact`.
+/// * **Time** — offered in `body_contact`, `boss_conduct` and
+///   `technique_execution`.
 pub struct CuePort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cue {
     pub cue: String,
     pub at: [f32; 2],
+    /// Which way it goes (+y down). Zero: it has no direction.
+    pub toward: [f32; 2],
+    /// How strong it is, `0..=1`.
+    pub strength: f32,
     /// How tall the body is that it happens to, in world units.
     pub size: f32,
 }
 
+impl Default for Cue {
+    fn default() -> Self {
+        Self { cue: String::new(), at: [0.0; 2], toward: [0.0; 2], strength: 1.0, size: 48.0 }
+    }
+}
+
 impl Port for CuePort {
-    const KEY: PortKey = PortKey::new("ambition.feedback.cue", 1);
+    const KEY: PortKey = PortKey::new("ambition.feedback.cue", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = Cue;
 
     fn encode(v: &Cue, out: &mut Vec<u8>) {
         wire::put_str(out, &v.cue);
         wire::put_vec2(out, v.at);
+        wire::put_vec2(out, v.toward);
+        wire::put_f32(out, v.strength);
         wire::put_f32(out, v.size);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<Cue, WireError> {
-        Ok(Cue { cue: r.str()?.to_owned(), at: r.vec2()?, size: r.f32()? })
+        Ok(Cue { cue: r.str()?.to_owned(), at: r.vec2()?, toward: r.vec2()?, strength: r.f32()?, size: r.f32()? })
     }
 }
 
 ambition_extension_sdk::port_record! {
     Cue {
+        /// A row of `particle_looks` (`heavy_landing`).
         cue: String,
         at: [f32; 2],
-        size: f32,
+        /// Which way it goes (+y down); zero for no direction.
+        toward: [f32; 2] = [0.0, 0.0],
+        /// From 0 to 1.
+        strength: f32 = 1.0,
+        /// How tall the body is, in world units.
+        size: f32 = 48.0,
     }
 }
 ambition_extension_sdk::script_port!(CuePort);

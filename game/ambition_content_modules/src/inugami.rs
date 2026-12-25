@@ -62,9 +62,10 @@ use ambition_boss_special_port::{
     WearPort, Wearer,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
+    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
     HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -313,8 +314,6 @@ const FIRE_CORE: [f32; 4] = [1.0, 0.88, 0.84, 1.0];
 const WARD_FIRE: [f32; 4] = [0.45, 0.75, 1.0, 1.0];
 /// Its lightning: his own colours.
 const SPARK: [f32; 4] = [1.0, 0.93, 0.72, 1.0];
-const ARC: [f32; 4] = [0.66, 0.84, 1.0, 1.0];
-const DUST: [f32; 4] = [0.74, 0.70, 0.66, 1.0];
 /// Morinu's talismans: white paper.
 const PAPER: [f32; 4] = [0.98, 0.96, 0.88, 1.0];
 /// Her talismans pasted on it (a `worn_gear` row): from when her spell breaks
@@ -609,6 +608,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 AttackMarkPort::KEY,
                 CameraShakePort::KEY,
                 RidingHitboxPort::KEY,
@@ -775,7 +775,7 @@ fn bolt_down_with_launch(inv: &mut Invocation<'_>, slot: u32, generation: u32, x
 fn mark(inv: &mut Invocation<'_>, x: f32, floor: f32, k: u32, ticks: u32) -> Result<(), Fault> {
     if ticks % 3 == k % 3 {
         let across = ((ticks / 3 + k * 5) % 5) as f32 / 4.0 * 2.0 - 1.0;
-        burst(inv, Vec2::new(x + across * BOLT_WIDTH * 0.5, floor - 3.0), 3, 90.0, ARC, "spark")?;
+        cue(inv, cues::ELECTRIC_ARC, Vec2::new(x + across * BOLT_WIDTH * 0.5, floor - 3.0), 0.24)?;
     }
     Ok(())
 }
@@ -1252,7 +1252,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if crossed(DEATH_FALL.1) && !hellfire {
             let chin = Vec2::new(at.x, hall.floor - 4.0);
             play(inv, SFX_SLAM, chin)?;
-            burst(inv, chin, 18, 220.0, DUST, "dust")?;
+            cue(inv, cues::HEAVY_LANDING, chin, 0.55)?;
         }
         // A head built dead lies by his body; one that died falls where it was.
         if c.dead_for.is_none() {
@@ -1452,7 +1452,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.crashed = true;
             let face = Vec2::new(at.x + crash_dir * half.x, at.y);
             play(inv, SFX_SLAM, face)?;
-            burst(inv, face, 40, 380.0, DUST, "dust")?;
+            cue_toward(inv, cues::WALL_CRASH, face, 1.0, Vec2::new(-crash_dir, 0.0))?;
             burst(inv, face, 24, 300.0, WARD_FIRE, "spark")?;
             shake(inv, SHAKE_DIVE * 1.5)?;
         }
@@ -1939,7 +1939,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
             Move::Gutter if onset => {
                 play(inv, SFX_SLAM, Vec2::new(pos.x, hall.floor - 4.0))?;
-                burst(inv, Vec2::new(pos.x, hall.floor - 4.0), 16, 200.0, DUST, "dust")?;
+                cue(inv, cues::HEAVY_LANDING, Vec2::new(pos.x, hall.floor - 4.0), 0.5)?;
             }
             _ => {}
         }
@@ -1951,7 +1951,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         play(inv, SFX_SLAM, jaws)?;
         play(inv, SFX_SHOCK, jaws)?;
         shake(inv, SHAKE_DIVE)?;
-        burst(inv, jaws, 30, 320.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, jaws, 0.85)?;
         burst(inv, jaws, 16, 260.0, FIRE, "spark")?;
         c.box_generation = c.box_generation.wrapping_add(1);
         c.shock_left = Some(pos.x);
@@ -1973,7 +1973,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         shock_path(inv, side, c.shock_floor, x, wall, 0.0)?;
         danger::area(inv, slot, (Vec2::new(x, c.shock_floor - SHOCK_HALF.y), SHOCK_HALF), 1.0)?;
         if c.ticks % 2 == 0 {
-            burst(inv, Vec2::new(x, c.shock_floor - 8.0), 5, 200.0, DUST, "dust")?;
+            cue(inv, cues::GROUND_WAVE, Vec2::new(x, c.shock_floor - 8.0), 0.9)?;
             burst(inv, Vec2::new(x, c.shock_floor - 8.0), 2, 160.0, FIRE, "spark")?;
         }
         inv.submit::<HeldDamageBoxPort>(HeldDamageBox {

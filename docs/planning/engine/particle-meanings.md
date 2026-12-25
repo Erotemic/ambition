@@ -23,7 +23,9 @@ senders use names. The senders in "Open" still give numbers.
 
 - **A module names a cue too**, on the port `ambition.feedback.cue` (`particle_cue`
   in a script). Mary-O's squash and shell modules send `stomp`. The port is open to
-  `body_contact` entries. Install it for the boss phases when you convert them.
+  `body_contact`, `boss_conduct` and `technique_execution` entries. The names that
+  bosses use are in `ambition_content_modules::cues`. A cue has a strength: a small
+  landing and a large one are the same cue.
 
 To add a cue, add it to `crates/ambition_vfx/src/cue.rs` with a sentence that says
 what it means, and add its shared row. A test refuses a cue with no row.
@@ -41,7 +43,7 @@ These still give numbers in code. Convert each one when you work on it.
 
 | Sender | What must be separated |
 |---|---|
-| Boss modules (`ambition.feedback.burst`) | foot stomps, body falls, machine smoke, honey, fire, electricity. Machine smoke must use `smoke`, small and slow |
+| Boss modules (`ambition.feedback.burst`) | the sparks in the colour of one boss: fire, serum, spirit fire, gold. Stomps, falls, shocks, rubble, smoke, honey and electricity are cues (`ambition_content_modules::cues`) |
 | `HitBurst::HURT` | the red shards of a player that is hit |
 | Launch trail, knockout, dizzy stars | these calculate their look from the flight; give the colours to rows |
 | Mary-O and Sanic rules | already in data, by event. Move them to rows if a second game needs them |

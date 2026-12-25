@@ -336,6 +336,8 @@ impl RecoveryLens {
         self.world
             .blocks
             .iter()
+            // Nobody rests on a hazard.
+            .filter(|block| block.kind != ae::BlockKind::Hazard)
             .map(|block| {
                 let aabb = block.aabb;
                 let clamped = ae::Vec2::new(

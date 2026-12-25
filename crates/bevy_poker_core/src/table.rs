@@ -49,6 +49,10 @@ pub struct SessionLimits {
     /// End after this many hands.
     #[serde(default)]
     pub max_hands: Option<u32>,
+    /// Seats with no chips get new ones between hands, so one player who holds
+    /// every chip is not the end.
+    #[serde(default)]
+    pub refills: bool,
     /// End when a hero holds at least this many chips between hands.
     #[serde(default)]
     pub hero_target: Option<Chips>,
@@ -851,7 +855,8 @@ impl Table {
         let funded = final_stacks.iter().filter(|&&c| c > 0).count();
         let limits = &self.config.limits;
         let on_target = limits.hero_target.and_then(|target| limits.heroes.iter().copied().find(|&h| final_stacks[h] >= target));
-        let end = if funded <= 1 {
+        let hands_left = limits.max_hands.is_none_or(|max| self.hand < max);
+        let end = if funded <= 1 && !(limits.refills && hands_left) {
             Some(SessionEnd::LastStanding { winner: (0..seats).find(|&s| final_stacks[s] > 0).unwrap_or(0) })
         } else if let Some(&seat) = self.leaving.first() {
             Some(SessionEnd::Left { seat })

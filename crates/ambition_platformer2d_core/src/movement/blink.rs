@@ -44,6 +44,10 @@ pub fn complete_blink_clusters(
     kinematics.vel = frame.to_world(local_vel);
     state.fast_falling = false;
     state.wall_hold = crate::WallHold::None;
+    // The ledge and the rope belong to the place the body left. Kept, a hang
+    // put the body back on its lip in the same tick.
+    state.ledge_grab = None;
+    state.wire = None;
     state.dash_timer = 0.0;
     // The rope hangs in the place that was left.
     state.wire = None;
@@ -119,6 +123,8 @@ pub fn blink_destination_to_point_clusters(
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BlinkIntent {
     pub target: Vec2,
+    /// From the body to where its travel begins: zero, but for a hang.
+    clear: Vec2,
     pub precision: bool,
 }
 
@@ -139,13 +145,28 @@ impl BlinkIntent {
             let facing = kinematics.material.orthogonal().x_axis * kinematics.facing;
             state.blink_pending_dir.normalize_or(facing) * distance
         };
-        Some(Self { target: kinematics.pos + offset, precision })
+        // A hang holds the body a little into the wall of its lip, and a sweep
+        // that begins in a solid goes nowhere: it begins just clear of it.
+        let clear = state.ledge_grab.map_or(Vec2::ZERO, |grab| {
+            kinematics.material.orthogonal().x_axis
+                * (grab.contact.wall_normal_x.signum() * (crate::ledge_grab::LEDGE_HANG_OVERLAP + HANG_SKIN))
+        });
+        Some(Self { target: kinematics.pos + clear + offset, clear, precision })
     }
 
     pub fn arrival(self, world: &World, kinematics: &crate::BodyKinematics, abilities: &crate::BodyAbilities) -> Vec2 {
-        blink_destination_to_point_clusters(world, kinematics, abilities, self.target)
+        let from = crate::BodyKinematics { pos: self.start(kinematics), ..*kinematics };
+        blink_destination_to_point_clusters(world, &from, abilities, self.target)
+    }
+
+    /// Where the travel begins.
+    pub(crate) fn start(self, kinematics: &crate::BodyKinematics) -> Vec2 {
+        kinematics.pos + self.clear
     }
 }
+
+/// The gap between a wall and the start of a blink from a hang on it.
+const HANG_SKIN: f32 = 0.1;
 
 fn blink_destination_internal(
     world: &World,

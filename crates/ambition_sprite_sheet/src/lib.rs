@@ -791,7 +791,9 @@ impl SheetRegistry {
     /// of a sheet that has the smaller ones, so a loader that takes
     /// [`Self::get`] and draws its image shows nothing on that device.
     pub fn get_at_scale(&self, target: &str, suffix: Option<&str>) -> Option<&SheetRecord> {
-        suffix.and_then(|suffix| self.get(&format!("{target}.{suffix}"))).or_else(|| self.get(target))
+        suffix
+            .and_then(|suffix| self.get(&format!("{}.{suffix}", self.canonical_key(target)?)))
+            .or_else(|| self.get(target))
     }
 
     /// Every target a later manifest took from an earlier one with a different

@@ -241,6 +241,54 @@ def center(rect_value):
     return (x + w * 0.5, y + h * 0.5)
 
 
+#: The Collision values that stop a body from each side: solid and the two
+#: blink walls (`area_authoring._COLLISION_SOLID` and its neighbours).
+WALL_VALUES = frozenset({1, 3, 4})
+
+
+class PaintedWalls:
+    """The painted wall cells of one level, in the level's own pixels."""
+
+    def __init__(self, grid: int, width: int, cells: set[tuple[int, int]]):
+        self.grid, self.width, self.cells = grid, width, cells
+
+    def _touched(self, area):
+        x, y, w, h = area
+        g = self.grid
+        for cy in range(int(y // g), int(-(-(y + h) // g))):
+            for cx in range(int(x // g), int(-(-(x + w) // g))):
+                yield cx, cy
+
+    def covers(self, area) -> bool:
+        return bool(self.cells) and all(cell in self.cells for cell in self._touched(area))
+
+    def depth(self, area) -> float:
+        """How far `area` is in a wall: the greatest of the least pushes, one
+        for each cell, that take it out of that cell."""
+        x, y, w, h = area
+        g = self.grid
+        return max(
+            (
+                min(
+                    min(x + w, (cx + 1) * g) - max(x, cx * g),
+                    min(y + h, (cy + 1) * g) - max(y, cy * g),
+                )
+                for cx, cy in self._touched(area)
+                if (cx, cy) in self.cells
+            ),
+            default=0.0,
+        )
+
+
+def painted_walls(level) -> PaintedWalls:
+    for layer in level.get("layerInstances") or []:
+        if layer.get("__identifier") == "Collision":
+            wide = int(layer.get("__cWid") or 1)
+            cells = {(i % wide, i // wide) for i, v in enumerate(layer.get("intGridCsv") or []) if v in WALL_VALUES}
+            return PaintedWalls(int(layer.get("__gridSize") or 16), wide, cells)
+    return PaintedWalls(16, 1, set())
+
+
 def player_spawn_rect(position, half_w=14.0, half_h=23.0):
     x, y = position
     return (x - half_w, y - half_h, half_w * 2.0, half_h * 2.0)
@@ -1065,6 +1113,7 @@ def validate_project(
     area_bounds = {}
     area_zones = defaultdict(dict)
     area_solids = defaultdict(list)
+    area_walls = defaultdict(list)
 
     for level in levels:
         identifier = level.get("identifier", "<unnamed>")
@@ -1137,6 +1186,9 @@ def validate_project(
             area_solids[area].append(
                 (world_x + sx, world_y + sy, sw, sh, identifier, entity_name(solid))
             )
+
+        painted = painted_walls(level)
+        area_walls[area].append((world_x, world_y, identifier, painted))
 
         for entity in layer.get("entityInstances") or []:
             ident = entity.get("__identifier")
@@ -1270,6 +1322,11 @@ def validate_project(
                                 f"EdgeExit LoadingZone {entity.get('iid')} in {identifier!r} overlaps solid {entity_name(solid)}; "
                                 "split the wall or move the zone so the exit is physically reachable"
                             )
+                    if painted.covers(zone_rect):
+                        warnings.append(
+                            f"EdgeExit LoadingZone {entity.get('iid')} in {identifier!r} is all inside painted wall; "
+                            "open the wall or move the zone so the exit is physically reachable"
+                        )
                 # That is exactly what kept Mary-O's two 1-1 zones out of `mary_o.ldtk`.
                 #
                 # and a landing pad that names a target is not merely
@@ -1400,6 +1457,17 @@ def validate_project(
                 errors.append(
                     f"LoadingZone {zone_id!r} in {source_level!r} arrives inside solid {solid_name} from {solid_level!r} "
                     f"in target area {target_room!r}; move the target zone or split collision around it"
+                )
+                break
+        # The game moves an arrival that is blocked to a free place near it,
+        # so this one is a warning: the body comes out where the map does not
+        # show it.
+        for wall_x, wall_y, wall_level, walls in area_walls[target_room]:
+            depth = walls.depth((sx + bx0 - wall_x, sy + by0 - wall_y, sw, sh))
+            if depth > 0:
+                warnings.append(
+                    f"LoadingZone {zone_id!r} in {source_level!r} arrives {depth:.0f} px inside painted wall of "
+                    f"{wall_level!r} via zone {target_zone!r}; move the target zone or open the wall"
                 )
                 break
 

@@ -743,3 +743,18 @@ fn an_overhead_wire_can_save_a_fall_only_if_it_catches_in_time() {
     assert!(!lens.route_survives(at, routes[0]));
     assert_eq!(lens.best_route(at).route, Some(1));
 }
+
+/// A hazard is not a place to land: the nearest support is the shelf, though
+/// spikes are nearer.
+#[test]
+fn a_hazard_is_not_the_nearest_support() {
+    let mut view = shelf_stage(ae::Vec2::new(200.0, 330.0));
+    view.terrain.push(PerceivedSolid {
+        aabb: ae::Aabb::new(ae::Vec2::new(200.0, 400.0), ae::Vec2::new(40.0, 16.0)),
+        kind: SolidKind::Hazard,
+        open_for_self: false,
+    });
+    let lens = bare_lens(&view, with_an_air_jump()).expect("the stage is known");
+    let support = lens.nearest_support(ae::Vec2::new(200.0, 330.0) - lens.origin).expect("the shelf");
+    assert_eq!(support.x + lens.origin.x, 340.0, "the left end of the shelf");
+}

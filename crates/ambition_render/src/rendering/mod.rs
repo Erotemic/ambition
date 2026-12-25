@@ -487,7 +487,7 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
                     item_visuals::draw_item_pickups_as_their_art
                         .run_if(bevy::ecs::schedule::common_conditions::any_with_component::<item_visuals::PickupItemArt>)
                         .after(actors::sync_visuals),
-                    // Despawn any authored block the collision overlay removes this
+                    // Hide any authored block the collision overlay removes this
                     // frame (a broken brick, a gate-dropped wall): the render half of
                     // `removed_block_names`.
                     sync_removed_block_visuals.run_if(world::a_room_has_removed_blocks),

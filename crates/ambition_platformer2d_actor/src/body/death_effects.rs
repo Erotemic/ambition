@@ -1,6 +1,7 @@
 //! Attacks and offspring produced by a body death.
 
 use ambition_platformer2d_core as ae;
+use ambition_characters::actor::ActorFaction;
 use bevy::prelude::*;
 
 /// Half-extent (px) of an `ExplodingMite`'s death blast — a wide, readable boom.
@@ -15,20 +16,20 @@ const EXPLODER_BLAST_KNOCKBACK: f32 = 1.6;
 /// A brief flash — the box exists just long enough to register one hit.
 const EXPLODER_BLAST_LIFETIME_S: f32 = 0.14;
 
-/// Spawn the death blast of a volatile mite: a one-shot Enemy-faction
-/// [`Hitbox`](ambition_combat::hitbox::Hitbox) centered on the corpse. Enemy faction, so
-/// `apply_hitbox_damage` routes it at the *player* (not other enemies — the blast
-/// doesn't chain), and the player's shield/parry can still negate it. `owner` is
-/// the dying mite (moot for ignore-self, since the blast never hits its own side).
+/// Spawn the death blast of a volatile mite: a one-shot
+/// [`Hitbox`](ambition_combat::hitbox::Hitbox) centered on the corpse, on the
+/// side the mite fought for. It hits the other side only, so a blast does not
+/// chain, and a shield or a parry can still negate it. `owner` is the dying mite.
 ///
 /// Hit resolution follows queued materialization. Construct now so the
 /// snapshot for this tick includes the death blast.
 pub(super) fn spawn_death_explosion(
     damage_boxes: &mut ambition_combat::damage_box::DamageBoxSpawner,
     owner: Entity,
+    faction: ActorFaction,
     pos: ae::Vec2,
 ) {
-    damage_boxes.spawn(owner, owner, ambition_vfx::HitSide::Enemy, pos,
+    damage_boxes.spawn(owner, owner, ambition_combat::hit_side_from_actor_faction(faction), pos,
         ambition_combat::strike::DamageBox {
             cause: ambition_combat::events::HitSource::Melee,
             move_instance: None,
@@ -66,20 +67,22 @@ pub fn run_death_row_finales(
         &ambition_combat::CombatCapabilities,
         &ae::BodyKinematics,
         &ambition_combat::components::ActorIdentity,
+        Option<&ActorFaction>,
     )>,
     mut writers: super::damage::FeatureHitWriters,
     // The blast's burst, drawn with its own paired sound. `Option`: a
     // composition with no presentation draws no burst.
     mut bursts: Option<MessageWriter<ambition_vfx::FxRequest>>,
 ) {
-    for (entity, mut beat, caps, kin, identity) in &mut bodies {
+    for (entity, mut beat, caps, kin, identity, faction) in &mut bodies {
         if !beat.finale_due || !beat.row_ended() {
             continue;
         }
         beat.finale_due = false;
+        let faction = faction.copied().unwrap_or(ActorFaction::Enemy);
         let scope = writers.spawn_scope_from(entity);
         if caps.explodes_on_death {
-            detonate_corpse(&mut writers, bursts.as_mut(), entity, kin.pos, scope.room());
+            detonate_corpse(&mut writers, bursts.as_mut(), entity, faction, kin.pos, scope.room());
         }
         if let Some(offspring) = caps.divides_into.as_deref() {
             spawn_split_offspring(
@@ -91,6 +94,7 @@ pub fn run_death_row_finales(
                 kin.size(),
                 kin.facing,
                 offspring,
+                faction,
             );
         }
     }
@@ -104,10 +108,11 @@ fn detonate_corpse(
     writers: &mut super::damage::FeatureHitWriters,
     bursts: Option<&mut MessageWriter<ambition_vfx::FxRequest>>,
     owner: Entity,
+    faction: ActorFaction,
     pos: ae::Vec2,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) {
-    spawn_death_explosion(&mut writers.damage_boxes, owner, pos);
+    spawn_death_explosion(&mut writers.damage_boxes, owner, faction, pos);
     if let Some(bursts) = bursts {
         let mut burst = ambition_vfx::FxRequest::classic(room, pos).with_scale(1.75);
         if let Some(source) = writers.source_of(Some(owner)) {
@@ -150,6 +155,8 @@ pub(super) fn spawn_split_offspring(
     parent_facing: f32,
     // AC5.4: WHAT it splits into, from the parent character's own `divides_into`.
     offspring: &str,
+    // The side the parent fought for, which its halves fight for.
+    faction: ActorFaction,
 ) {
     use ambition_platformer2d_construction::{ActorConstructionParams, ActorConstructionRequest, SummonedMinionParams};
     let forward = if parent_facing < 0.0 { -1.0 } else { 1.0 };
@@ -183,7 +190,7 @@ pub(super) fn spawn_split_offspring(
                         half_size: ae::Vec2::new(parent_size.x * 0.25, parent_size.y * 0.5),
                         character_id: offspring.clone(),
                         encounter_id: format!("{parent_id}:split"),
-                        faction: ambition_characters::actor::ActorFaction::Enemy,
+                        faction,
                         calling: ambition_characters::summon::SummonCalling::Offspring,
                         health: None,
                         keeps_contact_damage: true,

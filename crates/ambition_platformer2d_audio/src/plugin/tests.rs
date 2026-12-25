@@ -42,6 +42,7 @@ fn fixture() -> (App, PathBuf, MusicRegistry) {
             display_name: "Title".into(),
             asset_path: Some("tone.wav".into()),
             one_shot: false,
+            score: None,
         }],
     };
     let mut app = App::new();

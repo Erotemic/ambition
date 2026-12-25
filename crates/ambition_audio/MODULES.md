@@ -22,10 +22,11 @@
 | [`sfx_loops`](src/sfx_loops.rs) | Sustained (looping) SFX: a cue held under a key until it is stopped. |
 | [`spatial`](src/spatial.rs) | Shared distance mixing for active one-shot and sustained sound voices. |
 | [`spec`](src/spec.rs) | Audio data schema: the authored (RON) shapes for procedural SFX and pre-rendered music. |
+| [`tuned`](src/tuned.rs) | Cues that play along with the music: in the chord of the bar, on the beat. |
 | [`variation`](src/variation.rs) | Play-to-play SFX variation: alternate takes, pitch and loudness. |
 | [`web_unlock`](src/web_unlock.rs) | Cross-platform audio-start readiness. |
 
-_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

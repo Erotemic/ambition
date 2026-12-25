@@ -81,6 +81,7 @@ fn fixture(override_track: bool) -> (App, Entity, [LiveRoomInstance; 2]) {
                 display_name: id.into(),
                 asset_path: Some(format!("audio/{id}.ogg")),
                 one_shot: false,
+                score: None,
             })
             .collect(),
     };

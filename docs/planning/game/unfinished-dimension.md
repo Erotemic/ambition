@@ -85,7 +85,12 @@ The rules of the joke:
   names language models or prompts.
 - A gear turns, and what it turns does nothing.
 - The habits of speech go here too (Jon, 2026-12-25): "it's not X, it's Y", "this
-  matters", "you're absolutely right" and "the thing that turns". What follows one is empty or plain.
+  matters", "you're absolutely right", "the thing that turns", "that
+  substantially changes my assessment", and quiet things done quietly, the one
+  slight adjustment that undoes what it agrees with, and a
+  claim with the note that nobody has checked it. What follows one is empty or plain.
+- The residents talk to each other about how competent they all are
+  (`data/overheard.ron`, `mara_competence_*`). They agree, so nothing happens.
 - The town looks finished. The sky behind it is still a blueprint.
 
 The rooms:
@@ -99,9 +104,9 @@ The rooms:
 
 | Id | Name | Where | Note |
 | --- | --- | --- | --- |
-| `npc_mara_warden` | Warden Mara | the gate | Wards a gate that does not close. |
-| `npc_mara_voss` | Mara Voss | houses 1 and 4 | Two of them, who have never met. |
-| `npc_mara_vance` | Mara Vance | house 2 | The librarian. She has glasses. |
+| `npc_mara_warden` | Warden Mara | the gate, and the Light | Wards a gate that does not close. |
+| `npc_mara_voss` | Mara Voss | houses 1 and 4, and two in the Copper Cog | Four of them. The two in the street have never met. |
+| `npc_mara_vance` | Mara Vance | house 2, and the Copper Cog | The librarian. She has glasses. |
 | `npc_mara_elara` | Mara Elara | the Copper Cog | Forty gears pour the ale. |
 | `npc_mara_subclause` | Subclause 4(d) | the clock tower | Looks after the variety of the residents. Uses the art of 4(b). |
 | `npc_mara_elias` | Elias | the Light | The one resident with a different name. |

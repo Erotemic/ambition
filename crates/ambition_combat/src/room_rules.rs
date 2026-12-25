@@ -77,6 +77,10 @@ struct AuthoredRoomRules {
     /// world units. Absent: no brain sleeps.
     #[serde(default)]
     hostile_wake_radius: Option<f32>,
+    /// The same for a peaceful body that only wanders. It needs
+    /// `hostile_wake_radius`. Absent: such a body never sleeps.
+    #[serde(default)]
+    wanderer_wake_radius: Option<f32>,
     /// What a dead body leaves once its death row has played, for a body that
     /// does not state its own. Absent: [`Corpse::default`].
     #[serde(default)]
@@ -200,6 +204,14 @@ impl AuthoredRoomRules {
                 ));
             }
         }
+        if let Some(radius) = self.wanderer_wake_radius {
+            if !(radius.is_finite() && radius > 0.0) || self.hostile_wake_radius.is_none() {
+                problems.push(format!(
+                    "`wanderer_wake_radius` is {radius}; it is a distance, finite and more than 0, \
+                     in a game that states `hostile_wake_radius`"
+                ));
+            }
+        }
         if let Some(contact) = self.body_contact {
             if !(contact.resistance.is_finite() && (0.0..=1.0).contains(&contact.resistance)) {
                 problems.push("`body_contact.resistance` must be finite and in 0..=1".into());
@@ -227,7 +239,10 @@ impl AuthoredRoomRules {
             strike_weight: self.heavy_hit_damage.map(StrikeWeightRules::heavy_at),
             landing_lag: self.landing_lag_share.map(LandingLagRules::scaled_by),
             combat: self.combat,
-            dormancy: self.hostile_wake_radius.map(|hostile_wake_radius| DormancyRule { hostile_wake_radius }),
+            dormancy: self.hostile_wake_radius.map(|hostile_wake_radius| DormancyRule {
+                hostile_wake_radius,
+                wanderer_wake_radius: self.wanderer_wake_radius,
+            }),
             corpses: self.corpses,
             kill_beat: self.kill_beat,
             death_look: self.death_look,

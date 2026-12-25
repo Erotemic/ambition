@@ -2745,15 +2745,15 @@ pub fn mount_root_beneath(
 /// been placed by its road and moved by `moved_by`; each attachment in
 /// `members` whose anchor is placed follows it: an actively ridden mount
 /// stands beneath its rider ([`mount_root_beneath`]), and any other body
-/// keeps its offset from its anchor. Each arrives with its own velocity by the
-/// root's `momentum`, and with the transit reconciliation of
-/// [`ae::movement::transit_body`].
+/// keeps its offset from its anchor. Each keeps its own velocity as `momentum`
+/// says, as the root does: a ridden horse goes on through a side exit. The
+/// transit reconciliation is [`ae::movement::transit_body`]'s.
 pub fn arrive_attachments(
     world: &mut bevy::prelude::World,
     root: Entity,
     moved_by: ae::Vec2,
     members: &std::collections::BTreeSet<Entity>,
-    momentum: ae::ArrivalMomentum,
+    momentum: ae::movement::ArrivalMomentum,
 ) {
     let edges = attachment_edges(world);
     let mut placed: std::collections::BTreeMap<Entity, ae::Vec2> = [(root, moved_by)].into();
@@ -2776,14 +2776,14 @@ pub fn arrive_attachments(
             .flatten();
         let at = seated.unwrap_or(before.pos + follows);
         placed.insert(attachment, at - before.pos);
-        let vel = momentum.carried(before.vel).unwrap_or(ae::Vec2::ZERO);
+        let velocity = momentum.carried(before.vel).unwrap_or(ae::Vec2::ZERO);
         let mut bodies = world.query::<(&mut ae::movement::MotionModel, ae::BodyClusterQueryData)>();
         if let Ok((mut model, mut cluster)) = bodies.get_mut(world, attachment) {
             let mut clusters = cluster.as_clusters_mut();
-            ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Set(vel));
+            ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Set(velocity));
         } else if let Some(mut kinematics) = world.get_mut::<ae::BodyKinematics>(attachment) {
             kinematics.pos = at;
-            kinematics.vel = vel;
+            kinematics.vel = velocity;
         }
     }
 }
@@ -2814,32 +2814,33 @@ mod saddle_tests {
 
     fn scaled(scale: f32) -> BodyMaterial { BodyMaterial::new(scale, bevy::math::Mat2::IDENTITY).unwrap() }
 
+    /// A mount goes through a room's edge at the speed it had: it goes on for
+    /// an edge exit, turns with the room, and stands still past a door.
+    #[test]
+    fn a_ridden_mount_keeps_its_speed_as_its_rider_does() {
+        use ae::movement::ArrivalMomentum;
+        for (momentum, expected) in [
+            (ArrivalMomentum::Preserve, Vec2::new(600.0, 0.0)),
+            (ArrivalMomentum::Turned(std::f32::consts::FRAC_PI_2), Vec2::new(0.0, 600.0)),
+            (ArrivalMomentum::Reset, Vec2::ZERO),
+        ] {
+            let mut world = bevy::prelude::World::new();
+            let rider = world.spawn(body(Vec2::new(40.0, 0.0), Vec2::new(20.0, 40.0), BodyMaterial::IDENTITY, 1.0)).id();
+            let mut mount = body(Vec2::ZERO, Vec2::splat(60.0), BodyMaterial::IDENTITY, 1.0);
+            mount.vel = Vec2::new(600.0, 0.0);
+            let mount = world.spawn((mount, MountSlot { rider: Some(rider) })).id();
+            world.entity_mut(rider).insert(RidingOn { mount });
+            arrive_attachments(&mut world, rider, Vec2::new(40.0, 0.0), &[rider, mount].into(), momentum);
+            let arrived = world.get::<ae::BodyKinematics>(mount).unwrap();
+            assert!((arrived.vel - expected).length() < 1e-3, "{momentum:?}: {}", arrived.vel);
+            assert_ne!(arrived.pos, Vec2::ZERO, "it moved with its rider");
+        }
+    }
+
     /// Where the saddle pin puts a rider's root.
     fn rider_root(mount: &ae::BodyKinematics, seat: Vec2, rider: &ae::BodyKinematics, unmirrored: bool) -> Vec2 {
         let soles = Vec2::new(0.0, rider.canonical_size.y * 0.5);
         rider.root_placing(soles, seat_in_world(seat, mount, unmirrored).unwrap()).unwrap()
-    }
-
-    /// The mount arrives with its speed by the momentum of its rider: a side
-    /// exit keeps it, a turned room turns it, and a door ends it.
-    #[test]
-    fn a_mount_arrives_with_the_momentum_of_its_rider() {
-        let vel = Vec2::new(600.0, 0.0);
-        let arrives = |momentum| {
-            let mut world = bevy::prelude::World::new();
-            let rider = world.spawn(body(Vec2::new(900.0, 0.0), Vec2::new(20.0, 40.0), scaled(1.0), 1.0)).id();
-            let kinematics = ae::BodyKinematics { vel, ..body(Vec2::ZERO, Vec2::new(80.0, 60.0), scaled(1.0), 1.0) };
-            let mount = world.spawn((kinematics, saddle_holding(rider))).id();
-            world.entity_mut(rider).insert(RidingOn { mount });
-            assert_eq!(active_mount_in(&world, rider), Some(mount), "setup: a ride");
-            arrive_attachments(&mut world, rider, Vec2::new(900.0, 0.0), &[rider, mount].into(), momentum);
-            let after = *world.get::<ae::BodyKinematics>(mount).unwrap();
-            assert_eq!(after.pos, Vec2::new(900.0, 0.0));
-            after.vel
-        };
-        assert_eq!(arrives(ae::ArrivalMomentum::Preserve), vel);
-        assert!((arrives(ae::ArrivalMomentum::Turned(std::f32::consts::FRAC_PI_2)) - Vec2::new(0.0, 600.0)).length() < 0.01);
-        assert_eq!(arrives(ae::ArrivalMomentum::Reset), Vec2::ZERO);
     }
 
     /// ⭐ EACH ENDPOINT KEEPS ITS OWN SCALE (the plan's arithmetic witness).

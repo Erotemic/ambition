@@ -166,26 +166,29 @@ impl<T> Layered<T> {
 pub(crate) struct LayeredIdentity<T> {
     base: Weak<Base<T>>,
     layer: Option<Weak<Layer<T>>>,
-    outside_layer: Option<OutsideLayer>,
+    read: Option<ReadLayer<T>>,
 }
 
-/// The step's reads found no added terrain in this area. Hidden base entries
-/// and observed list counts must still match.
-struct OutsideLayer {
+/// What the step read of the added terrain: the entries in this area. A layer
+/// made again answers the same when the entries there are equal, in the same
+/// order (a moving platform that stands still is added again each tick). Hidden
+/// base entries and observed list counts must still match.
+struct ReadLayer<T> {
     area: Option<Aabb>,
+    entries: Vec<T>,
     hidden: Vec<u32>,
     count: Option<usize>,
 }
 
-impl<T: Spatial> LayeredIdentity<T> {
+impl<T: Spatial + PartialEq> LayeredIdentity<T> {
     pub(crate) fn matches(&self, list: &Layered<T>) -> bool {
         if !std::ptr::eq(self.base.as_ptr(), Arc::as_ptr(&list.base)) {
             return false;
         }
         self.layer.as_ref().map(Weak::as_ptr) == list.layer.as_ref().map(Arc::as_ptr)
-            || self.outside_layer.as_ref().is_some_and(|scope| {
-                scope.hidden == list.hidden() && scope.count.is_none_or(|count| count == list.len())
-                    && !list.added_touches(scope.area)
+            || self.read.as_ref().is_some_and(|read| {
+                read.hidden == list.hidden() && read.count.is_none_or(|count| count == list.len())
+                    && list.added_in(read.area).eq(read.entries.iter())
             })
     }
 }
@@ -383,11 +386,15 @@ impl<T: Spatial> Layered<T> {
                 .any(|(_, item)| item.moves() && eligible(item)))
     }
 
-    pub(crate) fn identity(&self) -> LayeredIdentity<T> {
-        let outside_layer = self.reads.as_ref().and_then(|observed| {
+    pub(crate) fn identity(&self) -> LayeredIdentity<T>
+    where
+        T: Clone,
+    {
+        let read = self.reads.as_ref().and_then(|observed| {
             let reads = *observed.lock().expect("terrain read scope");
-            (!reads.read_all && !self.added_touches(reads.area)).then(|| OutsideLayer {
+            (!reads.read_all).then(|| ReadLayer {
                 area: reads.area,
+                entries: self.added_in(reads.area).cloned().collect(),
                 hidden: self.hidden().to_vec(),
                 count: reads.read_count.then(|| self.base.len() - self.hidden().len() + self.added().len()),
             })
@@ -395,7 +402,7 @@ impl<T: Spatial> Layered<T> {
         LayeredIdentity {
             base: Arc::downgrade(&self.base),
             layer: self.layer.as_ref().map(Arc::downgrade),
-            outside_layer,
+            read,
         }
     }
 
@@ -406,8 +413,9 @@ impl<T: Spatial> Layered<T> {
         })
     }
 
-    fn added_touches(&self, area: Option<Aabb>) -> bool {
-        area.is_some_and(|area| self.added_bounds(true).iter().any(|bounds| touches(*bounds, area)))
+    /// The added entries whose path in this step touches `area`.
+    fn added_in(&self, area: Option<Aabb>) -> impl Iterator<Item = &T> + '_ {
+        area.into_iter().flat_map(|area| self.additions_near(area, true)).map(|(_, value)| value)
     }
 
     fn note_region_read(&self, region: Aabb) {

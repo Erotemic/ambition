@@ -145,6 +145,44 @@ fn a_resting_body_reuses_its_step_beside_far_water_and_ladders() {
     assert!(body.env_contact.water.is_some());
 }
 
+/// A platform that stands still is added to the walls again each tick. A body
+/// at rest on it reuses its step, and wakes on the tick the platform moves.
+#[test]
+fn a_body_at_rest_on_a_still_platform_reuses_its_step_until_it_moves() {
+    let base = World::new("deck", Vec2::new(1000.0, 600.0), Vec2::new(200.0, 100.0), Vec::new());
+    let mut body = BodyClusterScratch::new_with_abilities(base.spawn, AbilitySet::sandbox_all());
+    let mut cache = crate::movement::SettledMotion::default();
+    let mut sample = SweepSample::at_rest(body.kinematics, Vec2::Y);
+    let mut step = |shift: f32, body: &mut BodyClusterScratch| {
+        // The same base, and a new layer, as a room composes its walls.
+        let mut world = base.clone();
+        let mut deck = Block::solid("deck", Vec2::new(shift, 400.0), Vec2::new(1000.0, 40.0));
+        deck.id = crate::GeoId::tile_layer("deck", 0);
+        deck.velocity.x = shift;
+        world.blocks.add(deck);
+        let ctx = MotionStepContext {
+            world: &world,
+            admission: None,
+            input: InputState::default(),
+            frame: MotionFrame::from_direction(Vec2::Y, 900.0),
+            facing_intent: 0.0,
+            dt: DT,
+            contact: crate::movement::BodyContactField::NONE,
+            pose_owned_externally: false,
+            recovery_commitment_outstanding: false,
+        };
+        let (model, mut clusters) = body.parts();
+        clusters.settled = Some(&mut cache);
+        clusters.sweep = Some(&mut sample);
+        step_motion(model, &mut clusters, ctx);
+        cache.reused()
+    };
+    assert!((0..240).any(|_| step(0.0, &mut body)), "a body at rest reuses its step");
+    let x = body.kinematics.pos.x;
+    assert!(!step(3.0, &mut body));
+    assert!((body.kinematics.pos.x - x - 3.0).abs() < 0.05, "it is carried from the first tick");
+}
+
 #[test]
 fn settled_steps_keep_contact_and_wake_when_support_changes() {
     use ambition_resource_spec::{ResourceDeclaration, ResourceId, ResourceStart};

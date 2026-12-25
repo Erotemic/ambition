@@ -17,6 +17,7 @@ use bevy::prelude::*;
 use ambition_characters::actor::limb::Limb;
 use ambition_combat::components::EncounterMob;
 use ambition_characters::actor::ActorFaction;
+use ambition_characters::brain::{Brain, StateMachineCfg};
 use ambition_mount::Mountable;
 use ambition_platformer2d_core as ae;
 
@@ -29,8 +30,9 @@ use ambition_combat::dormancy_rule::DormancyRule;
 /// - A boss never sleeps. Its phase machine is the fight, it has its own wake
 ///   (`BossEncounterPhase::Dormant`, which the encounter drives), and the brain
 ///   tick does not tick a boss.
-/// - A placed NPC never sleeps. The placed cast thinks whoever watches it (the
-///   Hall is a load test as much as an exhibition).
+/// - A placed NPC never sleeps for its faction. The placed cast thinks whoever
+///   watches it (the Hall is a load test as much as an exhibition). One that
+///   only wanders can sleep in a very long room: [`only_wanders`].
 /// - A player or a neutral prop has no brain to sleep.
 ///
 /// Two hostiles never sleep either. The encounter, not a distance, decides
@@ -47,6 +49,16 @@ pub fn wake_radius(
     let rule = rule?;
     (faction == ActorFaction::Enemy && !is_encounter_mob && !is_driven_by_another_body)
         .then_some(rule.hostile_wake_radius)
+}
+
+/// Whether the body only goes about by chance: its brain roams and keeps near
+/// nobody, and nothing sends it anywhere or rides it. Such a body does nothing
+/// that a later tick needs, so it can stop where nobody is near.
+fn only_wanders(brain: Option<&Brain>, directed: bool, ridden: bool) -> bool {
+    !directed
+        && !ridden
+        && matches!(brain, Some(Brain::StateMachine(StateMachineCfg::Roam { cfg, .. }))
+            if cfg.company <= 0.0 && cfg.stay_within <= 0.0)
 }
 
 /// This actor's brain is asleep this tick. Derived every tick; never
@@ -74,6 +86,16 @@ pub fn assess_dormancy(
         // The brain's last word, which must be RETRACTED when the brain sleeps.
         // `Option` because a body may be a candidate before it carries a brain.
         Option<&mut ambition_characters::control::ActorControl>,
+        (
+            Option<&Brain>,
+            // What sends a body somewhere.
+            Has<super::visit::Visit>,
+            Has<super::errand::Errand>,
+            Has<super::journey::Journey>,
+            Has<ambition_characters::control::CommandedMove>,
+            Has<ambition_characters::control::DrivingParticipant>,
+            Option<&ambition_mount::MountSlot>,
+        ),
     )>,
 ) {
     // Collected once rather than re-iterated per actor: the observer set is
@@ -89,7 +111,7 @@ pub fn assess_dormancy(
     let mut rules: Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, Option<&DormancyRule>)> =
         Vec::new();
 
-    for (entity, body, faction, is_encounter_mob, is_mount, is_limb, is_dormant, control) in
+    for (entity, body, faction, is_encounter_mob, is_mount, is_limb, is_dormant, control, (brain, visit, errand, journey, commanded, driven, saddle)) in
         &mut actors
     {
         let room = rule.room_of(entity);
@@ -101,7 +123,13 @@ pub fn assess_dormancy(
                 resolved
             }
         };
-        let awake = match wake_radius(room_rule, *faction, is_encounter_mob, is_mount || is_limb) {
+        let directed = visit || errand || journey || commanded || driven || is_encounter_mob || is_limb;
+        let radius = wake_radius(room_rule, *faction, is_encounter_mob, is_mount || is_limb).or_else(|| {
+            let radius = room_rule?.wanderer_wake_radius?;
+            (*faction == ActorFaction::Npc && only_wanders(brain, directed, saddle.is_some_and(|saddle| saddle.rider.is_some())))
+                .then_some(radius)
+        });
+        let awake = match radius {
             None => true,
             Some(radius) => {
                 // no observers  AWAKE. A world with nobody in it is a
@@ -178,6 +206,7 @@ mod tests {
             RulesScope::EveryRoom,
             DormancyRule {
                 hostile_wake_radius: radius,
+                wanderer_wake_radius: Some(radius),
             },
         );
     }
@@ -474,6 +503,7 @@ mod tests {
             RulesScope::UntaggedRooms,
             DormancyRule {
                 hostile_wake_radius: RADIUS,
+                wanderer_wake_radius: None,
             },
         );
         let hall = ambition_platformer2d_world::governing_rules::test_fixtures::two_game_session(&mut app, true);
@@ -507,5 +537,37 @@ mod tests {
             (true, false),
             "(the hall hostile far from Bob sleeps, the stage hostile with no rule wakes)"
         );
+    }
+
+    /// A herd animal far from everyone sleeps. One that is sent somewhere, is
+    /// ridden, keeps near somebody, or is near an observer does not.
+    #[test]
+    fn a_body_that_only_wanders_sleeps_where_nobody_is_near() {
+        use ambition_characters::brain::state_machine::{RoamCfg, RoamState};
+        let roams = |stay_within: f32| Brain::StateMachine(StateMachineCfg::Roam {
+            cfg: RoamCfg {
+                navigation: ae::navigation::NavigationMethod::Approximate,
+                look_interval_s: 1.0, preferred_landing_margin: 0.0, local_trip_min_px: None, speed: 40.0, trot_speed: 64.0,
+                rest_min_s: 2.0, rest_max_s: 6.0, company: 0.0, stay_within, playful: 0.0, notice_radius: 0.0, greet_within: 0.0,
+            },
+            state: RoamState::default(),
+        });
+        let sleeps = |x: f32, stay_within: f32, dress: fn(&mut bevy::ecs::world::EntityWorldMut)| {
+            let (mut app, actor) = app_with(Some(RADIUS), ActorFaction::Npc, x, &[0.0]);
+            let mut entity = app.world_mut().entity_mut(actor);
+            entity.insert(roams(stay_within));
+            dress(&mut entity);
+            app.update();
+            app.world().get::<Dormant>(actor).is_some()
+        };
+        assert!(sleeps(1000.0, 0.0, |_| {}));
+        assert!(!sleeps(100.0, 0.0, |_| {}), "near an observer");
+        assert!(!sleeps(1000.0, 50.0, |_| {}), "it keeps near somebody");
+        assert!(!sleeps(1000.0, 0.0, |entity| {
+            entity.insert(super::super::visit::Visit::to(ae::Vec2::ZERO));
+        }), "it is sent somewhere");
+        assert!(!sleeps(1000.0, 0.0, |entity| {
+            entity.insert(ambition_mount::MountSlot { rider: Some(Entity::PLACEHOLDER), ..Default::default() });
+        }), "it is ridden");
     }
 }

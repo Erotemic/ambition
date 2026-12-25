@@ -274,8 +274,7 @@ pub fn settle_crossing(commands: &mut Commands, root: Entity, moved_by: Option<a
     let moving = moving.clone();
     commands.queue(move |world: &mut World| {
         if let Some(moved_by) = moved_by {
-            // The root of a direct crossing arrives at rest.
-            ambition_mount::arrive_attachments(world, root, moved_by, &moving, ae::ArrivalMomentum::Reset);
+            ambition_mount::arrive_attachments(world, root, moved_by, &moving, ae::movement::ArrivalMomentum::Reset);
             ambition_held_items::arrive_carried_items(world, &moving);
         }
         ambition_mount::end_separated_rides(world, &moving);

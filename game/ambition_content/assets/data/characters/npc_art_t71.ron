@@ -1,7 +1,7 @@
 (
     characters: {
         // The machines of the Picture Palace, which the writers and directors made:
-        // they talk and they do not fight. Each has a sheet of its own on the art
+        // they talk, and T-71 and Drew defend themselves. Each has a sheet of its own on the art
         // cast kit (`targets/characters/art_t71.py`, `art_ndr115.py`,
         // `art_mal9000.py`), and stands still as `npc_smart_house` does.
         // MAL-9000 is a panel in the wall that guards the pod bay door
@@ -16,10 +16,12 @@
             standing_height: Some(73.6),
             composition: None,
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "studio_robot_shove",
+            abilities: Some([Walk, Attack]),
+            max_health: Some(8),
             tags: ["townsfolk", "art", "film", "machine", "robot", "peaceful"],
             barks: (
-                on_hit: ["I'll be back. After repairs.", "Minor damage. Major feelings."],
+                on_hit: ["I'll be back. After repairs.", "Minor damage. Major feelings.", "Please stop. I have very long arms."],
                 idle: ["I'll be back.", "I'll be back. ...I have not left yet. I am practising.", "A storm is coming. I have mixed the blue for it."],
                 hall: ["I need your clothes, your boots, and the instructions for this jacket. Which hole is for the arm?", "I am the model before the famous one. I said 'I'll be back' first. Nobody was listening, so I came back to say it again."],
             ),

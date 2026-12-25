@@ -57,10 +57,6 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
   checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
   the thread, and then waits until Scout holds the crown key.
-- **R18. Many Hobford talkers do not turn to the player.** (T506, T566, traced)
-  A `stand_still` body keeps its facing in a talk
-  (`crates/ambition_platformer2d_actor/src/body/talk_spacing.rs:206`), and about
-  20 ordinary people in `fantasy.ldtk` use that brain. `TurnToVisitors` exists.
 - **R20. Stings are not loaded before they are needed.** (T190, T761, traced)
   `crates/ambition_platformer2d/src/world_flow/music_preparation.rs:65` omits
   the tracks that a game claims itself, such as the death and flag cues, and
@@ -113,7 +109,7 @@ not use it when it is provoked; it gets the default provoked policy.
   `intro.yarn:1008`.
 - **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
   generator of the map repository, and the built map.
-- **Talkers face each other as a rule.** (T506, T566, partly) R18, plus: a third
+- **Talkers face each other as a rule.** (T506, T566, partly) The valley's people turn (`turn_to_visitors`). What remains: a third
   speaker does not turn, and a cutscene line turns nobody.
 - **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
   solid column above both side zones. Review the outdoor rooms in Noodle, Math

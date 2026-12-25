@@ -76,6 +76,15 @@ one body with `hall_bench --room frontier_belt`, which also selects the method.
 
 ## Stage 2: no route map of the whole room in a tick
 
+**A crossing does not build them (measured 2026-12-24).** `hall_bench --room
+frontier_belt --cross 600` carries a player from one end to the other: no tick took
+over 100 ms in a debug build, and no map was made with the movement kernel. No sleeping
+hostile of the belt has a brain that navigates. The people who roam use the
+estimated method. So the first row of the table above is wrong about the cause. The
+capture has one long call, 45 s after the player came in, and does not say whose. A
+visit or an errand is the likely one: both always use the movement kernel. The bench
+prints who was on the way when such a map is made.
+
 **First part BUILT, 2026-12-24.** In a room wider than 7,680 px a map has links only
 in the band of 2,560 px that the body is in and the band on each side
 (`NavBand`). A goal past them still asks for the whole room. Work for one map in the
@@ -112,7 +121,14 @@ Do this first after stage 1. The largest single stop comes from here.
 the room behind a door is prepared only when a player is within 1,280 px of the door
 and not faster than 450 px/s. What is prepared stays while the door is one of the
 four nearest. A door taken at speed uses the covered transition. Unit tested; not
-counted in a crossing of the belt. **Not done:** why art is decoded again.
+counted in a crossing of the belt.
+
+**Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
+belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
+`frontier_freight_cars` (the belt is not its neighbour) and loads again in
+`frontier_rustler_head`: 10 pictures. `RoomResidencyOwners` does this on purpose, and
+it lets the hall's 129 characters leave a phone. In the 21:01Z capture an art publish
+caused the third load. Not worth a new rule.
 
 - `prefetch_neighbor_room_preparation_system` takes the four nearest doors at any
   distance. In a wide room, that is every door on the way. The next room can be
@@ -173,6 +189,10 @@ measure before and after.
   write only a change.
 
 ## Stage 7: a hitch does not make a second one
+
+**BUILT 2026-12-24** (`limit_local_catch_up`): 4 ticks, for a game with no other
+machine in it. In the 22:36Z capture the stop of 1.96 s was followed by 8 frames of
+about 300 ms, so it was more than 4 s to the player. Unit tested, not seen in a game.
 
 Bevy gives at most 250 ms to one frame, and nothing here sets another limit. So one
 long frame can cause 15 ticks in the next one. For a local game, limit it to about 4

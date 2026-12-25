@@ -122,6 +122,10 @@ impl<A: ActionKey> ActionEdges<A> {
         set_bit(&mut self.held, b, edge.held);
         set_bit(&mut self.released, b, edge.released);
     }
+    /// What is held, with no press and no release.
+    pub fn held_only(self) -> Self {
+        Self { pressed: 0, released: 0, ..self }
+    }
     /// Set one action's `pressed` bit alone (leaving held/released).
     pub fn set_pressed(&mut self, action: A, on: bool) {
         set_bit(&mut self.pressed, bit(action), on);
@@ -301,6 +305,20 @@ pub struct InputState {
 }
 
 impl InputState {
+    /// The input for a later part of a step that spent this one: what is held
+    /// goes on, and a press or a release does not occur again.
+    pub fn after_its_edges(self) -> Self {
+        Self {
+            movement: self.movement.held_only(),
+            blink_aim_step: WorldVec2::ZERO,
+            attack_pressed: false,
+            pogo_pressed: false,
+            interact_pressed: false,
+            reset_pressed: false,
+            ..self
+        }
+    }
+
     /// The locomotion stick in the controlled body's local acceleration frame,
     /// as a bare vector for kernel-internal math.
     pub const fn local_axis(self) -> Vec2 {
@@ -378,20 +396,6 @@ impl InputState {
     #[inline]
     pub fn fast_fall_pressed(&self) -> bool {
         self.movement.pressed(MovementAction::FastFall)
-    }
-
-    /// This input for a later part of the same tick: what is held stays, and
-    /// what happened on the tick (a press, a release, a blink's aim step) was
-    /// given to the part before it.
-    pub(crate) fn without_edges(mut self) -> Self {
-        self.movement.pressed = 0;
-        self.movement.released = 0;
-        self.blink_aim_step = WorldVec2::ZERO;
-        self.attack_pressed = false;
-        self.pogo_pressed = false;
-        self.interact_pressed = false;
-        self.reset_pressed = false;
-        self
     }
 
     /// Set one locomotion action's edges — the construction-side counterpart to

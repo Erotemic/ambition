@@ -49,6 +49,8 @@ pub fn complete_blink_clusters(
     state.ledge_grab = None;
     state.wire = None;
     state.dash_timer = 0.0;
+    // The rope hangs in the place that was left.
+    state.wire = None;
     // A blink takes ownership of vertical motion: it teleports the body and
     // rewrites its fall/rise speed above. Any phased-gravity arc in flight is
     // over — leaving it armed lets the pre-blink weak-ascent phase resume once

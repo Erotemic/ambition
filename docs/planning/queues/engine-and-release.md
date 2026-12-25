@@ -33,8 +33,8 @@ story that we can trust.
 7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
-   The first thing to correct: a creature that wakes builds a route map of the whole
-   room inside a tick, 1.9 s in one capture (with Tracy).
+   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
+   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
 
 ## Story route
 
@@ -121,6 +121,26 @@ the ratios.
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.
 
+## Start-up time
+
+From the logs of Jon's captures (profiling build, no Tracy). 2026-12-22, quiet
+machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the time to
+the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
+and 2.8.
+
+- **Timed on the VM** (debug build, warm files, from the pack to the end of
+  `init_sandbox_resources`): 2.7 s, with no large part. Libraries 0.55, pack 0.5, sprite
+  tables 0.9, the rest of the sprite content 0.65, characters 0.1. With 4 CPUs it is 3.1 s.
+  The 5.3 s of `AmbitionGameSimulationPlugin` in the Tracy capture holds these: a
+  build ran at the time.
+- **Done:** the first launch after an art publish projected the landmarks of the whole
+  cast from text, because one cache row held them all. It now takes each table from
+  its own row: 3.7 s to 0.31 (debug build, 12 threads). A launch with no change takes
+  0.02 s. The rigs and portraits are read in parallel (1.2 s to 1.0).
+- **Done:** the index of the library's files is made once and not twice.
+- **Next, if it matters:** a cache of the prepared library index, keyed by
+  `published.json`. Each other step is under 0.4 s.
+
 ## Limits
 
 - No new guard or meta-test, unless it stops a failure that has occurred more
@@ -135,9 +155,8 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its
-  [coverage](../static-code-review-2026-12-24.md#coverage) lists what was read.
-  Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
+- **Code that the static review of 2026-12-24 did not read.** Its findings are
+  settled. Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
   fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
   tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
@@ -157,3 +176,14 @@ owner page. None has a new failing test yet.
   ("reach the gap at 978, got 957"). It is the same on each run. Find if the
   warning is too short from there, or if the test starts its walk too late:
   `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.
+- **Arrivals inside a painted wall.** (static review S56) The map validator now warns
+  of them: `science.ldtk` (the exit `LoadingZone-409754` of
+  `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
+  and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
+  `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
+  place that the author did not choose.
+- **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
+  feature. `cargo test -p` of a set without `ambition_app` stops on it.
+- **Two unit tests fail on main.** (2026-12-24)
+  `items_that_replace_each_other_share_a_box` (the inventory page has no place for
+  `gatepart`) and `a_cart_drawn_from_parts_keeps_its_rider_between_its_panels`.

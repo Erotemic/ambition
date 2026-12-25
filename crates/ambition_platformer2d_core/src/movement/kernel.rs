@@ -727,7 +727,6 @@ fn accept_external_launch(
             return false;
         }
         MotionModel::SurfaceMomentum(momentum) => {
-            surface_momentum::follow_ground(ctx.world, momentum, clusters.kinematics.pos, clusters.kinematics.size());
             let mut body = SurfaceBody {
                 pos: clusters.kinematics.pos,
                 vel: clusters.kinematics.vel,
@@ -784,7 +783,6 @@ fn step_surface_momentum(
     facing_intent: f32,
 ) -> MotionStepResult {
     let sweep_entry = (clusters.kinematics.pos, clusters.kinematics.vel, clusters.kinematics.material);
-    surface_momentum::follow_ground(ctx.world, motion, clusters.kinematics.pos, clusters.kinematics.size());
     let mut body = SurfaceBody {
         pos: clusters.kinematics.pos,
         vel: clusters.kinematics.vel,
@@ -846,7 +844,6 @@ fn step_surface_momentum(
         super::collision::apply_side_contact(clusters.wall, contact.normal, ctx.frame.down());
     }
     motion.state = body.motion;
-    motion.ground = surface_momentum::surface_key(ctx.world, body.motion);
     motion.depth_lane = body.depth_lane;
     motion.route_memory = body.route_memory;
     motion.occlusions = body.occlusions;

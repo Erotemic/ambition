@@ -54,22 +54,12 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
-- **R10. A death fee and its parcel can reach the next session.** (T329, traced)
-  `crates/ambition_platformer2d_runtime/src/death_fee.rs:61`. `DeathFees` is
-  only initialised. No session or New Game code resets it, so an old parcel or
-  debt can move to a new run.
-- **R11. A death parcel is lost on quit, but its fee is saved.** (T329, traced)
-  The wallet is saved after the fee, and nothing saves the parcel. This is
-  against the "you can get it back" design (Q174).
 - **R12. A one-way zone that scene art draws has no warning.** (T210, checked)
   `crates/ambition_render/src/rendering/world.rs:1684` returns before it draws
   the one-way sign. Live case: `math_hotel_spectral_treasury_return`.
 - **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
   checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
   the thread, and then waits until Scout holds the crown key.
-- **R16. Bob follows Scout at 40 px/s over the trestle.** (T888, traced)
-  `cutscenes/west.ron:36`. Scout runs at 200. `actor.follow` has no pace of its
-  own and does not read the leader's.
 - **R18. Many Hobford talkers do not turn to the player.** (T506, T566, traced)
   A `stand_still` body keeps its facing in a talk
   (`crates/ambition_platformer2d_actor/src/body/talk_spacing.rs:206`), and about
@@ -121,9 +111,10 @@ not use it when it is provoked; it gets the default provoked policy.
   search and stay with Bob before Scout has the crown key (T626). Section 6 of
   [act zero](game/act-zero.md) assumes the present route.
 - **Bob was caught while he watched a raven.** (T894, open) No line or bird says so.
-- **Companions keep the leader's pace.** (T888, T586, open) A follower has a fixed
-  speed. Most journeys walk at 150 and Scout runs at 200. A single traveler also
-  does not wait for a player who follows; only a group trip does.
+- **Companions keep the leader's pace.** (T888, T586, partly) A follower
+  (`actor.follow`) more than 144 px behind now goes at its leader's top speed, up to
+  its own. Not seen in a game. Open: a single traveler does not wait for a player
+  who follows; only a group trip does.
 - **Alice and Bob fight on the way.** (T903, partly) This works in rooms marked
   `dangerous`. The fell, the meadows, the farm and the gate clearing are not
   marked, and no test has them on a journey. Near: item 6 of the

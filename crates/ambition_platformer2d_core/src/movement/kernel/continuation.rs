@@ -121,11 +121,10 @@ pub(super) fn step_through_crossings(
         let mut after_ctx = MotionStepContext {
             dt: ctx.dt - before_dt, admission: Some(within([at, end], reverse)), ..*ctx
         };
-        // One tick has one press and one length of control time, however many
-        // parts the crossing cuts it into.
-        after_ctx.input.control_dt *= 1.0 - share;
+        // One tick has one of each press, and one tick of control time.
         if at > start {
-            after_ctx.input = after_ctx.input.without_edges();
+            after_ctx.input = after_ctx.input.after_its_edges();
+            after_ctx.input.control_dt *= 1.0 - share;
         }
         // A hold goes on the way it went in: through a pair that mirrors the
         // run, the held run and facing are mirrored for the rest of the step,

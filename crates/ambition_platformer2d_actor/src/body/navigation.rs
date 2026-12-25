@@ -230,6 +230,7 @@ pub fn advise_navigation(
                 // takes no leg this tick (`RouteFollower::withhold`).
                 bevy::prelude::Has<ambition_characters::control::ControlHolds>,
                 bevy::prelude::Has<ambition_characters::control::CommandedMove>,
+                Option<&super::journey::Journey>,
             ),
         ),
     >,
@@ -249,13 +250,20 @@ pub fn advise_navigation(
         (Entity, &ae::BodyKinematics),
         bevy::prelude::With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
     >,
+    // Whom a companion follows.
+    leaders: Query<(
+        Entity,
+        &ambition_platformer2d_shared_tangle::sim_id::SimId,
+        &ae::BodyKinematics,
+        &ae::movement::MotionModel,
+    )>,
 ) {
     advice.by_body.clear();
     cache.in_use.clear();
     cache.graphs.begin_demand();
     cache.by_body.clear();
     let mut room_edges = std::collections::HashMap::new();
-    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded)) in &bodies {
+    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded, journey)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
         if dt <= 0.0 {
             continue;
@@ -314,7 +322,14 @@ pub fn advise_navigation(
         let failed_task_goal = request.failed_task_goal
             .filter(|(kind, _)| task_kind == Some(*kind))
             .map(|(_, place)| place);
+        let catch_up_speed = journey
+            .and_then(|journey| super::follow::followed(&journey.place))
+            .and_then(|leader| leaders.iter().find(|(_, id, ..)| id.as_str() == leader))
+            .filter(|(leader, _, at, _)| rooms.of(*leader) == live_room
+                && at.pos.distance(kinematics.pos) > super::follow::FOLLOW_CATCH_UP)
+            .map_or(0.0, |(_, _, at, model)| model.unboosted_top_speed() * at.material.scale());
         let waiting = |reason| NavAdvice {
+            catch_up_speed,
             feet: physical_feet,
             goal: request.next_leg,
             next: request.next_leg.map_or(NavNext::NoRequest, |_| NavNext::Waiting(reason)),

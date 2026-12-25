@@ -359,8 +359,7 @@ pub fn prepare_sheet_table(content: &SpriteContent, mut texts: SheetTexts) -> Re
     if !duplicates.is_empty() { return Err(SheetTableRefused(duplicates)); }
     let previous = current(content);
     let (parsed_files, mut failed, parsed_now) = crate::parse_sheet_files(&text_pairs(&texts.sheets), Some((previous.rons(), &previous.parsed_files)));
-    let mut admitted_rigs = Vec::with_capacity(texts.body_rigs.len());
-    for (target, text) in &texts.body_rigs {
+    let admitted_rigs = crate::parallel_map(&texts.body_rigs, |(target, text)| {
         // The current generation's cell for this same text, when it holds one.
         let held = previous.body_rigs.binary_search_by(|(name, _)| (*name).cmp(target)).ok()
             .filter(|&at| previous.body_rigs[at].1 == *text)
@@ -368,14 +367,15 @@ pub fn prepare_sheet_table(content: &SpriteContent, mut texts: SheetTexts) -> Re
         let admitted_ok = held.is_some_and(|cell| matches!(cell.get(), Some(Ok(_))));
         if !admitted_ok && rig_needs_check(previous.body_rigs(), previous.rigs_checked, target, text) {
             let cell = RigCell::default();
-            if let Err(error) = cell.get_or_init(|| AdmittedBodyRig::admit(text)) {
-                failed.push((format!("{target}_body_rig.ron"), error.clone()));
-            }
-            admitted_rigs.push(cell);
+            let refused = cell.get_or_init(|| AdmittedBodyRig::admit(text)).as_ref().err()
+                .map(|error| (format!("{target}_body_rig.ron"), error.clone()));
+            (cell, refused)
         } else {
-            admitted_rigs.push(held.cloned().unwrap_or_default());
+            (held.cloned().unwrap_or_default(), None)
         }
-    }
+    });
+    let (admitted_rigs, refused): (Vec<_>, Vec<_>) = admitted_rigs.into_iter().unzip();
+    failed.extend(refused.into_iter().flatten());
     let portraits = crate::portrait::PortraitSheetRegistry::checked(&texts.portraits).map_err(|mut refused| failed.append(&mut refused));
     let pack_catalogs = crate::sprite_packs::checked_catalogs(&texts.pack_catalogs).map_err(|mut refused| failed.append(&mut refused));
     let (Ok(portraits), Ok(pack_catalogs), true) = (portraits, pack_catalogs, failed.is_empty()) else {

@@ -829,6 +829,34 @@ fn flush_block_seams_do_not_stop_a_runner() {
     );
 }
 
+/// A broken monitor leaves the list of blocks, and each block after it moves
+/// down one place. The rider stays on its own block, and falls when that goes.
+#[test]
+fn a_rider_stays_on_its_block_when_an_earlier_block_goes() {
+    let mut world = world_with_blocks(vec![
+        floor_block(Vec2::new(900.0, 0.0), Vec2::new(32.0, 32.0)),
+        floor_block(Vec2::new(4000.0, 500.0), Vec2::new(400.0, 100.0)),
+        floor_block(Vec2::new(0.0, 500.0), Vec2::new(400.0, 100.0)),
+    ]);
+    let mut body = SurfaceBody::new(Vec2::new(4200.0, 470.0), 14.0);
+    let mut step = |world: &World, body: &mut SurfaceBody| step_surface_body(body, world, &frictionless(),
+        MotionFrame::from_acceleration(G).expect("non-zero acceleration"), SurfaceInputs::default(), DT, None);
+    for _ in 0..30 {
+        step(&world, &mut body);
+    }
+    assert!(matches!(body.motion, SurfaceMotion::Riding { on: SurfaceRef::Block(1), .. }), "{:?}", body.motion);
+    let before = body.pos;
+
+    world.blocks.hide(0);
+    step(&world, &mut body);
+    assert!(matches!(body.motion, SurfaceMotion::Riding { on: SurfaceRef::Block(0), .. }), "{:?}", body.motion);
+    assert!(body.pos.distance(before) < 1.0, "from {before:?} to {:?}", body.pos);
+
+    world.blocks.hide(0);
+    step(&world, &mut body);
+    assert!(!body.riding() && body.pos.distance(before) < 1.0, "its block is gone: {body:?}");
+}
+
 #[test]
 fn walking_off_a_block_edge_launches_and_never_wraps() {
     // A block corner is a convex joint whose wall face carries no

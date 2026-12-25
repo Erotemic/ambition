@@ -637,7 +637,7 @@ resource.gravity_field	derived	GravityField	re-derived from the primary body's R
 resource.gravity_turns_in_rooms	resource-clone-custom-checksum	GravityTurnsInRooms	bevy_ggrs clone snapshot + the gravity turns rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)
 resource.impact_hitstop	resource-clone-custom-checksum	ImpactHitstop	bevy_ggrs clone snapshot + the freeze's expiry tick, which decides the sim clock
 resource.live_match_ticks	resource-canonical-custom-checksum	LiveMatchTicks	bevy_ggrs canonical codec snapshot + checksum over the elapsed micros, counted from the match's own start, and the peer match ordinal, excluding the host-local session and activation-tick stamps
-resource.match_tally	resource-clone-custom-checksum	MatchTally	bevy_ggrs clone snapshot + each seat's knockouts, falls, damage and last attacker, and the peer match ordinal, excluding the host-local session and activation-tick stamps
+resource.match_tally	resource-clone-custom-checksum	MatchTally	bevy_ggrs clone snapshot + each seat's knockouts, falls, last fall, damage and last attacker, and the peer match ordinal, excluding the host-local session and activation-tick stamps
 resource.minted_item_baseline	component-clone-custom-checksum	MintedItemBaseline	bevy_ggrs clone snapshot + entity-free minted-instance-description checksum projection
 resource.occurrence_baseline	component-clone-custom-checksum	OccurrenceBaseline	bevy_ggrs clone snapshot + entity-free remembered-whereabouts checksum projection
 resource.outstanding_checkpoint_request	component-clone-custom-checksum	OutstandingCheckpointRequest	bevy_ggrs clone snapshot + whether the session is still owed a checkpoint restore

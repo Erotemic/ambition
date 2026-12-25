@@ -948,7 +948,7 @@ impl RoomFeatureConstructionPlan {
         // Authored mount links are planned `ambition.mount` relations between
         // those rows; a link naming nobody fails HERE instead of being retried
         // forever by the deleted frame-later resolver.
-        ambition_platformer2d_construction::attach_authored_mount_links(room, &seen_authored_ids, &mut requests)
+        ambition_platformer2d_construction::attach_authored_mount_links(room, &mut requests)
             .map_err(RoomFeatureConstructionError::ActorConstruction)?;
         // Actor-domain relation semantics, checked while the outgoing room is
         // still whole: cardinality (one host per limb, one rider per mount),

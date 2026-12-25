@@ -147,7 +147,7 @@ pub struct PortraitSheetRegistry {
 }
 
 impl PortraitSheetRegistry {
-    pub fn from_baked_table<T: AsRef<str>>(table: &[(&str, T)]) -> Self {
+    pub fn from_baked_table<T: AsRef<str> + Sync>(table: &[(&str, T)]) -> Self {
         let (registry, failed) = Self::indexed(table);
         for (asset_path, error) in failed {
             warn!("PortraitSheetRegistry: failed to parse baked {asset_path}: {error}");
@@ -157,12 +157,13 @@ impl PortraitSheetRegistry {
 
     /// Parse and index every manifest once: the registry of those that
     /// parsed, and each one that did not, with its error.
-    fn indexed<T: AsRef<str>>(table: &[(&str, T)]) -> (Self, Vec<(String, String)>) {
+    fn indexed<T: AsRef<str> + Sync>(table: &[(&str, T)]) -> (Self, Vec<(String, String)>) {
         let mut registry = Self::default();
         let mut failed = Vec::new();
         let mut loaded = 0usize;
-        for (asset_path, text) in table {
-            match parse_portrait_manifest(text.as_ref()) {
+        let parsed = crate::parallel_map(table, |(_, text)| parse_portrait_manifest(text.as_ref()));
+        for ((asset_path, _), parsed) in table.iter().zip(parsed) {
+            match parsed {
                 Ok(manifest) => {
                     let path = normalize_manifest_path(asset_path);
                     let target = if path.contains("://") {
@@ -197,7 +198,7 @@ impl PortraitSheetRegistry {
 
     /// [`Self::from_baked_table`], or each manifest that does not parse,
     /// with its error.
-    pub(crate) fn checked<T: AsRef<str>>(table: &[(&str, T)]) -> Result<Self, Vec<(String, String)>> {
+    pub(crate) fn checked<T: AsRef<str> + Sync>(table: &[(&str, T)]) -> Result<Self, Vec<(String, String)>> {
         let (registry, failed) = Self::indexed(table);
         if failed.is_empty() { Ok(registry) } else { Err(failed) }
     }

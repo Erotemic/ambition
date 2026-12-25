@@ -524,6 +524,9 @@ pub struct NavAdvice {
     pub errand: ErrandSight,
     /// The task that the errand advice answers.
     pub task: Option<NavigationTask>,
+    /// The body follows another one and is behind: it goes at least this fast
+    /// (px/s), up to its own top speed. 0 for every other body.
+    pub catch_up_speed: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -785,19 +785,13 @@ impl SheetRegistry {
         self.sheets.get(self.canonical_key(target)?)
     }
 
-    /// The record of `target` whose page this device loads: the one of `tier`,
-    /// or the full-size one when the sheet has no such tier. The Android
-    /// package has no full-size page of a sheet with smaller tiers, so a loader
-    /// must not take `get(target)` for its image.
-    ///
-    /// Only the page, the cells and the trims are of the tier. A named anchor
-    /// is in full-size pixels in every tier: read it from [`Self::get`].
-    pub fn for_tier(
-        &self,
-        target: &str,
-        tier: ambition_persistence::settings::TextureResolutionScale,
-    ) -> Option<&SheetRecord> {
-        tier.asset_id_suffix()
+    /// The record of `target` at the texture scale with this suffix
+    /// (`TextureResolutionScale::asset_id_suffix`), or the full one when the
+    /// target has none there. A package for a small device has no full page
+    /// of a sheet that has the smaller ones, so a loader that takes
+    /// [`Self::get`] and draws its image shows nothing on that device.
+    pub fn get_at_scale(&self, target: &str, suffix: Option<&str>) -> Option<&SheetRecord> {
+        suffix
             .and_then(|suffix| self.get(&format!("{}.{suffix}", self.canonical_key(target)?)))
             .or_else(|| self.get(target))
     }

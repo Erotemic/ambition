@@ -1,6 +1,6 @@
 //! The movement-policy (`MotionModel`) rollback checksum codec — ADR 0024 §9.
 
-use crate::snapshot::{put_bool, put_f32, put_u32, put_u64, put_u8, put_vec2, Reader, SnapshotState};
+use crate::snapshot::{put_bool, put_f32, put_u32, put_u8, put_vec2, Reader, SnapshotState};
 
 mod axis;
 
@@ -24,7 +24,6 @@ impl SnapshotState for crate::MotionModel {
                 put_u8(out, 1);
                 put_momentum_params(out, &motion.params);
                 put_surface_motion(out, motion.state);
-                put_u64(out, motion.ground);
                 put_u8(out, motion.depth_lane as u8);
                 match motion.route_memory {
                     None => put_bool(out, false),
@@ -76,7 +75,6 @@ impl SnapshotState for crate::MotionModel {
             1 => {
                 let params = momentum_params(r)?;
                 let state = surface_motion(r)?;
-                let ground = r.u64()?;
                 let depth_lane = r.u8()? as i8;
                 let route_memory = if r.bool()? {
                     Some(crate::RouteDeparture {
@@ -98,7 +96,6 @@ impl SnapshotState for crate::MotionModel {
                 MotionModel::SurfaceMomentum(SurfaceMomentumMotion {
                     params,
                     state,
-                    ground,
                     depth_lane,
                     route_memory,
                     occlusions,

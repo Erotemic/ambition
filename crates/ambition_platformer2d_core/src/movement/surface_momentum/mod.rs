@@ -314,78 +314,40 @@ fn resolve_surface(world: &World, on: SurfaceRef) -> Option<std::borrow::Cow<'_,
     }
 }
 
-/// The identity of the surface under a ride: the `GeoId` of a block, the name
-/// of a chain. Zero for a body in the air and for a surface with no identity
-/// (fixture geometry), whose index is then taken as it is.
-pub(crate) fn surface_key(world: &World, motion: SurfaceMotion) -> u64 {
-    let SurfaceMotion::Riding { on, .. } = motion else {
-        return 0;
-    };
-    match on {
-        SurfaceRef::Chain(i) => world.chains.get(i).map_or(0, chain_key),
-        SurfaceRef::Block(i) => world.blocks.get(i).map_or(0, block_key),
-    }
-}
-
-fn block_key(block: &crate::world::Block) -> u64 {
-    if block.id.source == crate::GeoSource::Anon {
-        return 0;
-    }
-    key_of(&block.id)
-}
-
-fn chain_key(chain: &SurfaceChain) -> u64 {
-    if chain.name.is_empty() {
-        return 0;
-    }
-    key_of(&chain.name)
-}
-
-fn key_of(identity: &impl std::hash::Hash) -> u64 {
-    let mut hasher = ambition_snapshot::hash::PortableHasher::new();
-    identity.hash(&mut hasher);
-    std::hash::Hasher::finish(&hasher)
-}
-
-/// Find again the surface a rider is on, before anything reads its index.
+/// The surface the body was on, in the list as it is now. `None`: it is gone.
 ///
-/// A broken monitor, a portal's cut or an overlay's block changes the list of
-/// surfaces, and an index kept from the last tick then names another one. The
-/// position of a rider follows its surface, so the wrong one carried the body
-/// across the act. The ride goes on where the same surface is under the body
-/// now; with none there, the body is in the air.
-pub(crate) fn follow_ground(world: &World, ride: &mut super::SurfaceMomentumMotion, pos: Vec2, size: Vec2) {
-    let SurfaceMotion::Riding { on, s, v_t } = ride.state else {
-        return;
+/// A block is known by its place in the composed list. The list changes under a
+/// rider when a block before it goes (a broken monitor), is added or is cut by
+/// a portal, and the same place then names another block, which can be a whole
+/// act away. The place along the block (`s`) does not change, so the right block
+/// is the one that puts the body where it is. A chain can also be cut, and its
+/// pieces start at new places: `chain_under_the_body`.
+fn surface_under_the_rider(world: &World, on: SurfaceRef, s: f32, body: &SurfaceBody) -> Option<(SurfaceRef, f32)> {
+    let ridden = match on {
+        SurfaceRef::Block(ridden) => ridden,
+        SurfaceRef::Chain(ridden) => {
+            return crate::walkable_lines::chain_under_the_body(world, ridden, s, body.pos, body.radius, body.radius * 2.0)
+                .map(|(chain, s)| (SurfaceRef::Chain(chain), s));
+        }
     };
-    if ride.ground == 0 || surface_key(world, ride.state) == ride.ground {
-        return;
+    // A block has moved by its velocity since the body was put on it.
+    let off_by = |index: usize| {
+        let chain = resolve_surface(world, SurfaceRef::Block(index))?;
+        let frame = chain.frame_at(s);
+        let seat = frame.point + frame.normal * body.radius - world.blocks[index].velocity;
+        Some(seat.distance(body.pos))
+    };
+    // More than the lift that turns a body upright, less than a block away.
+    let near = body.radius * 2.0;
+    if off_by(ridden).is_some_and(|distance| distance <= near) {
+        return Some((on, s));
     }
-    let radius = body_radius(size);
-    let candidates: Vec<SurfaceRef> = match on {
-        SurfaceRef::Chain(_) => world.chains.iter().enumerate()
-            .filter(|(_, chain)| chain_key(chain) == ride.ground)
-            .map(|(i, _)| SurfaceRef::Chain(i)).collect(),
-        SurfaceRef::Block(_) => world.blocks.iter().enumerate()
-            .filter(|(_, block)| block_key(block) == ride.ground)
-            .map(|(i, _)| SurfaceRef::Block(i)).collect(),
-    };
-    // The surface can have moved since the body was put on it, and a cut
-    // leaves pieces with the name of the whole: the nearest is the one.
-    let found = candidates.into_iter().filter_map(|on| {
-        let surface = resolve_surface(world, on)?;
-        let surface = surface.as_ref();
-        let gap = |s: f32| {
-            let face = surface.frame_at(s);
-            (face.point + face.normal * radius).distance(pos)
-        };
-        let reach = radius + surface.velocity.length();
-        let s = if gap(s) <= reach { s } else { surface.project(pos).0 };
-        (gap(s) <= reach).then(|| (gap(s), on, s))
-    }).min_by(|a, b| a.0.total_cmp(&b.0));
-    // A junction is named by the old index too.
-    ride.route_memory = None;
-    ride.state = found.map_or(SurfaceMotion::Airborne, |(_, on, s)| SurfaceMotion::Riding { on, s, v_t });
+    let reach = crate::Aabb::new(body.pos, Vec2::splat(near + body.radius));
+    world.blocks.indexed_swept_near(reach)
+        .filter_map(|(index, _)| Some((index, off_by(index)?)))
+        .filter(|(_, distance)| *distance <= near)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+        .map(|(index, _)| (SurfaceRef::Block(index), s))
 }
 
 /// The contact source a ride on `on` reports (chains carry their segment;
@@ -431,6 +393,10 @@ fn step_riding(
             }
             None => (on, s),
         };
+    let Some((on, s)) = surface_under_the_rider(world, on, s, body) else {
+        body.motion = SurfaceMotion::Airborne;
+        return;
+    };
     let Some(chain) = resolve_surface(world, on) else {
         body.motion = SurfaceMotion::Airborne;
         return;

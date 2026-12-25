@@ -68,6 +68,34 @@ fn sample_ggrs_accumulator_phase(
     phase.set(timing.overstep_fraction());
 }
 
+/// The most ticks that a local game runs in one frame.
+///
+/// After a long frame the driver runs each tick that is due, up to 250 ms of them
+/// (Bevy's limit): 15 ticks, and a frame of 15 ticks is long too. So one stop of
+/// 2 s was followed by 8 frames of 300 ms. With this limit the game loses that
+/// time and goes on. It has no effect over 15 frames a second.
+const LOCAL_CATCH_UP_TICKS: u32 = 4;
+
+/// Limit the catch-up of a game that no other machine takes part in. A peer
+/// that dropped time would fall behind the others, so a networked session keeps
+/// Bevy's limit, and so does a driver that steps the time by hand.
+fn limit_local_catch_up(
+    session: Option<Res<bevy_ggrs::Session<AmbitionGgrsConfig>>>,
+    strategy: Option<Res<bevy::time::TimeUpdateStrategy>>,
+    mut time: ResMut<Time<Virtual>>,
+) {
+    let local = matches!(session.as_deref(), Some(bevy_ggrs::Session::SyncTest(_)))
+        && strategy.is_none_or(|strategy| matches!(*strategy, bevy::time::TimeUpdateStrategy::Automatic));
+    let limit = if local {
+        std::time::Duration::from_secs(1) * LOCAL_CATCH_UP_TICKS / ambition_platformer2d_runtime::SIM_TICK_HZ as u32
+    } else {
+        Time::<Virtual>::default().max_delta()
+    };
+    if time.max_delta() != limit {
+        time.set_max_delta(limit);
+    }
+}
+
 /// Install only the concrete GGRS backend into an App whose semantic simulation
 /// host has already been selected as rollback. This plugin owns selection of the
 /// concrete `GgrsSchedule`.
@@ -149,6 +177,9 @@ impl Plugin for GgrsBackendPlugin {
             sample_ggrs_accumulator_phase
                 .in_set(ambition_sim_view::presented_pose::PresentedPoseStage::SamplePhase),
         );
+
+        app.init_resource::<Time<Virtual>>();
+        app.add_systems(First, limit_local_catch_up.before(bevy::time::TimeSystems));
 
         app.edit_schedule(GgrsSchedule, |schedule| {
             schedule.set_executor(SingleThreadedExecutor::new());
@@ -279,3 +310,33 @@ pub fn install_rollback_engine<M>(app: &mut App, engine: impl bevy::app::Plugins
 
 #[cfg(test)]
 mod lifecycle_snapshot_tests;
+
+#[cfg(test)]
+mod catch_up_tests {
+    use super::*;
+    use bevy_ggrs::ggrs::{PlayerType, SessionBuilder};
+    use std::time::Duration;
+
+    /// The most time that one frame gives to the game.
+    fn after_a_stop(local: bool) -> Duration {
+        let mut world = World::new();
+        world.init_resource::<Time<Virtual>>();
+        if local {
+            let session = SessionBuilder::<AmbitionGgrsConfig>::new()
+                .with_num_players(1).unwrap()
+                .add_player(PlayerType::Local, 0).unwrap()
+                .start_synctest_session().unwrap();
+            world.insert_resource(bevy_ggrs::Session::SyncTest(session));
+        }
+        world.run_system_cached(limit_local_catch_up).unwrap();
+        world.resource::<Time<Virtual>>().max_delta()
+    }
+
+    #[test]
+    fn a_long_stop_gives_a_local_game_a_few_ticks_and_no_more() {
+        let tick = Duration::from_nanos(1_000_000_000 / 60);
+        let local = after_a_stop(true);
+        assert!(local >= tick * LOCAL_CATCH_UP_TICKS && local < tick * (LOCAL_CATCH_UP_TICKS + 1), "{local:?}");
+        assert_eq!(after_a_stop(false), Duration::from_millis(250), "control: any other session keeps Bevy's limit");
+    }
+}

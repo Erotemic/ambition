@@ -2686,12 +2686,17 @@ pub fn authored_static_requests(
 /// hold. The other end is then built alone.
 pub fn attach_authored_mount_links(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
-    authored: &std::collections::BTreeSet<String>,
     requests: &mut Vec<ActorConstructionRequest>,
 ) -> Result<(), ActorConstructionError> {
+    let authored = |id: &str| {
+        room.enemy_spawns.iter().any(|spawn| spawn.id == id)
+            || room.boss_spawns.iter().any(|spawn| spawn.id == id)
+            || room.placements.iter().any(|record| record.id.as_str() == id)
+    };
     for (rider_id, mount_id) in &room.mount_links {
+        let has_row = |id: &str| requests.iter().any(|request| request.sim_id == SimId::placement(id));
         for (end, id) in [("mount", mount_id), ("rider", rider_id)] {
-            if !authored.contains(id) {
+            if !has_row(id) && !authored(id) {
                 return Err(ActorConstructionError::MountLinkNamesNobody {
                     room: room.id.clone(),
                     end,
@@ -2699,8 +2704,9 @@ pub fn attach_authored_mount_links(
                 });
             }
         }
-        let mount_sim = SimId::placement(mount_id);
-        if !requests.iter().any(|request| request.sim_id == mount_sim) {
+        // An authored end with no row is somewhere else now: a player has it, or
+        // it is beaten. The other end is built alone.
+        if !has_row(mount_id) {
             continue;
         }
         let rider_sim = SimId::placement(rider_id);
@@ -2709,7 +2715,7 @@ pub fn attach_authored_mount_links(
         };
         rider_row.relations.push(
             ambition_platformer2d_shared_tangle::construction::RelationRequest {
-                to: mount_sim,
+                to: SimId::placement(mount_id),
                 relation: ActorRelation::Mount,
             },
         );

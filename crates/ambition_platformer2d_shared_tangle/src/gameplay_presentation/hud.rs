@@ -258,6 +258,8 @@ pub struct HudResultsWinner {
 /// One fighter's row of a [`HudResults`].
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct HudResultsRow {
+    /// Where the fighter came, from 1. `None` when the card does not place them.
+    pub place: Option<u32>,
     pub name: String,
     pub face: Option<HudFace>,
     /// sRGB.

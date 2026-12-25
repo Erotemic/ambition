@@ -150,7 +150,7 @@ fn build_slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     registry: Option<&SheetRegistry>,
     atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) -> Option<SlashSource> {
-    let record = registry?.for_tier(sheet, tier)?;
+    let record = registry?.get_at_scale(sheet, tier.asset_id_suffix())?;
     let layout = atlas_layouts.add(atlas_layout_from_record(record));
     // Resolve all three rows through one ledger, so renamed rows in a
     // regenerated sheet are reported together.

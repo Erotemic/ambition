@@ -227,7 +227,8 @@ pub(crate) fn update_body_control_in_frame(
     if was_hanging && state.ledge_grab.is_none() {
         // The blink let go of the ledge.
         clusters.wall.on_wall = false;
-        clusters.ledge.release_cooldown = crate::ledge_grab::LEDGE_REGRAB_COOLDOWN;
+        clusters.ledge.release_cooldown =
+            clusters.ledge.release_cooldown.max(crate::ledge_grab::LEDGE_REGRAB_COOLDOWN);
     }
     let attack_from_run = input.attack_pressed
         && state.running
@@ -267,9 +268,8 @@ pub(crate) fn update_body_control_in_frame(
     // nothing, and a rider swinging from the saddle is the whole point of the
     // marker not being `out_of_play`.
     //
-    // A LEDGE HANG is the same case: it holds the body still and stops the
-    // clocks of the two maneuvers, so a dash spent in it played after the
-    // ledge jump, and an air dodge made the hang safe.
+    // A hang is such a constraint too: the ledge holds the body, so a dash or an
+    // air dodge there moved nothing and was still paid for.
     if !pose_owned_externally && state.ledge_grab.is_none() {
         abilities::apply_dodge(
             clusters.kinematics,

@@ -102,11 +102,12 @@ pub(super) fn tick_roam(cfg: &RoamCfg, state: &mut RoamState, snapshot: &BrainSn
     };
 
     let at_play = playful(cfg, state.picks);
+    let catch_up = advice.catch_up_speed.min(snapshot.max_run_speed);
     let pace = |far: bool| match (at_play, far) {
         // At play the body runs, and the follower slows it at the point.
         (true, _) => snapshot.max_run_speed,
-        (false, true) => cfg.trot_speed,
-        (false, false) => cfg.speed,
+        (false, true) => cfg.trot_speed.max(catch_up),
+        (false, false) => cfg.speed.max(catch_up),
     };
     match advice.errand {
         ErrandSight::At(place) | ErrandSight::Door(place) => {
@@ -247,6 +248,28 @@ mod tests {
         let mut out = ActorControlFrame::neutral();
         tick_roam(cfg, state, &snapshot, &mut out);
         out
+    }
+
+    /// A companion walks at its own pace, and runs when its leader is ahead.
+    #[test]
+    fn a_follower_that_is_behind_goes_at_its_leaders_speed() {
+        let speed = |catch_up_speed: f32| {
+            let mut snapshot = standing(1.0);
+            let place = HERE + Vec2::X * 600.0;
+            snapshot.navigation.errand = ErrandSight::At(place);
+            snapshot.navigation.goal = Some(place);
+            snapshot.navigation.next = NavNext::Leg(NavLeg {
+                kind: NavLegKind::Walk, start: HERE, takeoff: HERE, land: place,
+                land_span: [place.x - 20.0, place.x + 20.0], admitted_s: None,
+            });
+            snapshot.navigation.catch_up_speed = catch_up_speed;
+            let mut state = RoamState::default();
+            tick(&CFG, &mut state, &snapshot);
+            tick(&CFG, &mut state, &snapshot).locomotion.x * snapshot.max_run_speed
+        };
+        assert!((speed(0.0) - 100.0).abs() < 1.0, "its trot: {}", speed(0.0));
+        assert!((speed(110.0) - 110.0).abs() < 1.0, "its leader's speed: {}", speed(110.0));
+        assert!((speed(200.0) - 120.0).abs() < 1.0, "never past its own top speed: {}", speed(200.0));
     }
 
     #[test]

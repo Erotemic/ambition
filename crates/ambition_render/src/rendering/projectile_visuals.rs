@@ -303,7 +303,7 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     let row_of = |record: Option<&'_ ambition_sprite_sheet::SheetRecord>| {
         record.and_then(|rec| Some((rec.clone(), rec.rows.iter().find(|r| r.animation == animation)?.clone())))
     };
-    let (Some((record, row)), Some((_, full_row))) = (row_of(sheets.for_tier(target, tier)), row_of(sheets.get(target))) else {
+    let (Some((record, row)), Some((_, full_row))) = (row_of(sheets.get_at_scale(target, tier.asset_id_suffix())), row_of(sheets.get(target))) else {
         // Missing sheet / row: fall back to a small magenta quad so the shot is
         // still visible (and the mistake obvious) rather than invisible.
         let size = render_size(size, body, 1.0);

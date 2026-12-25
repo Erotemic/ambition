@@ -384,8 +384,7 @@ pub fn wait_until(world: &mut World, args: &[AuthoredArg], context: &ambition_au
         return CommandOutcome::refused("the world has no day cycle");
     };
     let clock = *world.resource::<DayClock>();
-    let next = waited(clock, &cycle, hours_until(clock.hour(&cycle), &cycle, phase));
-    jump_clock(world, context.room, next, &cycle);
+    jump_clock(world, context.room, waited(clock, &cycle, hours_until(clock.hour(&cycle), &cycle, phase)), &cycle);
     CommandOutcome::Done
 }
 
@@ -632,27 +631,6 @@ pub(crate) const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_re
 mod wait_tests {
     use super::*;
 
-    /// A room that rewinds alone puts the shared clock back, so each wait
-    /// that a room makes is recorded as that room's jump.
-    #[test]
-    fn a_wait_until_a_phase_is_a_jump_of_the_room_that_waits() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SimulationIslands};
-        let cycle = ambition_time::DayCycle { day_length_s: 1200.0, morning_at: 6.0, day_at: 9.0, evening_at: 18.0, night_at: 21.0, start_hour: 8.0 };
-        let mut world = World::new();
-        world.insert_resource(ambition_time::DayClock::at_hour(&cycle, 20.0));
-        world.insert_resource(cycle);
-        world.insert_resource(ambition_time::SimTick(7));
-        world.insert_resource(SimulationIslands);
-        world.init_resource::<ClockJumpsInRooms>();
-        let context = ambition_authored_logic::CommandContext { room: Some(LiveRoomInstance::ACTIVATION), reply: None };
-        let morning = [AuthoredArg::Name("morning".into())];
-        assert!(matches!(wait_until(&mut world, &morning, &context), CommandOutcome::Done));
-        assert!((world.resource::<ambition_time::DayClock>().hour(&cycle) - 6.0).abs() < 1e-3);
-        let jumps = &world.resource::<ClockJumpsInRooms>().0;
-        assert_eq!(jumps.len(), 1, "the wait is not recorded: {jumps:?}");
-        assert!((jumps[0].1 - 500.0).abs() < 0.1, "ten hours of 24 in 1200 s: {jumps:?}");
-    }
-
     #[test]
     fn a_wait_until_a_phase_lands_on_its_next_start() {
         let cycle = ambition_time::DayCycle {
@@ -666,6 +644,27 @@ mod wait_tests {
         assert_eq!(hours_until(22.0, &cycle, ambition_time::DayPhase::Morning), 8.0);
         assert_eq!(hours_until(5.0, &cycle, ambition_time::DayPhase::Morning), 1.0);
         assert_eq!(hours_until(6.0, &cycle, ambition_time::DayPhase::Morning), 24.0, "a rest always passes time");
+    }
+
+    /// A rest is a jump of the clock that its room made: the replay of another
+    /// room makes it again.
+    #[test]
+    fn a_rest_until_morning_is_a_jump_of_its_room() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SimulationIslands};
+        let cycle = ambition_time::DayCycle {
+            day_length_s: 1200.0, morning_at: 6.0, day_at: 9.0, evening_at: 18.0, night_at: 21.0, start_hour: 8.0,
+        };
+        let mut world = World::new();
+        world.insert_resource(cycle);
+        world.insert_resource(ambition_time::DayClock::at_hour(&cycle, 20.0));
+        world.insert_resource(ambition_time::SimTick(7));
+        world.init_resource::<SimulationIslands>();
+        world.init_resource::<ClockJumpsInRooms>();
+        let context = ambition_authored_logic::CommandContext { room: Some(LiveRoomInstance::ACTIVATION), ..Default::default() };
+        assert_eq!(wait_until(&mut world, &[AuthoredArg::Name("morning".into())], &context), CommandOutcome::Done);
+        let [(written, seconds)] = world.resource::<ClockJumpsInRooms>().0[..] else { panic!("one jump") };
+        assert_eq!((written.room, written.tick), (LiveRoomInstance::ACTIVATION, 7));
+        assert!((seconds - 500.0).abs() < 0.1, "ten hours of a 1200 s day, not {seconds}");
     }
 
     #[test]

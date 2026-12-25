@@ -80,6 +80,84 @@ fn simulation_latches_ledge_grab_on_one_way_surface_without_wall_collision() {
     assert!(events.operations.contains(&MovementOp::LedgeGrab));
 }
 
+/// A body that hangs from the wall of `test_world`.
+fn hanging() -> BodyClusterScratch {
+    let mut scratch = scratch_with(AbilitySet::sandbox_all(), Vec2::new(87.0, 119.0));
+    scratch.axis_mut().ledge_grab = Some(crate::LedgeGrabState::hanging(crate::LedgeContact {
+        wall_normal_x: -1.0,
+        anchor: Vec2::new(87.0, 119.0),
+        climb_target: Vec2::new(118.0, 76.0),
+    }));
+    scratch
+}
+
+/// Put the body on the rope of a rising special.
+fn catch_a_rope(scratch: &mut BodyClusterScratch) {
+    let at = scratch.kinematics.pos;
+    let frame = crate::MotionFrame::from_direction(crate::DEFAULT_GRAVITY_DIR, TEST_TUNING.gravity);
+    assert!(crate::movement::catch_the_wire(&mut scratch.model, at, frame, 720.0, 0.55, 100.0, 0.3, 3.4, 90.0));
+}
+
+/// A rope kept through a hang pulled the body off the stage after the climb.
+#[test]
+fn a_ledge_and_a_blink_let_go_of_the_rope() {
+    let mut world = test_world();
+    world.blocks.push(Block::one_way("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 16.0)));
+    let mut climber = scratch_with(AbilitySet::sandbox_all(), Vec2::new(86.0, 110.0));
+    climber.ground.on_ground = false;
+    catch_a_rope(&mut climber);
+    let toward = InputState { axes: crate::LocalAxes::new(1.0, 0.0), control_dt: 1.0 / 60.0, ..InputState::default() };
+    let caught = (0..30).any(|_| {
+        update_player_simulation_with_tuning_scratch(&world, &mut climber, toward, 1.0 / 60.0, TEST_TUNING);
+        climber.axis().ledge_grab.is_some()
+    });
+    assert!(caught, "the rope is beside the lip");
+    assert!(climber.axis().wire.is_none());
+
+    let mut blinker = scratch_with(AbilitySet::sandbox_all(), Vec2::new(87.0, 119.0));
+    catch_a_rope(&mut blinker);
+    let axis = blinker.axis_mut();
+    (axis.blink_hold_active, axis.blink_hold_timer, axis.blink_release_pending) = (true, 1.0, true);
+    axis.blink_pending_dir = Vec2::new(0.0, -1.0);
+    assert_eq!(control(&mut blinker).blinks.len(), 1);
+    assert!(blinker.axis().wire.is_none());
+}
+
+fn control(scratch: &mut BodyClusterScratch) -> FrameEvents {
+    let input = InputState { control_dt: 1.0 / 60.0, ..InputState::default() };
+    update_player_control_with_tuning_scratch(&test_world(), scratch, input, 1.0 / 60.0, TEST_TUNING)
+}
+
+#[test]
+fn a_burst_pressed_in_a_hang_is_not_spent() {
+    let mut scratch = hanging();
+    scratch.dash.charges_available = 1;
+    scratch.axis_mut().buffer_burst = 0.1;
+    let mut free = scratch.clone();
+    free.axis_mut().ledge_grab = None;
+
+    control(&mut scratch);
+    assert_eq!((scratch.dash.charges_available, scratch.axis().dash_timer), (1, 0.0));
+    assert!(scratch.axis().ledge_grab.is_some());
+    control(&mut free);
+    assert!(free.dash.charges_available == 0 || free.axis().air_dodge_timer > 0.0, "control: a free body spends it");
+}
+
+#[test]
+fn a_blink_out_of_a_hang_lets_go_of_the_ledge() {
+    let mut scratch = hanging();
+    let axis = scratch.axis_mut();
+    axis.blink_hold_active = true;
+    axis.blink_hold_timer = 1.0;
+    axis.blink_release_pending = true;
+    axis.blink_pending_dir = Vec2::new(0.0, -1.0);
+    let events = control(&mut scratch);
+    assert_eq!(events.blinks.len(), 1);
+    assert!(scratch.axis().ledge_grab.is_none());
+    assert!(scratch.ledge.release_cooldown > 0.0, "it does not catch the same lip at once");
+    assert_eq!(scratch.kinematics.pos, events.blinks[0].to);
+}
+
 #[test]
 fn attack_press_from_hang_starts_getup_attack_and_fires_slash() {
     let world = test_world();
@@ -278,7 +356,7 @@ mod hang_then_climb {
 
 /// The world with one block whose top left lip is at (400, 400), and a body
 /// that has just caught that lip.
-fn hanging(prepare: impl FnOnce(&mut BodyClusterScratch)) -> (crate::World, BodyClusterScratch) {
+fn hanging_from_a_lip(prepare: impl FnOnce(&mut BodyClusterScratch)) -> (crate::World, BodyClusterScratch) {
     let mut world = test_world();
     world.blocks.push(Block::solid("stage", Vec2::new(400.0, 400.0), Vec2::new(600.0, 200.0)));
     let mut scratch = scratch_with(AbilitySet::sandbox_all(), Vec2::new(386.0, 410.0));
@@ -316,10 +394,10 @@ fn top_of_the_ledge_jump(world: &crate::World, scratch: &mut BodyClusterScratch)
 /// A dash pressed in a hang is not spent, and does not play after the jump.
 #[test]
 fn a_hang_spends_no_dash_and_the_ledge_jump_keeps_its_height() {
-    let (world, mut plain) = hanging(|_| {});
+    let (world, mut plain) = hanging_from_a_lip(|_| {});
     let expected = top_of_the_ledge_jump(&world, &mut plain);
 
-    let (world, mut pressed) = hanging(|_| {});
+    let (world, mut pressed) = hanging_from_a_lip(|_| {});
     let charges = pressed.dash.charges_available;
     assert!(charges > 0, "the fixture has a dash to spend");
     super::step_scratch(&world, &mut pressed, press(MovementAction::Burst));
@@ -333,14 +411,14 @@ fn a_hang_spends_no_dash_and_the_ledge_jump_keeps_its_height() {
     assert!((top - expected).abs() < 0.5, "the jump went to {top}, not {expected}");
 
     // A dash that is in progress at the catch ends there.
-    let (_, dashed) = hanging(|scratch| scratch.axis_mut().dash_timer = 0.2);
+    let (_, dashed) = hanging_from_a_lip(|scratch| scratch.axis_mut().dash_timer = 0.2);
     assert_eq!(dashed.axis().dash_timer, 0.0);
 }
 
 /// A blink from a hang leaves the ledge: the body is where the blink put it.
 #[test]
 fn a_blink_from_a_hang_leaves_the_ledge() {
-    let (world, mut scratch) = hanging(|_| {});
+    let (world, mut scratch) = hanging_from_a_lip(|_| {});
     let hung_at = scratch.kinematics.pos;
     let up = |mut input: InputState| {
         input.blink_quick_dir = crate::reference_frame::WorldVec2::new(0.0, -1.0);
@@ -358,18 +436,4 @@ fn a_blink_from_a_hang_leaves_the_ledge() {
     assert!(blink.to.distance(hung_at) > 40.0, "the fixture blinks somewhere else: {blink:?}");
     assert!(scratch.axis().ledge_grab.is_none(), "still on the ledge");
     assert!(scratch.kinematics.pos.distance(blink.to) < 10.0, "at {}, not {}", scratch.kinematics.pos, blink.to);
-}
-
-/// A rope is let go when its body catches a ledge, and when it blinks.
-#[test]
-fn a_ledge_catch_lets_go_of_the_rope() {
-    let (world, mut scratch) = hanging(|scratch| {
-        let at = scratch.kinematics.pos;
-        let frame = crate::MotionFrame::from_direction(crate::DEFAULT_GRAVITY_DIR, TEST_TUNING.gravity);
-        // A slow rope: this tick's pull keeps the head in reach of the lip.
-        assert!(catch_the_wire(&mut scratch.model, at, frame, 720.0, 0.55, 30.0, 0.3, 3.4, 90.0));
-    });
-    assert!(scratch.axis().wire.is_none(), "the hang keeps the rope");
-    super::step_scratch(&world, &mut scratch, press(MovementAction::Jump));
-    assert!(scratch.axis().wire.is_none());
 }

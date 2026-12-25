@@ -210,7 +210,6 @@ pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClus
             // are deliberately kept.
             axis.state.wall_hold = crate::WallHold::None;
             axis.state.ledge_grab = None;
-            // A rope hangs from a point in the place that was left.
             axis.state.wire = None;
         }
         MotionModel::SurfaceMomentum(momentum) => {

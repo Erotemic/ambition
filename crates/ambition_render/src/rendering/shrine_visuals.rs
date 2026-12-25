@@ -271,7 +271,7 @@ fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     }
 
     let source = if let Some(registry) = sheet_registry {
-        if let Some(record) = registry.for_tier("shrine", tier) {
+        if let Some(record) = registry.get_at_scale("shrine", tier.asset_id_suffix()) {
             shrine_visual_source_from_record(&sprite_content, asset_server, atlas_layouts, record)
         } else {
             ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))

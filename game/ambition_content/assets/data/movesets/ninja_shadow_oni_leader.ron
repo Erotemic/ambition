@@ -120,6 +120,7 @@
                         "capture_throw_up": "oni_uthrow",
                         "grab": "oni_grab",
                         "grab_dash": "oni_grab_dash",
+                        "ranged": "oni_windmill",
                         "smash_down": "smash_down",
                         "smash_forward": "smash_forward",
                         "smash_up": "smash_up",
@@ -131,6 +132,28 @@
                         "taunt": "ninja_shadow_oni_leader_taunt",
                     },
                     moves: [
+                        // The great star leaves his hand at 0.66 s and is in it again at 2.06 s
+                        // (`zorlack_windmill`, 1.40 s of flight). He stands with his hand out
+                        // for all of it: over the star and at him is the answer.
+                        (
+                            id: "oni_windmill",
+                            display_name: Some("Windmill Star"),
+                            clip: (clip: "windmill_throw", fallbacks: ["slash"]),
+                            duration_s: 2.4,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.66, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.66, end_s: 2.4, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.30, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.66, kind: Ranged),
+                                (at_s: 0.66, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 2.06, kind: Sfx(cue: "swing.light")),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true),
+                        ),
                         (
                             id: "oni_cleaver",
                             display_name: Some("Cleaver"),

@@ -82,6 +82,26 @@
         // projectiles (start_profiles.ron; god mode lifts it).
         unlocks: ["ranged"],
     ),
+    (
+        id: "shuriken",
+        display_name: "Shuriken",
+        description: "Throw a steel star straight at the aim. Hold to keep throwing. Quick and free, and it never charges.",
+        category: Ability,
+        held_item_id: None,
+        wears: Some((
+            id: "shuriken",
+            exclusive_slot: Some("projectile"),
+            grants: [Technique((
+                id: ("shuriken"), slot: Projectile,
+                display_name: Some("Shuriken"), gate: Technique("shuriken"),
+            ))],
+        )),
+        icon: Some("sprites/full/props/ability_shuriken.png"),
+        starting: 1,
+        // A story start withholds this verb until the bag holds one of the
+        // projectiles (start_profiles.ron; god mode lifts it).
+        unlocks: ["ranged"],
+    ),
     // The three combat stances share the slot `stance`: wearing one takes it
     // from the others. Each rebinds the whole home hit kit (attacks, air
     // attacks, smashes) to moves of the robot's own table

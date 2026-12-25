@@ -20,6 +20,11 @@ pub(super) fn register(app: &mut App) {
     );
     ambition_platformer2d::extension::add_shipped_script(
         app,
+        "game/ambition_content/rhai/shuriken.rhai",
+        include_str!("../rhai/shuriken.rhai"),
+    );
+    ambition_platformer2d::extension::add_shipped_script(
+        app,
         "game/ambition_content/rhai/bossofthegame.rhai",
         include_str!("../rhai/bossofthegame.rhai"),
     );

@@ -1,8 +1,9 @@
 # Agent 1: Western
 
-**In hand:** item 15, stage 1: a rider keeps the train's motion (2026-12-24, the
-main checkout). Files: `ambition_platformer2d_core/src/movement/`,
-`body_clusters.rs`, `snapshot_impls.rs`. After it, the trip for help.
+**In hand:** the requests below (arrivals in a wall, the boxes of the Halfway
+Trestle, the red room checks), then item 18 (2026-12-25, session
+yardrat-agent-1, which has queues 1 to 4). Writes `frontier.ldtk`. Item 15,
+stage 1 is on `origin/main`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,

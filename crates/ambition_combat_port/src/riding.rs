@@ -162,6 +162,50 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(BurstPort);
 
+/// The request port of one particle cue.
+///
+/// * **Meaning** — something happened that the player must see. The module
+///   names it (`stomp`, as `ambition_vfx::cue::ParticleCue`), and the look is
+///   a row of the game's `particle_looks`. Prefer it to [`BurstPort`], which
+///   states a look.
+/// * **Owner** — `ambition_abilities::extension` (`VfxMessage::Cue`), in the
+///   live room of the body. A name that is no cue is refused with a warning.
+/// * **Time** — offered in `body_contact`.
+pub struct CuePort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cue {
+    pub cue: String,
+    pub at: [f32; 2],
+    /// How tall the body is that it happens to, in world units.
+    pub size: f32,
+}
+
+impl Port for CuePort {
+    const KEY: PortKey = PortKey::new("ambition.feedback.cue", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = Cue;
+
+    fn encode(v: &Cue, out: &mut Vec<u8>) {
+        wire::put_str(out, &v.cue);
+        wire::put_vec2(out, v.at);
+        wire::put_f32(out, v.size);
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<Cue, WireError> {
+        Ok(Cue { cue: r.str()?.to_owned(), at: r.vec2()?, size: r.f32()? })
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    Cue {
+        cue: String,
+        at: [f32; 2],
+        size: f32,
+    }
+}
+ambition_extension_sdk::script_port!(CuePort);
+
 /// The request port marker for a speech bubble.
 ///
 /// Port card:

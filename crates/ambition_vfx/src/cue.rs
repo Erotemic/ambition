@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use ambition_platformer2d_core as ae;
+use serde::de::IntoDeserializer;
 use serde::Deserialize;
 
 use crate::vfx::{ParticleKind, RingShape};
@@ -24,6 +25,13 @@ macro_rules! cues {
 
         impl ParticleCue {
             pub const ALL: &'static [ParticleCue] = &[$(ParticleCue::$name),*];
+
+            /// The cue that a module names on the cue port
+            /// (`ambition.feedback.cue`), as the look tables name it.
+            pub fn named(name: &str) -> Option<ParticleCue> {
+                let name: serde::de::value::StrDeserializer<'_, serde::de::value::Error> = name.into_deserializer();
+                ParticleCue::deserialize(name).ok()
+            }
         }
     };
 }
@@ -37,6 +45,9 @@ cues! {
     FootSkid,
     /// A jump off the head of another body.
     Footstool,
+    /// A body comes down on the head of an enemy and squashes it. At the top
+    /// of the enemy's head.
+    Stomp,
     /// A second jump, off the air.
     DoubleJump,
     /// A roll up from a ledge.
@@ -238,6 +249,12 @@ mod tests {
             assert!(SHARED.0.contains_key(cue), "{cue:?} has no row; an empty row says that it has no particles");
         }
         assert_eq!(problems(&SHARED), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_module_names_a_cue_as_the_tables_do() {
+        assert_eq!(ParticleCue::named("foot_land"), Some(ParticleCue::FootLand));
+        assert_eq!(ParticleCue::named("FootLand"), None);
     }
 
     #[test]

@@ -2,8 +2,8 @@
 //!
 //! One atlas, drawn here once and shared by every particle, so a crowd of
 //! them stays one batch. A cell holds brightness and coverage only; the
-//! particle's own colour tints it. `None` ([`ParticleDetail::Flat`]) is the
-//! plain square, and moves exactly as it always has.
+//! particle's own colour tints it. [`ParticleDetail::Flat`] draws plain
+//! squares and no atlas.
 
 use ambition_persistence::settings::{ParticleDetail, ResolvedVisualQuality};
 use bevy::ecs::system::SystemParam;
@@ -30,6 +30,12 @@ pub(super) const FLASH: usize = COIN + 1;
 
 /// A splinter of light: a long faceted sliver along `x`, sharp at both ends.
 pub(super) const SPLINTER: usize = FLASH + 1;
+const STAR: usize = SPLINTER + 1;
+/// A round mote of dust.
+const MOTE: usize = STAR + 1;
+/// How much longer than wide a mote is drawn, as the seconds of travel at its
+/// speed: a slow one is round and a fast one is a dash.
+const MOTE_STRETCH_SECONDS: f32 = 0.045;
 
 /// A flat ring, seen across a floor, once for each [`RINGS`]. Its own image: it is drawn
 /// far wider than high, and its line must stay thin.
@@ -172,10 +178,9 @@ pub(super) fn lit(color: Color) -> Color {
     Color::srgba(c.red / HALO, c.green / HALO, c.blue / HALO, c.alpha)
 }
 
-/// Whether the drawn art covers this kind. Dust is a plain square at every
-/// quality, and a heart brings its own picture.
+/// Whether the drawn art covers this kind. A heart brings its own picture.
 pub fn covers(kind: ParticleKind) -> bool {
-    !matches!(kind, ParticleKind::Dust | ParticleKind::Heart)
+    kind != ParticleKind::Heart
 }
 
 /// A stable number in `0..1` for one particle and one use of it.
@@ -237,7 +242,25 @@ pub(super) fn dress(p: &ParticleVisual, seed: u32, heading: f32, detail: Particl
                 cell: if streak { STREAK } else { SPARK },
             }
         }
-        ParticleKind::Dust | ParticleKind::Heart => unreachable!("{:?} is not dressed from the particle atlas", p.kind),
+        ParticleKind::Dust => {
+            // It goes by shrinking, not by spreading: dust that grows as it
+            // fades reads as smoke.
+            let width = p.radius * 1.25 * (1.0 - t * t) + 0.3;
+            Dressing {
+                size: BVec2::new(width + speed * MOTE_STRETCH_SECONDS, width),
+                turn: heading,
+                color: Color::srgba(r, g, b, (a * 1.25).min(1.0) * (1.0 - t.powi(4))),
+                cell: MOTE,
+            }
+        }
+        ParticleKind::Star => Dressing {
+            // Pops open, then tumbles.
+            size: BVec2::splat(p.radius * 2.7 * (0.4 + p.age * 12.0).min(1.0) * (1.0 - 0.8 * t.powi(3))),
+            turn: side * (vary(seed, 4) * 6.0 + p.age * 7.0),
+            color: Color::srgba(r, g, b, a * (1.0 - t.powi(5))),
+            cell: STAR,
+        },
+        ParticleKind::Heart => unreachable!("a heart is not dressed from the particle atlas"),
     }
 }
 
@@ -401,6 +424,26 @@ fn light(x: f32, y: f32, streak: bool) -> (f32, f32) {
     (HALO + (1.0 - HALO) * core, ((core + 0.35 * out) * out * body).min(1.0))
 }
 
+/// A five-pointed star, one point up, with a darker rim.
+fn star(x: f32, y: f32) -> (f32, f32) {
+    const TIP: f32 = 0.95;
+    const NOTCH: f32 = 0.50;
+    let point = std::f32::consts::TAU / 5.0;
+    // Fold every point onto one, then measure from its edge.
+    let around = ((x.atan2(y) + point * 0.5).rem_euclid(point) - point * 0.5).abs();
+    let (px, py) = (x.hypot(y) * around.cos(), x.hypot(y) * around.sin());
+    let (ex, ey) = (NOTCH * (point * 0.5).cos() - TIP, NOTCH * (point * 0.5).sin());
+    let inside = (py * ex - (px - TIP) * ey) / ex.hypot(ey);
+    (0.62 + 0.38 * smoothstep(0.08, 0.17, inside), smoothstep(0.0, 0.06, inside))
+}
+
+/// A round mote with a slightly darker rim, so that it shows on a pale wall
+/// and on a dark one.
+fn mote(x: f32, y: f32) -> (f32, f32) {
+    let inside = 0.95 - x.hypot(y);
+    (0.80 + 0.20 * smoothstep(0.08, 0.40, inside), smoothstep(0.0, 0.12, inside))
+}
+
 fn atlas_image() -> Image {
     let (width, height) = (CELL * COLUMNS, CELL * ROWS);
     let mut data = Vec::with_capacity(width * height * 4);
@@ -427,6 +470,10 @@ fn atlas_image() -> Image {
                     flash(x, y)
                 } else if cell == SPLINTER {
                     splinter(x, y)
+                } else if cell == STAR {
+                    star(x, y)
+                } else if cell == MOTE {
+                    mote(x, y)
                 } else {
                     (0.0, 0.0)
                 };

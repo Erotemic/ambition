@@ -43,9 +43,6 @@
         // Upward speed off a stomped enemy: a lively hop, a touch less than a
         // full jump, so a stomp reads as a bounce and not a jump.
         bounce_speed: 430.0,
-        // The low, tan dust where an enemy is stomped: a snake as it goes
-        // into its shell, an AI Slop or a Laden Swallow as it is squashed.
-        dust: (count: 12, speed: 130.0, color: (0.80, 0.68, 0.48, 1.0), kind: "dust"),
     ),
     shell: (
         // Faster than a snake walks, so a kicked shell runs a line of them

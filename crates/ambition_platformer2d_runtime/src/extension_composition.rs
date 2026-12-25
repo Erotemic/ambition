@@ -389,6 +389,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::HeldDamageBoxPort>("held_damage_box")
         .add::<ambition_combat_port::HeldArtStrikePort>("held_art_strike")
         .add::<ambition_combat_port::BurstPort>("burst")
+        .add::<ambition_combat_port::CuePort>("particle_cue")
         .add::<ambition_combat_port::CameraShakePort>("camera_shake")
         .add::<ambition_combat_port::SpeechBubblePort>("speech_bubble")
         .add::<ambition_combat_port::CaptionPort>("caption")

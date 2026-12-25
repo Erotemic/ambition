@@ -27,6 +27,9 @@ story that we can trust.
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
+6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
+   let a game set the policy. Do stages 1 and 2 of the
+   [plan](../engine/solid-return-policy.md). It is independent of the items above.
 
 ## Story route
 
@@ -127,11 +130,11 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: `movement/authority.rs` (second half) and the movement
-  `kernel.rs`; room `construction` and `publication`; fighter `recovery`,
-  `reeling`, `charge` and `ladder`; `actors/update.rs`; audio and camera files;
-  the drawing code; the Python tools and the submodules.
+- **Code that the static review of 2026-12-24 did not read.** Its
+  [coverage](../static-code-review-2026-12-24.md#coverage) lists what was read.
+  Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
+  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,

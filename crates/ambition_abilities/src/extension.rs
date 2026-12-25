@@ -18,7 +18,7 @@
 use ambition_characters::control::ActorControl;
 use ambition_combat::held_items::HeldItem;
 use ambition_combat_port::{
-    AimCast, AimCastPort, AimHit, BodySoundPort, BurstPort, EffectPort, EndModuleEntityPort, HitMarkPort,
+    AimCast, AimCastPort, AimHit, BodySoundPort, BurstPort, CuePort, EffectPort, EndModuleEntityPort, HitMarkPort,
     LaunchToucherPort, MarkPort, MarkView, ModuleEntityTickPort, MovementCooldownPort, PullBodiesPort, SetMarkPort,
     SetVelocityPort, HangOnRopePort, LetGoOfRopePort,
     SpawnModuleEntityPort, SpendManaPort, TechniqueUse, TechniqueUsePort, WieldedAlternatePort, WieldedUsePort,
@@ -306,6 +306,7 @@ pub fn lower_held_forces<L: LowersIn>(
 /// rule's pop is drawn and heard in the touched body's room.
 pub fn install_for_body_contact(app: &mut App) {
     app.install_extension_submitted_request::<BurstPort, _>(BODY_CONTACT, "ambition_abilities", lower_bursts::<InBodyContact>);
+    app.install_extension_submitted_request::<CuePort, _>(BODY_CONTACT, "ambition_abilities", lower_cues::<InBodyContact>);
     // A contact rule that drives its body (a kicked shell's slide): the body
     // moves by it on the next tick, as a native writer after integration.
     app.install_extension_submitted_request::<SetVelocityPort, _>(
@@ -1014,6 +1015,23 @@ fn lower_bursts<L: LowersIn>(
                 kind,
             },
         );
+    }
+}
+
+fn lower_cues<L: LowersIn>(
+    mut outbox: ResMut<ExtensionOutbox>,
+    mut vfx: ambition_vfx::vfx::VfxWriter,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+) {
+    use ambition_vfx::cue::{CueAt, ParticleCue};
+    for submitted in outbox.drain::<CuePort>(&L::PHASE) {
+        let asked = submitted.value;
+        let Some(cue) = ParticleCue::named(&asked.cue) else {
+            warn!("extension entry {} asked for the particle cue {:?}; refused", submitted.entry, asked.cue);
+            continue;
+        };
+        let at = CueAt { size: asked.size, ..CueAt::new(cue, Vec2::from(asked.at)) };
+        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Cue(at));
     }
 }
 

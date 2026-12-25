@@ -53,6 +53,19 @@ fn an_unknown_stage_produces_no_di() {
     assert_eq!(survival_stick(Perceived::cheating(&view)), None);
 }
 
+/// An edge with no margin is infinite, and an infinite box has no middle. A
+/// body that hangs in its hitlag holds toward the middle of the stage.
+#[test]
+fn an_open_edge_gives_a_finite_stick() {
+    let mut view = reeling(ae::Vec2::new(600.0, 300.0), ae::Vec2::ZERO);
+    view.blast = Some(ae::Aabb {
+        min: ae::Vec2::new(f32::NEG_INFINITY, -200.0),
+        max: ae::Vec2::new(f32::INFINITY, 800.0),
+    });
+    let held = stick(&view);
+    assert!((held.x + 1.0).abs() < 1.0e-4 && held.y.abs() < 1.0e-4, "{held:?}");
+}
+
 /// THE MECHANIC, AND THE WHOLE POINT: DI is the perpendicular part of the
 /// stick, so a body launched flat toward the side blastzone must hold across the
 /// launch, not along it. Holding along it does nothing at all.

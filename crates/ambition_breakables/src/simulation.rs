@@ -26,7 +26,6 @@ pub fn update_ecs_breakables(
         (
             Entity,
             &ambition_platformer2d_core::BodyKinematics,
-            Option<&ambition_characters::actor::BodyHealth>,
         ),
     >,
     mut banner: ResMut<GameplayBanner>,
@@ -66,11 +65,10 @@ pub fn update_ecs_breakables(
         if feature.broken() {
             if let Some(mut timer) = respawn_timer {
                 timer.0 = (timer.0 - dt).max(0.0);
-                // A solid one waits for the body that stands in its place. A
-                // loose item or a dead body can lie there for ever.
+                // A solid one waits for the body that stands in its place.
                 let blocked = feature.state().collision == ambition_interaction::BreakableCollision::Solid
-                    && bodies.iter().any(|(body, kin, health)| {
-                        body != entity && health.is_some_and(|health| health.alive()) && rooms.of(body) == room && ae::AabbExt::strict_intersects(kin.aabb(), aabb.aabb())
+                    && bodies.iter().any(|(body, kin)| {
+                        body != entity && rooms.of(body) == room && ae::AabbExt::strict_intersects(kin.aabb(), aabb.aabb())
                     });
                 if timer.0 <= 0.0 && !blocked {
                     feature.breakable.state = ambition_interaction::BreakableState::Intact;
@@ -91,7 +89,7 @@ pub fn update_ecs_breakables(
         let Some(mut stand_timer) = stand_timer else {
             continue;
         };
-        let supported = breaks_on_stand && bodies.iter().any(|(body, kin, _)| {
+        let supported = breaks_on_stand && bodies.iter().any(|(body, kin)| {
             rooms.of(body) == room && player_is_standing_on(kin.aabb(), aabb.aabb())
         });
         if supported {
@@ -202,29 +200,6 @@ mod breakable_tests {
             app.world().get::<BreakableFeature>(brk).unwrap().broken(),
             "standing past BREAK_ON_STAND_SECONDS collapses the platform"
         );
-    }
-
-    /// A solid object comes back when no living body is in its place. A
-    /// thing that lies there does not hold it off.
-    #[test]
-    fn a_solid_object_waits_for_a_living_body_and_not_for_an_item() {
-        use ambition_characters::actor::{BodyHealth, Health};
-        let center = ae::Vec2::new(64.0, 100.0);
-        let comes_back = |health: Option<Health>| {
-            let mut app = app();
-            let block = stand_breakable(&mut app, center, 0.0);
-            app.world_mut().get_mut::<BreakableFeature>(block).unwrap().breakable.state = ambition_interaction::BreakableState::Broken;
-            app.world_mut().entity_mut(block).insert(RespawnTimer(0.05));
-            let thing = app.world_mut().spawn(BodyKinematics { pos: center, canonical_size: ae::Vec2::splat(10.0), ..Default::default() }).id();
-            if let Some(health) = health {
-                app.world_mut().entity_mut(thing).insert(BodyHealth::new(health));
-            }
-            app.update();
-            app.update();
-            !app.world().get::<BreakableFeature>(block).unwrap().broken()
-        };
-        assert!(comes_back(None), "an item holds the block off");
-        assert!(!comes_back(Some(Health::new(3))), "it came back into a living body");
     }
 
     #[test]

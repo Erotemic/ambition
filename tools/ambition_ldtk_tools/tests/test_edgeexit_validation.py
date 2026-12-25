@@ -482,3 +482,19 @@ if __name__ == "__main__":
     test_top_edge_edgeexit_passes_validation()
     test_left_edge_edgeexit_still_passes_validation()
     print("EdgeExit validation regression tests: PASS")
+
+
+def test_an_arrival_inside_painted_wall_is_told():
+    """Most rooms paint their walls and have no `Solid` entity."""
+    scenario = dict(
+        source_zone_px=(0, 96), source_zone_size=(16, 96), target_zone_px=(624, 96), target_zone_size=(16, 96)
+    )
+    told = lambda messages: [m for m in messages if "painted wall" in m]
+    project = _scenario(**scenario)
+    assert told(_write_and_validate(project)[1]) == []
+    for level in project["levels"]:
+        for layer in level["layerInstances"]:
+            if layer["__identifier"] == "Collision":
+                layer["intGridCsv"] = [1] * len(layer["intGridCsv"])
+    found = told(_write_and_validate(project)[1])
+    assert any("arrives" in m for m in found) and any("EdgeExit" in m for m in found), found

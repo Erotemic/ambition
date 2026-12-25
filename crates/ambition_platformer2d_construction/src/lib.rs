@@ -2048,6 +2048,8 @@ pub fn relocate_request(
     match &mut request.parameters {
         ActorConstructionParams::GroundItem { spec, .. } => {
             spec.pos = at;
+            // It was taken down before it was left here: it does not hang again.
+            spec.hang_seconds = None;
             true
         }
         // A body's `at` is its FEET (`body_whereabouts`): a placement body
@@ -2677,14 +2679,19 @@ pub fn authored_static_requests(
 
 /// Fold the room's authored mount links into the request batch as planned
 /// `ambition.mount` relations.
+///
+/// `authored` is each id the room's own records write. A link that names none
+/// of them is a fault in the map. A link whose end is authored and has no row
+/// in this plan is not: a player has that body, or its condition does not
+/// hold. The other end is then built alone.
 pub fn attach_authored_mount_links(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
+    authored: &std::collections::BTreeSet<String>,
     requests: &mut Vec<ActorConstructionRequest>,
 ) -> Result<(), ActorConstructionError> {
     for (rider_id, mount_id) in &room.mount_links {
         for (end, id) in [("mount", mount_id), ("rider", rider_id)] {
-            let sim = SimId::placement(id);
-            if !requests.iter().any(|request| request.sim_id == sim) {
+            if !authored.contains(id) {
                 return Err(ActorConstructionError::MountLinkNamesNobody {
                     room: room.id.clone(),
                     end,
@@ -2692,14 +2699,17 @@ pub fn attach_authored_mount_links(
                 });
             }
         }
+        let mount_sim = SimId::placement(mount_id);
+        if !requests.iter().any(|request| request.sim_id == mount_sim) {
+            continue;
+        }
         let rider_sim = SimId::placement(rider_id);
-        let rider_row = requests
-            .iter_mut()
-            .find(|request| request.sim_id == rider_sim)
-            .expect("checked above");
+        let Some(rider_row) = requests.iter_mut().find(|request| request.sim_id == rider_sim) else {
+            continue;
+        };
         rider_row.relations.push(
             ambition_platformer2d_shared_tangle::construction::RelationRequest {
-                to: SimId::placement(mount_id),
+                to: mount_sim,
                 relation: ActorRelation::Mount,
             },
         );

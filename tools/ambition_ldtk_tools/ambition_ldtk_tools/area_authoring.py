@@ -1287,6 +1287,21 @@ def add_reciprocal_loading_zone(
             )
         new_x, new_y = snapped_x, snapped_y
 
+    source_id = connection.get("id") or f"{source_level_id}_return"
+    # The door this area made on an earlier run is made again, under the same
+    # iid: it is no obstacle, and a second one of its id would be a fault.
+    earlier = [
+        inst
+        for inst in ambition.get("entityInstances", [])
+        if inst["__identifier"] == "LoadingZone"
+        and _instance_field(inst, "id") == source_id
+        and _instance_field(inst, "target_room") == source_level_id
+    ]
+    if earlier:
+        ambition["entityInstances"] = [
+            inst for inst in ambition["entityInstances"] if not any(inst is old for old in earlier)
+        ]
+
     # Reject overlap with any existing *physical / logical* entity rect in the
     # target level. Pure overlays — a CameraZone's region or a DebugLabel's text
     # box — span the room and never obstruct a door, so they don't block
@@ -1310,7 +1325,6 @@ def add_reciprocal_loading_zone(
                 f"in '{target_room}' at ({ix},{iy}) {iw}x{ih}"
             )
 
-    source_id = connection.get("id") or f"{source_level_id}_return"
     target_zone = connection.get("target_zone") or f"{source_level_id}_entry"
     activation = str(connection.get("activation", "Door"))
     bidirectional = bool(connection.get("bidirectional", True))
@@ -1341,8 +1355,17 @@ def add_reciprocal_loading_zone(
         target_world_x,
         target_world_y,
     )
+    if earlier:
+        instance["iid"] = earlier[0]["iid"]
     ambition.setdefault("entityInstances", []).append(instance)
     return instance
+
+
+def _instance_field(instance: dict, identifier: str):
+    return next(
+        (f.get("__value") for f in instance.get("fieldInstances") or [] if f.get("__identifier") == identifier),
+        None,
+    )
 
 
 def run_repair_and_validate(project_path: Path, schema: Path | None) -> int:
@@ -1430,7 +1453,8 @@ def snap_entity_to_surface(
     # Walk every row top-down. A row qualifies when the rect's column span is
     # all Solid/OneWayUp and the body rows above it (where the rect sits) are
     # empty — otherwise the rect geometry intersects level geometry.
-    body_rows = max(1, height // grid_size)
+    # Rounded up: a body that is taller than its rows reaches into one more.
+    body_rows = max(1, -(-height // grid_size))
     candidates: list[tuple[int, str]] = []
     for r in range(c_hei):
         row_cells = [csv[r * c_wid + c] for c in range(cx_start, cx_end_excl)]
@@ -2190,10 +2214,10 @@ def main(argv=None) -> int:
         output=args.output,
         backup=args.backup,
     )
+    from ambition_ldtk_tools import generated_record
+
     existing = next((lv for lv in tx.project.get("levels", []) if lv.get("identifier") == str(spec["level_id"])), None)
     if existing is not None and args.replace_existing and not args.overwrite_hand_edits:
-        from ambition_ldtk_tools import generated_record
-
         if reason := generated_record.check(args.ldtk, existing):
             return _fail(reason)
     try:
@@ -2206,6 +2230,19 @@ def main(argv=None) -> int:
         )
     except SystemExit as ex:
         return _fail(str(ex))
+
+    # The rooms that get a door from this one. The door changes the room, so a
+    # room that is as its generator left it is recorded again after.
+    recorded = generated_record.load(args.ldtk)["generated"] if args.output is None else {}
+    doors_in = {str(c.get("target_room")) for c in spec.get("connect_to") or []}
+    as_generated = [
+        lv["identifier"]
+        for lv in tx.project.get("levels", [])
+        if lv.get("identifier") in doors_in
+        and generated_record.matches(
+            recorded.get(lv["identifier"]), lv, generated_record.defaults_of(tx.project)
+        )
+    ]
 
     print("--- preview ---")
     for line in plan.preview_lines:
@@ -2229,11 +2266,17 @@ def main(argv=None) -> int:
     )
     if target is None:
         return 0
-    if args.no_repair:
-        return 0
-
-    schema = args.schema if args.schema and args.schema.exists() else None
-    return run_repair_and_validate(target, schema)
+    code = 0
+    if not args.no_repair:
+        schema = args.schema if args.schema and args.schema.exists() else None
+        code = run_repair_and_validate(target, schema)
+    if as_generated:
+        data = generated_record.load(target)
+        levels = {lv["identifier"]: lv for lv in load_project(target).get("levels", [])}
+        for room in as_generated:
+            data["generated"][room] = generated_record.fingerprint(levels[room])
+        generated_record.save(target, data)
+    return code
 
 
 def _fail(msg: str) -> int:

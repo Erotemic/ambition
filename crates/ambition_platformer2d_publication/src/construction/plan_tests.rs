@@ -154,6 +154,7 @@ fn every_reinstatable_record_can_be_relocated() {
     let mut room = empty_room("hall");
     room.ground_items
         .push(ground_item("pickup_a", REAL_HELD_ITEM));
+    room.ground_items[0].hang_seconds = Some(4.0);
     let requests = reinstatable_authored_requests(&room).expect("the fixture resolves");
     assert!(
         !requests.is_empty(),
@@ -175,6 +176,8 @@ fn every_reinstatable_record_can_be_relocated() {
             panic!("a relocated ground item is still a ground item");
         };
         assert_eq!(spec.pos, somewhere_else);
+        // An apple that was picked and put down lies there: it does not hang.
+        assert_eq!(spec.hang_seconds, None);
     }
 }
 
@@ -1545,6 +1548,39 @@ fn a_mount_link_naming_nobody_fails_the_room_while_it_is_whole() {
         ),
         "{error:?}"
     );
+}
+
+/// A link whose other end is authored and is not in this plan (a player has
+/// that body, or a developer's cap left it out) builds the end that is here.
+#[test]
+fn a_mount_link_with_one_end_elsewhere_builds_the_other_end_alone() {
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let schemas = &replacement_mechanics().construction_schemas;
+    let recipes = engine_construction_registry();
+    let characters = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
+    let one = ambition_characters::actor::AuthoredPopulationCap::capped_at(1);
+    let (staging, projectiles) = Default::default();
+    let mut context = ActorConstructionContext::new(
+        &sprite_content,
+        &recipes,
+        &characters,
+        &projectiles,
+        ContentBinding::content_unstated(ae::ContentEpoch(4)),
+    )
+    .with_prepared(fixture_cast())
+    .with_construction_schemas(schemas);
+    context.population_cap = Some(&one);
+    let plan = RoomFeatureConstructionPlan::prepare(
+        &mounted_pair_room(),
+        &Default::default(),
+        &staging,
+        Some(ambition_boss_encounter::test_boss_catalog()),
+        context,
+    )
+    .expect("the room is entered with one of the pair");
+    assert!(plan.construction().get(&SimId::placement("sky_shark")).is_some());
+    assert!(plan.construction().get(&SimId::placement("sky_rider")).is_none());
+    assert!(!plan.construction().deterministic_dump().contains("ambition.mount"));
 }
 
 /// A cut-rope arena that does not author the anvil its boss's script drops.

@@ -386,6 +386,30 @@ Monty Carlo: Door number {$monty_pick}! Now I, who know where the car is, open a
 
 title: hotel_monty_carlo__switch
 ---
+// The round is in the save (its flags) and these numbers are not: a game that
+// is loaded in the middle of a round reads them again.
+<<if verdict("world.flag_set", "monty_pick_1")>>
+    <<set $monty_pick to 1>>
+<<elseif verdict("world.flag_set", "monty_pick_2")>>
+    <<set $monty_pick to 2>>
+<<else>>
+    <<set $monty_pick to 3>>
+<<endif>>
+<<if verdict("world.flag_set", "monty_host_1")>>
+    <<set $monty_goat to 1>>
+<<elseif verdict("world.flag_set", "monty_host_2")>>
+    <<set $monty_goat to 2>>
+<<else>>
+    <<set $monty_goat to 3>>
+<<endif>>
+<<if verdict("world.flag_set", "monty_car_is_1")>>
+    <<set $monty_car to 1>>
+<<elseif verdict("world.flag_set", "monty_car_is_2")>>
+    <<set $monty_car to 2>>
+<<else>>
+    <<set $monty_car to 3>>
+<<endif>>
+<<set $monty_other to 6 - $monty_pick - $monty_goat>>
 Monty Carlo: [shout]A GOAT![/shout] She is very pleased to meet you.
 Monty Carlo: Two doors left. Yours, number {$monty_pick}, and number {$monty_other}. Do you want to switch?
 -> Switch to door number {$monty_other}.
@@ -417,6 +441,30 @@ Monty Carlo: Behind door number {$monty_final}...
 
 title: hotel_monty_carlo__lost
 ---
+// Read from the round's flags, as in `__switch`.
+<<if verdict("world.flag_set", "monty_car_is_1")>>
+    <<set $monty_car to 1>>
+<<elseif verdict("world.flag_set", "monty_car_is_2")>>
+    <<set $monty_car to 2>>
+<<else>>
+    <<set $monty_car to 3>>
+<<endif>>
+<<set $monty_switched to true>>
+<<if verdict("world.flag_set", "monty_pick_1")>>
+    <<if verdict("world.flag_set", "monty_final_1")>>
+        <<set $monty_switched to false>>
+    <<endif>>
+<<endif>>
+<<if verdict("world.flag_set", "monty_pick_2")>>
+    <<if verdict("world.flag_set", "monty_final_2")>>
+        <<set $monty_switched to false>>
+    <<endif>>
+<<endif>>
+<<if verdict("world.flag_set", "monty_pick_3")>>
+    <<if verdict("world.flag_set", "monty_final_3")>>
+        <<set $monty_switched to false>>
+    <<endif>>
+<<endif>>
 Monty Carlo: A goat. Lovely animal. And the car was behind door number {$monty_car}.
 <<if $monty_switched>>
     Monty Carlo: You switched and lost. That happens one time in three: when your first pick was the car. Switch again next time. The odds do not remember.

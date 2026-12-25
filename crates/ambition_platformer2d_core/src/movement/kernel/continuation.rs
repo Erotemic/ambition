@@ -76,7 +76,8 @@ pub(super) fn step_through_crossings(
     // Up to the crossing, in the chart the body is in.
     let before_dt = ctx.dt * share;
     let (mut events, before) = if at > start {
-        let before_ctx = MotionStepContext { dt: before_dt, admission: Some(within([start, at], admission.first)), ..*ctx };
+        let mut before_ctx = MotionStepContext { dt: before_dt, admission: Some(within([start, at], admission.first)), ..*ctx };
+        before_ctx.input.control_dt *= share;
         let (result, sweep) = try_motion_once(model, clusters, &before_ctx, retained_down)?;
         (result.events, sweep)
     } else {
@@ -120,6 +121,12 @@ pub(super) fn step_through_crossings(
         let mut after_ctx = MotionStepContext {
             dt: ctx.dt - before_dt, admission: Some(within([at, end], reverse)), ..*ctx
         };
+        // One tick has one press and one length of control time, however many
+        // parts the crossing cuts it into.
+        after_ctx.input.control_dt *= 1.0 - share;
+        if at > start {
+            after_ctx.input = after_ctx.input.without_edges();
+        }
         // A hold goes on the way it went in: through a pair that mirrors the
         // run, the held run and facing are mirrored for the rest of the step,
         // as the seat's held input is after a crossing (`PortalInputWarp`).

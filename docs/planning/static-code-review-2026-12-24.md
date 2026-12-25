@@ -3,7 +3,7 @@
 **Method: static only.** Reviewers read the source. Nobody built the workspace, ran the
 game or ran a test for this page. Treat each entry as a claim to confirm.
 
-S1 to S46 are settled. Delete a finding when it is fixed or
+S1 to S49 are settled. Delete a finding when it is fixed or
 disproved, and delete the page when no finding is left. Agent 3 has it in hand.
 
 ## Findings
@@ -14,8 +14,6 @@ three readers, one part each. This is not a read of all the code around it.
 
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
-| S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
-| S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
 | S50 | high | 90% | checked | Sanic is moved to another platform, up to a whole act away, when a monitor breaks while he stands on a one-way platform |
 | S51 | high | 90% | checked | A room with an authored rider and mount cannot be entered while a player has one of the two |
 | S52 | medium | 88% | checked | A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again |
@@ -45,55 +43,6 @@ returns while an item lies in its place) is now a plan:
 **S50 to S68 were read against** `0e6606b491`. This is a deep read of old code that no
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
 called; nothing was built.
-
-### S47. A rest until morning, and a wait for a train, are lost when another room rewinds
-
-Static only. Confidence 88%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_runtime/src/world_facts.rs` (`wait_until`),
-`crates/ambition_platformer2d_runtime/src/trains.rs` (`wait_for_train`)
-
-**Scenario:** hosted, two rooms live. A player rests until morning. A few ticks later a
-late input of a guest rewinds the other room to a tick before the rest. The rewind puts
-the shared day clock back to its save, and the replay adds only the jumps that
-`ClockJumpsInRooms` holds. This jump is not there, so it is evening again for everyone.
-The scene or the talk that made the jump does not run again.
-
-**Why it survives:** the fix added `jump_clock`, which records a jump. `world.wait` and
-`world.advance_clock` use it. `world.wait_until` and `world.wait_for_train` still write
-the clock with `insert_resource`. One live room does not show it.
-
-**Reach:** `rest.yarn` ("until evening", "until morning") and three commands in
-`cutscenes/west.ron`.
-
-**Direction:** send both through `jump_clock`, with the room of the command's context.
-
-**Confidence:** 88%. All writers of `DayClock` were listed, and the rewind was read.
-
-**Confirm:** in a test with two live rooms, run `world.wait_until morning` in room A, then
-rewind room B to a tick before it. Disproved if the clock is still at morning.
-
-### S48. Foot dust is drawn at the head of a body that stands on a ceiling
-
-Static only. Confidence 85%. Checked. Severity: low (picture only).
-
-`crates/ambition_platformer2d_runtime/src/movement_fx.rs` (`emit_movement_fx`),
-`crates/ambition_render/src/fx/cue.rs` (`spawn_particles`)
-
-**Scenario:** a body jumps in a gravity zone whose direction is `up` (`gravity_lab`,
-`gnu_ton_orchard`, `ceiling_cross`). `feet` is the middle of the body plus half its height
-along world +y, so the dust is at its head. In a sideways zone it is beside the body. The
-floor splat goes along world up, and `Throw::Ground` and `Throw::Up` use world axes too.
-
-**Why it survives:** a landing already used this place. The change to cues now uses it for
-jumps, dodges, knockdowns and ledge moves, whose dust was at the middle of the body, which
-is the same place in every frame.
-
-**Direction:** give `emit_movement_fx` the gravity direction of the body, as
-`locomotion_dust.rs` has it for `feet`, and give `CueAt` the "up" of the floor.
-
-**Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
-the position of the `FootPush` cue. Disproved if it is on the ceiling side.
 
 ### S50. Sanic is moved to another platform when a monitor breaks while he stands on a one-way platform
 
@@ -494,61 +443,6 @@ pass `None`. Disproved if one hand is emptied.
 
 Not followed to the end. Confirm one before you fix it.
 
-- 35% — `lay_buried` (`terrain_skin.rs:1182`) runs for the whole room each time one
-  block with a skin is added or removed (`lay_room_skin`). It tests about 150 points
-  for each 100 x 78 place, plus a linear `clear_of`. In a very large room with
-  breakable ground this can add several milliseconds to the frame of each broken
-  brick. It needs a measurement.
-- 30% — `prop_asset_for_kind` now loads unplaced art only after the first miss
-  (4345a07612). A thing that code draws once, at the moment it breaks
-  (`fracture_pieces.rs:492,636`, `sever.rs:162`), draws nothing the first time if its
-  kind is not in the room and is not `resident`. A comparison of the prop rows with
-  the map files and the source strings gave 37 kinds that are named in code or data,
-  are in no map file I could read, and are not `resident`: for example
-  `saloon_mirror`, `saloon_chair`, `workshop_pane` (`fracture_materials.ron`),
-  `frontier_flume_trolley` (`platform_looks.ron`), `sanic_goal_post`,
-  `super_mary_o_flag`. Some map files do not resolve in this checkout and the Mary-O
-  and Sanic rooms are made in code, so most of these are probably placed. I did not
-  follow each one.
-- 30% — `asked_props` never shrinks, and an asked sheet stays loaded. A long run through
-  many rooms keeps art of every kind that was once asked for. Placed props already
-  behave so.
-- 20% — `NameplateTints` (`demo_smash/src/lib.rs:739`) is written by Smash and is never
-  cleared when its session ends. The keys are `<character>#seat<n>`, so only another
-  match mode with the same character in the same seat, and with nameplates on, would
-  show the old colours. I found no such mode that labels its fighters.
-- 20% — `ViewedStick::mode` (`camera_snapshot.rs:2594`) takes the first framed view, not
-  the view of the touch player. It is wrong only with two views on a touch device.
-- 90%, not a defect of play — the doc comment of `ask_wallet_balance` is now over
-  `ask_owed_to` (`yarn_vocabulary.rs`, the new function was put between them), so it
-  says that the debt is "the purse".
-- (3% that it matters today) `aftermath.rs:61`, `curtain.rs:54`, `extension.rs:358`,
-  `:403`, `:452`, `:521` match a boss's minions by the parent's `SimId` and not by the
-  room. `DefinitionAlreadyLive` refuses two live rooms of one definition, so nothing
-  is wrong now. When instanced rooms come, compare the room too, as `roster_of` does.
-- 95% that the gap is real, no effect in shipped data: `move_timing_over`
-  (`crates/ambition_characters/src/move_damage.rs:312`) retimes windows, events,
-  repeat and charge, but not the new `beats`. `running_grab_from`
-  (`crates/ambition_entity_catalog/src/smash_capture.rs`, about 372) also shifts
-  events and copies `beats` unshifted. `move_timing` in `director.ron` does not name
-  the guitar solo, the move with beats.
-- 60%, latent: `strike_with_hazards` (`crates/ambition_combat/src/hazards.rs`, about
-  219) does not remove its strike volume when the hazard turns inactive; it can still
-  hit until `rehit_seconds` runs out. The shipped saw is always active.
-- 40%: `clear_what_a_fallen_boss_sent` also despawns a boss minion that a player
-  possesses. The possession record is cleared, but the home body is not moved, so the
-  player is back at the old place. No soft lock seen.
-- 30%: `keep_riders_inside` (`crates/ambition_mount/src/lib.rs`, about 182) gives no
-  `INSIDE` plane to a rider that already has another `DepthPlane`.
-- 25%: `drop_point`, `FrameAlongside` and the speech bubble "over the head" use world y,
-  not the gravity frame.
-- (30%) `poker.rs`, the table with `last_hand_among`: if one seat holds all the chips
-  before the last hand, the session ends as `LastStanding` before the busted seats get
-  new chips. The arranged last hand is then never dealt, and `last_hand` can name a
-  character that the story does not expect.
-- (25%) `seating.rs` `slot`: two beds with one name are claimed by placement id by a
-  player and by name by a routine, so `taken` can miss a resident who already lies
-  there.
 - 95%, small: `ShrineActivationPulse` is one resource, so a prayer at one shrine plays the
   active row of each shrine in each live room (`shrine_visuals.rs`).
 - 60%: `level delete` leaves the generated and override records of the level, and

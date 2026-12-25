@@ -211,6 +211,7 @@ pub(crate) fn update_body_control_in_frame(
     );
 
     // Blink hold / aim / release + melee + pogo dispatch.
+    let was_hanging = state.ledge_grab.is_some();
     control::handle_blink_clusters(
         world,
         clusters.kinematics,
@@ -223,6 +224,11 @@ pub(crate) fn update_body_control_in_frame(
         tuning,
         &mut events,
     );
+    if was_hanging && state.ledge_grab.is_none() {
+        // The blink let go of the ledge.
+        clusters.wall.on_wall = false;
+        clusters.ledge.release_cooldown = crate::ledge_grab::LEDGE_REGRAB_COOLDOWN;
+    }
     let attack_from_run = input.attack_pressed
         && state.running
         && clusters.ground.on_ground
@@ -260,7 +266,11 @@ pub(crate) fn update_body_control_in_frame(
     // ⭐ THE GUARD AND THE JUMP RELEASE STILL RUN. Raising a shield spends
     // nothing, and a rider swinging from the saddle is the whole point of the
     // marker not being `out_of_play`.
-    if !pose_owned_externally {
+    //
+    // A LEDGE HANG is the same case: it holds the body still and stops the
+    // clocks of the two maneuvers, so a dash spent in it played after the
+    // ledge jump, and an air dodge made the hang safe.
+    if !pose_owned_externally && state.ledge_grab.is_none() {
         abilities::apply_dodge(
             clusters.kinematics,
             clusters.dodge,

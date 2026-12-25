@@ -92,8 +92,9 @@ pub fn survival_stick(view: Perceived<'_>) -> Option<ae::LocalAxes> {
     if speed < MIN_LAUNCH_SPEED {
         // Frozen or barely moving: there is nothing to rotate, but the hitlag
         // shift still moves the body, so hold toward the middle of the stage.
-        let centre = (bounds.min + bounds.max) * 0.5;
-        let inward = centre - me.pos;
+        // The middle of the STAGE: a death line with an open edge is infinite
+        // and has no middle.
+        let inward = (view.stage.bounds.min + view.stage.bounds.max) * 0.5 - me.pos;
         return unit_local(frame, inward);
     }
 

@@ -380,6 +380,20 @@ impl InputState {
         self.movement.pressed(MovementAction::FastFall)
     }
 
+    /// This input for a later part of the same tick: what is held stays, and
+    /// what happened on the tick (a press, a release, a blink's aim step) was
+    /// given to the part before it.
+    pub(crate) fn without_edges(mut self) -> Self {
+        self.movement.pressed = 0;
+        self.movement.released = 0;
+        self.blink_aim_step = WorldVec2::ZERO;
+        self.attack_pressed = false;
+        self.pogo_pressed = false;
+        self.interact_pressed = false;
+        self.reset_pressed = false;
+        self
+    }
+
     /// Set one locomotion action's edges — the construction-side counterpart to
     /// the accessors, used by the input bridges and tests.
     pub fn set_movement(&mut self, action: MovementAction, edge: Edge) {

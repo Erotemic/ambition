@@ -632,6 +632,12 @@ impl Default for AxisSweptMotion {
 pub struct SurfaceMomentumMotion {
     pub params: MomentumParams,
     pub state: SurfaceMotion,
+    /// Which surface the ride is on, by its own identity
+    /// ([`crate::movement::surface_momentum::surface_key`]). The index in
+    /// `state` is only its place in the list of this tick, and that list
+    /// changes under a rider. Zero while airborne, and for a surface with no
+    /// identity.
+    pub ground: u64,
     /// Simulated-depth lane retained through airborne crossover motion.
     pub depth_lane: i8,
     /// The junction half-edge most recently taken (see
@@ -700,6 +706,7 @@ impl SurfaceMomentumMotion {
         Self {
             params,
             state: SurfaceMotion::Airborne,
+            ground: 0,
             depth_lane: 0,
             route_memory: None,
             occlusions: crate::DepthOcclusions::default(),

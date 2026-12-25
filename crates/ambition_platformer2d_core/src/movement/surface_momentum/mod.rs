@@ -314,6 +314,80 @@ fn resolve_surface(world: &World, on: SurfaceRef) -> Option<std::borrow::Cow<'_,
     }
 }
 
+/// The identity of the surface under a ride: the `GeoId` of a block, the name
+/// of a chain. Zero for a body in the air and for a surface with no identity
+/// (fixture geometry), whose index is then taken as it is.
+pub(crate) fn surface_key(world: &World, motion: SurfaceMotion) -> u64 {
+    let SurfaceMotion::Riding { on, .. } = motion else {
+        return 0;
+    };
+    match on {
+        SurfaceRef::Chain(i) => world.chains.get(i).map_or(0, chain_key),
+        SurfaceRef::Block(i) => world.blocks.get(i).map_or(0, block_key),
+    }
+}
+
+fn block_key(block: &crate::world::Block) -> u64 {
+    if block.id.source == crate::GeoSource::Anon {
+        return 0;
+    }
+    key_of(&block.id)
+}
+
+fn chain_key(chain: &SurfaceChain) -> u64 {
+    if chain.name.is_empty() {
+        return 0;
+    }
+    key_of(&chain.name)
+}
+
+fn key_of(identity: &impl std::hash::Hash) -> u64 {
+    let mut hasher = ambition_snapshot::hash::PortableHasher::new();
+    identity.hash(&mut hasher);
+    std::hash::Hasher::finish(&hasher)
+}
+
+/// Find again the surface a rider is on, before anything reads its index.
+///
+/// A broken monitor, a portal's cut or an overlay's block changes the list of
+/// surfaces, and an index kept from the last tick then names another one. The
+/// position of a rider follows its surface, so the wrong one carried the body
+/// across the act. The ride goes on where the same surface is under the body
+/// now; with none there, the body is in the air.
+pub(crate) fn follow_ground(world: &World, ride: &mut super::SurfaceMomentumMotion, pos: Vec2, size: Vec2) {
+    let SurfaceMotion::Riding { on, s, v_t } = ride.state else {
+        return;
+    };
+    if ride.ground == 0 || surface_key(world, ride.state) == ride.ground {
+        return;
+    }
+    let radius = body_radius(size);
+    let candidates: Vec<SurfaceRef> = match on {
+        SurfaceRef::Chain(_) => world.chains.iter().enumerate()
+            .filter(|(_, chain)| chain_key(chain) == ride.ground)
+            .map(|(i, _)| SurfaceRef::Chain(i)).collect(),
+        SurfaceRef::Block(_) => world.blocks.iter().enumerate()
+            .filter(|(_, block)| block_key(block) == ride.ground)
+            .map(|(i, _)| SurfaceRef::Block(i)).collect(),
+    };
+    // The surface can have moved since the body was put on it, and a cut
+    // leaves pieces with the name of the whole: the nearest is the one.
+    let found = candidates.into_iter().filter_map(|on| {
+        let surface = resolve_surface(world, on)?;
+        let surface = surface.as_ref();
+        let gap = |s: f32| {
+            let face = surface.frame_at(s);
+            (face.point + face.normal * radius).distance(pos)
+        };
+        let reach = radius + surface.velocity.length();
+        let s = if gap(s) <= reach { s } else { surface.project(pos).0 };
+        (gap(s) <= reach).then(|| (gap(s), on, s))
+    }).min_by(|a, b| a.0.total_cmp(&b.0));
+    // A junction is named by the old index too.
+    ride.route_memory = None;
+    ride.state = found.map_or(SurfaceMotion::Airborne, |(_, on, s)| SurfaceMotion::Riding { on, s, v_t });
+}
+
 /// The contact source a ride on `on` reports (chains carry their segment;
 /// blocks carry their kind, matching the kinematic sweep's vocabulary).
 fn ride_contact_source(world: &World, on: SurfaceRef, segment: usize) -> ContactSource {

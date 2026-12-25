@@ -201,7 +201,12 @@ impl ControlledFlight {
             let up = -self.flight.down;
             let line = view.death_line();
             let rider = self.rider_bounds.center();
-            let room = (line.center() - rider).dot(up) + line.half_size().dot(up.abs());
+            // The line on the side the rise goes to. An open side is infinite,
+            // so it is read alone, and only for an axis the rise uses.
+            let edge = |up: f32, min: f32, max: f32, at: f32| {
+                if up.abs() < 1.0e-4 { 0.0 } else { (if up > 0.0 { max } else { min } - at) * up }
+            };
+            let room = edge(up.x, line.min.x, line.max.x, rider.x) + edge(up.y, line.min.y, line.max.y, rider.y);
             // Release without a jump. A climb cannot follow a descending leg.
             if room <= self.rider_bounds.half_size().dot(up.abs()) * 2.0 {
                 input.burst_pressed = true;

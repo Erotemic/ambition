@@ -2549,3 +2549,64 @@ fn a_crawlers_adhesion_reach_is_its_own_at_every_scale() {
         }
     }
 }
+
+/// A monitor that breaks takes its block out of the list, and each later block
+/// then has an index one lower. The rider stays on the block it is on.
+#[test]
+fn a_rider_stays_on_its_block_when_an_earlier_block_goes() {
+    let named = |name: &str, min: Vec2| {
+        let mut block = Block::one_way(name, min, Vec2::new(256.0, 16.0));
+        block.id = crate::GeoId::placement(crate::PlacementId::new(name), 0);
+        block
+    };
+    let [monitor, perch, far] = [
+        named("monitor", Vec2::new(4_900.0, 500.0)),
+        named("perch", Vec2::new(4_560.0, 600.0)),
+        named("far", Vec2::new(64.0, 600.0)),
+    ];
+    let world = |blocks: Vec<Block>| World::new("perches", Vec2::splat(10_000.0), Vec2::ZERO, blocks);
+    let whole = world(vec![monitor.clone(), perch.clone(), far.clone()]);
+    let frame = MotionFrame::from_acceleration(Vec2::new(0.0, 900.0)).unwrap();
+    let ride = || {
+        let mut scratch =
+            BodyClusterScratch::new_with_abilities(Vec2::new(4_640.0, 560.0), AbilitySet::default());
+        let mut model = MotionModel::surface_momentum(MomentumParams::default());
+        for _ in 0..60 {
+            step(&mut model, &whole, &mut scratch, frame, InputState::default());
+        }
+        (scratch, model)
+    };
+    let on = |model: &MotionModel| match model {
+        MotionModel::SurfaceMomentum(SurfaceMomentumMotion { state: SurfaceMotion::Riding { on, .. }, .. }) => Some(*on),
+        _ => None,
+    };
+
+    let (mut scratch, mut model) = ride();
+    assert_eq!(on(&model), Some(SurfaceRef::Block(1)), "the fixture lands on the perch");
+    let before = scratch.kinematics.pos;
+    step(&mut model, &world(vec![perch.clone(), far.clone()]), &mut scratch, frame, InputState::default());
+    assert_eq!(on(&model), Some(SurfaceRef::Block(0)), "the perch, at its new index");
+    assert!(scratch.kinematics.pos.distance(before) < 1.0, "moved from {before} to {}", scratch.kinematics.pos);
+
+    // With its own block gone the body falls from where it is.
+    let (mut scratch, mut model) = ride();
+    step(&mut model, &world(vec![monitor, far]), &mut scratch, frame, InputState::default());
+    assert_eq!(on(&model), None);
+    assert!(scratch.kinematics.pos.distance(before) < 2.0, "moved from {before} to {}", scratch.kinematics.pos);
+
+    // The same for a line: a portal hides the line it cuts.
+    let line = |name: &str, y: f32| SurfaceChain::open(name, vec![Vec2::new(0.0, y), Vec2::new(4_000.0, y)]);
+    let lines = |chains: Vec<SurfaceChain>| world(Vec::new()).with_chains(chains);
+    let mut scratch =
+        BodyClusterScratch::new_with_abilities(Vec2::new(600.0, 560.0), AbilitySet::default());
+    let mut model = MotionModel::surface_momentum(MomentumParams::default());
+    let whole = lines(vec![line("roof", 200.0), line("road", 600.0), line("cellar", 2_000.0)]);
+    for _ in 0..60 {
+        step(&mut model, &whole, &mut scratch, frame, InputState::default());
+    }
+    assert_eq!(on(&model), Some(SurfaceRef::Chain(1)), "the fixture lands on the road");
+    let before = scratch.kinematics.pos;
+    step(&mut model, &lines(vec![line("road", 600.0), line("cellar", 2_000.0)]), &mut scratch, frame, InputState::default());
+    assert_eq!(on(&model), Some(SurfaceRef::Chain(0)));
+    assert!(scratch.kinematics.pos.distance(before) < 1.0, "moved from {before} to {}", scratch.kinematics.pos);
+}

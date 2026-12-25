@@ -1691,6 +1691,63 @@ mod resolved_snapshot_lifetime_tests {
         view.frame().cloned()
     }
 
+    /// Name `subject` as the one the fixture's view frames.
+    fn frame_only(app: &mut App, subject: Entity) {
+        let view = app.world_mut().query_filtered::<Entity, With<crate::local_view::LocalView>>().single(app.world()).unwrap();
+        app.world_mut().entity_mut(view).insert(crate::local_view::ViewSubject(subject));
+    }
+
+    /// A body at half scale is framed at its middle: it does not crouch.
+    #[test]
+    fn a_view_of_a_named_small_body_does_not_read_it_as_crouched() {
+        let mut app = app_with_a_framed_cast();
+        let body = cast_member(&mut app, ae::Vec2::new(1_000.0, 2_000.0));
+        frame_only(&mut app, body);
+        let half = ae::frame::BodyMaterial::new(0.5, bevy::math::Mat2::IDENTITY).unwrap();
+        app.world_mut().entity_mut(body).get_mut::<ae::BodyKinematics>().unwrap().material = half;
+        let centre = |app: &mut App| {
+            for _ in 0..3 {
+                app.update();
+            }
+            frame_of(app).unwrap().snapshot.center_world
+        };
+        let alone = centre(&mut app);
+        app.world_mut().entity_mut(body).insert(crate::pose_view::BodyPoseView {
+            base_size: ae::Vec2::new(24.0, 40.0),
+            ..Default::default()
+        });
+        assert_eq!(centre(&mut app), alone, "its standing size was read as physical");
+    }
+
+    /// The view of a named body eases over that body's blink, as the first
+    /// player's does. The control has no blink state: it was put there, and
+    /// the view cuts.
+    #[test]
+    fn a_view_of_a_named_body_eases_over_its_blink() {
+        let (from, to) = (ae::Vec2::new(1_000.0, 2_000.0), ae::Vec2::new(1_300.0, 2_000.0));
+        let after = |blinks: bool| {
+            let mut app = app_with_a_framed_cast();
+            let body = cast_member(&mut app, from);
+            app.world_mut().entity_mut(body).insert(ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState::default());
+            frame_only(&mut app, body);
+            for _ in 0..3 {
+                app.update();
+            }
+            assert!((frame_of(&app).unwrap().snapshot.center_world.x - from.x).abs() < 1.0, "the fixture frames the body");
+            let mut body = app.world_mut().entity_mut(body);
+            body.get_mut::<ae::BodyKinematics>().unwrap().pos = to;
+            if blinks {
+                let mut cam = body.get_mut::<ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>().unwrap();
+                (cam.blink_in_timer, cam.blink_in_duration, cam.blink_camera_from) = (0.15, 0.2, from);
+            }
+            app.update();
+            frame_of(&app).unwrap().snapshot.center_world.x
+        };
+        assert!((after(false) - to.x).abs() < 1.0, "the control cuts: {}", after(false));
+        let eased = after(true);
+        assert!(eased > from.x && eased < to.x - 20.0, "the view cut to the arrival: {eased}");
+    }
+
     /// The scene's direction of a live room directs the shared snapshot of
     /// that room only. Which scene directs which room is playback's
     /// (`publish_scene_presentation`).

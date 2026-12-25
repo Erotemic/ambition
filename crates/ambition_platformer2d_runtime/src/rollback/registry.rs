@@ -559,7 +559,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 614 -> 615: The AI mode cursor names the sniper, charge-crash, aerial and
 // patrol modes, a body's grudge is hashed, and a move's playback hashes its
 // opening stance, its fired events and its guided shots.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 615;
+// 615 -> 616: A surface ride keeps the identity of its surface (`ground`), and
+// not only the index of it.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 616;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

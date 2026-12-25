@@ -2573,21 +2573,24 @@ pub struct BlockFlinch {
 }
 
 /// Run condition of [`sync_removed_block_visuals`]: a live room's overlay
-/// names a removed block. With none, no block visual is taken away.
+/// names a removed block, or a picture is still taken away.
 pub fn a_room_has_removed_blocks(
     overlays: Query<&ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay>,
+    taken: Query<(), With<TakenAway>>,
 ) -> bool {
-    overlays.iter().any(|overlay| !overlay.removed_block_names.is_empty())
+    !taken.is_empty() || overlays.iter().any(|overlay| !overlay.removed_block_names.is_empty())
 }
 
-/// Despawn the sprite of any authored block the collision overlay subtracts
+/// Hide the picture of any authored block the collision overlay subtracts
 /// this frame (`removed_block_names`). The overlay already drops the block from
-/// collision (`apply_overlay_subtractions`); this removes it from the drawn
+/// collision (`apply_overlay_subtractions`); this takes it out of the drawn
 /// world, without editing the authored
 /// [`RoomGeometry`](ambition_platformer2d_core::RoomGeometry) base.
 ///
-/// One-directional: room reload respawns the full block set via
-/// [`spawn_room_visuals`]. Generic over the block name, so it serves every game.
+/// The picture is kept, and comes back when the name leaves the list. What
+/// removes a block (a broken brick, a spent monitor) is rollback state, and a
+/// rewind can put the block back; only a room load makes pictures. Generic
+/// over the block name, so it serves every game.
 ///
 /// # A name in both lists is a replacement
 ///
@@ -2611,31 +2614,56 @@ pub fn sync_removed_block_visuals(
     overlays: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
         ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay,
     >,
-    blocks: Query<(Entity, &BlockVisual)>,
+    mut blocks: Query<(
+        Entity,
+        &BlockVisual,
+        Option<&mut Visibility>,
+        Option<&super::terrain_skin::TerrainSurface>,
+        Option<&TakenAway>,
+    )>,
 ) {
-    for (entity, visual) in &blocks {
+    for (entity, visual, visibility, skin, taken) in &mut blocks {
         // A block whose live room cannot be told, or whose room has no
         // overlay, keeps its visual.
-        let Some(overlay) = overlays.of(entity) else {
-            continue;
-        };
-        if !overlay
-            .removed_block_names
-            .iter()
-            .any(|name| name == &visual.block_name)
-        {
-            continue;
+        let gone = overlays.of(entity).is_some_and(|overlay| {
+            overlay.removed_block_names.iter().any(|name| name == &visual.block_name)
+                // The replacement half: see the header.
+                && !overlay.blocks.iter().any(|block| block.name == visual.block_name)
+        });
+        match (gone, taken) {
+            (true, None) => {
+                let shown = visibility.map_or(Visibility::Inherited, |mut shown| {
+                    std::mem::replace(&mut *shown, Visibility::Hidden)
+                });
+                commands
+                    .entity(entity)
+                    .insert((TakenAway { shown, skin: skin.cloned() }, Visibility::Hidden))
+                    .remove::<super::terrain_skin::TerrainSurface>();
+            }
+            (true, Some(_)) => {
+                if let Some(mut shown) = visibility {
+                    shown.set_if_neq(Visibility::Hidden);
+                }
+            }
+            (false, Some(taken)) => {
+                let mut entity = commands.entity(entity);
+                entity.insert(taken.shown).remove::<TakenAway>();
+                if let Some(skin) = &taken.skin {
+                    entity.insert(skin.clone());
+                }
+            }
+            (false, None) => {}
         }
-        // The replacement half: see the header.
-        if overlay
-            .blocks
-            .iter()
-            .any(|block| block.name == visual.block_name)
-        {
-            continue;
-        }
-        commands.entity(entity).despawn();
     }
+}
+
+/// The picture of a block that the overlay takes out of the room now, and what
+/// it had before.
+#[derive(Component)]
+pub struct TakenAway {
+    shown: Visibility,
+    /// The skin of the room covers this block; it does not while it is gone.
+    skin: Option<super::terrain_skin::TerrainSurface>,
 }
 
 #[cfg(test)]
@@ -2984,10 +3012,15 @@ mod lock_wall_visual_tests {
         );
     }
 
-    /// The removed-block reconcile despawns exactly the block visuals the
-    /// overlay subtracts this frame. Other block visuals stay.
+    fn is_drawn(app: &App, block: Entity) -> bool {
+        app.world().get::<Visibility>(block).is_none_or(|shown| *shown != Visibility::Hidden)
+    }
+
+    /// The removed-block reconcile hides exactly the block visuals the
+    /// overlay subtracts this frame. Other block visuals stay. A block that a
+    /// rewind puts back is drawn again.
     #[test]
-    fn removed_block_visual_despawns_only_subtracted_blocks() {
+    fn a_removed_block_is_not_drawn_until_it_is_put_back() {
         let mut app = App::new();
         let brick = app
             .world_mut()
@@ -3007,17 +3040,23 @@ mod lock_wall_visual_tests {
             removed_block_names: vec!["brick_1".to_string()],
             ..Default::default()
         });
-        app.add_systems(Update, sync_removed_block_visuals);
+        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
 
         app.update();
         assert!(
-            app.world().get_entity(brick).is_err(),
-            "the subtracted brick's visual is despawned"
+            !is_drawn(&app, brick),
+            "the subtracted brick's visual is hidden"
         );
         assert!(
-            app.world().get_entity(ground).is_ok(),
+            is_drawn(&app, ground),
             "an un-subtracted block's visual is left standing"
         );
+        ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<FeatureEcsWorldOverlay>(app.world_mut())
+            .expect("the live room has a collision overlay")
+            .removed_block_names
+            .clear();
+        app.update();
+        assert!(is_drawn(&app, brick), "the brick is solid again and is not drawn");
     }
 
     /// A name in both overlay lists is a replacement, and the visual survives.
@@ -3063,17 +3102,17 @@ mod lock_wall_visual_tests {
             ],
             ..Default::default()
         });
-        app.add_systems(Update, sync_removed_block_visuals);
+        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
 
         app.update();
         assert!(
-            app.world().get_entity(promoted).is_ok(),
+            is_drawn(&app, promoted),
             "a block the same overlay is RE-ADDING was replaced, not removed — its \
              visual is what the replacement wants dressed (queue D69)",
         );
         assert!(
-            app.world().get_entity(broken).is_err(),
-            "an ordinary subtraction still despawns: an added block under another \
+            !is_drawn(&app, broken),
+            "an ordinary subtraction still hides: an added block under another \
              name does not rescue it",
         );
     }
@@ -3111,10 +3150,10 @@ mod lock_wall_visual_tests {
         };
         let kept = app.world_mut().spawn(brick(LiveRoomInstance::ACTIVATION)).id();
         let broken = app.world_mut().spawn(brick(second)).id();
-        app.add_systems(Update, sync_removed_block_visuals);
+        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
         app.update();
-        assert!(app.world().get_entity(broken).is_err(), "the brick broken in the second room kept its visual");
-        assert!(app.world().get_entity(kept).is_ok(), "the first room's brick lost its visual to the second room's break");
+        assert!(!is_drawn(&app, broken), "the brick broken in the second room kept its visual");
+        assert!(is_drawn(&app, kept), "the first room's brick lost its visual to the second room's break");
     }
 
     /// With no live room overlay (a minimal app), the reconcile is a graceful
@@ -3129,7 +3168,7 @@ mod lock_wall_visual_tests {
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
             })
             .id();
-        app.add_systems(Update, sync_removed_block_visuals);
+        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
         app.update();
         assert!(
             app.world().get_entity(brick).is_ok(),

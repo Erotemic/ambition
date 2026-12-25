@@ -848,6 +848,16 @@ fn host_here(app: &mut bevy::prelude::App) -> bool {
 /// door goes up, then he asks; the final door goes up, then a lost round
 /// ends with his talk, and a won one with the car, awake, running him down.
 fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
+    play_through(app, pick, switch, |_| {})
+}
+
+/// [`play`], with `between` run while the goat's door goes up: no talk is open.
+fn play_through(
+    app: &mut bevy::prelude::App,
+    pick: u8,
+    switch: bool,
+    between: impl FnOnce(&mut bevy::prelude::App),
+) -> Round {
     let at = {
         let body = npc(app, MONTY);
         app.world().get::<ae::BodyKinematics>(body).expect("Monty stands on the stage").pos
@@ -871,6 +881,7 @@ fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
     );
     choose(app, &format!("Door number {pick}."));
     press_through(app);
+    between(app);
     // The stage opens a goat door; then he asks.
     until(app, 60 * 20, "the host's door went up and he asked again", |app| dialog_active(app));
     let offered = the_choices(app);
@@ -922,6 +933,24 @@ fn the_show_goes_on(app: &mut bevy::prelude::App) {
     go(app, LOBBY, Some("math_hotel_ballroom_door"));
     go(app, BALLROOM, Some("math_hotel_lobby_ballroom"));
     assert!(host_here(app), "the host is on stage again");
+}
+
+/// A round that is loaded in the middle goes on: the doors are in the save, and
+/// the talk's own numbers are not. Every answer won with door 0 and door 0.
+#[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
+fn a_round_that_is_loaded_in_the_middle_keeps_its_doors() {
+    let mut app = a_session_in(LOBBY);
+    go(&mut app, BALLROOM, Some("math_hotel_lobby_ballroom"));
+    for (pick, switch) in [(1, true), (2, false)] {
+        let round = play_through(&mut app, pick, switch, |app| {
+            use bevy::ecs::system::RunSystemOnce as _;
+            app.world_mut()
+                .run_system_once(ambition_platformer2d::dialog::retire_dialogue_runner)
+                .expect("the runner of the last session ends");
+        });
+        assert_eq!(round.won, switch == (round.pick != round.car), "{round:?}");
+    }
 }
 
 /// ⭐ THE SHOW IS HONEST. Each round Monty opens a door that is neither the

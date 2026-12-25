@@ -200,3 +200,33 @@ fn a_fling_is_carried_along_the_bodys_own_run_axis() {
     let (run, vel) = carried(Vec2::X);
     assert!(vel.x > 0.0 && run.abs() < 1e-2, "a fall along its own down carries no run: run {run}, vel {vel:?}");
 }
+
+/// A tick that a crossing cuts in two has one press: a jump on it does not
+/// also spend the air jump, and the control clocks go down by one tick.
+#[test]
+fn a_press_on_the_crossing_tick_counts_once() {
+    let links = pair(PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 1000.0), -Vec2::Y), half_length: 40.0 });
+    let world = open_air();
+    let run = |links: Option<&[PortalLink]>| {
+        let mut body = falling_body();
+        body.abilities.abilities = AbilitySet::sandbox_all();
+        let mut input = InputState { attack_pressed: true, control_dt: DT, ..InputState::default() };
+        input.set_movement(MovementAction::FlyToggle, Edge { pressed: true, held: true, released: false });
+        input.set_movement(MovementAction::Blink, Edge { pressed: true, held: true, released: false });
+        let (model, mut clusters) = body.parts();
+        let result = step_motion(model, &mut clusters, MotionStepContext {
+            admission: links.map(admitted), world: &world, input, frame: TEST_TUNING.frame(),
+            facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
+            pose_owned_externally: false, recovery_commitment_outstanding: false,
+        });
+        let slashes = result.events.operations.iter().filter(|op| matches!(op, MovementOp::Slash)).count();
+        (result.events.chart_changes.len(), body.flight.fly_enabled, slashes, body.axis().blink_hold_timer)
+    };
+    let (crossings, flying, slashes, whole) = run(None);
+    assert_eq!((crossings, flying, slashes), (0, true, 1), "the control: one tick, no crossing");
+    let (crossings, flying, slashes, held) = run(Some(&links));
+    assert_eq!(crossings, 1, "the fixture crosses on this tick");
+    assert!(flying, "the second part toggled flight back");
+    assert_eq!(slashes, 1);
+    assert!((held - whole).abs() < 1.0e-5, "the blink was held for {held}, not {whole}");
+}

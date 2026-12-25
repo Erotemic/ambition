@@ -136,7 +136,13 @@ owner page. None has a new failing test yet.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
-  `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
+  `past_the_rise_line`, the sky edge of `detect_room_transition_system`,
+  the chest `drop_point` of a boss, `FrameAlongside`, and the speech bubble over
+  a head.
+- **A boss's minions are matched by the `SimId` of their parent, not by the
+  room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
+  have two live rooms now. Compare the room, as `roster_of` does, before instanced
+  rooms come.
 - **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
   and are corrected: she aims her lanes at each warning, and the light over a lane
   goes when its crystal falls. The check now stops at the split: the test's player

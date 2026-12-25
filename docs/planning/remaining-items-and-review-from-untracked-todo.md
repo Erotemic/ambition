@@ -43,14 +43,12 @@ not use it when it is provoked; it gets the default provoked policy.
   `crates/ambition_boss_encounter/src/assembly.rs:405` then drops the story
   ability and weapon. Direction: set the field, and let the Hall test find such
   a room from the data and not from a list typed by hand.
-- **R7. NPCs with the `peaceful` kit turn hostile and never attack.** (T29, T133,
-  T216, T314, traced) `game/ambition_content/src/character_catalog.rs:90` gives
-  every character a provoked mind, and
-  `crates/ambition_combat/src/brain/smash/action.rs:141` swings only with a
-  melee slot. 260 rows wear `peaceful`. Placed examples: the news board, the
-  aliens, Quison, the mine crew, the Hobford bards, `npc_moor_eli`. Direction:
-  each row that can be provoked has an attack, or states that it cannot be
-  provoked.
+- **R7. Some people with the `peaceful` kit turn hostile and never attack.** (T29,
+  T133, T216, T314) 65 people now wear `bare_hands`. The people left have no swing
+  drawn: `npc_exercise_reader`, `npc_manifest_clerk`, `npc_quine_freddy`,
+  `npc_mara_subclause`, `npc_rocq` and the five Geppetto and Subclause agents. Draw
+  one, or let the row state that it cannot be provoked. The news board, the animals
+  and the machines also chase and do nothing.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.

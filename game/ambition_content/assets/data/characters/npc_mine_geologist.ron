@@ -9,7 +9,7 @@
             standing_height: Some(62.0),
             composition: None,
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["townsfolk", "science", "mine", "peaceful"],
             barks: (hall: ["Keep the samples in order."]),
         ),

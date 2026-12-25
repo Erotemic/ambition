@@ -8,7 +8,7 @@
             body_kind: Standard,
             standing_height: Some(77.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             provoked_profile: Some("orc_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "orc", "npc", "humanoid"],

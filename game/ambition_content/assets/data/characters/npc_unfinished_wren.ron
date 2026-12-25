@@ -11,7 +11,7 @@
             standing_height: Some(40.0),
             composition: None,
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["townsfolk", "unfinished", "agent", "peaceful"],
             barks: (
                 idle: ["It works. I tested it.", "Bounded task. Boundless enthusiasm."],

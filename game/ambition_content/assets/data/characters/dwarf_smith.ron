@@ -7,7 +7,7 @@
             body_kind: Standard,
             standing_height: Some(51.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             locomotion_preset: Some("hall_walk"),
             tags: ["developed", "humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_smith"),

@@ -9,7 +9,7 @@
             standing_height: Some(65.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["intro", "utility", "placeholder_sprite"],
         barks: (
             on_hit: ["I just mopped that!", "You're tracking it in.", "The gate was closed for a REASON."],

@@ -59,6 +59,70 @@ fn a_paired_walker_jumps_via_a_perch_narrower_than_its_foot_span() {
     Fixture { world, body, graph }.travel(from, goal).unwrap();
 }
 
+/// A pool in a floor, too wide to jump and too deep to jump out of, with the
+/// water a little under its banks.
+fn pool(body: BodyClusterScratch) -> Fixture {
+    let mut world = World::new("pool", Vec2::new(2400.0, 2600.0), Vec2::ZERO, vec![
+        Block::solid("west", Vec2::new(0.0, FLOOR), Vec2::new(800.0, 400.0)),
+        Block::solid("bed", Vec2::new(800.0, FLOOR + 300.0), Vec2::new(700.0, 100.0)),
+        Block::solid("east", Vec2::new(1500.0, FLOOR), Vec2::new(900.0, 400.0)),
+    ]);
+    world.water_regions.push(ae::WaterRegion::new(
+        ae::Aabb { min: Vec2::new(800.0, FLOOR + 16.0), max: Vec2::new(1500.0, FLOOR + 300.0) },
+        ae::WaterKind::Clear,
+        Default::default(),
+    ));
+    let graph = NavGraph::build(&world, &body, normal_frame()).expect("an upright walker has a graph");
+    Fixture { world, body, graph }
+}
+
+fn swimmer() -> BodyClusterScratch {
+    let mut body = walker();
+    body.abilities.abilities.swim = true;
+    body
+}
+
+/// A body that swims crosses a pool and gets out of it, in each method.
+#[test]
+fn a_swimmer_crosses_a_pool_and_leaves_it_at_a_bank() {
+    let mut fixture = pool(swimmer());
+    let (west, bed, east) = (fixture.middle("west"), fixture.middle("bed"), fixture.middle("east"));
+    let native = fixture.graph.clone();
+    let estimated = NavGraph::build_approximate(&fixture.world, &[], &fixture.body, normal_frame()).unwrap();
+    for (method, graph) in [("native", native), ("estimated", estimated)] {
+        fixture.graph = graph;
+        for (from, goal) in [(west, east), (east, west), (bed, east), (bed, west)] {
+            fixture.travel(from, goal).unwrap_or_else(|why| panic!("{method} {from:?} to {goal:?}: {why}"));
+        }
+    }
+}
+
+/// The control: the same body with no swim has no way through the water.
+#[test]
+fn a_body_that_cannot_swim_has_no_way_through_water() {
+    let fixture = pool(walker());
+    for (from, to) in [("west", "bed"), ("west", "east"), ("bed", "west")] {
+        assert!(!fixture.graph.reaches(fixture.surface(from), fixture.surface(to)), "{from} to {to}");
+    }
+}
+
+/// An idle body on land is offered no place in or over the water, and one on
+/// the bed of the pool is offered land.
+#[test]
+fn an_idle_swimmer_stays_on_land() {
+    let fixture = pool(swimmer());
+    let surfaces = |from: &str, seed| {
+        let (points, count) = fixture.graph.waypoints(fixture.middle(from), seed);
+        points[..count as usize].iter().map(|at| fixture.graph.surface_at(*at).unwrap()).collect::<Vec<_>>()
+    };
+    let bed = fixture.surface("bed");
+    for seed in 0..8 {
+        assert_eq!(surfaces("west", seed), [fixture.surface("west")]);
+        let out = surfaces("bed", seed);
+        assert!(!out.is_empty() && !out.contains(&bed), "{out:?}");
+    }
+}
+
 /// A room with one of each relation, sized from the body's own envelope:
 ///
 /// - `floor`: where the body starts;
@@ -1023,6 +1087,7 @@ fn stated_graph(surfaces: &[(f32, f32, f32)], links: &[(usize, usize, f32, f32, 
         apex_rise: 0.0,
         jump_reach: 0.0,
         links,
+        wet: vec![false; out.len()],
         cost: BuildCost::default(),
         flight: None,
         coverage: Coverage::Native,
@@ -1240,7 +1305,7 @@ fn a_surfaces_reach_is_searched_once_and_kept() {
     );
     for from in 0..graph.ground.surfaces.len() {
         let first = graph.reach_from(from);
-        assert_eq!(first, graph.search_reach(from).as_slice());
+        assert_eq!(first, graph.search_reach(from, |_| true).as_slice());
         assert!(std::ptr::eq(first, graph.reach_from(from)), "{from}: searched again");
     }
     assert_eq!(graph.reach_from(0), &[0, 1, 2, 3]);

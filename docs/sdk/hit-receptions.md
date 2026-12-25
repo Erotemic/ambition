@@ -39,7 +39,7 @@ The trigger contains `events` and `truncated`. Each event contains:
 - optional `projectile`: the shot's semantic `id` and contact `room`. Direct
   hits and splash hits retain the same shot identity. An unidentified native
   source has no ID. A shot from another session exposes no identity or room.
-- `source`: `melee`, `projectile`, `contact`, `hazard`, `left_the_world`, or `pogo`.
+- `source`: `melee`, `projectile`, `contact`, `hazard`, `left_the_world`, `drowned`, or `pogo`.
 - `decision`: `ignored`, `protected`, `blocked`, `armored`, `wallet_shielded`, or
   `damaged`.
 - `raw_damage`: the proposed amount, before native defenses and modifiers.

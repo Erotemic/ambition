@@ -80,6 +80,7 @@ fn fact(
             ambition_combat::HitSource::Contact => ReceptionSource::Contact,
             ambition_combat::HitSource::Hazard => ReceptionSource::Hazard,
             ambition_combat::HitSource::LeftTheWorld => ReceptionSource::LeftTheWorld,
+            ambition_combat::HitSource::Drowned => ReceptionSource::Drowned,
             ambition_combat::HitSource::Pogo => ReceptionSource::Pogo,
         },
         decision,

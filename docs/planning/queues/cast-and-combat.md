@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 1, swimming and drowning, stages 1 to 3 (2026-12-25).
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,9 +12,7 @@ and modules.
 
 ## Items
 
-1. **Make enemies and NPCs swim.** (Jon, 2026-12-24) Today one that touches water stops
-   for ever, and five animals start that way. Do stages 1 to 3 of the
-   [plan](../engine/swimming-and-drowning.md). Do not choose who drowns: Jon does.
+None. Take a new fight from the owners' pages, or ask.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

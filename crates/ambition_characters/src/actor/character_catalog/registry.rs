@@ -41,6 +41,9 @@ pub struct ProviderDeclaration {
     /// The verbs an unauthored character wears as an actor body. See
     /// [`CharacterCatalogFragment::with_actor_default_abilities`].
     pub actor_abilities: Option<ambition_platformer2d_core::AbilitySet>,
+    /// Every actor of this provider swims unless its file says that it drowns.
+    /// See [`CharacterCatalogFragment::with_swimming_actors`].
+    pub actors_swim: bool,
     /// The policy a character that names none is driven by once provoked. See
     /// [`CharacterCatalogFragment::with_default_provoked_profile`].
     pub provoked_profile: Option<crate::brain::BrainProfileRef>,
@@ -192,6 +195,14 @@ impl CharacterCatalogFragment {
         abilities: ambition_platformer2d_core::AbilitySet,
     ) -> Self {
         self.declaration.actor_abilities = Some(abilities);
+        self
+    }
+
+    /// Declare that each character of this provider swims as an actor, also one
+    /// that states its own ability list, unless its file states
+    /// `in_water: Some(Drowns)`.
+    pub fn with_swimming_actors(mut self) -> Self {
+        self.declaration.actors_swim = true;
         self
     }
 
@@ -515,6 +526,10 @@ impl ProviderDeclarations {
 
     pub fn actor_abilities(&self, provider_id: &str) -> Option<ambition_platformer2d_core::AbilitySet> {
         self.0.get(provider_id)?.actor_abilities
+    }
+
+    pub fn actors_swim(&self, provider_id: &str) -> bool {
+        self.0.get(provider_id).is_some_and(|declared| declared.actors_swim)
     }
 
     pub fn provoked_profile(&self, provider_id: &str) -> Option<&crate::brain::BrainProfileRef> {

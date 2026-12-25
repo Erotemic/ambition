@@ -2125,3 +2125,32 @@ mod melee_tactics {
         assert!(!out.special_pressed && out.locomotion.x > 0.0, "a brute with no counter carries on");
     }
 }
+
+/// In water, a body that a bank stops strokes, and does not turn from it. A
+/// tank's wall, dry land and a body with no wish get no stroke.
+#[test]
+fn a_swimmer_strokes_at_a_bank_and_turns_at_a_wall() {
+    use crate::actor::control::ActorControlFrame;
+    let mut snapshot = BrainSnapshot::idle();
+    snapshot.turns_at_walls = true;
+    snapshot.swimming = true;
+    snapshot.side_contact_normal = Some(-1.0);
+    let wish = ActorControlFrame { locomotion: ae::LocalAxes::new(1.0, 0.0), ..ActorControlFrame::neutral() };
+    let stroke = |snapshot: &BrainSnapshot, wish: &ActorControlFrame| {
+        let mut out = wish.clone();
+        swim_stroke(snapshot, &mut out);
+        (out.jump_pressed, out.jump_held)
+    };
+    assert_eq!(wall_turn_facing(&snapshot), Some(-1.0), "a wall turns it");
+    assert_eq!(stroke(&snapshot, &wish), (false, false), "a wall has no way out over it");
+    snapshot.bank_ahead = true;
+    assert_eq!(wall_turn_facing(&snapshot), None);
+    assert_eq!(stroke(&snapshot, &wish), (true, true));
+    assert_eq!(stroke(&snapshot, &ActorControlFrame::neutral()), (false, false), "no wish");
+    snapshot.actor_vel = ae::Vec2::new(0.0, -200.0);
+    assert_eq!(stroke(&snapshot, &wish), (false, true), "it rises already");
+    snapshot.swimming = false;
+    snapshot.actor_on_ground = true;
+    snapshot.actor_vel = ae::Vec2::ZERO;
+    assert_eq!(stroke(&snapshot, &wish), (false, false), "on land");
+}

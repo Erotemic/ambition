@@ -564,7 +564,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 616 -> 617: `BodyFlightState` keeps the sideways speed of the support a body
 // stands on, and the part of it that a body in the air took along
 // (`support_run`, `frame_run`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 617;
+// 617 -> 618: A hit's source may be `Drowned`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 618;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

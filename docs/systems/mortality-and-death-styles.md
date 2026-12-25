@@ -74,7 +74,7 @@ The engine puts these tags on every hit:
 
 | Tag | Source |
 | --- | --- |
-| `source.melee`, `source.projectile`, `source.contact`, `source.hazard`, `source.pogo`, `source.left_world` | How the hit was made. |
+| `source.melee`, `source.projectile`, `source.contact`, `source.hazard`, `source.pogo`, `source.left_world`, `source.drowned` | How the hit was made. |
 | `verb.attack`, `verb.smash`, `verb.special`, `verb.ranged`, `verb.taunt`, `verb.grab`, `verb.capture` | The verb family that binds the striking move in the attacker's moveset. A move bound under two families carries both. |
 
 A hit also carries its `damage_types` (for example `ambition.electric` from

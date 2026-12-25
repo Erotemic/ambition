@@ -1855,7 +1855,8 @@ pub fn throw_held_item_system(
                     Ok(mapped) => mapped,
                     Err(fault) => { warn!(?fault, "item throw refused"); continue; }
                 };
-                (from, launch + kin.vel * THROW_MOMENTUM)
+                let own = kin.vel - hands.release_world.support.in_velocity(player);
+                (from, launch + own * THROW_MOMENTUM)
             }
             // ⭐ WHERE THE BODY IS, WITH NOTHING ADDED: a drop lands where you are.
             Release::Drop => (kin.pos, Vec2::ZERO),

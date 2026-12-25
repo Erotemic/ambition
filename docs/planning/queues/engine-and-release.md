@@ -30,8 +30,8 @@ story that we can trust.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
-   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
-   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
+   Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
+   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows.
 
 ## Story route
 

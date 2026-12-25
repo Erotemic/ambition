@@ -119,6 +119,11 @@ links to.
   long stage, and a train that is a room of its own.
 - [`game/scouts-size.md`](game/scouts-size.md) — Scout is two times as wide as the
   people beside them; deferred until Jon asks.
+- [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
+  the train's motion, and the engine leads.
+- [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
+  dimension to another.
+- [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

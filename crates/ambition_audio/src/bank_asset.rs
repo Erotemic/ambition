@@ -29,7 +29,9 @@ use crate::render::{
 };
 use crate::selection::ActiveAudioSelection;
 use crate::spatial::{OneShotFamily, OneShotGroup, OneShotScope, SfxOneShots, SfxVoiceOutput};
-use crate::spec::{SfxJitter, SfxRegistry};
+use crate::music::state::{MusicChoice, MusicDirectorState};
+use crate::spec::{MusicScore, SfxJitter, SfxRegistry, SfxTunedRule, SfxVariationPolicy};
+use crate::tuned::Phrase;
 use ambition_sfx::SfxTakes;
 use crate::web_unlock::AUDIO_LOG_TARGET;
 
@@ -513,15 +515,33 @@ impl SfxSourceResolver<'_> {
         self.resolve(owner, source, clip)
     }
 
-    /// The variation `source`'s provider authors for `clip`.
+    /// The variation `source`'s provider authors for `clip`. A note has none.
     pub(crate) fn jitter(&self, source: &PresentationSourceId, provider_id: &str, clip: SfxId) -> SfxJitter {
-        let Some(registry) = self.selection.sfx_for_source(source) else {
+        let Some((policy, name)) = self.variation_policy(source, provider_id, clip) else {
             return SfxJitter::NONE;
         };
+        if policy.tuned_for(name).is_some() { SfxJitter::NONE } else { policy.jitter_for(name) }
+    }
+
+    /// The rule that makes `clip` a note of the music, if its provider has one.
+    fn tuned(&self, source: &PresentationSourceId, provider_id: &str, clip: SfxId) -> Option<&SfxTunedRule> {
+        let (policy, name) = self.variation_policy(source, provider_id, clip)?;
+        policy.tuned_for(name)
+    }
+
+    fn variation_policy(&self, source: &PresentationSourceId, provider_id: &str, clip: SfxId) -> Option<(&SfxVariationPolicy, Option<&str>)> {
+        let registry = self.selection.sfx_for_source(source)?;
         let name = self.banks.name_for(provider_id, clip).or_else(|| {
             registry.spec_for_id(clip).and_then(|spec| spec.id.as_deref())
         });
-        registry.variation.jitter_for(name)
+        Some((&registry.variation, name))
+    }
+
+    /// The score of the track that plays, and the place in it.
+    fn score_now(&self, director: Option<&MusicDirectorState>) -> Option<(&MusicScore, f64)> {
+        let director = director?;
+        let MusicChoice::Track(track) = &director.selection()?.choice else { return None };
+        Some((self.selection.music()?.track(track)?.score.as_ref()?, director.position_seconds?))
     }
 
     fn authorize(
@@ -649,6 +669,8 @@ pub fn audio_play_sfx_messages(
     mut resolver: SfxSourceResolver,
     output: SfxVoiceOutput,
     mut shots: ResMut<SfxOneShots>,
+    director: Option<Res<MusicDirectorState>>,
+    mut phrase: Local<Phrase>,
     mut first_play_logged: Local<bool>,
 ) {
     resolver.playback.played_this_pass.clear();
@@ -698,6 +720,10 @@ pub fn audio_play_sfx_messages(
         };
         let jitter = resolver.jitter(&owned.source, &accepted.provider_id, clip);
         let draw = resolver.variation.draw(jitter);
+        let (wait, semitones) = resolver.tuned(&owned.source, &accepted.provider_id, clip)
+            .zip(resolver.score_now(director.as_deref()))
+            .map_or((std::time::Duration::ZERO, 0), |(note, (score, position))| note.play(score, position, output.now(), &mut phrase));
+        let playback_rate = draw.playback_rate * 2f64.powf(f64::from(semitones) / 12.0);
         let duration = resolver.duration(&accepted.resolved.handle);
         let voice = output.start(
             accepted.owner,
@@ -706,8 +732,8 @@ pub fn audio_play_sfx_messages(
             duration,
             None,
             owned.request.gain() * draw.gain,
-            draw.playback_rate,
-        );
+            playback_rate,
+        ).after(wait);
         let gain = voice.gain;
         shots.track(voice, group);
         let playback = &mut *resolver.playback;
@@ -721,7 +747,7 @@ pub fn audio_play_sfx_messages(
             source: accepted.resolved.source,
             emitter,
             gain,
-            playback_rate: draw.playback_rate,
+            playback_rate,
         };
         playback.played_this_pass.push(record.clone());
         playback.last_played = Some(record);

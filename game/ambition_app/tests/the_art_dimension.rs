@@ -119,10 +119,6 @@ pub(crate) fn the_rooms_of_the_art_dimension_join_as_the_flat_map_says() {
 /// The cast each room places: the kinds, and how many of each.
 pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
     ("museum_first_gallery", &[("npc_geppetto", 1)]),
-    ("museum_steps", &[("npc_geppetto", 1)]),
-    ("museum_orrery", &[("npc_geppetto", 1)]),
-    ("museum_early_works", &[("npc_geppetto", 1)]),
-    ("museum_first_morning", &[("npc_geppetto", 1)]),
     ("art_painters_plaza", &[("npc_art_curator", 1), ("npc_art_pablo_peckasso", 1), ("npc_art_rob_boss", 1)]),
     ("art_sketchbook_cliffs", &[("doodle_imp", 7), ("origami_bird", 3)]),
     ("art_sculpture_garden", &[("npc_art_frida_collage", 1), ("living_statue", 2), ("brush_knight", 1)]),

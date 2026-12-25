@@ -1370,6 +1370,7 @@ fn simple_tracks_and_explicit_preloads_have_separate_source_lifetimes() {
                 display_name: id.into(),
                 asset_path: Some(format!("audio/{id}.ogg")),
                 one_shot: false,
+                score: None,
             })
             .collect(),
     };
@@ -1517,6 +1518,7 @@ fn diagnostics_observe_prepared_sources_without_a_playback_cache_entry() {
             display_name: "Ambient".into(),
             asset_path: Some("audio/ambient.ogg".into()),
             one_shot: false,
+            score: None,
         }],
     };
     let library = AudioLibrary::new(&registry, None);

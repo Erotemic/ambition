@@ -81,6 +81,45 @@
     boss_shot_gone: [particles(kind: spark, count: 5, speed: 150.0, color: (1.0, 0.92, 0.72, 0.80))],
     boss_minion_gone: [particles(kind: dust, count: 10, speed: 150.0, color: (0.86, 0.84, 0.90, 0.80))],
 
+    // Giants. Strength 1 is the hardest landing of a boss.
+    heavy_step: [particles(kind: dust, count: 5, speed: 85.0, color: (0.80, 0.73, 0.62, 0.85), throw: ground, size: 1.4)],
+    heavy_landing: [
+        rings(count: 1, width: 1.1, seconds: 0.26, color: (0.95, 0.88, 0.74, 0.60)),
+        particles(kind: dust, count: 20, speed: 620.0, color: (0.80, 0.73, 0.62, 0.95), throw: ground, size: 2.0, life: 1.3, weakest: 0.25),
+        particles(kind: dust, count: 14, speed: 420.0, color: (0.86, 0.80, 0.69, 0.90), throw: up(1.35), size: 1.4, weakest: 0.25),
+        particles(kind: shard, count: 9, speed: 330.0, color: (0.66, 0.59, 0.50, 1.0), throw: up(0.9), size: 1.2, life: 1.6, weakest: 0.25),
+    ],
+    heavy_push: [particles(kind: dust, count: 14, speed: 260.0, color: (0.80, 0.73, 0.62, 0.90), throw: ground, size: 1.5)],
+    heavy_skid: [particles(kind: dust, count: 5, speed: 200.0, color: (0.80, 0.73, 0.62, 0.90), throw: along(0.45), size: 1.5)],
+    wall_crash: [
+        particles(kind: dust, count: 28, speed: 420.0, color: (0.80, 0.73, 0.62, 0.95), throw: along(1.25), size: 1.8, life: 1.3, weakest: 0.25),
+        particles(kind: shard, count: 14, speed: 340.0, color: (0.66, 0.59, 0.50, 1.0), throw: along(1.1), size: 1.3, life: 1.6, weakest: 0.25),
+    ],
+    ground_wave: [
+        particles(kind: dust, count: 6, speed: 230.0, color: (0.86, 0.80, 0.69, 0.95), throw: up(0.6), size: 1.6),
+        particles(kind: shard, count: 1, speed: 260.0, color: (0.66, 0.59, 0.50, 1.0), throw: up(0.5), size: 1.1),
+    ],
+    rubble_trickle: [particles(kind: dust, count: 2, speed: 40.0, color: (0.80, 0.73, 0.62, 0.90), life: 1.4, fall: Some(520.0))],
+    rock_break: [particles(kind: shard, count: 8, speed: 130.0, color: (0.66, 0.59, 0.50, 1.0), life: 1.4)],
+    minion_arrive: [particles(kind: dust, count: 12, speed: 230.0, color: (0.80, 0.73, 0.62, 0.90), throw: ground, size: 1.3)],
+
+    // Smoke, only where something smokes.
+    smoke_bomb: [particles(kind: smoke, count: 14, speed: 180.0, color: (0.78, 0.79, 0.86, 0.90), size: 1.3)],
+    machine_smoke: [particles(kind: smoke, count: 14, speed: 150.0, color: (0.38, 0.36, 0.40, 0.80), throw: up(0.8), size: 0.8, life: 1.4, weakest: 0.10)],
+
+    // What a boss is made of, or throws.
+    electric_arc: [
+        particles(kind: streak, count: 14, speed: 460.0, color: (0.66, 0.84, 1.0, 1.0), life: 0.6, weakest: 0.20),
+        particles(kind: spark, count: 14, speed: 300.0, color: (0.80, 0.92, 1.0, 1.0), weakest: 0.10),
+    ],
+    honey_splat: [particles(kind: dust, count: 14, speed: 250.0, color: (0.96, 0.66, 0.12, 1.0), throw: up(1.15), size: 1.6, life: 1.9, fall: Some(650.0), weakest: 0.35)],
+    honey_bubble: [particles(kind: dust, count: 3, speed: 50.0, color: (1.0, 0.74, 0.20, 1.0), throw: up(0.3), size: 1.3, life: 1.3, fall: Some(-20.0))],
+    stuffing: [particles(kind: dust, count: 12, speed: 200.0, color: (0.97, 0.95, 0.88, 1.0), throw: up(1.2), size: 1.7, life: 2.2, fall: Some(50.0))],
+    balloon_pop: [
+        particles(kind: shard, count: 14, speed: 280.0, color: (0.84, 0.12, 0.16, 1.0)),
+        particles(kind: streak, count: 8, speed: 340.0, color: (1.0, 0.60, 0.58, 0.95), life: 0.6),
+    ],
+
     // A fighter returns to the match.
     respawn_platform: [particles(kind: streak, count: 18, speed: 340.0, color: (0.75, 0.92, 1.0, 0.95))],
     respawn_platform_gone: [particles(kind: dust, count: 10, speed: 130.0, color: (0.75, 0.92, 1.0, 0.70))],

@@ -9,6 +9,7 @@ pub mod mix;
 pub mod output;
 pub mod selection;
 pub mod spec;
+pub mod tuned;
 pub mod variation;
 
 /// The `music_registry` and `sfx_registry` authored-content schemas this

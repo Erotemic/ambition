@@ -87,6 +87,7 @@ fn catalog() -> PreparedMusicCatalog {
                     display_name: id.into(),
                     asset_path: Some(format!("audio/{id}.wav")),
                     one_shot: false,
+                    score: None,
                 })
                 .collect(),
         }),

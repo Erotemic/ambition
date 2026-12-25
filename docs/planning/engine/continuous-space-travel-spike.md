@@ -9,6 +9,10 @@ science dimension's planet) or on the little moon, where the aliens live. S4
 (space from a chart, with rocks to break) and the warp of S5 are built too.
 The first voyage of S5 is built; the others are content. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
+**Jon, 2026-12-24: the Western and Eureka must not share a space.** They are two
+dimensions, and only a gate joins them. What this page says of a flight between
+them is what is built now, and not what is wanted:
+[each dimension has its own space](../game/space-by-dimension.md).
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. A first set of
 measurements ran on 2026-12-22. Story mechanics SM18,

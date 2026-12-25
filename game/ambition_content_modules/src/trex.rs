@@ -42,9 +42,10 @@ use ambition_boss_special_port::{
     Pose,
 };
 use ambition_combat_port::{
-    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort,
+    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort,
     HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort, RidingKnockback,
 };
+use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -585,6 +586,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
                 BossSummonPort::KEY,
@@ -841,7 +843,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let snout = Vec2::new(wall - side * ram_front(), hall.floor - 60.0);
         play(inv, SFX_STOMP, snout)?;
         shake(inv, SHAKE_SKID)?;
-        burst(inv, Vec2::new(pos.x, hall.floor - 6.0), 24, 260.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, Vec2::new(pos.x, hall.floor - 6.0), 0.65)?;
     }
     if let Some(wall) = crashed {
         c.charging = None;
@@ -850,8 +852,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         play(inv, SFX_CRASH, snout)?;
         play(inv, SFX_RUBBLE, snout)?;
         shake(inv, SHAKE_CRASH)?;
-        burst(inv, snout, 36, 360.0, DUST, "dust")?;
-        burst(inv, Vec2::new(snout.x, hall.floor - 40.0), 14, 220.0, DUST, "shard")?;
+        cue_toward(inv, cues::WALL_CRASH, snout, 1.0, Vec2::new(-side, -0.2))?;
         if rex.enraged {
             // The whole hall shakes: rocks come down on you.
             c.shake(target.x, ROCKS_CRASH);
@@ -868,7 +869,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.stride -= 0.36;
             let foot = Vec2::new(pos.x, hall.floor - 4.0);
             play(inv, SFX_STEP, foot)?;
-            burst(inv, foot, 6, 90.0, DUST, "dust")?;
+            cue(inv, cues::HEAVY_STEP, foot, 1.0)?;
         }
     }
 
@@ -913,8 +914,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.shake(target.x, ROCKS_STOMP);
                     play(inv, SFX_STOMP, foot)?;
                     shake(inv, SHAKE_STOMP)?;
-                    burst(inv, foot, 30, 300.0, DUST, "dust")?;
-                    burst(inv, foot, 10, 200.0, DUST, "shard")?;
+                    cue(inv, cues::HEAVY_LANDING, foot, 0.8)?;
                 }
                 Move::Roar => {
                     riding(inv, roar_box(), side, ROAR_DAMAGE, ROAR_KNOCKBACK, part.dur * 0.5, "trex_roar")?;
@@ -964,7 +964,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             side: ambition_boss_special_port::SummonSide::Boss,
                             holds: Vec::new(),
                         })?;
-                        burst(inv, at, 16, 220.0, DUST, "dust")?;
+                        cue(inv, cues::MINION_ARRIVE, at, 1.0)?;
                     }
                 }
                 // The charge's ram rides the run, below.
@@ -975,7 +975,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if c.charging.is_some() && c.ticks % 6 == 0 {
         // The ram, refreshed while he runs; dust off his feet.
         riding(inv, ram_box(), side, RAM_DAMAGE, RAM_KNOCKBACK, 0.12, "trex_ram")?;
-        burst(inv, Vec2::new(pos.x, hall.floor - 6.0), 5, 140.0, DUST, "dust")?;
+        cue_toward(inv, cues::HEAVY_SKID, Vec2::new(pos.x, hall.floor - 6.0), 1.0, Vec2::new(-side, -0.25))?;
     }
 
     if second_bite {
@@ -1065,8 +1065,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             play(inv, SFX_STOMP, feet)?;
             play(inv, SFX_RUBBLE, feet)?;
             shake(inv, SHAKE_LANDING)?;
-            burst(inv, feet, 40, 380.0, DUST, "dust")?;
-            burst(inv, feet, 12, 240.0, DUST, "shard")?;
+            cue(inv, cues::HEAVY_LANDING, feet, 1.0)?;
         }
     }
 
@@ -1089,10 +1088,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // A crest of dust thrown up as it runs, and grit off its leading
             // edge: it must read from across the hall.
             if c.ticks % 2 == 0 {
-                burst(inv, Vec2::new(*x, hall.floor - 8.0), 6, 200.0, DUST, "dust")?;
-            }
-            if c.ticks % 6 == 0 {
-                burst(inv, Vec2::new(*x, hall.floor - 4.0), 3, 240.0, DUST, "shard")?;
+                cue(inv, cues::GROUND_WAVE, Vec2::new(*x, hall.floor - 8.0), 1.0)?;
             }
             inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
                 slot: slot as u32,
@@ -1132,12 +1128,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     splash_half_extent: 0.0,
                     boomerang_return_s: None,
                 })?;
-                burst(inv, Vec2::new(x, ceiling), 8, 120.0, DUST, "shard")?;
+                cue(inv, cues::ROCK_BREAK, Vec2::new(x, ceiling), 1.0)?;
             } else if c.ticks % 5 == (i % 5) {
                 // The tell: dust trickling from the ceiling, and its shadow
                 // stirring the floor beneath.
-                burst(inv, Vec2::new(x, ceiling), 2, 50.0, DUST, "dust")?;
-                burst(inv, Vec2::new(x, hall.floor - 4.0), 1, 30.0, DUST, "dust")?;
+                cue(inv, cues::RUBBLE_TRICKLE, Vec2::new(x, ceiling), 1.0)?;
+                cue(inv, cues::RUBBLE_TRICKLE, Vec2::new(x, hall.floor - 4.0), 1.0)?;
             }
         }
         if c.rocks_dropped >= c.rocks_count {

@@ -150,7 +150,15 @@ Use the eraser in the Curator's studio. The door in the studio
 storeroom leads to the Grand Hall (`museum_first_gallery`) in
 `museum.ldtk`. The return door is below the featured picture.
 The Curator in the plaza gives directions to the door. Ask Geppetto
-about the ticking sound to start the west tour.
+at the register for the west or east tour. Follow him to the next
+exhibit. He waits there until you ask him to continue. You can ask
+questions, send him back to the register or take the lead yourself.
+When you lead, he follows the visitor who asked him.
+
+The Grand Hall has the only museum placement for Geppetto. Each room
+has a `tour_stop` marker. The dialogue in `sandbox/art.yarn` sends the
+speaker to that marker with `actor.travel_to`. The arrival flag opens
+the talk for that exhibit. Use `actor.follow` for a visitor-led walk.
 
 Walk west to **Open Stores** to see the rest of the rotating collection.
 The hall shows the flying shark from `a842e24bf2`. The first bay west of
@@ -212,7 +220,7 @@ height fit the exhibit cart. To rebuild the scene and terrain, run
 The cart and the Creator use the loops from `ce23f46dd4`.
 The scout uses the classic side renderer. The figures are exhibits.
 The opening quest does not run here. Jump onto the cart to take the
-scout's place. Talk to Geppetto at the east wall.
+scout's place. On the east tour, Geppetto waits by the vat.
 
 The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from

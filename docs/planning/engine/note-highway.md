@@ -182,6 +182,13 @@ The track goes into the background, and its near end is the ground that the
 move hits. The host app adds `RiffPlugin`. Ambition does; the standalone
 Smash game has no fighter with a riff. A CPU presses the notes as well as its execution noise lets it.
 
+The sounds follow the music (`ambition_audio::tuned`). A track can state its
+tempo and the chord of each bar (`score` in `music_registry.ron`), and a
+provider names the cues that are notes (`tuned` in `sfx_registry.ron`). A note
+moves to the nearest pitch in the chord, and a phrase waits for the next
+sixteenth. The hits do not wait. The Smash theme has a score. An adaptive cue
+cannot state one yet, so the riff on the Boss's stage is as authored.
+
 - The Director's grounded down special, *Guitar Solo*
   (`movesets/director.ron`).
 - The held item `toy_guitar`, with the same notes, for any body

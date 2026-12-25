@@ -368,6 +368,63 @@ mod tests {
         assert!(gain(&app) > 0.0, "its own room's listener does not hear it");
     }
 
+    /// A note asked for over a track with a score is moved into the chord of
+    /// the bar and starts on the grid. With no track it is as authored.
+    #[test]
+    fn a_tuned_cue_plays_in_the_chord_and_on_the_beat_of_the_track() {
+        use crate::{audio_play_sfx_messages, music::state::MusicDirectorState, spatial::SfxOneShots, SfxPlaybackState};
+        use crate::spec::{MusicRegistry, MusicScore, MusicTrack, SfxBeat, SfxTunedRule};
+        use ambition_sfx::{OwnedSfxMessage, SfxEmitter, SfxMessage};
+        use bevy::{prelude::IntoScheduleConfigs, time::TimeUpdateStrategy};
+        use std::time::Duration;
+
+        let mut app = app();
+        let mut registry = app.world().resource::<ActiveAudioSelection>()
+            .sfx_for_source(&"fixture".into()).unwrap().clone();
+        registry.variation.default.pitch_semitones = 1.0;
+        registry.variation.tuned = vec![SfxTunedRule { prefix: HUM.into(), tones: "D".into(), beat: SfxBeat::Leads }];
+        let music = MusicRegistry {
+            default_track: "song".into(),
+            tracks: vec![MusicTrack {
+                id: "song".into(),
+                display_name: "Song".into(),
+                asset_path: None,
+                one_shot: false,
+                score: Some(MusicScore { bpm: 120.0, beats_per_bar: 4.0, bars: vec!["D F A".into(), "A C# E".into()] }),
+            }],
+        };
+        app.world_mut().resource_mut::<ActiveAudioSelection>()
+            .select_gameplay(1, "fixture", Some(music), Some(registry), BTreeSet::new());
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs(2)));
+        app.add_message::<OwnedSfxMessage>();
+        app.add_systems(Update, audio_play_sfx_messages.before(audio_play_sfx_loops));
+        let mut play = |director: Option<MusicDirectorState>| {
+            match director {
+                Some(director) => app.insert_resource(director),
+                None => { app.world_mut().remove_resource::<MusicDirectorState>(); &mut app }
+            };
+            app.world_mut().write_message(OwnedSfxMessage {
+                group: None,
+                owner: Some(AudioContextOwner::Gameplay(1)),
+                source: "fixture".into(),
+                request: SfxMessage::Play { id: SfxId::new(HUM), emitter: SfxEmitter::Global },
+                space: None,
+            });
+            app.world_mut().resource_mut::<SfxOneShots>().voices.clear();
+            app.update();
+            let now = app.world().resource::<bevy::time::Time<bevy::time::Real>>().elapsed();
+            let voice = &app.world().resource::<SfxOneShots>().voices[0];
+            let record = app.world().resource::<SfxPlaybackState>().last_played.clone().unwrap();
+            (record.playback_rate, voice.starts_at().saturating_sub(now).as_secs_f64())
+        };
+        assert_eq!(play(None), (1.0, 0.0), "a note does not vary");
+        let (rate, wait) = play(Some(MusicDirectorState::at("song", 0.3)));
+        assert_eq!(rate, 1.0, "D is in the first bar");
+        assert!((wait - 0.075).abs() < 1e-6, "{wait}");
+        let (rate, _) = play(Some(MusicDirectorState::at("song", 2.3)));
+        assert!((rate - 2f64.powf(-1.0 / 12.0)).abs() < 1e-9, "D goes to C#: {rate}");
+    }
+
     #[test]
     fn crowded_sounds_share_voices_and_keep_the_best_audible_impact() {
         use crate::{

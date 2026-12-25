@@ -83,8 +83,9 @@ not the times. Two or more runs of each.
   with the limit and 1,080 s without it.
 - **One copy of each train was needed.** With a copy in each level, as before,
   a tick was 42 to 57 ms.
-- If it must be faster, let far creatures sleep, and hide the cards and props
-  that are far from each view. Neither is needed now.
+- **It must be faster** (Jon, 2026-12-24: 20 to 30 frames a second on his
+  desktop). The plan is [the frame cost of the belt](../engine/belt-frame-cost.md):
+  let far creatures sleep, and hide the cards and props that are far from each view.
 
 ### Known effects
 

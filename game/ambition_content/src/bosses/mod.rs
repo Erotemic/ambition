@@ -677,3 +677,13 @@ mod character_reference_tests {
         assert!(report.contains("npc_marshal_galus"), "the refusal does not name the missing character: {report}");
     }
 }
+
+#[cfg(test)]
+mod cue_tests {
+    #[test]
+    fn every_cue_a_boss_names_is_a_cue_of_the_engine() {
+        for name in ambition_content_modules::cues::ALL {
+            assert!(ambition_vfx::cue::ParticleCue::named(name).is_some(), "no particle cue has the name {name:?}");
+        }
+    }
+}

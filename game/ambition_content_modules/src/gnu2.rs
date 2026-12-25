@@ -19,7 +19,8 @@
 
 use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, MountWalk, RoomHall};
-use ambition_combat_port::{BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, EffectPort, Place};
+use ambition_combat_port::{BodySound, BodySoundPort, CuePort, CameraShake, CameraShakePort, EffectPort, Place};
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -70,7 +71,6 @@ const PUNCH_GAP: f32 = 5.5;
 const SFX_STOMP: &str = "boss.gnu_ton.stomp";
 const SFX_SNORT: &str = "boss.gnu_ton.snort";
 const SFX_PORTAL_OPEN: &str = "boss.gnu_ton.portal_open";
-const DUST: [f32; 4] = [0.55, 0.45, 0.35, 1.0];
 
 record! {
     /// The conductor's memory, on GNU2.
@@ -211,7 +211,7 @@ pub fn module() -> ModuleDescriptor {
                 DrawnRowPort::KEY,
                 HeldPortalPairPort::KEY,
                 CameraShakePort::KEY,
-                BurstPort::KEY,
+                CuePort::KEY,
                 BodySoundPort::KEY,
                 EffectPort::KEY,
                 LimbPosePort::KEY,
@@ -235,10 +235,6 @@ fn stand(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 fn row(inv: &mut Invocation<'_>, name: &str, elapsed: f32, looping: bool) -> Result<(), Fault> {
     inv.submit::<DrawnRowPort>(DrawnRow::body(name, elapsed, looping))
-}
-
-fn dust(inv: &mut Invocation<'_>, at: [f32; 2], count: u32, speed: f32) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at, count, speed, color: DUST, kind: "dust".into() })
 }
 
 fn play(inv: &mut Invocation<'_>, cue: &str, at: [f32; 2]) -> Result<(), Fault> {
@@ -398,7 +394,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if c.pair_open {
         c.pair_open = false;
         play(inv, SFX_STOMP, [x, feet])?;
-        dust(inv, [x, feet], 32, 300.0)?;
+        cue(inv, cues::HEAVY_LANDING, Vec2::new(x, feet), 0.85)?;
         inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 24.0 })?;
     }
     c.arrival_t += dt;

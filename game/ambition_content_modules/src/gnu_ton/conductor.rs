@@ -24,11 +24,12 @@ use ambition_boss_special_port::{
     MountView, MountViewPort, Pose as BodyPose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, Effect, EffectPort, HeldDamageBox, HeldDamageBoxPort,
+    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, Effect, EffectPort, HeldDamageBox, HeldDamageBoxPort,
     Place, RidingHitbox,
     RidingHitboxPort, RidingKnockback, SpeechBubble, SpeechBubblePort,
 };
 use ambition_portal_port::{HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
+use crate::cues;
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -800,6 +801,7 @@ pub fn module() -> ModuleDescriptor {
                 LightLinePort::KEY,
                 RidingHitboxPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 BodySoundPort::KEY,
                 SpeechBubblePort::KEY,
             ],
@@ -843,10 +845,6 @@ fn spark(inv: &mut Invocation<'_>, at: Vec2, color: [f32; 4], count: u32, speed:
     inv.submit::<BurstPort>(Burst { at: a(at), count, speed, color, kind: "spark".into() })
 }
 
-fn dust(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4]) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: a(at), count, speed, color, kind: "dust".into() })
-}
-
 /// An authored effect at `at`, at `scale` of the effect square, its +X
 /// turned along `way` (world units, +y down).
 fn effect(inv: &mut Invocation<'_>, fx: &str, at: Vec2, scale: f32, way: Vec2) -> Result<(), Fault> {
@@ -868,7 +866,7 @@ pub(crate) fn surface_impact(inv: &mut Invocation<'_>, at: Vec2, way: Vec2, floo
     if floor {
         let scale = if hammer { QUAKE_SCALE } else { STOMP_QUAKE_SCALE };
         effect(inv, FX_QUAKE, at - Vec2::Y * (FX_SIZE * scale * QUAKE_FLOOR), scale, Vec2::X)?;
-        dust(inv, at, 18, 380.0, [0.62, 0.52, 0.42, 1.0])?;
+        cues::cue(inv, cues::HEAVY_LANDING, at, 1.0)?;
     } else {
         effect(inv, FX_IMPACT, at, IMPACT_SCALE, way)?;
     }
@@ -1243,7 +1241,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
-                            dust(inv, feet, 26, 320.0, [0.55, 0.45, 0.35, 1.0])?;
+                            cues::cue(inv, cues::HEAVY_LANDING, feet, 0.9)?;
                         }
                         _ => {}
                     }
@@ -2052,8 +2050,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if landed {
             let at = Vec2::new(pose.pos.x, hall.floor);
             let heavy = pose.harmful;
-            let (count, speed) = if heavy { (22, 300.0) } else { (8, 140.0) };
-            dust(inv, at, count, speed, [0.6, 0.5, 0.4, 1.0])?;
+            cues::cue(inv, cues::HEAVY_LANDING, at, if heavy { 0.8 } else { 0.35 })?;
             if heavy {
                 play(inv, SFX_STOMP, at)?;
             }
@@ -2111,7 +2108,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 22.0 })?;
             play(inv, SFX_CHARGE, saddle)?;
             play(inv, SFX_SNORT, giant_pos)?;
-            dust(inv, saddle + Vec2::new(0.0, half_h), 16, 220.0, [0.62, 0.52, 0.42, 1.0])?;
+            cues::cue(inv, cues::HEAVY_PUSH, saddle + Vec2::new(0.0, half_h), 1.0)?;
             inv.submit::<SpeechBubblePort>(SpeechBubble {
                 at: a(saddle - Vec2::new(0.0, half_h + 30.0)),
                 text: "Behold: the shoulders of a GIANT!".to_string(),
@@ -2218,7 +2215,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             lifetime_s: WAVE_LIFETIME_S,
         })?;
         if ticks % 2 == 0 {
-            dust(inv, center + Vec2::new(0.0, WAVE_HALF.y * 0.5), 3, 120.0, [0.62, 0.52, 0.4, 1.0])?;
+            cues::cue(inv, cues::GROUND_WAVE, center + Vec2::new(0.0, WAVE_HALF.y * 0.5), 0.6)?;
         }
     }
     hold_punch_pair(inv, &c)?;
@@ -2785,7 +2782,7 @@ fn finale(
     let head_of = |at: Vec2| at - Vec2::new(0.0, half_h);
     let giant_head = giant_pos + Vec2::new(150.0 * turn, -giant_size.y * 0.5 - 180.0);
     if crossed(fin::FALL) {
-        dust(inv, Vec2::new(floor.x, hall.floor), 14, 260.0, [0.62, 0.52, 0.42, 1.0])?;
+        cues::cue(inv, cues::HEAVY_LANDING, Vec2::new(floor.x, hall.floor), 0.65)?;
         play(inv, SFX_FLOOR, floor)?;
     }
     let roar_at = fin::FALL + fin::GATHER + fin::GRIEVE;

@@ -157,8 +157,7 @@ owner page. None has a new failing test yet.
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: terrain skins, the 2.5D view, character rigs and the HUD;
-  fighter `rollout.rs`; the other Python
+  settled. Read next: terrain skins, the 2.5D view and character rigs; the other Python
   tools and the submodules.
 - **The foreground art is as large as the room.** (2026-12-25, for Jon) Its pictures frame a
   view: things hang into the top and stand in the bottom, and the middle is empty. Since

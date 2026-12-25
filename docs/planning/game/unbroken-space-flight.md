@@ -1,6 +1,6 @@
 # From the ground to another planet with no cut
 
-**State:** DESIGNED, not started. Each step below is one commit, and each one can be the last.
+**State:** step 1 is built (2026-12-25). The rest is DESIGNED, not started. Each step below is one commit, and each one can be the last.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -24,7 +24,7 @@ it is wrong, and write why here.
    the screen: same size, same place, same speed.
 2. **The last picture is held** while the rooms change. It is not covered with black.
 3. **Sky and space already agree.** There, the held picture alone is enough.
-4. **The ship must stop stopping.** See the next table.
+4. **The ship must not stop.** It keeps its speed now (step 1). See the next table for the rest.
 
 ## What a player gets now
 
@@ -32,7 +32,7 @@ From the road to the little moon there are four room changes. At each one:
 
 | | What occurs | Cause | Sure |
 |---|---|---|---|
-| A | **The ship is stopped dead, and warp falls back to 1.** The pilot keeps their speed, but what they ride "arrives at rest" | `arrive_attachments` in `ambition_mount` uses `TransitVelocity::Zero`. Then `warp()` returns 1.0 for a ship under 200 px/s | 95% |
+| A | Fixed by step 1. The ship was stopped dead, and its warp fell back to 1 | | |
 | B | Black in 180 ms, and back in 260 ms | `RoomTransitionStyle::fade_to_black` is the default, and no game code gives another | 98% |
 | C | The ship is held until the next room is ready | `hold_crossing_bodies` | 98% |
 | D | The next room is not prepared for a fast ship | `door_is_approached` refuses a body over 450 px/s in a room over 7,680 px. The ship flies at 820 | 90% |
@@ -57,34 +57,20 @@ Then make each step add its own assertion to this file. Run the whole flight als
 `with_sync_test_rollback_settings(4, 10)`: the list of rooms must be the same.
 
 For frames, record the same flight as an `InputStream` and run `capture_scene --input-stream`
-with `--at-tick`, `--frames` and `--stride 1` over each boundary. Save a set before step 1.
+with `--at-tick`, `--frames` and `--stride 1` over each boundary. Save a set before step 2.
 
 ## Step 1: the ship keeps its speed
 
-Files: `ambition_platformer2d_core/src/movement/authority.rs`,
-`ambition_platformer2d_publication/src/transaction.rs`, `ambition_mount/src/lib.rs`.
+**Built (2026-12-25).** A mount and its limbs arrive with the momentum of the rider
+(`ArrivalMomentum::carried`, `arrive_attachments`). This is for all mounts: a horse that is ridden
+through a side exit keeps its speed too. A mount at a door still arrives at rest, and so does the
+home of a possessed body.
 
-1. Give `ArrivalMomentum` one function, and use it in `arrive_body_in_room` in place of the `match`:
-
-   ```rust
-   /// The velocity that a body with `incoming` arrives with. `None`: at rest.
-   pub fn carried(self, incoming: Vec2) -> Option<Vec2>
-   ```
-2. Give `arrive_attachments` a last parameter `momentum: ArrivalMomentum`. In its loop, replace
-   `TransitVelocity::Zero` with the variant that takes an explicit velocity, from
-   `momentum.carried(before.vel)`, or `Zero` for `None`. Do the same for the body that
-   has kinematics only.
-3. `apply_staged_arrival` gives it `arrival.momentum`.
-
-**This is for all mounts, not only the ship.** A horse that is ridden through a side exit is
-stopped now too (finding S71 of the
-[static review](../static-code-review-2026-12-24.md)). A door still gives `Reset`, so a mount at a door
-still arrives at rest. The home of a possessed body also stays at `Reset`.
-
-**Tests:** in `ambition_mount`, a mount moves on with its rider for `Preserve`, turns for
-`Turned`, and rests for `Reset`. In the flight: the speed of the ship on the first tick after
-each boundary is at least 95% of the last tick before, and the warp does not become less by more
-than the limit of the new room asks (`limit` in `warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
+**Tests:** `a_mount_arrives_with_the_momentum_of_its_rider`, and the ship keeps 95% of its speed at each
+boundary in `scout_calls_the_ship_boards_it_and_flies_it_into_the_sky` and in `cross`
+(`the_western_sky_leads_to_space_and_back.rs`). Nothing checks the warp at a boundary yet: put that in
+the file of step 0. The warp must not become less by more than the limit of the new room asks (`limit` in
+`warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
 
 ## Step 2: a boundary is not an arrival
 
@@ -397,4 +383,5 @@ What is known:
 - The ship does not stand still for more than 6 frames at a boundary, at flight speed and in warp, on 4 CPUs.
 - Its size and place on the screen differ by less than 2% over each boundary.
 - The same flight under a session that rewinds goes through the same rooms.
-- Jon has flown it. Then put the lasting facts in the space design, and delete this page.
+
+Then put the lasting facts in the space design, and delete this page.

@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 1, the static review (S71; the rest is settled).
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,10 +12,7 @@ and modules.
 
 ## Items
 
-1. **Settle each finding of the [static review](../static-code-review-2026-12-24.md)**
-   (Jon, 2026-12-24). Reproduce it, then fix it, or disprove it and say how.
-   Delete it from that page.
-2. **Make enemies and NPCs swim.** (Jon, 2026-12-24) Today one that touches water stops
+1. **Make enemies and NPCs swim.** (Jon, 2026-12-24) Today one that touches water stops
    for ever, and five animals start that way. Do stages 1 to 3 of the
    [plan](../engine/swimming-and-drowning.md). Do not choose who drowns: Jon does.
 

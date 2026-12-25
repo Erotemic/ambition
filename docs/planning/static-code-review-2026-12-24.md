@@ -16,7 +16,6 @@ three readers, one part each. This is not a read of all the code around it.
 | --- | --- | --- | --- | --- |
 | S42 | high | 82% | checked | The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android |
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
-| S44 | low | 88% | checked | The riff track picture gets the room root's component, so every live room's view draws it |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
@@ -97,31 +96,6 @@ read); whether it matters between friends is a choice for Jon.
 **Confirm:** in `card_tables_in_a_hosted_world.rs`, read the guest's `TablesRow` after a
 deal and look for `HoleCards` with `Some` cards of the host's seat. Disproved if there
 are none.
-
-### S44. The riff track picture gets the room root's component, so every live room's view draws it
-
-Static only. Confidence 88%. Checked. Severity: low.
-
-`game/ambition_riff_track/src/lib.rs:275`
-
-**Scenario:** Two live rooms, one player in each, both views drawn. The director plays
-the guitar solo in room A. The note track is also drawn in the view of room B, at the
-same world coordinates.
-
-**Why it survives:** `commands.entity(picture).insert(room)` inserts `LiveRoomInstance`,
-the component of a room root, and not `InRoomInstance(room)`. It compiles because both
-are components. `isolate_live_rooms` (`view_isolation.rs:266`) moves only entities with
-`InRoomInstance` to a room layer; an unstamped one stays on the layer that every camera
-draws. With one live room nothing is wrong.
-
-**Direction:** insert `InRoomInstance(room)`, as `bubble_shield.rs:311`, `fx.rs:1851`
-and `retained_drawings.rs:64` do.
-
-**Confidence:** 88% — I read the spawn, `spawn_in_session` and `isolate_live_rooms`. I
-did not check for a later system that stamps it.
-
-**Confirm:** spawn the track with two live rooms and look for `InRoomInstance` on "riff
-track picture", or for a room band in its `RenderLayers`. Disproved if either is there.
 
 ### S45. A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks
 

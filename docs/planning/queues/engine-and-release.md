@@ -121,6 +121,20 @@ the ratios.
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.
 
+## Start-up time
+
+From the logs of Jon's captures (profiling build, no Tracy). 2026-12-22, quiet
+machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the time to
+the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
+and 2.8.
+
+- **The sprite tables** (`prepare_sheet_table`, debug build): 1.0 s with 12 threads,
+  1.6 with 4, 3.8 with 1. The rigs and portraits are now read in parallel too (1.2 s
+  before). The portraits are 0.04 s of it: the log line of the portraits comes
+  after the other work, and is not its cost.
+- **Not known:** what the rest of app construction is. A Tracy capture has a
+  `plugin build` zone for each plugin.
+
 ## Limits
 
 - No new guard or meta-test, unless it stops a failure that has occurred more

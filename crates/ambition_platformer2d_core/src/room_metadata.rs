@@ -1,4 +1,5 @@
-//! Room metadata and visual profile. The live room's metadata is
+//! Room metadata and visual profile: authored names and numbers, with no room
+//! behind them, so the art crates read them without the world. The live room's metadata is
 //! `RoomSet::active_metadata()`; nothing copies it onto the session root.
 
 /// Source names for the five backdrop slots. None inherits the base source.
@@ -213,7 +214,7 @@ pub struct RoomMetadata {
     /// own setting: a room where down turns as a body moves is unreadable in
     /// a fixed one. `None` keeps the setting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub view_frame: Option<ambition_platformer2d_core::CameraReferenceFrame>,
+    pub view_frame: Option<crate::CameraReferenceFrame>,
     /// Presentation policy entry. No value selects the engine native policy.
     #[serde(default)]
     pub camera_policy: Option<String>,
@@ -271,7 +272,7 @@ pub struct RoomMetadata {
     pub mode: Option<String>,
     /// How far past this room's bounds, ALONG the fall direction, a body may
     /// drift before the world declares it gone
-    /// ([`WorldEdgeMargins::fall`](ambition_platformer2d_core::WorldEdgeMargins::fall)).
+    /// ([`WorldEdgeMargins::fall`](crate::WorldEdgeMargins::fall)).
     ///
     /// A platformer's pit depth and a platform fighter's blast zone are the
     /// same number, and it belongs to the room. `None` takes the engine

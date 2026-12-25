@@ -38,6 +38,7 @@
 | [`resources`](src/resources.rs) | The per-actor resource bank: the one mutable authority for every resource a body holds. |
 | [`rollback_kind`](src/rollback_kind.rs) | What a rollback registration IS, and the sentence that describes it. |
 | [`rollback_registration`](src/rollback_registration.rs) | The engine floor's own rollback declarations. |
+| [`room_metadata`](src/room_metadata.rs) | Room metadata and visual profile: authored names and numbers, with no room behind them, so the art crates read them without the world. |
 | [`sim_random`](src/sim_random.rs) | RANDOMNESS THAT SURVIVES A REWIND — and it survives by not existing. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
 | [`solid_lines`](src/solid_lines.rs) | A body is not inside a solid outline ([`SurfaceKind::Solid`]): what a portal pair carries of a block when it turns it is that block's true shape, turned, and a walker's box meets it as it is (`docs/systems/portals.md`). |
@@ -45,7 +46,7 @@
 | [`walkable_lines`](src/walkable_lines.rs) | A body that walks stands on a slope: the room's surface lines are ground for the ordinary (axis-swept) body too, as one-way floors. |
 | [`world`](src/world.rs) | Generated sandbox room data. |
 
-_38 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

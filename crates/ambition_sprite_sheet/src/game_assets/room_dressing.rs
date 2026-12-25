@@ -233,18 +233,6 @@ pub fn room_dressing_asset_id(theme: ParallaxTheme, part: RoomDressingPart) -> A
     AssetId::new(format!("room.dressing.{}.{}", theme.key(), part.key()))
 }
 
-/// The looks of the parts of a room whose ground has its own
-/// (`LookZoneSpec`), each once.
-pub fn look_zone_themes(room: &ambition_platformer2d_world::rooms::RoomSpec) -> std::collections::BTreeSet<ParallaxTheme> {
-    room.look_zones.iter().filter_map(|zone| ParallaxTheme::from_key(&zone.terrain)).collect()
-}
-
-pub fn door_skins(room: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Iterator<Item = ParallaxTheme> + '_ {
-    room.loading_zones.iter()
-        .filter(|zone| zone.shows_marker())
-        .filter_map(|zone| ParallaxTheme::from_key(zone.door_skin()?))
-}
-
 /// The loaded parts of the dressing of the themes that are resident.
 #[derive(Default, Clone)]
 pub struct RoomDressingSet {
@@ -340,16 +328,18 @@ impl RoomDressingSet {
 /// Load only the liquid appearances that a room uses. Call this during room
 /// preparation and also when a host presents a room without preparation.
 /// A room theme can select another atlas source or keep its static art.
+/// `regions` are the water regions of the room that `metadata` describes.
 pub fn ensure_room_liquid_motion(
     assets: &mut GameAssets,
     catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
     asset_server: &AssetServer,
-    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    metadata: &super::RoomMetadata,
+    regions: &[ambition_platformer2d_core::world::WaterRegion],
 ) {
-    let Some(theme) = ParallaxTheme::named_by_room_metadata(&room.metadata) else { return; };
+    let Some(theme) = ParallaxTheme::named_by_room_metadata(metadata) else { return; };
     let Some(source) = assets.room_themes.water_motion_source(theme) else { return; };
     for kind in [WaterKind::Clear, WaterKind::Murky] {
-        if room.world.water_regions.iter().any(|region| region.kind == kind) {
+        if regions.iter().any(|region| region.kind == kind) {
             assets.room_dressing.ensure_liquid_motion_loaded(catalog, asset_server, theme, source, kind);
         }
     }

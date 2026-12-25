@@ -63,6 +63,14 @@ pub struct PropSpec {
 }
 
 impl PropSpec {
+    /// Whether `at` is in the placement box of the prop, turned as it is.
+    pub fn holds(&self, at: ae::Vec2) -> bool {
+        let local = ae::Vec2::from_angle(-self.rotation_radians) * (at - self.pos);
+        local.abs().cmple(self.size * 0.5).all()
+    }
+}
+
+impl PropSpec {
     pub fn appearance(&self, index: u32) -> ambition_entity_catalog::prop_appearance::PropAppearance {
         ambition_entity_catalog::prop_appearance::PropAppearance {
             look: self.kind.clone(),

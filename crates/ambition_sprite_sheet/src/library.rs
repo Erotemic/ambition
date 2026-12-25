@@ -1,7 +1,7 @@
 //! Build one sprite generation from explicitly selected libraries.
 
 use ambition_asset_manager::content_library::{ContentLibraries, LibrarySnapshot, LibraryFileData};
-use ambition_platformer2d_world::rooms::BackdropLayers;
+use ambition_platformer2d_core::room_metadata::BackdropLayers;
 use crate::{baked_sheet_rons::SheetTexts, baked_part_flipbooks::BakedPartFlipbook, published_tree::kept};
 use std::collections::BTreeMap;
 

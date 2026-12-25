@@ -36,6 +36,7 @@ pub mod receipts;
 pub mod resources;
 pub use ambition_replay_messages as replay_messages;
 pub mod rollback_registration;
+pub mod room_metadata;
 pub mod sim_random;
 pub mod rollback_kind;
 pub use ambition_snapshot::{snapshot, snapshot_marker, snapshot_pod, snapshot_unit_enum};

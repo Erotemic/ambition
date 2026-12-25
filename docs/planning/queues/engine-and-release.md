@@ -158,7 +158,7 @@ owner page. None has a new failing test yet.
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Code that the static review of 2026-12-24 did not read.** Its findings are
   settled. Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
-  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  fighter `decision.rs` and `rollout.rs`; the other Python
   tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,

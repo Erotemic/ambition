@@ -1448,7 +1448,6 @@ fn door_is_approached(
     target: &str,
     players: &[(crate::engine_core::Vec2, crate::engine_core::Vec2)],
 ) -> bool {
-    use crate::engine_core::AabbExt as _;
     if players.is_empty() || source.spec().world.size.max_element() <= WIDE_ROOM {
         return true;
     }

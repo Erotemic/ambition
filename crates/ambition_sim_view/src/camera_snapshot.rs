@@ -1877,11 +1877,12 @@ pub fn resolve_camera_observation(
         Option<bevy::prelude::Res<ambition_extension_host::AdmittedExtensions>>,
         Option<bevy::prelude::Res<ambition_extension_host::InstalledPortCodecs>>,
         Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>>,
+        bevy::prelude::Query<&ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
     ),
 ) {
     let (framed, cast_framing, interests, blinks, _teleports) = cast;
     let cast_framing_tuning = cast_framing.as_deref().copied().unwrap_or_default();
-    let (body_kinematics, presented, subject_frames, poses, grounds, view_observations, ids, admitted, codecs, cutscene) = followed_body;
+    let (body_kinematics, presented, subject_frames, poses, grounds, view_observations, ids, admitted, codecs, cutscene, blink_states) = followed_body;
     let (mut live_cast, mut live_members, mut cast_last_seen, mut settling) = cast_framing_state;
     // The dev tools can replace the player's view size for a while.
     let (base_view_w, base_view_h) = match debug_view.view_size {
@@ -2097,6 +2098,18 @@ pub fn resolve_camera_observation(
             }
         }
     }) };
+    // A body's blink, for the view that frames that body.
+    let blink_of = |body: bevy::prelude::Entity, state: &ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState| CameraBlinkInput {
+        blink_in_timer: state.blink_in_timer,
+        blink_in_duration: state.blink_in_duration,
+        blink_camera_from: state.blink_camera_from,
+        planned_arrival: if cast_declared {
+            None
+        } else {
+            blinks.iter().flat_map(|preview| &preview.reticles)
+                .find(|reticle| reticle.owner == body).map(|reticle| reticle.target)
+        },
+    };
     let default_framing = default_subject.map(|(mut player_body, player_base_size, blink_cam, mut followed)| {
         // Follow the CONTROLLED SUBJECT's body. Zoom + blink easing stay on the
         // home avatar's presentation state; only the follow point tracks the
@@ -2147,17 +2160,7 @@ pub fn resolve_camera_observation(
             },
             subject_down: subject_frames.get(followed).ok().map(|frame| frame.down()),
             follow_world: player_body.pos,
-            blink: Some(CameraBlinkInput {
-                blink_in_timer: blink_cam.blink_in_timer,
-                blink_in_duration: blink_cam.blink_in_duration,
-                blink_camera_from: blink_cam.blink_camera_from,
-                planned_arrival: if cast_declared {
-                    None
-                } else {
-                    blinks.iter().flat_map(|preview| &preview.reticles)
-                        .find(|reticle| reticle.owner == followed).map(|reticle| reticle.target)
-                },
-            }),
+            blink: Some(blink_of(followed, &blink_cam)),
             blink_snap: blink_cam.camera_snap_timer > 0.0,
             must_frame_world,
             view_box,
@@ -2175,7 +2178,9 @@ pub fn resolve_camera_observation(
     // `CameraFocus2d::stable_center` subtracts `(base_size.y - size.y) / 2`, and
     // there is no baseline pose to compare a spectated body against.
     let view_focus = |subject: bevy::prelude::Entity| {
-        let (_, kin, _) = body_kinematics.get(subject).ok()?;
+        let mut kin = *body_kinematics.get(subject).ok()?.1;
+        // The drawn sample's scale, as its place is (portal R6).
+        kin.material = presented.get(subject).map_or(kin.material, |p| p.material(kin.material));
         // The PRESENTED position, on the frame clock, for the same reason the
         // session subject uses it: framing the tick pose while the sprite is
         // drawn on the frame clock makes the subject shudder at speed.
@@ -2186,12 +2191,12 @@ pub fn resolve_camera_observation(
                 tick_center_world: kin.pos,
                 grounded: grounds.get(subject).is_ok_and(|g| g.on_ground),
                 size: kin.size(),
-                base_size: poses.get(subject).map_or(kin.size(), |pose| pose.base_size),
+                // The pose's is canonical, as the home avatar's is.
+                base_size: poses.get(subject).map_or(kin.size(), |pose| pose.base_size * kin.material.scale()),
                 facing: kin.facing,
                 velocity_world: kin.vel,
                 look: poses.get(subject).map_or(0.0, |pose| camera_look(pose.gaze_secs)),
-                // The drawn sample's scale, as its place is (portal R6).
-                scale: presented.get(subject).map_or(kin.material, |p| p.material(kin.material)).scale(),
+                scale: kin.material.scale(),
             },
             subject_frames.get(subject).ok().map(|frame| frame.down()),
             center,
@@ -2228,13 +2233,12 @@ pub fn resolve_camera_observation(
                     focus,
                     subject_down,
                     follow_world,
-                    // `blink` is the HOME AVATAR's arrival easing: handing it to
-                    // a pane watching somebody else would yank that pane when
-                    // the participant blinks. `must_frame_world`, `view_box`
-                    // and the eased base size belong to the view framing the
-                    // declared cast.
-                    blink: None,
-                    blink_snap: false,
+                    // The subject's own blink, never the home avatar's: that
+                    // would yank a pane that watches somebody else.
+                    // `must_frame_world`, `view_box` and the eased base size
+                    // belong to the view framing the declared cast.
+                    blink: blink_states.get(subject).ok().map(|state| blink_of(subject, state)),
+                    blink_snap: blink_states.get(subject).is_ok_and(|state| state.camera_snap_timer > 0.0),
                     must_frame_world: None,
                     view_box: None,
                     base_view: authored_base_view,

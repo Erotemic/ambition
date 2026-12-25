@@ -10,6 +10,7 @@ use ambition_characters::actor::{BodyAnimFacts, BodyCombat, CharacterForm};
 use ambition_characters::prepared::SessionCast;
 use ambition_platformer2d_shared_tangle::{
     camera_ease::{CameraShakeRequest, PlayerBlinkCameraState, hard_fall_shake_amplitude},
+    frame_env::ResolvedMotionFrame,
     lifecycle::InRoomInstance,
     markers::PlayerEntity,
 };
@@ -36,6 +37,7 @@ pub(crate) fn emit_body_movement_feedback(
     )>,
     cast: SessionCast,
     playback: Query<&ambition_combat::moveset::MovePlayback>,
+    frames: Query<&ResolvedMotionFrame>,
 ) {
     for (entity, kin, output) in &bodies {
         if output.reset.is_some() { continue; }
@@ -50,9 +52,10 @@ pub(crate) fn emit_body_movement_feedback(
             continue;
         };
         if movement_fx {
+            let down = frames.get(entity).map_or(ambition_platformer2d_core::DEFAULT_GRAVITY_DIR, ResolvedMotionFrame::down);
             let ring = worn.and_then(|worn| Some(cast.get()?.get(worn.id())?.ground_ring)).unwrap_or_default();
             emit_movement_fx(&mut sfx, &mut vfx.for_room(room.map(|room| room.0)),
-                events, kin.pos, kin.facing, kin.size(), source.map(BodyPresentationSource::id), ring);
+                events, *kin, down, source.map(BodyPresentationSource::id), ring);
         }
         if let Some(mut anim) = anim {
             if !events.blinks.is_empty() {

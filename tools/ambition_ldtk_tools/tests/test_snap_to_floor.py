@@ -184,3 +184,11 @@ def test_cli_snaps_in_place_with_x_reposition():
         assert ent["px"] == [0, 16]
         assert ent["__grid"] == [0, 1]
         assert ent["__worldX"] == 0 and ent["__worldY"] == 16
+
+
+def test_a_body_does_not_fit_a_gap_lower_than_it() -> None:
+    """A 46 px body needs three 16 px rows, so a gap of two is refused."""
+    ceiling_gap_floor = [1, 1, 0, 0, 0, 0, 1, 1]
+    with pytest.raises(SystemExit):
+        snap_entity_to_surface(_project(ceiling_gap_floor, 2, 4), "L", 0, 28, 46)
+    assert snap_entity_to_surface(_project(ceiling_gap_floor, 2, 4), "L", 0, 28, 32)[1] == 16

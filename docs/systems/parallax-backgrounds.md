@@ -470,7 +470,8 @@ A skin does not need its own art. A catalog entry can point at published tile
 art, so a skin can reuse tiles another theme already published. The two timber
 interiors do this: `fantasy_timber_interior` (the Hobford interiors) and
 `ninja_timber_interior` (the ninja village interiors) both alias the shared
-workshop timber tiles. Register a skin by adding its eight entries to
+workshop timber tiles. A skin can also name a `door` and a `door_opening`: the
+ninja village interiors use the sliding paper door of the village. Register a skin by adding its eight entries to
 `game/ambition_content_library/authored/catalog.json`.
 
 An enclosed building is an interior room. Give it:
@@ -478,6 +479,8 @@ An enclosed building is an interior room. Give it:
 - `parallax_theme` set to an interior dressing skin, so the floor, walls and
   ceiling draw interior art instead of the biome's outdoor ground.
 - `bg` set to a dark fill, so a gap shows a dark interior instead of sky.
+- Its wall as **props** whose sheet row has `backdrop: true`. Other scenery draws
+  in front of the one-way platforms and hides a loft's floor.
 - Furniture as **props** on the play plane, near the player.
 
 Do not place furniture on a backdrop card. A backdrop card is background art at

@@ -73,6 +73,7 @@
         "pond_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.923), width: 0.40)])),
         "fantasy_cottage_hearth": (look: Some("hearth"), regions: Beds([(at: (0.503, 0.865), width: 0.42)])),
         // The smithy's forge, under its hood.
+        "morinu_hearth": (look: Some("hearth"), regions: Beds([(at: (0.5, 0.42), width: 0.38)])),
         "hill_village_smithy": (look: Some("forge"), regions: Beds([(at: (0.8206, 0.970), width: 0.052)])),
         "bakery_brick_oven": (look: Some("oven"), regions: Beds([(at: (0.496, 0.915), width: 0.34)])),
         "pirate_hoard_candle": (look: Some("candle"), regions: Beds([(at: (0.42, 0.07), width: 0.2)])),

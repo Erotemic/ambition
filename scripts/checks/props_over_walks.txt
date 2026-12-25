@@ -318,7 +318,6 @@ square_wand_shop scenery
 square_well scenery
 tar_pits_bones scenery
 tar_pits_pools scenery
-tea_room scenery
 terminus_hall scenery
 tower_armory scenery
 tower_barracks scenery
@@ -340,8 +339,6 @@ village_cedar_2 scenery
 village_cedar_3 scenery
 village_cedar_4 scenery
 village_cedar_5 scenery
-village_dojo_exam scenery
-village_dojo_exam_markers scenery
 village_dojo_front scenery
 village_house_baker scenery
 village_house_weaver scenery
@@ -436,3 +433,6 @@ qed_news_backdrop scenery
 qed_studio_wall scenery
 first_lab_room scenery
 first_lab_camp_bed structure
+morinu_step_chest scenery
+morinu_wall_bay scenery
+vdojo_wall_bay scenery

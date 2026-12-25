@@ -441,7 +441,7 @@ ordering and mirrored turns. A `SpiritAura` may add a screen-space ripple
 but the encounter must work with shaders disabled. The head grows to
 176 x 212, then 1.15x and 1.3x at later phases, and shrinks as the spirit
 leaves; published texel density is intentionally lower for the large
-impostor cell. Morinu (`npc_ninja_morinu`) is a separate red-eyed ninja
+impostor cell. Morinu (`npc_ninja_morinu`) is a separate green-eyed ninja
 with a white scarf and paper talismans, **not** the Shadow Oni Leader.
 Her authored lines include "Noisy one. Even the dead heard you." and
 "It was a dog once. Set it free, ripple-foot." Preserve dialogue

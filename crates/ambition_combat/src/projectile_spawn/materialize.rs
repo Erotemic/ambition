@@ -10,7 +10,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity;
 use ambition_projectiles::{
     LiveProjectile, ProjectileOwner, ProjectileSeqCounter, ProjectileVisualId,
 };
-use ambition_platformer2d_shared_tangle::lifecycle::RoomReplay;
+use ambition_platformer2d_shared_tangle::{frame_env::SupportMotion, lifecycle::RoomReplay};
 use bevy::prelude::{Commands, Entity, Name, Query, Res, ResMut};
 
 /// During a room replay (`RoomReplay`) each materializer takes only the
@@ -20,18 +20,20 @@ pub fn materialize_projectiles_for_this_tick(
     seq: ResMut<ProjectileSeqCounter>,
     requests: ResMut<PendingProjectileEmissions>,
     live: Query<Entity>,
+    support: SupportMotion,
     replay: Option<Res<RoomReplay>>,
 ) {
-    materialize_matching(ProjectileStart::StepThisTick, commands, seq, requests, live, replay.map(|replay| replay.room));
+    materialize_matching(ProjectileStart::StepThisTick, commands, seq, requests, live, support, replay.map(|replay| replay.room));
 }
 pub fn materialize_projectiles_for_next_tick(
     commands: Commands,
     seq: ResMut<ProjectileSeqCounter>,
     requests: ResMut<PendingProjectileEmissions>,
     live: Query<Entity>,
+    support: SupportMotion,
     replay: Option<Res<RoomReplay>>,
 ) {
-    materialize_matching(ProjectileStart::StepNextTick, commands, seq, requests, live, replay.map(|replay| replay.room));
+    materialize_matching(ProjectileStart::StepNextTick, commands, seq, requests, live, support, replay.map(|replay| replay.room));
 }
 fn materialize_matching(
     wanted: ProjectileStart,
@@ -39,14 +41,19 @@ fn materialize_matching(
     mut seq: ResMut<ProjectileSeqCounter>,
     mut requests: ResMut<PendingProjectileEmissions>,
     live: Query<Entity>,
+    support: SupportMotion,
     replaying: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) {
     for emission in requests.take(wanted, replaying) {
         let request = &emission.request;
         let source = &emission.source;
         let body = &request.projectile.body;
+        // A shot fired on a train is a shot fired on still ground, seen from
+        // the train.
+        let mut kin = body.kin;
+        kin.vel += source.shooter.map_or(ambition_platformer2d_core::Vec2::ZERO, |body| support.of(body));
         let mut entity = commands.spawn((
-            body.kin,
+            kin,
             body.game,
             body.acceleration,
             seq.next(),

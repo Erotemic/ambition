@@ -21,7 +21,10 @@ story that we can trust.
    longer gets the separate parts of 124 songs that play only as a whole mix
    (`unplayed_music_parts`, 265 MiB). The build script now clears the native libraries of
    each other ABI: an old emulator library had put 183 MiB into the phone's APK. The
-   packager checked all 30,524 files. **Nobody has run this set on a device.** Next:
+   packager checked all 30,524 files. **Nobody has run this set on a phone.** The same code built
+   for x86_64 runs on the Android 15 emulator of the VM (2026-12-25): the menu, the hub, the HUD and the touch
+   controls. The arm64 set stops there at its first Java call, most likely a fault of the emulator's
+   ARM translation. Next:
    lossless WebP makes the full-size pictures 13% smaller and decodes at the same speed
    (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
    from the bytes, and the package check compares the hash of each file, so
@@ -160,6 +163,12 @@ and 2.8.
 - No crate work that has no consumer in another queue or in a second game.
 
 ## Requests
+
+- **The art store holds 1.7 million files, and 83,000 are in use.** (2026-12-25, for Jon) A walk of it fills
+  the file handles of the shared folder: `Too many open files` then stops a first build for a new target, the
+  packager, and git. `sprites.sh --gc --dry-run --grace-days 2` finds 40,215 old bundles and
+  17,768 pictures to remove, 109 GB. It must run with each game and tool closed, so Jon decides. Until
+  then, `echo 2 > /proc/sys/vm/drop_caches` each 20 seconds gets a build through.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.

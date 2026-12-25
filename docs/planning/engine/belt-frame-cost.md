@@ -219,6 +219,12 @@ with no light: about 0.75 ms a frame in buffers and passes. **BUILT:** lights ar
 sorted on the CPU (`cluster_lights_on_the_cpu`). Two rooms draw the same, pixel for pixel. Not
 timed on toothbrush. So look for the rest of `R` elsewhere.
 
+**The motes prepared materials (2026-12-25).** In the 22:36Z capture the renderer prepared plain card
+materials for 0.32 ms a frame (Tracy time), against 1 us when none changes. In the belt the cause was the
+18 motes of the air: each twinkle was a new alpha, so a new material. **BUILT:** a twinkle has
+32 steps, and motes at one step share a material. In 180 frames of the belt: 3 materials, not 2,204
+changes. The time is not measured again.
+
 - The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
   `Update` takes 5.6 ms against 3.1 ms.
 - **Build:** put the cards, props and labels of a wide room in bands by x. A band

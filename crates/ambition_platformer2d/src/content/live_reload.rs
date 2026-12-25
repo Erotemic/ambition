@@ -101,6 +101,19 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// The pack's `particle_looks`, declared in `scope` once at start
+    /// (`declare_particle_looks`), stated again at each publication that
+    /// changes them.
+    pub fn particle_looks(pack: &'static EmbeddedPack, scope: crate::world::scoped_rules::RulesScope) -> Self {
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(ambition_vfx::cue::SCHEMA, move |world, pack| {
+                super::publish_particle_looks(world, scope, pack);
+            })],
+        }
+    }
+
     /// `experience`'s launcher words, which its authoring read once at start
     /// from the pack's shown text `text_schema`, stated again at each
     /// publication that changes the text ([`restate_launcher_words_from_text`]).

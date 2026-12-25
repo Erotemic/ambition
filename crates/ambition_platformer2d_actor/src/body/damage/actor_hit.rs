@@ -11,7 +11,7 @@ use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsReque
 use ambition_combat::loot::{DefeatSpoils, EconomySpoils};
 use ambition_combat::events::ActorStimulus;
 use ambition_sfx::SfxMessage;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+use ambition_vfx::vfx::VfxMessage;
 
 use super::*;
 
@@ -32,13 +32,7 @@ fn emit_guard_contact(
         SfxMessage::Play { id: ambition_sfx::ids::WORLD_ROCK_HIT, emitter: pos.into() },
     );
     writers.vfx.write_in(room, VfxMessage::Impact { pos, blow: ambition_vfx::ImpactBlow::PLAIN });
-    writers.vfx.write_in(room, VfxMessage::Burst {
-        pos,
-        count: 8,
-        speed: 160.0,
-        color: [0.78, 0.90, 1.0, 0.90],
-        kind: ParticleKind::Spark,
-    });
+    writers.vfx.write_in(room, VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ArmouredHit, pos)));
 }
 
 /// What a kill does to the dead body's own lifecycle.

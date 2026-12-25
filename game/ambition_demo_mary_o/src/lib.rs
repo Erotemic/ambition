@@ -1483,6 +1483,8 @@ impl Plugin for MaryORulesPlugin {
             let scope = self.scope;
             // Her death replay is the pack's (`assets/data/room_rules.ron`).
             crate::pack::PACK.declare_room_rules(app, scope);
+            // Which of her moves throw particles (`assets/data/particle_looks.ron`).
+            crate::pack::PACK.declare_particle_looks(app, scope);
             // In her rooms: no named boss encounters (a castle's boss is an
             // enemy body), no dialogue (she has no talk verb), no held items
             // (her spark is her moveset's ranged verb), no fighter specials,

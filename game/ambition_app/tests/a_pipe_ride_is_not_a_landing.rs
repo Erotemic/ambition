@@ -92,7 +92,7 @@ fn the_ride_down_a_pipe_writes_no_landing_cue_in_the_flagship() {
             }
             puffs += effects
                 .read(app.world().resource::<Messages<VfxInRoom>>())
-                .filter(|message| matches!(message.vfx, VfxMessage::Dust { pos, .. } if pos.distance(at) < HERS))
+                .filter(|message| matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::vfx::CueAt { cue: ambition_platformer2d::vfx::ParticleCue::FootLand, pos, .. }) if pos.distance(at) < HERS))
                 .count();
         } else if ticks > 0 {
             break;

@@ -35,10 +35,16 @@ pub enum HeartStyle {
 }
 
 /// Particle flavour for a [`VfxMessage::Burst`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ParticleKind {
     Spark,
+    /// A small plain square: a footstep, a landing, a scuff. The default for
+    /// anything that kicks up the ground.
     Dust,
+    /// A billow that swells, hangs and tears: the plume of a hard launch. It
+    /// is many times the size of dust, so use it only where something smokes.
+    Smoke,
     Shard,
     /// One coin, thrown up and falling back ([`VfxMessage::CoinPop`]).
     Coin,
@@ -55,6 +61,7 @@ impl ParticleKind {
         Some(match name {
             "spark" => ParticleKind::Spark,
             "dust" => ParticleKind::Dust,
+            "smoke" => ParticleKind::Smoke,
             "shard" => ParticleKind::Shard,
             "heart" => ParticleKind::Heart,
             "streak" => ParticleKind::Streak,
@@ -515,10 +522,9 @@ pub enum VfxMessage {
         color: [f32; 4],
         kind: ParticleKind,
     },
-    Dust {
-        pos: ae::Vec2,
-        facing: f32,
-    },
+    /// Something happened that particles tell the player. The authored row of
+    /// the cue is the look ([`crate::cue`]); the sender does not choose one.
+    Cue(crate::cue::CueAt),
     /// Flat rings of light that open outward from a point on a floor, real or
     /// not, one after another: a push off the air, or the pulse of an aura.
     GroundRings {

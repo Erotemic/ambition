@@ -85,6 +85,9 @@ plugins turn those messages and read models into particles, trails, flashes,
 shakes and provider-specific art. Hit/hurt geometry, shield state, movement,
 projectile trajectories and action timing remain simulation authority.
 
+A sender names what happened (`VfxMessage::Cue`), and a data row gives its
+particles. See [particle meanings](../planning/engine/particle-meanings.md).
+
 Held rays can carry a set of game-defined damage type IDs. A jump carries
 the types of the ray that caused it. The damage receiver publishes the types
 with its decision. Ambition uses `ambition.electric` on Scout's lightning

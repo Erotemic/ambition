@@ -946,6 +946,7 @@
         (path: "data/characters/packet_loss.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/palladium_elemental.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/paper_tiger.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/patent_troll.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/patrol_car.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/penguin.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/perfect_cellular_automaton.ron", schema: "character_catalog", version: 2),

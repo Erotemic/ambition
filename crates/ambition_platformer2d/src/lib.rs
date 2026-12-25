@@ -128,6 +128,19 @@ pub mod content {
             .restate(scope, lowered_rules::<IgnitionLooks>(pack, SCHEMA).cloned());
     }
 
+    /// Publish this provider's particle looks for its rooms. A pack that states
+    /// none takes them back: the shared looks are in force.
+    pub fn publish_particle_looks(
+        world: &mut bevy::prelude::World,
+        scope: crate::world::scoped_rules::RulesScope,
+        pack: &PreparedContentPack,
+    ) {
+        use ambition_vfx::cue::{ParticleLooks, SCHEMA};
+        use crate::world::scoped_rules::DeclaredRules;
+        world.get_resource_or_init::<DeclaredRules<ParticleLooks>>()
+            .restate(scope, lowered_rules::<ParticleLooks>(pack, SCHEMA).cloned());
+    }
+
     /// A game's own pack, with its manifest and sources compiled into the
     /// binary.
     ///
@@ -848,6 +861,13 @@ pub mod content {
             let rules = Self::stated(&generation, ROOM_RULES_SCHEMA, lowered_room_rules).clone();
             crate::combat::room_rules::declare_room_rules(app, scope, rules);
             app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
+        }
+
+        /// Declare the pack's `particle_looks` in `scope`.
+        pub fn declare_particle_looks(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            let generation = self.selected_in(app.world());
+            publish_particle_looks(app.world_mut(), scope, &generation);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::particle_looks(self, scope));
         }
 
         /// Declare the pack's `fighter_brain_ladder` in `scope`.

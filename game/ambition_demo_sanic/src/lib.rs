@@ -582,6 +582,7 @@ impl Plugin for SanicRulesPlugin {
             use ambition_platformer2d::world::scoped_rules::DeclareRulesExt as _;
             let scope = self.scope;
             crate::pack::PACK.declare_room_rules(app, scope);
+            crate::pack::PACK.declare_particle_looks(app, scope);
             // In Sanic's rooms: no named boss encounters (his badniks are
             // enemy bodies), no dialogue, no held items, no fighter
             // specials (his spin dash is his own rule), no mounts, no wave

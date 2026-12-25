@@ -47,7 +47,7 @@ const BLAST_AGES: usize = 8;
 /// match, so the core saturates to white-hot and the halo keeps the colour.
 const HALO: f32 = 0.5;
 
-/// How many times as long as its square a drawn puff stays up.
+/// How many times as long as its square a drawn billow of smoke stays up.
 pub(super) const SMOKE_LINGERS: f32 = 1.8;
 
 #[derive(Resource)]
@@ -172,9 +172,10 @@ pub(super) fn lit(color: Color) -> Color {
     Color::srgba(c.red / HALO, c.green / HALO, c.blue / HALO, c.alpha)
 }
 
-/// Whether the drawn art covers this kind. A heart brings its own picture.
+/// Whether the drawn art covers this kind. Dust is a plain square at every
+/// quality, and a heart brings its own picture.
 pub fn covers(kind: ParticleKind) -> bool {
-    kind != ParticleKind::Heart
+    !matches!(kind, ParticleKind::Dust | ParticleKind::Heart)
 }
 
 /// A stable number in `0..1` for one particle and one use of it.
@@ -194,7 +195,7 @@ pub(super) fn dress(p: &ParticleVisual, seed: u32, heading: f32, detail: Particl
     let side = if vary(seed, 1) < 0.5 { -1.0 } else { 1.0 };
     let speed = p.vel.length();
     match p.kind {
-        ParticleKind::Dust => {
+        ParticleKind::Smoke => {
             // Opens fast, then keeps swelling slowly while it thins and tears.
             let opened = 1.0 - (1.0 - t).powi(3);
             let full = if detail == ParticleDetail::Rich { 1.2 } else { 1.0 };
@@ -236,14 +237,14 @@ pub(super) fn dress(p: &ParticleVisual, seed: u32, heading: f32, detail: Particl
                 cell: if streak { STREAK } else { SPARK },
             }
         }
-        ParticleKind::Heart => unreachable!("a heart is not dressed from the particle atlas"),
+        ParticleKind::Dust | ParticleKind::Heart => unreachable!("{:?} is not dressed from the particle atlas", p.kind),
     }
 }
 
-/// How far a drawn puff has curled sideways and lifted since it opened. A
-/// flat particle has no such drift.
+/// How far drawn smoke has curled sideways and lifted since it opened. No
+/// other particle has such a drift.
 pub(super) fn curl(p: &ParticleVisual, seed: u32) -> BVec2 {
-    if p.kind != ParticleKind::Dust {
+    if p.kind != ParticleKind::Smoke {
         return BVec2::ZERO;
     }
     let sway = (p.age * (5.0 + 4.0 * vary(seed, 7)) + vary(seed, 8) * 6.3).sin();

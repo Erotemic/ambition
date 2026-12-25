@@ -28,6 +28,8 @@
         (path: "audio/sfx_registry.ron", schema: "sfx_registry", version: 1),
         // The rules of her rooms: the death replay, sized by her death music.
         (path: "data/room_rules.ron", schema: "room_rules", version: 1),
+        // Which of her moves throw particles, and how they look.
+        (path: "data/particle_looks.ron", schema: "particle_looks", version: 1),
         // Its tuning: the plant, the pipe, the shell, the star.
         (path: "data/mary_o_rules.ron", schema: "mary_o_rules", version: 1),
         // Her power ladder: each form, the row she wears on it (the spark is

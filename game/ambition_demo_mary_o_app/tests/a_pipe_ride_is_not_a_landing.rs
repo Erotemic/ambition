@@ -68,7 +68,7 @@ fn observe_transit_effects(
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
     effects.puffs += visuals.read().filter(|message| {
-        matches!(message.vfx, VfxMessage::Dust { pos, .. }
+        matches!(message.vfx, VfxMessage::Cue(ambition_platformer2d::vfx::CueAt { cue: ambition_platformer2d::vfx::ParticleCue::FootLand, pos, .. })
             if at.is_some_and(|at| pos.distance(at) < 96.0))
     }).count();
 }

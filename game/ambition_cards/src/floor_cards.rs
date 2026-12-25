@@ -249,7 +249,7 @@ mod tests {
             app.world_mut().query::<(Entity, &LiveRoomInstance)>().iter(app.world()).find(|(_, live)| **live == room).unwrap().0
         };
         let (here, there) = (root(&mut app, first), root(&mut app, second));
-        let scatter = Scatter::new("duckworth", Vec2::splat(100.0), Vec2::splat(100.0), Vec2::NEG_Y, 7);
+        let scatter = Scatter::new("duckworth", Vec2::splat(100.0), Vec2::splat(100.0), Vec2::NEG_Y, 7, 0);
         let deck = |cards: usize| {
             let mut scatter = scatter.clone();
             scatter.cards.truncate(cards);

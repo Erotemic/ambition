@@ -1,7 +1,6 @@
 # Agent 1: Western
 
-**In hand:** the requests below (arrivals in a wall, the boxes of the Halfway
-Trestle, the red room checks), then item 18 (2026-12-25, session
+**In hand:** item 18, then item 15, stages 2 and 3 (2026-12-25, session
 yardrat-agent-1, which has queues 1 to 4). Writes `frontier.ldtk`. Item 15,
 stage 1 is on `origin/main`.
 
@@ -224,9 +223,6 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-- **Move the arrivals that are inside a painted wall** (static review S56). The map
-  validator now warns of 10 in `frontier.ldtk`. The worst is
-  `frontier_freight_tail_rail_west`, 16 px in.
 - **Put the gate guards at a gate** (agent 3's fight; the story's gate
   operation). Copy the three `EnemySpawn` rows and the drain from the practice
   room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
@@ -246,13 +242,3 @@ Alternate: one railway or place item, one story part.
   does this on the freight in `scout_and_a_companion_on_the_freight.rs`.
   A companion does not climb ladders: the route finder has no leg for one
   (`navigation/graph.rs`). In the capital it needs the stairs or the lift.
-- **Two hard-edged boxes in the gulch of the Halfway Trestle.** (2026-12-25, seen in a
-  screenshot) `frontier_siding_trestle`: behind the trestle, a flat rectangle of rock about
-  550 by 130 px hangs in the air at x 1016 to 1570, y 1207 to 1337, and a second one is at the
-  west side, at the floor. They come from its scenery (`frontier_high_rail_belt_study`), not
-  from the map. See them with `capture_scene frontier_siding_trestle 1200,768 OUT.png 1280x820
-  --renderer perspective --fit-room`.
-- **Three checks of rooms are red.** (2026-12-25) `no_room_has_out_of_bounds_entities_or_spawn_in_solid` names
-  breakables inside solid blocks in seven rooms, for example `metal_detector_lab` and `noodly_belfry`.
-  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` sends the dog to a place that is not on a
-  surface for its body. In `dive_drill_lunges_through_the_targets` the dive stops 42 px before the slug.

@@ -173,8 +173,16 @@ fn a_lost_first_hand(app: &mut App, first: Entity, second: Option<Entity>) {
             press(app, 0, Ask::Act(PlayerAction::AllIn).press());
             press(app, 0, Ask::Act(PlayerAction::Call).press());
             let table = &game(app).unwrap().table;
-            lost = matches!(table.phase(), ambition_tables::poker::rules::TablePhase::Over(_));
-            lost || table.hands_dealt() > 1
+            // A player who wins all the chips of the table also ends its game.
+            use ambition_tables::poker::rules::{SessionEnd, TablePhase};
+            let over = match table.phase() {
+                TablePhase::Over(outcome) => {
+                    lost = outcome.end == SessionEnd::HeroesBusted;
+                    true
+                }
+                _ => false,
+            };
+            over || table.hands_dealt() > 1
         });
         if lost && purse(app, first) <= PURSE {
             return;
@@ -349,7 +357,10 @@ fn each_player_at_a_war_table_has_a_table_and_turns_its_own_card() {
     tap(&mut app, pads[1], GamepadButton::South);
     updates(&mut app, 10);
     assert_eq!(battles(&app), 1);
-    tap(&mut app, pads[1], GamepadButton::Select);
+    app.world_mut().write_message(ambition_platformer2d::game_shell::PauseRowChosen {
+        player: ambition_platformer2d::input::ParticipantId(1),
+        row: "cards.leave",
+    });
     updates(&mut app, 10);
     assert_eq!(drawn(&mut app), 1, "one player got up");
     assert!(app.world().get::<AtActivity>(bodies[0]).is_some());

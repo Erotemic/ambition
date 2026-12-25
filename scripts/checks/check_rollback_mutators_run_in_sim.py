@@ -476,6 +476,14 @@ BLIND_SPOTS: dict[str, tuple[str, str]] = {
 
 
 WAIVERS: dict[str, str] = {
+    "take_the_row": (
+        "a guest of a hosted world decides nothing at a table: the host's "
+        "replicated row is the authority, and this copies it onto the room "
+        "(`game/ambition_tables/src/hosted.rs`). A correction can put older "
+        "values back, so it compares and writes them again each frame. In the "
+        "simulation it would copy the newest row into the past ticks that a "
+        "correction replays, which is no more right. It runs on a guest only."
+    ),
     "assist": (
         "⛔ a developer's hand on the world: autoplay's Assist profile keeps the "
         "driven body alive and cuts a struck boss, from Update and only when a "

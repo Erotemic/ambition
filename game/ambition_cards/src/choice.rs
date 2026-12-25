@@ -281,7 +281,7 @@ fn fan(tile: &mut ChildSpawnerCommands, game: CardGame, cards: &Handle<Image>) {
 pub(crate) fn choose(
     choice: Option<ResMut<GameChoice>>,
     shell_menu: Option<Res<ShellPauseMenu>>,
-    menu: Option<Res<MenuControlFrame>>,
+    mut menu: Option<ResMut<MenuControlFrame>>,
     pointed: Query<(&Place, &Interaction), Changed<Interaction>>,
     mut places: Query<(&Place, &mut BorderColor, &mut UiTransform)>,
     mut cameras: Query<&mut Camera, With<ChoiceCamera>>,
@@ -305,7 +305,7 @@ pub(crate) fn choose(
     if under || choice.taken.is_some() {
         return;
     }
-    let press = menu.map_or_else(MenuControlFrame::default, |menu| *menu);
+    let press = menu.as_deref().copied().unwrap_or_default();
     let mut select = press.select;
     let mut moved = choice.bypass_change_detection().step(i32::from(press.right) - i32::from(press.left), i32::from(press.down) - i32::from(press.up));
     for (place, interaction) in &pointed {
@@ -317,6 +317,11 @@ pub(crate) fn choose(
     }
     let sound = if press.back || press.start || (select && choice.place == LEAVE) {
         shell.write(ShellCommand::QuitToHome);
+        // The launcher can be there in this same frame. It must not take the
+        // press that left the card games as a choice of its own.
+        if let Some(menu) = menu.as_deref_mut() {
+            *menu = MenuControlFrame::default();
+        }
         ids::UI_MENU_BACK
     } else if select {
         choice.taken = Some(CardGame::ALL[choice.place]);

@@ -149,9 +149,9 @@ acceptance before the wider continuous-support extension is complete:
   **Native result landed 2026-12-04:** the advisor reads the segment the
   walker's own support query selects, and a start that matches no surface
   or source has no route instead of a lower-flat substitute. The
-  stop/reverse/replan acceptance runs natively in
-  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` (the
-  companion dog's Roam brain on the High Meadow grade; passed 2026-12-05).
+  stop/reverse/replan acceptance ran natively on the High Meadow grade
+  (passed 2026-12-05). The meadow has stepped shelves and no grade now, so its
+  test is gone; a new grade with a companion needs its own.
 - [A validated leg retains its time budget](environmental-collision-profiles.md).
   Native graph rollouts allow longer slope legs, but `RouteFollower` gives a
   leg only the time to its approach point plus six seconds. A slope's

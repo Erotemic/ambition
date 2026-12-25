@@ -1,5 +1,7 @@
 # Agent 4: tables and bands
 
+**In hand:** items 5 to 7, in that order (2026-12-25, the session of agent 5).
+
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
 **Works in:** `game/ambition_tables` (what the simulation decides),

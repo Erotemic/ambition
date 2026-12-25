@@ -137,6 +137,17 @@
             shares_sightings: false,
             tactics: (notice_s: 0.48, waits_its_turn: true),
         ),
+        // He makes room for the stamp, and he takes his time between claims.
+        "patent_troll_litigant": (
+            template: MeleeBrute,
+            aggro_radius: 330.0,
+            attack_range: 50.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.9,
+            attack_cooldown_s: 0.75,
+            shares_sightings: false,
+            tactics: (notice_s: 0.5, waits_its_turn: true),
+        ),
         "sphinx_defender": (
             template: MeleeBrute,
             aggro_radius: 360.0,

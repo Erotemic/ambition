@@ -38,7 +38,12 @@ pub enum HeartStyle {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleKind {
     Spark,
+    /// A small plain square: a footstep, a landing, a scuff. The default for
+    /// anything that kicks up the ground.
     Dust,
+    /// A billow that swells, hangs and tears: the plume of a hard launch. It
+    /// is many times the size of dust, so use it only where something smokes.
+    Smoke,
     Shard,
     /// One coin, thrown up and falling back ([`VfxMessage::CoinPop`]).
     Coin,
@@ -55,6 +60,7 @@ impl ParticleKind {
         Some(match name {
             "spark" => ParticleKind::Spark,
             "dust" => ParticleKind::Dust,
+            "smoke" => ParticleKind::Smoke,
             "shard" => ParticleKind::Shard,
             "heart" => ParticleKind::Heart,
             "streak" => ParticleKind::Streak,

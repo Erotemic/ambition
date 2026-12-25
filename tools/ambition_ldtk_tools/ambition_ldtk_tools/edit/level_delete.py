@@ -34,6 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 
 from ambition_ldtk_tools import generated_record, room_overrides
 from ambition_ldtk_tools.edit.postprocess import run_repair_and_validate
+from ambition_ldtk_tools.ldtk import scenery_file
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 
@@ -68,14 +69,18 @@ def _remove_level(project: dict, level_id: str) -> dict:
 
 
 def forget_records(world: Path, level_id: str) -> None:
-    """Drop what the records beside `world` hold for a level that is gone: a new
-    level of its name is not the generator's old one, and gets none of its edits."""
+    """Drop what the files beside `world` hold for a level that is gone: a new
+    level of its name is not the generator's old one, and gets none of its edits
+    and none of its scenery cards."""
     record = generated_record.load(world)
     if level_id in record["ldtk_owned"] or level_id in record["generated"] or level_id in record["generators"]:
         record["ldtk_owned"] = [name for name in record["ldtk_owned"] if name != level_id]
         record["generated"].pop(level_id, None)
         record["generators"].pop(level_id, None)
         generated_record.save(world, record)
+    cards = scenery_file.read(world)
+    if cards.pop(level_id, None) is not None:
+        scenery_file.write(world, cards)
     edits = room_overrides.load(world)
     if edits.pop(level_id, None) is not None:
         room_overrides.save(world, edits)

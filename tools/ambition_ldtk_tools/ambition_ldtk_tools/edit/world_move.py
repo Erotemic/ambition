@@ -51,7 +51,7 @@ from pathlib import Path
 from ambition_ldtk_tools import generated_record, room_overrides
 from ambition_ldtk_tools.ldtk import scenery_file
 from ambition_ldtk_tools.ldtk.io import load_project, write_project
-from ambition_ldtk_tools.ldtk.transaction import _edit_lock, _FileVersion
+from ambition_ldtk_tools.ldtk.transaction import edit_lock, _FileVersion
 
 
 def _levels(project: dict) -> list[dict]:
@@ -125,7 +125,13 @@ def plan(source: dict, target: dict, names: list[str]) -> list[str]:
                 problems.append(f"{level['identifier']} ({where}): {entity['__identifier']}.{field['__identifier']} "
                                 f"refers to {ref['entityIid']} across the two files")
     source_defs, target_defs = _defs_index(source), _defs_index(target)
+    level_fields = {f["identifier"]: f for f in target.get("defs", {}).get("levelFields", [])}
     for level in moving:
+        for field in level.get("fieldInstances") or []:
+            there = level_fields.get(field["__identifier"])
+            if (there is None or there["__type"] != field["__type"]) and field.get("__value") not in (None, "", []):
+                problems.append(f"{level['identifier']}: the target has no room field {field['__identifier']} "
+                                f"({field['__type']}), and the room sets it to {field['__value']!r}")
         for kind, uid, identifier in sorted(_def_uids(level)):
             have = target_defs.get((kind, uid))
             if have is None or (identifier and have.get("identifier") != identifier):
@@ -171,6 +177,11 @@ def move(source: dict, target: dict, names: list[str], offset: tuple[int, int] =
                 fields = _entity_fields(target_defs.get(("entity", entity["defUid"])))
                 for field in entity.get("fieldInstances", []):
                     field["defUid"] = fields[field["__identifier"]]["uid"]
+        # The room's own fields too. One the target does not have is empty
+        # (`plan` refuses the others).
+        level_fields = {f["identifier"]: f["uid"] for f in target.get("defs", {}).get("levelFields", [])}
+        level["fieldInstances"] = [field | {"defUid": level_fields[field["__identifier"]]}
+                                   for field in level.get("fieldInstances") or [] if field["__identifier"] in level_fields]
         # The neighbours of a level are recomputed in its new file.
         level["__neighbours"] = []
         dx, dy = offset
@@ -223,7 +234,7 @@ def commit(source: Path, target: Path, projects: tuple[dict, dict], read: list[_
     back if a write fails."""
     with ExitStack() as locks:
         for path in sorted({Path(source).resolve(), Path(target).resolve()}):
-            locks.enter_context(_edit_lock(path))
+            locks.enter_context(edit_lock(path))
         for version in read:
             version.check()
         try:

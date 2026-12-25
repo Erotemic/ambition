@@ -381,6 +381,8 @@
             WaitFor(condition: "actor.count_is npc_bear_mauler 1", seconds_at_most: 2.0),
             WaitFor(condition: "actor.landed_at @bear gate_dial_impact", seconds_at_most: 3.0),
             Branch(condition: "actor.landed_at @bear gate_dial_impact", then: [], otherwise: [
+                // The next try drops it again, and does not find it in the room.
+                SetFlag(id: "intro_bear_drop", on: false),
                 Fail(reason: "The bear missed the gate dial. Leave the machine intact."),
             ]),
             SetFlag(id: "hobford_dial_smashed", on: true),

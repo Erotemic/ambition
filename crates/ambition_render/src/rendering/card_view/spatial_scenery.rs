@@ -15,6 +15,7 @@ use ambition_sprite_sheet::game_assets::GameAssets;
 
 use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, SceneryCoreMaterial};
 use super::{mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
+use crate::rendering::per_view::ViewCopy;
 use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD};
 
 /// How far behind the play plane a card must stand for its opaque interior
@@ -40,7 +41,7 @@ pub(super) struct SceneryCoreQuad;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_spatial_scenery(
     mut commands: Commands,
-    cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>)>,
+    cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>), Without<ViewCopy>>,
     assets: Option<Res<GameAssets>>,
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
@@ -69,6 +70,9 @@ pub(super) fn realize_spatial_scenery(
             for piece in realized.pieces.drain(..) {
                 commands.entity(piece).try_despawn();
             }
+        } else if realized.pieces.iter().any(|piece| !quads.contains(*piece)) {
+            // The 2D view took the quads away (`retire_card_outputs`).
+            realized.shown = None;
         }
         kept
     });

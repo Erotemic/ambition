@@ -53,7 +53,7 @@ class EditConflict(RuntimeError):
 
 
 @contextmanager
-def _edit_lock(path: Path):
+def edit_lock(path: Path):
     # The resolved path makes mounted and direct edits share a lock.
     name = hashlib.sha256(os.fsencode(path)).hexdigest()
     lock = Path(tempfile.gettempdir()) / f"ambition-ldtk-edit-{name}.lock"
@@ -68,6 +68,25 @@ def _edit_lock(path: Path):
 
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
         yield
+
+
+class Observed:
+    """Files a slow pass read and will write whole. Capture them before the
+    pass reads them; write inside `writing`, which refuses when one of them has
+    changed since (an LDtk save, another agent's edit)."""
+
+    def __init__(self, paths) -> None:
+        self._versions = {Path(path): _FileVersion.capture(Path(path)) for path in paths}
+
+    @contextmanager
+    def writing(self):
+        versions = list(self._versions.values())
+        with ExitStack() as locks:
+            for path in sorted({version.resolved for version in versions if version.path.suffix == ".ldtk"}):
+                locks.enter_context(edit_lock(path))
+            for version in versions:
+                version.check()
+            yield
 
 
 @dataclass(frozen=True)
@@ -98,7 +117,7 @@ class PreparedLdtkEdit:
         worlds.update(version.resolved for version in self.dependencies if version.path.suffix == ".ldtk")
         with ExitStack() as locks:
             for path in sorted(worlds):
-                locks.enter_context(_edit_lock(path))
+                locks.enter_context(edit_lock(path))
             self.source.check()
             if self.target is not self.source:
                 self.target.check()

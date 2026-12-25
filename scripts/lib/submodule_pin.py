@@ -107,7 +107,17 @@ def ensure(root: Path, paths: list[str], label: str) -> int:
     status = 0
     for path in paths:
         state = pin_state(root, path)
+        if state is not None and state.kind == "unfetched":
+            # Without the pinned commit nothing says if this checkout has
+            # commits of its own, and the update would leave them.
+            subprocess.run(["git", "fetch", "--quiet", "origin"], cwd=root / path, stdout=sys.stderr, stderr=sys.stderr)
+            state = pin_state(root, path)
         if state is None or state.kind == "at-pin":
+            continue
+        if state.kind == "unfetched":
+            print(f"{label}: refused: {path} is at {state.checkout[:9]}, and its pin {state.pinned[:9]} "
+                  "is not on its remote", file=sys.stderr)
+            status = 2
             continue
         if state.kind == "own-commits":
             print(f"==> {path}: at {state.checkout[:9]}, not the pinned {state.pinned[:9]} "

@@ -29,7 +29,8 @@ import sys
 from pathlib import Path
 
 from . import room_model
-from .ldtk import io
+from .ldtk import io, scenery_file
+from .ldtk.transaction import Observed
 from .ldtk.paths import default_worlds_dir
 
 REPO = Path(__file__).resolve().parents[3]
@@ -251,6 +252,7 @@ def rooms(worlds: Path, only_worlds: list[str], only_rooms: list[str]) -> int:
     for path in sorted(worlds.glob("*.ldtk")):
         if only_worlds and path.stem not in only_worlds:
             continue
+        observed = Observed([path, scenery_file.path_for(path)])
         project = room_model.editable(path)  # this pass writes each room's picture path
         changed = False
         for level in project.get("levels") or []:
@@ -269,7 +271,8 @@ def rooms(worlds: Path, only_worlds: list[str], only_rooms: list[str]) -> int:
             if skipped:
                 print(f"  {path.stem}/{level['identifier']}: {len(skipped)} cards without art, e.g. {skipped[0]}")
         if changed:
-            io.write_project(path, project)
+            with observed.writing():
+                io.write_project(path, project)
             print(f"{path.name}: room pictures set")
     print(f"{drawn} room pictures in {out_root}")
     return 0

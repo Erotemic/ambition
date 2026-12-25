@@ -189,6 +189,16 @@ pub fn queue_boss_conducts(
     }
 }
 
+/// Did `boss` call the body that has this `origin`? Two live rooms of one
+/// definition have a boss with the same id, so the room is part of the answer.
+pub(crate) fn called_by(
+    (boss, boss_room): (&ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+    (origin, room): (&ambition_platformer2d_shared_tangle::construction::SpawnOrigin, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+) -> bool {
+    matches!(origin, ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss)
+        && room == boss_room
+}
+
 /// Read the actual summoned bodies of this boss, in its live room.
 /// Use spawn provenance, not the shared boss behavior ID, for ownership.
 pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::BossRoster> {
@@ -200,8 +210,7 @@ pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_p
     let owner = world.get::<SimId>(scope)?;
     let room = world.get::<InRoomInstance>(scope);
     let mut summons: Vec<BossSummonView> = world.iter_entities().filter_map(|body| {
-        if !matches!(body.get::<SpawnOrigin>(), Some(SpawnOrigin::Dynamic { parent, .. }) if parent == owner)
-            || body.get::<InRoomInstance>() != room
+        if !called_by((owner, room), (body.get::<SpawnOrigin>()?, body.get::<InRoomInstance>()))
             || body.get::<EncounterMob>()?.encounter_id != config.behavior.id
         { return None; }
         let id = &body.get::<FeatureId>()?.0;

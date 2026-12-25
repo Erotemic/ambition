@@ -24,7 +24,8 @@ from pathlib import Path
 
 from . import room_model
 from .editor_pictures import ART_DIR_NAME, REPO, Frames, art_dir
-from .ldtk import io
+from .ldtk import io, scenery_file
+from .ldtk.transaction import Observed
 from .ldtk.paths import catalog_text
 
 TILESET = "EntityPictures"
@@ -195,6 +196,7 @@ def entities(worlds: Path, only_worlds: list[str]) -> int:
     frames = Frames()
     atlas = Atlas()
     paths = [p for p in sorted(worlds.glob("*.ldtk")) if not only_worlds or p.stem in only_worlds]
+    observed = {path: Observed([path, scenery_file.path_for(path)]) for path in paths}
     projects = {path: room_model.editable(path) for path in paths}  # this pass writes each entity's picture
     kinds = sorted({ed["identifier"] for project in projects.values() for ed in project["defs"]["entities"]})
     icons = {kind: atlas.add(f"icon:{kind}", _icon(kind, "#%02x%02x%02x" % DEFAULT_ICON_COLORS.get(kind, (100, 116, 139))))
@@ -258,7 +260,8 @@ def entities(worlds: Path, only_worlds: list[str]) -> int:
                     fields.append({"__identifier": FIELD, "__type": "Tile", "__value": rect, "__tile": rect,
                                    "defUid": PICTURED[entity["__identifier"]], "realEditorValues": []})
                     entity["fieldInstances"] = fields
-        io.write_project(path, project)
+        with observed[path].writing():
+            io.write_project(path, project)
         print(f"{path.name}: entity pictures set")
     if missing:
         print(f"{sum(missing.values())} placements of {len(missing)} targets keep their kind's icon (no published art here)")

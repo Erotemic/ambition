@@ -55,8 +55,8 @@ def record_path(ldtk: Path) -> Path:
     return real.with_name(real.stem + ".generated.json")
 
 
-def load(ldtk: Path) -> dict:
-    path = record_path(ldtk)
+def load(ldtk: Path, path: Path | None = None) -> dict:
+    path = path or record_path(ldtk)
     if not path.exists():
         return {"schema": SCHEMA, "generated": {}, "ldtk_owned": [], "generators": {}}
     data = json.loads(path.read_text())

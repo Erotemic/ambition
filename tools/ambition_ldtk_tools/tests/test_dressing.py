@@ -124,3 +124,41 @@ def test_a_card_is_added_by_its_kind_and_named_for_it():
         dressing.prepare("intro_woods", [{"op": "add_card", "kind": "fantasy_forest_bough"}])
     with pytest.raises(SystemExit, match="`id`"):
         dressing.prepare("intro_woods", [{"op": "move_card", "dx": 4}])
+
+
+def _staged(tmp_path, monkeypatch):
+    monkeypatch.setattr(dressing, "REPO", tmp_path)
+    monkeypatch.setattr(dressing, "STATE", tmp_path / "state")
+    world = tmp_path / "w.ldtk"
+    world.write_text("as read")
+    stage = dressing.Stage()
+    return world, stage, {"stage": stage, "room": "r", "lines": []}
+
+
+def test_an_edit_that_lands_during_a_dressing_edit_is_not_written_over(tmp_path, monkeypatch):
+    import pytest
+
+    world, stage, report = _staged(tmp_path, monkeypatch)
+    stage.take(world).write_text("dressed")
+    world.write_text("saved in LDtk meanwhile")
+    with pytest.raises(SystemExit, match="w.ldtk changed"):
+        dressing.apply(report)
+    assert world.read_text() == "saved in LDtk meanwhile"
+
+
+def test_an_edit_can_remove_a_file(tmp_path, monkeypatch):
+    world, stage, report = _staged(tmp_path, monkeypatch)
+    stage.take(world).unlink()
+    dressing.apply(report)
+    assert not world.exists()
+    dressing.undo("r")
+    assert world.read_text() == "as read"
+
+
+def test_an_exit_between_two_generated_rooms_is_an_override_of_each():
+    from ambition_ldtk_tools import room_overrides
+
+    report = dressing.prepare("alien_moon_flats", [{"op": "move_exit", "id": "alien_moon_flats_east", "dy": -16}])
+    [staged] = [staged for real, staged in report["stage"].files.items() if real.name.endswith(".overrides.json")]
+    rooms = room_overrides.load(None, staged)
+    assert {"alien_moon_flats", "alien_moon_shelves"} <= set(rooms), sorted(rooms)

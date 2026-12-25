@@ -100,8 +100,9 @@ if [ "${#sources[@]}" = 0 ]; then
 fi
 stamp="$(mktemp)"
 trap 'rm -f "$stamp"' EXIT
-build || echo "build failed; watching for the next change"
+# Before the build: a file saved during it is newer than the stamp.
 touch "$stamp"
+build || echo "build failed; watching for the next change"
 echo "watching ${sources[*]} (Ctrl-C to stop)"
 while true; do
     sleep 0.5

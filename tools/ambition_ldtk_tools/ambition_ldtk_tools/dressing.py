@@ -55,12 +55,14 @@ import os
 import shutil
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 from . import room_model, scenery, scenery_edges, scenery_view
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
 from .ldtk.paths import default_worlds_dir
+from .ldtk.transaction import edit_lock
 
 def load_ops(value) -> list[dict]:
     """`--ops`: a JSON file's path, or the JSON itself; one operation or a list."""
@@ -150,21 +152,35 @@ class Stage:
     def __init__(self):
         self.root = STATE / "stage" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
         self.files: dict[Path, Path] = {}  # real -> staged
+        self.before: dict[Path, bytes | None] = {}  # real -> what it held when it was taken
 
     def take(self, real: Path) -> Path:
         real = real.resolve()
         if real not in self.files:
             staged = self.root / _rel(real)
             staged.parent.mkdir(parents=True, exist_ok=True)
-            if real.is_file():
-                shutil.copy2(real, staged)
+            self.before[real] = real.read_bytes() if real.is_file() else None
+            if self.before[real] is not None:
+                staged.write_bytes(self.before[real])
+                shutil.copystat(real, staged)
             self.files[real] = staged
         return self.files[real]
+
+    def now(self, real: Path) -> Path:
+        """Where `real` is as this edit has it: its staged copy, or itself."""
+        return self.files.get(real.resolve(), real)
+
+    def refuse_a_changed_file(self, reals) -> None:
+        """An LDtk save or another edit that landed since a file was taken is
+        not in the staged copy: writing the copy would drop it."""
+        late = [_rel(real) for real in reals if (real.read_bytes() if real.is_file() else None) != self.before[real]]
+        if late:
+            raise SystemExit(f"nothing was written: {', '.join(late)} changed while this edit was prepared; make the edit again")
 
     def changed(self) -> list[tuple[Path, Path]]:
         out = []
         for real, staged in self.files.items():
-            old = real.read_bytes() if real.is_file() else None
+            old = self.before[real]
             new = staged.read_bytes() if staged.is_file() else None
             if old != new:
                 out.append((real, staged))
@@ -488,7 +504,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     level = _level(project, room)
     status, generator = generated_record.owner_in(world, level, project)
     keeps = status == "generated" and bool(generator)
-    overrides = room_overrides.load(world).get(room, [])
+    overrides = room_overrides.load(world, stage.now(room_overrides.path_for(world))).get(room, [])
     lines: list[str] = []
     # A room's own fields: one override per field.
     ops = [single for op in ops for single in (
@@ -568,11 +584,11 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             overrides = room_overrides.note(overrides, edit)
     if keeps:
         staged = stage.take(room_overrides.path_for(world))
-        rooms = room_overrides.load(world)
+        rooms = room_overrides.load(world, staged)
         rooms[room] = overrides
         room_overrides.save(world, rooms, staged)
         record = stage.take(generated_record.record_path(world))
-        data = generated_record.load(world)
+        data = generated_record.load(world, record)
         data["generated"][room] = generated_record.fingerprint(level)
         generated_record.save(world, data, record)
         lines.append(f"{room} is made by {generator}: the edit is recorded as an override its regeneration keeps")
@@ -826,7 +842,8 @@ def _history(room: str) -> Path:
 def apply(report: dict) -> str:
     stage: Stage = report["stage"]
     changed = stage.changed()
-    digest = hashlib.sha256(b"".join(staged.read_bytes() for _, staged in sorted(changed))).hexdigest()[:12]
+    # A staged file that is gone is a file this edit removes.
+    digest = hashlib.sha256(b"".join(staged.read_bytes() for _, staged in sorted(changed) if staged.is_file())).hexdigest()[:12]
     revision = f"{time.strftime('%Y%m%dT%H%M%S')}.{time.time_ns() // 1_000_000 % 1000:03d}-{digest}"
     history = _history(report["room"])
     previous = (history / "current").read_text().strip() if (history / "current").is_file() else ""
@@ -835,6 +852,17 @@ def apply(report: dict) -> str:
         report["written"] = []
         shutil.rmtree(stage.root, ignore_errors=True)
         return previous
+    locks = ExitStack()
+    for path in sorted(real for real, _ in changed if real.suffix == ".ldtk"):
+        locks.enter_context(edit_lock(path))
+    with locks:
+        stage.refuse_a_changed_file(real for real, _ in changed)
+        _write_revision(report, changed, keep, history, revision, previous)
+    shutil.rmtree(stage.root, ignore_errors=True)
+    return revision
+
+
+def _write_revision(report: dict, changed: list[tuple[Path, Path]], keep: Path, history: Path, revision: str, previous: str) -> None:
     manifest = []
     for real, staged in changed:
         saved = keep / "before" / _rel(real)
@@ -849,7 +877,10 @@ def apply(report: dict) -> str:
     done: list[Path] = []
     try:
         for real, staged in changed:
-            os.replace(staged, real)
+            if staged.is_file():
+                os.replace(staged, real)
+            else:
+                real.unlink(missing_ok=True)
             done.append(real)
         pointer = keep / "current"
         pointer.write_text(revision + "\n")
@@ -862,8 +893,6 @@ def apply(report: dict) -> str:
             else:
                 real.unlink(missing_ok=True)
         raise
-    shutil.rmtree(stage.root, ignore_errors=True)
-    return revision
 
 
 def undo(room: str, force: bool = False) -> str:

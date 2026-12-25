@@ -58,3 +58,7 @@ the main player leaves, the song continues for the other.
   `activity.end <activity> <result>`. A story then asks
   `activity.ended <activity> <result>`. Poker and War do this now
   (`game/ambition_tables/src/ending.rs`).
+- **A card of 52 Pickup can lie where no body can reach it.** (static review, 2026-12-25) A card on a
+  high ledge or in a pit keeps the game open until the room ends, and until then the character throws no
+  other deck. Decide if such a card goes to the player after some time
+  (`game/ambition_tables/src/fifty_two.rs`, `play`).

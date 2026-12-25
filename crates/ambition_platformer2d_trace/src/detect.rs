@@ -107,7 +107,7 @@ fn nearby_collision_around(
     let mut hits: Vec<CollisionTraceShape> = world
         .blocks
         .iter()
-        .map(|block| {
+        .filter_map(|block| {
             let bx = block.aabb;
             let dx = (body.left() - bx.right())
                 .max(bx.left() - body.right())
@@ -116,14 +116,14 @@ fn nearby_collision_around(
                 .max(bx.top() - body.bottom())
                 .max(0.0);
             let distance = (dx * dx + dy * dy).sqrt();
-            CollisionTraceShape {
+            // Named only when it is near: a room has thousands of blocks.
+            (distance < radius).then(|| CollisionTraceShape {
                 kind: format!("{:?}", block.kind),
                 name: block.name.clone(),
                 aabb: bx.into(),
                 distance,
-            }
+            })
         })
-        .filter(|shape| shape.distance < radius)
         .collect();
     hits.sort_by(|a, b| {
         a.distance
@@ -185,17 +185,17 @@ fn nearby_collision(world: &ae::World, player_pos: ae::Vec2) -> Vec<CollisionTra
     let mut hits: Vec<CollisionTraceShape> = world
         .blocks
         .iter()
-        .map(|block| {
+        .filter_map(|block| {
             let bcenter = block.aabb.center();
             let distance = (bcenter - center).length();
-            CollisionTraceShape {
+            // Named only when it is near: a room has thousands of blocks.
+            (distance < NEARBY_COLLISION_RADIUS).then(|| CollisionTraceShape {
                 kind: format!("{:?}", block.kind),
                 name: block.name.clone(),
                 aabb: block.aabb.into(),
                 distance,
-            }
+            })
         })
-        .filter(|shape| shape.distance < NEARBY_COLLISION_RADIUS)
         .collect();
     hits.sort_by(|a, b| {
         a.distance

@@ -4,7 +4,7 @@
         (
             id: "npc_ninja_shadow_duelist",
             contracts: (moveset: Some((
-                verbs: {"attack": "duelist_guard_cut", "attack_dash": "duelist_running_thrust"},
+                verbs: {"attack": "duelist_guard_cut", "attack_dash": "duelist_running_thrust", "ranged": "duelist_shuriken"},
                 moves: [(
                     id: "duelist_guard_cut",
                     display_name: Some("Guard Cut"),
@@ -56,6 +56,25 @@
                         (at_s: 0.35, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
                     gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ), (
+                    // Two stars. Each leaves at the frame where his hand opens
+                    // (`ninja_shadow_duelist.SHURIKEN_RELEASES`).
+                    id: "duelist_shuriken",
+                    display_name: Some("Shuriken"),
+                    clip: (clip: "shuriken_throw", fallbacks: ["slash"]),
+                    duration_s: 0.935,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.33, end_s: 0.935, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.33, kind: Ranged),
+                        (at_s: 0.33, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.495, kind: Ranged),
+                        (at_s: 0.495, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true),
                 )],
             ))),
         ),

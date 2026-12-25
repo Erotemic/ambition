@@ -504,6 +504,20 @@
             chase_effort: 1.0,
             tactics: (notice_s: 0.3, backs_out_of_melee_gap: true),
         ),
+        // The Blue Scarf: he holds the middle distance and throws two stars
+        // along the floor's line, and he cuts whoever comes inside.
+        "ninja_star_thrower": (
+            template: Skirmisher,
+            aggro_radius: 300.0,
+            attack_range: 150.0,
+            patrol_effort: 0.5,
+            chase_effort: 1.0,
+            tactics: (notice_s: 0.3, backs_out_of_melee_gap: true),
+            ranged_volley: Some((
+                windup_s: 0.22, firing_s: 0.0, recovery_s: 1.55,
+                aim: Level(height_tolerance_px: 30.0),
+            )),
+        ),
         "ninja_examiner": (
             template: MeleeBrute,
             aggro_radius: 460.0,
@@ -783,6 +797,8 @@
             playful: 0.0,
             notice_radius: 90.0,
         ),
+        // Stands where it is, and turns to a visitor who comes near.
+        "turn_to_visitors": TurnToVisitors,
         // A townsperson going about the town: walks to places in its room,
         // rests at each, and pays the player no mind.
         "townsfolk_roam": Roam(
@@ -1964,8 +1980,19 @@
                 refire_s: 0.5, max_live: Some(1),
             ))),
         ),
+        // The stars are in the sash of every duelist. Who throws them is the
+        // policy's choice (`ninja_star_thrower`).
         "ninja_blade": (
             move_style: Walk,
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 390.0,
+                damage: 1,
+                visual: Some("shuriken"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 0.80, half_extent: (6.0, 6.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.42, y: -0.16), recoil: 0.0)),
+            ))),
         ),
         "striker_swipe": (
             move_style: Walk,

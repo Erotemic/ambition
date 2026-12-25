@@ -8,6 +8,7 @@
 |---|---|
 | [`choice`](src/choice.rs) | The launcher's choice of a card game. |
 | [`controls`](src/controls.rs) | The table's controls in Ambition: which of the player's devices play it, which buttons stay with the game's menus, and the prompts. |
+| [`floor_cards`](src/floor_cards.rs) | A deck thrown about a room (52 Pickup), as it is drawn in the world. |
 | [`house_war`](src/house_war.rs) | War at the launcher's table. |
 | [`in_world`](src/in_world.rs) | The table in the world, as the players of this machine see it. |
 | [`music`](src/music.rs) | The table's music and the route's sound. |
@@ -19,7 +20,7 @@
 | [`sounds`](src/sounds.rs) | The table's sounds: each of the plugin's cues played as one of Ambition's sound effects. |
 | [`tables`](src/tables.rs) | Who sits at Ambition's tables, how they play, and what they say. |
 
-_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_13 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

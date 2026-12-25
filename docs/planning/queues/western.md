@@ -204,6 +204,9 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
     from the Western reaches the moons of its gas giant, and never Science. Only a
     gate goes between dimensions.
+18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
+    Each boundary now fades to black and stops the ship dead. The plan is designed step by
+    step, one commit for each. Steps 0 to 5 do not wait for item 17. Steps 1 to 3 are small: do them first.
 
 ## Order
 

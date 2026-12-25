@@ -265,14 +265,14 @@ and the machine, which keeps going after they stop:
 
 | stage | the makers | the machine |
 | --- | --- | --- |
-| The future war | James Camera-Ron (director), Gale Anne Herd (producer) | T-71, the heavy model before the famous one; it holds a jacket it cannot put on |
-| The positronic man | Isaac Azimuth (the three laws) | NDR-115, a household android who becomes human one part at a time |
+| The future war | James Camera-Ron (director), Gale Anne Herd (producer) | T-71, the heavy model before the famous one; it paints storms, and wears a jacket with the sleeves empty |
+| The positronic man | Isaac Azimuth (the three laws) | Drew (model NDR-115), a household android who draws, and becomes human one part at a time |
 | The space odyssey | Arthur C. Clerk, Stanley Cubrick (and his cube, the monolith) | MAL-9000, a ship's computer in a wall panel |
 
 MAL-9000 will not open the pod bay door (`art_pod_bay_door`, a LockWall). Pull
 its memory module (the lever `art_mal_memory`) and the door opens on a chest
 (`pulling_mals_memory_opens_the_pod_bay_door`). The machines talk and do not
-fight. Their sheets are `targets/characters/art_t71.py`, `art_ndr115.py` and
+fight. Their sheets are `targets/characters/art_t71.py`, `art_ndr115.py` (Drew) and
 `art_mal9000.py`; the props are `targets/props/art_picture_palace_props.py`.
 
 ## The cast

@@ -13,6 +13,7 @@
 
 pub mod choice;
 pub mod controls;
+mod floor_cards;
 pub mod house_war;
 pub mod in_world;
 pub mod music;
@@ -84,6 +85,7 @@ impl Plugin for AmbitionCardsPlugin {
             app.world_mut().resource_mut::<bevy_cards::motion::PresentationClock>().fixed_step = Some(step);
         }
         music::declare(app);
+        app.add_systems(Update, (floor_cards::draw_the_floor_cards, floor_cards::count_the_floor_cards));
         app.init_resource::<skin::PendingTable>();
         app.add_systems(Update, controls::claim_the_route.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(

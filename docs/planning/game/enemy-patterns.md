@@ -2308,6 +2308,11 @@ The part-based character kit publishes blade samples by clip name. It
 keeps the standing hurtbox. The shared publication test checks that
 the manifest contains the active shape and the empty frame.
 
+All of the duelists can throw shuriken (`duelist_shuriken`): the free hand
+goes up by the temple, then opens twice, and a star leaves each time. Only
+the Blue Scarf does it by himself. His policy (`ninja_star_thrower`) holds
+the middle distance, throws level, and cuts whoever comes inside.
+
 In Edo on Hard, the guard cut dealt 2 at tick 79 from either side.
 Scout stepped away and hit during recovery at tick 115 with full health.
 In Bamboo Pass, the running thrust dealt 4 at tick 92 from either side.

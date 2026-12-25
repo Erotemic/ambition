@@ -201,6 +201,25 @@ the next card, and a battle waits for each player at the table. It has no
 stakes. `activity.ended war.<table>` answers `won`, `lost` or `left` for the
 players together, and `war.<table>.winner` has `player` or a character id.
 
+## 52 Pickup
+
+52 Pickup is played in the world only: the launcher's choice of games does not
+have it. A character throws a deck about the room, and the player picks it up.
+Duckworth offers it at the inn ("Do you know any other games?"), and Elias at
+the Wet Whistle ("Do you play anything yourself?").
+
+The simulation has the cards (`ambition_tables::fifty_two`), as one rollback
+component of the room's root. They flutter down and lie where they land, and a
+player takes one by touch. Nobody holds a seat: the player can walk away, and any
+other player can help. A card that is blown out of the room, or stays in the air
+for too long, lies where the player stood. A room that ends takes its cards with
+it. `ambition_cards::floor_cards` draws them and counts what is left.
+
+`fifty_two.throw <who> <thrower>` starts it, for any character in the room.
+`fifty_two.open <thrower>` asks whether the floor is clear.
+`activity.ended fifty_two.<thrower> won` is true after the last card is picked
+up.
+
 ## Characters
 
 | Character | Personality (as a computer player) | Rig the sheet is drawn from |

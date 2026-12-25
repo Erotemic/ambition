@@ -195,6 +195,18 @@ title: frontier_prospector
         -> Is there a game with no money in it?
             Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
             <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
+        -> Do you play anything yourself? <<if condition("fifty_two.open", "npc_frontier_prospector")>>
+            <<if verdict("world.flag_set", "fifty_two.npc_frontier_prospector.won") == "satisfied">>
+                Elias: You know what I play. Again?
+            <<else>>
+                Elias: 52 Pickup. Forty years, and I've never lost a hand. Want a game?
+            <<endif>>
+            -> Yes.
+                Elias: Mind your eyes.
+                <<command "fifty_two.throw" "@initiator" "npc_frontier_prospector">>
+                Elias: There. I've done my part.
+            -> No.
+                Elias: Everybody asks what the rules are first. You're quick.
         -> Another time.
             Elias: The cards'll wait. They always do.
     -> ‹go›

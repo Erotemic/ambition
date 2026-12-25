@@ -112,7 +112,14 @@ Do this first after stage 1. The largest single stop comes from here.
 the room behind a door is prepared only when a player is within 1,280 px of the door
 and not faster than 450 px/s. What is prepared stays while the door is one of the
 four nearest. A door taken at speed uses the covered transition. Unit tested; not
-counted in a crossing of the belt. **Not done:** why art is decoded again.
+counted in a crossing of the belt.
+
+**Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
+belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
+`frontier_freight_cars` (the belt is not its neighbour) and loads again in
+`frontier_rustler_head`: 10 pictures. `RoomResidencyOwners` does this on purpose, and
+it lets the hall's 129 characters leave a phone. In the 21:01Z capture an art publish
+caused the third load. Not worth a new rule.
 
 - `prefetch_neighbor_room_preparation_system` takes the four nearest doors at any
   distance. In a wide room, that is every door on the way. The next room can be

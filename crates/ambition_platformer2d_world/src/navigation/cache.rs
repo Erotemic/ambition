@@ -326,10 +326,14 @@ impl NavGraphCache {
         self.builds += 1;
         let ground = self.ground(&key, world);
         let span = key.band.map(NavBand::span);
+        // The air does not depend on the band.
+        let whole = key.in_band(None);
+        let air = self.graphs.iter().filter(|(known, _)| known.in_band(None) == whole)
+            .find_map(|(_, graph)| graph.as_ref()?.flight.clone());
         let graph = ground.and_then(|ground| match key.method {
             GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &key.probe_body(), key.frame, ground, span)),
             GraphMethod::Native => self.motion(&key).and_then(|motion| {
-                NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground, span)
+                NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground, span, air)
             }),
             GraphMethod::Estimated => self.motion(&key).map(|motion| {
                 NavGraph::estimate_on_ground(world, exits, key.abilities, &motion.envelope, ground, span)
@@ -745,6 +749,29 @@ mod tests {
 
         assert_eq!(NavBand::of(world.size, frame.side(), feet, [Vec2::new(100.0, floor)]), None);
         assert_eq!(NavBand::of(Vec2::new(3.0 * NavBand::LENGTH, 600.0), frame.side(), feet, []), None);
+    }
+
+    /// Each band of a wide room has its own links and the one map of the air.
+    #[test]
+    fn the_bands_of_a_room_share_the_air() {
+        let floor = 500.0;
+        let world = World::new("wide", Vec2::new(20_000.0, 600.0), Vec2::ZERO,
+            vec![ae::Block::solid("floor", Vec2::new(0.0, floor), Vec2::new(20_000.0, 100.0))]);
+        let abilities = AbilitySet { move_horizontal: true, jump: true, fly: true, fly_toggle: true, ..AbilitySet::NONE };
+        let body = BodyClusterScratch::new_with_abilities(Vec2::ZERO, abilities);
+        let frame = MotionFrame::from_direction(Vec2::Y, ae::movement::GRAVITY);
+        let key = |size: Vec2| NavGraphKey::new(&world, &[], body.model.spec(), abilities, size,
+            body.kinematics.material, body.base_size, frame);
+        let size = body.kinematics.canonical_size;
+        let mut cache = NavGraphCache::with_capacity(4);
+        let mut air = |size: Vec2, x: f32| {
+            let band = NavBand::of(world.size, frame.side(), Vec2::new(x, floor), []);
+            assert!(band.is_some());
+            cache.get_or_build_measured(key(size).in_band(band), &world, &[], None).unwrap().flight.clone().unwrap()
+        };
+        let (near, far, wider) = (air(size, 3_000.0), air(size, 15_000.0), air(size * 1.5, 3_000.0));
+        assert!(Arc::ptr_eq(&near, &far), "the same air was mapped again");
+        assert!(!Arc::ptr_eq(&near, &wider), "another body has other air");
     }
 
     fn floor() -> ae::Block {

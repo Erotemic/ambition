@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing.
+**In hand:** the requests below (2026-12-25, session yardrat-agent-1).
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.

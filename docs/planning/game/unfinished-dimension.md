@@ -86,7 +86,8 @@ The rules of the joke:
 - A gear turns, and what it turns does nothing.
 - The habits of speech go here too (Jon, 2026-12-25): "it's not X, it's Y", "this
   matters", "you're absolutely right", "the thing that turns", "that
-  substantially changes my assessment", and quiet things done quietly. What follows one is empty or plain.
+  substantially changes my assessment", and quiet things done quietly, and a
+  claim with the note that nobody has checked it. What follows one is empty or plain.
 - The residents talk to each other about how competent they all are
   (`data/overheard.ron`, `mara_competence_*`). They agree, so nothing happens.
 - The town looks finished. The sky behind it is still a blueprint.

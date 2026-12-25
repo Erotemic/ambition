@@ -20,12 +20,27 @@ three readers, one part each. This is not a read of all the code around it.
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
 | S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
+| S50 | high | 90% | checked | Sanic is moved to another platform, up to a whole act away, when a monitor breaks while he stands on a one-way platform |
+| S51 | high | 90% | checked | A room with an authored rider and mount cannot be entered while a player has one of the two |
+| S52 | medium | 88% | checked | A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again |
+| S53 | medium | 88% | checked | The host sees the signs of a room that only a guest is in, over its own room |
+| S54 | low | 88% | checked | Charge and parry sounds are heard in every live room |
+| S55 | low | 82% | checked | A brick that a rewind restores stays invisible |
+| S56 | low | 98% | run | The map validator does not see painted walls |
+| S57 | low | 97% | run | `area create --replace-existing` refuses a room with `connect_to` the second time |
+| S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
+| S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
+| S60 | low | 85% | checked | The camera of a second player cuts on each blink |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
 S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid that never
 returns while an item lies in its place) is now a plan:
 [solid return policy](engine/solid-return-policy.md).
+
+**S50 to S60 were read against** `0e6606b491`. This is a deep read of old code that no
+review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
+called; nothing was built.
 
 ### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
 
@@ -203,6 +218,245 @@ is the same place in every frame.
 **Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
 the position of the `FootPush` cue. Disproved if it is on the ceiling side.
 
+### S50. Sanic is moved to another platform when a monitor breaks while he stands on a one-way platform
+
+Static only. Confidence 90%. Checked. Severity: high.
+
+`crates/ambition_platformer2d_core/src/movement/surface_momentum/mod.rs:299`
+(`resolve_surface`), used by `step_riding`; `crates/ambition_platformer2d_world/src/collision.rs`
+(`apply_overlay_subtractions`)
+
+**Scenario:** a momentum body keeps its ground as `SurfaceRef::Block(i)`, an index into the
+composed list of blocks, from tick to tick. A broken monitor is hidden from that list, and
+each block after it then has an index one lower (`Layered::locate`). The room conversion
+puts entity blocks (the monitors) first and the painted tiles after them. In
+`sanic_speedway`, `monitor_speed` stands on the one-way perch at x 4560 to 4848. Sanic lands
+on the perch and rolls into the monitor. On the next step the same index names the next
+one-way platform, at x 64 to 320. His position follows the surface, so he jumps about
+4,500 px back, to the start of the act.
+
+**Why it survives:** nothing compares the surface with the place where the body was. The only
+guard is for an index with no block. The tests ride blocks in a world that does not change,
+or break a monitor over a painted chain, whose index does not move.
+
+**Reach:** `sanic_speedway`, `sanic_highway` (`monitor_rings_sky`) and `sanic_darkness` (the
+observatory). Also each other runner on a tile platform at that moment. The same is true of
+each change to the list under a rider: a portal that cuts a block (`carve_portal_apertures`)
+and a block that an overlay adds or drops.
+
+**Direction:** keep the `GeoId` of the block with the ride and find its index again on each
+step. Go airborne if it is gone.
+
+**Confidence:** 90% — the solver, `Layered`, the conversion order, the monitor code and the
+map data were read.
+
+**Confirm:** a kernel test: a rider on `blocks[1]`, a third block far away, then hide
+`blocks[0]` and step once. Disproved if the body stays on its block.
+
+### S51. A room with an authored rider and mount cannot be entered while a player has one of the two
+
+Static only. Confidence 90%. Checked. Severity: high.
+
+`crates/ambition_platformer2d_construction/src/lib.rs:2680` (`attach_authored_mount_links`),
+called from `crates/ambition_platformer2d_publication/src/construction/mod.rs`
+(`RoomFeatureConstructionPlan::prepare`)
+
+**Scenario:** `pirate_sky_lookout` authors pirates on sharks. The player possesses a raider, or
+takes a shark, and leaves the room with it. When the player goes back, the plan drops the row
+of the body that the player already has. `attach_authored_mount_links` then looks for both
+ends of each authored link in the rows that are left, does not find one, and returns
+`MountLinkNamesNobody`. The room is refused and the door fails, each time, until the player
+lets the body go. With two players, a shark that is left in the next room can keep the first
+room closed while the other player stays there.
+
+**Why it survives:** the error is for a typing fault in a map, but it is asked after the
+continuity step removed rows. The test that carries a body out and back starts from
+`vertical_shaft`, which has no mount link.
+
+**Reach:** `pirate_sky_lookout` and `pirate_sky_arena`.
+
+**Direction:** check the names against the authored spawns of the room. If an authored end
+has no row in this plan, skip the link and build the other end alone.
+
+**Confidence:** 90% — the planner, the continuity step, the custody rules and the two maps
+were read.
+
+**Confirm:** run `an_authored_actor_carried_out_of_its_room_and_back_does_not_meet_a_copy`
+with `pirate_sky_lookout` as home and `pirate_cove` as away, and possess the rider. Disproved
+if the player arrives.
+
+### S52. A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again
+
+Static only. Confidence 88%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_core/src/ledge_grab/runtime.rs:1085-1170`,
+`movement/integration.rs:210`, `movement/authority.rs` (`release_departure`)
+
+**Scenario:** a Performer or Geppetto below the lip uses the up special, with the stick toward
+the stage. The body is on the rope for a short time and catches the ledge. The catch does not
+clear `AxisManeuverState::wire`, and the clock of the rope does not run during the hang. When
+the body climbs up or jumps, the next step follows the rope again and pulls the body sideways
+off the stage. The speed of a ledge jump is lost. The rope of the grapple item has no clock,
+so there it goes on until the player lets go.
+
+The same state comes from a portal: `release_departure` drops the ledge and the wall hold,
+because they belong to the place that was left, and keeps the rope, whose anchor is in that
+place too. A blink also keeps it.
+
+**Why it survives:** only the end of the lift, a jump on a held rope, the item, the tether and
+a hit clear the rope. The rope tests have no ledge and no portal.
+
+**Direction:** clear `wire` where the ledge latches, in `release_departure` and in
+`complete_blink_clusters`.
+
+**Confidence:** 88% — all writers of `wire` were listed. How often the rise puts the head at
+the lip was not measured.
+
+**Confirm:** a kernel test: a body on `catch_the_wire` beside a block, stick toward the block,
+step until `ledge_grab` is `Some`, climb, then ten empty steps. Disproved if the body is still
+on the block.
+
+### S53. The host sees the signs of a room that only a guest is in, over its own room
+
+Static only. Confidence 88%. Checked. Severity: medium.
+
+`crates/ambition_render/src/rendering/label_layout.rs` (`layout_world_labels`),
+`per_view.rs:159` (`ViewSights::drawers`), `view_isolation.rs` (`isolate_live_rooms`)
+
+**Scenario:** two rooms are live and the only local view frames one of them, as on the host
+when a guest is in another room. The room visuals are made for each live room. A sign of the
+room that no view frames is given to the lowest view. The doc of `drawers` says that such a
+drawing "is placed nowhere and not drawn", and the parallax and the motes obey this with
+`sight_for(key, stamp)`. The label pass reads the key and never the room of the label, so it
+places the sign and makes it visible. `isolate_live_rooms` does not move it to its own room's
+layer, because it skips each drawing that is keyed to a view. With one view the sign stays on
+the world layer, which each camera draws. So signs, chest names and "ONE WAY" plates of the
+other room lie over the host's room, and push the host's own signs aside.
+
+**Why it survives:** each label test gives a label to a view that frames its room. The
+two-room test in `local_play_modes.rs` has one view for each room.
+
+**Direction:** in the label pass, hide a label whose `InRoomInstance` is not the room that the
+view frames, and give it no place in the layout.
+
+**Confidence:** 88% — the mirror, the layout and both isolation passes were read.
+
+**Confirm:** two live rooms, one view that frames the first, one `StaticWorldLabel` stamped
+with the second. Run `mirror_for_each_view::<WorldLabel>` and `layout_world_labels`. Disproved
+if the label is `Hidden`.
+
+### S54. Charge and parry sounds are heard in every live room
+
+Static only. Confidence 88%. Checked. Severity: low.
+
+`crates/ambition_render/src/rendering/body_cues.rs:81,89,136`
+
+**Scenario:** the three cues are written without a listening space, and a spatial sound with no
+space reaches a listener in any room. A parry in a guest's room is heard by the host, as if it
+came from the same coordinates of the host's room.
+
+**Direction:** `sfx.in_space(ambition_vfx::sfx_space(room))`. The actor rows have `room`; for a
+body row ask `LiveRooms`.
+
+**Confirm:** two live rooms with a parry in the second. Disproved if the message has a `space`.
+
+### S55. A brick that a rewind restores stays invisible
+
+Static only. Confidence 82%. Checked. Severity: low.
+
+`crates/ambition_render/src/rendering/world.rs` (`sync_removed_block_visuals`)
+
+**Scenario:** when a block is removed, its picture is despawned, and only a room load makes
+block pictures. `BrokenBricks` and `SpentMonitors` are rollback state. If a guest predicts a
+break that did not happen, the correction puts the block back in the collision and not in the
+picture. The block is solid and invisible until the room is loaded again.
+
+**Direction:** hide the picture and show it again, and do not despawn it.
+
+**Confirm:** put a name in `removed_block_names`, update, remove the name, update. Disproved if
+the picture is there.
+
+### S56. The map validator does not see painted walls
+
+Static only for the game; the check was run on the shipped maps. Confidence 98%.
+Severity: low.
+
+`tools/ambition_ldtk_tools/ambition_ldtk_tools/validate.py` (arrival in a solid, `EdgeExit` over
+a solid)
+
+**Scenario:** both checks read only `Solid` entities. Rooms paint their walls as IntGrid cells,
+and most worlds have no `Solid` entity, so the checks pass almost all rooms without a test. The
+same rule over the painted cells finds 17 of 1,405 arrivals inside a wall. 16 are a few pixels
+into the floor or an edge. In `frontier_freight_tail`, the whole body arrives in the wall at
+`frontier_freight_tail_rail_west`. The game moves a blocked arrival to a free place
+(`validated_spawn`), so no player is stuck, but the place is not the one the map shows.
+
+**Direction:** add the cells of the values 1, 3 and 4 to the solids of both checks, then correct
+the arrivals it finds.
+
+**Confirm:** put an arrival inside painted wall in a scratch map and run the validator.
+
+### S57. `area create --replace-existing` refuses a room with `connect_to` the second time
+
+Static only for the game; reproduced with the tool on a scratch copy. Confidence 97%.
+Severity: low.
+
+`tools/ambition_ldtk_tools/ambition_ldtk_tools/area_authoring.py`
+(`add_reciprocal_loading_zone`), `area/plan.py`
+
+**Scenario:** the first run makes a door in the target room. The second run finds that door in
+the place where it wants to put it, and stops with "connect_to placement overlaps existing
+entity". The new door also changes the fingerprint of the target room, so the target reads as
+hand-edited and its own generator refuses it.
+
+**Reach:** the specs with `connect_to`: the portal and cellular labs, the dark room and
+`gate_network/`.
+
+**Direction:** replace the door that this area made before, and record the target room again.
+
+**Confirm:** run the command twice on a scratch copy of a world.
+
+### S58. The floor snap of the map tools ignores the top part of a body
+
+Static only for the game; reproduced by a call of the function. Confidence 97%. Severity: low.
+
+`tools/ambition_ldtk_tools/ambition_ldtk_tools/area_authoring.py` (`snap_entity_to_surface`)
+
+**Scenario:** the number of free rows is `height // grid_size`, which rounds down. A body of
+28 x 46 px is put in a gap of 32 px, with its head in the ceiling.
+
+**Direction:** round up.
+
+**Confirm:** snap a 46 px body into a 32 px gap. Disproved if it is refused or put elsewhere.
+
+### S59. In a split view, a body that a portal pair made smaller is framed as if it crouched
+
+Static only. Confidence 92%. Checked. Severity: low.
+
+`crates/ambition_sim_view/src/camera_snapshot.rs`, about 2180 (`view_focus`)
+
+**Scenario:** `base_size` comes from the pose and has no scale, and `size` is the physical size.
+The camera reads the difference as a crouch, so its centre is wrong by half the difference. The
+default path multiplies by `material.scale()`, with a comment on this same fault.
+
+**Direction:** do the same in `view_focus`.
+
+**Confirm:** a seat view on a body at half scale. Disproved if the focus is the body's centre.
+
+### S60. The camera of a second player cuts on each blink
+
+Static only. Confidence 85%. Checked. Severity: low.
+
+`crates/ambition_sim_view/src/camera_snapshot.rs` (the explicit views get `blink: None`)
+
+**Scenario:** the first player's camera eases over a blink. For a view with a named subject the
+blink is not given, so the move reads as a body that was placed, and the camera snaps.
+
+**Direction:** read `PlayerBlinkCameraState` of the view's own subject. Each player body has it.
+
+**Confirm:** blink with the second player in a split, and read the camera centre of the next
+frames. Disproved if it eases.
+
 ## Leads
 
 Not followed to the end. Confirm one before you fix it.
@@ -267,6 +521,12 @@ Not followed to the end. Confirm one before you fix it.
 - (25%) `seating.rs` `slot`: two beds with one name are claimed by placement id by a
   player and by name by a routine, so `taken` can miss a resident who already lies
   there.
+- 95%, small: `ShrineActivationPulse` is one resource, so a prayer at one shrine plays the
+  active row of each shrine in each live room (`shrine_visuals.rs`).
+- 60%: `level delete` leaves the generated and override records of the level, and
+  `level clone` does not look for an overlap with another level (map tools).
+- 50%: `world move-levels` writes two world files with no lock and no transaction. A stop
+  between the two writes can lose or double a level.
 
 ## Coverage
 
@@ -277,3 +537,9 @@ content and the submodules.
 For S47 to S49: the whole code diff was read, without the tests. Not read: the contents of
 the changed submodules, data tables and generated art. S42 to S46 are not touched by these
 commits.
+
+For S50 to S60, read: `ambition_audio`, the camera code of `ambition_sim_view`, touch input,
+the shell router, session and pause menu, the map tools (validate, create, edit), and in
+`ambition_render` the effects, items, platforms, projectiles, labels, signs, room visuals,
+per-view and per-room isolation. The movement kernel, room construction, saves and fighter
+control are still in work; their entries follow.

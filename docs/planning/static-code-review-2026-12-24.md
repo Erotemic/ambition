@@ -19,6 +19,13 @@ three readers, one part each. This is not a read of all the code around it.
 | S44 | low | 88% | checked | The riff track picture gets the room root's component, so every live room's view draws it |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
+| S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
+| S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
+| S49 | low | 55% | traced | A solid breakable never comes back while a dropped item lies in its place |
+
+**S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
+about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
+S41. Except for S47 and S49, no fault was found in those fixes.
 
 ### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
 
@@ -172,6 +179,75 @@ keeps its count was not read to the end.
 wait for the end of the battle, and compare each drawn pile with `War::count`. Disproved
 if they are equal.
 
+### S47. A rest until morning, and a wait for a train, are lost when another room rewinds
+
+Static only. Confidence 88%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_runtime/src/world_facts.rs` (`wait_until`),
+`crates/ambition_platformer2d_runtime/src/trains.rs` (`wait_for_train`)
+
+**Scenario:** hosted, two rooms live. A player rests until morning. A few ticks later a
+late input of a guest rewinds the other room to a tick before the rest. The rewind puts
+the shared day clock back to its save, and the replay adds only the jumps that
+`ClockJumpsInRooms` holds. This jump is not there, so it is evening again for everyone.
+The scene or the talk that made the jump does not run again.
+
+**Why it survives:** the fix added `jump_clock`, which records a jump. `world.wait` and
+`world.advance_clock` use it. `world.wait_until` and `world.wait_for_train` still write
+the clock with `insert_resource`. One live room does not show it.
+
+**Reach:** `rest.yarn` ("until evening", "until morning") and three commands in
+`cutscenes/west.ron`.
+
+**Direction:** send both through `jump_clock`, with the room of the command's context.
+
+**Confidence:** 88%. All writers of `DayClock` were listed, and the rewind was read.
+
+**Confirm:** in a test with two live rooms, run `world.wait_until morning` in room A, then
+rewind room B to a tick before it. Disproved if the clock is still at morning.
+
+### S48. Foot dust is drawn at the head of a body that stands on a ceiling
+
+Static only. Confidence 85%. Checked. Severity: low (picture only).
+
+`crates/ambition_platformer2d_runtime/src/movement_fx.rs` (`emit_movement_fx`),
+`crates/ambition_render/src/fx/cue.rs` (`spawn_particles`)
+
+**Scenario:** a body jumps in a gravity zone whose direction is `up` (`gravity_lab`,
+`gnu_ton_orchard`, `ceiling_cross`). `feet` is the middle of the body plus half its height
+along world +y, so the dust is at its head. In a sideways zone it is beside the body. The
+floor splat goes along world up, and `Throw::Ground` and `Throw::Up` use world axes too.
+
+**Why it survives:** a landing already used this place. The change to cues now uses it for
+jumps, dodges, knockdowns and ledge moves, whose dust was at the middle of the body, which
+is the same place in every frame.
+
+**Direction:** give `emit_movement_fx` the gravity direction of the body, as
+`locomotion_dust.rs` has it for `feet`, and give `CueAt` the "up" of the floor.
+
+**Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
+the position of the `FootPush` cue. Disproved if it is on the ceiling side.
+
+### S49. A solid breakable never comes back while a dropped item lies in its place
+
+Static only. Confidence 55%. Traced. Severity: low.
+
+`crates/ambition_breakables/src/simulation.rs` (`update_ecs_breakables`)
+
+**Scenario:** a player breaks the solid wall of `switch_lab` and drops a held item where it
+stood. The breakable now waits for each body in its place, and the test takes everything
+with `BodyKinematics`. A loose item has that component and can lie there with no end, so the
+wall does not come back until somebody takes the item. A body that stays after a death would
+do the same.
+
+**Direction:** wait only for bodies that a solid can trap: a living body with health.
+
+**Confidence:** 55%. The query and the item's components were read. Whether a wall that
+waits for an item is wanted is a choice. Few shipped breakables are both solid and timed.
+
+**Confirm:** break a solid breakable with `AfterSeconds`, put a `GroundItem` at rest in its
+box, and run past the timer. Disproved if it comes back.
+
 ## Leads
 
 Not followed to the end. Confirm one before you fix it.
@@ -236,11 +312,13 @@ Not followed to the end. Confirm one before you fix it.
 - (25%) `seating.rs` `slot`: two beds with one name are claimed by placement id by a
   player and by name by a routine, so `taken` can miss a resident who already lies
   there.
-- (25%) `trains.rs` `wait_for_train` moves the day clock with no `RoomWrite`, as
-  `world.wait` does: a room rewind does not take it back.
 
 ## Coverage
 
 Read: the whole diff of the Rust, Rhai, shader, shell and Python code, without the tests.
 Skimmed: shaders and moved tests. Not read: generated art, most data tables, new map
 content and the submodules.
+
+For S47 to S49: the whole code diff was read, without the tests. Not read: the contents of
+the changed submodules, data tables and generated art. S42 to S46 are not touched by these
+commits.

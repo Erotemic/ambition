@@ -33,8 +33,8 @@ story that we can trust.
 7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
-   The first thing to correct: a creature that wakes builds a route map of the whole
-   room inside a tick, 1.9 s in one capture (with Tracy).
+   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
+   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
 
 ## Story route
 

@@ -33,6 +33,9 @@ fn main() {
     let mut navigation = None;
     let mut full_steps = false;
     let mut route_maps = false;
+    let mut at_x: Option<f32> = None;
+    let mut cross = 0.0;
+    let mut cross_from = None;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -41,6 +44,8 @@ fn main() {
             "--warmup" => warmup = it.next().expect("--warmup N").parse().expect("--warmup N"),
             "--full-steps" => full_steps = true,
             "--route-maps" => route_maps = true,
+            // Where along the room the player stands (px).
+            "--at" => at_x = Some(it.next().expect("--at X").parse().expect("--at X")),
             "--navigation" => navigation = Some(match it.next().as_deref() {
                 Some("local") => NavigationMethod::LocalGround,
                 Some("ground") => NavigationMethod::ConnectedGround,
@@ -49,6 +54,8 @@ fn main() {
                 Some("native") => NavigationMethod::SimulationBacked,
                 _ => panic!("--navigation needs local, ground, approximate, hybrid, or native"),
             }),
+            // Carry the player along the room at this speed (px/s), at one height.
+            "--cross" => cross = it.next().expect("--cross SPEED").parse::<f32>().expect("--cross SPEED"),
             other => {
                 eprintln!("hall_bench: unknown argument {other}");
                 std::process::exit(2);
@@ -77,6 +84,14 @@ fn main() {
         }
         assert!(changed > 0, "the benchmark needs at least one Roam brain");
         println!("[hall_bench] navigation_method={method:?} roaming_bodies={changed}");
+    }
+    if let Some(x) = at_x {
+        sim.step(idle);
+        let world = sim.world_mut();
+        for mut body in world.query_filtered::<&mut ambition_platformer2d::engine_core::BodyKinematics,
+            bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>().iter_mut(world) {
+            body.pos.x = x;
+        }
     }
     for _ in 0..warmup {
         sim.step(idle);
@@ -108,8 +123,32 @@ fn main() {
     let mut window_start = Instant::now();
     let mut window_ticks = 0usize;
     let run_start = Instant::now();
-    for _ in 0..ticks {
+    let mut rollouts = sim.world().resource::<RoomNavigation>().preparation_work().rollouts;
+    for tick in 0..ticks {
+        if cross != 0.0 {
+            let world = sim.world_mut();
+            for mut body in world.query_filtered::<&mut ambition_platformer2d::engine_core::BodyKinematics,
+                bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>().iter_mut(world) {
+                let next = cross_from.get_or_insert(body.pos);
+                next.x += cross / 60.0;
+                body.pos = *next;
+                body.vel = Default::default();
+            }
+        }
+        let step = Instant::now();
         sim.step(idle);
+        let took = step.elapsed().as_secs_f64() * 1000.0;
+        if took > 100.0 {
+            println!("[hall_bench] tick={tick} long_tick_ms={took:.0} room={}", sim.observation().active_room);
+        }
+        // A map made with the movement kernel is the long stop of a tick: say
+        // who was on the way somewhere when it was made.
+        let now = sim.world().resource::<RoomNavigation>().preparation_work().rollouts;
+        if now != rollouts {
+            println!("[hall_bench] tick={tick} route_map rollouts={} ms={:.0}", now - rollouts, step.elapsed().as_secs_f64() * 1000.0);
+            rollouts = now;
+            report_travelers(sim.world_mut());
+        }
         window_ticks += 1;
         let elapsed = window_start.elapsed();
         if elapsed.as_secs_f64() >= 1.0 {
@@ -132,6 +171,12 @@ fn main() {
     report_navigation("after_run", sim.world().resource::<RoomNavigation>());
     println!("[hall_bench] peer_rows={}", sim.world().resource::<PerceptionPeers>().row_count());
     let world = sim.world_mut();
+    let players: Vec<_> = world.query_filtered::<&ambition_platformer2d::engine_core::BodyKinematics,
+        bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>().iter(world).map(|body| body.pos).collect();
+    let asleep: Vec<_> = world.query_filtered::<(&ambition_platformer2d::engine_core::BodyKinematics, &Brain),
+        bevy::prelude::With<ambition_platformer2d::actors::body::dormancy::Dormant>>().iter(world)
+        .map(|(body, brain)| (body.pos.x.round(), brain.navigation_request(1.0 / 60.0, true).is_some())).collect();
+    println!("[hall_bench] players={players:?} asleep(x, navigates)={asleep:?}");
     let mut settled = world.query::<&SettledMotion>();
     let total = settled.iter(world).count();
     let reused = settled.iter(world).filter(|motion| motion.reused()).count();
@@ -179,12 +224,29 @@ fn time_route_maps(
     }
 }
 
+fn report_travelers(world: &mut bevy::prelude::World) {
+    use ambition_platformer2d::actors::body::{errand::Errand, visit::Visit};
+    let mut bodies = world.query::<(
+        &ambition_platformer2d::platformer::sim_id::SimId,
+        &ambition_platformer2d::engine_core::BodyKinematics,
+        &Brain,
+        Option<&Visit>,
+        Option<&Errand>,
+    )>();
+    for (id, body, brain, visit, errand) in bodies.iter(world) {
+        if let Some(request) = brain.navigation_request(1.0 / 60.0, true) {
+            println!("[hall_bench]   {} at={:.0?} method={:?} leg={:?} visit={:.0?} errand={}", id.as_str(), body.pos,
+                request.method, request.next_leg, visit.map(|visit| visit.place), errand.is_some());
+        }
+    }
+}
+
 fn report_navigation(boundary: &str, navigation: &RoomNavigation) {
     let preparation = navigation.preparation_work();
     let refinement = navigation.refinement_work();
     println!(
-        "[hall_bench] nav={boundary} questions={} ground_maps={} motion_measures={} graphs={} candidates={} broad_queries={} sweeps={} rollouts={} slope_rollouts={} refined={} retained={} refinement_rollouts={}",
-        navigation.questions(), navigation.ground_preparations(), navigation.motion_measures(), navigation.builds(),
+        "[hall_bench] nav={boundary} kept={} questions={} ground_maps={} motion_measures={} graphs={} candidates={} broad_queries={} sweeps={} rollouts={} slope_rollouts={} refined={} retained={} refinement_rollouts={}",
+        navigation.len(), navigation.questions(), navigation.ground_preparations(), navigation.motion_measures(), navigation.builds(),
         preparation.candidate_pairs, preparation.clearance_queries, preparation.clearance_sweeps, preparation.rollouts, preparation.slope_rollouts,
         refinement.attempted, refinement.retained, refinement.kernel.rollouts,
     );

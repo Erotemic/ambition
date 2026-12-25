@@ -165,6 +165,9 @@ pub const LEDGE_HANG_MAX_TIME: f32 = 5.0;
 /// re-engage. Tune up for stickier feel, down for snappier recovery.
 pub const LEDGE_REGRAB_COOLDOWN: f32 = 0.25;
 
+/// How far a hang holds the body into the wall of its lip.
+pub(crate) const LEDGE_HANG_OVERLAP: f32 = 1.0;
+
 /// How far above the player's head a ledge top can be and still count
 /// as reachable. This is intentionally more generous than the old
 /// chin-band so a slightly low jump can still catch the lip.

@@ -426,11 +426,7 @@ fn resolve_variant_pair(sprite_content: &ambition_sprite_sheet::SpriteContent,
 /// [`CharacterSpriteAsset::resolved_tier`], which is what residency reporting
 /// reads. Two questions, two fields; this function answers only the first.
 pub fn character_sprite_tier(quality: Option<&VisualQualityBudget>) -> TextureResolutionScale {
-    quality
-        .map(|q| q.sprites.effective_scale())
-        // The Android package has no full-size page of a sheet with smaller tiers
-        // (`package_asset_guard.py`, `android_replaced_images`).
-        .unwrap_or(if cfg!(target_os = "android") { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
+    VisualQualityBudget::sheet_tier(quality)
 }
 
 fn build_optional_via_catalog(sprite_content: &ambition_sprite_sheet::SpriteContent,

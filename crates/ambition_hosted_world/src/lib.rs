@@ -199,6 +199,21 @@ impl VisibilityFilter for RoomOf {
     }
 }
 
+/// What only the client of one seat is sent (the cards in its hand). A client
+/// with no view yet is not sent it.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(immutable)]
+pub struct ForSeat(pub PlayerSlot);
+
+impl VisibilityFilter for ForSeat {
+    type ClientComponent = GuestView;
+    type Scope = Entity;
+
+    fn is_visible(&self, _client: Entity, view: Option<&GuestView>) -> bool {
+        view.is_some_and(|view| view.seat == self.0)
+    }
+}
+
 /// On the host, the seat a connected guest drives: put on the guest's client
 /// entity by whoever accepted the connection. The guest's room is this
 /// seat's body's room.
@@ -330,7 +345,7 @@ impl Plugin for HostedWorldPlugin {
         match self.role {
             HostedRole::Host => {
                 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
-                app.add_visibility_filter::<RoomOf>();
+                app.add_visibility_filter::<RoomOf>().add_visibility_filter::<ForSeat>();
                 app.world_mut().spawn((HostTick::default(), Replicated));
                 app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>()
                     .init_resource::<room_rollback::GuestInputs>()

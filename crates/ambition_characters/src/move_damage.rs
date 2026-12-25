@@ -356,6 +356,9 @@ pub fn move_timing_over(
         for event in &mut spec.events {
             event.at_s = map(event.at_s);
         }
+        for beat in spec.beats.iter_mut().flat_map(|beats| &mut beats.beats) {
+            beat.at_s = map(beat.at_s);
+        }
         if let Some(repeat) = &mut spec.repeat {
             repeat.from_s = map(repeat.from_s);
             repeat.to_s = map(repeat.to_s);

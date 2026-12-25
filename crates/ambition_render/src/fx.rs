@@ -460,10 +460,10 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 spawn_hit_marker(&sprite_content, &mut commands, spawn_scope, world, assets.as_deref(), pos, blow)
             }
             VfxMessage::GroundRings { shape, pos, width, count, seconds, color } => {
-                light::spawn_ground_rings(&mut commands, spawn_scope, world, pos, shape, width, count, seconds, color)
+                light::spawn_ground_rings(&mut commands, spawn_scope, world, pos, ae::Vec2::NEG_Y, shape, width, count, seconds, color)
             }
             VfxMessage::KickFlash { pos, reach, color } => {
-                light::spawn_kick_flash(&mut commands, spawn_scope, world, pos, reach, color, *bursts)
+                light::spawn_kick_flash(&mut commands, spawn_scope, world, pos, ae::Vec2::NEG_Y, reach, color, *bursts)
             }
             VfxMessage::CoinPop { pos } => spawn_coin_pop(&mut commands, spawn_scope, world, pos),
             VfxMessage::Hearts { pos, count, style } => {

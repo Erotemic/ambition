@@ -321,6 +321,7 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
         // A map of the whole timeline: rebuilt below, so the clip shows the
         // standing grab's frame at each shifted beat.
         source_motion,
+        // Points, as events are: they shift below.
         beats,
     } = standing.clone();
     // The standing grab's instants the rewrite below moves: the end of its
@@ -382,6 +383,9 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
     // unshifted event would fire during the added startup.
     for event in &mut running.events {
         event.at_s += RUNNING_GRAB_EXTRA_STARTUP_S;
+    }
+    for beat in running.beats.iter_mut().flat_map(|beats| &mut beats.beats) {
+        beat.at_s += RUNNING_GRAB_EXTRA_STARTUP_S;
     }
     for w in &mut running.windows {
         match w.tag {
@@ -868,7 +872,13 @@ mod tests {
             },
         });
         timed.autocancel_after_s = Some(0.15);
+        timed.beats = Some(crate::MoveBeats {
+            window_s: 0.01,
+            guard_s: 0.01,
+            beats: vec![crate::MoveBeat { at_s: 0.09, lane: 0, on_time: crate::EffectRef::new("none"), cue: None }],
+        });
         let derived = super::running_grab_from(&timed);
+        assert_eq!(derived.beats.as_ref().expect("carried").beats[0].at_s, derived.events[0].at_s, "a beat left the event at its instant");
         assert!(
             (derived.events[0].at_s - (0.09 + super::RUNNING_GRAB_EXTRA_STARTUP_S)).abs() < 1e-6,
             "an authored event stayed where it was while the swing moved later,              so it now fires during the added wind-up; got {}",

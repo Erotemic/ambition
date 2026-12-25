@@ -36,7 +36,8 @@ pub(crate) fn clear_what_a_fallen_boss_sent(
     shots: ShotsInFlight,
     minions: Query<
         (Entity, &SpawnOrigin, &BodyKinematics, Option<&ActorFaction>),
-        (With<BodyHealth>, Without<BossConfig>, Without<Limb>),
+        // One that a player drives is that player's body, and stays.
+        (With<BodyHealth>, Without<BossConfig>, Without<Limb>, Without<ambition_characters::control::DrivingParticipant>),
     >,
     marks: Option<ResMut<AttackMarks>>,
     rooms: LiveRooms,
@@ -71,5 +72,37 @@ pub(crate) fn clear_what_a_fallen_boss_sent(
             puff(minion, pos, ambition_vfx::ParticleCue::BossMinionGone);
             commands.entity(minion).despawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a boss called goes with it, but not the body that a player drives.
+    #[test]
+    fn a_minion_that_a_player_drives_stays_when_its_boss_falls() {
+        use ambition_characters::control::{DrivingParticipant, PlayerSlot};
+        let mut app = App::new();
+        app.add_message::<ambition_vfx::vfx::VfxInRoom>();
+        app.add_systems(Update, clear_what_a_fallen_boss_sent);
+        let mut status = crate::test_support::test_boss_status(100, BossEncounterPhase::Death);
+        status.0.encounter.as_mut().expect("the fixture has phases").phase_elapsed = 0.1;
+        let id = SimId::placement("boss");
+        app.world_mut().spawn((id.clone(), crate::test_support::test_boss_config("boss", "Boss", "clockwork_warden"), status));
+        let mut minion = |app: &mut App, serial: u64| {
+            app.world_mut()
+                .spawn((
+                    SpawnOrigin::Dynamic { parent: id.clone(), sequence: serial },
+                    BodyKinematics::default(),
+                    BodyHealth::new(ambition_characters::actor::Health::new(3)),
+                ))
+                .id()
+        };
+        let (left, driven) = (minion(&mut app, 0), minion(&mut app, 1));
+        app.world_mut().entity_mut(driven).insert(DrivingParticipant(PlayerSlot(0)));
+        app.update();
+        assert!(app.world().get_entity(left).is_err(), "control: a minion goes with its boss");
+        assert!(app.world().get_entity(driven).is_ok(), "the player's body went with the boss");
     }
 }

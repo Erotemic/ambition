@@ -592,6 +592,10 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
                 .after(ambition_platformer2d::combat::stocks::MatchOutcomeDecided)
                 .run_if(gate.clone()),
         );
+        app.add_systems(
+            bevy::prelude::Update,
+            clear_the_name_tints.run_if(bevy::prelude::not(gate.clone())),
+        );
         app.add_systems(sim, placement.run_if(gate.clone()));
         app.add_systems(sim, protection.run_if(gate.clone()));
         app.add_systems(sim, remove_the_eliminated.run_if(gate));
@@ -689,6 +693,15 @@ fn hud_face(
             .and_then(|row| row.color_shift)
             .map(|shift| bevy::prelude::Vec3::new(shift.hue_degrees, shift.saturation, shift.value)),
     })
+}
+
+/// The colours of a match are of its seats: another game has none of them.
+fn clear_the_name_tints(
+    tints: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::NameplateTints>>,
+) {
+    if let Some(mut tints) = tints.filter(|tints| !tints.0.is_empty()) {
+        tints.0.clear();
+    }
 }
 
 /// Publish percent and stocks for every seated fighter.

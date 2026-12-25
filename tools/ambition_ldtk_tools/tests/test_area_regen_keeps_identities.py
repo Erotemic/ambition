@@ -130,3 +130,34 @@ def test_a_built_camera_zone_is_on_its_policy_layer_and_keeps_its_iid():
     assert list(built) == ["AmbitionCameras"], "the policy layer of a CameraZone"
     _create(project, spec, replace=True)
     assert camera_layers() == built, "a regen keeps the camera's layer and iid"
+
+
+def test_a_second_run_makes_its_door_in_the_other_room_again():
+    """`connect_to` puts a door in a room that is there. The second run found
+    that door in its place and refused."""
+    project = _project()
+    fields = [
+        {"identifier": name, "uid": 40 + n, "__type": "Bool" if name == "bidirectional" else "String",
+         "type": "F_Bool" if name == "bidirectional" else "F_String"}
+        for n, name in enumerate(["id", "name", "activation", "target_room", "target_zone", "bidirectional"])
+    ]
+    project["defs"]["entities"].append(
+        {"identifier": "LoadingZone", "uid": 31, "width": 16, "height": 16, "color": "#00FF00", "fieldDefs": fields}
+    )
+    _create(project, {**_spec((16, 16)), "id": "hub", "level_id": "hub", "world_x": 512}, False)
+    spec = {**_spec((16, 16)), "connect_to": [{"target_room": "hub", "px": [64, 0], "size": [16, 48]}]}
+
+    def doors():
+        hub = next(level for level in project["levels"] if level["identifier"] == "hub")
+        return [
+            entity["iid"]
+            for layer in hub["layerInstances"]
+            for entity in layer.get("entityInstances") or []
+            if entity["__identifier"] == "LoadingZone"
+        ]
+
+    _create(project, spec, False)
+    first = doors()
+    assert len(first) == 1
+    _create(project, spec, True)
+    assert doors() == first

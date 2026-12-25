@@ -2596,16 +2596,19 @@ pub fn resolve_camera_observation(
 /// stick asks here, so its marks agree with what the stick does.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct ViewedStick<'w, 's> {
-    views: bevy::prelude::Query<'w, 's, &'static ResolvedCameraSnapshot>,
+    views: bevy::prelude::Query<'w, 's, (&'static ResolvedCameraSnapshot, Option<&'static crate::local_view::LocalViewId>)>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
 }
 
 impl ViewedStick<'_, '_> {
-    /// `mode`, the player's own, under the frame of the first framed view's room.
+    /// `mode`, the player's own, under the frame of the first view's room: the
+    /// touch stick is that of the first player, whatever order the views are in.
     pub fn mode(&self, mode: ae::InputFrameMode) -> ae::InputFrameMode {
         self.views
             .iter()
-            .find_map(ResolvedCameraSnapshot::frame)
+            .filter_map(|(view, id)| Some((view.frame()?, id)))
+            .min_by_key(|(_, id)| id.map_or(0, |id| id.0))
+            .map(|(frame, _)| frame)
             .and_then(|frame| self.rooms.definition_in(frame.room))
             .and_then(|room| room.spec().metadata.view_frame)
             .map_or(mode, |frame| mode.under_camera(frame))

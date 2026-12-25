@@ -696,6 +696,14 @@ fn ask_can_sell(In((id, price)): In<(String, f32)>, world: &mut World) -> bool {
     shop_offer_answer(world, ambition_items::shop::ShopSide::Sell, &id, price)
 }
 
+/// Coins that the body in this conversation owes the resident
+/// (`resident.settle`).
+fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
+    conversation_payer(world)
+        .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
+        .map_or(0.0, |payer| ambition_platformer2d::lives::property::owed(world, &resident, payer) as f32)
+}
+
 /// `wallet_balance()` — the player's coins, read from the wallet itself.
 ///
 /// A registered system, not a mirror snapshot: the catalog cannot return a
@@ -705,14 +713,6 @@ fn ask_can_sell(In((id, price)): In<(String, f32)>, world: &mut World) -> bool {
 /// The purse is the conversation's payer, the one `can_afford` asks and
 /// `<<buy_item>>` charges. With no single payer the line shows 0: a display
 /// value, not a balance any gate reads.
-/// Coins that the body in this conversation owes the resident
-/// (`resident.settle`).
-fn ask_owed_to(In(resident): In<String>, world: &mut World) -> f32 {
-    conversation_payer(world)
-        .and_then(|payer| world.get::<ambition_platformer2d::platformer::sim_id::SimId>(payer))
-        .map_or(0.0, |payer| ambition_platformer2d::lives::property::owed(world, &resident, payer) as f32)
-}
-
 fn ask_wallet_balance(In(()): In<()>, world: &mut World) -> f32 {
     conversation_payer(world)
         .and_then(|payer| world.get::<ambition_characters::actor::BodyWallet>(payer))

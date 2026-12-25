@@ -317,7 +317,7 @@ pub fn emit_movement_fx(
             }
             ae::MovementOp::DodgeRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::DodgeRoll, pos).toward(behind).body(size.y, ring)));
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::DodgeRoll, pos).toward(behind).body(size.y, ring).up(-down)));
             }
             // the spot dodge is quieter and lower. It covers no ground, so
             // the roll's wide kick-up would read as travel that did not happen;
@@ -366,7 +366,7 @@ pub fn emit_movement_fx(
             // dodge roll on purpose.
             ae::MovementOp::GetupRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::GetupRoll, pos).toward(behind).body(size.y, ring)));
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::GetupRoll, pos).toward(behind).body(size.y, ring).up(-down)));
             }
             ae::MovementOp::Tumble | ae::MovementOp::Getup | ae::MovementOp::GetupAttack => {}
             ae::MovementOp::AirDodge => {

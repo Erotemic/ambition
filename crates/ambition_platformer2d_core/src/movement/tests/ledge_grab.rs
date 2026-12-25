@@ -353,3 +353,87 @@ mod hang_then_climb {
         assert!(scratch.ground.on_ground);
     }
 }
+
+/// The world with one block whose top left lip is at (400, 400), and a body
+/// that has just caught that lip.
+fn hanging_from_a_lip(prepare: impl FnOnce(&mut BodyClusterScratch)) -> (crate::World, BodyClusterScratch) {
+    let mut world = test_world();
+    world.blocks.push(Block::solid("stage", Vec2::new(400.0, 400.0), Vec2::new(600.0, 200.0)));
+    let mut scratch = scratch_with(AbilitySet::sandbox_all(), Vec2::new(386.0, 410.0));
+    scratch.kinematics.vel = Vec2::new(20.0, 40.0);
+    prepare(&mut scratch);
+    let toward = InputState { axes: crate::LocalAxes::new(1.0, 0.0), ..InputState::default() };
+    super::step_scratch(&world, &mut scratch, toward);
+    assert!(scratch.axis().ledge_grab.is_some(), "the fixture catches the lip");
+    // Past the catch's own delay, with nothing held.
+    for _ in 0..20 {
+        super::step_scratch(&world, &mut scratch, InputState::default());
+    }
+    assert!(scratch.axis().ledge_grab.is_some(), "the fixture still hangs");
+    (world, scratch)
+}
+
+fn press(action: MovementAction) -> InputState {
+    let mut input = InputState::default();
+    input.set_movement(action, Edge { pressed: true, held: true, released: false });
+    input
+}
+
+/// How high a jump from the hang goes.
+fn top_of_the_ledge_jump(world: &crate::World, scratch: &mut BodyClusterScratch) -> f32 {
+    super::step_scratch(world, scratch, press(MovementAction::Jump));
+    assert!(scratch.axis().ledge_grab.is_none(), "the jump leaves the ledge");
+    let mut held = press(MovementAction::Jump);
+    held.set_movement(MovementAction::Jump, Edge { pressed: false, held: true, released: false });
+    (0..60).fold(f32::INFINITY, |top, _| {
+        super::step_scratch(world, scratch, held);
+        top.min(scratch.kinematics.pos.y)
+    })
+}
+
+/// A dash pressed in a hang is not spent, and does not play after the jump.
+#[test]
+fn a_hang_spends_no_dash_and_the_ledge_jump_keeps_its_height() {
+    let (world, mut plain) = hanging_from_a_lip(|_| {});
+    let expected = top_of_the_ledge_jump(&world, &mut plain);
+
+    let (world, mut pressed) = hanging_from_a_lip(|_| {});
+    let charges = pressed.dash.charges_available;
+    assert!(charges > 0, "the fixture has a dash to spend");
+    super::step_scratch(&world, &mut pressed, press(MovementAction::Burst));
+    for _ in 0..20 {
+        super::step_scratch(&world, &mut pressed, InputState::default());
+    }
+    assert_eq!(pressed.dash.charges_available, charges, "the hang spent the dash");
+    assert_eq!(pressed.axis().dash_timer, 0.0);
+    assert_eq!(pressed.axis().air_dodge_timer, 0.0, "the hang began an air dodge");
+    let top = top_of_the_ledge_jump(&world, &mut pressed);
+    assert!((top - expected).abs() < 0.5, "the jump went to {top}, not {expected}");
+
+    // A dash that is in progress at the catch ends there.
+    let (_, dashed) = hanging_from_a_lip(|scratch| scratch.axis_mut().dash_timer = 0.2);
+    assert_eq!(dashed.axis().dash_timer, 0.0);
+}
+
+/// A blink from a hang leaves the ledge: the body is where the blink put it.
+#[test]
+fn a_blink_from_a_hang_leaves_the_ledge() {
+    let (world, mut scratch) = hanging_from_a_lip(|_| {});
+    let hung_at = scratch.kinematics.pos;
+    let up = |mut input: InputState| {
+        input.blink_quick_dir = crate::reference_frame::WorldVec2::new(0.0, -1.0);
+        input
+    };
+    let mut blinked = super::step_scratch(&world, &mut scratch, up(press(MovementAction::Blink))).blinks;
+    let mut release = InputState::default();
+    release.set_movement(MovementAction::Blink, Edge { pressed: false, held: false, released: true });
+    for n in 0..20 {
+        if !blinked.is_empty() { break; }
+        let input = if n == 0 { up(release) } else { up(InputState::default()) };
+        blinked = super::step_scratch(&world, &mut scratch, input).blinks;
+    }
+    let blink = blinked.first().expect("the body blinks");
+    assert!(blink.to.distance(hung_at) > 40.0, "the fixture blinks somewhere else: {blink:?}");
+    assert!(scratch.axis().ledge_grab.is_none(), "still on the ledge");
+    assert!(scratch.kinematics.pos.distance(blink.to) < 10.0, "at {}, not {}", scratch.kinematics.pos, blink.to);
+}

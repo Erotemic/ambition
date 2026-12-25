@@ -238,8 +238,16 @@ fn move_timing_maps_the_moves_own_clock_and_nothing_else() {
             swing: Some("swing.aerial".to_string()),
         },
     )]);
-    let moveset = move_timing_over(&timing, two_moves()).expect("the map names a move with a swing");
+    let mut source = two_moves();
+    source.moves[0].beats = Some(ambition_entity_catalog::MoveBeats {
+        window_s: 0.01,
+        guard_s: 0.01,
+        beats: vec![ambition_entity_catalog::MoveBeat { at_s: 0.1, lane: 0, on_time: ambition_entity_catalog::EffectRef::new("none"), cue: None }],
+    });
+    let moveset = move_timing_over(&timing, source).expect("the map names a move with a swing");
     let jab = moveset.move_by_id("jab").expect("kept");
+    let beat = jab.beats.as_ref().expect("kept").beats[0].at_s;
+    assert!((beat - 0.05).abs() < 1e-5, "the beat on the strike left it: {beat}");
     let close = |a: f32, b: f32| (a - b).abs() < 1e-5;
     assert!(close(jab.duration_s, 0.7));
     assert!(close(jab.windows[0].start_s, 0.05) && close(jab.windows[0].end_s, 0.4), "{:?}", jab.windows[0]);

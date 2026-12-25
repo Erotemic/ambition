@@ -408,7 +408,7 @@ fn with_two_heroes_the_session_ends_when_both_bust_and_names_who_reached_the_tar
     for seed in 0..12u64 {
         let mut cfg = config(&[600, 600, 600, 600], (seed % 4) as usize);
         cfg.seed = 900 + seed;
-        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: true, max_hands: Some(400), hero_target: None };
+        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: true, max_hands: Some(400), hero_target: None, refills: false };
         let (log, outcome) = play(cfg);
         if outcome.end == SessionEnd::HeroesBusted {
             assert_eq!((outcome.stacks[0], outcome.stacks[1]), (0, 0));
@@ -424,7 +424,7 @@ fn with_two_heroes_the_session_ends_when_both_bust_and_names_who_reached_the_tar
     for seed in 0..12u64 {
         let mut cfg = config(&[600, 600, 600, 600], (seed % 4) as usize);
         cfg.seed = 950 + seed;
-        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: false, max_hands: Some(400), hero_target: Some(900) };
+        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: false, max_hands: Some(400), hero_target: Some(900), refills: false };
         let (_, outcome) = play(cfg);
         if let SessionEnd::TargetReached { seat } = outcome.end {
             assert!(seat <= 1 && outcome.stacks[seat] >= 900, "{outcome:?}");
@@ -526,4 +526,30 @@ fn personality_report() {
             presets[s].name, c[0], c[1], c[2], c[3], c[4], pct(vpip[s]), pct(pfr[s]), wins[s]
         );
     }
+}
+
+/// Where busted seats get new chips, a player who holds every chip has not won
+/// yet while there are hands to play.
+#[test]
+fn a_table_that_refills_its_seats_plays_every_hand() {
+    let mut cfg = config(&[10, 10], 0);
+    cfg.limits = SessionLimits { max_hands: Some(12), refills: true, ..Default::default() };
+    let mut table = Table::new(cfg).unwrap();
+    let mut refilled = 0;
+    while !matches!(table.phase(), TablePhase::Over(_)) {
+        for seat in 0..2 {
+            if table.stacks()[seat] == 0 {
+                table.reseat(seat, "again", 10).unwrap();
+                refilled += 1;
+            }
+        }
+        table.start_hand().unwrap();
+        while let TablePhase::Acting { seat } = *table.phase() {
+            let legal = table.legal_actions().unwrap();
+            let action = [PlayerAction::Call, PlayerAction::Check].into_iter().find(|action| legal.allows(*action)).unwrap();
+            table.act(seat, action).unwrap();
+        }
+    }
+    assert!(refilled > 0, "control: no seat was ever out of chips");
+    assert_eq!(table.hands_dealt(), 12);
 }

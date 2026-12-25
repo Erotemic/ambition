@@ -31,8 +31,38 @@ struct Layer<T> {
     /// Indices into `base`, sorted, each once.
     hidden: Vec<u32>,
     added: Vec<T>,
-    bounds: [OnceLock<Vec<Aabb>>; 2],
+    bounds: [OnceLock<AddedBounds>; 2],
     has_motion: OnceLock<bool>,
+}
+
+/// Where the added entries are: the bounds of each, and of each run of
+/// [`ADDED_RUN`] of them. What adds entries adds the parts of one thing
+/// together (the blocks of a train), so a run is compact and a query skips
+/// the runs that are far away. The list is made again each tick, and this
+/// costs less to make than a grid.
+#[derive(Default)]
+struct AddedBounds {
+    each: Vec<Aabb>,
+    runs: Vec<Aabb>,
+}
+
+const ADDED_RUN: usize = 16;
+
+impl AddedBounds {
+    fn of(each: Vec<Aabb>) -> Self {
+        let runs = each.chunks(ADDED_RUN)
+            .filter_map(|run| run.iter().copied().reduce(|a, b| Aabb { min: a.min.min(b.min), max: a.max.max(b.max) }))
+            .collect();
+        Self { each, runs }
+    }
+
+    /// The entries that touch `region`, in list order.
+    fn near(&self, region: Aabb) -> impl Iterator<Item = usize> + '_ {
+        self.runs.iter().zip(self.each.chunks(ADDED_RUN)).enumerate()
+            .filter(move |(_, (run, _))| touches(**run, region))
+            .flat_map(move |(at, (_, each))| each.iter().enumerate()
+                .filter_map(move |(i, bounds)| touches(*bounds, region).then_some(at * ADDED_RUN + i)))
+    }
 }
 
 impl<T: Clone> Clone for Layer<T> {
@@ -406,10 +436,10 @@ impl<T: Spatial> Layered<T> {
         }
     }
 
-    fn added_bounds(&self, swept: bool) -> &[Aabb] {
-        self.layer.as_ref().map_or(&[], |layer| {
-            layer.bounds[usize::from(swept)].get_or_init(|| layer.added.iter()
-                .map(|item| if swept { item.swept_bounds() } else { item.spatial_bounds() }).collect())
+    fn added_bounds(&self, swept: bool) -> Option<&AddedBounds> {
+        self.layer.as_ref().map(|layer| {
+            layer.bounds[usize::from(swept)].get_or_init(|| AddedBounds::of(layer.added.iter()
+                .map(|item| if swept { item.swept_bounds() } else { item.spatial_bounds() }).collect()))
         })
     }
 
@@ -447,8 +477,8 @@ impl<T: Spatial> Layered<T> {
     }
 
     fn additions_near(&self, region: Aabb, swept: bool) -> impl Iterator<Item = (usize, &T)> + '_ {
-        self.added().iter().zip(self.added_bounds(swept)).enumerate()
-            .filter_map(move |(i, (value, bounds))| touches(*bounds, region).then_some((i, value)))
+        let added = self.added();
+        self.added_bounds(swept).into_iter().flat_map(move |bounds| bounds.near(region)).map(move |i| (i, &added[i]))
     }
 
     fn near_items(&self, region: Aabb, swept: bool) -> impl Iterator<Item = &T> + '_ {
@@ -666,6 +696,11 @@ mod tests {
         for index in [999, 500, 0] { entries.hide(index); }
         entries.add(At { id: 1001, bounds: UNBOUNDED, swept: UNBOUNDED });
         entries.add(At { id: 1002, bounds: Aabb { min: Vec2::ZERO, max: Vec2::ZERO }, swept: UNBOUNDED });
+        for id in 1003..1100 {
+            let min = Vec2::new((id % 7) as f32 * 300.0 - 900.0, (id % 11) as f32 * 90.0 - 500.0);
+            let bounds = Aabb { min, max: min + Vec2::splat(80.0) };
+            entries.add(At { id, bounds, swept: Aabb { min: min - Vec2::splat(64.0), max: bounds.max } });
+        }
         let mut regions = vec![UNBOUNDED, Aabb { min: Vec2::splat(-100000.0), max: Vec2::splat(100000.0) }];
         for i in -20..20 {
             let min = Vec2::new(i as f32 * 128.0, i as f32 * 32.0);

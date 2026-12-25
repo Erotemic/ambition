@@ -438,6 +438,11 @@ impl CardRootDepths {
     }
 
     fn effect_depth(&self, subject: Option<&PresentationOf>, source_z: f32) -> Option<CardDepth> {
+        // What draws behind the whole cast (a loose hand's trail) is not one of
+        // its body's layers: it comes out from behind the other bodies too.
+        if source_z <= super::limb_trail::TRAIL_Z {
+            return None;
+        }
         let depth = self.roots.get(&subject?.0)?;
         let bias = source_z - depth.source_z;
         let offset = if bias < 0.0 {

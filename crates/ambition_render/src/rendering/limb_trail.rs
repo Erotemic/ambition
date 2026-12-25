@@ -111,7 +111,7 @@ pub fn sync_limb_trails(
     let now = time.elapsed_secs();
     let mut trails: Vec<(Entity, Vec2, Vec2)> = Vec::new();
     for (body, visual) in &limbs {
-        let Some(view) = feature_views.as_ref().and_then(|index| index.get(&visual.id)) else {
+        let Some(view) = feature_views.as_ref().and_then(|index| index.get_in(&visual.id, world.room_of(body))) else {
             continue;
         };
         if let (Some(host), true) = (view.limb_host, view.visible) {
@@ -259,13 +259,14 @@ mod tests {
         let second = LiveRoomInstance::ACTIVATION.next();
         spawn_live_room(app.world_mut(), second, room(small));
         app.insert_resource(ambition_sim_view::FeatureViewIndex::from_rows([
-            ("limb_in_big".to_string(), limb_at(AT)),
-            ("limb_in_small".to_string(), limb_at(AT)),
+            // One id in both rooms: two live rooms can be of one definition.
+            ("limb".to_string(), ambition_sim_view::FeatureView { room: Some(LiveRoomInstance::ACTIVATION), ..limb_at(AT) }),
+            ("limb".to_string(), ambition_sim_view::FeatureView { room: Some(second), ..limb_at(AT) }),
         ]));
         app.add_systems(Update, sync_limb_trails);
-        for (id, room) in [("limb_in_big", LiveRoomInstance::ACTIVATION), ("limb_in_small", second)] {
+        for room in [LiveRoomInstance::ACTIVATION, second] {
             app.world_mut()
-                .spawn((super::super::FeatureVisual { id: id.to_string() }, InRoomInstance(room)));
+                .spawn((super::super::FeatureVisual { id: "limb".to_string() }, InRoomInstance(room)));
         }
         let flipped = |size: ae::Vec2| Vec2::new(AT.x - size.x * 0.5, size.y * 0.5 - AT.y);
         let expected = [

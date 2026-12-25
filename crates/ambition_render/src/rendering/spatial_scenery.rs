@@ -16,6 +16,7 @@ use ambition_platformer2d_world::rooms::{RoomSpec, SceneryCardSpec, SceneryPlane
 use bevy::prelude::*;
 
 use super::parallax::scenery::HeadOnEye;
+use super::per_view::{FollowsEachView, ViewCopy, ViewSights};
 use super::primitives::RoomVisual;
 use super::vessel_order::DrawTie;
 
@@ -49,6 +50,24 @@ impl SpatialSceneryCard {
             SceneryPlane::Zy => Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2),
         }
     }
+}
+
+/// The 2D view places a card against its view's camera, so in a split each
+/// view that frames the room draws its own.
+impl FollowsEachView for SpatialSceneryCard {
+    type Sources = ();
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        builder.allow::<(DrawTie, RoomVisual)>();
+        #[cfg(feature = "portal_render")]
+        builder.allow::<ambition_portal2d_presentation::PortalFixedScenery>();
+    }
+}
+
+/// Whether the cards need a look at who draws them: the 2D view draws them for
+/// several views, or did (a card has the key of a view that can be gone). One view draws the cards themselves, and the card
+/// view needs no copy: its cameras see one room-space card.
+fn scenery_is_split(plane: PlaneViewDrawn, sights: Res<ViewSights>, keyed: Query<(), (With<ambition_sim_view::PresentedForView>, With<SpatialSceneryCard>)>) -> bool {
+    (plane.drawn() && sights.views().nth(1).is_some()) || !keyed.is_empty()
 }
 
 /// Spawn the cards of `spec.scenery`. Cards at one depth keep the authored
@@ -158,10 +177,13 @@ pub fn plane_z(depth: f32) -> f32 {
 /// The 2D view's projection of each card: its room-space place seen head on
 /// from the eye of the view that frames its room.
 pub(super) fn place_scenery_in_plane_view(
-    sights: Res<super::per_view::ViewSights>,
+    sights: Res<ViewSights>,
     mut cards: Query<(
         &SpatialSceneryCard,
         &mut Transform,
+        &mut Visibility,
+        Option<&ambition_sim_view::PresentedForView>,
+        Has<ViewCopy>,
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
     plane: PlaneViewDrawn,
@@ -169,8 +191,11 @@ pub(super) fn place_scenery_in_plane_view(
     if !plane.drawn() {
         return;
     }
-    for (card, mut transform, stamp) in &mut cards {
-        let Some(sight) = sights.sight_for(None, stamp) else { continue };
+    for (card, mut transform, mut visibility, key, copy, stamp) in &mut cards {
+        let Some(sight) = sights.sight_for(key, stamp) else { continue };
+        if copy {
+            visibility.set_if_neq(Visibility::Inherited);
+        }
         let eye = HeadOnEye::new(sight.center, sight.size.y);
         let center = card.render_point(0.5, 0.5);
         // Only an upright card has a head-on picture; the plane of a floor
@@ -498,6 +523,13 @@ impl PlaneViewDrawn<'_> {
 /// Place and draw the cards in the 2D view, with the parallax panels.
 pub fn install_plane_view(app: &mut App) {
     plane_haze::install(app);
+    super::per_view::install_view_sights(app);
+    app.add_systems(
+        Update,
+        super::per_view::mirror_for_each_view::<SpatialSceneryCard>
+            .run_if(scenery_is_split)
+            .in_set(super::per_view::ViewCopySet),
+    );
     app.add_systems(
         Update,
         (place_scenery_in_plane_view, realize_plane_scenery)
@@ -509,7 +541,34 @@ pub fn install_plane_view(app: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use super::solid_row;
+    use super::*;
+
+    /// In a split, each view places its own card by its own camera. Unkeyed
+    /// cards stayed where one view had last put them.
+    #[test]
+    fn each_view_of_a_split_places_its_own_scenery() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut fixture = super::super::per_view::testing::Views::new(&[(0.0, None), (400.0, None)], Vec2::new(800.0, 400.0));
+        let spec = SceneryCardSpec {
+            id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy, min: ae::Vec2::new(450.0, 200.0),
+            size: ae::Vec2::new(300.0, 200.0), depth: -400.0, flip_x: false, paint: 0, tint: [1.0; 3], opacity: 1.0,
+            haze: [0.0; 4], repeat: [1, 1], clip: None, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0,
+            frame: 0, animated: false,
+        };
+        fixture.world.spawn((SpatialSceneryCard { spec, room_size: Vec2::new(1200.0, 600.0) }, DrawTie { occurrence: 0, ordinal: 0 }));
+        fixture.mirror::<SpatialSceneryCard>();
+        fixture.world.run_system_once(place_scenery_in_plane_view).expect("the placement reads only the fixture");
+        let views = fixture.views.clone();
+        let mut cards = fixture.world.query::<(&ambition_sim_view::PresentedForView, &Transform, &Visibility, &SpatialSceneryCard)>();
+        let mut placed: Vec<_> = cards.iter(&fixture.world).map(|(key, at, shown, _)| (key.0, *at, *shown)).collect();
+        placed.sort_by_key(|(view, ..)| views.iter().position(|known| known == view));
+        assert_eq!(placed.len(), 2, "one card for each view");
+        for (_, at, shown) in &placed {
+            assert_eq!(*shown, Visibility::Inherited);
+            assert!(at.scale.x < 1.0 && at.translation.z == plane_z(-400.0), "a far card is small and in the far band: {at:?}");
+        }
+        assert!(placed[1].1.translation.x > placed[0].1.translation.x, "the card follows each camera: {placed:?}");
+    }
 
     /// A skirt samples only the landform: rows 0 to 390 of the source are
     /// solid, and row 391 is clear.

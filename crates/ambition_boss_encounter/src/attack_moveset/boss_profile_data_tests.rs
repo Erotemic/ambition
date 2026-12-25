@@ -28,7 +28,7 @@ fn legacy_baseline_pins() {
     assert_eq!(warden.attack_damage, 2);
     assert_eq!(warden.body_damage, 1);
     assert!((warden.strike_speed_scale - 0.20).abs() < f32::EPSILON);
-    assert!((warden.macro_tuning.too_close_distance - 110.0).abs() < f32::EPSILON);
+    assert!((warden.macro_tuning.too_close_distance - 60.0).abs() < f32::EPSILON);
     assert!((warden.macro_tuning.engage_max_duration_s - 9.0).abs() < f32::EPSILON);
     let gnu = BossBehaviorProfile::gnu_ton_rider();
     assert_eq!(gnu.body_damage, 0);

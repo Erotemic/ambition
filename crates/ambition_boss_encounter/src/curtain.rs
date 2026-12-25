@@ -13,6 +13,7 @@
 
 use ambition_combat::components::ActorInteraction;
 use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
+use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::prelude::*;
 
@@ -48,11 +49,12 @@ fn end_performance(world: &mut World, minion: Entity) {
 /// the Yarn node of the mount's conversation.
 pub(crate) fn end_show(world: &mut World, boss: Entity, mount_talks: Option<&str>) {
     if let Some(boss_id) = world.get::<SimId>(boss).cloned() {
+        let room = world.get::<InRoomInstance>(boss).copied();
         let mut minions: Vec<Entity> = world
-            .query::<(Entity, &SpawnOrigin)>()
+            .query::<(Entity, &SpawnOrigin, Option<&InRoomInstance>)>()
             .iter(world)
-            .filter(|(_, origin)| matches!(origin, SpawnOrigin::Dynamic { parent, .. } if *parent == boss_id))
-            .map(|(minion, _)| minion)
+            .filter(|(_, origin, at)| crate::conduct::called_by((&boss_id, room.as_ref()), (origin, *at)))
+            .map(|(minion, ..)| minion)
             .collect();
         minions.sort();
         for minion in minions {

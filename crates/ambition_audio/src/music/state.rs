@@ -218,6 +218,35 @@ impl Default for MusicDirectorMode {
 }
 
 impl MusicDirectorState {
+    /// A director that plays `track` and is `seconds` into it.
+    #[cfg(test)]
+    pub(crate) fn at(track: &str, seconds: f64) -> Self {
+        let claim = MusicClaim {
+            context: ambition_sfx::AudioContextOwner::Gameplay(1),
+            session: None,
+            scope: None,
+            source: "stage".into(),
+            attempt: 0,
+        };
+        Self {
+            position_seconds: Some(seconds),
+            selection: Some(MusicSelection {
+                provider: "fixture".into(),
+                generation: 1,
+                claim,
+                release_owner: None,
+                choice: MusicChoice::Track(track.into()),
+                continuity: MusicContinuity::SharedProgram,
+                entry_policy: MusicEntryPolicy::ContinueCompatible,
+                phase_policy: MusicPhasePolicy::default(),
+                priority: 0,
+                crossfade_s: 0.0,
+                completed_state: None,
+            }),
+            ..Self::default()
+        }
+    }
+
     pub fn pending_transition(&self) -> Option<&MusicTransitionPlan> {
         self.pending_state.as_ref()
     }

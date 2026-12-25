@@ -397,6 +397,7 @@ pub fn spend_fighter_stocks(
     // the problem it existed for. An ELIMINATED body still gets despawned by its
     // ruleset, which is why the beat is published HERE and not later.
     positions: Query<&ambition_platformer2d_core::BodyKinematics>,
+    features: Query<&crate::components::FeatureId>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     mut beat: MessageWriter<ambition_vfx::vfx::KnockoutBeatRequested>,
 ) {
@@ -425,6 +426,8 @@ pub fn spend_fighter_stocks(
         // rather than being sampled off a read-model on a different clock.
         if let Ok(kin) = positions.get(knockout.body) {
             beat.write(ambition_vfx::vfx::KnockoutBeatRequested {
+                body: knockout.body,
+                feature_id: features.get(knockout.body).ok().map(|id| id.0.clone()),
                 pos: kin.pos,
                 eliminated,
                 launch: kin.vel,
@@ -781,7 +784,7 @@ mod tests {
                 .world()
                 .resource::<Messages<ambition_vfx::vfx::KnockoutBeatRequested>>();
             let mut cursor = messages.get_cursor();
-            cursor.read(messages).copied().collect()
+            cursor.read(messages).cloned().collect()
         };
         assert_eq!(
             beats.len(),

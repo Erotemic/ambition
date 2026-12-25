@@ -105,6 +105,37 @@ cues! {
     Shove,
     /// A heavy gate leaves the floor.
     GateLift,
+    /// A foot of a giant comes down in its walk.
+    HeavyStep,
+    /// A giant's foot, fist or whole body hits the floor and shakes it.
+    HeavyLanding,
+    /// A giant pushes off the floor.
+    HeavyPush,
+    /// A giant slides or runs hard. It goes back along the run.
+    HeavySkid,
+    /// A giant meets a wall. It goes out from the wall.
+    WallCrash,
+    /// The crest of a shock that runs along the floor, as it goes by.
+    GroundWave,
+    /// Grit comes off stone that something shakes: a warning.
+    RubbleTrickle,
+    /// A rock breaks off a ceiling.
+    RockBreak,
+    /// Helpers of a boss come into the room.
+    MinionArrive,
+    /// A cloud that hides a body that comes or goes.
+    SmokeBomb,
+    /// A machine that is hurt or too hot smokes.
+    MachineSmoke,
+    /// Electricity jumps from a body, a coil or the floor.
+    ElectricArc,
+    /// Honey is thrown, or lands.
+    HoneySplat,
+    /// Honey that lies on the floor bubbles: do not stand there.
+    HoneyBubble,
+    /// Stuffing comes out of a stuffed animal.
+    Stuffing,
+    BalloonPop,
     /// The platform of a returned fighter comes, and goes.
     RespawnPlatform,
     RespawnPlatformGone,

@@ -250,14 +250,17 @@ fn find_cast(
     let mut found: Vec<&SimId> = match cast {
         RoleCast::Character(character) | RoleCast::FirstOf(character) => bodies
             .iter()
-            .filter(|(body, worn, _, health)| here(*body) && live(*health) && worn.0.as_str() == character)
+            .filter(|(body, worn, _, health)| worn.0.as_str() == character && live(*health) && here(*body))
             .map(|(_, _, id, _)| id)
             .collect(),
-        RoleCast::Placement(placement) => bodies
-            .iter()
-            .filter(|(body, _, id, health)| here(*body) && live(*health) && **id == SimId::placement(placement))
-            .map(|(_, _, id, _)| id)
-            .collect(),
+        RoleCast::Placement(placement) => {
+            let placed = SimId::placement(placement);
+            bodies
+                .iter()
+                .filter(|(body, _, id, health)| **id == placed && live(*health) && here(*body))
+                .map(|(_, _, id, _)| id)
+                .collect()
+        }
         RoleCast::HeldBy { role, item } => {
             let Some(holder) = bound.iter().find(|(name, _)| name == role).map(|(_, id)| id.as_str()) else {
                 return Err(0);

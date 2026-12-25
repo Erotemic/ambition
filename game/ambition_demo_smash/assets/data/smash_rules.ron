@@ -231,6 +231,9 @@
         ),
         // The letters of a portrait that has no art.
         monogram_ink: (0.28, 0.31, 0.42),
+        // In the stage button's picture: a platform that travels, a hazard.
+        stage_moving: (0.45, 0.78, 0.98),
+        stage_hazard: (0.96, 0.42, 0.30),
         // The rim of a slot's token (red, green, blue, alpha).
         token_rim: (1.0, 1.0, 1.0, 0.85),
     ),

@@ -162,6 +162,7 @@ pub use ignition_projection::{DesiredIgnition, IgnitionProjection};
 mod item_visuals;
 pub mod label_layout;
 pub mod knockout;
+mod star_fall;
 pub mod launch_trail;
 pub mod locomotion_dust;
 pub mod dash_afterimage;
@@ -969,6 +970,14 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 ).chain(),
                 knockout::emit_knockout_beat
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_vfx::vfx::KnockoutBeatRequested>),
+                (
+                    // Before the drive, which samples no picture for a body
+                    // that is out of the world: this reads its last one.
+                    star_fall::start_star_falls
+                        .before(actors::rigged::RiggedDriveSet)
+                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_vfx::vfx::KnockoutBeatRequested>),
+                    star_fall::fall_away,
+                ).chain(),
                 body_cues::emit_smash_charge_cues,
                 body_cues::emit_parry_cues,
                 // Stars only over a shattered guard.

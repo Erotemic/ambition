@@ -29,6 +29,10 @@ pub struct LifeRow {
     /// Start the routine after this world fact is set.
     #[serde(default)]
     pub active_after_flag: Option<String>,
+    /// Stop the routine while the first world fact is set and the second is
+    /// not: the story has the character somewhere.
+    #[serde(default)]
+    pub away_between: Option<(String, String)>,
     /// Use current room presence when the life plans a missed hour.
     #[serde(default)]
     pub reconstruct_presence: bool,

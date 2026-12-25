@@ -911,11 +911,15 @@ impl FxRequest {
 /// frame, replaced on resimulation, released on confirmation, discarded if
 /// the branch is abandoned.
 ///
-/// It carries the position, not an `Entity`. A body waiting out its death beat
-/// is not placed until the window closes (D201), so its position is readable
-/// where the stock is spent.
-#[derive(Message, Clone, Copy, Debug, PartialEq)]
+/// It carries the position: a body waiting out its death beat is not placed
+/// until the window closes (D201), so its position is readable where the stock
+/// is spent. The body is named only for its picture, and it can be gone.
+#[derive(Message, Clone, Debug, PartialEq)]
 pub struct KnockoutBeatRequested {
+    /// The body that left play.
+    pub body: Entity,
+    /// Its feature id, when another entity draws it (a visual with that id).
+    pub feature_id: Option<String>,
     /// Where the body was when it left play, in world space.
     pub pos: ae::Vec2,
     /// Whether that was its LAST stock. The simulation's own answer, never a

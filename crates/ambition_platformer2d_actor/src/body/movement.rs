@@ -354,18 +354,6 @@ impl<'a> ActorMutIntegrationExt for ActorMut<'a> {
                 max_fall_speed: resolved_tuning.max_fall_speed,
             };
         }
-        // A creature that cannot swim wades: it walks on the bed, as if the
-        // water were not there. The kernel's answer for such a body is that it
-        // drowned, which ends the step before gravity and leaves the owner to
-        // act. That is the rule of a player's body; an enemy stayed for ever
-        // where it first touched a paddy.
-        let bed;
-        let world = if !self.abilities.abilities.swim && world.water_at(self.kin.aabb()).is_some() {
-            bed = ae::World { water_regions: Vec::new(), ..world.clone() };
-            &bed
-        } else {
-            world
-        };
         let mut clusters = self.clusters_mut();
         clusters.grounding = if flying {
             ae::Grounding::Airborne
@@ -581,8 +569,6 @@ impl SeedActorIntegrationTestExt for ambition_body_seed::ActorClusterSeed {}
 
 #[cfg(test)]
 mod body_box_tests;
-#[cfg(test)]
-mod wading_tests;
 #[cfg(test)]
 mod dash_tests;
 #[cfg(test)]

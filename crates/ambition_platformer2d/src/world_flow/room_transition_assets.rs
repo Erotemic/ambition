@@ -1426,6 +1426,41 @@ pub(crate) fn neighbour_prefetch_set(
     set
 }
 
+/// A room longer than this has doors that a player only passes (px).
+const WIDE_ROOM: f32 = 7680.0;
+/// In a wide room, a door this near a player can be the one they take (px):
+/// four seconds of a walk.
+const DOOR_APPROACH: f32 = 1280.0;
+/// A player faster than this goes past the doors of a wide room (px/s). A walk
+/// and a run are slower; a train, a mount at speed and a flight are faster.
+const PASSING_SPEED: f32 = 450.0;
+
+/// Whether a player may be on the way to the door from `source` to `target`:
+/// always in a room of ordinary length, where each door is near. In a wide room
+/// a player must be near the door and not go past it at speed. The room behind
+/// a door that a player only passes costs 10 ms and more, and all of its art.
+/// A door taken at speed uses the ordinary covered transition.
+///
+/// `players` are the position and velocity of each body that a player drives
+/// in `source`.
+fn door_is_approached(
+    source: &crate::world::rooms::LiveRoomDefinition,
+    target: &str,
+    players: &[(crate::engine_core::Vec2, crate::engine_core::Vec2)],
+) -> bool {
+    use crate::engine_core::AabbExt as _;
+    if players.is_empty() || source.spec().world.size.max_element() <= WIDE_ROOM {
+        return true;
+    }
+    source.exits().iter().filter(|exit| exit.to_room == target).any(|exit| {
+        source.spec().loading_zones.iter().filter(|zone| zone.id == exit.zone).any(|zone| {
+            players.iter().any(|(at, velocity)| {
+                velocity.length() <= PASSING_SPEED && zone.aabb.closest_point(*at).distance(*at) <= DOOR_APPROACH
+            })
+        })
+    })
+}
+
 /// Speculatively prepare construction plans and poll exact asset manifests for graph-neighbor
 /// rooms. The cache is bounded to the outgoing neighbors of the live rooms.
 /// Promotion is an equality check against a freshly-derived manifest, so stale
@@ -1596,13 +1631,26 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // world rather than a general principle about prefetching. See
     // [`NEIGHBOR_PREFETCH_ROOM_BUDGET`].
     let mut standing: BTreeMap<String, Vec<crate::engine_core::Vec2>> = BTreeMap::new();
+    let mut players: BTreeMap<&str, Vec<(crate::engine_core::Vec2, crate::engine_core::Vec2)>> = BTreeMap::new();
     for (body, kinematics) in &drivers {
         if let Some(definition) = room_set.definition_of(body) {
             standing.entry(definition.id().to_string()).or_default().push(kinematics.pos);
+            players.entry(definition.id()).or_default().push((kinematics.pos, kinematics.vel));
         }
     }
     let prefetch = neighbour_prefetch_set(rooms, &live_rooms, NEIGHBOR_PREFETCH_ROOM_BUDGET, &standing);
-    cache.selected_targets = prefetch.rooms.iter().map(|(target, _)| target.clone()).collect();
+    // What is prepared already stays while its room has a share of the budget, so
+    // a player who turns back finds it ready.
+    let approached = |target: &str, sources: &[String]| {
+        live_rooms.iter().filter(|source| sources.iter().any(|id| id == source.id())).any(|source| {
+            door_is_approached(source, target, players.get(source.id()).map_or(&[][..], Vec::as_slice))
+        })
+    };
+    cache.selected_targets = prefetch.rooms.iter()
+        .filter(|(target, sources)| {
+            approached(target, sources) || sources.iter().any(|source| cache.entries.peek(source, target).is_some())
+        })
+        .map(|(target, _)| target.clone()).collect();
     if prefetch.skipped > 0 {
         // NOT silent. A cap that quietly drops work reads as "everything is
         // prefetched" to the next person measuring a transition. Information,
@@ -1659,6 +1707,9 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
                     .is_some_and(|entry| entry.plan_published)
             })
         {
+            continue;
+        }
+        if !approached(target, sources) {
             continue;
         }
         if prepared_this_frame {
@@ -2586,6 +2637,38 @@ mod tests {
             of(&[("f", &["hub"]), ("e", &["hub"]), ("d", &["hub"]), ("c", &["hub"])]),
             "the door a player stands at is not prepared first"
         );
+    }
+
+    /// In a wide room only the door a player goes to has its room prepared.
+    #[test]
+    fn a_door_that_a_player_only_passes_prepares_nothing_in_a_wide_room() {
+        use crate::engine_core::Vec2;
+        use crate::world::rooms::{LoadingZone, LoadingZoneActivation, RoomLink, RoomSet, RoomSpec};
+        let empty = |id: &str, size: Vec2| RoomSpec::new(id, crate::engine_core::World::new(id, size, Vec2::ZERO, Vec::new()));
+        let set = |width: f32| {
+            let mut wide = empty("belt", Vec2::new(width, 600.0));
+            wide.loading_zones.push(LoadingZone {
+                presentation: Default::default(),
+                id: "to_town".into(),
+                name: "to_town".into(),
+                activation: LoadingZoneActivation::Door,
+                aabb: crate::engine_core::Aabb::new(Vec2::new(5000.0, 500.0), Vec2::splat(32.0)),
+            });
+            let link = RoomLink {
+                from_room: "belt".into(), from_zone: "to_town".into(),
+                to_room: "town".into(), to_zone: "door".into(), bidirectional: false,
+            };
+            RoomSet::from_parts_or_panic("belt", vec![wide, empty("town", Vec2::splat(600.0))], vec![link])
+        };
+        let ask = |width: f32, x: f32, speed: f32| {
+            let rooms = set(width);
+            let belt = rooms.definition_by_id("belt").unwrap();
+            door_is_approached(&belt, "town", &[(Vec2::new(x, 500.0), Vec2::new(speed, 0.0))])
+        };
+        assert!(ask(20_000.0, 4500.0, 270.0), "a walk toward the door");
+        assert!(!ask(20_000.0, 4500.0, 900.0), "a train past it");
+        assert!(!ask(20_000.0, 12_000.0, 0.0), "far from it");
+        assert!(ask(6000.0, 500.0, 900.0), "control: each door of an ordinary room");
     }
 
     /// The stall report names the room and the outstanding assets, and caps the

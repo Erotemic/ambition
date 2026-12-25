@@ -59,6 +59,32 @@ being steered (Jon, 2026-11-14).
   open once opened. Check where a player who drops, falls or arrives from
   another door ends up.
 
+## Scale
+
+The people give the scale. A grown person of the cast is about 70 units tall,
+so **1 unit is 2.5 cm, and 40 units are a metre**. Before you draw a thing that
+people use, write down its real size and divide by 2.5 cm. Do not make a thing
+larger to fill a wall: put more things there, or leave the wall.
+
+| Thing | Units |
+|---|---|
+| Seat of a chair; its back | 18; 36 |
+| Table | 30 high; 24 wide for each person |
+| Workbench, stove, bar | 36 to 44 high |
+| Bed | 108 long, 54 high at the head (a sleeping body is drawn on it) |
+| Dresser, cupboard, shelf | 72 to 100 high |
+| House door; shop or barn door | 76 by 104; 116 by 140 |
+| Hand tool | 12 to 20 long |
+| Cup; plate; cooking pot | 5; 10; 16 |
+
+- **A small thing can be up to twice its size** when the player must read it: a
+  coin, a key, a keepsake on a shelf. Furniture and doors keep to the table.
+- **What a player stands on is a platform first.** A shelf that is a step has
+  the size of the step. Draw it as a thing that is that large.
+- **Check with a person in the picture.** Take one capture with somebody of
+  70 units beside the thing. Scout is short and wide (48 by 36 units), so a
+  room that looks correct beside Scout alone can be too large for the rest.
+
 ## Backgrounds
 
 **A landmark is in the background or the foreground, never both** (Jon,

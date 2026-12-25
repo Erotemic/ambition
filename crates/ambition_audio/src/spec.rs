@@ -15,6 +15,8 @@ use bevy::prelude::Resource;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashSet};
 
+pub use crate::tuned::{MusicScore, SfxBeat, SfxTunedRule};
+
 /// Procedural SFX-synthesis registry, authored in `sfx_registry.ron`.
 ///
 /// Hand-tuned sound design: the synth `sample_rate` and one [`SfxSpec`] per
@@ -48,6 +50,9 @@ pub struct SfxVariationPolicy {
     pub default: SfxJitter,
     #[serde(default)]
     pub rules: Vec<SfxVariationRule>,
+    /// The cues that are notes: they keep to the music and do not vary.
+    #[serde(default)]
+    pub tuned: Vec<SfxTunedRule>,
 }
 
 /// How far one play of a cue may stray from its authored sound.
@@ -99,7 +104,14 @@ impl SfxVariationPolicy {
             })
     }
 
+    /// The longest tuned rule for the cue named `name`.
+    pub fn tuned_for(&self, name: Option<&str>) -> Option<&SfxTunedRule> {
+        let name = name?;
+        self.tuned.iter().filter(|rule| name.starts_with(&rule.prefix)).max_by_key(|rule| rule.prefix.len())
+    }
+
     pub fn validate(&self) -> Result<(), String> {
+        self.tuned.iter().try_for_each(SfxTunedRule::validate)?;
         let amounts = std::iter::once(("default", self.default))
             .chain(self.rules.iter().map(|rule| {
                 (rule.prefix.as_str(), SfxJitter {
@@ -296,6 +308,9 @@ impl MusicRegistry {
             if track.display_name.trim().is_empty() {
                 return Err(format!("music track '{}' display_name is empty", track.id));
             }
+            if let Some(Err(error)) = track.score.as_ref().map(MusicScore::validate) {
+                return Err(format!("music track '{}': {error}", track.id));
+            }
             if !ids.insert(track.id.as_str()) {
                 return Err(format!("duplicate music track id '{}'", track.id));
             }
@@ -340,6 +355,9 @@ pub struct MusicTrack {
     /// `STING_CUT_SECONDS`).
     #[serde(default)]
     pub one_shot: bool,
+    /// The chords of the track, for the cues that play along with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<MusicScore>,
 }
 
 impl MusicTrack {

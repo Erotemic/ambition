@@ -522,6 +522,32 @@ pub fn throw_minted_item(
     )
 }
 
+/// Spawn what a well left of `parent` ([`crate::wells`]): a `GroundItem` that
+/// comes out of `pos` at `vel`. No hand released it.
+#[allow(clippy::too_many_arguments)]
+pub fn leave_item(
+    commands: &mut Commands,
+    session_scope: SessionSpawnScope,
+    parent: &SimId,
+    number: u64,
+    spec: ambition_characters::brain::HeldItemSpec,
+    pos: ae::Vec2,
+    vel: ae::Vec2,
+    half_extent: ae::Vec2,
+) -> bevy::prelude::Entity {
+    spawn_death_drop(
+        commands,
+        session_scope,
+        parent,
+        number,
+        DropIdentity::Occurrence(SimId::death_drop(parent, &format!("left_{number}"))),
+        (
+            ambition_held_items::GroundItem::released(spec, pos, vel, half_extent),
+            bevy::prelude::Name::new("Ground item: what a well left"),
+        ),
+    )
+}
+
 /// Spawn the item an authored placement grew again (a palm's coconut) as a
 /// `GroundItem` at rest at `pos`.
 ///

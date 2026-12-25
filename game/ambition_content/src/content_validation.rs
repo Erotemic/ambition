@@ -1155,6 +1155,7 @@ mod tests {
                     display_name: (*id).to_owned(),
                     asset_path: None,
                     one_shot: false,
+                    score: None,
                 })
                 .collect(),
         }

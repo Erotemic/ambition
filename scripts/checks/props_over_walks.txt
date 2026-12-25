@@ -131,6 +131,11 @@ frontier_livery_front scenery
 frontier_livery_room scenery
 frontier_lookout_summit scenery  # an ornament on a structure built as cells
 frontier_mercantile_front scenery
+frontier_mill_752 scenery
+frontier_mill_880 scenery
+frontier_mill_cellar scenery
+frontier_mill_ruin scenery
+frontier_mill_shaft scenery
 frontier_ore_car scenery
 frontier_pad_booth scenery
 frontier_pad_cargo scenery

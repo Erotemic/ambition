@@ -33,6 +33,12 @@ pub(super) fn spawn_cue(
     }
 }
 
+/// A number in `0..1` for the particle `n`. Neighbours are far apart, so the
+/// particles of one look do not line up in arcs. `step` is irrational.
+fn scatter(n: usize, step: f32) -> f32 {
+    ((n % 4096) as f32 * step + 0.31).fract()
+}
+
 fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, world: &ae::World, at: &CueAt, layer: &LookLayer, salt: usize) {
     let (Some(scope), &LookLayer::Particles { kind, count, speed, color, throw, size, life, fall, weakest }) = (scope, layer) else {
         return;
@@ -43,11 +49,11 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
         let n = index + salt * 3;
         let part = (index as f32 + 0.5) / count as f32;
         let wobble = ((n * 37 + 17) as f32).sin();
-        let radius = (2.0 + 2.5 * ((n * 5 + 1) % 7) as f32 / 6.0) * size;
-        let lifetime = (BURST_MIN_LIFETIME + BURST_LIFETIME_SPREAD * ((n * 7 + 3) % 9) as f32 / 8.0) * life;
-        let pace = speed * force * (0.45 + 0.55 * ((n * 13 + 5) % 11) as f32 / 10.0);
+        let radius = (1.6 + 2.9 * scatter(n, 0.754_877_7).powi(2)) * size;
+        let lifetime = (BURST_MIN_LIFETIME + BURST_LIFETIME_SPREAD * scatter(n, 0.569_840_3)) * life;
+        let pace = speed * force * (0.20 + 0.80 * scatter(n, 0.618_034));
         let around = TAU * (part + salt as f32 * 0.618) + wobble * 0.22;
-        let cone = |centre: f32, spread: f32| centre + spread * (2.0 * part - 1.0) + wobble * 0.3 * spread / count as f32;
+        let cone = |centre: f32, spread: f32| centre + spread * (2.0 * part - 1.0) + wobble * spread / count as f32;
         let up = at.up.y.atan2(at.up.x);
         let (angle, mut pos) = match throw {
             Throw::All => (around, at.pos),
@@ -66,6 +72,10 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
         if matches!(throw, Throw::Ground) {
             // It rests on the floor, not half in it.
             pos += at.up * radius * 0.5;
+            // It comes from under the whole body, so a giant does not hide it.
+            let side = ae::Vec2::new(-at.up.y, at.up.x);
+            let way = ae::Vec2::new(angle.cos(), angle.sin()).dot(side).signum();
+            pos += side * way * at.size * 0.3 * scatter(n, 0.414_213_6);
         }
         commands.spawn_session_scoped(
             scope,

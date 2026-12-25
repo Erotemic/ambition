@@ -170,6 +170,17 @@ impl SfxVoiceOutput<'_> {
 }
 
 impl SfxVoice {
+    /// Start this voice `wait` later.
+    pub(crate) fn after(mut self, wait: Duration) -> Self {
+        self.began += wait;
+        self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn starts_at(&self) -> Duration {
+        self.began
+    }
+
     pub fn instance(&self) -> Option<&Handle<AudioInstance>> {
         match &self.state {
             VoiceOutput::Playing(handle) => Some(handle),
@@ -205,6 +216,9 @@ impl SfxVoice {
             VoiceOutput::Pending => {
                 if !live || self.stop_requested.is_some() {
                     return false;
+                }
+                if output.now() < self.began {
+                    return true;
                 }
                 let mut command = output.channel.play(self.source.clone());
                 command.with_volume(amplitude_to_decibels(self.gain));

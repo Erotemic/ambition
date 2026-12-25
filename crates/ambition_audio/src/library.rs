@@ -482,6 +482,7 @@ mod tests {
             display_name: id.into(),
             asset_path: asset_path.map(Into::into),
             one_shot: false,
+            score: None,
         }
     }
 

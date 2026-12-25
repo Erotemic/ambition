@@ -826,6 +826,7 @@ mod tests {
                 display_name: id.to_string(),
                 asset_path: None,
                 one_shot: false,
+                score: None,
             }],
         }
     }

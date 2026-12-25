@@ -56,10 +56,11 @@ use ambition_boss_special_port::{
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
+    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
     HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort,
     RidingKnockback, Spot,
 };
+use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -362,7 +363,6 @@ const SHAKE_BOLT: f32 = 8.0;
 const SHAKE_HOWL: f32 = 5.0;
 const SHAKE_LANDING: f32 = 6.0;
 
-const DUST: [f32; 4] = [0.74, 0.70, 0.66, 1.0];
 const SPARK: [f32; 4] = [1.0, 0.93, 0.72, 1.0];
 const ARC: [f32; 4] = [0.66, 0.84, 1.0, 1.0];
 const RING: [f32; 4] = [0.90, 0.88, 0.80, 0.9];
@@ -680,6 +680,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 AttackMarkPort::KEY,
                 LightningPort::KEY,
                 LightningAuraPort::KEY,
@@ -958,7 +959,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // The killing blow: both coils pour everything into him.
             for (i, coil) in coils.into_iter().enumerate() {
                 bolt(inv, &format!("death_overload_{i}"), Spot::World(coil.into()), Spot::World(bolt_at.into()), "strike", 0.45)?;
-                burst(inv, coil, 18, 280.0, ARC, "spark")?;
+                cue(inv, cues::ELECTRIC_ARC, coil, 0.74)?;
             }
             lightning(inv, at.x, ceiling, bolt_at)?;
             play(inv, SFX_STRIKE, bolt_at)?;
@@ -988,8 +989,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let feet = Vec2::new(at.x, hall.floor - 4.0);
             play(inv, SFX_LAND, feet)?;
             shake(inv, SHAKE_LANDING * 1.6)?;
-            burst(inv, feet, 40, 320.0, DUST, "dust")?;
-            burst(inv, feet + Vec2::new(side * b.len(50.0), 0.0), 24, 260.0, DUST, "dust")?;
+            cue(inv, cues::HEAVY_LANDING, feet, 1.0)?;
+            cue(inv, cues::HEAVY_LANDING, feet + Vec2::new(side * b.len(50.0), 0.0), 0.6)?;
         }
         if crossed(DEATH_COILS_BLOW_AT) {
             // The coils blow, and the lights go with them.
@@ -1005,7 +1006,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if crossed(DEATH_LAST_SPARK_AT) {
             // The last of the charge.
             play(inv, SFX_SPUTTER, Vec2::new(at.x, hall.floor - b.len(20.0)))?;
-            burst(inv, Vec2::new(at.x + side * b.len(30.0), hall.floor - b.len(20.0)), 6, 70.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, Vec2::new(at.x + side * b.len(30.0), hall.floor - b.len(20.0)), 0.18)?;
         }
         c.dead_for = Some(t);
         let pos = Vec2::new(at.x, stand_y);
@@ -1079,7 +1080,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     if c.flat.take().is_some() {
                         // The coils jolt him back up.
                         play(inv, SFX_ZAP, neck(at, side))?;
-                        burst(inv, neck(at, side), 14, 220.0, ARC, "spark")?;
+                        cue(inv, cues::ELECTRIC_ARC, neck(at, side), 0.58)?;
                     }
                     side = face(at.x);
                     if mv == Move::Bound {
@@ -1128,7 +1129,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     let feet = Vec2::new(at.x, hall.floor - 4.0);
                     play(inv, SFX_LAND, feet)?;
                     shake(inv, SHAKE_LANDING)?;
-                    burst(inv, feet, 16, 240.0, DUST, "dust")?;
+                    cue(inv, cues::HEAVY_LANDING, feet, 0.6)?;
                 }
                 Move::Hammer => c.stuck = Some(0.0),
                 Move::Bound => {
@@ -1136,7 +1137,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     let feet = Vec2::new(at.x, hall.floor - 4.0);
                     play(inv, SFX_LAND, feet)?;
                     shake(inv, SHAKE_LANDING)?;
-                    burst(inv, feet, 24, 280.0, DUST, "dust")?;
+                    cue(inv, cues::HEAVY_LANDING, feet, 0.7)?;
                 }
                 Move::Galvanize => {
                     c.flat = Some(0.0);
@@ -1314,7 +1315,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.stride -= 0.5;
             let foot = Vec2::new(pos.x, hall.floor - 4.0);
             play(inv, SFX_STEP, foot)?;
-            burst(inv, foot, 4, 70.0, DUST, "dust")?;
+            cue(inv, cues::HEAVY_STEP, foot, 1.0)?;
         }
     }
 
@@ -1346,8 +1347,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 play(inv, SFX_HAMMER, fists)?;
                 play(inv, SFX_SHOCK, fists)?;
                 shake(inv, SHAKE_HAMMER)?;
-                burst(inv, fists, 30, 340.0, DUST, "dust")?;
-                burst(inv, fists, 10, 260.0, DUST, "shard")?;
+                cue(inv, cues::HEAVY_LANDING, fists, 0.9)?;
             }
             Move::Bound | Move::Stab if onset => {
                 play(inv, SFX_LUNGE, pos)?;
@@ -1375,7 +1375,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             side: ambition_boss_special_port::SummonSide::Boss,
                             holds: Vec::new(),
                         })?;
-                        burst(inv, at, 16, 220.0, DUST, "dust")?;
+                        cue(inv, cues::MINION_ARRIVE, at, 1.0)?;
                     }
                 }
             }
@@ -1399,7 +1399,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     let feet = Vec2::new(pos.x, hall.floor - 4.0);
                     play(inv, SFX_LUNGE, pos)?;
                     play(inv, SFX_BITE, pos + Vec2::new(side * b.body_half() * 3.0, 0.0))?;
-                    burst(inv, feet, 14, 240.0, DUST, "dust")?;
+                    cue(inv, cues::HEAVY_PUSH, feet, 1.0)?;
                 }
                 part.t >= off
             }
@@ -1409,7 +1409,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     // He hits the wall, and holds it.
                     play(inv, SFX_LAND, pos)?;
                     shake(inv, SHAKE_LANDING)?;
-                    burst(inv, pos - Vec2::X * side * b.body_half(), 18, 240.0, DUST, "dust")?;
+                    cue_toward(inv, cues::WALL_CRASH, pos - Vec2::X * side * b.body_half(), 0.5, Vec2::new(side, 0.0))?;
                 }
                 if crossed(off) {
                     play(inv, SFX_LUNGE, pos)?;
@@ -1420,7 +1420,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         };
         if flying && c.ticks % 4 == 0 {
             riding(inv, b.lunge_box(), side, LUNGE_DAMAGE, LUNGE_KNOCKBACK, 0.1, "wolf_lunge")?;
-            burst(inv, Vec2::new(pos.x, hall.floor - 6.0), 3, 120.0, DUST, "dust")?;
+            cue_toward(inv, cues::HEAVY_SKID, Vec2::new(pos.x, hall.floor - 6.0), 1.0, Vec2::new(-side, -0.25))?;
         }
         // The stab: the knife hand's claws, while the arm is going out.
         let u = part.t / part.dur;
@@ -1437,7 +1437,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(Part { mv: Move::Bound, striking: false, .. }) = part {
         if c.ticks % 4 == 0 {
             let at = Vec2::new(c.wall_x + side * (b.body_half() + WALL_GAP), perch_y);
-            burst(inv, if on_wall { at } else { Vec2::new(c.wall_x, hall.floor - 4.0) }, 4, 110.0, DUST, "dust")?;
+            cue(inv, cues::RUBBLE_TRICKLE, if on_wall { at } else { Vec2::new(c.wall_x, hall.floor - 4.0) }, 1.0)?;
         }
     }
     // ── The galvanize: the sparks on its marks, then the lightning ──
@@ -1445,10 +1445,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if !striking && c.ticks % 3 == 0 {
             for (i, x) in c.marks().into_iter().enumerate() {
                 let across = ((c.ticks / 3 + i as u32 * 5) % 5) as f32 / 4.0 * 2.0 - 1.0;
-                burst(inv, Vec2::new(x + across * b.len(BOLT_WIDTH) * 0.5, hall.floor - 3.0), 3, 90.0, ARC, "spark")?;
+                cue(inv, cues::ELECTRIC_ARC, Vec2::new(x + across * b.len(BOLT_WIDTH) * 0.5, hall.floor - 3.0), 0.24)?;
             }
             // And on his bolts, as the charge builds.
-            burst(inv, neck(pos, side), 2, 120.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, neck(pos, side), 0.32)?;
         }
         if !striking {
             // The charge builds in his neck, then all over him.
@@ -1543,10 +1543,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         shock_path(inv, slot, b, hall, x, if dir < 0.0 { hall.left } else { hall.right }, 0.0)?;
         danger::area(inv, SHOCK_MARKS + slot, (Vec2::new(x, hall.floor - b.len(SHOCK_HALF.y)), SHOCK_HALF * b.grown()), 1.0)?;
         if c.ticks % 2 == 0 {
-            burst(inv, Vec2::new(x, hall.floor - 8.0), 6, 200.0, DUST, "dust")?;
-        }
-        if c.ticks % 6 == 0 {
-            burst(inv, Vec2::new(x, hall.floor - 4.0), 3, 240.0, DUST, "shard")?;
+            cue(inv, cues::GROUND_WAVE, Vec2::new(x, hall.floor - 8.0), 1.0)?;
         }
         inv.submit::<HeldDamageBoxPort>(HeldDamageBox {
             slot,
@@ -1869,7 +1866,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
             let coil = coils[(c.clock / DORMANT_ARC_S) as usize % 2];
             let up = coil + Vec2::new(0.0, -b.len(22.0));
             bolt(inv, "coil", Spot::World(coil.into()), Spot::World(up.into()), "spark_gap", 0.08)?;
-            burst(inv, coil, 3, 70.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, coil, 0.18)?;
         }
         let pos = Vec2::new(at.x, stand_y);
         return held_at(inv, at, pos, side, ("bench_sleep", c.clock, true), dt);
@@ -1909,7 +1906,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         let to = if k == 0 || k == 3 { coils[1 - k % 2] } else { Vec2::new(from.x, ceiling + 2.0) };
         let key = format!("intro_flash_{k}");
         bolt(inv, &key, Spot::World(from.into()), Spot::World(to.into()), "strike", 0.12 + 0.1 * bright)?;
-        burst(inv, from, 4 + (10.0 * bright) as u32, 240.0, ARC, "spark")?;
+        cue(inv, cues::ELECTRIC_ARC, from, 0.25 + 0.4 * bright)?;
         if bright > 0.8 {
             play(inv, SFX_STRIKE, from)?;
             shake(inv, SHAKE_BOLT * 0.6)?;
@@ -1919,7 +1916,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
     }
     if t < CHARGE_FROM && (t / 0.4).floor() != (was / 0.4).floor() {
         // Between the flashes, the coils crackle.
-        burst(inv, coils[(t / 0.4) as usize % 2], 3, 90.0, ARC, "spark")?;
+        cue(inv, cues::ELECTRIC_ARC, coils[(t / 0.4) as usize % 2], 0.24)?;
     }
     if (CHARGE_FROM..JOLTS[0]).contains(&t) {
         // The charge creeps up: an arc from a coil, then more often.
@@ -1928,11 +1925,11 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
             let coil = coils[(t / every) as usize % 2];
             let up = coil + Vec2::new(0.0, -b.len(30.0));
             bolt(inv, "coil", Spot::World(coil.into()), Spot::World(up.into()), "spark_gap", 0.12)?;
-            burst(inv, coil, 4, 100.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, coil, 0.26)?;
             play(inv, SFX_ZAP, coil)?;
         }
         if c.ticks % 6 == 0 {
-            burst(inv, bolt_at, 2, 70.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, bolt_at, 0.18)?;
         }
     }
     for (k, jolt) in JOLTS.into_iter().enumerate() {
@@ -1944,7 +1941,7 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
             }
             play(inv, SFX_STRIKE, bolt_at)?;
             shake(inv, SHAKE_BOLT)?;
-            burst(inv, bolt_at, 24, 300.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, bolt_at, 0.79)?;
         }
     }
     if (JOLTS[0]..ROAR_AT).contains(&t) {
@@ -1959,13 +1956,13 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         burst(inv, bolt_at, 30, 340.0, RING, "spark")?;
         let feet = Vec2::new(at.x, hall.floor - 4.0);
         play(inv, SFX_LAND, feet)?;
-        burst(inv, feet, 20, 240.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, feet, 0.6)?;
     }
     if (ROAR_AT..ROAR_AT + ROAR_S).contains(&t) {
         aura(inv, b, 1.15, HOLD_S)?;
         if c.ticks % 4 == 0 {
             neck_arc(inv, b, side, HOLD_S)?;
-            burst(inv, bolt_at, 4, 200.0, ARC, "spark")?;
+            cue(inv, cues::ELECTRIC_ARC, bolt_at, 0.53)?;
         }
     }
     let lo = hall.left + b.body_half() + WALL_GAP;
@@ -1976,14 +1973,14 @@ fn intro(inv: &mut Invocation<'_>, c: &mut Conductor, wolf: &BossConduct, b: Bod
         c.leap_from = at.x;
         c.leap_to = (at.x - side * b.len(LEAP_BACK)).clamp(lo, hi);
         play(inv, SFX_LUNGE, at)?;
-        burst(inv, Vec2::new(at.x, hall.floor - 4.0), 14, 200.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_PUSH, Vec2::new(at.x, hall.floor - 4.0), 0.8)?;
     }
     let landed = LEAP_AT + LEAP_S;
     if crossed(landed) {
         let feet = Vec2::new(c.leap_to, hall.floor - 4.0);
         play(inv, SFX_LAND, feet)?;
         shake(inv, SHAKE_LANDING)?;
-        burst(inv, feet, 30, 300.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, feet, 0.8)?;
     }
     let away = if c.leap_to >= c.leap_from { 1.0 } else { -1.0 };
     if t >= LEAP_AT {

@@ -30,6 +30,11 @@ story that we can trust.
 6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
    let a game set the policy. Do stages 1 and 2 of the
    [plan](../engine/solid-return-policy.md). It is independent of the items above.
+7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
+   The [plan](../engine/belt-frame-cost.md) goes on from
+   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
+   The first thing to correct: a creature that wakes builds a route map of the whole
+   room inside a tick, 1.9 s in one capture (with Tracy).
 
 ## Story route
 
@@ -110,6 +115,8 @@ the ratios.
   reuses its last step (`SettledMotion`), but water or a ladder anywhere in the
   room stopped that for each body, and the belt has pools at its east end.
   Corrected: only a region that touches the body stops it.
+  `hall_bench --room frontier_belt` (debug build, busy VM): 46 of 76 bodies reuse
+  their step, and a tick is 47.4 ms against 52.4 with `--full-steps`.
   Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.

@@ -201,6 +201,14 @@ static_props:
   orchard_apple: orchard_apple
   seam_gauge: seam_gauge
   creator_case: creator_case
+  field_stone: field_stone
+  glass_jar: glass_jar
+  mine_lantern: mine_lantern
+  lantern_frame: lantern_frame
+  rock_hammer: rock_hammer
+  hammer_handle: hammer_handle
+  gate_part: gate_part
+  gate_part_clean: gate_part_clean
   pool_noodle: pool_noodle
   toy_guitar: toy_guitar
   noodle_colander: noodle_colander

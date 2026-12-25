@@ -166,8 +166,8 @@ fight a foe and keep at least one health until the fight ends
 follow another body (or the player) through rooms, edges and doors until told to stop
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
-- `<follower>` (Name): the character, or bound body, that follows
-- `<leader>` (Name): the character or bound body to follow, or `player` for the primary player's body
+- `<follower>` (Individual): the character, or bound body, that follows
+- `<leader>` (Individual): the character or bound body to follow, or `player` for the primary player's body
 - `<brain>` (Name): the brain preset the follower walks with
 
 ### `actor.form_up <character> <place> <spacing> <brain>`
@@ -346,7 +346,7 @@ clear the fight and restore the peaceful character's own policy
 end a body's follow; it stays where it is
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
-- `<follower>` (Name): the character, or bound body, that follows
+- `<follower>` (Individual): the character, or bound body, that follows
 
 ### `actor.stow <character>`
 

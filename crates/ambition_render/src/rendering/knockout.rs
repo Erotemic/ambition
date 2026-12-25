@@ -174,6 +174,7 @@ pub fn emit_knockout_beat(
         (&ambition_sim_view::CameraViewState, Option<&ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot>),
         With<ambition_sim_view::LocalView>,
     >,
+    worlds: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     mut vfx: VfxWriter,
     mut sfx: SfxWriter,
 ) {
@@ -187,31 +188,44 @@ pub fn emit_knockout_beat(
         };
         let toward = blast_axis(knockout.launch, base, frame.map(|(centre, _)| centre));
         let mut vfx = vfx.for_room(knockout.room);
-        vfx.write(VfxMessage::Beam {
-            pos: base - toward * BLAST_ROOT,
-            toward,
-            length: beat.length + BLAST_ROOT,
-            width: beat.width,
-            color: beat.glow,
-            seconds: beat.seconds,
-        });
-        vfx.write(VfxMessage::Beam {
-            pos: base - toward * BLAST_ROOT,
-            toward,
-            length: beat.length * 0.9 + BLAST_ROOT,
-            width: beat.width * CORE_WIDTH_FRACTION,
-            color: beat.core,
-            seconds: beat.seconds * 0.8,
-        });
-        vfx.write(VfxMessage::Jet {
-            pos: base,
-            toward,
-            spread: JET_SPREAD,
-            count: beat.streaks,
-            speed: beat.speed,
-            color: [beat.glow[0], beat.glow[1], beat.glow[2], 1.0],
-            kind: ParticleKind::Streak,
-        });
+        // They would hide the fighter that falls away behind them.
+        if !super::star_fall::is_a_star(knockout, &worlds) {
+            vfx.write(VfxMessage::Beam {
+                pos: base - toward * BLAST_ROOT,
+                toward,
+                length: beat.length + BLAST_ROOT,
+                width: beat.width,
+                color: beat.glow,
+                seconds: beat.seconds,
+            });
+            vfx.write(VfxMessage::Beam {
+                pos: base - toward * BLAST_ROOT,
+                toward,
+                length: beat.length * 0.9 + BLAST_ROOT,
+                width: beat.width * CORE_WIDTH_FRACTION,
+                color: beat.core,
+                seconds: beat.seconds * 0.8,
+            });
+            vfx.write(VfxMessage::Jet {
+                pos: base,
+                toward,
+                spread: JET_SPREAD,
+                count: beat.streaks,
+                speed: beat.speed,
+                color: [beat.glow[0], beat.glow[1], beat.glow[2], 1.0],
+                kind: ParticleKind::Streak,
+            });
+            // Smoke hangs in the frame after the light is gone.
+            vfx.write(VfxMessage::Jet {
+                pos: base,
+                toward,
+                spread: SPRAY_SPREAD * 0.6,
+                count: beat.streaks / 2,
+                speed: beat.speed * 0.55,
+                color: [0.86, 0.82, 0.80, 0.70],
+                kind: ParticleKind::Dust,
+            });
+        }
         vfx.write(VfxMessage::Jet {
             pos: base,
             toward,
@@ -220,16 +234,6 @@ pub fn emit_knockout_beat(
             speed: beat.speed * 0.45,
             color: beat.core,
             kind: ParticleKind::Spark,
-        });
-        // Smoke hangs in the frame after the light is gone.
-        vfx.write(VfxMessage::Jet {
-            pos: base,
-            toward,
-            spread: SPRAY_SPREAD * 0.6,
-            count: beat.streaks / 2,
-            speed: beat.speed * 0.55,
-            color: [0.86, 0.82, 0.80, 0.70],
-            kind: ParticleKind::Smoke,
         });
         sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
             id: ids::WORLD_EXPLOSION,
@@ -326,6 +330,8 @@ mod tests {
         app.add_message::<ambition_sfx::OwnedSfxMessage>();
         app.add_message::<KnockoutBeatRequested>();
         app.world_mut().write_message(KnockoutBeatRequested {
+            body: Entity::PLACEHOLDER,
+            feature_id: None,
             pos: MEASURED_KO + Vec2::new(500.0, 0.0),
             eliminated: false,
             launch: MEASURED_LAUNCH,

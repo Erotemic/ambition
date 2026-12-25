@@ -150,12 +150,14 @@ fn audio_library_resolves_default_and_override_paths() {
                 display_name: "Convention".into(),
                 asset_path: None,
                 one_shot: false,
+                score: None,
             },
             MusicTrack {
                 id: "override".into(),
                 display_name: "Override".into(),
                 asset_path: Some("audio/music/x.ogg".into()),
                 one_shot: false,
+                score: None,
             },
         ],
     };
@@ -393,6 +395,7 @@ fn a_revised_music_registry_replaces_the_track_table() {
         display_name: id.to_string(),
         asset_path: asset_path.map(str::to_string),
         one_shot: false,
+        score: None,
     };
     let before = MusicRegistry {
         default_track: "kept".to_string(),

@@ -408,6 +408,10 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
             (
                 // Q152: a collected pickup comes back when its regrowth is due.
                 ambition_platformer2d_items::regrowth::regrow_pickups,
+                // A prop takes what a hand let go into it, before its
+                // placement is asked if a new one is due.
+                ambition_platformer2d_items::wells::wells_take_items
+                    .run_if(|wells: Res<ambition_items::wells::ItemWellRegistry>| !wells.is_empty()),
                 // A palm grows its coconut again once it is taken.
                 ambition_platformer2d_items::regrowth::regrow_ground_items,
                 // Q154: a collected pickup authored `Never` is gone for good.

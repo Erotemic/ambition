@@ -794,6 +794,7 @@ mod sting_tests {
             display_name: id.into(),
             asset_path: None,
             one_shot,
+            score: None,
         };
         let registry = MusicRegistry {
             default_track: "level".into(),

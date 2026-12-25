@@ -41,12 +41,12 @@ pub fn followed(place: &str) -> Option<&str> {
 
 const FOLLOWER: ParamSpec = ParamSpec {
     name: "follower",
-    kind: ParamKind::Name,
+    kind: ParamKind::Individual,
     summary: "the character, or bound body, that follows",
 };
 const LEADER: ParamSpec = ParamSpec {
     name: "leader",
-    kind: ParamKind::Name,
+    kind: ParamKind::Individual,
     summary: "the character or bound body to follow, or `player` for the primary player's body",
 };
 const BRAIN: ParamSpec = ParamSpec {

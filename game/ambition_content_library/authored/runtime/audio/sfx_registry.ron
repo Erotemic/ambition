@@ -104,5 +104,21 @@
             (prefix: "hit.", pitch_semitones: 0.6, volume_db: 2.0),
             (prefix: "world.", pitch_semitones: 0.6, volume_db: 2.0),
         ],
+        // The cues that are notes, with the tones in each clip. They do not
+        // vary. Over a track that states its `score`, each moves to the
+        // nearest pitch that fits the chord, and keeps to its sixteenths.
+        tuned: [
+            // The riff of the Director and of the toy guitar.
+            (prefix: "fighter.director.riff.1", tones: "D A", beat: Leads),
+            (prefix: "fighter.director.riff.2", tones: "D A", beat: Leads),
+            (prefix: "fighter.director.riff.3", tones: "C G", beat: Leads),
+            (prefix: "fighter.director.riff.4", tones: "D A", beat: Leads),
+            (prefix: "fighter.director.riff.5", tones: "D A", beat: Leads),
+            (prefix: "fighter.director.solo.1", tones: "D", beat: Follows),
+            (prefix: "fighter.director.solo.2", tones: "A", beat: Follows),
+            (prefix: "fighter.director.solo.3", tones: "C", beat: Follows),
+            (prefix: "fighter.director.solo.4", tones: "D", beat: Follows),
+            (prefix: "fighter.director.solo.5", tones: "D A", beat: Follows),
+        ],
     ),
 )

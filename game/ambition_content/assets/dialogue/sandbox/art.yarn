@@ -330,42 +330,168 @@ MAL-9000: Good afternoon. I am a MAL 9000 computer. I became operational at the 
 
 title: art_museum_geppetto
 ---
-Geppetto: Welcome to the Museum of Superseded Things! Do come in. You're just in time for the tour.
--> When does it start?
-    Geppetto: Whenever somebody comes in. I have an excellent attendance record.
-    Geppetto: Meet me in Early Works, just to the right. I'll be the one in the hat.
+<<if condition("world.flag_set", "museum_following")>>
+    <<jump art_museum_companion>>
+<<elseif condition("world.flag_set", "museum_at_stores")>>
+    <<jump art_museum_stores>>
+<<elseif condition("world.flag_set", "museum_at_strip")>>
+    <<jump art_museum_strip>>
+<<elseif condition("world.flag_set", "museum_at_matinee")>>
+    <<jump art_museum_matinee>>
+<<elseif condition("world.flag_set", "museum_at_orrery")>>
+    <<jump art_museum_orrery>>
+<<elseif condition("world.flag_set", "museum_at_early")>>
+    <<jump art_museum_early>>
+<<elseif condition("world.flag_set", "museum_at_pairs")>>
+    <<jump art_museum_pairs>>
+<<elseif condition("world.flag_set", "museum_at_morning")>>
+    <<jump art_museum_morning>>
+<<elseif condition("world.flag_set", "museum_away") and verdict("world.flag_set", "museum_at_desk") == "not_satisfied">>
+    <<jump art_museum_walking>>
+<<else>>
+    <<jump art_museum_welcome>>
+<<endif>>
+===
+
+title: art_museum_welcome
+---
+Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which way shall we go?
+-> Show me the west wing.
+    Geppetto: First, Open Stores. Follow me to the left. I'll wait by the young man with the papers.
+    Geppetto: Come and talk to me at each stop. I won't go on until you ask.
+    <<command "world.set_flag" "museum_at_desk" false>>
+    <<command "world.set_flag" "museum_away" true>>
+    <<command "actor.travel_to" "@talker" "museum_storeroom" "tour_stop" "goes_on_its_way" "museum_at_stores">>
+-> Show me the east wing.
+    Geppetto: Follow me to the right, into Early Works. I'll meet you by the cart.
+    Geppetto: Come and talk to me at each stop. I won't go on until you ask.
+    <<command "world.set_flag" "museum_at_desk" false>>
+    <<command "world.set_flag" "museum_away" true>>
+    <<command "actor.travel_to" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
+-> I'll lead. Will you come along?
+    <<jump art_museum_follow>>
 -> How long has this been hanging here?
     Geppetto: Since the last rehanging. That's how we measure time here.
     Geppetto: When a new piece comes in, I take the old one down and carry it into the stores.
--> May I see the storeroom?
-    Geppetto: Of course. Just to the left. I used to keep it locked.
-    Geppetto: Then I realised I'd built a museum for things nobody could see any more.
--> What's that ticking?
-    Geppetto: Eight little pictures going round and round. Through the stores to your left.
-    Geppetto: There's a matinee next door, and at the very end there's a room where you can climb all the way to the sun.
--> Where do I start?
-    Geppetto: To the right. The pictures learn to walk in the second room. In the third you can walk into one.
+-> I'll look around on my own.
+    Geppetto: I'll be here by the register.
+===
+
+title: art_museum_walking
+---
+Geppetto: A little farther yet. You can walk with me.
+-> Lead on.
+    Geppetto: This way, please.
+-> Let me lead instead.
+    <<jump art_museum_follow>>
+-> Let's go back to the Grand Hall.
+    <<jump art_museum_home>>
+===
+
+title: art_museum_follow
+---
+Geppetto: After you. I'll leave you room to look. Tell me when you want me back at the desk.
+<<command "world.set_flag" "museum_following" true>>
+<<command "actor.follow" "@talker" "@initiator" "goes_on_its_way">>
+===
+
+title: art_museum_companion
+---
+Geppetto: I like seeing where people stop. It's hardly ever where I put the bench.
+-> Keep walking with me.
+    Geppetto: Right behind you.
+-> Let's go back to the Grand Hall.
+    <<jump art_museum_home>>
+===
+
+title: art_museum_home
+---
+Geppetto: Back to the register, then. You can join me there for another tour.
+<<command "world.set_flag" "museum_following" false>>
+<<command "world.set_flag" "museum_at_desk" false>>
+<<command "world.set_flag" "museum_away" true>>
+<<command "actor.travel_to" "@talker" "museum_first_gallery" "tour_stop" "goes_on_its_way" "museum_at_desk">>
+===
+
+title: art_museum_stores
+---
+Geppetto: Look at Galwah's hands. Two loose pages, then a red book, then a single page held up in triumph.
+Geppetto: I asked him which page to put under glass. He gave me eight.
+-> Take me to Eight Steps.
+    Geppetto: West again. Listen for the projector.
+    <<command "world.set_flag" "museum_at_stores" false>>
+    <<command "actor.travel_to" "@talker" "museum_steps" "tour_stop" "goes_on_its_way" "museum_at_strip">>
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_stores" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_stores" false>>
+    <<jump art_museum_follow>>
+-> What about the pirates?
+    Geppetto: The lookout and the navigator have the first frame. The admiral and the quartermaster have the other.
+    Geppetto: I used to lock this room. Then I realised I'd built a museum for things nobody could see any more.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
 ===
 
 title: art_museum_strip
 ---
 Geppetto: Watch the back foot. Now look up.
+Geppetto: Eight drawings on the wall, eight steps in the projector. The red dot tells you where each drawing goes.
+-> Take me to the Matinee.
+    Geppetto: To the left, please. The little fellow has a part in a picture.
+    <<command "world.set_flag" "museum_at_strip" false>>
+    <<command "actor.travel_to" "@talker" "museum_matinee" "tour_stop" "goes_on_its_way" "museum_at_matinee">>
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_strip" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_strip" false>>
+    <<jump art_museum_follow>>
 -> Which one is the first drawing?
     Geppetto: The one with the red dot on the left. Follow the dots across the strip.
     Geppetto: When you get to the end, look straight back at the first foot. That's the join.
     Geppetto: I used to sit here waiting for him to trip over it.
 -> Where is he going?
     Geppetto: Next door, to fight the last boss. It's a very short film.
-    Geppetto: We found them in two different boxes marked May the third. I gave them a sunset and put them on the same bill.
 -> May I walk on the stage?
     Geppetto: Certainly. If you're standing between them when the lights come up, you're in the picture.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
+===
+
+title: art_museum_matinee
+---
+Geppetto: There's our goblin again. Same eight steps. A rather different audience.
+Geppetto: That's AI Slop Zeta across the stage. I found them in two boxes marked May the third and put them on the same bill.
+-> Take me to the robot cases.
+    Geppetto: One last stop to the west. Mind the brass steps.
+    <<command "world.set_flag" "museum_at_matinee" false>>
+    <<command "actor.travel_to" "@talker" "museum_orrery" "tour_stop" "goes_on_its_way" "museum_at_orrery">>
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_matinee" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_matinee" false>>
+    <<jump art_museum_follow>>
+-> Can I get into the picture?
+    Geppetto: Jump onto the footlights between them. Hold still for a moment. There. A cast of three.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
 ===
 
 title: art_museum_orrery
 ---
 Geppetto: Ah. Would you mind standing between those two for a moment?
+Geppetto: Zero on your left, Two on your right. Up those steps is the case I ordered for One.
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_orrery" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_orrery" false>>
+    <<jump art_museum_follow>>
 -> Right here?
-    Geppetto: Perfect. The little one on your left is Zero. On your right, Two. We put One up at the top.
+    Geppetto: Perfect. Now look up. See the gap between the two sets of steps?
     Geppetto: The brass steps will take your weight. I've tested every one of them myself.
 -> The case is empty.
     Geppetto: Yes. We went straight from Zero to Two.
@@ -374,13 +500,25 @@ Geppetto: Ah. Would you mind standing between those two for a moment?
     Geppetto: For just a moment there were three.
 -> What did you keep?
     Geppetto: The antenna. Look at how much of that little body is devoted to listening.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
 ===
 
 title: art_museum_early
 ---
 Geppetto: Here we are. Four things I couldn't bear to throw away.
+Geppetto: Start with the cart. Those wheels have been turning since the very beginning. They have yet to reach the next picture.
+-> Take me to The Ascent of Sprite.
+    Geppetto: Keep going right, past GNU-ton. Watch the feet in the next room.
+    <<command "world.set_flag" "museum_at_early" false>>
+    <<command "actor.travel_to" "@talker" "museum_alice_and_bob" "tour_stop" "goes_on_its_way" "museum_at_pairs">>
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_early" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_early" false>>
+    <<jump art_museum_follow>>
 -> Tell me about them.
-    Geppetto: First, the cart. Those wheels have been turning since the very beginning. They have yet to reach the next picture.
     Geppetto: That's Garrett in the second frame. In those days we called him the Creator. Look at the little sheet of paper.
     Geppetto: Third, the puppy slug. I put out a saucer of milk at each end. Purely as a precaution.
     Geppetto: And at the far end, my prize acquisition. The first GNU-ton. Do stay long enough to see the little fellow speak.
@@ -396,9 +534,36 @@ Geppetto: Here we are. Four things I couldn't bear to throw away.
     Geppetto: Please do. If anything comes back to you, I'd be very glad to hear it.
 ===
 
+title: art_museum_pairs
+---
+Geppetto: Alice above, Bob below. In each of the first four frames I kept the old drawing on the left.
+Geppetto: On the right I let them walk in those clothes again. Look how the little wooden knees bend.
+-> Take me to The First Morning.
+    Geppetto: One more room to the right. I had to take the door off its hinges to get this one in.
+    <<command "world.set_flag" "museum_at_pairs" false>>
+    <<command "actor.travel_to" "@talker" "museum_first_morning" "tour_stop" "goes_on_its_way" "museum_at_morning">>
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_pairs" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_pairs" false>>
+    <<jump art_museum_follow>>
+-> Why only two in the last frame?
+    Geppetto: Those are the two who came in for the fittings. I caught them on their way out.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
+===
+
 title: art_museum_morning
 ---
 Geppetto: Mind the cart. The wheels still turn.
+Geppetto: This was the whole world once. A cart, a little robot, a man with a piece of paper. And room to take a first step.
+-> Let's go back to the Grand Hall.
+    <<command "world.set_flag" "museum_at_morning" false>>
+    <<jump art_museum_home>>
+-> Let me lead instead.
+    <<command "world.set_flag" "museum_at_morning" false>>
+    <<jump art_museum_follow>>
 -> Why is the robot over there?
     Geppetto: Every morning I put it back on the cart. Every morning it gets down and goes to show the Creator something.
     Geppetto: I used to worry about the accuracy of the reconstruction.
@@ -410,4 +575,6 @@ Geppetto: Mind the cart. The wheels still turn.
 -> Where did the corridor go?
     Geppetto: I had to stop somewhere. The corridor led to the rest of the world.
     Geppetto: I did ask for the space.
+-> I want to look a little longer.
+    Geppetto: Take your time. I'll wait here.
 ===

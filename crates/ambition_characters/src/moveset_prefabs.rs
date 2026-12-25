@@ -86,9 +86,11 @@ impl ItemSwingDir {
 /// The clip of a body that plays the instrument in its hands.
 pub const RIFF_CLIP: &str = "guitar_solo";
 /// How long a riff is, and when each of its notes reaches the player. The
-/// Director's down special plays the same one (`movesets/director.ron`).
+/// Director's down special plays the same one (`movesets/director.ron`). The
+/// rhythm is that of the call of the Smash theme at its 152 beats a minute:
+/// two eighths, a quarter, an eighth.
 pub const RIFF_S: f32 = 1.7;
-pub const RIFF_NOTES_S: [f32; 5] = [0.36, 0.58, 0.80, 1.02, 1.34];
+pub const RIFF_NOTES_S: [f32; 5] = [0.36, 0.557, 0.755, 1.15, 1.347];
 const RIFF_LANES: [u8; 5] = [1, 3, 2, 4, 0];
 const RIFF_NOTE_HIT_S: f32 = 0.06;
 

@@ -425,3 +425,22 @@ fn a_stalled_press_resumes_when_the_body_leaves_and_a_rewind_replays_it() {
     app.update();
     assert!((press(&app).last_delta().y - 6.0).abs() < 1e-3, "it goes on: {:?}", press(&app).last_delta());
 }
+
+/// A one-way support stops a body that is pushed onto it along that body's
+/// own down. A press that goes down does not hold for a body whose down is
+/// up, because the ledge under that body stops nothing from its far side.
+#[test]
+fn a_one_way_holds_a_press_only_along_the_down_of_the_body_between() {
+    let underside_after = |down: ae::Vec2| {
+        let (mut app, body) = press_app(Some(ae::crush::SurfaceAuthority::Yielding));
+        ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(),
+            ae::RoomGeometry(ae::World::new("press room", ae::Vec2::new(1600.0, 900.0), ae::Vec2::ZERO,
+                vec![ae::Block::one_way("ledge", ae::Vec2::new(0.0, 160.0), ae::Vec2::new(1600.0, 8.0))])));
+        let kin = *app.world().get::<ae::BodyKinematics>(body).unwrap();
+        app.world_mut().entity_mut(body).insert(ae::SweepSample::at_rest(kin, down));
+        for _ in 0..5 { app.update(); }
+        press(&app).aabb().max.y
+    };
+    assert!((underside_after(ae::Vec2::Y) - 112.0).abs() < 1e-3, "it stops on a body that stands on the ledge");
+    assert!((underside_after(-ae::Vec2::Y) - 130.0).abs() < 1e-3, "it keeps its schedule");
+}

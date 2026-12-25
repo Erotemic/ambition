@@ -68,6 +68,15 @@ impl War {
         Self { piles, battle: 0, limit, winner: None, seed }
     }
 
+    /// A game as one sees it who may not see the cards: piles of `counts`
+    /// cards that are all one card, and no seed. It is for a view, and its
+    /// next battle means nothing.
+    pub fn face_down(counts: &[usize], battle: u32, limit: Option<u32>, winner: Option<Player>) -> Self {
+        let back = Card::from_index(0).expect("the deck has a first card");
+        let piles = counts.iter().map(|&count| std::iter::repeat_n(back, count).collect()).collect();
+        Self { piles, battle, limit, winner, seed: 0 }
+    }
+
     pub fn players(&self) -> usize {
         self.piles.len()
     }

@@ -3497,7 +3497,7 @@
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
     "game/ambition_tables/src/fifty_two.rs": "0969dd2204691869",
-    "game/ambition_tables/src/poker.rs": "13c76e8d38c82f5c",
-    "game/ambition_tables/src/war.rs": "9a7de19523ca6c53"
+    "game/ambition_tables/src/poker.rs": "9f079b305d26abfa",
+    "game/ambition_tables/src/war.rs": "356dc9bf89a79e28"
   }
 }

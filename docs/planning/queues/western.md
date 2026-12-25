@@ -204,6 +204,9 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
     from the Western reaches the moons of its gas giant, and never Science. Only a
     gate goes between dimensions.
+18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
+    Each boundary now fades to black and holds the ship. Do it after item 17. Stage 2 (the
+    next room is ready when a fast ship comes) is small and can go first.
 
 ## Order
 
@@ -220,6 +223,9 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
+- **Move the arrivals that are inside a painted wall** (static review S56). The map
+  validator now warns of 10 in `frontier.ldtk`. The worst is
+  `frontier_freight_tail_rail_west`, 16 px in.
 - **Put the gate guards at a gate** (agent 3's fight; the story's gate
   operation). Copy the three `EnemySpawn` rows and the drain from the practice
   room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a

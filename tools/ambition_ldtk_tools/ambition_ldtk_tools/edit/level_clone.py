@@ -71,6 +71,10 @@ def clone_level(project: dict, source_id: str, new_id: str, world_x: int, world_
     if any(level.get("identifier") == new_id for level in _levels(project)):
         raise SystemExit(f"level '{new_id}' already exists")
     source = _find_level(project, source_id)
+    for other in _levels(project):
+        if (world_x < other["worldX"] + other["pxWid"] and other["worldX"] < world_x + source["pxWid"]
+                and world_y < other["worldY"] + other["pxHei"] and other["worldY"] < world_y + source["pxHei"]):
+            raise SystemExit(f"the copy at ({world_x},{world_y}) would overlap level '{other['identifier']}'")
     level = copy.deepcopy(source)
     dx, dy = world_x - int(source["worldX"]), world_y - int(source["worldY"])
 

@@ -125,13 +125,13 @@ pub fn record_custody_handoff(
 /// stripping that hand would take away an item this publication has no claim on.
 ///
 /// The hand is the recorded holder while it stands. Otherwise it is the one
-/// body with the custodian's id in `published`, the room root this publication
+/// body with the custodian's id in `published`, the live room this publication
 /// built: its reconstruction is the succession the publication authorizes. A
 /// body with that id in any other live room is never a successor.
 pub fn apply_custody_handoffs(
     world: &mut World,
     publication: crate::PublicationHandle,
-    published: Option<Entity>,
+    published: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) -> usize {
     let Ok(mut receipt) = world.get_entity_mut(publication.entity()) else {
         return 0;
@@ -143,9 +143,8 @@ pub fn apply_custody_handoffs(
     if handoffs.is_empty() {
         return 0;
     }
-    use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodyId, LiveRoomInstance};
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId;
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
-    let published = published.and_then(|root| world.get::<LiveRoomInstance>(root).copied());
     // Each id's bodies in the published room; more than one is no successor.
     let mut successors = std::collections::BTreeMap::<SimId, Vec<Entity>>::new();
     if published.is_some() {
@@ -297,6 +296,30 @@ mod custody_handoff_tests {
             world.get::<HeldItem>(p_holder).is_some(),
             "⛔ Q'S DRAIN STRIPPED P'S HAND"
         );
+    }
+
+    /// A holder that the publication built again is found in the room it
+    /// published, and its hand is emptied. One in another live room keeps its.
+    #[test]
+    fn a_holder_that_was_built_again_is_found_in_the_published_room() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
+        let room = LiveRoomInstance::ACTIVATION.next();
+        for (built_in, stripped) in [(room, 1), (room.next(), 0)] {
+            let mut world = World::new();
+            for live in [room, room.next()] {
+                ambition_platformer2d_shared_tangle::lifecycle::spawn_live_room(&mut world, live, Name::new("live room"));
+            }
+            let (holder, item) = a_hand_holding(&mut world, "body", "item");
+            let publication = a_publication(&mut world);
+            assert!(record_custody_handoff(&mut world, publication, &SimId::placement("item"), item));
+            world.entity_mut(holder).despawn();
+            world.entity_mut(item).despawn();
+            let (again, copy) = a_hand_holding(&mut world, "body", "item");
+            world.entity_mut(copy).despawn();
+            world.entity_mut(again).insert(InRoomInstance(built_in));
+            assert_eq!(apply_custody_handoffs(&mut world, publication, Some(room)), stripped);
+            assert_eq!(world.get::<HeldItem>(again).is_none(), stripped == 1);
+        }
     }
 
     /// The inverse ordering: P publishes while Q is still pending.

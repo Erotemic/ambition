@@ -1217,12 +1217,21 @@ fn lay_buried(
         let (from, to) = (min - Vec2::new(BURIED_CLEARANCE.x, BURIED_BELOW_TOP), max + BURIED_CLEARANCE);
         let near: std::collections::BTreeSet<usize> =
             NearBlocks::cells_of(from, to).filter_map(|cell| index.cells.get(&cell)).flatten().copied().filter(|&at| ground(at)).collect();
-        // A step of half the smallest block (16) sees each hole.
+        // One block that holds all of the place has no hole in it. This is most
+        // places of a large mass, and the pass runs for the whole room each
+        // time a block with a skin goes or comes.
+        let held = near.iter().any(|&at| inside(at, from) && inside(at, to));
+        // A step of half the smallest block (16) sees each hole. The block of
+        // one point is mostly the block of the next.
         let steps = ((to - from) / 8.0).ceil();
-        let whole = (0..=steps.x as i32).all(|i| {
+        let mut last = near.first().copied();
+        let whole = held || (0..=steps.x as i32).all(|i| {
             (0..=steps.y as i32).all(|j| {
                 let point = from + (to - from) * Vec2::new(i as f32 / steps.x, j as f32 / steps.y);
-                near.iter().any(|&at| inside(at, point))
+                if !last.is_some_and(|at| inside(at, point)) {
+                    last = near.iter().copied().find(|&at| inside(at, point));
+                }
+                last.is_some()
             })
         });
         let Some(&owner) = near.iter().find(|&&at| whole && inside(at, centre)) else { continue };

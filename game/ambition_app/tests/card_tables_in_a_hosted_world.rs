@@ -84,7 +84,7 @@ fn a_guest_plays_poker_at_the_hosts_table() {
     let mut games = world.query::<&mut PokerGames>().single_mut(world).unwrap();
     std::sync::Arc::make_mut(games.0.get_mut("wet_whistle_friendly").unwrap()).pace = 64;
 
-    let (mut bobs_acts, mut compared) = (0, 0);
+    let (mut bobs_acts, mut compared, mut bobs_hands) = (0, 0, 0);
     for now in 0..500 {
         let ask = if now % 2 == 0 { PlayerAction::Call } else { PlayerAction::Check };
         frame(&mut ends, pressing(Ask::Act(ask).press(), now % 5 == 0), pressing(Ask::Act(ask).press(), now % 7 == 0));
@@ -94,12 +94,16 @@ fn a_guest_plays_poker_at_the_hosts_table() {
         let Some(chair) = guest.world().get::<AtActivity>(bob).map(|claim| usize::from(claim.seat)) else { continue };
         for beat in &shown.shown {
             if let Some(same) = real.shown.iter().find(|same| same.serial == beat.serial) {
-                assert_eq!(same.what, beat.what, "beat {}", beat.serial);
+                // Bob has the cards of his own hand, and nobody else's.
+                let his = matches!(&same.what, TableBeat::Event(PokerEvent::HoleCards { seat, .. }) if *seat == chair);
+                assert_eq!(if his { same.what.clone() } else { same.what.for_the_room() }, beat.what, "beat {}", beat.serial);
                 compared += 1;
+                bobs_hands += usize::from(his);
             }
         }
         bobs_acts = bobs_acts.max(shown.shown.iter().filter(|beat| matches!(&beat.what, TableBeat::Event(PokerEvent::Acted { seat, .. }) if *seat == chair)).count());
     }
+    assert!(bobs_hands > 0, "Bob was never dealt a hand");
     assert!(compared > 0 && bobs_acts > 0, "Bob acted {bobs_acts} times in one hand that he was shown, and {compared} beats agreed");
     assert!(poker(&ends[0]).unwrap().table.hands_dealt() >= 2);
 
@@ -130,7 +134,9 @@ fn a_guest_turns_a_card_up_in_the_hosts_war() {
     }
     let [host, guest] = &ends;
     let (real, shown) = (war(host).unwrap(), war(guest).unwrap());
-    assert_eq!((real.war.battles(), &real.war), (1, &shown.war));
+    let counts = |game: &WarGame| (0..game.war.players()).map(|player| game.war.count(player)).collect::<Vec<_>>();
+    assert_eq!((real.war.battles(), shown.war.battles(), counts(real)), (1, 1, counts(shown)));
+    assert_ne!(real.war, shown.war, "the guest was sent the order of the piles");
     assert!(!shown.shown.is_empty());
 }
 

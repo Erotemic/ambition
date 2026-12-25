@@ -28,14 +28,12 @@ pub fn blink_target(
     // The pull-back uses the body's extent in the blink direction (half-height
     // for a vertical blink), or a diagonal blink embeds.
     let margin = (half.x * dir.x.abs() + half.y * dir.y.abs()) + 2.0;
-    let mut target = match ae::cast::raycast_solids(
-        world,
-        from,
-        dir,
-        distance + margin,
-        false,
-    ) {
-        Some((hit, _normal)) => hit - dir * margin,
+    // A block turned by a portal is a solid outline, not a block.
+    let reach = distance + margin;
+    let wall = ae::cast::raycast_solids_far(world, from, dir, reach, false).map(|(far, ..)| far);
+    let outline = ae::solid_lines::first_outline_hit(world, from, dir.normalize_or_zero(), reach);
+    let mut target = match wall.into_iter().chain(outline).min_by(f32::total_cmp) {
+        Some(far) => from + dir.normalize_or_zero() * far - dir * margin,
         None => from + dir * distance,
     };
     // Safety net: the center ray can miss a wall the body's width would clip
@@ -48,7 +46,7 @@ pub fn blink_target(
     let embeds = world.blocks.iter().any(|b| {
         ae::collision_semantics::is_full_collision_surface(b.kind) && landing.strict_intersects(b.aabb)
     });
-    if embeds {
+    if embeds || ae::solid_lines::in_solid_line(world, landing) {
         target = from;
     }
     target

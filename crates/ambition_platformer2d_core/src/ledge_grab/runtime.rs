@@ -78,7 +78,7 @@ pub fn ledge_contact_is_on_block(
     let wall_side = block_side + side_normal * block_side_half;
 
     // The inverses of `hang_center` and `climb_target` in the probe above.
-    let expected_anchor_side = wall_side + side_normal * (half.x - 1.0);
+    let expected_anchor_side = wall_side + side_normal * (half.x - super::LEDGE_HANG_OVERLAP);
     let expected_anchor_down = lip_down + half.y - 4.0;
     let expected_climb_side = wall_side - side_normal * (half.x + 4.0);
     let expected_climb_down = lip_down - half.y - 1.0;
@@ -281,7 +281,7 @@ impl Ledge {
     fn hang_centre(&self, half: Vec2, frame: crate::AccelerationFrame) -> Vec2 {
         point_from_frame_coords(
             frame,
-            self.lip.dot(frame.side) + self.side_normal * (half.x - 1.0),
+            self.lip.dot(frame.side) + self.side_normal * (half.x - super::LEDGE_HANG_OVERLAP),
             self.lip.dot(frame.down) + half.y - 4.0,
         )
     }
@@ -297,7 +297,7 @@ impl Ledge {
         let side = contact.wall_normal_x.signum();
         point_from_frame_coords(
             frame,
-            contact.anchor.dot(frame.side) - side * (half.x - 1.0),
+            contact.anchor.dot(frame.side) - side * (half.x - super::LEDGE_HANG_OVERLAP),
             contact.anchor.dot(frame.down) - half.y + 4.0,
         )
     }
@@ -706,7 +706,7 @@ pub fn classify_ledge_grab_in_frame(
     // anchor.down = lip_down + half.y - 4
     let anchor_side = contact.anchor.dot(frame.side);
     let anchor_down = contact.anchor.dot(frame.down);
-    let block_wall_side = anchor_side - contact.wall_normal_x * (half.x - 1.0);
+    let block_wall_side = anchor_side - contact.wall_normal_x * (half.x - super::LEDGE_HANG_OVERLAP);
     let lip_down = anchor_down - half.y + 4.0;
     let cling_side = player_side - contact.wall_normal_x * half.x;
 

@@ -17,7 +17,8 @@ use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_render::rendering::control_legend::ControlLegend;
 use ambition_render::rendering::{PreparedSpriteFrame, RoomVisual, ViewCameraSet, WorldSpriteRaster};
-use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
+use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
+use ambition_sim_view::ResolvedViewSubject;
 
 use crate::sky::warp::{warp_of, DRIVE, FASTEST, WARP};
 use crate::sky::{smoothstep, PLANETS, SPACE};
@@ -121,17 +122,44 @@ fn hang_the_signs(
     }
 }
 
-/// The ship that the player at this screen is inside, if it has a drive: its
-/// room, its velocity, and its warp if it is in it.
-fn ship_of(
-    controlled: Option<&ControlledSubject>,
-    rides: &ActiveRides,
-    ships: &Query<(&InRoomInstance, &EnclosesRider, &BodyKinematics, &BodyEffects)>,
-) -> Option<(InRoomInstance, Vec2, Option<f32>)> {
-    let ship = rides.mount_of(controlled?.0?)?;
-    let (room, cabin, body, effects) = ships.get(ship).ok()?;
-    let fitted = cabin.controls.0.iter().any(|control| control.id.as_str() == DRIVE);
-    fitted.then(|| (*room, Vec2::new(body.vel.x, -body.vel.y), effects.holds(WARP).then(|| warp_of(effects))))
+/// A ship with a drive: its velocity, and its warp if it is in it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Flown {
+    vel: Vec2,
+    warp: Option<f32>,
+}
+
+/// The views of this machine, and the ships that the bodies they follow are in.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Pilots<'w, 's> {
+    views: Query<'w, 's, (&'static ResolvedCameraSnapshot, Option<&'static ResolvedViewSubject>)>,
+    controlled: Option<Res<'w, ControlledSubject>>,
+    rides: ActiveRides<'w, 's>,
+    ships: Query<'w, 's, (&'static InRoomInstance, &'static EnclosesRider, &'static BodyKinematics, &'static BodyEffects)>,
+}
+
+impl Pilots<'_, '_> {
+    /// The ship in `room` that `pilot` is inside, if it has a drive.
+    fn ship_of(&self, pilot: Entity, room: InRoomInstance) -> Option<Flown> {
+        let (stamp, cabin, body, effects) = self.ships.get(self.rides.mount_of(pilot)?).ok()?;
+        let fitted = cabin.controls.0.iter().any(|control| control.id.as_str() == DRIVE);
+        (fitted && stamp.0 == room.0).then(|| Flown { vel: Vec2::new(body.vel.x, -body.vel.y), warp: effects.holds(WARP).then(|| warp_of(effects)) })
+    }
+
+    /// The view that the signs of `room` are hung in, and the ship that its
+    /// player is inside. A view of a pilot comes before another view of the
+    /// same room.
+    fn view_of(&self, room: InRoomInstance) -> Option<(&ResolvedCameraFrame, Option<Flown>)> {
+        let default = self.controlled.as_ref().and_then(|controlled| controlled.0);
+        let mut views = self.views.iter().filter_map(|(view, follows)| {
+            let frame = view.frame().filter(|frame| frame.room == room.0)?;
+            // A view that names no body follows the default one.
+            let pilot = follows.and_then(|follows| follows.0).or(default);
+            Some((frame, pilot.and_then(|pilot| self.ship_of(pilot, room))))
+        });
+        let first = views.next()?;
+        if first.1.is_some() { Some(first) } else { Some(views.find(|(_, ship)| ship.is_some()).unwrap_or(first)) }
+    }
 }
 
 /// The place for a name at `at`: under the `placed` names that it would overlap.
@@ -143,21 +171,17 @@ fn under(placed: impl Iterator<Item = Vec2>, at: Vec2) -> Vec2 {
 
 fn pose_the_signs(
     rooms: LiveRoomSpecs,
-    views: Query<&ResolvedCameraSnapshot>,
-    controlled: Option<Res<ControlledSubject>>,
-    rides: ActiveRides,
-    ships: Query<(&InRoomInstance, &EnclosesRider, &BodyKinematics, &BodyEffects)>,
+    pilots: Pilots,
     mut signs: Query<(&Sign, &InRoomInstance, &mut Transform, &mut TextColor)>,
 ) {
-    let ship = ship_of(controlled.as_deref(), &rides, &ships);
     for (sign, stamp, mut transform, mut color) in &mut signs {
         let Some(definition) = rooms.definition_in(stamp.0) else { continue };
-        let Some(frame) = views.iter().filter_map(|view| view.frame()).find(|frame| frame.room == stamp.0) else { continue };
+        let Some((frame, ship)) = pilots.view_of(*stamp) else { continue };
         let world = &definition.spec().world;
         let view = frame.snapshot.visible_view;
         let turn = Quat::from_rotation_z(frame.snapshot.rotation_radians);
         let middle = world_to_bevy(world, frame.snapshot.center_world, SIGN_Z);
-        let warp = ship.filter(|(room, ..)| room.0 == stamp.0).map(|(_, _, warp)| warp);
+        let warp = ship.map(|ship| ship.warp);
         let (offset, alpha) = match sign {
             Sign::Start => (turn * Vec3::new(0.0, -view.y * BUTTON, 0.0), if warp == Some(None) { 1.0 } else { 0.0 }),
             Sign::Stop => (turn * Vec3::new(0.0, -view.y * BUTTON, 0.0), if matches!(warp, Some(Some(_))) { 1.0 } else { 0.0 }),
@@ -188,25 +212,20 @@ fn pose_the_signs(
 fn pose_the_streaks(
     time: Res<Time>,
     rooms: LiveRoomSpecs,
-    views: Query<&ResolvedCameraSnapshot>,
-    controlled: Option<Res<ControlledSubject>>,
-    rides: ActiveRides,
-    ships: Query<(&InRoomInstance, &EnclosesRider, &BodyKinematics, &BodyEffects)>,
+    pilots: Pilots,
     mut streaks: Query<(&mut Streak, &InRoomInstance, &mut Transform, WorldSpriteRaster)>,
 ) {
-    let ship = ship_of(controlled.as_deref(), &rides, &ships);
     for (mut streak, stamp, mut transform, mut raster) in &mut streaks {
-        let flown = ship.filter(|(room, ..)| room.0 == stamp.0);
-        let fast = flown.map_or(0.0, |(_, _, warp)| smoothstep([1.1, FASTEST * 0.7], warp.unwrap_or(1.0)));
+        let view = pilots.view_of(*stamp);
+        let fast = view.and_then(|(_, ship)| ship).map_or(0.0, |ship| smoothstep([1.1, FASTEST * 0.7], ship.warp.unwrap_or(1.0)));
         let color = Color::srgba(0.80, 0.90, 1.0, (0.15 + 0.55 * fast) * f32::from(fast > 0.0));
         raster.edit(|sprite| {
             if sprite.color != color {
                 sprite.color = color;
             }
         });
-        let Some((_, vel, _)) = flown.filter(|_| fast > 0.0) else { continue };
+        let Some((frame, Some(Flown { vel, .. }))) = view.filter(|_| fast > 0.0) else { continue };
         let Some(definition) = rooms.definition_in(stamp.0) else { continue };
-        let Some(frame) = views.iter().filter_map(|view| view.frame()).find(|frame| frame.room == stamp.0) else { continue };
         let view = frame.snapshot.visible_view;
         let way = vel.normalize_or(Vec2::X);
         let across = view.length();
@@ -230,5 +249,41 @@ mod tests {
         assert_eq!(under([first].into_iter(), Vec2::new(-245.0, 14.0)), Vec2::new(-245.0, 10.0 - NAME_ROOM.y));
         let far = Vec2::new(0.0, -250.0);
         assert_eq!(under([first].into_iter(), far), far);
+    }
+
+    /// Two players of one machine, each in a room of its own and with a view
+    /// of its own. The second one is in a ship with a drive. Its button is in
+    /// its own room, and the first room has none.
+    #[test]
+    fn the_button_is_shown_to_the_player_who_flies() {
+        use ambition_characters::action_scheme::VehicleControls;
+        use ambition_entity_catalog::action_scheme::{ActionGate, ActionId, ActionSpec, ControlSlot};
+        use ambition_mount::{MountSlot, RidingOn};
+        use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+        use bevy::ecs::system::RunSystemOnce;
+        let mut world = World::new();
+        let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
+        let [first, second] = rooms.map(|room| {
+            let body = world.spawn(InRoomInstance(room)).id();
+            let frame = ResolvedCameraFrame { snapshot: default(), follow_world: Vec2::ZERO, room };
+            world.spawn((ResolvedCameraSnapshot(Some(frame)), ResolvedViewSubject(Some(body))));
+            body
+        });
+        world.insert_resource(ControlledSubject(Some(first)));
+        let drive = ActionSpec {
+            id: ActionId::new(DRIVE),
+            slot: ControlSlot::Burst,
+            display_name: None,
+            visual: None,
+            gate: ActionGate::Technique(DRIVE.into()),
+        };
+        let cabin = EnclosesRider { controls: VehicleControls(vec![drive]), speed: 100.0 };
+        let ship = world
+            .spawn((InRoomInstance(rooms[1]), cabin, BodyKinematics::default(), BodyEffects::default(), MountSlot { rider: Some(second) }))
+            .id();
+        world.entity_mut(second).insert(RidingOn { mount: ship });
+
+        let flown = world.run_system_once(move |pilots: Pilots| rooms.map(|room| pilots.view_of(InRoomInstance(room)).expect("the room has a view").1)).unwrap();
+        assert_eq!(flown, [None, Some(Flown { vel: Vec2::new(0.0, -0.0), warp: None })]);
     }
 }

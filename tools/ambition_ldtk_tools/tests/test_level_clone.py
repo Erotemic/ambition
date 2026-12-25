@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from ambition_ldtk_tools.edit.level_clone import clone_level
 from ambition_ldtk_tools.ldtk.paths import default_worlds_dir
 
@@ -46,3 +48,12 @@ def test_a_cloned_room_has_fresh_ids_and_points_at_its_own_entities():
     assert area == "gnu_ton_arena_copy"
     # the source is untouched
     assert next(l for l in project["levels"] if l["identifier"] == "gnu_ton_arena") is source
+
+
+def test_a_copy_that_overlaps_a_level_is_refused():
+    project = json.loads((default_worlds_dir() / "hall_of_bosses.ldtk").read_text())
+    source = next(l for l in project["levels"] if l["identifier"] == "gnu_ton_arena")
+    count = len(project["levels"])
+    with pytest.raises(SystemExit, match="overlap"):
+        clone_level(project, "gnu_ton_arena", "gnu_ton_arena_copy", source["worldX"] + 16, source["worldY"])
+    assert len(project["levels"]) == count, "nothing was added"

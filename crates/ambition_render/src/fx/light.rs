@@ -30,7 +30,8 @@ pub struct LightPiece {
 }
 
 enum LightShape {
-    Ring { outline: RingShape, width: f32 },
+    /// Flat on a floor that is under it, away from `up`.
+    Ring { outline: RingShape, width: f32, up: ae::Vec2 },
     /// Along `toward`, `length` long.
     Splinter { toward: ae::Vec2, length: f32 },
 }
@@ -52,6 +53,7 @@ pub(super) fn spawn_ground_rings(
     scope: Option<SessionSpawnScope>,
     world: &ae::World,
     pos: ae::Vec2,
+    up: ae::Vec2,
     outline: RingShape,
     width: f32,
     count: u32,
@@ -65,7 +67,7 @@ pub(super) fn spawn_ground_rings(
         // Each ring stops short of the one before it, so they stay apart.
         let width = width * (1.0 - 0.16 * ring as f32).max(0.3);
         let age = -(ring as f32) * RING_GAP * seconds;
-        spawn_piece(commands, scope, world, LightPiece { shape: LightShape::Ring { outline, width }, pos, age, duration: seconds, rgba });
+        spawn_piece(commands, scope, world, LightPiece { shape: LightShape::Ring { outline, width, up }, pos, age, duration: seconds, rgba });
     }
 }
 
@@ -74,6 +76,7 @@ pub(super) fn spawn_kick_flash(
     scope: Option<SessionSpawnScope>,
     world: &ae::World,
     pos: ae::Vec2,
+    up: ae::Vec2,
     reach: f32,
     rgba: [f32; 4],
     // Turns the splinters a little, so two kicks are not one picture.
@@ -84,7 +87,7 @@ pub(super) fn spawn_kick_flash(
     };
     for (index, (angle, length)) in SPLINTERS.into_iter().enumerate() {
         let angle = angle + ((index * 37 + salt * 11) as f32).sin() * 0.12;
-        let toward = ae::Vec2::new(angle.sin(), -angle.cos());
+        let toward = up * angle.cos() + up.perp() * angle.sin();
         let duration = SPLINTER_SECONDS * (0.8 + 0.4 * length);
         let shape = LightShape::Splinter { toward, length: reach * length };
         spawn_piece(commands, scope, world, LightPiece { shape, pos, age: 0.0, duration, rgba });
@@ -114,9 +117,9 @@ pub fn update_light_pieces(
         let opened = 1.0 - (1.0 - t).powi(3);
         let [r, g, b, a] = piece.rgba;
         let (centre, size, turn, alpha) = match piece.shape {
-            LightShape::Ring { width, .. } => {
+            LightShape::Ring { width, up, .. } => {
                 let width = width * (0.22 + 0.78 * opened);
-                (piece.pos, BVec2::new(width, width * RING_TILT), 0.0, a * (1.0 - t).powf(0.8))
+                (piece.pos, BVec2::new(width, width * RING_TILT), screen_angle(up.perp()), a * (1.0 - t).powf(0.8))
             }
             LightShape::Splinter { toward, length } => {
                 // Its near end leaves the feet as it goes, and it thins out.

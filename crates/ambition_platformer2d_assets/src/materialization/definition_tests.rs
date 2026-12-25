@@ -420,7 +420,8 @@ fn a_silent_character_is_provoked_into_its_providers_declared_policy() {
     app.register_character_catalog_fragment(
         CharacterCatalogFragment::from_ron("silent", None::<String>, EMPTY).unwrap(),
     );
-    app.register_character(CharacterDefinition::new("quiet", "Quiet", "declaring"));
+    app.register_character(CharacterDefinition::new("quiet", "Quiet", "declaring").with_contact_damage(Default::default()));
+    app.register_character(CharacterDefinition::new("harmless", "Harmless", "declaring"));
     app.register_character(
         CharacterDefinition::new("proud", "Proud", "declaring").with_provoked_profile_named("duelist"),
     );
@@ -439,6 +440,11 @@ fn a_silent_character_is_provoked_into_its_providers_declared_policy() {
         provoked("quiet"),
         (Some(300.0), Some("declaring::brawler".to_string())),
         "a character naming no provoked policy takes its provider's declared one"
+    );
+    assert_eq!(
+        provoked("harmless"),
+        (None, None),
+        "a body with nothing to hit with does not take the default policy of a fighter"
     );
     assert_eq!(
         provoked("proud"),
@@ -474,6 +480,7 @@ fn a_catalog_row_with_no_definition_is_prepared_with_its_providers_declarations(
                 manifest: "sprites/full/villager.ron",
                 tier: MainHall, body_kind: Standard, composition: None,
                 default_action_set: "peaceful",
+                contact_damage: Some((strength: 0.4, amount: 1)),
                 max_health: Some(7),
             ),
         },

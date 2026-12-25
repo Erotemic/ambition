@@ -35,21 +35,10 @@ that a step is not confirmed. None was reproduced in a running game.
 None open. One part of R4 stays: a character with its own combat profile does
 not use it when it is provoked; it gets the default provoked policy.
 
-### Medium
-
-- **R7. Some people with the `peaceful` kit turn hostile and never attack.** (T29,
-  T133, T216, T314) 65 people now wear `bare_hands`. The people left have no swing
-  drawn: `npc_exercise_reader`, `npc_manifest_clerk`, `npc_quine_freddy`,
-  `npc_mara_subclause`, `npc_rocq` and the five Geppetto and Subclause agents. Draw
-  one, or let the row state that it cannot be provoked. The news board, the animals
-  and the machines also chase and do nothing.
-
 ### Low
 
 - **R23.** The lever `hobford_barrier_lever` is public and opens both outpost
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
-- **R25.** If the bear misses the dial, the next try starts with the bear already
-  in the room. (T593, suspected)
 
 ## 2. Work that remains
 
@@ -114,7 +103,8 @@ not use it when it is provoked; it gets the default provoked policy.
 
 ### Bosses, enemies and NPCs
 
-- **Fight kits for every NPC.** (T29, T133, T216, partly) This is R7. Owner: item 6
+- **Fight kits for every NPC.** (T29, T133, T216, partly) A body with no attack is not provoked now
+  (2026-12-25). To let one fight, draw its swing and give its row a kit. Owner: item 6
   of the [cast queue](queues/cast-and-combat.md) and
   [combat quality](game/character-combat-quality.md).
 - **The message board fights back.** (T314, partly) Its `slash`, `hit` and `death`

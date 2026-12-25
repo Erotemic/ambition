@@ -368,6 +368,13 @@ impl PreparedKit {
         }
     }
 
+    /// Whether the kit has an attack: a verb of its action set, or a move
+    /// that is bound to one.
+    fn can_hurt(&self) -> bool {
+        let (actions, moveset) = self.baseline();
+        actions.can_attack() || actions.special.is_some() || !moveset.verbs.is_empty()
+    }
+
     /// The kit a body wearing this character starts from — the ONE answer the
     /// spawn grant and the persona derive both consume.
     pub fn baseline(&self) -> (crate::brain::ActionSet, MovesetContract) {
@@ -2137,15 +2144,11 @@ fn finalize_character(
     if !catalog_row.is_some_and(|row| row.tumbles) {
         actor_footwork.tumble_speed = 0.0;
     }
-    // The policy a provocation installs: the character's own, else its
-    // provider's declared default, else none, and a character with none is not
-    // provokable. Resolved here like every other silent-character answer.
-    let provoked_profile_ref = provoked_profile_ref
+    let own_provoked_profile = provoked_profile_ref
         .or_else(|| {
             let name = catalog_row?.provoked_profile.clone()?;
             Some(crate::brain::BrainProfileRef::new(name))
-        })
-        .or_else(|| authorities.declarations.as_ref()?.provoked_profile(&provider).cloned());
+        });
 
     // THE KIT. Decided here once rather than by whichever construction path
     // reaches it first, and derived under the character's own `ranged_execution`
@@ -2199,6 +2202,15 @@ fn finalize_character(
     // health below. A game can then state a whole creature in its row.
     let locomotion = locomotion.or_else(|| catalog?.locomotion(&id));
     let contact_damage = contact_damage.or_else(|| catalog_row?.contact_damage);
+    // The policy a provocation installs: the character's own, else its
+    // provider's declared default, else none, and a character with none is not
+    // provokable. The default is a fighter's, so only a body that can hurt
+    // takes it: one with nothing to hit with chased its foe and did nothing.
+    let provoked_profile_ref = own_provoked_profile.or_else(|| {
+        (kit.can_hurt() || contact_damage.is_some())
+            .then(|| authorities.declarations.as_ref()?.provoked_profile(&provider).cloned())
+            .flatten()
+    });
     let autonomous_policy = autonomous_policy.or_else(|| {
         let row = catalog_row?;
         match (&row.autonomous_profile, &row.named_autonomous_profile) {

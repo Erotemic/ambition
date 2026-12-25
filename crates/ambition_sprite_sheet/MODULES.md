@@ -25,7 +25,7 @@
 | [`portrait`](src/portrait.rs) | Runtime vocabulary for separately published dialogue portrait sheets. |
 | [`prop_sheets`](src/prop_sheets.rs) | The `prop_sheets` schema: the prop sheets a game draws, as data in its pack. |
 | [`published_cache`](src/published_cache.rs) | Cache derived sprite metadata. |
-| [`published_tree`](src/published_tree.rs) | Intern content identities and read native metadata text. |
+| [`published_tree`](src/published_tree.rs) | Intern content identities. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sprite_sheet`. |
 | [`sheet_mechanics`](src/sheet_mechanics.rs) | The mechanical projection of a sheet record: the part of it the simulation reads, for the content identity. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotCursor` for this crate's own types — the rollback checksum wire. |

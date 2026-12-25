@@ -415,8 +415,6 @@ links to.
   manifesto.
 - [`engine/body-anchor-bindings.md`](engine/body-anchor-bindings.md)
   — align independently mapped body points; retain domain relation policies.
-- [`engine/solid-return-policy.md`](engine/solid-return-policy.md) — what a solid
-  does when it returns and its place is occupied.
 - [`engine/slower-light.md`](engine/slower-light.md) — deferred 3D direction.
 
 ### Engine: AI, perception and dialogue

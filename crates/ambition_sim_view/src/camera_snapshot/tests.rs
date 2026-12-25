@@ -1691,6 +1691,47 @@ mod resolved_snapshot_lifetime_tests {
         view.frame().cloned()
     }
 
+    /// A view that names its own body eases over that body's blink, and frames
+    /// a body at half scale at its middle, as the shared view does.
+    #[test]
+    fn a_named_body_brings_its_own_blink_and_scale() {
+        use crate::local_view::ViewSubject;
+        let seen = |blinks: bool| {
+            let mut app = app_with_a_framed_cast();
+            let body = cast_member(&mut app, ae::Vec2::new(1000.0, 2000.0));
+            let mut state = ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState::default();
+            app.world_mut().entity_mut(body).insert(state);
+            let view = app.world().iter_entities().find(|entity| entity.contains::<ResolvedCameraSnapshot>()).unwrap().id();
+            app.world_mut().entity_mut(view).insert(ViewSubject(body));
+            for _ in 0..3 { app.update(); }
+            if blinks {
+                state.start_blink(ae::Vec2::new(1000.0, 2000.0));
+                app.world_mut().entity_mut(body).insert(state);
+            }
+            app.world_mut().get_mut::<ae::BodyKinematics>(body).unwrap().pos.x = 1400.0;
+            app.update();
+            frame_of(&app).unwrap().snapshot.center_world.x
+        };
+        assert!((seen(false) - 1400.0).abs() < 1.0, "a body that was put there is followed at once");
+        assert!(seen(true) < 1300.0, "a blink eases: {}", seen(true));
+
+        // The view of a small body is that much smaller, so the subject keeps
+        // its place in the frame. A crouch would move it.
+        let above = |scale: f32| {
+            let mut app = app_with_a_framed_cast();
+            let body = cast_member(&mut app, ae::Vec2::new(1000.0, 2000.0));
+            let mut kin = *app.world().get::<ae::BodyKinematics>(body).unwrap();
+            let base_size = kin.canonical_size;
+            kin.material = ae::frame::BodyMaterial::new(scale, bevy::math::Mat2::IDENTITY).unwrap();
+            app.world_mut().entity_mut(body).insert((kin, crate::pose_view::BodyPoseView { base_size, ..Default::default() }));
+            let view = app.world().iter_entities().find(|entity| entity.contains::<ResolvedCameraSnapshot>()).unwrap().id();
+            app.world_mut().entity_mut(view).insert(ViewSubject(body));
+            for _ in 0..3 { app.update(); }
+            2000.0 - frame_of(&app).unwrap().snapshot.center_world.y
+        };
+        assert!((above(0.5) - above(1.0) * 0.5).abs() < 0.01, "{} of {}", above(0.5), above(1.0));
+    }
+
     /// The scene's direction of a live room directs the shared snapshot of
     /// that room only. Which scene directs which room is playback's
     /// (`publish_scene_presentation`).

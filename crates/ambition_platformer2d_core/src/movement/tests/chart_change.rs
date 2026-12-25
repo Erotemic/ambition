@@ -200,3 +200,22 @@ fn a_fling_is_carried_along_the_bodys_own_run_axis() {
     let (run, vel) = carried(Vec2::X);
     assert!(vel.x > 0.0 && run.abs() < 1e-2, "a fall along its own down carries no run: run {run}, vel {vel:?}");
 }
+
+/// The step is cut in two at the crossing. A press on that tick is still one
+/// press.
+#[test]
+fn a_press_on_the_crossing_tick_occurs_once() {
+    let links = pair(PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::X), half_length: 40.0 });
+    let world = open_air();
+    let mut body = falling_body();
+    body.abilities.abilities = AbilitySet::sandbox_all();
+    let (model, mut clusters) = body.parts();
+    let result = step_motion(model, &mut clusters, MotionStepContext {
+        admission: Some(admitted(&links)), world: &world,
+        input: InputState { attack_pressed: true, ..InputState::default() }, frame: TEST_TUNING.frame(),
+        facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
+        pose_owned_externally: false, recovery_commitment_outstanding: false,
+    });
+    assert_eq!(result.events.chart_changes.len(), 1);
+    assert_eq!(result.events.operations.iter().filter(|op| **op == MovementOp::Slash).count(), 1, "{:?}", result.events.operations);
+}

@@ -3,6 +3,7 @@
 
 use super::BREAK_ON_STAND_SECONDS;
 use super::*;
+use super::returning::{Returning, ReturningPlace};
 use ambition_combat::{strike_weight::StrikeWeightRules, util::player_is_standing_on};
 use ambition_interaction::AcceptedBreakableDamage;
 use ambition_platformer2d_shared_tangle::{
@@ -22,12 +23,7 @@ use ambition_vfx::vfx::VfxInRoom;
 pub fn update_ecs_breakables(
     mut commands: Commands,
     world_time: Res<WorldTime>,
-    bodies: Query<
-        (
-            Entity,
-            &ambition_platformer2d_core::BodyKinematics,
-        ),
-    >,
+    mut place: ReturningPlace,
     mut banner: ResMut<GameplayBanner>,
     mut breakables: Query<
         (
@@ -58,6 +54,7 @@ pub fn update_ecs_breakables(
     // bullet-time alongside the player and enemies (ADR 0010).
     let rooms = freeze.live();
     let shared_dt = world_time.sim_dt();
+    let mut due = Vec::new();
     for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
         let dt = shared_dt * freeze.scale_of(entity);
         let room = rooms.of(entity);
@@ -65,21 +62,8 @@ pub fn update_ecs_breakables(
         if feature.broken() {
             if let Some(mut timer) = respawn_timer {
                 timer.0 = (timer.0 - dt).max(0.0);
-                // A solid one waits for the body that stands in its place.
-                let blocked = feature.state().collision == ambition_interaction::BreakableCollision::Solid
-                    && bodies.iter().any(|(body, kin)| {
-                        body != entity && rooms.of(body) == room && ae::AabbExt::strict_intersects(kin.aabb(), aabb.aabb())
-                    });
-                if timer.0 <= 0.0 && !blocked {
-                    feature.breakable.state = ambition_interaction::BreakableState::Intact;
-                    feature.breakable.health.reset();
-                    feature.crack_origin = None;
-                    feature.sever = Default::default();
-                    commands.entity(entity).remove::<RespawnTimer>();
-                    if feature.break_banner() {
-                        banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
-                    }
-                    vfx.write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ObjectRespawn, aabb.center)));
+                if timer.0 <= 0.0 {
+                    due.push((room, id.as_str().to_owned(), entity));
                 }
             }
             continue;
@@ -89,7 +73,7 @@ pub fn update_ecs_breakables(
         let Some(mut stand_timer) = stand_timer else {
             continue;
         };
-        let supported = breaks_on_stand && bodies.iter().any(|(body, kin)| {
+        let supported = breaks_on_stand && place.bodies().any(|(body, kin)| {
             rooms.of(body) == room && player_is_standing_on(kin.aabb(), aabb.aabb())
         });
         if supported {
@@ -128,6 +112,30 @@ pub fn update_ecs_breakables(
         } else {
             stand_timer.0 = (stand_timer.0 - dt * 2.0).max(0.0);
         }
+    }
+
+    // In identity order: a solid that returned this tick is a wall for what
+    // the next one pushes, and the room's composed walls do not have it yet.
+    due.sort();
+    let mut returned = Vec::new();
+    for (room, _, entity) in due {
+        let Ok((_, _, name, aabb, _, _, mut feature, _, _)) = breakables.get_mut(entity) else { continue };
+        if feature.state().collision == ambition_interaction::BreakableCollision::Solid {
+            let solid = Returning { entity, bounds: aabb.aabb(), room, own: feature.solid_return };
+            if !place.make_way(&mut commands, &solid, rooms, &responses.gravity, &returned) {
+                continue;
+            }
+            returned.push((room, aabb.aabb()));
+        }
+        feature.breakable.state = ambition_interaction::BreakableState::Intact;
+        feature.breakable.health.reset();
+        feature.crack_origin = None;
+        feature.sever = Default::default();
+        commands.entity(entity).remove::<RespawnTimer>();
+        if feature.break_banner() {
+            banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
+        }
+        vfx.for_room(room).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ObjectRespawn, aabb.center)));
     }
 }
 

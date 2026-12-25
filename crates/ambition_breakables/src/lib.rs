@@ -38,6 +38,9 @@ pub struct BreakableFeature {
     sever: ambition_vfx::sever::SeverCuts,
     /// Only a blast breaks it (`BreakableSpec::blast_only`).
     blast_only: bool,
+    /// What it does when it returns to an occupied place. `None`: the game's
+    /// rule (`BreakableSpec::solid_return`).
+    solid_return: Option<ae::crush::SolidReturn>,
 }
 
 impl BreakableFeature {
@@ -65,6 +68,7 @@ impl BreakableFeature {
             crack_origin: None,
             sever: Default::default(),
             blast_only: false,
+            solid_return: None,
         }
     }
 
@@ -157,6 +161,7 @@ pub use simulation::{
     AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, SeverBlow, StrikeCause, StrikeOrigin, sever_or_strike, strike,
     update_ecs_breakables,
 };
+mod returning;
 mod returns;
 pub use returns::{mirror_breakable_respawns, record_spent_breakables};
 

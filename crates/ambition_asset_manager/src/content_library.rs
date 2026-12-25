@@ -164,6 +164,11 @@ impl LibrarySnapshot {
 
     /// Keep library choices. For shared choices, use the incoming selected files.
     pub fn merge(&mut self, incoming: &Self) -> Result<(), String> {
+        // Nothing to join: the index of every file is made already.
+        if self.libraries.iter().next().is_none() && self.files.is_empty() {
+            *self = incoming.clone();
+            return Ok(());
+        }
         let mut libraries = self.libraries.clone();
         for library in incoming.libraries.iter() {
             libraries.insert(library.clone())?;
@@ -518,6 +523,23 @@ mod tests {
             "schema": SCHEMA, "id": id, "version": "1", "asset_roots":{"generated":"authored"}
         }).to_string()).unwrap();
         ContentLibrary::read(root.join("library.json")).unwrap()
+    }
+
+    /// The first library is taken with its index as it is. It is the index that a
+    /// join makes: the second library alone gives the same names either way.
+    #[test]
+    fn a_first_library_has_the_names_that_a_join_gives_it() {
+        let root = tempfile::tempdir().unwrap();
+        let mut first = LibrarySnapshot::default();
+        first.insert(library(root.path(), "first", "body.ron")).unwrap();
+        let names: Vec<_> = first.files.keys().cloned().collect();
+        let joined = index_files(first.files.iter()
+            .filter(|(key, file)| **key == format!("content://{}/{}", file.library, file.logical))
+            .map(|(_, file)| file.clone()));
+        assert_eq!(names, joined.keys().cloned().collect::<Vec<_>>());
+        assert!(first.libraries.get("first").is_some() && names.contains(&"body.ron".to_owned()));
+        first.insert(library(root.path(), "second", "body.ron")).unwrap();
+        assert!(!first.files.contains_key("body.ron"), "control: two libraries make the short name ambiguous");
     }
 
     #[test]

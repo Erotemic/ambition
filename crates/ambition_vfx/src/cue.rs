@@ -148,6 +148,8 @@ pub struct CueAt {
     pub pos: ae::Vec2,
     /// Which way it goes (world space, +y down). Zero: it has no direction.
     pub toward: ae::Vec2,
+    /// Away from the floor there: against the gravity of the body.
+    pub up: ae::Vec2,
     /// How strong it is, `0..=1`.
     pub strength: f32,
     /// How tall the body is, in world units.
@@ -158,11 +160,15 @@ pub struct CueAt {
 
 impl CueAt {
     pub fn new(cue: ParticleCue, pos: ae::Vec2) -> Self {
-        Self { cue, pos, toward: ae::Vec2::ZERO, strength: 1.0, size: 48.0, ring: RingShape::default() }
+        Self { cue, pos, toward: ae::Vec2::ZERO, up: ae::Vec2::NEG_Y, strength: 1.0, size: 48.0, ring: RingShape::default() }
     }
 
     pub fn toward(self, toward: ae::Vec2) -> Self {
         Self { toward, ..self }
+    }
+
+    pub fn up(self, up: ae::Vec2) -> Self {
+        Self { up, ..self }
     }
 
     pub fn strength(self, strength: f32) -> Self {

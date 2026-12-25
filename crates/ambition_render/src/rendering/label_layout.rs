@@ -579,11 +579,12 @@ pub fn layout_world_labels(
         &mut TextColor,
         Option<&WorldLabelStyle>,
         Option<&ambition_sim_view::PresentedForView>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
     let ease = ease_fraction(settings.opacity_ease_secs, time.delta_secs());
     if !settings.enabled {
-        for (mut label, text, font, layout, mut transform, mut visibility, mut text_color, style, _) in
+        for (mut label, text, font, layout, mut transform, mut visibility, mut text_color, style, ..) in
             &mut labels
         {
             let mut translation = label.anchor;
@@ -648,9 +649,18 @@ pub fn layout_world_labels(
                 )
             });
 
+        // The lowest view gets the labels of a live room that no view frames.
+        // They have no place in this room: not drawn, and not in the way.
+        for (mut label, .., mut visibility, _, _, key, stamp) in &mut labels {
+            if on_hand.drawn_for(key.copied()) == Some(view_entity) && is_elsewhere(stamp, room) {
+                label.rendered_opacity = 0.0;
+                visibility.set_if_neq(Visibility::Hidden);
+            }
+        }
+
         let mut placements: Vec<LabelPlacement> = Vec::new();
-        for (label, text, font, layout, _, _, _, _, key) in &labels {
-            if on_hand.drawn_for(key.copied()) != Some(view_entity) {
+        for (label, text, font, layout, _, _, _, _, key, stamp) in &labels {
+            if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_elsewhere(stamp, room) {
                 continue;
             }
             let mut anchor = label.anchor.truncate();
@@ -707,6 +717,7 @@ pub fn layout_world_labels(
 
         apply_view_layout(
             view_entity,
+            room,
             &on_hand,
             &resolved,
             zoom,
@@ -716,12 +727,22 @@ pub fn layout_world_labels(
     }
 }
 
+/// Whether a label is of another live room than `room`. One with no stamp is of
+/// the room that is looked at.
+fn is_elsewhere(
+    stamp: Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+) -> bool {
+    stamp.is_some_and(|stamp| stamp.0 != room)
+}
+
 /// Write one view's resolved layout onto that view's labels.
 /// Split out of [`layout_world_labels`] only for borrows: the label query
 /// is borrowed mutably while a map from this view's placements is alive.
 #[allow(clippy::type_complexity)]
 fn apply_view_layout(
     view_entity: Entity,
+    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     on_hand: &ambition_sim_view::ViewsOnHand,
     resolved: &std::collections::HashMap<&str, &LabelPlacement>,
     zoom: f32,
@@ -736,12 +757,13 @@ fn apply_view_layout(
         &mut TextColor,
         Option<&WorldLabelStyle>,
         Option<&ambition_sim_view::PresentedForView>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
-    for (mut label, _, _, _, mut transform, mut visibility, mut text_color, style, key) in
+    for (mut label, _, _, _, mut transform, mut visibility, mut text_color, style, key, stamp) in
         labels.iter_mut()
     {
-        if on_hand.drawn_for(key.copied()) != Some(view_entity) {
+        if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_elsewhere(stamp, room) {
             continue;
         }
         let Some(placement) = resolved.get(label.owner_id.as_str()) else {
@@ -1505,6 +1527,34 @@ mod tests {
                 [[0.0, 15.0], [20.0, 5.0]],
                 "each view must lay out its labels against its focus in the room it frames"
             );
+        }
+
+        /// A guest is in another live room and no local view frames it. Its signs
+        /// come to the host's view: they are not drawn, and do not push the signs
+        /// of the host's room.
+        #[test]
+        fn a_label_of_a_room_that_no_view_frames_is_not_drawn() {
+            use ambition_platformer2d_shared_tangle::lifecycle::{insert_live_room_component, spawn_live_room, InRoomInstance, LiveRoomInstance};
+            let mut world = World::new();
+            insert_live_room_component(&mut world, room());
+            let guest = LiveRoomInstance::ACTIVATION.next();
+            spawn_live_room(&mut world, guest, room());
+            world.insert_resource(settings());
+            world.init_resource::<Time>();
+            let view = spawn_view(&mut world, 0, TARGET_BELOW);
+            world.entity_mut(view).insert(ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot(Some(
+                ambition_sim_view::camera_snapshot::ResolvedCameraFrame {
+                    snapshot: Default::default(), follow_world: Default::default(), room: LiveRoomInstance::ACTIVATION,
+                },
+            )));
+            let here = spawn_label(&mut world, "b", ANCHOR_B, view);
+            // The same name and nearer the focus, so it would win the place.
+            let there = spawn_label(&mut world, "b", ANCHOR_A, view);
+            world.entity_mut(there).insert(InRoomInstance(guest));
+            world.run_system_once(layout_world_labels).unwrap();
+            assert_eq!(world.get::<Transform>(here).unwrap().translation, ANCHOR_B);
+            assert_ne!(world.get::<Visibility>(here), Some(&Visibility::Hidden));
+            assert_eq!(world.get::<Visibility>(there), Some(&Visibility::Hidden));
         }
 
         /// The one-view game is unchanged, also for labels that name no view.

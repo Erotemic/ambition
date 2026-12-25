@@ -6,7 +6,7 @@
 from over 100 fps on toothbrush to 20-30." The game had 4 CPUs of its own, which no
 agent could use. "They're loading too much. Especially because I was moving fast
 across the desert." Write it as a plan for later.
-**Queue:** [engine and release](../queues/engine-and-release.md#items), item 7.
+**Queue:** [engine and release](../queues/engine-and-release.md#items), item 6.
 **Evidence:** two captures of 2026-12-24 and a read of the code. This plan
 measured nothing new.
 
@@ -75,6 +75,15 @@ An agent on a VM can count the builds and the prepared rooms with no picture:
 one body with `hall_bench --room frontier_belt`, which also selects the method.
 
 ## Stage 2: no route map of the whole room in a tick
+
+**A crossing does not build them (measured 2026-12-24).** `hall_bench --room
+frontier_belt --cross 600` carries a player from one end to the other: no tick took
+over 100 ms in a debug build, and no map was made with the movement kernel. No sleeping
+hostile of the belt has a brain that navigates. The people who roam use the
+estimated method. So the first row of the table above is wrong about the cause. The
+capture has one long call, 45 s after the player came in, and does not say whose. A
+visit or an errand is the likely one: both always use the movement kernel. The bench
+prints who was on the way when such a map is made.
 
 **First part BUILT, 2026-12-24.** In a room wider than 7,680 px a map has links only
 in the band of 2,560 px that the body is in and the band on each side
@@ -180,6 +189,10 @@ measure before and after.
   write only a change.
 
 ## Stage 7: a hitch does not make a second one
+
+**BUILT 2026-12-24** (`limit_local_catch_up`): 4 ticks, for a game with no other
+machine in it. In the 22:36Z capture the stop of 1.96 s was followed by 8 frames of
+about 300 ms, so it was more than 4 s to the player. Unit tested, not seen in a game.
 
 Bevy gives at most 250 ms to one frame, and nothing here sets another limit. So one
 long frame can cause 15 ticks in the next one. For a local game, limit it to about 4

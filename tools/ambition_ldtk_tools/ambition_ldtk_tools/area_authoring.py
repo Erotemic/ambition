@@ -1430,7 +1430,8 @@ def snap_entity_to_surface(
     # Walk every row top-down. A row qualifies when the rect's column span is
     # all Solid/OneWayUp and the body rows above it (where the rect sits) are
     # empty — otherwise the rect geometry intersects level geometry.
-    body_rows = max(1, height // grid_size)
+    # A body that reaches into a row fills it.
+    body_rows = max(1, -(-height // grid_size))
     candidates: list[tuple[int, str]] = []
     for r in range(c_hei):
         row_cells = [csv[r * c_wid + c] for c in range(cx_start, cx_end_excl)]

@@ -72,7 +72,7 @@ pub(crate) fn project_rows(rows: &[crate::baked_part_flipbooks::PartFlipbookRow]
             &sources,
             |bytes| bincode::deserialize(bytes).ok(),
             || {
-                let kept: Kept = project(crate::published_tree::texts(full.clone()));
+                let kept: Kept = project(&full);
                 bincode::serialize(&kept).ok()
             },
         );
@@ -164,25 +164,25 @@ fn dressed_landmarks(published: ambition_sprite_part_format::parts::Published, w
 }
 
 /// The landmark tables of the published full-resolution flipbooks `full`
-/// (`(target, ron_text)`), and each look with the key of its base.
+/// (`(target, file)`), and each look with the key of its base.
 ///
-/// It parses every flipbook (about 1.5 s of RON on one thread, measured
-/// 2026-10-11), so the texts are parsed on up to six threads.
-fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>) {
+/// Each table comes through its own row of the development cache, so after a
+/// publish only the changed files are parsed again.
+fn project(full: &[(String, std::path::PathBuf)]) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>) {
     let threads = crate::parallel_workers().clamp(1, 6);
     let chunk = full.len().div_ceil(threads).max(1);
-    let texts: std::collections::HashMap<&str, &str> = full.iter().map(|(key, text)| (*key, text.as_str())).collect();
+    let read = |path: &std::path::Path| crate::baked_part_flipbooks::read_published_file(path.to_str()?).ok();
+    let files: std::collections::HashMap<&str, &std::path::Path> = full.iter().map(|(key, path)| (key.as_str(), path.as_path())).collect();
     let found: Vec<(String, Projected)> = std::thread::scope(|scope| {
         let workers: Vec<_> = full
             .chunks(chunk)
             .map(|part| {
                 scope.spawn(move || {
                     part.iter()
-                        .filter_map(|(key, text)| {
+                        .filter_map(|(key, path)| {
                             // A table that does not read is refused where a
                             // sheet realizes it; it has no landmarks here.
-                            let published = ambition_sprite_part_format::read_ron(text).ok()?;
-                            Some(((*key).to_owned(), projected(key, published)?))
+                            Some((key.clone(), projected(key, read(path)?)?))
                         })
                         .collect::<Vec<_>>()
                 })
@@ -197,7 +197,7 @@ fn project(full: Vec<(&'static str, String)>) -> (Vec<(String, Vec<u8>)>, Vec<(S
         match found {
             Projected::Worn { base, published } => {
                 let wardrobe = wardrobes.entry(base).or_insert_with_key(|base| {
-                    texts.get(base.as_str()).and_then(|text| ambition_sprite_part_format::read_ron(text).ok())
+                    files.get(base.as_str()).and_then(|path| read(path))
                 });
                 let table = wardrobe.as_ref().and_then(|wardrobe| dressed_landmarks(*published, wardrobe));
                 tables.extend(table.map(|bytes| (key, bytes)));

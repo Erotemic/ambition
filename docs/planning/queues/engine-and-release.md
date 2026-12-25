@@ -27,14 +27,11 @@ story that we can trust.
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
-6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
-   let a game set the policy. Do stages 1 and 2 of the
-   [plan](../engine/solid-return-policy.md). It is independent of the items above.
-7. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
+6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
-   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 6.
-   The first thing to correct: a creature that wakes builds a route map of the whole
-   room inside a tick, 1.9 s in one capture (with Tracy).
+   [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
+   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
+   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
 
 ## Story route
 
@@ -128,17 +125,18 @@ machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the t
 the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
 and 2.8.
 
-- **The sprite tables** (`prepare_sheet_table`) are 2.9 s of the 6.6 s, by the log
-  lines at 1.6, 3.5 and 4.5 s. A test on the VM with the part tables already
-  loaded takes 1.0 s with 12 threads and 3.8 with 1 (debug build). So the likely rest is
-  the files on disk and the landmarks of each part table (391 MiB, `baked_landmarks.rs`).
-  That work uses each core, so a machine with 4 CPUs waits longer. Not measured.
-- **Done:** the rigs and portraits are read in parallel (1.2 s to 1.0 in that test).
-  Portraits are 0.04 s: their log line comes after other work.
-- **Next:** write the landmarks when the art is published, and read that small file
-  at the start. The Tracy capture gives 5.3 s to `AmbitionGameSimulationPlugin`;
-  the plugins in it are 1.8 s of that. Its own part (`init_sandbox_resources`)
-  has no zones.
+- **Timed on the VM** (debug build, warm files, from the pack to the end of
+  `init_sandbox_resources`): 2.7 s, with no large part. Libraries 0.55, pack 0.5, sprite
+  tables 0.9, the rest of the sprite content 0.65, characters 0.1. With 4 CPUs it is 3.1 s.
+  The 5.3 s of `AmbitionGameSimulationPlugin` in the Tracy capture holds these: a
+  build ran at the time.
+- **Done:** the first launch after an art publish projected the landmarks of the whole
+  cast from text, because one cache row held them all. It now takes each table from
+  its own row: 3.7 s to 0.31 (debug build, 12 threads). A launch with no change takes
+  0.02 s. The rigs and portraits are read in parallel (1.2 s to 1.0).
+- **Done:** the index of the library's files is made once and not twice.
+- **Next, if it matters:** a cache of the prepared library index, keyed by
+  `published.json`. Each other step is under 0.4 s.
 
 ## Limits
 

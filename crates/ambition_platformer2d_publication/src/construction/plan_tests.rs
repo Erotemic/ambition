@@ -152,8 +152,9 @@ fn an_authored_ground_item_naming_an_unknown_held_item_fails_the_plan() {
 #[test]
 fn every_reinstatable_record_can_be_relocated() {
     let mut room = empty_room("hall");
-    room.ground_items
-        .push(ground_item("pickup_a", REAL_HELD_ITEM));
+    let mut apple = ground_item("pickup_a", REAL_HELD_ITEM);
+    apple.hang_seconds = Some(16.0);
+    room.ground_items.push(apple);
     let requests = reinstatable_authored_requests(&room).expect("the fixture resolves");
     assert!(
         !requests.is_empty(),
@@ -175,6 +176,7 @@ fn every_reinstatable_record_can_be_relocated() {
             panic!("a relocated ground item is still a ground item");
         };
         assert_eq!(spec.pos, somewhere_else);
+        assert_eq!(spec.hang_seconds, None, "a picked apple does not hang where it was put down");
     }
 }
 

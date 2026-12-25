@@ -151,7 +151,7 @@ pub fn wait_for_train_descriptor() -> CommandDescriptor {
 }
 
 /// `world.wait_for_train`: refuses when no live room has a car of the train on a path.
-pub fn wait_for_train(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+pub fn wait_for_train(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
     let Some(train) = args[0].as_name() else {
         return CommandOutcome::refused("`world.wait_for_train` takes a train name");
     };
@@ -180,7 +180,7 @@ pub fn wait_for_train(world: &mut World, args: &[AuthoredArg], _: &CommandContex
         world.entity_mut(body).insert(BodyStart { rides: Some(ride), ..Default::default() });
     }
     let hours = wait / f64::from(cycle.day_length_s.max(f32::EPSILON)) * 24.0;
-    world.insert_resource(crate::world_facts::waited(clock, &cycle, hours as f32));
+    crate::world_facts::jump_clock(world, context.room, crate::world_facts::waited(clock, &cycle, hours as f32), &cycle);
     world.resource_scope(|world, mut seen: Mut<TrainsSeen>| {
         seen.take_new_places(rooms.iter_mut(world).flat_map(|(_, set)| &mut set.into_inner().0));
     });

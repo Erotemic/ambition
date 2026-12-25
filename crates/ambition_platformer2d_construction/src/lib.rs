@@ -2048,6 +2048,8 @@ pub fn relocate_request(
     match &mut request.parameters {
         ActorConstructionParams::GroundItem { spec, .. } => {
             spec.pos = at;
+            // It was picked and put down, so it grows on no stem now.
+            spec.hang_seconds = None;
             true
         }
         // A body's `at` is its FEET (`body_whereabouts`): a placement body

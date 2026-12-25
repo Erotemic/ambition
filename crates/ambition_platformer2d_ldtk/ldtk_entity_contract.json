@@ -431,6 +431,17 @@
           "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
         },
         {
+          "name": "solid_return",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Wait",
+            "Push"
+          ],
+          "sample": "Push",
+          "note": "What a solid that returns does with an item or a living body in its place. Absent is the game's rule: push an item, wait for a body."
+        },
+        {
           "name": "present_when",
           "presence": "optional",
           "patterns": [
@@ -901,6 +912,17 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "only a blast (a thrown bomb) breaks it; a blade's blow does nothing (story: bombs open cracked walls that swords cannot break). Absent is false."
+        },
+        {
+          "name": "solid_return",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Wait",
+            "Push"
+          ],
+          "sample": "Push",
+          "note": "What a solid that returns does with an item or a living body in its place. Absent is the game's rule: push an item, wait for a body."
         },
         {
           "name": "present_when",

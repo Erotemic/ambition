@@ -26,6 +26,10 @@ pub const FOLLOW_PLACE: &str = "follow:";
 /// How near the leader a follower stops, world units.
 pub const FOLLOW_KEEP: f32 = 96.0;
 
+/// A follower further than this from its leader goes at the leader's top speed
+/// until it is near again.
+pub const FOLLOW_CATCH_UP: f32 = 1.5 * FOLLOW_KEEP;
+
 /// How far the leader moves before the follower takes a new walk to it.
 pub const FOLLOW_RETARGET: f32 = 48.0;
 

@@ -17,27 +17,17 @@ three readers, one part each. This is not a read of all the code around it.
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
-| S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
-| S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
-| S53 | medium | 88% | checked | The host sees the signs of a room that only a guest is in, over its own room |
-| S54 | low | 88% | checked | Charge and parry sounds are heard in every live room |
 | S55 | low | 82% | checked | A brick that a rewind restores stays invisible |
 | S56 | low | 98% | run | The map validator does not see painted walls |
 | S57 | low | 97% | run | `area create --replace-existing` refuses a room with `connect_to` the second time |
-| S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
-| S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
-| S60 | low | 85% | checked | The camera of a second player cuts on each blink |
-| S64 | medium | 80% | checked | A press on the tick that a body crosses a portal counts twice |
-| S65 | low | 85% | checked | An apple that was picked and put down hangs again after a room rebuild |
-| S66 | low | 85% | checked | A computer fighter can hold a NaN stick in a room with an open edge |
 | S67 | low | 75% | traced | A save in the middle of a Monty round offers "door 0" and "door 0" |
 | S68 | low | 80% | checked | The custody handoff looks for the new holder on the session root, not the room root |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
 S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid that never
-returns while an item lies in its place) is now a plan:
-[solid return policy](engine/solid-return-policy.md).
+returns while an item lies in its place) is fixed:
+[obstruction and crushing](../systems/collision-geometry-and-secondary-physics.md#obstruction-and-crushing).
 
 **S50 to S68 were read against** `0e6606b491`. This is a deep read of old code that no
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
@@ -129,99 +119,6 @@ keeps its count was not read to the end.
 wait for the end of the battle, and compare each drawn pile with `War::count`. Disproved
 if they are equal.
 
-### S47. A rest until morning, and a wait for a train, are lost when another room rewinds
-
-Static only. Confidence 88%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_runtime/src/world_facts.rs` (`wait_until`),
-`crates/ambition_platformer2d_runtime/src/trains.rs` (`wait_for_train`)
-
-**Scenario:** hosted, two rooms live. A player rests until morning. A few ticks later a
-late input of a guest rewinds the other room to a tick before the rest. The rewind puts
-the shared day clock back to its save, and the replay adds only the jumps that
-`ClockJumpsInRooms` holds. This jump is not there, so it is evening again for everyone.
-The scene or the talk that made the jump does not run again.
-
-**Why it survives:** the fix added `jump_clock`, which records a jump. `world.wait` and
-`world.advance_clock` use it. `world.wait_until` and `world.wait_for_train` still write
-the clock with `insert_resource`. One live room does not show it.
-
-**Reach:** `rest.yarn` ("until evening", "until morning") and three commands in
-`cutscenes/west.ron`.
-
-**Direction:** send both through `jump_clock`, with the room of the command's context.
-
-**Confidence:** 88%. All writers of `DayClock` were listed, and the rewind was read.
-
-**Confirm:** in a test with two live rooms, run `world.wait_until morning` in room A, then
-rewind room B to a tick before it. Disproved if the clock is still at morning.
-
-### S48. Foot dust is drawn at the head of a body that stands on a ceiling
-
-Static only. Confidence 85%. Checked. Severity: low (picture only).
-
-`crates/ambition_platformer2d_runtime/src/movement_fx.rs` (`emit_movement_fx`),
-`crates/ambition_render/src/fx/cue.rs` (`spawn_particles`)
-
-**Scenario:** a body jumps in a gravity zone whose direction is `up` (`gravity_lab`,
-`gnu_ton_orchard`, `ceiling_cross`). `feet` is the middle of the body plus half its height
-along world +y, so the dust is at its head. In a sideways zone it is beside the body. The
-floor splat goes along world up, and `Throw::Ground` and `Throw::Up` use world axes too.
-
-**Why it survives:** a landing already used this place. The change to cues now uses it for
-jumps, dodges, knockdowns and ledge moves, whose dust was at the middle of the body, which
-is the same place in every frame.
-
-**Direction:** give `emit_movement_fx` the gravity direction of the body, as
-`locomotion_dust.rs` has it for `feet`, and give `CueAt` the "up" of the floor.
-
-**Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
-the position of the `FootPush` cue. Disproved if it is on the ceiling side.
-
-### S53. The host sees the signs of a room that only a guest is in, over its own room
-
-Static only. Confidence 88%. Checked. Severity: medium.
-
-`crates/ambition_render/src/rendering/label_layout.rs` (`layout_world_labels`),
-`per_view.rs:159` (`ViewSights::drawers`), `view_isolation.rs` (`isolate_live_rooms`)
-
-**Scenario:** two rooms are live and the only local view frames one of them, as on the host
-when a guest is in another room. The room visuals are made for each live room. A sign of the
-room that no view frames is given to the lowest view. The doc of `drawers` says that such a
-drawing "is placed nowhere and not drawn", and the parallax and the motes obey this with
-`sight_for(key, stamp)`. The label pass reads the key and never the room of the label, so it
-places the sign and makes it visible. `isolate_live_rooms` does not move it to its own room's
-layer, because it skips each drawing that is keyed to a view. With one view the sign stays on
-the world layer, which each camera draws. So signs, chest names and "ONE WAY" plates of the
-other room lie over the host's room, and push the host's own signs aside.
-
-**Why it survives:** each label test gives a label to a view that frames its room. The
-two-room test in `local_play_modes.rs` has one view for each room.
-
-**Direction:** in the label pass, hide a label whose `InRoomInstance` is not the room that the
-view frames, and give it no place in the layout.
-
-**Confidence:** 88% — the mirror, the layout and both isolation passes were read.
-
-**Confirm:** two live rooms, one view that frames the first, one `StaticWorldLabel` stamped
-with the second. Run `mirror_for_each_view::<WorldLabel>` and `layout_world_labels`. Disproved
-if the label is `Hidden`.
-
-### S54. Charge and parry sounds are heard in every live room
-
-Static only. Confidence 88%. Checked. Severity: low.
-
-`crates/ambition_render/src/rendering/body_cues.rs:81,89,136`
-
-**Scenario:** the three cues are written without a listening space, and a spatial sound with no
-space reaches a listener in any room. A parry in a guest's room is heard by the host, as if it
-came from the same coordinates of the host's room.
-
-**Direction:** `sfx.in_space(ambition_vfx::sfx_space(room))`. The actor rows have `room`; for a
-body row ask `LiveRooms`.
-
-**Confirm:** two live rooms with a parry in the second. Disproved if the message has a `space`.
-
 ### S55. A brick that a rewind restores stays invisible
 
 Static only. Confidence 82%. Checked. Severity: low.
@@ -277,103 +174,6 @@ hand-edited and its own generator refuses it.
 **Direction:** replace the door that this area made before, and record the target room again.
 
 **Confirm:** run the command twice on a scratch copy of a world.
-
-### S58. The floor snap of the map tools ignores the top part of a body
-
-Static only for the game; reproduced by a call of the function. Confidence 97%. Severity: low.
-
-`tools/ambition_ldtk_tools/ambition_ldtk_tools/area_authoring.py` (`snap_entity_to_surface`)
-
-**Scenario:** the number of free rows is `height // grid_size`, which rounds down. A body of
-28 x 46 px is put in a gap of 32 px, with its head in the ceiling.
-
-**Direction:** round up.
-
-**Confirm:** snap a 46 px body into a 32 px gap. Disproved if it is refused or put elsewhere.
-
-### S59. In a split view, a body that a portal pair made smaller is framed as if it crouched
-
-Static only. Confidence 92%. Checked. Severity: low.
-
-`crates/ambition_sim_view/src/camera_snapshot.rs`, about 2180 (`view_focus`)
-
-**Scenario:** `base_size` comes from the pose and has no scale, and `size` is the physical size.
-The camera reads the difference as a crouch, so its centre is wrong by half the difference. The
-default path multiplies by `material.scale()`, with a comment on this same fault.
-
-**Direction:** do the same in `view_focus`.
-
-**Confirm:** a seat view on a body at half scale. Disproved if the focus is the body's centre.
-
-### S60. The camera of a second player cuts on each blink
-
-Static only. Confidence 85%. Checked. Severity: low.
-
-`crates/ambition_sim_view/src/camera_snapshot.rs` (the explicit views get `blink: None`)
-
-**Scenario:** the first player's camera eases over a blink. For a view with a named subject the
-blink is not given, so the move reads as a body that was placed, and the camera snaps.
-
-**Direction:** read `PlayerBlinkCameraState` of the view's own subject. Each player body has it.
-
-**Confirm:** blink with the second player in a split, and read the camera centre of the next
-frames. Disproved if it eases.
-
-### S64. A press on the tick that a body crosses a portal counts twice
-
-Static only. Confidence 80%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/kernel/continuation.rs:76,119`
-(`step_through_crossings`)
-
-**Scenario:** the step is cut at the crossing, and each part runs the whole step with the same
-input. Only the axes and the facing change. So a jump press on that tick jumps in the first part
-and fills the buffer again in the second, which spends an air jump. A fly toggle is undone. A slash
-and its recoil occur twice. The control timers go down by two ticks.
-
-**Reach:** each portal pair, for an axis body. It needs a press on that one tick, so it is rare.
-
-**Direction:** give the press and release edges and the control time to one part only.
-
-**Confidence:** 80% — not each release edge was followed through the second part.
-
-**Confirm:** a test like those in `tests/chart_change.rs`: jump from the ground on the crossing tick
-with one air jump. Disproved if the air jump is still there.
-
-### S65. An apple that was picked and put down hangs again after a room rebuild
-
-Static only. Confidence 85%. Checked. Severity: low.
-
-`crates/ambition_platformer2d_construction/src/lib.rs:2044` (`relocate_request`)
-
-**Scenario:** a picked apple is put on the floor, and the player leaves the room and returns. The
-plan moves the authored item and keeps its `hang_seconds`, so the apple starts small, grows on the
-floor and shakes, for up to 16 seconds. The release code says that a picked apple does not hang
-again.
-
-**Reach:** the `gnu_ton_*` rooms.
-
-**Direction:** set `spec.hang_seconds = None` in the `GroundItem` arm.
-
-**Confirm:** plan a `Placed` row for an item with `hang_seconds`. Disproved if the built entity has
-no `HangingItem`.
-
-### S66. A computer fighter can hold a NaN stick in a room with an open edge
-
-Static only. Confidence 85%. Checked. Severity: low.
-
-`crates/ambition_combat/src/brain/fighter/reeling.rs` (`survival_stick`)
-
-**Scenario:** an edge with no authored margin is infinite. The centre of the box is then NaN or
-infinite, and the stick is NaN when the fighter is in hitstun, in the air and almost still. The air
-control reads NaN as no input, so shipped rooms show little. A stage with directional influence and
-an open edge can get a NaN position.
-
-**Direction:** steer to the centre of `view.stage.bounds`, which is finite, and return `None` for a
-length that is not finite. `ControlledFlight::recovery_input` uses the same centre.
-
-**Confirm:** a unit test of `survival_stick` with both side edges infinite and zero velocity.
-Disproved if the axes are finite.
 
 ### S67. A save in the middle of a Monty round offers "door 0" and "door 0"
 

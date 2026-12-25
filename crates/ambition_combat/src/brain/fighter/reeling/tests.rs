@@ -445,3 +445,15 @@ fn in_turned_gravity_a_tumbling_body_techs_the_landing_toward_its_own_down() {
     assert!(!tech_press(Perceived::cheating(&falling_toward_x(far, 600.0))), "still far from it");
     assert!(!tech_press(Perceived::cheating(&falling_toward_x(close, -600.0))), "moving away from it");
 }
+
+/// A room with an open edge has no death line there. The stick of a body that
+/// barely moves still points at the middle of the room, and is a number.
+#[test]
+fn an_open_edge_still_gives_a_finite_stick() {
+    let mut view = reeling(ae::Vec2::new(100.0, 300.0), ae::Vec2::ZERO);
+    view.blast = Some(ae::Aabb {
+        min: ae::Vec2::new(f32::NEG_INFINITY, -100.0).into(),
+        max: ae::Vec2::new(f32::INFINITY, 700.0).into(),
+    });
+    assert_eq!(stick(&view), ae::LocalAxes::new(1.0, 0.0));
+}

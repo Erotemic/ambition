@@ -216,6 +216,44 @@ pub fn full_solids(world: &ae::World, except: Option<&ae::GeoId>) -> Vec<Aabb> {
         .collect()
 }
 
+/// `body` without its outer 0.1 px: what lies on a floor or against a wall can
+/// be a rounding error inside it, and still counts as beside it.
+pub fn without_skin(body: Aabb) -> Aabb {
+    use ae::AabbExt;
+    Aabb::new(body.center(), (body.half_size() - Vec2::splat(0.1)).max(Vec2::ZERO))
+}
+
+/// The nearest place across `down` where `body` is out of `leaving`: 1 px
+/// steps to both sides, the negative side first at equal distance. A side ends
+/// at the first step that meets one of `walls` or leaves `room`, so nothing
+/// goes through a wall. `None`: neither side has a place.
+///
+/// Unlike the ejection of a pinched body, this goes as far as it must.
+pub fn place_beside(body: Aabb, leaving: Aabb, down: Vec2, walls: &[Aabb], room: Aabb) -> Option<Vec2> {
+    use ae::AabbExt;
+    let (across, reach) = if down.x.abs() > down.y.abs() {
+        (Vec2::Y, body.height() + leaving.height())
+    } else {
+        (Vec2::X, body.width() + leaving.width())
+    };
+    let core = without_skin(body);
+    let mut open = [true; 2];
+    for step in 1..=reach.ceil() as i32 {
+        for (side, sign) in [-1.0, 1.0].into_iter().enumerate() {
+            if !open[side] { continue; }
+            let offset = across * (sign * step as f32);
+            let there = core.translated(offset);
+            let inside = there.min.cmpge(room.min).all() && there.max.cmple(room.max).all();
+            if !inside || walls.iter().any(|wall| there.strict_intersects(*wall)) {
+                open[side] = false;
+            } else if !body.translated(offset).strict_intersects(leaving) {
+                return Some(offset);
+            }
+        }
+    }
+    None
+}
+
 /// The room's one-way supports but `except`.
 pub fn one_way_supports(world: &ae::World, except: Option<&ae::GeoId>) -> Vec<Aabb> {
     world.blocks.iter()
@@ -229,6 +267,28 @@ mod tests {
     use super::*;
 
     fn aabb(min: Vec2, size: Vec2) -> Aabb { Aabb::new(min + size * 0.5, size * 0.5) }
+
+    /// The near side first, the negative side on a tie; a wall or the room's
+    /// edge ends a side even when there is free space past it.
+    #[test]
+    fn a_place_beside_is_the_nearest_with_no_wall_between() {
+        let room = aabb(Vec2::ZERO, Vec2::splat(200.0));
+        let solid = aabb(Vec2::new(80.0, 80.0), Vec2::splat(20.0));
+        let down = Vec2::Y;
+        let left = aabb(Vec2::new(82.0, 90.0), Vec2::splat(10.0));
+        let middle = aabb(Vec2::new(85.0, 90.0), Vec2::splat(10.0));
+        assert_eq!(place_beside(left, solid, down, &[], room), Some(Vec2::new(-12.0, 0.0)));
+        assert_eq!(place_beside(middle, solid, down, &[], room), Some(Vec2::new(-15.0, 0.0)));
+        let thin = aabb(Vec2::new(76.0, 80.0), Vec2::new(2.0, 20.0));
+        assert_eq!(place_beside(left, solid, down, &[thin], room), Some(Vec2::new(18.0, 0.0)));
+        let far = aabb(Vec2::new(102.0, 80.0), Vec2::new(2.0, 20.0));
+        assert_eq!(place_beside(left, solid, down, &[thin, far], room), None);
+        let narrow = aabb(Vec2::new(75.0, 0.0), Vec2::new(125.0, 200.0));
+        assert_eq!(place_beside(left, solid, down, &[], narrow), Some(Vec2::new(18.0, 0.0)));
+        assert_eq!(place_beside(middle, solid, Vec2::X, &[], room), Some(Vec2::new(0.0, 10.0)));
+        let floor = aabb(Vec2::new(0.0, 99.99), Vec2::new(200.0, 20.0));
+        assert_eq!(place_beside(left, solid, down, &[floor], room), Some(Vec2::new(-12.0, 0.0)), "lying on the floor");
+    }
 
     #[test]
     fn contact_time_is_the_first_touch_along_the_move() {

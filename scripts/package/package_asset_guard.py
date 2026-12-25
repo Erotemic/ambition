@@ -837,6 +837,16 @@ def unplayed_music_parts(
     return {path for song, paths in parts.items() if song not in kept for path in paths}
 
 
+# Whole-figure sheets of a boss that the game draws from separate bodies: GNU-ton,
+# his giant and its fist each have a sheet of their own. The art tools read these.
+ART_TOOL_SHEET_RE = re.compile(r"/gnu_ton_boss/(?:gnu_ton_boss|giant_gnu_hands)_spritesheet(?:[._]\d+)?\.png$")
+
+
+def art_tool_sheets(files: dict[str, SourceFile]) -> set[str]:
+    """The pages that no game loads. Their tables stay in the binary."""
+    return {path for path, item in files.items() if ART_TOOL_SHEET_RE.search(item.logical_path or "")}
+
+
 def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
     """The sprite tables of a library. The app holds each one in its binary
     (`ambition_content_pack::embed`), and `SheetTexts` reads only those: a
@@ -912,7 +922,8 @@ def build_contract(
     # Select before deduplication. A retained image can share an omitted image's bytes.
     if profile == "android" and pack is not None:
         unused = unplayed_music_parts(source_files, declarations, songs_played_in_parts(repo))
-        for path in android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files) | unused:
+        for path in (android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files)
+                     | art_tool_sheets(source_files) | unused):
             del source_files[path]
             del entries[path]
     packaged_files = package_sources(source_files, policy=policy)

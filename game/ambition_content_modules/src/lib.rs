@@ -12,6 +12,7 @@
 
 pub mod beam;
 pub mod contextual_blink;
+pub mod cues;
 mod danger;
 pub mod dive;
 pub mod echo_fan;

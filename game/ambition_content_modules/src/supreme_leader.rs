@@ -50,9 +50,10 @@ use ambition_boss_special_port::{
     SummonSide,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldRay, HeldRayPort, Lightning,
+    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldRay, HeldRayPort, Lightning,
     LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -257,8 +258,6 @@ const HOLD_S: f32 = 0.06;
 const CRIMSON: [f32; 4] = [1.0, 0.22, 0.18, 1.0];
 const TETHER: [f32; 4] = [1.0, 0.2, 0.14, 0.45];
 const GOLD: [f32; 4] = [1.0, 0.82, 0.4, 1.0];
-const SMOKE: [f32; 4] = [0.5, 0.48, 0.52, 0.9];
-const DUST: [f32; 4] = [0.74, 0.70, 0.66, 1.0];
 const VIOLET: [f32; 4] = [0.7, 0.45, 1.0, 1.0];
 
 const SFX_ORDER: &str = "faction.military.radio_chirp";
@@ -514,6 +513,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 LightningPort::KEY,
                 LightningAuraPort::KEY,
                 CameraShakePort::KEY,
@@ -652,7 +652,7 @@ fn call_uplink(inv: &mut Invocation<'_>, c: &mut Conductor, hall: Hall, x: f32, 
     play(inv, SFX_ZAP, feet)?;
     play(inv, SFX_LAND, feet)?;
     shake(inv, 6.0)?;
-    burst(inv, feet, 30, 300.0, DUST, "dust")?;
+    cue(inv, cues::HEAVY_LANDING, feet, 0.8)?;
     burst(inv, Vec2::new(x, hall.floor - DISH), 18, 260.0, CRIMSON, "spark")
 }
 
@@ -660,7 +660,7 @@ fn call_uplink(inv: &mut Invocation<'_>, c: &mut Conductor, hall: Hall, x: f32, 
 fn dismiss_uplink(inv: &mut Invocation<'_>, c: &mut Conductor, hall: Hall) -> Result<(), Fault> {
     if c.uplink_up {
         inv.submit::<BossDismissSummonPort>(BossDismissSummon { label: UPLINK_LABEL.into(), serial: vec![c.uplink_serial] })?;
-        burst(inv, Vec2::new(c.uplink_x, hall.floor - 80.0), 24, 260.0, SMOKE, "dust")?;
+        cue(inv, cues::SMOKE_BOMB, Vec2::new(c.uplink_x, hall.floor - 80.0), 1.0)?;
     }
     c.uplink_up = false;
     c.uplink_seen = false;
@@ -719,7 +719,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             play(inv, SFX_BREAK, dish)?;
             shake(inv, 7.0)?;
             burst(inv, dish, 36, 340.0, GOLD, "spark")?;
-            burst(inv, dish, 20, 200.0, SMOKE, "dust")?;
+            cue(inv, cues::MACHINE_SMOKE, dish, 1.0)?;
             if boss.alive && c.woke && c.beat.is_none() {
                 c.report = Some(0.0);
                 play(inv, SFX_ORDER, at)?;
@@ -940,7 +940,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.overheat = Some(0.0);
                     let orb = at + Vec2::new(b.orb_mandate().x * side, b.orb_mandate().y);
                     play(inv, SFX_OVERHEAT, orb)?;
-                    burst(inv, orb, 24, 140.0, SMOKE, "dust")?;
+                    cue(inv, cues::MACHINE_SMOKE, orb, 0.9)?;
                 }
                 _ => {}
             }
@@ -1209,7 +1209,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         *t += dt;
         if (*t / 0.3).floor() != ((*t - dt) / 0.3).floor() {
             let orb = pos + Vec2::new(b.orb_standing().x * side, b.orb_standing().y);
-            burst(inv, orb, 5, 80.0, SMOKE, "dust")?;
+            cue(inv, cues::MACHINE_SMOKE, orb, 0.3)?;
         }
     }
     if c.emergency && c.ticks % 2 == 0 {

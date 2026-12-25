@@ -25,9 +25,10 @@ use ambition_boss_special_port::{
     DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort,
+    BodySound, BodySoundPort, Burst, BurstPort, CuePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort,
     RidingKnockback,
 };
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -115,7 +116,6 @@ const SFX_WHIP: &str = "boss.flying_spaghetti_monster.noodle_whip";
 const SFX_MEATBALL: &str = "boss.flying_spaghetti_monster.meatball_impact";
 const SFX_SPLASH: &str = "boss.flying_spaghetti_monster.sauce_splash";
 
-const DUST: [f32; 4] = [0.93, 0.85, 0.62, 1.0];
 
 /// The god's moves: the `Special` keys its pattern names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -305,6 +305,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 BossSummonPort::KEY,
                 HeldDamageBoxPort::KEY,
                 RidingHitboxPort::KEY,
@@ -424,7 +425,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         *x = Some(wx);
         *live = Some((wx, *dir));
         if c.ticks % 3 == 0 {
-            burst(inv, Vec2::new(wx, hall.floor - WAVE_HALF.y), 3, 120.0, DUST, "dust")?;
+            cue(inv, cues::GROUND_WAVE, Vec2::new(wx, hall.floor - WAVE_HALF.y), 0.6)?;
         }
     }
 
@@ -539,7 +540,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             waves[slot] = Some((wx, dir));
         }
         play(inv, SFX_SPLASH, feet)?;
-        burst(inv, feet, 30, 340.0, DUST, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, feet, 0.9)?;
     }
 
     // ── Who moves the god ──

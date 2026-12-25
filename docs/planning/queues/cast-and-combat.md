@@ -15,6 +15,9 @@ and modules.
 1. **Settle each finding of the [static review](../static-code-review-2026-12-24.md)**
    (Jon, 2026-12-24). Reproduce it, then fix it, or disprove it and say how.
    Delete it from that page. The leads come after the findings.
+2. **Make enemies and NPCs swim.** (Jon, 2026-12-24) Today one that touches water stops
+   for ever, and five animals start that way. Do stages 1 to 3 of the
+   [plan](../engine/swimming-and-drowning.md). Do not choose who drowns: Jon does.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

@@ -48,9 +48,10 @@ use ambition_boss_special_port::{
     Pose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox,
+    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox,
     RidingHitboxPort, RidingKnockback,
 };
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -215,7 +216,6 @@ const SHAKE_MOON: f32 = 22.0;
 const FALL_GRAVITY: f32 = 520.0;
 const FALLEN_BELOW: f32 = 140.0;
 
-const SMOKE: [f32; 4] = [0.36, 0.34, 0.38, 1.0];
 const FIRE: [f32; 4] = [1.0, 0.56, 0.18, 1.0];
 const STEEL: [f32; 4] = [0.82, 0.84, 0.88, 1.0];
 /// Its fire once it is cold.
@@ -476,6 +476,7 @@ pub fn module() -> ModuleDescriptor {
                 DrawnRowPort::KEY,
                 BossGuardPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 CameraShakePort::KEY,
                 RidingHitboxPort::KEY,
                 ProjectileSpawnPort::KEY,
@@ -761,7 +762,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             play(inv, SFX_DEFEAT, at)?;
             shake(inv, if c.moonstruck { SHAKE_MOON } else { SHAKE_DEATH })?;
             burst(inv, at + turned(core(), side), 40, 420.0, fire, "spark")?;
-            burst(inv, at + turned(core(), side), 24, 260.0, SMOKE, "dust")?;
+            cue(inv, cues::MACHINE_SMOKE, at + turned(core(), side), 1.0)?;
             burst(inv, at + turned(core(), side), 14, 300.0, STEEL, "shard")?;
         }
         c.stunned = None;
@@ -772,7 +773,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let drift = if c.moonstruck { -MOON_THROW * (1.0 - c.dead_t / 2.5).max(0.1) } else { -25.0 * side };
             let pos = at + Vec2::new(drift * dt, c.fall_v * dt);
             if pos.y < room.y + FALLEN_BELOW && c.ticks % 4 == 0 {
-                burst(inv, pos + turned(thruster(), side), 3, 90.0, SMOKE, "dust")?;
+                cue(inv, cues::MACHINE_SMOKE, pos + turned(thruster(), side), 0.2)?;
                 burst(inv, pos + turned(core(), side), 2, 160.0, fire, "spark")?;
             }
             Vec2::new(pos.x, pos.y.min(room.y + FALLEN_BELOW))
@@ -983,7 +984,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.shots += 1;
                     play(inv, SFX_LAUNCH, origin)?;
                     shake(inv, SHAKE_LAUNCH)?;
-                    burst(inv, origin - turned(Vec2::new(90.0 * PX, 0.0), side), 10, 140.0, SMOKE, "dust")?;
+                    cue(inv, cues::MACHINE_SMOKE, origin - turned(Vec2::new(90.0 * PX, 0.0), side), 0.6)?;
                     burst(inv, origin, 6, 220.0, FIRE, "spark")?;
                 }
             }
@@ -1054,7 +1055,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(t) = c.stunned {
         // Smoke off the thruster and sparks off the hull while it hangs there.
         if c.ticks % 5 == 0 {
-            burst(inv, pos + turned(thruster(), side), 3, 80.0, SMOKE, "dust")?;
+            cue(inv, cues::MACHINE_SMOKE, pos + turned(thruster(), side), 0.2)?;
         }
         if c.ticks % 11 == 0 && t > 0.2 {
             burst(inv, pos + turned(core(), side), 4, 200.0, FIRE, "spark")?;

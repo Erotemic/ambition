@@ -165,6 +165,11 @@ pub fn install_for_technique_execution(app: &mut App) {
         "ambition_abilities",
         lower_bursts::<InTechniqueExecution>,
     );
+    app.install_extension_submitted_request::<CuePort, _>(
+        TECHNIQUE_EXECUTION,
+        "ambition_abilities",
+        lower_cues::<InTechniqueExecution>,
+    );
     app.install_extension_submitted_request::<BodySoundPort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_abilities",
@@ -249,6 +254,7 @@ pub fn install_for_boss_conduct(app: &mut App) {
     );
     app.add_message::<ambition_vfx::vfx::VfxInRoom>();
     app.install_extension_submitted_request::<EffectPort, _>(BOSS_CONDUCT, "ambition_abilities", lower_effects::<InBossConduct>);
+    app.install_extension_submitted_request::<CuePort, _>(BOSS_CONDUCT, "ambition_abilities", lower_cues::<InBossConduct>);
     app.install_extension_submitted_request::<ambition_combat_port::HeldForcePort, _>(
         BOSS_CONDUCT,
         "ambition_abilities",
@@ -1030,7 +1036,9 @@ fn lower_cues<L: LowersIn>(
             warn!("extension entry {} asked for the particle cue {:?}; refused", submitted.entry, asked.cue);
             continue;
         };
-        let at = CueAt { size: asked.size, ..CueAt::new(cue, Vec2::from(asked.at)) };
+        let at = CueAt { size: asked.size, ..CueAt::new(cue, Vec2::from(asked.at)) }
+            .toward(Vec2::from(asked.toward))
+            .strength(asked.strength);
         vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Cue(at));
     }
 }

@@ -117,6 +117,11 @@ links to.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
 - [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
   long stage, and a train that is a room of its own.
+- [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
+  the train's motion, and the engine leads.
+- [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
+  dimension to another.
+- [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

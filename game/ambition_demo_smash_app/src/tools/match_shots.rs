@@ -43,6 +43,8 @@ struct Shots {
     /// Start the burst on the tick a knockout is published rather than at
     /// `--after`.
     on_ko: bool,
+    /// Throw the first fighter off the top, so the knockout is that one.
+    over_the_top: bool,
     on_move: Option<String>,
 }
 
@@ -60,6 +62,7 @@ impl Default for Shots {
             size: UVec2::new(960, 540),
             character: ambition_demo_smash::SMASH_GEORGE_BOOUL.to_string(),
             on_ko: false,
+            over_the_top: false,
             on_move: None,
         }
     }
@@ -91,6 +94,9 @@ pub struct MatchShotsArgs {
     /// `--after`.
     #[arg(long)]
     pub on_ko: bool,
+    /// With `--on-ko`: throw the first fighter off the top of the stage.
+    #[arg(long, requires = "on_ko")]
+    pub over_the_top: bool,
     /// Start the burst when a fighter starts the move with this id.
     #[arg(long, conflicts_with = "on_ko")]
     pub on_move: Option<String>,
@@ -127,6 +133,7 @@ impl From<MatchShotsArgs> for Shots {
             size: a.size,
             character: a.character,
             on_ko: a.on_ko,
+            over_the_top: a.over_the_top,
             on_move: a.on_move,
         }
     }
@@ -246,7 +253,7 @@ pub fn run(args: MatchShotsArgs) {
 
     // The burst.
     if shots.on_ko {
-        match step_until_a_knockout(&mut app) {
+        match step_until_a_knockout(&mut app, shots.over_the_top) {
             Some(note) => println!("match_shots: knockout — {note}"),
             None => {
                 eprintln!(
@@ -313,8 +320,22 @@ pub fn run(args: MatchShotsArgs) {
 /// Reads the same `KnockoutBeatRequested` intents the beat draws from, so
 /// the wait and the picture share one fact. The knockout is a message, so
 /// read it through this tool's own cursor, as presentation does.
-fn step_until_a_knockout(app: &mut App) -> Option<String> {
+fn step_until_a_knockout(app: &mut App, over_the_top: bool) -> Option<String> {
+    use ambition_platformer2d::engine_core as ae;
+    let mut seats = app
+        .world_mut()
+        .query::<(&ambition_platformer2d::actor::MatchSeat, ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>();
     for _ in 0..12_000 {
+        if over_the_top {
+            for (seat, mut body, mut model) in seats.iter_mut(app.world_mut()) {
+                if seat.0 == 0 {
+                    let mut clusters = body.as_clusters_mut();
+                    let at = clusters.kinematics.pos;
+                    let up = ae::movement::TransitVelocity::Set(ae::Vec2::new(0.0, -1800.0));
+                    ae::movement::transit_body(&mut model, &mut clusters, at, up);
+                }
+            }
+        }
         app.update();
         if !knockouts_this_frame(app).is_empty() {
             return Some(frame_note(app));

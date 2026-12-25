@@ -1804,6 +1804,9 @@ pub fn fly_launched_bodies(
             continue;
         }
         knockouts.write(ambition_vfx::vfx::KnockoutBeatRequested {
+            body,
+            // It is despawned here, so nothing can read its picture.
+            feature_id: None,
             pos: kinematics.pos,
             // Out of the scene for good: the bigger blast.
             eliminated: true,

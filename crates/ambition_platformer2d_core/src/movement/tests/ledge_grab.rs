@@ -91,6 +91,38 @@ fn hanging() -> BodyClusterScratch {
     scratch
 }
 
+/// Put the body on the rope of a rising special.
+fn catch_a_rope(scratch: &mut BodyClusterScratch) {
+    let at = scratch.kinematics.pos;
+    let frame = crate::MotionFrame::from_direction(crate::DEFAULT_GRAVITY_DIR, TEST_TUNING.gravity);
+    assert!(crate::movement::catch_the_wire(&mut scratch.model, at, frame, 720.0, 0.55, 100.0, 0.3, 3.4, 90.0));
+}
+
+/// A rope kept through a hang pulled the body off the stage after the climb.
+#[test]
+fn a_ledge_and_a_blink_let_go_of_the_rope() {
+    let mut world = test_world();
+    world.blocks.push(Block::one_way("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 16.0)));
+    let mut climber = scratch_with(AbilitySet::sandbox_all(), Vec2::new(86.0, 110.0));
+    climber.ground.on_ground = false;
+    catch_a_rope(&mut climber);
+    let toward = InputState { axes: crate::LocalAxes::new(1.0, 0.0), control_dt: 1.0 / 60.0, ..InputState::default() };
+    let caught = (0..30).any(|_| {
+        update_player_simulation_with_tuning_scratch(&world, &mut climber, toward, 1.0 / 60.0, TEST_TUNING);
+        climber.axis().ledge_grab.is_some()
+    });
+    assert!(caught, "the rope is beside the lip");
+    assert!(climber.axis().wire.is_none());
+
+    let mut blinker = scratch_with(AbilitySet::sandbox_all(), Vec2::new(87.0, 119.0));
+    catch_a_rope(&mut blinker);
+    let axis = blinker.axis_mut();
+    (axis.blink_hold_active, axis.blink_hold_timer, axis.blink_release_pending) = (true, 1.0, true);
+    axis.blink_pending_dir = Vec2::new(0.0, -1.0);
+    assert_eq!(control(&mut blinker).blinks.len(), 1);
+    assert!(blinker.axis().wire.is_none());
+}
+
 fn control(scratch: &mut BodyClusterScratch) -> FrameEvents {
     let input = InputState { control_dt: 1.0 / 60.0, ..InputState::default() };
     update_player_control_with_tuning_scratch(&test_world(), scratch, input, 1.0 / 60.0, TEST_TUNING)

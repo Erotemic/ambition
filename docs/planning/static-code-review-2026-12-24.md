@@ -19,7 +19,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
 | S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
-| S52 | medium | 88% | checked | A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again |
 | S53 | medium | 88% | checked | The host sees the signs of a room that only a guest is in, over its own room |
 | S54 | low | 88% | checked | Charge and parry sounds are heard in every live room |
 | S55 | low | 82% | checked | A brick that a rewind restores stays invisible |
@@ -178,37 +177,6 @@ is the same place in every frame.
 
 **Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
 the position of the `FootPush` cue. Disproved if it is on the ceiling side.
-
-### S52. A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again
-
-Static only. Confidence 88%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/ledge_grab/runtime.rs:1085-1170`,
-`movement/integration.rs:210`, `movement/authority.rs` (`release_departure`)
-
-**Scenario:** a Performer or Geppetto below the lip uses the up special, with the stick toward
-the stage. The body is on the rope for a short time and catches the ledge. The catch does not
-clear `AxisManeuverState::wire`, and the clock of the rope does not run during the hang. When
-the body climbs up or jumps, the next step follows the rope again and pulls the body sideways
-off the stage. The speed of a ledge jump is lost. The rope of the grapple item has no clock,
-so there it goes on until the player lets go.
-
-The same state comes from a portal: `release_departure` drops the ledge and the wall hold,
-because they belong to the place that was left, and keeps the rope, whose anchor is in that
-place too. A blink also keeps it.
-
-**Why it survives:** only the end of the lift, a jump on a held rope, the item, the tether and
-a hit clear the rope. The rope tests have no ledge and no portal.
-
-**Direction:** clear `wire` where the ledge latches, in `release_departure` and in
-`complete_blink_clusters`.
-
-**Confidence:** 88% — all writers of `wire` were listed. How often the rise puts the head at
-the lip was not measured.
-
-**Confirm:** a kernel test: a body on `catch_the_wire` beside a block, stick toward the block,
-step until `ledge_grab` is `Some`, climb, then ten empty steps. Disproved if the body is still
-on the block.
 
 ### S53. The host sees the signs of a room that only a guest is in, over its own room
 

@@ -80,6 +80,8 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # The engine sim messages/resource defaults (E5 step 6, SimCoreResourcesPlugin).
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_persistence = { path = "../ambition_persistence" }
+ambition_durable_sections = { path = "../ambition_durable_sections" }
+serde = { workspace = true }
 ambition_menu = { path = "../ambition_menu", optional = true }
 ambition_gameplay_trace = { path = "../ambition_gameplay_trace" }
 ambition_items = { path = "../ambition_items" }

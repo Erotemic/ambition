@@ -1134,6 +1134,7 @@ dependencies = [
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_dialog",
+ "ambition_durable_sections",
  "ambition_encounter",
  "ambition_entity_catalog",
  "ambition_extension_host",
@@ -1176,6 +1177,7 @@ dependencies = [
  "bevy_common_assets",
  "blake3",
  "leafwing-input-manager",
+ "serde",
 ]
 
 [[package]]
@@ -1572,6 +1574,7 @@ dependencies = [
  "ambition_sfx",
  "ambition_time",
  "bevy",
+ "ron 0.11.0",
  "serde",
 ]
 

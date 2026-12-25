@@ -467,6 +467,11 @@ impl Plugin for PlayerSchedulePlugin {
         // once the body is back in play, and its coins kept in the world.
         app.init_resource::<crate::death_fee::DeathFees>();
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::death_fee::DeathFeesDomain>(app);
+        ambition_durable_sections::DurableSectionApp::durable_section::<crate::death_fee::DeathFeesSection, _, _>(
+            app,
+            crate::death_fee::mirror_death_fees,
+            crate::death_fee::restore_death_fees,
+        );
         app.add_systems(
             ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
             crate::death_fee::forget_death_fees_on_fresh_run

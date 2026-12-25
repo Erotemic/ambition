@@ -86,6 +86,65 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for DeathFeesDomain
     }
 }
 
+/// The fees and parcels in the durable save. The wallet is saved with the fee
+/// taken, so a parcel that was not saved was lost by a quit.
+pub struct DeathFeesSection;
+
+/// One fee or parcel as the save keeps it. A place is in whole px.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedDeathCoins {
+    participant: u8,
+    room: String,
+    pos: (i32, i32),
+    coins: i32,
+    /// The parcel's number; `None` for a fee that is still owed.
+    serial: Option<u32>,
+    art: Option<String>,
+}
+ambition_persistence::canonical_encoding!(SavedDeathCoins { participant, room, pos, coins, serial, art });
+
+impl ambition_persistence::save_data::DurableSection for DeathFeesSection {
+    const KEY: &'static str = "death.fees";
+    type Value = Vec<SavedDeathCoins>;
+}
+
+/// (sim, the durable mirror of [`DeathFeesSection`])
+pub fn mirror_death_fees(In(saved): In<Option<Vec<SavedDeathCoins>>>, ledger: Res<DeathFees>) -> Option<Vec<SavedDeathCoins>> {
+    if saved.is_none() && ledger.owed.is_empty() && ledger.parcels.is_empty() {
+        return None;
+    }
+    let place = |pos: Vec2| (pos.x.round() as i32, pos.y.round() as i32);
+    let owed = ledger.owed.iter().map(|fee| SavedDeathCoins {
+        participant: fee.participant.0, room: fee.room.clone(), pos: place(fee.pos), coins: fee.coins, serial: None, art: fee.art.clone(),
+    });
+    let lying = ledger.parcels.iter().map(|parcel| SavedDeathCoins {
+        participant: parcel.participant.0, room: parcel.room.clone(), pos: place(parcel.pos), coins: parcel.coins,
+        serial: Some(parcel.serial), art: parcel.art.clone(),
+    });
+    let now: Vec<_> = owed.chain(lying).collect();
+    (saved.as_ref() != Some(&now)).then_some(now)
+}
+
+/// Put the saved fees and parcels back when the loaded save is applied.
+pub fn restore_death_fees(
+    In(saved): In<ambition_persistence::save_data::SectionRead<Vec<SavedDeathCoins>>>,
+    mut ledger: ResMut<DeathFees>,
+) {
+    let ambition_persistence::save_data::SectionRead::Read(saved) = saved else { return };
+    let mut restored = DeathFees::default();
+    for SavedDeathCoins { participant, room, pos, coins, serial, art } in saved {
+        let (participant, pos) = (PlayerSlot(participant), Vec2::new(pos.0 as f32, pos.1 as f32));
+        match serial {
+            None => restored.owed.push(OwedFee { participant, room, pos, coins, art }),
+            Some(serial) => {
+                restored.next_serial = restored.next_serial.max(serial.wrapping_add(1));
+                restored.parcels.push(DeathParcel { participant, room, pos, coins, serial, art });
+            }
+        }
+    }
+    ledger.set_if_neq(restored);
+}
+
 /// A New Game in the same session owes nothing and finds nothing either.
 /// (fresh-run reducer, `CheckpointDomainApply`)
 pub fn forget_death_fees_on_fresh_run(mut ledger: ResMut<DeathFees>, mut log: ResMut<DeathFeesInRooms>) {
@@ -351,5 +410,23 @@ mod tests {
         app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
         app.update();
         assert_eq!(*app.world().resource::<DeathFees>(), DeathFees::default());
+    }
+    /// Quit and load: the coins still lie where they fell, with the same
+    /// number, and the next parcel has another.
+    #[test]
+    fn a_lying_parcel_comes_back_from_the_save() {
+        use ambition_persistence::save_data::SectionRead;
+        let ledger = DeathFees {
+            owed: vec![fee(1, 4)],
+            parcels: vec![DeathParcel { participant: PlayerSlot(0), room: "yard".into(), pos: Vec2::new(40.0, -8.0), coins: 5, serial: 3, art: Some("bag".into()) }],
+            next_serial: 4,
+        };
+        let mut world = World::new();
+        world.insert_resource(ledger.clone());
+        let saved = world.run_system_cached_with(mirror_death_fees, None).unwrap().expect("there is something to save");
+        assert_eq!(world.run_system_cached_with(mirror_death_fees, Some(saved.clone())).unwrap(), None, "nothing new to write");
+        world.insert_resource(DeathFees::default());
+        world.run_system_cached_with(restore_death_fees, SectionRead::Read(saved)).unwrap();
+        assert_eq!(*world.resource::<DeathFees>(), ledger);
     }
 }

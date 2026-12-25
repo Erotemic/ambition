@@ -5,9 +5,10 @@
 //! behind the houses, on their roofs, and before the player. Each drop ends on
 //! what it meets ([`cover`]), so it is dry under a ledge. All of it is a few
 //! meshes for each view, built again each frame with a plain colour material:
-//! no shader, and no entity for each drop. A dry room draws nothing.
+//! no shader, and no entity for each drop. A dry room draws nothing. [`sound`]
+//! is what is heard of it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use bevy::{camera::visibility::NoFrustumCulling, ecs::system::SystemParam, prelude::*, sprite_render::AlphaMode2d};
 
@@ -16,7 +17,7 @@ use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_core::{config::{world_to_bevy, WORLD_Z_FX}, BlockKind, RoomGeometry, World as RoomWorld};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRoomOf, LiveRooms};
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_sim_view::PresentedForView;
+use ambition_sim_view::{BodyPoseView, PresentedForView, ResolvedViewSubject};
 use ambition_sprite_sheet::{character::CharacterAnimator, game_assets::ParallaxTheme, rooflines::{RainOn, Rooflines}};
 use ambition_time::weather::{strike, Climates, Sky, Strike};
 
@@ -33,6 +34,7 @@ use crate::lines::strands;
 
 pub mod cover;
 pub mod sheets;
+mod sound;
 
 /// Behind the blocks and before the painted sky.
 const SKY_Z: f32 = -14.6;
@@ -65,8 +67,13 @@ pub struct RoomSky {
 }
 
 /// The weather over each live room that has any.
-#[derive(Resource, Clone, Debug, Default)]
-pub struct RoomSkies(pub BTreeMap<LiveRoomInstance, RoomSky>);
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct RoomSkies {
+    /// The rooms that are under it.
+    pub open: BTreeMap<LiveRoomInstance, RoomSky>,
+    /// The rooms with a roof that it is heard on.
+    pub indoors: BTreeMap<LiveRoomInstance, RoomSky>,
+}
 
 /// Grey light under clouds, and the white light of a strike.
 const UNDER_CLOUD: Vec3 = Vec3::new(0.42, 0.50, 0.62);
@@ -75,7 +82,7 @@ const LIGHTNING: Vec3 = Vec3::new(0.50, 0.62, 0.92);
 impl RoomSkies {
     /// The light of the hour as the weather of `room` lets it through.
     pub fn light(&self, room: LiveRoomInstance, light: Vec3) -> Vec3 {
-        let Some(sky) = self.0.get(&room) else { return light };
+        let Some(sky) = self.open.get(&room) else { return light };
         (light * Vec3::ONE.lerp(UNDER_CLOUD, sky.sky.cloud)).lerp(LIGHTNING, sky.flash)
     }
 }
@@ -111,16 +118,20 @@ pub fn read_the_skies(
     rooms: Option<LiveRoomSpecs>,
     mut skies: ResMut<RoomSkies>,
 ) {
-    let mut now = BTreeMap::new();
+    let mut now = RoomSkies::default();
     let asked = asked.and_then(|asked| asked.0);
     if let (Some(style), Some(clock), Some(cycle), Some(rooms)) = (style, clock, cycle, rooms) {
         let seconds = clock.seconds_in_all(&cycle);
         for (room, definition) in rooms.live_rooms() {
             let Some(theme) = ParallaxTheme::named_by_room_metadata(&rooms.rooms().spec(definition).metadata) else { continue };
-            if !style.sunlit.iter().any(|(named, _)| *named == theme) {
+            let open = style.sunlit.iter().any(|(named, _)| *named == theme);
+            let climate = climates.as_deref().and_then(|climates| {
+                let found = if open { climates.over(theme.key()) } else { climates.on_the_roof_of(theme.key()) };
+                found.map(|found| (climates, found))
+            });
+            if !open && climate.is_none() {
                 continue;
             }
-            let climate = climates.as_deref().and_then(|climates| climates.over(theme.key()).map(|found| (climates, found)));
             let sky = asked.or_else(|| climate.map(|(climates, (name, _))| climates.now(name, &clock, &cycle, |flag| save.as_ref().is_some_and(|save| save.data().flag(flag))))).unwrap_or_default();
             if sky.is_clear() {
                 continue;
@@ -128,7 +139,8 @@ pub fn read_the_skies(
             let strike = strike(seconds, sky.storm).map(|strike| (strike, (seconds - strike.at) as f32));
             let setting = settings.as_ref().map_or(FlashIntensity::On, |settings| settings.video.flashes);
             let light = multiplier(style.light_at(clock.hour(&cycle)));
-            now.insert(room, RoomSky {
+            let rooms = if open { &mut now.open } else { &mut now.indoors };
+            rooms.insert(room, RoomSky {
                 sky,
                 wind: climate.map_or(1.0, |(_, (_, climate))| climate.wind),
                 strike,
@@ -137,8 +149,8 @@ pub fn read_the_skies(
             });
         }
     }
-    if skies.0 != now {
-        skies.0 = now;
+    if *skies != now {
+        *skies = now;
     }
 }
 
@@ -182,9 +194,13 @@ struct ViewRain {
 #[derive(Default)]
 pub struct ViewRains(HashMap<Entity, ViewRain>, Option<Handle<ColorMaterial>>);
 
+/// The views whose body is out of the rain, under a ledge or in an open house.
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct DryViews(HashSet<Entity>);
+
 /// Whether there is weather to draw, or to put away.
 pub fn weather_is_drawn(skies: Res<RoomSkies>, drawn: Query<(), With<RainDrawing>>) -> bool {
-    !skies.0.is_empty() || !drawn.is_empty()
+    !skies.open.is_empty() || !drawn.is_empty()
 }
 
 /// What stands in the rain of a room.
@@ -232,13 +248,14 @@ pub fn draw_the_weather(
     meshes: Option<ResMut<Assets<Mesh>>>,
     colors: Option<ResMut<Assets<ColorMaterial>>>,
     drawn: Query<(), With<RainDrawing>>,
+    (subjects, poses, mut dry): (Query<&ResolvedViewSubject>, Query<&BodyPoseView>, ResMut<DryViews>),
     mut kept: Local<ViewRains>,
 ) {
     let (Some(mut meshes), Some(mut colors)) = (meshes, colors) else { return };
     let ViewRains(rains, material) = &mut *kept;
     let views = outputs.view_bounds();
     rains.retain(|view, rain| {
-        let keep = views.get(view).is_some_and(|(frame, _)| frame.room == rain.room && skies.0.contains_key(&frame.room))
+        let keep = views.get(view).is_some_and(|(frame, _)| frame.room == rain.room && skies.open.contains_key(&frame.room))
             && rain.layers.iter().all(|(entity, _)| drawn.contains(*entity));
         if !keep {
             for (entity, _) in &rain.layers {
@@ -249,8 +266,9 @@ pub fn draw_the_weather(
     });
     let full = drops_for(quality.map_or(VisualQualityProfile::High, |quality| quality.profile));
     let dt = time.scaled_dt();
+    let mut now_dry = HashSet::new();
     for (view, (frame, bounds)) in views {
-        let (Some(over), Some(room)) = (skies.0.get(&frame.room), scene.geometry.in_room(frame.room)) else { continue };
+        let (Some(over), Some(room)) = (skies.open.get(&frame.room), scene.geometry.in_room(frame.room)) else { continue };
         let room = &room.0;
         let rain = rains.entry(view).or_insert_with(|| {
             let material = material.get_or_insert_with(|| {
@@ -276,11 +294,18 @@ pub fn draw_the_weather(
         });
         rain.seconds += f64::from(dt);
         let drawing = Weather::over(room, over, bounds, rain, dt, full, &scene);
+        let body = subjects.get(view).ok().and_then(|subject| poses.get(subject.0?).ok());
+        if body.is_some_and(|body| !drawing.ground.as_ref().is_some_and(|ground| ground.open_at(body.pos))) {
+            now_dry.insert(view);
+        }
         for ((_, mesh), tris) in rain.layers.iter().zip([&drawing.sky, &drawing.haze, &drawing.far, &drawing.roof, &drawing.street]) {
             if let Some(mut mesh) = meshes.get_mut(mesh) {
                 *mesh = mesh_of(tris);
             }
         }
+    }
+    if dry.0 != now_dry {
+        dry.0 = now_dry;
     }
 }
 
@@ -292,6 +317,8 @@ struct Weather {
     far: Tris,
     roof: Tris,
     street: Tris,
+    /// What keeps the rain from the ground.
+    ground: Option<Cover>,
 }
 
 /// An end of a roof or a ledge that water runs from.
@@ -399,6 +426,7 @@ impl Weather {
                 band(&mut drawing.roof, a, b, -high, [0.62, 0.72, 0.86], mist, 0.0);
             }
         }
+        drawing.ground = Some(ground);
         drawing
     }
 
@@ -634,7 +662,7 @@ fn lens(tris: &mut Tris, at: Vec2, half: Vec2, color: [f32; 4]) {
 /// Add the weather to an app that draws the light of the hour.
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::lifecycle::session_world_exists;
-    app.init_resource::<RoomSkies>().init_resource::<AskedSky>().init_resource::<Rooflines>();
+    app.init_resource::<RoomSkies>().init_resource::<DryViews>().init_resource::<AskedSky>().init_resource::<Rooflines>();
     app.add_systems(
         Update,
         (
@@ -645,6 +673,7 @@ pub(crate) fn install(app: &mut App) {
                 .after(read_the_skies)
                 .after(super::ViewCameraSet)
                 .after(crate::rendering::BodyOwnedDrawableSync),
+            sound::hear_the_weather.run_if(session_world_exists).after(draw_the_weather),
         ),
     );
 }
@@ -671,9 +700,9 @@ mod tests {
         let mut skies = RoomSkies::default();
         let (room, light) = (LiveRoomInstance::ACTIVATION, Vec3::new(0.4, 0.5, 0.9));
         assert_eq!(skies.light(room, light), light);
-        skies.0.insert(room, RoomSky { sky: Sky::STORM, ..default() });
+        skies.open.insert(room, RoomSky { sky: Sky::STORM, ..default() });
         assert!(skies.light(room, light).cmplt(light).all());
-        skies.0.insert(room, RoomSky { sky: Sky::STORM, flash: 1.0, ..default() });
+        skies.open.insert(room, RoomSky { sky: Sky::STORM, flash: 1.0, ..default() });
         assert!(skies.light(room, Vec3::splat(0.1)).cmpgt(Vec3::splat(0.4)).all());
     }
 }

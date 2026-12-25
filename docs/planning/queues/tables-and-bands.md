@@ -29,9 +29,9 @@ with the 2.5D view; another build offers no instrument.
 6. **A human session online at a hosted table.** A guest of a hosted world
    plays poker and War at the host's tables
    (`card_tables_in_a_hosted_world`).
-7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). Rain, wet
-   streets, lightning and the weather of the clock are built. Open: step 6, the sound, and
-   step 9, the later things.
+7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). The look, the
+   sound and the weather of the clock are built. Open: step 9, the later things (residents
+   go in, a guest sees the host's weather, plants move in the wind).
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

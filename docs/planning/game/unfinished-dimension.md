@@ -91,6 +91,8 @@ The rules of the joke:
   claim with the note that nobody has checked it. What follows one is empty or plain.
 - The residents talk to each other about how competent they all are
   (`data/overheard.ron`, `mara_competence_*`). They agree, so nothing happens.
+  The talk is quick, and it goes round again while the player stays (Jon,
+  2026-12-25): give a new scene here `pace` and `repeat_after` too.
 - The town looks finished. The sky behind it is still a blueprint.
 
 - The Boss's agents visit on some days of the week, and see the town as

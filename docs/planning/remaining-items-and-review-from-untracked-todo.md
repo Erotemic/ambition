@@ -43,20 +43,15 @@ not use it when it is provoked; it gets the default provoked policy.
   `crates/ambition_boss_encounter/src/assembly.rs:405` then drops the story
   ability and weapon. Direction: set the field, and let the Hall test find such
   a room from the data and not from a list typed by hand.
-- **R7. NPCs with the `peaceful` kit turn hostile and never attack.** (T29, T133,
-  T216, T314, traced) `game/ambition_content/src/character_catalog.rs:90` gives
-  every character a provoked mind, and
-  `crates/ambition_combat/src/brain/smash/action.rs:141` swings only with a
-  melee slot. 260 rows wear `peaceful`. Placed examples: the news board, the
-  aliens, Quison, the mine crew, the Hobford bards, `npc_moor_eli`. Direction:
-  each row that can be provoked has an attack, or states that it cannot be
-  provoked.
+- **R7. Some people with the `peaceful` kit turn hostile and never attack.** (T29,
+  T133, T216, T314) 65 people now wear `bare_hands`. The people left have no swing
+  drawn: `npc_exercise_reader`, `npc_manifest_clerk`, `npc_quine_freddy`,
+  `npc_mara_subclause`, `npc_rocq` and the five Geppetto and Subclause agents. Draw
+  one, or let the row state that it cannot be provoked. The news board, the animals
+  and the machines also chase and do nothing.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
-- **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
-  checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
-  the thread, and then waits until Scout holds the crown key.
 
 ### Low
 
@@ -67,17 +62,11 @@ not use it when it is provoked; it gets the default provoked policy.
   `game/ambition_content/src/presentation/gate_terminal.rs:186`. (T584, T630)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
-- **R26.** Coulomba can speak in a joint talk between 8 and 10, when her hours
-  have not started. `eureka.yarn:71`. (T254, suspected)
 - **R27.** The Hall's Gram Reaper room still has the cut wall panels that the
   story room replaced. (T349, checked)
 - **R29.** The Hall of Bosses check skips each boss that is not a `PhaseScript`,
   with no failure. Nothing is missed today. (T231)
-- **R30.** An area card can be missed in a new session that starts in the same
-  area, or when the first load is slow. `area_card.rs:104`. (T229, suspected)
 - **R31.** A castle rescue in Mary-O has about 4 s with no music. (T761)
-- **R32.** A dead speaker can still hold an overheard talk while the body is in the
-  room. `overheard.rs:221`. (T513, suspected)
 - **R33.** Fia's three specials still play the explosion sound that was removed from
   grabs. `movesets/fia.ron`. (T789, T865)
 - **R34.** Lava pieces in `magical_void_bridge` overlap, so faint seams are

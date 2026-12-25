@@ -28,6 +28,10 @@ with the 2.5D view; another build offers no instrument.
 6. **A human session online at a hosted table.** A guest of a hosted world
    plays poker and War at the host's tables
    (`card_tables_in_a_hosted_world`).
+7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). It is
+   not table work, but this agent has room for it. The look comes first: rain on the
+   roofs, wet streets, lightning. Do the steps in order, one commit for each, with frames.
+   It works in `ambition_render`: say so in **In hand**.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

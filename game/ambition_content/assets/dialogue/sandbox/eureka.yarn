@@ -67,8 +67,11 @@ Dmitri: Do not touch that. And do not touch that. You can touch that, it is alre
 
 title: eureka_nikobolt
 ---
-Nicholas Tezla: Please keep the blueprints off the floor. I have counted them twice, and I would rather not count them a third time.
 <<command "conversation.join" "npc_science_coulomba">>
+Nicholas Tezla: Please keep the blueprints off the floor. I have counted them twice, and I would rather not count them a third time.
+<<if verdict("conversation.has", "npc_science_coulomba") != "satisfied">>
+    <<jump eureka_nikobolt__alone>>
+<<endif>>
 <<present_speaker "npc_science_coulomba">>
 Coulomba Tezla: You counted them three times. The third time you counted the napkins too.
 -> What are you building?
@@ -100,10 +103,29 @@ Coulomba Tezla: You counted them three times. The third time you counted the nap
     Nicholas Tezla: Thank you. Coulomba, where did you put the town plan?
 ===
 
+title: eureka_nikobolt__alone
+---
+<<present_speaker "npc_science_nikobolt">>
+-> What are you building?
+    Nicholas Tezla: A way to light the whole town without stretching a wire from house to house. The small lamp works at three metres. I can get a good deal more than that out of the large coil.
+-> Is that the gravity lever?
+    Nicholas Tezla: A prototype. It changes which way the room thinks is down. Try it if you like, but leave the drawings here.
+-> Has anyone tried to copy your drawings?
+    Nicholas Tezla: A visitor took a copy of my coil drawings. I've since heard about a lightning machine at Castle Godwin.
+    Nicholas Tezla: I'd like to know how much of my design they've used. I have no intention of going there to ask.
+-> Where is Coulomba?
+    Nicholas Tezla: She keeps later hours than I do. Come back around noon if you want us both.
+-> I'll leave you to your work.
+    Nicholas Tezla: Thank you.
+===
+
 title: eureka_coulomba
 ---
-Coulomba Tezla: Come in. The crackling is normal. If you smell smoke, please tell Dmitri before you tell Nicholas.
 <<command "conversation.join" "npc_science_nikobolt">>
+Coulomba Tezla: Come in. The crackling is normal. If you smell smoke, please tell Dmitri before you tell Nicholas.
+<<if verdict("conversation.has", "npc_science_nikobolt") != "satisfied">>
+    <<jump eureka_coulomba__alone>>
+<<endif>>
 <<present_speaker "npc_science_nikobolt">>
 Nicholas Tezla: I can smell smoke.
 <<present_speaker "npc_science_coulomba">>
@@ -134,6 +156,20 @@ Coulomba Tezla: Then turn that one off, please.
     Coulomba Tezla: Since Tuesday.
 -> Good to meet you both.
     Coulomba Tezla: Come by again. Perhaps we will have finished the lamp for the street.
+===
+
+title: eureka_coulomba__alone
+---
+<<present_speaker "npc_science_coulomba">>
+-> Does he ever leave the laboratory?
+    Coulomba Tezla: We walk through the quad in the evenings. We've been trying to get Wilbur to let us replace the lamp by his shed.
+-> How did you meet?
+    Coulomba Tezla: He was demonstrating a lamp that needed no wire. He'd left out the switch. I asked how we were supposed to turn the thing off.
+    Coulomba Tezla: He came round the next day with a working switch and a drawing of an even bigger lamp.
+-> Are the pigeons outside your family?
+    Coulomba Tezla: I am a pigeon. That does not make every pigeon in town my relation.
+-> I'll leave you to it.
+    Coulomba Tezla: Mind the coil on your way out.
 ===
 
 title: eureka_wilbur

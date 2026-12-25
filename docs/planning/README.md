@@ -122,6 +122,8 @@ links to.
 - [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
   dimension to another.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
+- [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
+  roofs and streets, and storms with lightning.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

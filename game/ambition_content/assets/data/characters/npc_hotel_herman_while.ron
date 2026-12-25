@@ -9,7 +9,7 @@
             composition: None,
             max_health: Some(6),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             locomotion_preset: Some("hall_walk"),
             tags: ["townsfolk", "math_town", "hotel", "peaceful"],
             barks: (

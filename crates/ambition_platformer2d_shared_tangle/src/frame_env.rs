@@ -58,6 +58,27 @@ impl ResolvedMotionFrame {
     }
 }
 
+/// The sideways motion a body has from its support: the train it stands on, or
+/// the train it jumped from. What the body lets go of or fires starts with it.
+/// Zero in a game without `keeps_support_motion`.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct SupportMotion<'w, 's> {
+    bodies: Query<'w, 's, (&'static ambition_platformer2d_core::BodyFlightState, &'static ResolvedMotionFrame)>,
+}
+
+impl SupportMotion<'_, '_> {
+    /// All of it (px/s).
+    pub fn of(&self, body: Entity) -> Vec2 {
+        self.bodies.get(body).map_or(Vec2::ZERO, |(flight, frame)| frame.get().side() * (flight.support_run + flight.frame_run))
+    }
+
+    /// The part that is already in the body's velocity (px/s): a body that
+    /// stands has none there.
+    pub fn in_velocity(&self, body: Entity) -> Vec2 {
+        self.bodies.get(body).map_or(Vec2::ZERO, |(flight, frame)| frame.get().side() * flight.frame_run)
+    }
+}
+
 /// Acceleration carried with a body's material, in its current world chart.
 /// Portal transfer maps this vector. World gravity and force zones stay separate.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]

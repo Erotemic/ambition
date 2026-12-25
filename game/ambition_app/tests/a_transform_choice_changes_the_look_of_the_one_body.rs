@@ -109,6 +109,7 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
         ("sanic", &["super_sanic"][..]),
         ("mary_o", &["mary_o_tall", "mary_o_tall_classic", "mary_o_fire", "mary_o_cosmic"][..]),
         ("npc_oiler", &["npc_oiler_buff"][..]),
+        ("npc_art_ndr115", &["npc_art_drew_disguised"][..]),
     ] {
         let mut room = fixed_60hz_room_sim(&crate::common::hall_room_for(character));
         room.step_n(base(), 10);

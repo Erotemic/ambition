@@ -870,6 +870,17 @@ impl CharacterAnimator {
         (self.elapsed / row.duration_secs).clamp(0.0, 1.0)
     }
 
+    /// Whether the idle picture stays as it is while nothing asks for another:
+    /// one frame, no clip, no turn, and no seat to take. The clocks of such an
+    /// animator are read by nothing, so its owner can leave it alone.
+    pub fn holds_one_picture(&self) -> bool {
+        self.clip_slot.is_none()
+            && self.legs.is_none()
+            && self.turn_left <= 0.0
+            && !self.spec.record.sits_on_ground
+            && self.spec.row(self.current).frame_count <= 1
+    }
+
     /// Advance the animation. Returns the flat atlas index for the current frame.
     pub fn tick(&mut self, dt: f32) -> usize {
         self.asked_for += dt.max(0.0);

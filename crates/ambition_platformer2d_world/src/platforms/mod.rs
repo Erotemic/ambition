@@ -950,6 +950,15 @@ impl MovingPlatformState {
         policy.platform_authority(&self.name, self.authority, self.is_lift()).allowance_px()
     }
 
+    /// Whether it is on a route that it travels at all: a floor that a map
+    /// states as a platform has a speed of 0.
+    pub fn can_travel(&self) -> bool {
+        match &self.motion {
+            MovingPlatformMotion::Path { path, .. } => path.speed() != 0.0,
+            _ => true,
+        }
+    }
+
     /// Whether this is a lift (so the advance asks whether it is ridden).
     pub fn is_lift(&self) -> bool {
         matches!(self.motion, MovingPlatformMotion::Lift { .. })

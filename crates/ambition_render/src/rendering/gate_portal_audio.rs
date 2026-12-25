@@ -12,10 +12,11 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
+use super::gate_portal_visuals::{GatePart, GateProps};
 use super::primitives::PropVisual;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{
-    GatePortalPhase, GatePortalPhases, GatePortalRegistry, PORTAL_CLOSING_DURATION_SECS,
+    GatePortalPhase, GatePortalPhases, PORTAL_CLOSING_DURATION_SECS,
 };
 use ambition_sfx::{ids, SfxEmissionContext, SfxLoopKey, SfxLoopWriter, SfxMessage, SfxWriter};
 use ambition_sim_view::PassageViews;
@@ -61,10 +62,10 @@ fn hums(phase: GatePortalPhase) -> bool {
 /// The source region uses simulation world coordinates.
 #[allow(clippy::too_many_arguments)]
 pub fn sync_gate_portal_audio(
-    portals: Res<GatePortalRegistry>,
+    mut gates: GateProps,
     phases: Res<GatePortalPhases>,
     passages: Option<Res<PassageViews>>,
-    membranes: Query<(Entity, &PropVisual, &GlobalTransform)>,
+    membranes: Query<(&PropVisual, &GlobalTransform)>,
     rooms: LiveRooms,
     geometry: Query<(Entity, &ambition_platformer2d_core::RoomGeometry)>,
     context: Option<Res<SfxEmissionContext>>,
@@ -78,20 +79,17 @@ pub fn sync_gate_portal_audio(
     }
 
     let mut drawn: HashMap<Gate, (GatePortalPhase, ambition_sfx::SfxEmitter)> = HashMap::new();
-    for (zone, config) in portals.iter() {
-        for (entity, prop, transform) in &membranes {
-            if prop.name == config.portal_sprite_name {
-                let room = rooms.of(entity);
-                let Some((_, geometry)) = geometry.iter().find(|(root, _)| rooms.of(*root) == room) else { continue };
-                let at = ambition_platformer2d_core::config::bevy_size_to_world(geometry.0.size, transform.translation().truncate());
-                let emitter = ambition_sfx::SfxEmitter::Spatial {
-                    shape: ambition_sfx::SfxShape::Circle { center: at, radius: prop.size.min_element() * 0.5 },
-                    falloff: ambition_sfx::SfxFalloff::new(0.0, 1200.0),
-                    space: ambition_vfx::sfx_space(room),
-                };
-                drawn.insert((room, zone.clone()), (phases.phase(zone), emitter));
-            }
-        }
+    for (entity, zone) in gates.of(GatePart::Membrane) {
+        let Ok((prop, transform)) = membranes.get(*entity) else { continue };
+        let room = rooms.of(*entity);
+        let Some((_, geometry)) = geometry.iter().find(|(root, _)| rooms.of(*root) == room) else { continue };
+        let at = ambition_platformer2d_core::config::bevy_size_to_world(geometry.0.size, transform.translation().truncate());
+        let emitter = ambition_sfx::SfxEmitter::Spatial {
+            shape: ambition_sfx::SfxShape::Circle { center: at, radius: prop.size.min_element() * 0.5 },
+            falloff: ambition_sfx::SfxFalloff::new(0.0, 1200.0),
+            space: ambition_vfx::sfx_space(room),
+        };
+        drawn.insert((room, zone.clone()), (phases.phase(zone), emitter));
     }
 
     for (gate, (phase, emitter)) in &drawn {
@@ -157,7 +155,7 @@ mod tests {
 
     fn app() -> App {
         let mut app = App::new();
-        let mut portals = GatePortalRegistry::default();
+        let mut portals = ambition_platformer2d_world::rooms::GatePortalRegistry::default();
         portals.try_register(ZONE, "gate_switch", MEMBRANE, "gate ring").expect("registers");
         app.insert_resource(portals)
             .init_resource::<GatePortalPhases>()

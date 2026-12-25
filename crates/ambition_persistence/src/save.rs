@@ -685,6 +685,9 @@ pub fn autosave_sandbox_save(
     owner: Res<SaveOwner>,
     overlay: Option<Res<DurablePoseOverlay>>,
     time: Option<Res<bevy::time::Time<bevy::time::Real>>>,
+    // Whether the save was other than the file at the last look. The whole
+    // save is compared, so it is looked at again only after a write to either.
+    mut unsaved: Local<Option<bool>>,
 ) {
     // Startup found a file this build must not replace (newer build, or
     // unparseable bytes). Without this check, the first write destroys it.
@@ -692,7 +695,11 @@ pub fn autosave_sandbox_save(
         return;
     }
     let positions = overlay.as_deref().map_or(&EMPTY_POSITIONS, |overlay| overlay.positions_for(owner.current()));
-    let changed = last.persisted.as_ref() != Some(&save.0);
+    let changed = match *unsaved {
+        Some(unsaved) if !save.is_changed() && !last.is_changed() => unsaved,
+        _ => last.persisted.as_ref() != Some(&save.0),
+    };
+    *unsaved = Some(changed);
     if !changed && last.positions == *positions {
         return;
     }
@@ -716,6 +723,7 @@ pub fn autosave_sandbox_save(
     };
     let positions = positions.clone();
     write_the_cut(&path, &save.0, positions, &mut last, now);
+    *unsaved = None;
 }
 
 static EMPTY_POSITIONS: PlacedPositions = PlacedPositions::new();

@@ -174,7 +174,21 @@ never move, so no map changes. `hold_rail_sections` then visits only platforms o
 a path, and writes only a changed limit. How much time this saves is not known:
 measure before and after.
 
+**First part BUILT, 2026-12-24.** The still floors stay platforms, but the train
+timetable and the obstruction list pass them by. Hazards ask once which bodies can
+be hurt, and breakables that no weight breaks are left alone. `hall_bench --room
+frontier_belt`, debug build, three runs each in turn: the median tick is 20.4 ms
+against 20.9 (3%; the old build is from 22:05, so it lacks other small changes too).
+
 ## Stage 6: far pictures cost nothing (less `R`)
+
+**Ranked from the 22:36Z capture:** about two thirds of what a belt frame costs more
+is catch-up ticks. The rest is no single system: about 40 take 0.05 to 0.3 ms each,
+and many run at the same time. So this stage is worth less than stage 4.
+
+**First part BUILT, 2026-12-24.** The five gate systems no longer look at each prop
+each frame (`GateProps`), a prop with one picture is drawn once (`animate_props`), and
+the autosave compares the save only after a write. Not timed in a game.
 
 - The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
   `Update` takes 5.6 ms against 3.1 ms.

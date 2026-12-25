@@ -31,6 +31,14 @@ three readers, one part each. This is not a read of all the code around it.
 | S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
 | S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
 | S60 | low | 85% | checked | The camera of a second player cuts on each blink |
+| S61 | medium | 92% | checked | An enemy or NPC that cannot swim stops for ever when it touches water; five shipped animals start that way |
+| S62 | medium | 90% | checked | A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump |
+| S63 | medium | 92% | checked | A blink from a ledge hang is spent, and the body is put back on the ledge |
+| S64 | medium | 80% | checked | A press on the tick that a body crosses a portal counts twice |
+| S65 | low | 85% | checked | An apple that was picked and put down hangs again after a room rebuild |
+| S66 | low | 85% | checked | A computer fighter can hold a NaN stick in a room with an open edge |
+| S67 | low | 75% | traced | A save in the middle of a Monty round offers "door 0" and "door 0" |
+| S68 | low | 80% | checked | The custody handoff looks for the new holder on the session root, not the room root |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
@@ -38,7 +46,7 @@ S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid tha
 returns while an item lies in its place) is now a plan:
 [solid return policy](engine/solid-return-policy.md).
 
-**S50 to S60 were read against** `0e6606b491`. This is a deep read of old code that no
+**S50 to S68 were read against** `0e6606b491`. This is a deep read of old code that no
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
 called; nothing was built.
 
@@ -457,6 +465,162 @@ blink is not given, so the move reads as a body that was placed, and the camera 
 **Confirm:** blink with the second player in a split, and read the camera centre of the next
 frames. Disproved if it eases.
 
+### S61. An enemy or NPC that cannot swim stops for ever when it touches water
+
+Static only. Confidence 92%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_core/src/movement/mod.rs:638` (the drowning gate);
+`crates/ambition_platformer2d_actor/src/body/actors/update.rs`, about 1301
+
+**Scenario:** a body in water with no `swim` gets `ResetCause::Drowned`, and the step ends before
+gravity and motion. The owner must then act. A player body dies. The actor code reads only
+`LeftTheWorld` and drops `Drowned`, so the actor hangs where it first touched the water. It
+cannot walk, fall or be knocked away. It can still attack and be hit.
+
+**Why it survives:** a character with no authored `abilities` gets `AbilitySet::classic_actor()`,
+which has no swim. `kappa`, `river_otter` and others author `Swim`. The comment on the
+`LeftTheWorld` arm describes this same fault for a body that falls out of the world.
+
+**Reach:** five shipped animals start in water with no `Swim`: `saltwater_crocodile` in
+`history_dong_son` and `history_angkor`, `kooyang` in `history_budj_bim`, and two `coral_crab` in
+`history_nan_madol`. Also each walker that goes or is knocked into a pool.
+
+**Direction:** give the water animals `Swim`. For the others, send the lethal hit that
+`LeftTheWorld` sends. The other choice is to let the body walk on the bed. Jon has not ruled.
+
+**Confirm:** load `history_dong_son`, stand near the crocodile for three seconds and compare its
+position. Disproved if it moves.
+
+### S62. A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump
+
+Static only. Confidence 90%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_core/src/movement/mod.rs` (`apply_dodge`, `apply_dash`),
+`ledge_grab/runtime.rs`
+
+**Scenario:** neither call asks about the ledge. A dash pressed in a hang spends the charge and
+sets `dash_timer`, and the hang returns before the code that counts it down. A ledge jump then
+plays the dash, which has no gravity, so the jump goes about 72 px higher than its usual 88 px. In
+Smash, shield held in a hang starts an air dodge, and its safe window makes the hang unhittable
+also where the authored protection is zero.
+
+**Why it survives:** the comment at the catch says that nothing between the grab and the exit can
+spend the refill. `hang_a_body_from_a_wire` clears `dash_timer` for this reason; the ledge does
+not.
+
+**Direction:** let a hang refuse both spends, as `pose_owned_externally` does, and clear
+`dash_timer` at the catch.
+
+**Confirm:** a kernel test: a hang, one tick of burst, ten empty ticks, then jump. Disproved if the
+top is the same as without the burst and the charge is still there.
+
+### S63. A blink from a ledge hang is spent, and the body is put back on the ledge
+
+Static only. Confidence 92%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_core/src/movement/blink.rs:17` (`complete_blink_clusters`)
+
+**Scenario:** the robot hangs and blinks up, toward the platform or with no direction. The blink
+moves the body, starts the cooldown and reports the move. It does not clear `ledge_grab`, so in the
+same tick the hang writes the ledge position again. The player sees the effect, pays the cooldown
+and is still on the ledge. A blink down or away works, because that stick also lets go.
+
+**Direction:** clear `ledge_grab` in `complete_blink_clusters`, with the regrab cooldown. Clear
+`wire` there too (S52).
+
+**Confirm:** a kernel test: a body in a hang blinks up. Disproved if its position is
+`BlinkEvent::to`.
+
+### S64. A press on the tick that a body crosses a portal counts twice
+
+Static only. Confidence 80%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_core/src/movement/kernel/continuation.rs:76,119`
+(`step_through_crossings`)
+
+**Scenario:** the step is cut at the crossing, and each part runs the whole step with the same
+input. Only the axes and the facing change. So a jump press on that tick jumps in the first part
+and fills the buffer again in the second, which spends an air jump. A fly toggle is undone. A slash
+and its recoil occur twice. The control timers go down by two ticks.
+
+**Reach:** each portal pair, for an axis body. It needs a press on that one tick, so it is rare.
+
+**Direction:** give the press and release edges and the control time to one part only.
+
+**Confidence:** 80% — not each release edge was followed through the second part.
+
+**Confirm:** a test like those in `tests/chart_change.rs`: jump from the ground on the crossing tick
+with one air jump. Disproved if the air jump is still there.
+
+### S65. An apple that was picked and put down hangs again after a room rebuild
+
+Static only. Confidence 85%. Checked. Severity: low.
+
+`crates/ambition_platformer2d_construction/src/lib.rs:2044` (`relocate_request`)
+
+**Scenario:** a picked apple is put on the floor, and the player leaves the room and returns. The
+plan moves the authored item and keeps its `hang_seconds`, so the apple starts small, grows on the
+floor and shakes, for up to 16 seconds. The release code says that a picked apple does not hang
+again.
+
+**Reach:** the `gnu_ton_*` rooms.
+
+**Direction:** set `spec.hang_seconds = None` in the `GroundItem` arm.
+
+**Confirm:** plan a `Placed` row for an item with `hang_seconds`. Disproved if the built entity has
+no `HangingItem`.
+
+### S66. A computer fighter can hold a NaN stick in a room with an open edge
+
+Static only. Confidence 85%. Checked. Severity: low.
+
+`crates/ambition_combat/src/brain/fighter/reeling.rs` (`survival_stick`)
+
+**Scenario:** an edge with no authored margin is infinite. The centre of the box is then NaN or
+infinite, and the stick is NaN when the fighter is in hitstun, in the air and almost still. The air
+control reads NaN as no input, so shipped rooms show little. A stage with directional influence and
+an open edge can get a NaN position.
+
+**Direction:** steer to the centre of `view.stage.bounds`, which is finite, and return `None` for a
+length that is not finite. `ControlledFlight::recovery_input` uses the same centre.
+
+**Confirm:** a unit test of `survival_stick` with both side edges infinite and zero velocity.
+Disproved if the axes are finite.
+
+### S67. A save in the middle of a Monty round offers "door 0" and "door 0"
+
+Static only. Confidence 75%. Traced. Severity: low.
+
+`crates/ambition_dialog/src/bridge/runner_identity.rs:43`,
+`game/ambition_content/assets/dialogue/sandbox/math.yarn` (`hotel_monty_carlo__switch`)
+
+**Scenario:** the doors of the round are save flags, and the numbers are Yarn variables, which are
+not saved. If the player quits while the goat scene plays, the next session opens `__switch` with
+all numbers 0, and each answer wins. The other way round, a New Game in one process keeps the old
+count of switches.
+
+**Direction:** read the numbers from the flags, or clear the round flags on load. Reset the Yarn
+variables on a New Game.
+
+**Confirm:** set `monty_pick_1`, `monty_host_2` and `monty_car_is_3` on a fresh app and open the
+ballroom. Disproved if the line shows real door numbers.
+
+### S68. The custody handoff looks for the new holder on the session root, not the room root
+
+Static only. Confidence 80%. Checked. Severity: low.
+
+`crates/ambition_platformer2d_publication/src/transaction.rs:1829`,
+`custody_handoffs.rs:131`
+
+**Scenario:** `apply_custody_handoffs` wants the room root that the publication built. The caller
+gives the session root, which has no `LiveRoomInstance`. So a holder that was built again is never
+found, and its hand is not emptied. No case that a player can see was found (15%).
+
+**Direction:** pass the `LiveRoomInstance` of the published room.
+
+**Confirm:** a test that builds the holder again through `finalize_room_publication`. All tests now
+pass `None`. Disproved if one hand is emptied.
+
 ## Leads
 
 Not followed to the end. Confirm one before you fix it.
@@ -527,6 +691,23 @@ Not followed to the end. Confirm one before you fix it.
   `level clone` does not look for an overlap with another level (map tools).
 - 50%: `world move-levels` writes two world files with no lock and no transaction. A stop
   between the two writes can lose or double a level.
+- 60%, no shipped case: `open_beside_gates` (`rooms/spawn.rs`) depends on the order of two
+  gates that together fill one side exit.
+- 55%, no shipped case: `AxisLocomotion::scale_speed` (`movement/tuning.rs:1765`) does not
+  scale `walk_speed`, so a slowed body can walk faster than it runs.
+- 50%, one tick: `carry_body` moves `sweep.curr` and not `LinearTravel::Prefix`, so a walker on a
+  change of grade that is also pushed has no valid path for that tick.
+- 50%, one tick: `crawl_chain` leaves the open end of a chain with no attachment contact.
+- 40%: a rider on a moving support that crosses a portal can be carried twice.
+- 40%: `platforms/simulation.rs` (`pushing_solids`, `along_gravity`) uses the default gravity for
+  one-way supports.
+- 40%: `shift_frozen_body` and `blink_target` do not test closed solid chains.
+- 40%: a ride or a crawl on `Chain(i)` has the index fault of S50 if a chain before it is hidden.
+- 20%: `RecoveryLens::nearest_support` accepts a hazard block as a place to land.
+- 15%: `restore_lives_from_save` and `restore_day_clock` return early for a save without that
+  section, so the state of the game that was loaded before can stay.
+- 10%: `install_save` can leave only the `.bak` file after a crash between its two moves, and the
+  load does not read it.
 
 ## Coverage
 
@@ -538,8 +719,15 @@ For S47 to S49: the whole code diff was read, without the tests. Not read: the c
 the changed submodules, data tables and generated art. S42 to S46 are not touched by these
 commits.
 
-For S50 to S60, read: `ambition_audio`, the camera code of `ambition_sim_view`, touch input,
-the shell router, session and pause menu, the map tools (validate, create, edit), and in
-`ambition_render` the effects, items, platforms, projectiles, labels, signs, room visuals,
-per-view and per-room isolation. The movement kernel, room construction, saves and fighter
-control are still in work; their entries follow.
+For S50 to S68, read whole, without the tests: the movement kernel, the ledge code, world
+collision, moving platforms, navigation and the room graph; room publication, construction and
+loading; saves, except the control settings; `body/actors/update.rs`; `ambition_match` and
+`ambition_dialog`; the fighter code for recovery, reeling, charge and ladder; `ambition_audio`; the
+camera code of `ambition_sim_view`; touch input; the shell router, session and pause menu; the map
+tools (validate, create, edit); and in `ambition_render` the effects, items, platforms,
+projectiles, labels, signs, room visuals and the isolation of views and rooms. No finding came from
+navigation, the room graph, `ambition_match`, saves or `update.rs`.
+
+Not read: terrain skins, parallax, most of the 2.5D view, the character rigs, the HUD; most of the
+fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python tools; the submodules.
+`comet.ldtk` is not in this checkout, so the list of rooms in S51 can be incomplete.

@@ -729,7 +729,7 @@ title: alice_plough__bob_missing
         -> ‹go›
     <<else>>
         -> I'll look below.
-            Alice: I'll follow the thread. If you find a key, bring it down to the gaol.
+            Alice: Follow the thread. I'll look round up here, in case he came out another way. Shout if you find him.
         -> ‹go›
     <<endif>>
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied">>

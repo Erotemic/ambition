@@ -52,9 +52,6 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
-- **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
-  checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
-  the thread, and then waits until Scout holds the crown key.
 
 ### Low
 
@@ -65,8 +62,6 @@ not use it when it is provoked; it gets the default provoked policy.
   `game/ambition_content/src/presentation/gate_terminal.rs:186`. (T584, T630)
 - **R25.** If the bear misses the dial, the next try starts with the bear already
   in the room. (T593, suspected)
-- **R26.** Coulomba can speak in a joint talk between 8 and 10, when her hours
-  have not started. `eureka.yarn:71`. (T254, suspected)
 - **R27.** The Hall's Gram Reaper room still has the cut wall panels that the
   story room replaced. (T349, checked)
 - **R29.** The Hall of Bosses check skips each boss that is not a `PhaseScript`,

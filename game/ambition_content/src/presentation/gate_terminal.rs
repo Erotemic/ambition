@@ -166,6 +166,16 @@ fn light_dialed_addresses(
     }
 }
 
+/// The seconds of the beat at `index`, if it is the pause after the blow:
+/// only that shows the impact.
+fn impact_pause(beats: &[ambition_cutscene::CutsceneBeat], index: usize) -> Option<f32> {
+    use ambition_cutscene::CutsceneBeat;
+    match (beats.get(index.checked_sub(1)?)?, beats.get(index)?) {
+        (CutsceneBeat::Sound { cue, .. }, CutsceneBeat::Wait { seconds }) if cue == "hit.impact.heavy" && *seconds > 0.0 => Some(*seconds),
+        _ => None,
+    }
+}
+
 /// The same restriction drives the console and the directory. On a return
 /// visit the broken console is already at rest.
 fn show_dial_damage(
@@ -184,18 +194,10 @@ fn show_dial_damage(
     let GateStatusRule::DialsOnlyWhile { flag, .. } = &ring.status else { return };
     let damaged = save.is_some_and(|save| save.data().flag(flag));
     let impact = scenes.as_ref().and_then(|scenes| scenes.iter().find_map(|scene| {
-        if scene.script_id() != "intro_bear_on_the_dial" { return None; }
-        // Only the pause after the blow shows the impact.
+        if scene.script_id() != crate::npc_lives::BEAR_ON_THE_DIAL { return None; }
         let runtime = &scene.runtime;
-        let previous = runtime.script.beats.get(runtime.beat_index.checked_sub(1)?)?;
-        if !matches!(previous, ambition_cutscene::CutsceneBeat::Sound { cue, .. } if cue == "hit.impact.heavy") {
-            return None;
-        }
-        match runtime.current_beat()? {
-            ambition_cutscene::CutsceneBeat::Wait { seconds } if *seconds > 0.0 =>
-                Some((scene.runtime.elapsed / seconds).clamp(0.0, 1.0)),
-            _ => None,
-        }
+        let seconds = impact_pause(&runtime.script.beats, runtime.beat_index)?;
+        Some((runtime.elapsed / seconds).clamp(0.0, 1.0))
     }));
     let lit = network.is_some_and(|state| state.route_from(&ring.zone).is_some()
         || state.terminals.values().any(|zone| zone == &ring.zone));
@@ -1157,4 +1159,23 @@ fn spawn_dial_side(panel: &mut ChildSpawnerCommands, model: &TerminalModel, font
                 TextColor(DIM_INK),
             ));
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::npc_lives::{BEAR_DROPS, BEAR_ON_THE_DIAL};
+
+    /// The picture of the impact and the silence of the music read the
+    /// authored scene by name. A rename there must change them here.
+    #[test]
+    fn the_shipped_bear_scene_has_its_drop_and_its_impact() {
+        use ambition_cutscene::CutsceneBeat;
+        let library = crate::dialogue::cutscene_defaults::cutscene_library_of(crate::pack::shipped());
+        let beats = &library.scripts().get(BEAR_ON_THE_DIAL).expect("the scene ships").beats;
+        let drop = beats.iter().position(|beat| matches!(beat, CutsceneBeat::SetFlag { id, on: true } if id == BEAR_DROPS));
+        let impacts: Vec<_> = (0..beats.len()).filter(|&index| impact_pause(beats, index).is_some()).collect();
+        assert_eq!(impacts.len(), 1, "one pause after one blow: {impacts:?}");
+        assert!(drop.expect("the scene drops the bear") < impacts[0]);
+    }
 }

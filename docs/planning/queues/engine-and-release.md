@@ -128,12 +128,17 @@ machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the t
 the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
 and 2.8.
 
-- **The sprite tables** (`prepare_sheet_table`, debug build): 1.0 s with 12 threads,
-  1.6 with 4, 3.8 with 1. The rigs and portraits are now read in parallel too (1.2 s
-  before). The portraits are 0.04 s of it: the log line of the portraits comes
-  after the other work, and is not its cost.
-- **Not known:** what the rest of app construction is. A Tracy capture has a
-  `plugin build` zone for each plugin.
+- **The sprite tables** (`prepare_sheet_table`) are 2.9 s of the 6.6 s, by the log
+  lines at 1.6, 3.5 and 4.5 s. A test on the VM with the part tables already
+  loaded takes 1.0 s with 12 threads and 3.8 with 1 (debug build). So the likely rest is
+  the files on disk and the landmarks of each part table (391 MiB, `baked_landmarks.rs`).
+  That work uses each core, so a machine with 4 CPUs waits longer. Not measured.
+- **Done:** the rigs and portraits are read in parallel (1.2 s to 1.0 in that test).
+  Portraits are 0.04 s: their log line comes after other work.
+- **Next:** write the landmarks when the art is published, and read that small file
+  at the start. The Tracy capture gives 5.3 s to `AmbitionGameSimulationPlugin`;
+  the plugins in it are 1.8 s of that. Its own part (`init_sandbox_resources`)
+  has no zones.
 
 ## Limits
 

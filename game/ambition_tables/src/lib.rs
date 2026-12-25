@@ -18,6 +18,7 @@
 pub mod band;
 pub mod claim;
 pub mod ending;
+pub mod fifty_two;
 #[cfg(feature = "hosted_world")]
 pub mod hosted;
 pub mod poker;
@@ -55,6 +56,12 @@ impl DomainDeclaration for TablesDomain {
                 "each open game of War: the piles, the players and the pace",
                 war::WarGames::checksum,
             )
+            .rollback_component_clone_checksum::<fifty_two::ScatteredDeck>(
+                OWNER,
+                "tables.scattered_deck",
+                "the deck thrown about each room: where each card is that nobody has picked up",
+                fifty_two::ScatteredDeck::checksum,
+            )
             .rollback_component_clone_checksum::<band::BandSongs>(
                 OWNER,
                 "tables.band_songs",
@@ -74,6 +81,7 @@ impl Plugin for TablesPlugin {
         app.register_required_components::<RoomInstanceRoot, poker::PokerGames>();
         app.register_required_components::<RoomInstanceRoot, war::WarGames>();
         app.register_required_components::<RoomInstanceRoot, band::BandSongs>();
+        app.register_required_components::<RoomInstanceRoot, fifty_two::ScatteredDeck>();
         app.init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
             .insert_resource(poker::PokerTables::load())
             .insert_resource(war::WarTables::load());
@@ -99,6 +107,7 @@ impl Plugin for TablesPlugin {
                 (
                     poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
                     war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
+                    fifty_two::play.run_if(|decks: Query<&fifty_two::ScatteredDeck>| decks.iter().any(|deck| deck.0.is_some())),
                     band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
                     band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
                 )
@@ -114,5 +123,6 @@ impl Plugin for TablesPlugin {
         );
         poker::publish(app);
         war::publish(app);
+        fifty_two::publish(app);
     }
 }

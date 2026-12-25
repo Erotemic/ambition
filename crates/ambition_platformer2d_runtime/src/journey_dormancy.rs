@@ -87,17 +87,23 @@ enum Step {
     End(&'static str),
 }
 
-/// Advance each journey whose traveler is not live.
-pub fn advance_dormant_journeys(world: &mut World) {
+/// What the step of a dormant journey reads.
+type DormantReads<'w, 's> = (
+    Res<'w, Journeys>,
+    Option<Res<'w, AuthoredOccurrences>>,
+    ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>,
+    ambition_platformer2d_world::rooms::JourneyRouting<'w>,
+    Option<Res<'w, ambition_time::SimStepPeriod>>,
+    Query<'w, 's, (Entity, &'static SimId), With<ae::BodyKinematics>>,
+);
+
+/// Advance each journey whose traveler is not live. The reads are kept
+/// between ticks: a new `SystemState` matches every archetype again.
+pub fn advance_dormant_journeys(world: &mut World, state: &mut bevy::ecs::system::SystemState<DormantReads<'static, 'static>>) {
+    if world.get_resource::<Journeys>().is_none_or(|journeys| journeys.records.is_empty()) {
+        return;
+    }
     let steps = {
-        let mut state: bevy::ecs::system::SystemState<(
-            Res<Journeys>,
-            Option<Res<AuthoredOccurrences>>,
-            ambition_platformer2d_world::rooms::LiveRoomSpecs,
-            ambition_platformer2d_world::rooms::JourneyRouting,
-            Option<Res<ambition_time::SimStepPeriod>>,
-            Query<(Entity, &SimId), With<ae::BodyKinematics>>,
-        )> = bevy::ecs::system::SystemState::new(world);
         let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
             return;
         };
@@ -113,7 +119,8 @@ pub fn advance_dormant_journeys(world: &mut World) {
             .map(|preparation| preparation.admission().kind.target_room());
         let pace = world.get_resource::<DormantJourneyPace>().map_or(1, |pace| pace.0.max(1));
         let seconds_per_tick = period.map_or(1.0 / 60.0, |period| period.0) * pace as f32;
-        let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().map(|(_, id)| id).collect();
+        let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().map(|(_, id)| id)
+            .filter(|id| journeys.records.contains_key(*id)).collect();
         // Where each live body is: a follow's leader (`body/follow.rs`).
         let leader_room = |leader: &str| {
             live_bodies
@@ -416,14 +423,10 @@ fn build_traveler(world: &mut World, sim_id: &SimId, into: LiveRoomInstance, at:
         let mut state: bevy::ecs::system::SystemState<ambition_platformer2d_world::rooms::LiveRoomSpecs> =
             bevy::ecs::system::SystemState::new(world);
         let specs = state.get(world).map_err(|error| error.to_string())?;
-        specs
-            .rooms()
-            .rooms()
-            .iter()
-            .find_map(|spec| {
-                let record = spec.placements.iter().find(|record| SimId::placement(&record.id.0) == *sim_id)?;
-                Some((spec.clone(), record.clone()))
-            })
+        sim_id
+            .placement_key()
+            .and_then(|key| specs.rooms().placement(&key))
+            .map(|(spec, record)| (spec.clone(), record.clone()))
             .ok_or("no room authors the traveler")?
     };
     let root = {
@@ -450,8 +453,7 @@ impl Plugin for JourneyDormancyPlugin {
         app.add_systems(
             sim,
             (ambition_npc_lives::expedition::advance_expeditions.before(DurableHorizonSet::DomainMirror),
-                start_dormant_lives, advance_dormant_journeys
-                .run_if(|journeys: Option<Res<Journeys>>| journeys.is_some_and(|journeys| !journeys.records.is_empty())))
+                start_dormant_lives, advance_dormant_journeys)
                 .chain()
                 .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(GameplayGated)

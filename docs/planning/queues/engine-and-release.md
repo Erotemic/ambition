@@ -100,11 +100,9 @@ the ratios.
 - **Corrected, not yet measured in a game:** the trace named every block of the
   room each tick (124 us); the gate pictures compared each gate of the world
   with each prop of the room, each frame.
-- **Not landed yet:** a dormant traveler with no row searches each placement of
-  each room each tick, and its system makes new query state each tick (481 us, the
-  second largest system). A correction is written. With it,
-  `one_crossing_while_a_traveler_walks_through_the_destination` fails (Alice
-  stops). Whether it fails without it is not known.
+- **Also corrected:** a dormant traveler with no row searched each placement of
+  each room each tick, and its system made new query state each tick (481 us, the
+  second largest system). `RoomSet::placement` is the index.
 - **Largest now:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. It reads
   blocks and hills through an index, so this is the work of the bodies.
   Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).

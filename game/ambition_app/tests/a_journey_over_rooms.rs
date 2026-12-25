@@ -462,7 +462,7 @@ fn one_crossing_while_a_traveler_walks_through_the_destination() {
         .and_then(|record| record.dormant.as_ref()).is_some_and(|leg| leg.room == VILLAGE);
     for _ in 0..6000 {
         if in_village(sim.world()) { break; }
-        advance_dormant_journeys(sim.world_mut());
+        bevy::ecs::system::RunSystemOnce::run_system_once(sim.world_mut(), advance_dormant_journeys).unwrap();
     }
     assert!(in_village(sim.world()));
     let mut sampled = false;
@@ -471,7 +471,7 @@ fn one_crossing_while_a_traveler_walks_through_the_destination() {
             .is_some_and(|load| load.target_room_id() == VILLAGE && load.construction_plan.is_some()) {
             sampled = true;
             for _ in 0..DORMANT_POSITION_TICKS {
-                advance_dormant_journeys(world);
+                bevy::ecs::system::RunSystemOnce::run_system_once(&mut *world, advance_dormant_journeys).unwrap();
             }
         }
     }).after(begin_room_transition_load_system));

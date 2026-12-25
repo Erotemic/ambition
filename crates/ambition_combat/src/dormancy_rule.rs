@@ -1,5 +1,6 @@
 //! How near an observer must be for a hostile's brain to keep thinking: one
-//! game's rule for its own rooms (`room_rules`, field `hostile_wake_radius`).
+//! game's rule for its own rooms (`room_rules`, fields `hostile_wake_radius` and
+//! `wanderer_wake_radius`).
 //! The actor crate applies it (`body::dormancy`); which bodies may
 //! sleep is the engine's decision, not the game's.
 
@@ -15,4 +16,7 @@ pub struct DormancyRule {
     /// and a screen-shaped region would bake the camera's aspect into the
     /// simulation.
     pub hostile_wake_radius: f32,
+    /// The same for a peaceful body that only wanders: an animal of a herd, a
+    /// townsperson with no errand. `None`: such a body never sleeps.
+    pub wanderer_wake_radius: Option<f32>,
 }

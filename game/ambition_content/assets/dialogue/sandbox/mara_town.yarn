@@ -141,11 +141,31 @@ Elias: You shouldn't have come out here. Not with the tide the way it is.
 -> What do you keep?
     Elias: Not a light. A vigil.
     Elias: And the light. My father kept it, and his father before him. It went up last sprint.
+-> It's quiet out here.
+    Elias: It's a quiet kind of quiet.
+    -> As opposed to what?
+        Elias: The other quiet. That one's louder.
+    -> Do you like it?
+        Elias: Quietly.
+    -> Is that the lamp humming?
+        Elias: It hums quietly. The gears turn quietly. I keep quietly.
+        Elias: Mara wards quietly. You can't hear her from here. That's how you know.
 -> What happens if the light goes out?
     Elias: Nobody has ever found out. There's a second light, in case.
     -> Where's the second light?
         Elias: In the other lighthouse. It hasn't been built. We don't like to talk about it.
 -> Your name isn't Mara.
     Elias: No. I was the first one with a different name. There was a party.
+-> ‹go›
+===
+
+title: mara_warden_of_the_light
+---
+<<present_speaker "npc_mara_warden">>
+Warden Mara: This lighthouse is warded.
+-> Isn't Elias keeping it?
+    Warden Mara: He keeps. I ward. If he warded, who'd keep?
+-> Weren't you at the gate?
+    Warden Mara: That's Mara. She's very good.
 -> ‹go›
 ===

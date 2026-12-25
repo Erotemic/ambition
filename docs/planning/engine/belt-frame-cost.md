@@ -146,6 +146,23 @@ caused the third load. Not worth a new rule.
 
 ## Stage 4: far bodies sleep (less `T`)
 
+**First part BUILT, 2026-12-25.** Of the 76 bodies, 34 took a whole step each tick:
+19 were herd animals that walked where nobody was, and 10 stood near a still floor
+of the railway, which is added to the walls again each tick.
+
+- A body that only wanders sleeps when each player is over 7,680 px away
+  (`wanderer_wake_radius` in `room_rules.ron`, `only_wanders`). A room of ordinary
+  length is not changed. One that is sent, ridden or keeps near somebody stays awake.
+- A resting body reuses its step when the platforms near it are equal to those of the
+  last tick (`ReadLayer`), and not only when there are none.
+
+11 bodies now take a whole step. On 4 cores (`hall_bench`, debug build, 8 pairs in turn)
+the best window is 22.3 ms a tick against 23.3 (4%), and faster in each pair. The VM was
+not quiet, so the median (23.2 against 26.3) says less. Not timed in a game.
+
+**Next:** six passengers (`ChangedState`) change some state at each step while they sit
+still. `hall_bench` now names each body that takes a whole step, and why.
+
 - **Now** only a brain sleeps, and only the brain of a hostile
   (`crates/ambition_platformer2d_actor/src/body/dormancy.rs`; 2,560 px in Ambition).
   An NPC never sleeps. The physics of each body always runs. The largest system of

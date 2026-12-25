@@ -4729,7 +4729,7 @@ fn an_edit_to_the_wake_radius_reaches_ambitions_rooms_without_a_build() {
     let mut app = host_with_the_shipped_room_rules();
     assert_eq!(
         untagged::<DormancyRule>(app.world()),
-        Some(DormancyRule { hostile_wake_radius: 2560.0 }),
+        Some(DormancyRule { hostile_wake_radius: 2560.0, wanderer_wake_radius: Some(7680.0) }),
         "the premise: the shipped radius governs Ambition's rooms"
     );
 
@@ -4740,7 +4740,7 @@ fn an_edit_to_the_wake_radius_reaches_ambitions_rooms_without_a_build() {
 
     assert_eq!(
         untagged::<DormancyRule>(app.world()),
-        Some(DormancyRule { hostile_wake_radius: 3000.0 }),
+        Some(DormancyRule { hostile_wake_radius: 3000.0, wanderer_wake_radius: Some(7680.0) }),
         "the route activated and the wake radius stayed at generation N"
     );
     assert_eq!(untagged::<LandingLagRules>(app.world()), Some(LandingLagRules::scaled_by(0.25)), "a rule the edit did not touch moved");

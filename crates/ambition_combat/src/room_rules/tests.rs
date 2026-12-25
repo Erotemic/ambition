@@ -45,7 +45,7 @@ fn each_authored_field_is_the_rule_it_names() {
     );
     assert_eq!(rules.strike_weight, Some(StrikeWeightRules::heavy_at(3)));
     assert_eq!(rules.landing_lag, Some(LandingLagRules::scaled_by(0.25)));
-    assert_eq!(rules.dormancy, Some(crate::dormancy_rule::DormancyRule { hostile_wake_radius: 900.0 }));
+    assert_eq!(rules.dormancy, Some(crate::dormancy_rule::DormancyRule { hostile_wake_radius: 900.0, wanderer_wake_radius: None }));
 }
 
 /// An absent field declares nothing, so the engine's undeclared answer

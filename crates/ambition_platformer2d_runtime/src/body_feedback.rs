@@ -33,6 +33,7 @@ pub(crate) fn emit_body_movement_feedback(
         // A player's body, whose room a view shows.
         Has<PlayerEntity>,
         Option<&CharacterForm>,
+        Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     )>,
     cast: SessionCast,
     playback: Query<&ambition_combat::moveset::MovePlayback>,
@@ -46,13 +47,13 @@ pub(crate) fn emit_body_movement_feedback(
         let movement_fx = !events.operations.is_empty() || !events.blinks.is_empty()
             || landing_speed.is_some()
             || events.contacts.iter().any(|contact| contact.kind == ambition_platformer2d_core::collision_semantics::ContactKind::Side);
-        let Ok((anim, combat, blink_camera, source, room, followed, worn)) = recipients.get_mut(entity) else {
+        let Ok((anim, combat, blink_camera, source, room, followed, worn, frame)) = recipients.get_mut(entity) else {
             continue;
         };
         if movement_fx {
             let ring = worn.and_then(|worn| Some(cast.get()?.get(worn.id())?.ground_ring)).unwrap_or_default();
             emit_movement_fx(&mut sfx, &mut vfx.for_room(room.map(|room| room.0)),
-                events, kin.pos, kin.facing, kin.size(), source.map(BodyPresentationSource::id), ring);
+                events, kin.pos, kin.facing, kin.size(), frame.copied().unwrap_or_default().basis(), source.map(BodyPresentationSource::id), ring);
         }
         if let Some(mut anim) = anim {
             if !events.blinks.is_empty() {

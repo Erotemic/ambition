@@ -232,3 +232,30 @@ fn a_hazard_hits_a_body_that_hangs_inside_its_ledge_window() {
         "Q43: a body that hangs over spikes takes the hazard hit",
     );
 }
+
+/// A hazard that strikes hits while it is on. Turned off, it holds no volume:
+/// the one it had could hit until its time ran out.
+#[test]
+fn a_striking_hazard_that_turns_off_takes_its_volume_away() {
+    use bevy::prelude::With;
+    let mut app = App::new();
+    app.add_systems(Update, strike_with_hazards);
+    let pos = ae::Vec2::new(100.0, 100.0);
+    spawn_hazard(&mut app, "saw", pos);
+    let world = app.world_mut();
+    let hazard = world.query_filtered::<bevy::prelude::Entity, With<HazardFeature>>().single(world).unwrap();
+    world.get_mut::<HazardFeature>(hazard).unwrap().hazard.volume.strike = Some(ambition_entity_catalog::placements::HazardStrike {
+        knockback: 100.0,
+        knockback_growth: None,
+        launch_dir: (1.0, -1.0),
+        rehit_seconds: 5.0,
+        round: false,
+    });
+    let volumes = |app: &mut App| app.world_mut().query::<&crate::strike::Hitbox>().iter(app.world()).count();
+    app.update();
+    app.update();
+    assert_eq!(volumes(&mut app), 1, "control: it strikes while it is on");
+    app.world_mut().get_mut::<HazardFeature>(hazard).unwrap().hazard.volume.enabled = false;
+    app.update();
+    assert_eq!(volumes(&mut app), 0);
+}

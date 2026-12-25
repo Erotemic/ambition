@@ -405,7 +405,7 @@ impl PokerGame {
             seed,
             first_button: Some((seed % chairs.len() as u64) as Seat),
             deals,
-            limits: SessionLimits { heroes: vec![0], end_when_heroes_bust: last_hand_to.is_none(), max_hands: def.max_hands, hero_target: def.target },
+            limits: SessionLimits { heroes: vec![0], end_when_heroes_bust: last_hand_to.is_none(), refills: last_hand_to.is_some(), max_hands: def.max_hands, hero_target: def.target },
         })
         .map_err(|error| error.to_string())?;
         Ok(Self {

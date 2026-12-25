@@ -268,7 +268,7 @@ impl ClockJumpsInRooms {
 }
 
 /// Put the day clock at `next`, a jump that `room` makes on this tick.
-fn jump_clock(
+pub(crate) fn jump_clock(
     world: &mut World,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     next: ambition_time::DayClock,
@@ -375,7 +375,7 @@ pub fn wait_until_descriptor() -> CommandDescriptor {
 }
 
 /// `world.wait_until`: see [`wait_until_descriptor`].
-pub fn wait_until(world: &mut World, args: &[AuthoredArg], _: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+pub fn wait_until(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
     use ambition_time::{DayClock, DayCycle, DayPhase};
     let Some(phase) = args[0].as_name().and_then(DayPhase::from_key) else {
         return CommandOutcome::refused("`phase` must be morning, day, evening or night");
@@ -384,7 +384,8 @@ pub fn wait_until(world: &mut World, args: &[AuthoredArg], _: &ambition_authored
         return CommandOutcome::refused("the world has no day cycle");
     };
     let clock = *world.resource::<DayClock>();
-    world.insert_resource(waited(clock, &cycle, hours_until(clock.hour(&cycle), &cycle, phase)));
+    let next = waited(clock, &cycle, hours_until(clock.hour(&cycle), &cycle, phase));
+    jump_clock(world, context.room, next, &cycle);
     CommandOutcome::Done
 }
 
@@ -630,6 +631,27 @@ pub(crate) const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_re
 #[cfg(test)]
 mod wait_tests {
     use super::*;
+
+    /// A room that rewinds alone puts the shared clock back, so each wait
+    /// that a room makes is recorded as that room's jump.
+    #[test]
+    fn a_wait_until_a_phase_is_a_jump_of_the_room_that_waits() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SimulationIslands};
+        let cycle = ambition_time::DayCycle { day_length_s: 1200.0, morning_at: 6.0, day_at: 9.0, evening_at: 18.0, night_at: 21.0, start_hour: 8.0 };
+        let mut world = World::new();
+        world.insert_resource(ambition_time::DayClock::at_hour(&cycle, 20.0));
+        world.insert_resource(cycle);
+        world.insert_resource(ambition_time::SimTick(7));
+        world.insert_resource(SimulationIslands);
+        world.init_resource::<ClockJumpsInRooms>();
+        let context = ambition_authored_logic::CommandContext { room: Some(LiveRoomInstance::ACTIVATION), reply: None };
+        let morning = [AuthoredArg::Name("morning".into())];
+        assert!(matches!(wait_until(&mut world, &morning, &context), CommandOutcome::Done));
+        assert!((world.resource::<ambition_time::DayClock>().hour(&cycle) - 6.0).abs() < 1e-3);
+        let jumps = &world.resource::<ClockJumpsInRooms>().0;
+        assert_eq!(jumps.len(), 1, "the wait is not recorded: {jumps:?}");
+        assert!((jumps[0].1 - 500.0).abs() < 0.1, "ten hours of 24 in 1200 s: {jumps:?}");
+    }
 
     #[test]
     fn a_wait_until_a_phase_lands_on_its_next_start() {

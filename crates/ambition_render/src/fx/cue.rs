@@ -26,9 +26,9 @@ pub(super) fn spawn_cue(
         match *layer {
             LookLayer::Particles { .. } => spawn_particles(commands, scope, world, at, layer, salt),
             LookLayer::Rings { count, width, seconds, color } => {
-                light::spawn_ground_rings(commands, scope, world, at.pos, at.ring, width * at.size, count, seconds, color)
+                light::spawn_ground_rings(commands, scope, world, at.pos, at.up, at.ring, width * at.size, count, seconds, color)
             }
-            LookLayer::Flash { reach, color } => light::spawn_kick_flash(commands, scope, world, at.pos, reach * at.size, color, salt),
+            LookLayer::Flash { reach, color } => light::spawn_kick_flash(commands, scope, world, at.pos, at.up, reach * at.size, color, salt),
         }
     }
 }
@@ -48,7 +48,7 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
         let pace = speed * force * (0.45 + 0.55 * ((n * 13 + 5) % 11) as f32 / 10.0);
         let around = TAU * (part + salt as f32 * 0.618) + wobble * 0.22;
         let cone = |centre: f32, spread: f32| centre + spread * (2.0 * part - 1.0) + wobble * 0.3 * spread / count as f32;
-        let up = -TAU * 0.25;
+        let up = at.up.y.atan2(at.up.x);
         let (angle, mut pos) = match throw {
             Throw::All => (around, at.pos),
             // It reaches the place as it goes out.
@@ -60,12 +60,12 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
             }
             Throw::Ground => {
                 let lift = 0.10 + 0.10 * wobble.abs();
-                (if index % 2 == 0 { TAU * 0.5 + lift } else { -lift }, at.pos)
+                (up + if index % 2 == 0 { lift - TAU * 0.25 } else { TAU * 0.25 - lift }, at.pos)
             }
         };
         if matches!(throw, Throw::Ground) {
             // It rests on the floor, not half in it.
-            pos.y -= radius * 0.5;
+            pos += at.up * radius * 0.5;
         }
         commands.spawn_session_scoped(
             scope,

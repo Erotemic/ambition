@@ -218,16 +218,24 @@ pub fn apply_hazard_contacts(
 /// body again. The hazard owns it, so nothing else counts what is in play.
 pub fn strike_with_hazards(
     hazards: Query<(Entity, &HazardFeature), With<FeatureSimEntity>>,
-    mut volumes: Query<&mut crate::strike::Hitbox>,
+    mut volumes: Query<(Entity, &mut crate::strike::Hitbox)>,
     mut strikes: crate::damage_box::DamageBoxSpawner,
+    mut commands: Commands,
 ) {
     use crate::strike::{DamageBox, DepictedByOwner, Hitbox, HitboxAnchor, HitboxKnockback, HitboxLaunch};
     for (entity, feature) in &hazards {
         let hazard = &feature.hazard;
-        let Some(strike) = hazard.volume.strike.filter(|_| hazard.active()) else {
+        let Some(strike) = hazard.volume.strike else {
             continue;
         };
-        if let Some(mut volume) = volumes.iter_mut().find(|volume| volume.owner == entity) {
+        let held = volumes.iter_mut().find(|(_, volume)| volume.owner == entity);
+        if !hazard.active() {
+            if let Some((volume, _)) = held {
+                commands.entity(volume).despawn();
+            }
+            continue;
+        }
+        if let Some((_, mut volume)) = held {
             volume.anchor = HitboxAnchor::World { center: hazard.pos };
             continue;
         }

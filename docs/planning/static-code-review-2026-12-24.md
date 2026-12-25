@@ -20,7 +20,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S56 | low | 98% | run | The map validator does not see painted walls |
 | S67 | low | 75% | traced | A save in the middle of a Monty round offers "door 0" and "door 0" |
 | S68 | low | 80% | checked | The custody handoff looks for the new holder on the session root, not the room root |
-| S69 | medium | 92% | traced | A train passenger still prepares the room behind each door that the train goes past |
 | S70 | low | 95% | traced | A creature that flies still maps the air of the whole room, and again in each band |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
@@ -177,26 +176,6 @@ found, and its hand is not emptied. No case that a player can see was found (15%
 
 **Confirm:** a test that builds the holder again through `finalize_room_publication`. All tests now
 pass `None`. Disproved if one hand is emptied.
-
-### S69. A train passenger still prepares the room behind each door that the train goes past
-
-Static only. Confidence 92%. Traced. Severity: medium.
-
-`crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs`, `door_is_approached`
-and its caller `prefetch_neighbor_room_preparation_system`
-
-**Scenario:** a player stands in a train that goes 600 px/s along the belt. The rule is that a
-player faster than `PASSING_SPEED` (450 px/s) only passes a door, so its room is not prepared.
-But the speed is `kinematics.vel` of the player's body. A platform moves its rider by position
-(the carry in `movement/integration.rs`) and does not write that velocity, so a passenger who
-stands still has a speed of about 0. Each door within 1,280 px of the train is "approached", and
-its room and art are prepared. This is the case that the rule was made for. The unit test gives the
-speed by hand, so it does not see this.
-
-**Direction:** use how far the body moved in the last tick, or add the velocity of its support.
-
-**Confirm:** a test that puts a player on a platform of 600 px/s in a wide room and counts the
-prepared rooms. Disproved if a passenger's `vel` has the speed of the train.
 
 ### S70. A creature that flies still maps the air of the whole room, and again in each band
 

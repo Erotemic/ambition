@@ -201,21 +201,63 @@ fn a_fling_is_carried_along_the_bodys_own_run_axis() {
     assert!(vel.x > 0.0 && run.abs() < 1e-2, "a fall along its own down carries no run: run {run}, vel {vel:?}");
 }
 
-/// The step is cut in two at the crossing. A press on that tick is still one
-/// press.
+/// A tick that a crossing cuts in two has one press: a jump on it does not
+/// also spend the air jump, and the control clocks go down by one tick.
 #[test]
-fn a_press_on_the_crossing_tick_occurs_once() {
-    let links = pair(PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::X), half_length: 40.0 });
+fn a_press_on_the_crossing_tick_counts_once() {
+    let links = pair(PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 1000.0), -Vec2::Y), half_length: 40.0 });
     let world = open_air();
-    let mut body = falling_body();
-    body.abilities.abilities = AbilitySet::sandbox_all();
-    let (model, mut clusters) = body.parts();
-    let result = step_motion(model, &mut clusters, MotionStepContext {
-        admission: Some(admitted(&links)), world: &world,
-        input: InputState { attack_pressed: true, ..InputState::default() }, frame: TEST_TUNING.frame(),
-        facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
-        pose_owned_externally: false, recovery_commitment_outstanding: false,
-    });
-    assert_eq!(result.events.chart_changes.len(), 1);
-    assert_eq!(result.events.operations.iter().filter(|op| **op == MovementOp::Slash).count(), 1, "{:?}", result.events.operations);
+    let run = |links: Option<&[PortalLink]>| {
+        let mut body = falling_body();
+        body.abilities.abilities = AbilitySet::sandbox_all();
+        let mut input = InputState { attack_pressed: true, control_dt: DT, ..InputState::default() };
+        input.set_movement(MovementAction::FlyToggle, Edge { pressed: true, held: true, released: false });
+        input.set_movement(MovementAction::Blink, Edge { pressed: true, held: true, released: false });
+        let (model, mut clusters) = body.parts();
+        let result = step_motion(model, &mut clusters, MotionStepContext {
+            admission: links.map(admitted), world: &world, input, frame: TEST_TUNING.frame(),
+            facing_intent: 0.0, dt: DT, contact: BodyContactField::NONE,
+            pose_owned_externally: false, recovery_commitment_outstanding: false,
+        });
+        let slashes = result.events.operations.iter().filter(|op| matches!(op, MovementOp::Slash)).count();
+        (result.events.chart_changes.len(), body.flight.fly_enabled, slashes, body.axis().blink_hold_timer)
+    };
+    let (crossings, flying, slashes, whole) = run(None);
+    assert_eq!((crossings, flying, slashes), (0, true, 1), "the control: one tick, no crossing");
+    let (crossings, flying, slashes, held) = run(Some(&links));
+    assert_eq!(crossings, 1, "the fixture crosses on this tick");
+    assert!(flying, "the second part toggled flight back");
+    assert_eq!(slashes, 1);
+    assert!((held - whole).abs() < 1.0e-5, "the blink was held for {held}, not {whole}");
+}
+
+/// A body that rides a moving block through a pair is carried by one tick of
+/// the block's travel, though the crossing cuts the tick into two parts.
+#[test]
+fn a_rider_carried_through_a_crossing_travels_one_tick() {
+    let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(300.0, 460.0), -Vec2::X), half_length: 60.0 };
+    let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 460.0), Vec2::X), half_length: 60.0 };
+    let links = [
+        PortalLink::new(entry, exit, 0, MapConvention::Rotation),
+        PortalLink::new(exit, entry, 1, MapConvention::Rotation),
+    ];
+    let lift = |x: f32| {
+        let mut block = crate::Block::solid("cart", Vec2::new(x, 500.0), Vec2::new(400.0, 40.0));
+        block.velocity = Vec2::new(6.0, 0.0);
+        block
+    };
+    let world = World::new("carts", Vec2::splat(2000.0), Vec2::ZERO, vec![lift(100.0), lift(700.0)]);
+    let run = |links: Option<&[PortalLink]>| {
+        let mut body = crate::body_clusters::BodyClusterScratch::new_with_abilities(Vec2::new(298.0, 492.0), AbilitySet::default());
+        body.kinematics.canonical_size = Vec2::splat(16.0);
+        body.ground.on_ground = true;
+        let result = step(&mut body, &world, links.map(admitted), DT);
+        (result.events.chart_changes.len(), body.kinematics.pos.x)
+    };
+    let (crossings, plain) = run(None);
+    assert_eq!(crossings, 0);
+    assert!((plain - 304.0).abs() < 0.1, "the control: the cart carries its rider 6 px, to {plain}");
+    let (crossings, through) = run(Some(&links));
+    assert_eq!(crossings, 1, "the fixture crosses on this tick");
+    assert!((through - 904.0).abs() < 0.1, "2 px to the mouth and 4 px past the exit, not {through}");
 }

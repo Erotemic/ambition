@@ -89,6 +89,8 @@ pub struct WarShown {
 pub struct WarGame {
     pub war: War,
     pub holders: Vec<Holder>,
+    /// The cards in each pile before the last battle.
+    pub before: Vec<usize>,
     /// The events of the last battle.
     pub shown: Vec<WarShown>,
     next_serial: u64,
@@ -119,7 +121,15 @@ impl WarGames {
 /// A game as the link of a hosted world carries it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WarRow {
-    war: War,
+    /// The cards in each pile, and not which they are: the order of a pile
+    /// tells every card to come.
+    counts: Vec<usize>,
+    /// The same, before the battle in `shown`, which can have only its first
+    /// events yet.
+    before: Vec<usize>,
+    battles: u32,
+    limit: Option<u32>,
+    winner: Option<usize>,
     /// Each pile's character, the body of its player, and whether the player
     /// has asked for the next card.
     holders: Vec<(String, Option<String>, bool)>,
@@ -137,7 +147,8 @@ impl WarRow {
             ready: *ready,
         };
         WarGame {
-            war: self.war.clone(),
+            war: War::face_down(&self.counts, self.battles, self.limit, self.winner),
+            before: self.before.clone(),
             holders: self.holders.iter().map(holder).collect(),
             // The host sent only what is final.
             shown: self.shown.iter().map(|(serial, event)| WarShown { serial: *serial, tick: 0, event: event.clone() }).collect(),
@@ -147,6 +158,11 @@ impl WarRow {
             recorded: false,
         }
     }
+}
+
+/// The cards in each pile.
+fn counts(war: &War) -> Vec<usize> {
+    (0..war.players()).map(|player| war.count(player)).collect()
 }
 
 /// Ticks one event is on the screen before the next.
@@ -167,7 +183,11 @@ impl WarGame {
     pub fn row(&self, final_at: impl Fn(u64) -> bool) -> WarRow {
         let shown: Vec<_> = self.shown.iter().take_while(|shown| final_at(shown.tick)).map(|shown| (shown.serial, shown.event.clone())).collect();
         WarRow {
-            war: self.war.clone(),
+            counts: counts(&self.war),
+            before: self.before.clone(),
+            battles: self.war.battles(),
+            limit: self.war.limit(),
+            winner: self.war.winner(),
             holders: self.holders.iter().map(|holder| (holder.character.clone(), holder.player.as_ref().map(|body| body.as_str().to_owned()), holder.ready)).collect(),
             moving: self.wait > 0 || shown.len() < self.shown.len(),
             shown,
@@ -179,8 +199,10 @@ impl WarGame {
         // A character does not play against itself.
         let house = def.characters.iter().filter(|id| *id != character).map(|id| Holder { character: id.clone(), player: None, ready: false });
         let holders: Vec<Holder> = std::iter::once(player).chain(house).take(4).collect();
+        let war = War::new(holders.len(), seed, def.battles);
         Self {
-            war: War::new(holders.len(), seed, def.battles),
+            before: counts(&war),
+            war,
             holders,
             shown: Vec::new(),
             next_serial: 0,
@@ -207,8 +229,10 @@ impl WarGame {
     /// A house game whose first battle was at `tick`: a fixture for a view.
     pub fn after_one_battle(players: usize, seed: u64, tick: u64) -> Self {
         let holder = Holder { character: String::new(), player: None, ready: false };
+        let war = War::new(players, seed, None);
         let mut game = Self {
-            war: War::new(players, seed, None),
+            before: counts(&war),
+            war,
             holders: vec![holder; players],
             shown: Vec::new(),
             next_serial: 0,
@@ -253,6 +277,7 @@ impl WarGame {
         }
         self.idle = 0;
         self.shown.clear();
+        self.before = counts(&self.war);
         for event in self.war.battle() {
             let from = tick + u64::from(self.wait);
             self.wait += event_ticks(&event);

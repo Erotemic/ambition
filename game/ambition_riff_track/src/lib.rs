@@ -175,6 +175,11 @@ fn ground(play: &MovePlayback) -> (f32, f32) {
         .unwrap_or(GROUND)
 }
 
+/// The last note of the move is behind it.
+fn is_over(play: &MovePlayback) -> bool {
+    play.spec.beats.as_ref().and_then(|beats| beats.beats.last()).is_some_and(|last| play.t > last.at_s + 0.16)
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn show_the_riffs(
     mut commands: Commands,
@@ -210,8 +215,7 @@ fn show_the_riffs(
                 events.write(HighwayEvent { highway: entity, event: RunEvent::Hit { note } });
             }
             track.played = play.beats_played;
-            let done = play.spec.beats.as_ref().and_then(|beats| beats.beats.last()).is_some_and(|last| play.t > last.at_s + 0.16);
-            if done && track.gone.is_none() {
+            if is_over(play) && track.gone.is_none() {
                 track.gone = Some(0.0);
             }
             if let (Ok((_, mut place)), Some(at)) = (pictures.get_mut(track.picture), placed(track.fighter, kin, play)) {
@@ -240,7 +244,9 @@ fn show_the_riffs(
     let mut used: Vec<usize> = tracks.iter().map(|(_, track, ..)| track.slot).collect();
     for (fighter, play, kin) in &fighters {
         let Some(beats) = play.spec.beats.as_ref() else { continue };
-        if tracks.iter().any(|(_, track, ..)| track.fighter == fighter && track.instance == play.instance) {
+        // The move goes on after its last note, and can be held there: its
+        // track has closed and does not open again.
+        if is_over(play) || tracks.iter().any(|(_, track, ..)| track.fighter == fighter && track.instance == play.instance) {
             continue;
         }
         let (Some(slot), Some(at)) = ((0..RIFF_VIEWS).find(|slot| !used.contains(slot)), placed(fighter, kin, play)) else { continue };
@@ -328,5 +334,79 @@ mod tests {
         assert!((at(2.5, 0.0) - Vec2::new(92.0, 0.0)).length() < 1e-2, "{}", at(2.5, 0.0));
         let far = at(2.5, -LENGTH);
         assert!(far.y > 60.0 && far.x < 30.0, "{far}");
+    }
+
+    /// A move with one note at 0.1 s, and a long end after it.
+    fn riff() -> MovePlayback {
+        use ambition_platformer2d::entity_catalog::{ChargeGesture, ClipBinding, EffectRef, MoveBeat, MoveSpec};
+        MovePlayback::new(
+            MoveSpec {
+                display_name: None,
+                id: "solo".into(),
+                clip: ClipBinding { clip: "solo".into(), fallbacks: vec![] },
+                duration_s: 2.0,
+                windows: vec![],
+                events: vec![],
+                gates: default(),
+                start_impulse: None,
+                charge_mult: 1.0,
+                move_charge: None,
+                charge_gesture: ChargeGesture::Smash,
+                repeat: None,
+                landing_lag_s: None,
+                autocancel_after_s: None,
+                sprite_spin_hz: None,
+                equips: None,
+                shot_damage: None,
+                beats: Some(MoveBeats { window_s: 0.05, guard_s: 0.05, beats: vec![MoveBeat { at_s: 0.1, lane: 0, on_time: EffectRef::new("none"), cue: None }] }),
+                flow: None,
+                source_motion: None,
+            },
+            1.0,
+        )
+    }
+
+    /// Two live rooms, and a fighter in the second one that plays a riff.
+    fn a_riff_in_the_second_room() -> (App, Entity, LiveRoomInstance) {
+        use ambition_platformer2d::platformer::lifecycle::{insert_live_room_component, spawn_live_room};
+        let room = || RoomGeometry(ambition_platformer2d::engine_core::World::new("stage", Vec2::splat(800.0), Vec2::splat(40.0), Vec::new()));
+        let mut app = App::new();
+        app.init_resource::<Time>().init_resource::<Assets<Image>>().add_message::<HighwayEvent>().add_systems(Update, show_the_riffs);
+        insert_live_room_component(app.world_mut(), room());
+        let second = LiveRoomInstance::ACTIVATION.next();
+        spawn_live_room(app.world_mut(), second, room());
+        let fighter = app.world_mut().spawn((riff(), BodyKinematics::default(), InRoomInstance(second))).id();
+        (app, fighter, second)
+    }
+
+    fn tracks(app: &mut App) -> usize {
+        app.world_mut().query::<&RiffTrack>().iter(app.world()).count()
+    }
+
+    /// The picture is a thing in the fighter's room, so only the views of that
+    /// room draw it. It is not a room.
+    #[test]
+    fn the_picture_is_in_the_room_of_its_fighter() {
+        let (mut app, _, second) = a_riff_in_the_second_room();
+        app.update();
+        let world = app.world_mut();
+        let picture = world.query::<&RiffTrack>().single(world).expect("the riff has a track").picture;
+        assert_eq!(world.get::<InRoomInstance>(picture).map(|stamp| stamp.0), Some(second));
+        assert!(world.get::<LiveRoomInstance>(picture).is_none(), "the picture is a third room");
+    }
+
+    /// The track closes after the last note. A move that is held there (a hit
+    /// stops the clock) does not open it again.
+    #[test]
+    fn a_track_that_closed_stays_closed_while_its_move_goes_on() {
+        let (mut app, fighter, _) = a_riff_in_the_second_room();
+        app.update();
+        assert_eq!(tracks(&mut app), 1, "control: the riff has a track");
+        app.world_mut().get_mut::<MovePlayback>(fighter).unwrap().t = 1.0;
+        for step in 0..60 {
+            app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_millis(50));
+            app.update();
+            assert!(step < 10 || tracks(&mut app) == 0, "a track opened again at step {step}");
+        }
     }
 }

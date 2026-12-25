@@ -1769,6 +1769,7 @@ impl AxisLocomotion {
         let scale = scale.max(0.05);
         let jump = 0.5 + 0.5 * scale;
         self.max_run_speed *= scale;
+        self.walk_speed *= scale;
         self.max_air_speed *= scale;
         self.initial_dash_speed *= scale;
         self.jump_speed *= jump;
@@ -2011,6 +2012,16 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
 #[cfg(test)]
 mod air_speed_tests {
     use super::*;
+
+    /// A slowed body keeps the order of its speeds: a walk does not become
+    /// faster than the run.
+    #[test]
+    fn a_slowed_body_walks_slower_too() {
+        let tuning = MovementTuning { walk_speed: 100.0, max_run_speed: 200.0, ..DEFAULT_TUNING };
+        let mut slowed = tuning.axis_swept_params().locomotion;
+        slowed.scale_speed(0.25);
+        assert_eq!((slowed.walk_speed, slowed.max_run_speed), (25.0, 50.0));
+    }
 
     /// Air acceleration was authored and air TOP SPEED was not, so a
     /// body's ground run cap governed its drift — accidental reuse of ground

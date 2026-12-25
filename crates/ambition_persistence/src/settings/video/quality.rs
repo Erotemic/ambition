@@ -503,6 +503,16 @@ pub struct VisualQualityBudget {
 }
 
 impl VisualQualityBudget {
+    /// The tier a sprite sheet loads at on this device. `None` is a host with
+    /// no resolved quality.
+    pub fn sheet_tier(quality: Option<&Self>) -> TextureResolutionScale {
+        quality
+            .map(|q| q.sprites.effective_scale())
+            // The Android package has no full-size page of a sheet with smaller tiers
+            // (`package_asset_guard.py`, `android_replaced_images`).
+            .unwrap_or(if cfg!(target_os = "android") { TextureResolutionScale::Half } else { TextureResolutionScale::Full })
+    }
+
     /// Apply the installed texture limit without changing the saved profile.
     /// A sheet with no scaled art can still use its original pages.
     fn limit_texture_scale(&mut self, limit: TextureResolutionScale) {

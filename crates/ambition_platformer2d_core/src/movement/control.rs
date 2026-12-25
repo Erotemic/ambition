@@ -98,7 +98,7 @@ pub fn handle_blink_clusters(
         // along facing, which lives on the body's local side axis.
         let from = kinematics.pos;
         let to = intent.arrival(world, kinematics, abilities);
-        if (to - from).length_squared() <= 1.0e-10 {
+        if (to - intent.start(kinematics)).length_squared() <= 1.0e-10 {
             state.blink_hold_active = false;
             state.blink_aiming = false;
             state.blink_release_pending = false;

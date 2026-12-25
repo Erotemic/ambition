@@ -233,8 +233,11 @@ pub fn carry_body(
     delta: Vec2,
 ) {
     kinematics.pos += delta;
-    if let Some(sweep) = sweep {
+    if let Some(sweep) = sweep.filter(|_| delta != Vec2::ZERO) {
         sweep.curr += delta;
+        // The record's own line ends where the step ended. The carried path
+        // is the straight one, from the start of the step to the carried pose.
+        sweep.travel = crate::LinearTravel::Complete;
     }
 }
 
@@ -617,6 +620,10 @@ pub fn shift_frozen_body(
         None => shift,
     };
     kinematics.pos += allowed;
+    // A solid outline is not a block: the body is put out of it, as a step does.
+    if let Some((out, _)) = crate::solid_lines::put_out_of_solid_lines(world, kinematics.aabb()) {
+        kinematics.pos += out;
+    }
 }
 
 /// How far short of a contact face a frozen shift stops, in units of the
@@ -1030,6 +1037,12 @@ mod tests {
         assert_eq!(clusters.kinematics.pos, Vec2::new(53.0, 50.0));
         assert!(clusters.ground.on_ground, "a carried body stays supported");
         assert!(sample.ending_at(clusters.kinematics.pos).is_some(), "the carry extends the path");
+        // A step that a contact cut short is a prefix of a longer line, and a
+        // carry leaves that line.
+        sample.travel = crate::LinearTravel::Prefix { delta: Vec2::new(26.0, 0.0), until: 0.5 };
+        assert!(sample.ending_at(clusters.kinematics.pos).is_some(), "the fixture's prefix is true");
+        carry_body(clusters.kinematics, Some(&mut sample), Vec2::new(0.0, -3.0));
+        assert!(sample.ending_at(clusters.kinematics.pos).is_some(), "a carry off a prefix has a path");
         let desired = crate::BodyKinematics { pos: Vec2::new(80.0, 40.0), vel: Vec2::new(0.0, 5.0), ..*clusters.kinematics };
         constrain_body_pose(
             clusters.kinematics,

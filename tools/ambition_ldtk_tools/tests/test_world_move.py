@@ -116,3 +116,33 @@ def test_a_move_keeps_scenery_and_edits_with_their_room(tmp_path):
     assert generated_record.load(src)["ldtk_owned"] == ["hub"]
     assert not generated_record.load(src)["generated"]
     assert generated_record.owner(dst, "trail") == ("HAND-EDITED", "make_trail.py")
+
+
+def test_a_move_that_fails_or_meets_another_edit_changes_nothing(tmp_path):
+    import json
+
+    import pytest
+
+    from ambition_ldtk_tools.edit.world_move import commit, files_of
+    from ambition_ldtk_tools.ldtk.transaction import EditConflict
+
+    source, target = _worlds()
+    src, dst = tmp_path / "a.ldtk", tmp_path / "b.ldtk"
+    src.write_text(json.dumps(source))
+    dst.write_text(json.dumps(target))
+    before = (src.read_bytes(), dst.read_bytes())
+    read = files_of(src) + files_of(dst)
+    move(source, target, ["trail"])
+
+    def fails():
+        raise OSError("no space")
+
+    with pytest.raises(OSError, match="no space"):
+        commit(src, dst, (source, target), read, fails)
+    assert (src.read_bytes(), dst.read_bytes()) == before, "both worlds are as they were"
+
+    dst.write_text(json.dumps({**json.loads(before[1]), "nextUid": 501}))
+    edited = dst.read_bytes()
+    with pytest.raises(EditConflict):
+        commit(src, dst, (source, target), read, lambda: None)
+    assert (src.read_bytes(), dst.read_bytes()) == (before[0], edited), "another edit is not written over"

@@ -47,7 +47,6 @@ climb_route_lower scenery  # notice boards on posts and lamps over the landings
 coconut_palm scenery
 collider_tunnel scenery
 complaints_room scenery
-court_furniture scenery
 cove_cave scenery
 crypt_room scenery
 eureka_lab_room scenery
@@ -88,8 +87,6 @@ frontier_cinder_walk_112 structure
 frontier_cinder_walk_192 structure
 frontier_cinder_walk_80 structure
 frontier_cinder_walk_96 structure
-frontier_corral_east scenery
-frontier_corral_west scenery
 frontier_cracking_tower scenery
 frontier_dunes_bones scenery
 frontier_dunes_cellar_casks scenery
@@ -151,8 +148,6 @@ frontier_red_mesa_rails scenery
 frontier_refinery_step structure
 frontier_refinery_tanks scenery
 frontier_row_pump scenery
-frontier_row_shacks_east scenery
-frontier_row_shacks_west scenery
 frontier_rustler scenery
 frontier_saloon_front scenery
 frontier_salt_block_1 scenery
@@ -168,7 +163,6 @@ frontier_salt_trestle structure
 frontier_salt_tunnel scenery
 frontier_salt_way_out scenery
 frontier_siding_station_house scenery
-frontier_siding_trestle scenery  # the gulch set piece: rails, gravel, broken planks under the trestle
 frontier_siding_windmill scenery
 frontier_store_front scenery
 frontier_tank_car scenery
@@ -250,7 +244,6 @@ moor_wire scenery
 neural_callosum_caps scenery
 neural_dendrite_tree scenery
 neural_echo_screens scenery
-neural_logic_gates scenery
 neural_red_herring_board scenery
 neural_register_cells scenery
 neural_training_bypass scenery
@@ -262,12 +255,7 @@ ninja_way_east scenery
 ninja_way_west scenery
 noodle_brothlehem_fixtures scenery  # houses, a cart and an awning: their tops are the walks
 noodle_curry_house_fixtures scenery
-noodle_fizzuvius_caldera_fixtures scenery  # rock crusts under the walks, signs, the bubble lift's guides
-noodle_fizzuvius_slopes_fixtures scenery  # rock-candy outcrops under the walks, signs, a ladder
 noodle_fizzy_flats_fixtures scenery  # the hermitage, springs and crystals; its decks are cells
-noodle_terraces_fixtures scenery  # paddies, wheat and the lift's guides; the terraces are cells
-noodly_belfry_fixtures scenery  # bells, the hazards' tracks and the lift's stops
-noodly_cistern_plumbing scenery
 noodly_narthex_fixtures scenery
 noodly_nave_fixtures scenery  # banners on brackets, and doors
 noodly_reliquary_fixtures scenery  # lamps and the vault; its stalls, hangers and beam are cells
@@ -299,7 +287,6 @@ port_waterfront_west scenery
 primeval_tyrant_hall_room scenery
 qed_production scenery
 qed_reception scenery
-qed_studio scenery
 quad_cafe scenery
 quad_lab_front scenery
 quad_lecture_hall scenery
@@ -317,7 +304,6 @@ run_great_tree scenery
 sail_loft_room scenery
 saloon_back_bar scenery
 saloon_wall_bay scenery
-shadow_dojo_hall scenery
 shoulders_apple_tree_east scenery
 shoulders_apple_tree_middle scenery
 shoulders_apple_tree_west scenery
@@ -345,7 +331,6 @@ tunnel_east scenery
 tunnel_freight_cut scenery
 tunnel_west scenery
 unfinished_backlog scenery
-unfinished_cranes scenery
 unfinished_gauges scenery
 unfinished_office_wall scenery
 unfinished_scaffold_dressing scenery
@@ -431,3 +416,22 @@ war_room_galleries converted
 fantasy_cave_deep_wall scenery
 fantasy_cave_water_great_cascade scenery
 fantasy_forest_crag scenery
+frontier_corral_loading_stage structure
+frontier_trestle_hatch structure
+frontier_trestle_inspection_walk structure
+frontier_shack_brown scenery
+frontier_shack_teal scenery
+frontier_shack_red scenery
+noodly_gallery_lip scenery
+noodle_grain_lift_gantry scenery
+court_founders_bulb scenery
+court_bench scenery
+qed_lighting_grid structure
+qed_anchor_desk scenery
+dojo_wall_bay scenery
+unfinished_painter_cradle scenery
+frontier_trestle_bent structure
+frontier_wash_stand scenery
+noodle_slopes_ledge_sign scenery
+qed_news_backdrop scenery
+qed_studio_wall scenery

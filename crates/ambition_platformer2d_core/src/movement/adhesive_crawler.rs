@@ -242,7 +242,9 @@ pub(super) fn step_crawler(
             surface_probe_half(Vec2::new(-normal.y, normal.x), normal, body_long, body_thick),
         );
         if let Some(block) = world.first_overlapping_block(probe, cling_pred) {
-            clusters.kinematics.pos += block.velocity;
+            // Its share of the tick: a crossing cuts the tick into parts.
+            let [start, end] = crate::frame::thread::step_window(admission);
+            clusters.kinematics.pos += block.velocity * (end - start) as f32;
         }
     }
     if !crawling {
@@ -381,12 +383,16 @@ fn crawl_chain(
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
     refusal: &mut Option<crate::frame::thread::Refusal>,
 ) {
-    let Some(surface) = world.chains.get(chain as usize) else {
+    let thick = clusters.kinematics.size().y * 0.5;
+    let Some((chain, s)) = crate::walkable_lines::chain_under_the_body(
+        world, chain as usize, s, clusters.kinematics.pos, thick, thick,
+    ).map(|(chain, s)| (chain as u32, s)) else {
         // The clung geometry is gone (room swap without a transit): fall.
         motion.detach();
         fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
         return;
     };
+    let surface = &world.chains[chain as usize];
     let speed = motion.params.crawl_speed * direction;
     let mut next_s = s + speed * dt;
     let total = surface.total_length();

@@ -47,10 +47,23 @@ World file `evil.ldtk`, biome `springtime`. The generator is
 Art: `targets/props/springtime_props.py`, `backgrounds/springtime.py`, `data/townsfolk/springtime_*.chargen.yaml`.
 Dialogue: `dialogue/sandbox/springtime.yarn`, and `springtime_the_goat` in `data/overheard.ron`.
 
+## The music
+
+`springtime_for_fuhrer` ("Springtime for Führer", Jon's title) is two pieces in the same bars: a waltz in 3/4 in F major,
+and an army's march in 6/8 in D minor, which has the same notes. Each is whole when it plays alone. The states of the cue
+are the ratio: `waltz`, `facade` (the usual one), `uneasy`, `war`, `march`. A change of state moves the mix and does not
+start the song again. The Gardens and the State Gallery have only the waltz, the Flower Works only the march.
+
+Jon (2026-12-25): "you're dancing and having a good time, but you know the army's behind the door". A march in a major key
+was "triumphant", not sinister. In the usual mix the march must be heard, not only the waltz.
+
+`world.set_region springtime war` puts the city's rooms in `war`. Nothing in the story does that yet.
+
 ## Next
 
 - Apprentice 7 can be taken out through the Flower Works before Thursday.
 - The Ministry of Seasons inside: the offices that decide the weather.
 - A street with ordinary people in it, and a check that goes badly for one of them beside Scout.
 - The Leader's residence, seen and not entered; a boss for the city.
-- Music of its own.
+- The city goes to war: the flag is ready, and the story is not.
+- A guard who sees Scout moves the mix toward the march. A fight does this only when it is an encounter or a boss.

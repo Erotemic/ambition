@@ -1815,7 +1815,7 @@ impl bevy::prelude::Plugin for SmashSelectPlugin {
                     // Their order does not matter; the fence keeps
                     // drive-before-draw without a B0001 exclusion matrix.
                     select_screen::sync_select_grid,
-                    select_screen::sync_select_cards,
+                    (select_screen::sync_select_cards, select_screen::sync_stage_picture),
                     select_screen::sync_select_chrome,
                     select_screen::sync_card_buttons,
                     select_screen::sync_select_tokens_and_cursors,

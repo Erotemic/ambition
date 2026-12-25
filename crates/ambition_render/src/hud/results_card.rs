@@ -28,6 +28,7 @@ pub(super) struct ResultsCard {
 const CARD_W: f32 = 430.0;
 const FACE_PX: f32 = 150.0;
 const ROW_FACE_PX: f32 = 38.0;
+const PLACE_W: f32 = 22.0;
 const VALUE_W: f32 = 66.0;
 
 const PANEL: Color = Color::srgba(0.05, 0.04, 0.10, 0.86);
@@ -156,6 +157,17 @@ pub(super) fn draw_results_card(
             for fighter in &results.rows {
                 card.spawn(Node { align_items: AlignItems::Center, column_gap: px(10.0), ..default() })
                     .with_children(|row| {
+                        if let Some(place) = fighter.place {
+                            row.spawn(Node {
+                                width: px(PLACE_W),
+                                flex_shrink: 0.0,
+                                justify_content: JustifyContent::Center,
+                                ..default()
+                            })
+                            .with_children(|cell| {
+                                cell.spawn(text(&place.to_string(), 24.0, if place == 1 { WORDS } else { QUIET }));
+                            });
+                        }
                         if let Some(small) = &fighter.face {
                             face(row, small, ROW_FACE_PX);
                         }

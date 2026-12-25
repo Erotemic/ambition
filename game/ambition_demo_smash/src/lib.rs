@@ -1496,20 +1496,61 @@ fn side_color(rules: &crate::rules::SmashRules, side: Option<&str>, seat: usize)
     team.map_or_else(|| slots[slot % slots.len()], |team| team.color)
 }
 
-/// The rows of the results card: what each seat of the match did. The seats
-/// come from the prepared match, because an eliminated body is gone.
+/// Where each seat came, from 1, by seat order in `prepared`. A side shares
+/// its place, and so do sides that nothing separates.
+///
+/// The winner is first. A side is then placed by the fighter it kept longest:
+/// the fewest falls, and for a side that is out, the latest last fall.
+fn placings(
+    prepared: &ambition_platformer2d::versus_match::PreparedMatch,
+    tally: &[ambition_platformer2d::versus_match::SeatTally],
+    winner: Option<&str>,
+) -> Vec<u32> {
+    use std::cmp::Reverse;
+    let sides: Vec<String> = prepared
+        .seats()
+        .iter()
+        .map(|seat| ambition_platformer2d::combat::stocks::side_label(seat.seat, seat.team.as_ref()))
+        .collect();
+    let mut kept = std::collections::BTreeMap::new();
+    for (seat, side) in prepared.seats().iter().zip(&sides) {
+        let Some(did) = tally.get(seat.seat) else { continue };
+        let out = prepared.rules().stocks.is_some_and(|stocks| did.falls >= stocks);
+        let rank = (winner != Some(side.as_str()), did.falls, Reverse(did.last_fall.filter(|_| out)));
+        kept.entry(side).and_modify(|best| *best = rank.min(*best)).or_insert(rank);
+    }
+    sides
+        .iter()
+        .map(|side| {
+            let rank = kept.get(side);
+            1 + kept.values().filter(|other| Some(*other) < rank).count() as u32
+        })
+        .collect()
+}
+
+/// The rows of the results card: what each seat of the match did, the winner
+/// first. The seats come from the prepared match, because an eliminated body
+/// is gone. Two sides have no places: the card names the winner.
 fn results_rows(
     prepared: &ambition_platformer2d::versus_match::PreparedMatch,
     tally: &[ambition_platformer2d::versus_match::SeatTally],
     rules: &crate::rules::SmashRules,
+    winner: Option<&str>,
     face: &dyn Fn(&str) -> Option<HudFace>,
 ) -> Vec<ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsRow> {
-    prepared
+    let sides: std::collections::BTreeSet<String> = prepared
         .seats()
         .iter()
-        .filter_map(|seat| {
+        .map(|seat| ambition_platformer2d::combat::stocks::side_label(seat.seat, seat.team.as_ref()))
+        .collect();
+    let mut placed: Vec<_> = prepared.seats().iter().zip(placings(prepared, tally, winner)).collect();
+    placed.sort_by_key(|(_, place)| *place);
+    placed
+        .into_iter()
+        .filter_map(|(seat, place)| {
             let did = tally.get(seat.seat)?;
             Some(ambition_platformer2d_shared_tangle::gameplay_presentation::HudResultsRow {
+                place: (sides.len() > 2).then_some(place),
                 name: seat.definition.display_name.clone(),
                 face: seat_face(seat, face),
                 color: side_color(rules, seat.team.as_ref().map(|team| team.as_str()), seat.seat),
@@ -1636,7 +1677,7 @@ fn announce_the_winner(
                     winner: won,
                     columns: ["results.knockouts", "results.falls", "results.dealt"].map(|key| text.line(key).to_string()).into(),
                     rows: tally.as_deref().zip(prepared.as_deref()).map_or_else(Vec::new, |(tally, prepared)| {
-                        results_rows(prepared, tally.seats(active), rules, &face)
+                        results_rows(prepared, tally.seats(active), rules, verdict.winner(), &face)
                     }),
                 },
             ),

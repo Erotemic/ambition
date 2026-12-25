@@ -70,7 +70,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     registrar.rollback_resource_clone_checksum::<crate::MatchTally>(
         OWNER,
         "resource.match_tally",
-        "each seat's knockouts, falls, damage and last attacker, and the peer match ordinal, excluding the \
+        "each seat's knockouts, falls, last fall, damage and last attacker, and the peer match ordinal, excluding the \
          host-local session and activation-tick stamps",
         crate::MatchTally::peer_stable_checksum,
     );

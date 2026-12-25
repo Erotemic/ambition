@@ -847,6 +847,53 @@ def art_tool_sheets(files: dict[str, SourceFile]) -> set[str]:
     return {path for path, item in files.items() if ART_TOOL_SHEET_RE.search(item.logical_path or "")}
 
 
+SHEET_PAGE_RE = re.compile(r"(?P<base>.*/sprites/)(?P<tier>full|half|quarter|potato)/(?P<target>[^/]+)_spritesheet(?:[._]\d+)?\.png$")
+
+
+def sheets_loaded_by_target(repo: Path) -> set[str]:
+    """Names in the tables of props, platforms and bosses: these loaders take the
+    pages of the whole figure, and do not draw it from its parts."""
+    return {
+        name
+        for data in sorted(repo.glob("game/*/assets/data/**/*.ron"))
+        if "sheets" in data.name or data.parent.name.endswith("sheets")
+        for name in re.findall(r'"([a-z0-9_]+)"', data.read_text(encoding="utf8", errors="replace"))
+    }
+
+
+def sheets_drawn_from_parts(
+    files: dict[str, SourceFile], declarations: dict[str, set[str]], by_target: set[str],
+) -> set[str]:
+    """The whole-figure pages of the characters that the game draws from parts.
+
+    A character whose flipbook leaves no row to the sheet is realized from its
+    part pages alone (`parts_only_realization`), and its sheet is not loaded. A
+    tier with no part table is drawn from the sheet, so it keeps its pages, and
+    so does a page that something asks for itself (an icon).
+    """
+    logical = {item.logical_path: item for item in files.values() if item.logical_path}
+    whole: dict[str, bool] = {}
+
+    def from_parts(table: str) -> bool:
+        if table not in whole:
+            item = logical.get(table)
+            text = item.source.read_text(encoding="utf8") if item else ""
+            whole[table] = bool(text) and "realize: Baked" not in text and not re.search(r"baked_clips: \[\s*\"", text)
+        return whole[table]
+
+    unused = set()
+    for path, item in files.items():
+        page = SHEET_PAGE_RE.match(item.logical_path or "")
+        if page is None or page["target"] in by_target:
+            continue
+        if any(not origin.startswith("metadata:") for origin in declarations.get(path, ())):
+            continue
+        tables = {f"{page['base']}{tier}/{page['target']}_parts.ron" for tier in ("full", page["tier"])}
+        if all(map(from_parts, tables)):
+            unused.add(path)
+    return unused
+
+
 def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
     """The sprite tables of a library. The app holds each one in its binary
     (`ambition_content_pack::embed`), and `SheetTexts` reads only those: a
@@ -923,7 +970,8 @@ def build_contract(
     if profile == "android" and pack is not None:
         unused = unplayed_music_parts(source_files, declarations, songs_played_in_parts(repo))
         for path in (android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files)
-                     | art_tool_sheets(source_files) | unused):
+                     | art_tool_sheets(source_files) | unused
+                     | sheets_drawn_from_parts(source_files, declarations, sheets_loaded_by_target(repo))):
             del source_files[path]
             del entries[path]
     packaged_files = package_sources(source_files, policy=policy)

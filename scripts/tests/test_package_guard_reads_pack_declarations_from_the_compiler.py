@@ -100,3 +100,34 @@ def test_a_missing_metadata_dependency_refuses_a_package_without_strict_mode(rep
         stream.write("dependency\tsprites/full/page1.png\tcontent://shared/sprites/full/body_spritesheet.ron\n")
     with pytest.raises(guard.AssetContractError, match="sprites/full/page1.png"):
         guard.build_contract(tree, "android")
+
+
+def test_a_sheet_that_the_parts_replace_is_left_out(tmp_path):
+    def source(logical: str, text: str = ""):
+        path = tmp_path / logical.replace("/", "_")
+        path.write_text(text)
+        return guard.SourceFile(path=logical, source=path, root_name="r", sha256=None, size=1, logical_path=logical)
+
+    root = "__libraries/shared/sprites"
+    tables = {
+        "drawn": "( baked_clips: [], )",
+        "mixed": '( baked_clips: ["death"], )',
+        "costly": "( realize: Baked, )",
+        "a_prop": "( )",
+    }
+    files = {}
+    for tier in ("full", "half"):
+        for target, table in tables.items():
+            files[f"{root}/{tier}/{target}_parts.ron"] = table
+            files[f"{root}/{tier}/{target}_spritesheet.png"] = ""
+            files[f"{root}/{tier}/{target}_spritesheet.1.png"] = ""
+    # This tier publishes no parts, so the sheet draws it.
+    files[f"{root}/quarter/drawn_spritesheet.png"] = ""
+    files = {path: source(path, text) for path, text in files.items()}
+
+    asked = {f"{root}/half/drawn_spritesheet.png": {"metadata:content://its_own_table"},
+             f"{root}/full/drawn_spritesheet.png": {"metadata:content://its_own_table", "game:item/icon"}}
+    kept = {f"{root}/full/drawn_spritesheet.png"}
+    assert guard.sheets_drawn_from_parts(files, asked, {"a_prop"}) == {
+        f"{root}/{tier}/drawn_spritesheet{page}.png" for tier in ("full", "half") for page in ("", ".1")
+    } - kept

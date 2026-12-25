@@ -477,7 +477,7 @@ BLIND_SPOTS: dict[str, tuple[str, str]] = {
 
 WAIVERS: dict[str, str] = {
     "take_the_row": (
-        "a guest of a hosted world decides nothing at a table: the host's "
+        "⛔ A guest of a hosted world decides nothing at a table: the host's "
         "replicated row is the authority, and this copies it onto the room "
         "(`game/ambition_tables/src/hosted.rs`). A correction can put older "
         "values back, so it compares and writes them again each frame. In the "

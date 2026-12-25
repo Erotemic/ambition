@@ -110,6 +110,7 @@ pub mod ambient_motes;
 pub mod darkness;
 pub mod occlusion;
 pub mod daylight;
+pub mod rain;
 pub mod lamps;
 pub mod window_camera_stack;
 pub mod body_clock;

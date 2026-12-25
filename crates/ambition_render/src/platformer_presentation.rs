@@ -193,6 +193,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                     .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
                 .after(crate::rendering::ViewCameraSet),
         );
+        crate::rendering::rain::install(app);
         // Each view gets the darkness and ambient color of its room.
         app.add_systems(
             Update,

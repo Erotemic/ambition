@@ -210,6 +210,20 @@
             (19.5, (0.66, 0.56, 0.68, 1.0)),
             (21.0, (0.28, 0.32, 0.52, 1.0)),
         ],
+        // When it rains (`ambition_time::weather`): the day has four parts of
+        // six hours, and each has rain or not by its `chance`. The weather is
+        // a function of the clock, so nothing is saved. A story holds it with
+        // `world.set_region weather_hobford storm`, and lets it go with `free`.
+        weather: {
+            "hobford": (
+                themes: ["hobford", "hobford_woods"], roofs: ["fantasy_timber_interior"],
+                chance: 0.35, hours: (2, 5), strength: (0.35, 1.0), storms: 0.35, wind: -1.0, dry_days: 1,
+            ),
+            "math_town": (
+                themes: ["math_town"], roofs: ["math_interior"],
+                chance: 0.20, hours: (1, 3), strength: (0.25, 0.75), storms: 0.20, wind: 1.0, dry_days: 1,
+            ),
+        },
     ),
     // The NPC that comes out of the Smirking Behemoth when it dies. Its
     // lines are `smirking_behemoth_victory_npc` in

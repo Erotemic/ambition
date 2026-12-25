@@ -70,6 +70,7 @@ pub struct CastsLight {
 /// The light each player gives in a dark room: what the veil's hole and the
 /// light map draw about a player (dark rooms, DR1 and DR2). A game sets it
 /// (a lantern that widens it); without it a player's light is the default.
+/// One with a colour also lights the night outdoors.
 /// Presentation only.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct PlayerLight {

@@ -3463,26 +3463,44 @@
       ],
       "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true while the named world value is the given text, whole number or truth"
+    },
+    {
+      "id": "world.weather",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "climate",
+          "summary": "the climate, as the game's `weather` table names it, such as `hobford`"
+        },
+        {
+          "kind": "Name",
+          "name": "state",
+          "summary": "the weather: dry, rain (a storm is rain too) or storm"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go"
     }
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "2be70a1063279f34",
     "crates/ambition_boss_encounter/src/conditions.rs": "02e30ece0be8c9eb",
-    "crates/ambition_breakables/src/lib.rs": "4de468ed72cb5ea1",
+    "crates/ambition_breakables/src/lib.rs": "7afecbdc6246cf0c",
     "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
     "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
-    "crates/ambition_held_items/src/lib.rs": "5b0ce92cad1d45ab",
+    "crates/ambition_held_items/src/lib.rs": "3643c45235323c91",
     "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
     "crates/ambition_npc_lives/src/property.rs": "946f9fadd717ad8d",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7d1806efd86a1429",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e64c5520509d6a4",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
-    "crates/ambition_platformer2d_actor/src/body/follow.rs": "4752629a24080487",
+    "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1274fe0bbec3abe2",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "37f0b4dd473138fa",
@@ -3492,11 +3510,11 @@
     "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "8209eddfe6554384",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "417cc99225a79a94",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
-    "game/ambition_tables/src/fifty_two.rs": "0969dd2204691869",
+    "game/ambition_tables/src/fifty_two.rs": "2dee62a91b60a4de",
     "game/ambition_tables/src/poker.rs": "9f079b305d26abfa",
     "game/ambition_tables/src/war.rs": "356dc9bf89a79e28"
   }

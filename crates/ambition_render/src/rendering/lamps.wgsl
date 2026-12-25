@@ -13,6 +13,8 @@ struct Lamps {
     // Per light: r, g, b, and the directions in its reach row (0: unshadowed).
     color: array<vec4<f32>, 64>,
     count: u32,
+    // How many of the last of them a player carries.
+    carried: u32,
 };
 
 // A direction's turn from +x, 0..4 a quarter at a time (`occlusion::diamond`).

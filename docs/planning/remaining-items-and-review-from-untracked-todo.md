@@ -37,12 +37,6 @@ not use it when it is provoked; it gets the default provoked policy.
 
 ### Medium
 
-- **R6. Four boss copies in the Hall give story rewards.** (T231, checked)
-  `hall_of_bosses.ldtk`: `gnu_ton_arena`, `flying_spaghetti_monster_arena`,
-  `trex_arena` and `overflow_arena` do not set `practice`, and
-  `crates/ambition_boss_encounter/src/assembly.rs:405` then drops the story
-  ability and weapon. Direction: set the field, and let the Hall test find such
-  a room from the data and not from a list typed by hand.
 - **R7. Some people with the `peaceful` kit turn hostile and never attack.** (T29,
   T133, T216, T314) 65 people now wear `bare_hands`. The people left have no swing
   drawn: `npc_exercise_reader`, `npc_manifest_clerk`, `npc_quine_freddy`,

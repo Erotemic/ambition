@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_cartouche": (
+            display_name: "Ambrose Cartouche",
+            // Buys pictures for the State Gallery. He knows exactly how good each one is.
+            manifest: "sprites/full/springtime_cartouche_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(70.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Remarkable. In its way.", "I only do the buying."],
+                hall: ["I can tell you what a picture is worth, who will pay it, and which question not to ask.", "The Leader has an eye. I have never said for what."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_cartouche"),
+        ),
+    },
+)

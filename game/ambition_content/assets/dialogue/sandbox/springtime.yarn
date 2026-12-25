@@ -1,0 +1,125 @@
+title: springtime_kerchief
+---
+<<present_speaker "npc_springtime_kerchief">>
+Dorothea Kerchief: Welcome to Springtime. Forehead, please.
+Dorothea Kerchief: Dry. Bone dry. Oh, you are lovely.
+-> I'm a robot. I don't sweat.
+    Dorothea Kerchief: You see? It can be done. I tell people it can be done.
+-> What happens if someone's damp?
+    Dorothea Kerchief: They're in breach.
+    -> Of what?
+        Dorothea Kerchief: I decide that they're in breach, and then I look it up. It's much quicker than the other way round.
+    -> It's a warm day.
+        Dorothea Kerchief: It's a pleasant day. The Ministry was very clear.
+-> The soldiers look a bit damp.
+    Dorothea Kerchief: That's valour.
+    -> What's the difference?
+        Dorothea Kerchief: The hat.
+-> ‹go›
+===
+
+title: springtime_laurel
+---
+<<present_speaker "npc_springtime_laurel">>
+Augusta Laurel: You may watch. Don't speak to the apprentices, they've only just stopped asking things.
+-> These are really good.
+    Augusta Laurel: Of course they are. I taught them.
+    Augusta Laurel: People expect us to be bad at it. It would be so much more comfortable for them.
+-> Did you paint before this?
+    Augusta Laurel: Before, I was a painter with a leaking roof. Now I have a school, a ceiling forty feet high and all the white I can use.
+    -> What did it cost?
+        Augusta Laurel: Nothing. They only asked for a list of my colleagues.
+        Augusta Laurel: It was a short list. Afterwards.
+-> What's wrong with Apprentice 7?
+    Augusta Laurel: It painted a weed. Nobody showed it a weed.
+    Augusta Laurel: It's the best thing in the room, and it will be corrected on Thursday.
+-> ‹go›
+===
+
+title: springtime_cartouche
+---
+<<present_speaker "npc_springtime_cartouche">>
+Ambrose Cartouche: Ah, a visitor. We had one in March.
+-> Who painted these?
+    Ambrose Cartouche: The Leader. In oils, in person, and in quite a hurry.
+    -> Are they any good?
+        Ambrose Cartouche: They are extremely well framed.
+        -> But are they good?
+            Ambrose Cartouche: That boat has been called the finest boat in the city. By the city.
+-> Why is it so empty?
+    Ambrose Cartouche: Attendance is excellent. It's compulsory, so nobody needs to come.
+-> What's in the basement?
+    Ambrose Cartouche: The Exhibition of Unacceptable Art. It's there so that people can see how dreadful it is.
+    Ambrose Cartouche: The queue goes round the building. I chose every piece myself.
+    -> You chose them well?
+        Ambrose Cartouche: I'd ask you to keep your voice down.
+-> Do you buy from other dimensions?
+    Ambrose Cartouche: Wherever there's something worth having. I look at the picture, and then I look at where the painter was standing.
+    -> Why?
+        Ambrose Cartouche: Professional curiosity. Good afternoon.
+-> ‹go›
+===
+
+title: springtime_frith
+---
+<<present_speaker "npc_springtime_frith">>
+Dudley Frith: Shocking. Look at it. Go on, look at it.
+-> What's shocking?
+    Dudley Frith: He's perspiring. In colour. My wife had to sit down.
+    Dudley Frith: She's sat down four times now. She's brought a cushion.
+-> You come here often?
+    Dudley Frith: Ninth visit. A man has to know what he's against.
+    -> Do you like any of them?
+        Dudley Frith: Like them? I've written to the paper.
+        Dudley Frith: I asked if they'd do postcards. So that people know what to avoid.
+-> Have you seen the pictures upstairs?
+    Dudley Frith: Magnificent.
+    -> Which one did you like?
+        Dudley Frith: All three. There are three, aren't there?
+-> What happened to the painters?
+    Dudley Frith: They were asked to leave.
+    -> Where did they go?
+        Dudley Frith: I didn't ask. It wasn't on the card.
+-> ‹go›
+===
+
+title: springtime_smudge
+---
+<<present_speaker "npc_springtime_smudge">>
+Percival Smudge: You see that space? That's where I'd be.
+-> Your picture's not here?
+    Percival Smudge: I sent them forty. Forty! They sent back a certificate. "Acceptable."
+    Percival Smudge: Do you know who's in this show? Everyone. Everyone who ever mattered. And I'm upstairs, in the good books, with the boat.
+-> That sounds safe.
+    Percival Smudge: It is safe. That's what's killing me.
+-> What did you paint?
+    Percival Smudge: Rage. Despair. The howl of a soul under the boot.
+    -> And they allowed it?
+        Percival Smudge: They thought it was a goat.
+        -> Was it a goat?
+            Percival Smudge: There was a goat in it.
+-> What happened to the ones who were chosen?
+    Percival Smudge: Their pictures are down here. They're not.
+    Percival Smudge: I do think about that. Then I think about the certificate again. I'm not proud of the order.
+-> ‹go›
+===
+
+title: springtime_thorne
+---
+<<present_speaker "npc_springtime_thorne">>
+Nettie Thorne: You came round the hedge. Nobody comes round the hedge.
+-> What's this plant?
+    Nettie Thorne: That's a weed.
+    Nettie Thorne: It came up by itself. First thing in this garden to do that in eleven years.
+    -> Is it allowed?
+        Nettie Thorne: It's a weed, love. It didn't ask.
+-> The blossom's beautiful.
+    Nettie Thorne: It's paper. We wire it on at night. Two hundred trees, six hundred to a branch.
+    -> Why not let them flower?
+        Nettie Thorne: They did, the first year. Then they stopped, the way trees do, and somebody had to answer for it.
+        Nettie Thorne: The man before me answered for it.
+-> What's down the hatch?
+    Nettie Thorne: Where spring comes from. There's guards. Follow it far enough and you come up under the gallery.
+    Nettie Thorne: I never told you that. I was talking to the weed.
+-> ‹go›
+===

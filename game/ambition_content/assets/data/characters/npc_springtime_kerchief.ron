@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_kerchief": (
+            display_name: "Dorothea Kerchief",
+            // Keeps the perspiration check at the city gate. She decides first and finds the law after.
+            manifest: "sprites/full/springtime_kerchief_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Forehead, please.", "Dry. Lovely.", "There is a law. I'll find it."],
+                hall: ["I have never been wrong. I have it in writing, I wrote it.", "A dry brow is an honest brow. A damp one is a form in triplicate."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_kerchief"),
+        ),
+    },
+)

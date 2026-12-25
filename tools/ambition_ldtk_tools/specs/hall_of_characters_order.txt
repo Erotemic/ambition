@@ -464,6 +464,12 @@ npc_castle_sprocket
 npc_evil_bellows
 npc_evil_crumb
 npc_evil_prentice
+npc_springtime_kerchief
+npc_springtime_laurel
+npc_springtime_cartouche
+npc_springtime_smudge
+npc_springtime_thorne
+npc_springtime_frith
 npc_floyd
 npc_dr_strangecharm
 

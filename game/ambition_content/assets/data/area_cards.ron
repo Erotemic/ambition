@@ -83,6 +83,7 @@
         "evil_gate_forest", "evil_searchlight_ridge", "evil_gallows_hill", "evil_lower_godwin", "evil_bellows_cottage", "evil_crumb_cottage",
         "evil_castle_allotments", "evil_searchlight_moor",
     ]),
+    (name: "Springtime", subtitle: Some("The Evil Dimension"), rooms: ["evil_springtime_*"]),
 
     // ---- the Magical dimension ----
     (name: "Starlight", subtitle: Some("The Magical Dimension"), rooms: [

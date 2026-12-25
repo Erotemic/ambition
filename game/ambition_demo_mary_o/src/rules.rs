@@ -135,7 +135,7 @@ pub struct Flag {
     pub walk_off_px: f32,
     pub walk_off_speed: f32,
     /// The length of the course-clear cue (`mary_o_flag_victory`), in seconds:
-    /// the level does not leave before this long after the goal is touched, so
+    /// the level does not leave before this long after the cue starts, so
     /// the cue plays out.
     pub victory_music_seconds: f32,
     /// The score of a grab, by its height on the pole (0 at the base, 1 at

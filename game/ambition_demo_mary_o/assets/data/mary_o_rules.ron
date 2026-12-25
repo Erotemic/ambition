@@ -134,7 +134,7 @@
         // play reads as normal.
         intro_card_seconds: 2.0,
         // The least time the tally stays on screen before the level moves on
-        // (and no sooner than `flag.victory_music_seconds` after the touch).
+        // (and no sooner than `flag.victory_music_seconds` after its cue starts).
         // A castle has stood in its victory beat already, so this is short
         // (Jon, 2026-12-18: the castle's wait "is too long").
         cycle_dwell_seconds: 0.5,
@@ -171,7 +171,8 @@
         walk_off_px: 96.0,
         // Walking-off speed, world px per second.
         walk_off_speed: 90.0,
-        // The level leaves no sooner than this after the goal is touched, so
+        // The level leaves no sooner than this after the course-clear cue starts
+        // (the touch of a pole; at a castle, when she reaches the robot), so
         // the course-clear cue plays out (Jon, 2026-12-18: "the song doesn't
         // finish before the next level starts"). It is the length of
         // `mary_o_flag_victory`: three bars at 132 bpm, 5.45 s, and a breath.

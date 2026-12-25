@@ -121,11 +121,10 @@ pub struct FlagSequence {
     /// the room's, as the tally is: two rooms that end at once do not share
     /// one dwell.
     pub tally_dwell: f32,
-    /// Seconds since the goal was touched (the sequence left `Idle`). The level
-    /// does not leave before `flag.victory_music_seconds` of it, so the
-    /// course-clear cue plays out. Room state for the same reason as
-    /// `tally_dwell`.
-    pub since_touch: f32,
+    /// Seconds since the course-clear cue started ([`Self::plays_the_cue`]). The
+    /// level does not leave before `flag.victory_music_seconds` of it, so the
+    /// cue plays out. Room state for the same reason as `tally_dwell`.
+    pub since_cue: f32,
     /// Where the sequence has driven the body to, once it has taken over.
     ///
     /// This is what makes the sequence immune to system ordering. If each tick
@@ -160,12 +159,13 @@ impl FlagSequence {
         }
     }
 
-    /// Is the level won? A pole is won when it is touched. A castle is won
-    /// when its boss is dead, and that is some beats after its switch.
-    pub fn won(&self) -> bool {
+    /// Does the course-clear cue play? At a pole, from the touch. At a castle,
+    /// from the tick she stands before the one she saved: the castle's own music
+    /// plays through the fall of the boss and her walk (Jon, 2026-12-25).
+    pub fn plays_the_cue(&self) -> bool {
         match self.phase {
             FlagPhase::Idle => false,
-            FlagPhase::Castle { beat, .. } => beat >= crate::castle_end::CastleBeat::Aftermath,
+            FlagPhase::Castle { beat, .. } => beat >= crate::castle_end::CastleBeat::Thanks,
             _ => true,
         }
     }
@@ -802,7 +802,7 @@ pub(crate) fn drive_her(
 /// This sequence's claim on the encounter layer's priority music tier.
 const VICTORY_MUSIC_OWNER: &str = "mary_o_flag";
 
-/// Run condition of [`play_victory_music`]: a flag sequence is won, or a
+/// Run condition of [`play_victory_music`]: a flag sequence plays its cue, or a
 /// victory claim stands that may be owed a release.
 pub fn victory_music_is_owed(
     sequences: Query<&FlagSequence>,
@@ -812,7 +812,7 @@ pub fn victory_music_is_owed(
         >,
     >,
 ) -> bool {
-    sequences.iter().any(FlagSequence::won)
+    sequences.iter().any(FlagSequence::plays_the_cue)
         || music.is_some_and(|music| music.holds_claims_of_kind(VICTORY_MUSIC_OWNER))
 }
 
@@ -843,7 +843,7 @@ pub fn play_victory_music(
     let now = sim_tick.as_ref().map_or(0, |tick| tick.0);
     for (room, sequence) in &sequences {
         let room = Some(*room);
-        if !sequence.won() {
+        if !sequence.plays_the_cue() {
             music.release_priority(room, VICTORY_MUSIC_OWNER);
         } else {
             music.claim_priority(

@@ -841,6 +841,9 @@ mod tests {
                 seen.push(beat);
             }
             *ticks_in.entry(beat).or_default() += 1;
+            if beat <= CastleBeat::Walks {
+                assert!(!seq.plays_the_cue(), "{beat:?} is the beat: the castle's own music plays until she reaches him");
+            }
             if beat <= CastleBeat::BridgeFalls {
                 assert!(facts.planks_left, "{beat:?} is the beat and the bridge is gone");
             }
@@ -854,6 +857,11 @@ mod tests {
         for (beat, ticks) in &ticks_in {
             assert!(*ticks >= 30, "{beat:?} was {ticks} ticks: the player does not see it");
         }
+        // The cue starts with his thanks and ends by the end of the tally, so
+        // the castle waits for nothing.
+        let rules = crate::rules::shipped_rules();
+        let heard = (ticks_in[&Thanks] + ticks_in[&Victory]) as f32 * DT + rules.level.cycle_dwell_seconds;
+        assert!(heard >= rules.flag.victory_music_seconds, "the level waits for the cue: {heard} s of it are played");
         assert_eq!(at, ae::Vec2::new(goal.stand_x, goal.switch.max.y - HALF.y), "she is not before him, on the floor");
     }
 

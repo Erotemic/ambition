@@ -2176,18 +2176,18 @@ fn at_mouth(body: ae::Aabb, mouth: ae::Aabb) -> bool {
 
 /// Has a tallied level been on screen long enough to leave? The tally has been
 /// read (`level.cycle_dwell_seconds`) AND the course-clear cue has played out
-/// since the touch (`flag.victory_music_seconds`). Jon, 2026-12-18: a pole's
+/// (`flag.victory_music_seconds`). Jon, 2026-12-18: a pole's
 /// song did not finish before the next level; a castle, which stands in its
 /// victory beat before its tally, waited too long.
 fn ready_to_leave(rules: &crate::rules::MaryORules, sequence: &flag::FlagSequence) -> bool {
     sequence.tally_dwell >= rules.level.cycle_dwell_seconds
-        && sequence.since_touch >= rules.flag.victory_music_seconds
+        && sequence.since_cue >= rules.flag.victory_music_seconds
 }
 
 /// Once the tally has been read, the level goes where its room says.
 ///
 /// The level says WHEN: `level.cycle_dwell_seconds` (`mary_o_rules.ron`) after the tally, and no sooner than
-/// `flag.victory_music_seconds` after the goal was touched, it banks the grab
+/// `flag.victory_music_seconds` after the course-clear cue started, it banks the grab
 /// and asks its room's [`Departure`](ambition_platformer2d::session::Departure)
 /// for `NextRoom`, with the body of the seat that took the goal. The engine says
 /// HOW, as it does for Sanic: from that body's own live room, the room's
@@ -2230,22 +2230,22 @@ fn cycle_level_on_flag_tally(
     let ready = |sequence: &flag::FlagSequence| ready_to_leave(rules, sequence);
     for (room, mut sequence, mut departure) in &mut rooms {
         if !sequence.active() {
-            if sequence.since_touch != 0.0 {
-                sequence.since_touch = 0.0;
+            if sequence.since_cue != 0.0 {
+                sequence.since_cue = 0.0;
             }
         }
         if !matches!(sequence.phase, flag::FlagPhase::Tallied { .. }) {
             if sequence.tally_dwell != 0.0 {
                 sequence.tally_dwell = 0.0;
             }
-            if sequence.active() {
-                sequence.since_touch += time.sim_dt();
+            if sequence.plays_the_cue() {
+                sequence.since_cue += time.sim_dt();
             }
             continue;
         }
         let reading_the_tally = !ready(&sequence);
         sequence.tally_dwell += time.sim_dt();
-        sequence.since_touch += time.sim_dt();
+        sequence.since_cue += time.sim_dt();
         if !ready(&sequence) {
             continue;
         }
@@ -3786,7 +3786,7 @@ mod tests {
             let mut seq = q.iter_mut(world).next().expect("the live room has its sequence");
             seq.phase = flag::FlagPhase::Tallied { score: 800 };
             // The course-clear cue has played out: only the tally is read here.
-            seq.since_touch = crate::rules::shipped_rules().flag.victory_music_seconds;
+            seq.since_cue = crate::rules::shipped_rules().flag.victory_music_seconds;
         }
         seat_a_taker(&mut app);
 
@@ -3818,10 +3818,10 @@ mod tests {
     #[test]
     fn the_level_leaves_when_the_tally_is_read_and_the_cue_has_played() {
         let rules = crate::rules::shipped_rules();
-        let at = |tally_dwell, since_touch| flag::FlagSequence {
+        let at = |tally_dwell, since_cue| flag::FlagSequence {
             phase: flag::FlagPhase::Tallied { score: 100 },
             tally_dwell,
-            since_touch,
+            since_cue,
             ..Default::default()
         };
         let (read, played) = (rules.level.cycle_dwell_seconds, rules.flag.victory_music_seconds);
@@ -3861,7 +3861,7 @@ mod tests {
             let mut sequence = sequences.single_mut(app.world_mut()).expect("the live room's sequence");
             sequence.phase = flag::FlagPhase::Tallied { score: 800 };
             // The course-clear cue has played out: only the tally is read here.
-            sequence.since_touch = crate::rules::shipped_rules().flag.victory_music_seconds;
+            sequence.since_cue = crate::rules::shipped_rules().flag.victory_music_seconds;
             seat_a_taker(app);
         }
         fn engine_sets(app: &mut App, state: DepartureState) {
@@ -3947,7 +3947,7 @@ mod tests {
             let mut sequence = q.single_mut(app.world_mut()).unwrap();
             sequence.phase = flag::FlagPhase::Tallied { score: 800 };
             // The course-clear cue has played out: only the tally is read here.
-            sequence.since_touch = crate::rules::shipped_rules().flag.victory_music_seconds;
+            sequence.since_cue = crate::rules::shipped_rules().flag.victory_music_seconds;
         }
         seat_a_taker(&mut app);
         app.update();
@@ -4231,7 +4231,7 @@ mod rollback_probes {
             ^ driven.rotate_left(17)
             ^ (taker << 56)
             ^ (sequence.tally_dwell.to_bits() as u64).rotate_left(23)
-            ^ (sequence.since_touch.to_bits() as u64).rotate_left(41)
+            ^ (sequence.since_cue.to_bits() as u64).rotate_left(41)
     }
 
     pub(super) fn pipe_entry_latch(latch: &pipe::PipeEntryLatch) -> u64 {

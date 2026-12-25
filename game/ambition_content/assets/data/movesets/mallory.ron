@@ -1,6 +1,6 @@
 // Shared Mallory martial arts and two chaos overlays.
-// Home-game damage rises with form; Smash facets tune every form to the same
-// initial damage scale. Clocks match _mallory_combat.py.
+// Home-game damage rises with form. In Smash only Heart of Gold hits harder
+// (`fighters/npc_mallory_heart_of_gold.ron`). Clocks match _mallory_combat.py.
 (
     schema_version: 1,
     entities: [

@@ -48,7 +48,7 @@ impl BakedPartFlipbook {
 }
 
 /// The table of the published file `path`, through the development cache.
-fn read_published_file(path: &str) -> Result<Published, RiggedSpriteError> {
+pub(crate) fn read_published_file(path: &str) -> Result<Published, RiggedSpriteError> {
     let file = std::path::Path::new(path);
     let cached = crate::published_cache::derived(
         "part-table",

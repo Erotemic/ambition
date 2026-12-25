@@ -797,6 +797,8 @@
             playful: 0.0,
             notice_radius: 90.0,
         ),
+        // Stands where it is, and turns to a visitor who comes near.
+        "turn_to_visitors": TurnToVisitors,
         // A townsperson going about the town: walks to places in its room,
         // rests at each, and pays the player no mind.
         "townsfolk_roam": Roam(
@@ -898,6 +900,12 @@
         "civic_robot_tool_shove": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 32.0)),
+        ),
+        // T-71 pushes an attacker away with an open hand: the same clock, a
+        // longer arm and more weight.
+        "studio_robot_shove": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 2, reach_px: 40.0)),
         ),
         "civic_robot_hover_clamp": (
             move_style: Float,

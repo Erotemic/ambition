@@ -6114,6 +6114,42 @@ Placeholder: Temporary!
 -> Anything else?
     Placeholder: The ticket says: a wise old someone, to be decided. I've been practising the wise part.
 ===
+title: hall_npc_mara_warden
+---
+Warden Mara: This is a hall. I ward it now.
+-> What are you warding it from?
+    Warden Mara: I only ward. Somebody else keeps.
+===
+title: hall_npc_mara_voss
+---
+Mara Voss: Mara Voss. Clocks.
+-> Which Mara Voss are you?
+    Mara Voss: The one who makes clocks. The other one says that too, and she makes gears.
+===
+title: hall_npc_mara_vance
+---
+Mara Vance: Mara Vance. Librarian, and an engineer.
+-> How do I tell you from the others?
+    Mara Vance: The glasses. They were a very popular decision.
+===
+title: hall_npc_mara_subclause
+---
+Subclause: I look after the variety of the residents.
+-> How is it going?
+    Subclause: We have five now. One of them is Elias.
+===
+title: hall_npc_mara_elara
+---
+Mara Elara: What will it be? It will be stew.
+-> What did you do before the tavern?
+    Mara Elara: I was an engineer. I built the tavern.
+===
+title: hall_npc_mara_elias
+---
+Elias: The light must not go out.
+-> There is no light in here.
+    Elias: Then it has begun.
+===
 title: hall_feature_creep
 ---
 Feature Creep: One more thing before I ship.

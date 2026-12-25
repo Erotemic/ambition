@@ -1,0 +1,186 @@
+title: mara_warden
+---
+<<present_speaker "npc_mara_warden">>
+Warden Mara: Halt. This gate is warded.
+-> Against what?
+    Warden Mara: That is for the Keeper to say.
+    -> Who is the Keeper?
+        Warden Mara: There's the Keeper of the Light, the Keeper of the Keys and the Keeper of the Ledger. Ask Mara.
+-> Can I come in?
+    Warden Mara: You're in. The gate doesn't close. I ward it open.
+-> I'm not here to cause trouble.
+    Warden Mara: That substantially changes my assessment.
+    -> What was it before?
+        Warden Mara: That the gate is warded.
+    -> What is it now?
+        Warden Mara: That the gate is warded.
+        -> So nothing changed.
+            Warden Mara: That substantially changes my assessment.
+-> I'm looking for Mara.
+    Warden Mara: Which Mara?
+    -> The engineer.
+        Warden Mara: Which engineer?
+    -> The one with the ponytail.
+        Warden Mara: You'll have to narrow it down.
+    -> You, I suppose.
+        Warden Mara: Then you've found me. That was well engineered.
+-> ‹go›
+===
+
+title: mara_voss
+---
+<<present_speaker "npc_mara_voss">>
+Mara Voss: Mara Voss. I make clocks. Mind the gears.
+-> What are the gears for?
+    Mara Voss: They turn the other gears.
+    -> And what do those do?
+        Mara Voss: They hold the first ones steady.
+-> That's a nice clock.
+    Mara Voss: It's not a clock. It's a promise.
+    -> It has hands.
+        Mara Voss: Those aren't hands. They're a reminder.
+    -> What time is it?
+        Mara Voss: It's not about the time.
+        Mara Voss: Ten past two.
+-> Are you any good at it?
+    Mara Voss: I've never made a mistake. Nobody here has. It makes for short meetings.
+-> You look just like the warden.
+    Mara Voss: Mara? She has a hat.
+-> ‹go›
+===
+
+title: mara_voss_other
+---
+<<present_speaker "npc_mara_voss">>
+Mara Voss: Mara Voss. You'll have met Mara Voss.
+-> Are you related?
+    Mara Voss: We've never met. I hear she's quietly brilliant.
+-> What do you do?
+    Mara Voss: Gears. She does clocks. A clock is only gears with a face, so I got here first.
+-> What are you working on?
+    Mara Voss: The thing that turns.
+    -> The gear?
+        Mara Voss: The thing that turns the thing that holds.
+    -> What does it hold?
+        Mara Voss: The thing that stays.
+        -> Is that also a gear?
+            Mara Voss: ...
+            Mara Voss: It's the thing that gears.
+    -> Could you pass me that hammer?
+        Mara Voss: The thing that hits?
+-> Does it bother you that you have the same name?
+    Mara Voss: The same name as who?
+-> ‹go›
+===
+
+title: mara_vance
+---
+<<present_speaker "npc_mara_vance">>
+Mara Vance: Mara Vance. Librarian. I was an engineer, and I still am.
+-> What do you have to read?
+    Mara Vance: "The Clockmaker's Daughter." "The Lighthouse Keeper's Daughter." "The Clockmaker's Lighthouse."
+    -> Any without a daughter in them?
+        Mara Vance: "The Last Lighthouse Keeper." It has a secret daughter. Sorry.
+    -> Is one of them good?
+        Mara Vance: They're all good. They all end with someone choosing to stay.
+-> What are you reading now?
+    Mara Vance: This one matters.
+    -> What's it about?
+        Mara Vance: It's not about gears. It's about what gears mean.
+        Mara Vance: And that matters.
+    -> Why does it matter?
+        Mara Vance: Nobody's ever asked. It says so at the end of every chapter.
+-> Do you have a secret?
+    Mara Vance: I have a past.
+    -> What happened in it?
+        Mara Vance: Engineering, mostly.
+-> ‹go›
+===
+
+title: mara_subclause
+---
+<<present_speaker "npc_mara_subclause">>
+Subclause: Welcome to Mara Town! I'm Subclause 4(d). I look after the variety of the residents.
+-> Everyone is named Mara.
+    Subclause: You're absolutely right.
+    -> So you'll change it?
+        Subclause: You're absolutely right to ask.
+    -> Is anyone not named Mara?
+        Subclause: You're absolutely right. There's Elias.
+        Subclause: I'm very proud of Elias.
+-> They all look the same.
+    Subclause: Mara Vance has glasses.
+    Subclause: Mara Elara has a scarf. I nearly gave the scarf to Mara Vance too, but I wanted each of them to feel distinct.
+-> Has anyone complained?
+    Subclause: The Boss did. He said "no more Maras", so I wrote that at the top of my list.
+    Subclause: The next one is a baker. She's completely different. She used to be an engineer.
+    -> What's her name?
+        Subclause: I haven't decided.
+        Subclause: It's Mara.
+-> ‹go›
+===
+
+title: mara_elara
+---
+<<present_speaker "npc_mara_elara">>
+Mara Elara: Sit anywhere. What'll it be?
+-> What is there?
+    Mara Elara: Stew, bread and ale. The machine pours the ale. It took me nine years and forty gears.
+    -> Couldn't you just pour it?
+        Mara Elara: ...
+        Mara Elara: I'm going to need some more gears.
+-> Nice tavern.
+    Mara Elara: It's not just a tavern. It's a place where people come to drink.
+-> Is it always this quiet?
+    Mara Elara: A stranger comes in out of the rain about once a week. You're early. We haven't got the rain in yet.
+-> Do you know anything about the lighthouse?
+    Mara Elara: Only what everyone knows. Elias keeps it. He doesn't talk about the sea.
+-> ‹go›
+===
+
+title: mara_elias
+---
+<<present_speaker "npc_mara_elias">>
+Elias: You shouldn't have come out here. Not with the tide the way it is.
+-> There isn't a tide.
+    Elias: No.
+    -> There isn't any water.
+        Elias: No. That's what worries me.
+-> What do you keep?
+    Elias: Not a light. A vigil.
+    Elias: And the light. My father kept it, and his father before him. It went up last sprint.
+-> It's quiet out here.
+    Elias: It's a quiet kind of quiet.
+    -> As opposed to what?
+        Elias: The other quiet. That one's louder.
+    -> Do you like it?
+        Elias: Quietly.
+    -> Is that the lamp humming?
+        Elias: It hums quietly. The gears turn quietly. I keep quietly.
+        Elias: Mara wards quietly. You can't hear her from here. That's how you know.
+-> What happens if the light goes out?
+    Elias: Nobody has ever found out. There's a second light, in case.
+    -> Where's the second light?
+        Elias: In the other lighthouse. It hasn't been built. We don't like to talk about it.
+-> Your name isn't Mara.
+    Elias: No. I was the first one with a different name. There was a party.
+-> ‹go›
+===
+
+title: mara_warden_of_the_light
+---
+<<present_speaker "npc_mara_warden">>
+Warden Mara: This lighthouse is warded.
+-> Isn't Elias keeping it?
+    Warden Mara: He keeps. I ward. If he warded, who'd keep?
+-> Weren't you at the gate?
+    Warden Mara: That's Mara. I have talked with Mara.
+    Warden Mara: I have not independently validated every key point in the conversation.
+    -> What were the key points?
+        Warden Mara: That the gate is warded.
+    -> Could you walk over and check?
+        Warden Mara: I could. That would be a different conversation.
+    -> Do you trust her?
+        Warden Mara: Completely. She's me, broadly.
+-> ‹go›
+===

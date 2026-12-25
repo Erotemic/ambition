@@ -177,10 +177,21 @@ def test_published_music_products_resolve_from_the_manifest_directory(tmp_path, 
         for logical, row in store.selected()["files"].items()
     ])
     monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: inputs)
-    contract, _ = guard.build_contract(tmp_path, "android")
+    contract, _ = guard.build_contract(tmp_path, "steamdeck")
     product = next(file for file in inputs.library_files if file.logical.endswith(product_path))
     packaged = guard.normalize_package_path(product.address)
     assert any(origin.startswith("manifest:") for origin in contract.entries[packaged].origins)
+
+    # A phone gets the parts of a song only when something plays them: a cue of
+    # the pack, or a game that names the song.
+    assert packaged not in guard.build_contract(tmp_path, "android")[0].entries
+    inputs.assets[f"{cue}/{product_path}"] = {"game:music_cue/example"}
+    assert packaged in guard.build_contract(tmp_path, "android")[0].entries
+    inputs.assets.clear()
+    songs = tmp_path / "game/band/assets/data/songs.ron"
+    songs.parent.mkdir(parents=True)
+    songs.write_text('[(cue: "example")]')
+    assert packaged in guard.build_contract(tmp_path, "android")[0].entries
 
     inputs.library_files.remove(product)
     with pytest.raises(guard.AssetContractError, match=f"{cue}/{product_path}"):

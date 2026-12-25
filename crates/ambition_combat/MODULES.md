@@ -28,7 +28,7 @@
 | [`death_rules`](src/death_rules.rs) | Game-scoped consequences of participant death (ADR 0033). |
 | [`defeats_since_checkpoint`](src/defeats_since_checkpoint.rs) | The boss defeats recorded since the last committed checkpoint, and the announcement that a replay or a restore took one back. |
 | [`detonate`](src/detonate.rs) | A move that ends its own mover: the handler of [`ambition_entity_catalog::detonate::DETONATE`]. |
-| [`dormancy_rule`](src/dormancy_rule.rs) | How near an observer must be for a hostile's brain to keep thinking: one game's rule for its own rooms (`room_rules`, field `hostile_wake_radius`). |
+| [`dormancy_rule`](src/dormancy_rule.rs) | How near an observer must be for a hostile's brain to keep thinking: one game's rule for its own rooms (`room_rules`, fields `hostile_wake_radius` and `wanderer_wake_radius`). |
 | [`empowerment`](src/empowerment.rs) | Composable temporary body empowerment traits. |
 | [`events`](src/events.rs) | Combat message/event vocabulary and small shared value types. |
 | [`exchange`](src/exchange.rs) | Who is winning the exchange: combos and frame advantage, read from the bodies tick by tick, as a training display prints them. |

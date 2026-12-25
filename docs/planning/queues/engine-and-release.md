@@ -15,7 +15,11 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** The Android APK set is 2,565 MiB (2026-12-24, a
+3. **Make the package smaller.** *Done 2026-12-25:* a phone no longer gets the
+   separate parts of 124 songs that play only as a whole mix
+   (`unplayed_music_parts`): 375 files, 265 MiB. The files of the package are 2,217 MiB,
+   from 2,482, without the native library. This was read from the packager's own list;
+   no APK was built again. Before it, the Android APK set was 2,565 MiB (2026-12-24, a
    debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
    music 730, the native library 219. Nobody has run this set on a device. Lossless
    WebP makes the full-size pictures 13% smaller and decodes at the same speed
@@ -30,8 +34,8 @@ story that we can trust.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
-   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
-   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
+   Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
+   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows.
 
 ## Story route
 

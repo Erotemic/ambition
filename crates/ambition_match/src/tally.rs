@@ -14,6 +14,9 @@ const CREDIT_TICKS: u64 = 10 * 60;
 pub struct SeatTally {
     pub knockouts: u32,
     pub falls: u32,
+    /// When the last fall was. Two seats that lost their last stock are placed
+    /// by it.
+    pub last_fall: Option<u64>,
     /// Damage dealt to the other sides, in percent.
     pub damage_dealt: u32,
     /// The seat that last damaged this one, and when. A fall spends it.
@@ -59,6 +62,7 @@ impl MatchTally {
     pub fn fell(&mut self, seat: usize, now: u64) {
         let Some(fallen) = self.seats.get_mut(seat) else { return };
         fallen.falls += 1;
+        fallen.last_fall = Some(now);
         let credit = fallen.struck_by.take().filter(|(_, at)| now.saturating_sub(*at) <= CREDIT_TICKS);
         if let Some(by) = credit.and_then(|(by, _)| self.seats.get_mut(by)) {
             by.knockouts += 1;
@@ -74,6 +78,7 @@ impl MatchTally {
             digest = digest
                 .u64(u64::from(seat.knockouts))
                 .u64(u64::from(seat.falls))
+                .opt_u64(seat.last_fall)
                 .u64(u64::from(seat.damage_dealt))
                 .opt_u64(seat.struck_by.map(|(by, _)| by as u64))
                 .opt_u64(seat.struck_by.map(|(_, at)| at));

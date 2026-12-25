@@ -591,6 +591,13 @@ fn a_line_joins_its_questions_with_and_or_or_and_denies_with_not() {
     }));
     assert_eq!(asked, 1, "the first no decides an `and`");
 
+    // What a line opens with names no role, and denies the line by itself.
+    let opening = |line: &str| catalog.prepare_line(line).unwrap().opening().map(|opening| opening.questions().len());
+    assert_eq!(opening("custody.is_carried placement:axe and custody.who_carried @talker and custody.is_carried placement:rope"), Some(1));
+    assert_eq!(opening("custody.is_carried placement:axe"), Some(1));
+    assert_eq!(opening("custody.who_carried @talker and custody.is_carried placement:axe"), None);
+    assert_eq!(opening("custody.is_carried placement:axe or custody.who_carried @talker"), None);
+
     for refused in [
         "custody.is_carried placement:axe and custody.is_carried placement:rope or custody.is_carried placement:axe",
         "custody.is_carried placement:axe and",

@@ -1357,6 +1357,7 @@
         (path: "data/prop_sheets/vegetation.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/village.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/weather.ron", schema: "prop_sheets", version: 1),
+        (path: "data/prop_sheets/western.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/well.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/woods.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/workshop.ron", schema: "prop_sheets", version: 1),

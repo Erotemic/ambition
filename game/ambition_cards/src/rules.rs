@@ -8,6 +8,7 @@ use ambition_tables::war::{WarGame, FACE_DOWN};
 use bevy_cards::core::Card;
 use bevy_cards::view::amount_text;
 use bevy_cards::{CardSessionSpec, RuleLine, RulesPage};
+use bevy_rummy_core::{Rummy, CLEAN};
 use serde::Deserialize;
 
 use crate::CardGame;
@@ -17,6 +18,7 @@ use crate::CardGame;
 struct Book {
     poker: Vec<Page>,
     war: Vec<Page>,
+    rummy: Vec<Page>,
 }
 
 #[derive(Deserialize)]
@@ -56,11 +58,25 @@ pub(crate) fn war(game: &WarGame) -> Vec<RulesPage> {
     )
 }
 
+/// The rules at a table of rummy.
+pub(crate) fn rummy(game: &Rummy) -> Vec<RulesPage> {
+    pages(
+        CardGame::Rummy,
+        &[
+            ("cards", Some(game.hand_size().to_string())),
+            ("most", Some(game.most_to_lay_down().to_string())),
+            ("clean", Some(CLEAN.to_string())),
+            ("points", Some(game.target().to_string())),
+        ],
+    )
+}
+
 fn pages(game: CardGame, facts: &[Fact]) -> Vec<RulesPage> {
     let book: Book = ron::from_str(include_str!("../assets/data/rules.ron")).expect("rules.ron parses");
     let pages = match game {
         CardGame::Poker => book.poker,
         CardGame::War => book.war,
+        CardGame::Rummy => book.rummy,
     };
     let line = |line: Line| match line {
         Line::Words(words) => filled(words, facts).map(RuleLine::Words),
@@ -92,7 +108,7 @@ mod tests {
     #[test]
     fn each_game_has_rules_with_the_facts_of_its_table() {
         let facts = |have: bool| -> Vec<Fact> {
-            ["small_blind", "big_blind", "target", "hands", "face_down", "battles"].map(|name| (name, have.then(|| "7".to_owned()))).into()
+            ["small_blind", "big_blind", "target", "hands", "face_down", "battles", "cards", "most", "clean", "points"].map(|name| (name, have.then(|| "7".to_owned()))).into()
         };
         for game in CardGame::ALL {
             let (all, none) = (pages(game, &facts(true)), pages(game, &facts(false)));

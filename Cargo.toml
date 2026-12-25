@@ -4,6 +4,7 @@ members = [
     "crates/bevy_card_orbit",
     "crates/bevy_cards_core",
     "crates/bevy_poker_core",
+    "crates/bevy_rummy_core",
     "crates/bevy_war_core",
     "crates/bevy_cards",
     "game/ambition_cards",

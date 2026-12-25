@@ -403,6 +403,7 @@ dependencies = [
  "ambition_tables",
  "bevy",
  "bevy_cards",
+ "bevy_rummy_core",
  "rand 0.8.8",
  "rand_chacha 0.3.1",
  "ron 0.11.0",
@@ -4093,6 +4094,15 @@ dependencies = [
  "tiny-skia 0.12.0",
  "ttf-parser",
  "write-fonts",
+]
+
+[[package]]
+name = "bevy_rummy_core"
+version = "0.1.0"
+dependencies = [
+ "bevy_cards_core",
+ "rand_chacha 0.3.1",
+ "serde",
 ]
 
 [[package]]

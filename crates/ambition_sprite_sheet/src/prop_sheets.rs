@@ -429,7 +429,7 @@ pub const PLATFORM_LOOKS_SCHEMA: &str = "platform_looks";
 /// and the frame row (pixels from the top) its top surface is. The
 /// Mockingbird's sharks: the back of the shark is the platform, so a body
 /// stands on the saddle, not on the fin.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlatformLook {
     /// The prop sheet this look draws, when it is not the sheet of its own
@@ -464,6 +464,88 @@ pub struct PlatformLook {
     /// A loose part that shakes it at one speed.
     #[serde(default)]
     pub hum: Option<PlatformHum>,
+    /// Its wheels and rods: each is a sheet of its own, and turns by the
+    /// distance that the platform goes.
+    #[serde(default)]
+    pub running_gear: Vec<RunningGear>,
+    /// It has a chimney, and is heard.
+    #[serde(default)]
+    pub engine: Option<PlatformEngine>,
+}
+
+/// One wheel or rod of a platform. Its numbers are in the pixels of the
+/// look's frame ([`PlatformLook::frame_px`]).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunningGear {
+    /// The prop sheet of the part, drawn about the middle of its frame.
+    pub sheet: String,
+    pub size_px: [f32; 2],
+    /// The middle of the axle that moves it. For a side rod, the middle of
+    /// the axles it joins.
+    pub axle_px: [f32; 2],
+    /// The radius of the wheel on that axle.
+    pub radius_px: f32,
+    #[serde(default)]
+    pub moves: GearMotion,
+    /// It is drawn over the platform's picture, and not behind it.
+    #[serde(default)]
+    pub over: bool,
+}
+
+/// What a part does while its wheel turns. A wheel's crank pin is drawn on the
+/// right of its axle, `crank_px` from it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GearMotion {
+    /// It turns about its axle.
+    #[default]
+    Turns,
+    /// It goes round with the pins and stays level.
+    Joins { crank_px: f32 },
+    /// One end is on the pin. The other is `reach_px` from it (negative is to
+    /// the left), and slides along the row `slide_y_px`.
+    Drives { crank_px: f32, reach_px: f32, slide_y_px: f32 },
+}
+
+impl RunningGear {
+    /// Where its middle is and how far it has turned (clockwise, radians),
+    /// after the platform has gone `gone_px` to the right. `y` is down.
+    pub fn at(&self, gone_px: f32) -> ([f32; 2], f32) {
+        let angle = (gone_px / self.radius_px.max(1.0)) % std::f32::consts::TAU;
+        let [x, y] = self.axle_px;
+        let pin = |crank: f32| [x + crank * angle.cos(), y + crank * angle.sin()];
+        match self.moves {
+            GearMotion::Turns => ([x, y], angle),
+            GearMotion::Joins { crank_px } => (pin(crank_px), 0.0),
+            GearMotion::Drives { crank_px, reach_px, slide_y_px } => {
+                let [px, py] = pin(crank_px);
+                let rise = slide_y_px - py;
+                let run = (reach_px * reach_px - rise * rise).max(1.0).sqrt() * reach_px.signum();
+                ([px + run * 0.5, py + rise * 0.5], (rise / run).atan())
+            }
+        }
+    }
+}
+
+/// The engine of a platform that goes to and fro. It works while it leads:
+/// the one at the other end of a train is dark.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformEngine {
+    /// The mouth of its chimney, in the pixels of the look's frame.
+    pub chimney_px: [f32; 2],
+    /// It leads on the way to the right.
+    pub faces_right: bool,
+    /// The distance (world px) between two beats: a puff and its sound.
+    pub beat_px: f32,
+    /// The ids of its sounds. An empty id is silent.
+    #[serde(default)]
+    pub beat: String,
+    #[serde(default)]
+    pub whistle: String,
+    #[serde(default)]
+    pub brake: String,
 }
 
 /// A platform's thing that shakes while it travels near one speed: a wagon
@@ -518,6 +600,15 @@ fn look_problems(rows: &PlatformLookRows) -> Vec<String> {
         }
         if let Some(hum) = look.hum.as_ref().filter(|hum| !(hum.at_px_s > 0.0 && hum.within_px_s > 0.0 && hum.shake_px > 0.0)) {
             problems.push(format!("`{kind}.hum` is {hum:?}; its speeds and its shake are more than 0"));
+        }
+        for gear in &look.running_gear {
+            let sizes = [gear.size_px[0], gear.size_px[1], gear.radius_px];
+            if gear.sheet.trim().is_empty() || sizes.iter().any(|size| !(size.is_finite() && *size > 0.0)) {
+                problems.push(format!("`{kind}.running_gear` has {gear:?}; a part names its sheet, and its size and radius are more than 0"));
+            }
+        }
+        if let Some(engine) = look.engine.as_ref().filter(|engine| !(engine.beat_px.is_finite() && engine.beat_px > 0.0)) {
+            problems.push(format!("`{kind}.engine.beat_px` is {}; it is a distance of more than 0", engine.beat_px));
         }
         for (field, row) in [("row", Some(&look.row)), ("front_row", look.front_row.as_ref())] {
             if row.is_some_and(|row| row.trim().is_empty()) {
@@ -581,7 +672,7 @@ mod tests {
             authored_faces_left: false,
             front_row: None,
             rim_px: None,
-            hum: None,
+            ..Default::default()
         };
         let good = PlatformLookRows::from([("lift".to_string(), look([0.0, 192.0], 4.0))]);
         assert!(look_problems(&good).is_empty(), "{:?}", look_problems(&good));

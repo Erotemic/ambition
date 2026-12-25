@@ -479,7 +479,7 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
             .expect("the stage has the train").pos.x;
         x
     };
-    let at_the_siding = 150.0 + 304.0;
+    let at_the_siding = 790.0 + 304.0;
     for _ in 0..5 {
         sim.step_n(crate::common::base(), 60);
         assert_eq!(coach(&mut sim), at_the_siding, "a closed line's train stands at its first station");

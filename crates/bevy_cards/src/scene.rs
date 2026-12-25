@@ -48,6 +48,8 @@ pub(crate) enum Spot {
     Pile(PileKind),
     /// A seat's own pile of cards.
     CardPile(Seat),
+    /// A back of the stock, in a game of hands.
+    Stock(u8),
     BetLabel(Seat),
     PotLabel,
     HandRibbon,
@@ -95,6 +97,11 @@ impl Spot {
                 (at(p, depth::CHIPS), None)
             }
             Spot::CardPile(s) => (layout.pile_pose(s), None),
+            Spot::Stock(i) => {
+                let mut pose = layout.stock_pose();
+                pose.translation += Vec3::new(f32::from(i) * -2.0, f32::from(i) * 3.0, f32::from(i) * 0.1);
+                (pose, None)
+            }
             Spot::BetLabel(s) => (at(seat(s).bet - Vec2::Y * 38.0, depth::CHIPS + 20.0), None),
             Spot::PotLabel => (at(layout.pot_label, depth::CHIPS + 20.0), None),
             // Between the board and the hero's cards, from the cards' outer
@@ -118,12 +125,14 @@ impl Spot {
 }
 
 /// A card at rest where its slot and its state put it.
-fn card_rest(layout: &TableLayout, card: &TableCard) -> Transform {
+pub(crate) fn card_rest(layout: &TableLayout, card: &TableCard) -> Transform {
     match card.slot {
         CardSlot::Board(slot) => layout.board_card(slot),
         CardSlot::Hole { seat, index } if card.face_up => layout.shown_card(seat, index),
         CardSlot::Hole { seat, index } => layout.seat_card(seat, index),
         CardSlot::Laid { seat, index } => layout.laid_card(seat, index),
+        CardSlot::Held(held) => layout.held_pose(held),
+        CardSlot::Thrown(index) => layout.thrown_pose(index),
     }
 }
 
@@ -200,6 +209,10 @@ pub enum CardSlot {
     Board(usize),
     /// The `index`th card that the seat laid in this round of a game of piles.
     Laid { seat: Seat, index: usize },
+    /// A card of a hand, in a game of hands.
+    Held(crate::hands::Held),
+    /// The `index`th of the thrown cards that are drawn.
+    Thrown(usize),
 }
 
 /// A physical card on the table.
@@ -392,6 +405,11 @@ fn open_view(
     for i in (0..3).take_while(|_| !piles) {
         commands.spawn((owned.clone(), skin.back_sprite(), Spot::Deck(i).spawn(&layout, skin)));
     }
+    if spec.game == TableGame::Hands {
+        for (i, card) in crate::hands::stock_cards().enumerate() {
+            commands.spawn((owned.clone(), skin.back_sprite(), card, Spot::Stock(i as u8).spawn(&layout, skin)));
+        }
+    }
     if !piles {
         spawn_dealer_button(commands, skin, &layout, &owned, &seen);
     }
@@ -457,6 +475,9 @@ fn open_view(
             Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
             Spot::TurnGlow(seat).spawn(&layout, skin),
         ));
+        if spec.game == TableGame::Hands {
+            continue;
+        }
         if piles {
             commands.spawn((
                 owned.clone(),
@@ -556,7 +577,7 @@ fn open_view(
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
     let stacks = spec.seats.iter().map(|s| s.stack).collect();
     let mut table = TableView::new(names, stacks, hero);
-    table.piles = piles;
+    table.piles = matches!(spec.game, TableGame::Piles { .. });
     table.laid = vec![0; spec.seats.len()];
     commands.entity(viewer).insert((
         TableOwned,
@@ -653,7 +674,7 @@ fn spawn_plate(commands: &mut Commands, skin: &TableSkin, viewer: Entity, layer:
 }
 
 /// Spawn a card with its back up at `pose`.
-fn spawn_card(commands: &mut Commands, stage: &Stage, slot: CardSlot, face: Option<Card>, pose: Transform) -> Entity {
+pub(crate) fn spawn_card(commands: &mut Commands, stage: &Stage, slot: CardSlot, face: Option<Card>, pose: Transform) -> Entity {
     let (skin, layer) = (stage.skin, stage.layer);
     let mut entity = commands.spawn((stage.parts(), TableCard { slot, face, face_up: false }, skin.back_sprite(), pose));
     if let (CardFaces::Plain { pips, .. }, Some(card)) = (&skin.faces, face) {
@@ -805,7 +826,7 @@ pub(crate) fn run_fades(
 }
 
 /// One viewer's drawing of the beats.
-struct Stage<'a> {
+pub(crate) struct Stage<'a> {
     skin: &'a TableSkin,
     viewer: Entity,
     layer: &'a RenderLayers,
@@ -814,7 +835,11 @@ struct Stage<'a> {
     voice: bool,
 }
 
-impl Stage<'_> {
+impl<'a> Stage<'a> {
+    pub(crate) fn of(skin: &'a TableSkin, viewer: Entity, seen_by: &'a TableViewer) -> Self {
+        Self { skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice }
+    }
+
     /// What each thing drawn for the viewer carries.
     fn parts(&self) -> (TableOwned, InView, RenderLayers) {
         (TableOwned, InView(self.viewer), self.layer.clone())
@@ -859,7 +884,7 @@ pub(crate) fn draw_beats(
     };
     let presented: Vec<Presented> = beats.read().cloned().collect();
     for (viewer, seen_by, view, layout, hands, hold_to_peek) in &viewers {
-        let stage = Stage { skin: &skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice };
+        let stage = Stage::of(&skin, viewer, seen_by);
         // The cards laid in this round of a game of piles, those of this frame's
         // beats included: a winner can take a card in the frame that it is laid.
         let mut laid: Vec<Entity> = cards
@@ -961,6 +986,22 @@ pub(crate) fn draw_beats(
                         }
                     }
                 },
+                Beat::Hands(table) => {
+                    use crate::hands::HandsNews;
+                    if let Some(cue) = crate::hands::news_sound(table.news, table.hands.len()) {
+                        stage.sound(&mut audio, cue);
+                    }
+                    match table.news {
+                        HandsNews::Threw(seat) => stage.react(&mut reactions, seat, ReactionKind::PlayedCard),
+                        HandsNews::LaidDown(seat) => stage.react(&mut reactions, seat, ReactionKind::Revealed { strong: true }),
+                        HandsNews::Won(seat) => stage.react(&mut reactions, seat, ReactionKind::Won { amount: 0, big: true }),
+                        HandsNews::Dealt => (0..table.hands.len()).for_each(|seat| stage.react(&mut reactions, seat, ReactionKind::ReceivedCards)),
+                        HandsNews::Drew(_) | HandsNews::Nothing => {}
+                    }
+                    if matches!(table.ask, Some((_, crate::hands::HandAsk::Draw))) {
+                        audio.write(TableAudioCue::YourTurn);
+                    }
+                }
                 Beat::Turn(legal) => {
                     if Some(legal.seat) == stage.hero {
                         // The cue for the viewer whose turn it is, from its own
@@ -1395,6 +1436,9 @@ pub(crate) fn write_labels(
             }
             let want = match *label {
                 Label::PlateName(_) => continue,
+                Label::PlateStack(seat) if view.hands.is_some() => {
+                    view.hands.as_ref().and_then(|table| table.tallies.get(seat).cloned()).unwrap_or_default()
+                }
                 Label::PlateStack(seat) => {
                     let s = &view.seats[seat];
                     match (s.busted && !s.in_hand, view.piles, s.stack) {
@@ -1443,6 +1487,10 @@ pub(crate) fn write_labels(
                     } else {
                         format!("Pot {}", amount_text(total))
                     }
+                }
+                Label::HeroHand if view.hands.is_some() => {
+                    let hint = view.hands.as_ref().zip(view.hero).and_then(|(table, hero)| table.hints.get(hero).cloned());
+                    hint.filter(|_| view.result.is_none()).unwrap_or_default()
                 }
                 // The result line names the hands; the plate keeps the hero's.
                 // It says how to look at a hand that rests face down.

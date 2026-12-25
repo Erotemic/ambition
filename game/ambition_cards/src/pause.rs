@@ -29,7 +29,7 @@ pub(crate) fn publish_the_rows(session: Option<Res<CardSession>>, watched: Res<W
         let row = |id, label: &str, detail: &str| PauseRow { id, label: label.to_owned(), detail: detail.to_owned() };
         let leaving = match session.spec.game {
             TableGame::Holdem => "Get up from the table. You fold a hand in play.",
-            TableGame::Piles { .. } => "Get up from the table.",
+            TableGame::Piles { .. } | TableGame::Hands => "Get up from the table.",
         };
         for player in viewers.iter().filter_map(|viewer| player_of(viewer, &watched)) {
             if !session.spec.rules.is_empty() {

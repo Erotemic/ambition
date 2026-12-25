@@ -1,8 +1,7 @@
 # Agent 1: Western
 
-**In hand:** item 18, then item 15, stages 2 and 3 (2026-12-25, session
-yardrat-agent-1, which has queues 1 to 4). Writes `frontier.ldtk`. Item 15,
-stage 1 is on `origin/main`.
+**In hand:** item 9, reasons to look (2026-12-25, session yardrat-agent-1,
+which has queues 1 to 4). Writes `frontier.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -46,6 +45,11 @@ resident lives, `KinematicPath` and the train code.
   that is a stair to the rails; under the bins the Dead Letter Office, with a
   pneumatic tube up). The base kit goes each way through all nine
   (`the_western_line.rs`).
+- **Each street door of the capital has a place behind it** (2026-12-25,
+  `capital_lobbies.py`): a grocer, a clothier, a metal shop, the masons' house, a
+  corner store, a paper shop, a potter, a washing court, and halls of flats with a
+  stair. The shops have no keeper yet. The inn and the livery are in pieces of the
+  same set (`frontier_furniture_props.py`), at the size of the people.
 - **The capital is a climb** (`capital_wards.py`). Its four wards are one city
   with no cut between them: great stairs join the streets, and the city railway
   crosses all of them on a trestle that a traveler can walk. The ways up are
@@ -143,10 +147,8 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-15. **[Trains that feel right](../game/trains-that-feel-right.md)** (Jon,
-    2026-12-24). A rider who jumps keeps the train's motion; an engine leads in both
-    directions; wheels, smoke and sound follow the motion. Do stage 1 first: it is
-    engine work in the movement core.
+15. **[Trains that feel right](../game/trains-that-feel-right.md)**: built. What is
+    open is small, and is in that plan.
 16. **The room is slow.** Agent 5 has it:
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 
@@ -161,13 +163,6 @@ sword) passes the main way. Better abilities find more.
 14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
     Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
     Next are her angry step and the next rooms.
-
-18. **Furniture at the size of the people** (Jon, 2026-12-24: "the scale of
-    things is becoming more and more inconsistent"). The rule is
-    [scale](../../authoring/level-design-guide.md#scale): a grown person is 70
-    units. Oiler's shop and the home over it are done. Measure the others and
-    fix what is wrong: the Wet Whistle, the livery, the Lie-Down Inn, the
-    lobbies of the capital, the station houses.
 
 ## Story, on top of the place
 

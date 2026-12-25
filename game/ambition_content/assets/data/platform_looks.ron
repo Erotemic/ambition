@@ -5,7 +5,9 @@
 // width covers (left, right), and `top_px` the row of its top surface.
 // `row` is the row the sheet loops; `front_row` a row drawn in front of each
 // body; `sheet` the sheet when it is not the kind's own; `authored_faces_left`
-// (default false) says that the art faces left. The compiler refuses a span or a top
+// (default false) says that the art faces left. `running_gear` is the wheels and
+// rods, which turn by the distance that the platform goes, and `engine` its
+// chimney and its sounds. The compiler refuses a span or a top
 // outside the frame. An edit here is drawn after a content reload, with no
 // Rust build.
 {
@@ -134,17 +136,82 @@
     // The Frontier's passenger train (`targets/props/frontier_line_train.py`):
     // a coach and the flat car stand on their floor with its bridge plate, the
     // box car on its roof and the engine on its tender's top.
-    "frontier_line_coach_1": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0),
-    "frontier_line_coach_2": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0),
-    "frontier_line_flat": (row: "idle", frame_px: (1096.0, 368.0), span_px: (28.0, 1084.0), top_px: 144.0),
-    "frontier_line_box": (row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0),
+    "frontier_line_coach_1": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0,
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (956.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1060.0, 460.0), radius_px: 36.0),
+        ]),
+    "frontier_line_coach_2": (row: "idle", frame_px: (1256.0, 496.0), span_px: (28.0, 1244.0), top_px: 272.0,
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (956.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1060.0, 460.0), radius_px: 36.0),
+        ]),
+    "frontier_line_flat": (row: "idle", frame_px: (1096.0, 368.0), span_px: (28.0, 1084.0), top_px: 144.0,
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 332.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 332.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (796.0, 332.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (900.0, 332.0), radius_px: 36.0),
+        ]),
+    "frontier_line_box": (row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0,
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (796.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (900.0, 460.0), radius_px: 36.0),
+        ]),
     // The wreckers' magnet (`targets/props/frontier_wreckers_cut.py`), under its chain.
     "frontier_yard_magnet": (row: "idle", frame_px: (320.0, 464.0), span_px: (8.0, 312.0), top_px: 352.0),
     // The box car of the Contrary Mary. Its east damper is stuck, and it shakes
     // when she runs at about half (`cutscenes/west.ron`).
     "frontier_line_humming_box": (sheet: Some("frontier_line_box"), row: "idle", frame_px: (1016.0, 496.0), span_px: (28.0, 988.0), top_px: 16.0,
-        hum: Some((at_px_s: 330.0, within_px_s: 110.0, shake_px: 9.0, east_end: true, mended_by: Some("west_wagon_mended")))),
-    "frontier_line_engine": (row: "idle", frame_px: (1544.0, 784.0), span_px: (24.0, 484.0), top_px: 400.0),
+        hum: Some((at_px_s: 330.0, within_px_s: 110.0, shake_px: 9.0, east_end: true, mended_by: Some("west_wagon_mended"))),
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (116.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (796.0, 460.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (900.0, 460.0), radius_px: 36.0),
+        ]),
+    // One engine at each end of the train: the one in front works, and the
+    // other is dark. A driver goes round in 220 px, with two beats.
+    "frontier_line_engine": (row: "idle", frame_px: (1544.0, 560.0), span_px: (24.0, 484.0), top_px: 176.0,
+        engine: Some((chimney_px: (1360.0, 14.0), faces_right: true, beat_px: 110.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake")),
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (96.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (200.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (308.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (412.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1220.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1324.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (624.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (808.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (992.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_side_rod", size_px: (416.0, 32.0), axle_px: (808.0, 490.0), radius_px: 70.0, moves: joins(crank_px: 24.0), over: true),
+            (sheet: "frontier_line_main_rod", size_px: (184.0, 32.0), axle_px: (992.0, 490.0), radius_px: 70.0,
+                moves: drives(crank_px: 24.0, reach_px: 144.0, slide_y_px: 440.0), over: true),
+        ]),
+    "frontier_line_engine_west": (row: "idle", frame_px: (1544.0, 560.0), span_px: (1060.0, 1520.0), top_px: 176.0,
+        engine: Some((chimney_px: (184.0, 14.0), faces_right: false, beat_px: 110.0,
+            beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake")),
+        running_gear: [
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1448.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1344.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1236.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1132.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (324.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (220.0, 524.0), radius_px: 36.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (920.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (736.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_driver", size_px: (144.0, 144.0), axle_px: (552.0, 490.0), radius_px: 70.0),
+            (sheet: "frontier_line_side_rod", size_px: (416.0, 32.0), axle_px: (736.0, 490.0), radius_px: 70.0, moves: joins(crank_px: 24.0), over: true),
+            (sheet: "frontier_line_main_rod", size_px: (184.0, 32.0), axle_px: (552.0, 490.0), radius_px: 70.0,
+                moves: drives(crank_px: 24.0, reach_px: -144.0, slide_y_px: 440.0), over: true),
+        ]),
     "history_congo_steamer": (row: "idle", frame_px: (512.0, 320.0), span_px: (118.0, 476.0), top_px: 236.0),
     "history_nawi": (row: "idle", frame_px: (384.0, 160.0), span_px: (60.0, 324.0), top_px: 112.0),
     "history_sakman": (row: "idle", frame_px: (448.0, 352.0), span_px: (52.0, 396.0), top_px: 276.0),

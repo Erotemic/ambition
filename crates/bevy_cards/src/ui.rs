@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use bevy::ui::UiTargetCamera;
 use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
 
+use crate::hands::{HandAsk, HandPlay};
 use crate::rules::RulesView;
 use crate::session::{TableCommand, CardSession, TableGame, WayOut};
 use crate::skin::TableSkin;
@@ -16,8 +17,8 @@ use crate::view::{amount_text, TableView};
 use crate::viewer::{InView, TableViewer};
 use crate::TableOwned;
 
-/// The raise a viewer's bar offers, as a street total (on the viewer's
-/// entity).
+/// What a viewer has set and not yet done: the raise that its bar offers, as
+/// a street total, or the card that it has marked (on the viewer's entity).
 #[derive(Component, Default, Clone, Copy, Debug)]
 pub struct BetSize {
     pub to: Chips,
@@ -25,6 +26,10 @@ pub struct BetSize {
     pub turn: Option<(u32, Chips, Chips)>,
     /// Pot-sized presets round to this (the big blind).
     pub unit: Chips,
+    /// The marked card of the hero's hand, in a game of hands.
+    pub mark: usize,
+    /// The hero is asked for a card to throw, and `mark` was set for it.
+    pub(crate) marking: bool,
 }
 
 impl BetSize {
@@ -90,6 +95,17 @@ pub enum Control {
     Peek,
     /// Turn up the next card of one's own pile, in a game of piles.
     TurnUp,
+    /// Draw from the stock, or take the thrown card, in a game of hands.
+    DrawCard,
+    TakeThrown,
+    /// Throw the marked card; and lay the hand down with it.
+    ThrowCard,
+    LayDown,
+    /// Mark the card to the left or to the right.
+    MarkLeft,
+    MarkRight,
+    /// Go on, when the game waits for the player to have looked.
+    GoOn,
     /// Ask for the host's menu.
     Menu,
     /// The open rules: a page back, a page on, and closed ([`crate::rules`]).
@@ -101,11 +117,16 @@ pub enum Control {
 impl Control {
     /// Whether the control can act now: the bet controls at the player's
     /// turn, skip while the session runs, close once it is over.
-    pub fn applies(self, my_turn: bool, turns_up: bool, over: bool) -> bool {
+    pub fn applies(self, view: &TableView) -> bool {
+        let (my_turn, over, ask) = (view.hero_turn.is_some(), view.session_over.is_some(), view.hand_ask());
         match self {
-            Control::TurnUp => turns_up,
+            Control::TurnUp => view.hero_turns_up,
+            Control::DrawCard | Control::TakeThrown => ask == Some(&HandAsk::Draw),
+            Control::ThrowCard | Control::MarkLeft | Control::MarkRight => matches!(ask, Some(HandAsk::Throw { .. })),
+            Control::LayDown => matches!(ask, Some(HandAsk::Throw { lay_down, .. }) if lay_down.contains(&true)),
+            Control::GoOn => matches!(ask, Some(HandAsk::GoOn(_))),
             Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::Less | Control::More | Control::Preset(_) => my_turn,
-            Control::Skip => !over,
+            Control::Skip => !over && view.hands.is_none(),
             Control::Close => over,
             Control::Speed | Control::Leave | Control::Face | Control::Menu => true,
             Control::PageBack | Control::PageOn | Control::CloseRules => true,
@@ -366,6 +387,23 @@ fn build_view_controls(commands: &mut Commands, skin: &TableSkin, game: &TableGa
             )],
         ));
     }
+    if seen_by.seat.is_some() && *game == TableGame::Hands {
+        commands.spawn((
+            bar(),
+            children![(
+                ButtonRow,
+                mine,
+                Node { flex_direction: FlexDirection::Row, ..default() },
+                children![
+                    button(Control::DrawCard, "Draw", p.button, 170.0),
+                    button(Control::TakeThrown, "Take", p.raise, 190.0),
+                    button(Control::LayDown, "Lay down", p.raise, 170.0),
+                    button(Control::ThrowCard, "Throw", p.button, 180.0),
+                    button(Control::GoOn, "Go on", p.button, 230.0),
+                ],
+            )],
+        ));
+    }
     if seen_by.seat.is_some() && holdem {
         commands.spawn((
             bar(),
@@ -537,9 +575,17 @@ pub(crate) fn update_controls(
                 }
             }
         }
+        let throws = matches!(view.hand_ask(), Some(HandAsk::Throw { .. }));
+        if throws != bet.marking {
+            bet.marking = throws;
+            if let Some(HandAsk::Throw { may, .. }) = view.hand_ask() {
+                // The host puts the dearest loose card last.
+                bet.mark = may.iter().rposition(|may| *may).unwrap_or(0);
+            }
+        }
         let show = |shown: bool| if shown { Visibility::Inherited } else { Visibility::Hidden };
         for (mut v, _) in bars.iter_mut().filter(|(_, v)| v.0 == viewer) {
-            *v = show(turn.is_some() || view.hero_turns_up);
+            *v = show(turn.is_some() || view.hero_turns_up || view.hand_ask().is_some());
         }
         for (mut v, _) in sizers.iter_mut().filter(|(_, v)| v.0 == viewer) {
             *v = show(turn.is_some_and(|l| l.raise.is_some_and(|r| r.min_to < r.max_to)));
@@ -562,6 +608,18 @@ pub(crate) fn update_controls(
                     }
                     Some(_) => "Raise".to_owned(),
                     None => continue,
+                },
+                ControlText::Label(Control::TakeThrown) => match view.hands.as_ref().and_then(|table| table.thrown.last()) {
+                    Some(card) => format!("Take {}", card.rank.face()),
+                    None => continue,
+                },
+                ControlText::Label(Control::ThrowCard) => match view.hero_card(bet.mark) {
+                    Some(card) => format!("Throw {}", card.rank.face()),
+                    None => continue,
+                },
+                ControlText::Label(Control::GoOn) => match view.hand_ask() {
+                    Some(HandAsk::GoOn(words)) => words.clone(),
+                    _ => continue,
                 },
                 ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
                 ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
@@ -604,14 +662,16 @@ pub(crate) fn update_controls(
                 (Control::Raise, Some(l)) => l.raise.is_some(),
                 (Control::Fold, Some(l)) => !l.can_check,
                 (Control::Face, _) => face.is_some() && view.session_over.is_none(),
-                // The host paces a game of piles.
-                (Control::Speed | Control::Skip, _) => !view.piles,
+                // The host paces its own games.
+                (Control::Speed | Control::Skip, _) => !view.piles && view.hands.is_none(),
+                (Control::LayDown, _) => matches!(view.hand_ask(), Some(HandAsk::Throw { lay_down, .. }) if lay_down.get(bet.mark) == Some(&true)),
+                (Control::DrawCard | Control::TakeThrown | Control::ThrowCard | Control::GoOn, _) => control.applies(view),
                 _ => true,
             };
             node.display = if allowed { Display::Flex } else { Display::None };
             let base = match control {
                 Control::Fold => p.fold,
-                Control::Raise => p.raise,
+                Control::Raise | Control::TakeThrown | Control::LayDown => p.raise,
                 Control::AllIn => Color::srgb(0.42, 0.22, 0.1),
                 _ => p.button,
             };
@@ -636,7 +696,7 @@ pub(crate) fn press_controls(
     let Some(session) = session else { return };
     for (control, interaction, in_view) in &pressed {
         let Ok((view, mut bet, mut rules)) = viewers.get_mut(in_view.0) else { continue };
-        if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.hero_turns_up, view.session_over.is_some()) {
+        if *interaction != Interaction::Pressed || !control.applies(view) {
             continue;
         }
         // Open rules cover the table: only their own controls act.
@@ -687,6 +747,28 @@ pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_
             _ => 1.0,
         })),
         Control::TurnUp => view.hero.map(|seat| TableCommand::TurnUp { seat }),
+        Control::DrawCard | Control::TakeThrown | Control::ThrowCard | Control::LayDown | Control::GoOn => {
+            let play = match control {
+                Control::DrawCard => HandPlay::Draw,
+                Control::TakeThrown => HandPlay::TakeThrown,
+                Control::GoOn => HandPlay::GoOn,
+                _ => {
+                    let Some(HandAsk::Throw { may, lay_down }) = view.hand_ask() else { return None };
+                    let lay = control == Control::LayDown;
+                    let allowed = if lay { lay_down } else { may };
+                    let card = view.hero_card(bet.mark).filter(|_| allowed.get(bet.mark) == Some(&true))?;
+                    HandPlay::Throw { card, lay_down: lay }
+                }
+            };
+            view.hero.map(|seat| TableCommand::Hand { seat, play })
+        }
+        Control::MarkLeft | Control::MarkRight => {
+            if let Some(HandAsk::Throw { may, .. }) = view.hand_ask() {
+                let step = if control == Control::MarkLeft { may.len() - 1 } else { 1 };
+                bet.mark = (bet.mark + step) % may.len();
+            }
+            None
+        }
         Control::Skip => Some(TableCommand::Skip),
         Control::Leave => view.hero.map(|seat| TableCommand::Leave { seat }),
         Control::Close => Some(TableCommand::Close),

@@ -1,23 +1,14 @@
 # Trains that feel right
 
-**State:** stage 1 is built (2026-12-24). Stages 2 and 3
-are not started.
+**State:** the three stages are built (2026-12-25). Each has a short list of what is
+open.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
 backwards."
-**Queue:** [Western, Railway](../queues/western.md#railway), item 15. The stages
-are independent. Do stage 1 first.
+**Queue:** [Western, Railway](../queues/western.md#railway), item 15.
 **Related:** [the railway](seamless-railway.md) owns the lines and the timetable;
 [the frame cost of the belt](../engine/belt-frame-cost.md) is a plan of its own.
-
-## What is wrong
-
-| Seen | Cause | Sure |
-|---|---|---|
-| The train runs backwards for half of each trip | A line is a `Shuttle`: it goes out and comes back, and the engine is always the east end | 99% |
-| The wheels do not turn, and the smoke always blows west | Each car's sheet is one still frame, with the smoke painted in it | 97% |
-| The train is silent | No sound for a moving platform was found | 80% |
 
 ## Stage 1: a body keeps the motion of what it leaves
 
@@ -50,49 +41,30 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 
 ## Stage 2: an engine at the front in both directions
 
-`rail_line.SURFACES` puts the engine at x 2248 to 2938, the east end. The lines
-run west to east and back, so on the way west it is last and pushes.
+**Built 2026-12-25.** An engine is at each end (`rail_line.SURFACES`). The one in
+front works, and the other is dark. The x of a train is that of its first coach,
+so the coaches stand at each platform as before. At Halfway Siding, which is at the
+west edge of the room, the train stands 640 px further east.
 
-**Do not turn the pictures round.** `velocity_x()` gives nothing for a platform on
-a path, so `sheet_flipped` never mirrors a car. That is right. If it did, each car would be
-mirrored in its own place: the engine would still be last, and its cab and
-boiler would no longer be on the surfaces that a body stands on.
-
-| Way | Result | Cost |
-|---|---|---|
-| **An engine at each end (take this one)** | The front is always an engine. The rear one is dark and has no smoke | New surfaces and a mirrored look; the train is 690 px longer |
-| A driver's cab in the west end of coach 1 | Nothing else changes: same length, same stops | Looks like a modern train, not a Western one |
-| The engine goes round to the other end at the last station | The most real | Track, a scene for each end, and time in the timetable |
-| All trains go one way round | No return trip | The Number 9 closes the ring, and nobody can ride west |
-
-What to look at with an engine at each end:
-
-- **Halfway Siding is at the west edge of the room.** A train stands there with
-  its west end at x 150, so a second engine would be outside the room. Move that
-  stop east, and check that one coach still stands at the platform.
-- At the other stations, move the stop so that the coaches stand where they do now.
-- Two lines share Dry Dock and the Capital. `Line.places` does not know the
-  length of the train: check that the longer trains do not touch.
-- The scenes put people on a car by its name (`actor.ride`), so they do not
-  change. Check `generators/frontier/mary_ride.py`.
-
-**Done when** the front of each train has an engine that faces the way it goes, in
-both directions, and `the_western_line` passes.
+A car is not turned round when the train is: its cab and its boiler are floors.
 
 ## Stage 3: it looks and sounds as if it moves
 
-- **Wheels and rods turn by distance,** not by time. A driver has a radius of
-  35 px, so one turn is 220 px. Then they stop with the train, and a slow train
-  has slow wheels. `platform_looks.ron` needs a field for the distance of one
-  loop of the row; `frontier_line_train.py` draws only `idle` frame 0 now.
-- **Smoke leaves the chimney as an effect,** and trails behind the train in both
-  directions. It goes straight up at a station. Take the painted smoke out of the engine.
-- **Sound:** a beat that follows the distance, brakes into a station, and a
-  whistle before it leaves. It must get quieter with distance, and be heard only
-  in its own room.
+**Built 2026-12-25.** All of it is data in `platform_looks.ron`, for any moving
+platform:
 
-**Done when** a captured strip of a train that leaves, runs and stops shows the
-wheels and the smoke agree with its motion, and Jon has looked at it in the game.
+- `running_gear`: each wheel and rod is a sheet of its own, and the game turns it
+  by the place of the platform (`RunningGear::at`). So the wheels of a slow train
+  are slow, and they stop with it.
+- `engine`: the chimney, the distance between two beats, and the sounds. Each beat
+  is a puff that stays where it was made (`chimney_puff`), and a sound. The whistle
+  comes 2.4 s before the train leaves, and the brakes just before it stops
+  (`rendering/engines.rs`). Sound gets quieter with distance and stays in its room.
+
+**Open:**
+
+- The Number 9 and the outlaw engine of the freight still have fixed wheels.
+- At night, the headlight of the engine in front does not light the line.
 
 ## Not in this plan
 

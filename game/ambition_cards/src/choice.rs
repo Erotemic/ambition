@@ -2,7 +2,7 @@
 //!
 //! The route [`crate::CARDS_ROUTE`] opens here: a tile for each game of
 //! [`CardGame::ALL`], and a way out. A game that ends, or that the player
-//! leaves, comes back here. `AMBITION_CARD_GAME` (`poker` or `war`) goes to
+//! leaves, comes back here. `AMBITION_CARD_GAME` (`poker`, `war` or `rummy`) goes to
 //! that game's table when the route opens.
 //!
 //! To add a game: a row of [`CardGame`], and its table in
@@ -24,16 +24,18 @@ use crate::skin::{display_font, load_image, Room};
 pub enum CardGame {
     Poker,
     War,
+    Rummy,
 }
 
 impl CardGame {
-    pub const ALL: [Self; 2] = [Self::Poker, Self::War];
+    pub const ALL: [Self; 3] = [Self::Poker, Self::War, Self::Rummy];
 
     /// The name that `AMBITION_CARD_GAME` takes.
     pub fn key(self) -> &'static str {
         match self {
             Self::Poker => "poker",
             Self::War => "war",
+            Self::Rummy => "rummy",
         }
     }
 
@@ -41,6 +43,7 @@ impl CardGame {
         match self {
             Self::Poker => "Texas Hold'em",
             Self::War => "War",
+            Self::Rummy => "Rummy",
         }
     }
 
@@ -48,6 +51,7 @@ impl CardGame {
         match self {
             Self::Poker => "Bet, bluff and read the table at the saloon",
             Self::War => "Turn up a card. The highest takes them all",
+            Self::Rummy => "Draw, throw, and lay down sets and runs before the rest",
         }
     }
 
@@ -56,6 +60,7 @@ impl CardGame {
         match self {
             Self::Poker => "Ts Js Qs Ks As",
             Self::War => "Kh Ks",
+            Self::Rummy => "7h 8h 9h",
         }
     }
 
@@ -85,6 +90,9 @@ pub struct GameChoice {
     /// The game that the player took: the route opens its table.
     pub(crate) taken: Option<CardGame>,
 }
+
+/// Three tiles fit side by side in a view of four by three.
+const TILE_WIDTH: f32 = 40.0;
 
 /// The place of the way out.
 const LEAVE: usize = CardGame::ALL.len();
@@ -207,7 +215,7 @@ pub(crate) fn show_the_choice(
                         Button,
                         Name::new(game.title()),
                         Node {
-                            width: Val::VMin(46.0),
+                            width: Val::VMin(TILE_WIDTH),
                             height: Val::VMin(56.0),
                             padding: UiRect::all(Val::VMin(2.5)),
                             flex_direction: FlexDirection::Column,
@@ -225,7 +233,7 @@ pub(crate) fn show_the_choice(
                         if let Some(cards) = &cards {
                             fan(tile, game, cards);
                         }
-                        tile.spawn((Text::new(game.title()), title(4.4), TextColor(CREAM)));
+                        tile.spawn((Text::new(game.title()), title(3.9), TextColor(CREAM)));
                         tile.spawn((
                             Text::new(game.about()),
                             plain(2.5),
@@ -256,15 +264,19 @@ pub(crate) fn show_the_choice(
 fn fan(tile: &mut ChildSpawnerCommands, game: CardGame, cards: &Handle<Image>) {
     let hand = Card::parse_list(game.fan()).expect("the cards of a tile are cards");
     let middle = (hand.len() as f32 - 1.0) / 2.0;
-    // Two cards cross, and five spread.
-    let (apart, turn): (f32, f32) = if hand.len() == 2 { (13.0, 0.3) } else { (6.0, 0.16) };
+    // Two cards cross, and more spread, inside the tile.
+    let (apart, turn): (f32, f32) = match hand.len() {
+        2 => (11.0, 0.3),
+        3 => (7.0, 0.16),
+        _ => (4.2, 0.12),
+    };
     for (index, card) in hand.into_iter().enumerate() {
         let from_middle = index as f32 - middle;
         let (width, height) = (17.0, 23.8);
         tile.spawn((
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::VMin((46.0 - 1.6 - width) / 2.0 + from_middle * apart),
+                left: Val::VMin((TILE_WIDTH - 1.6 - width) / 2.0 + from_middle * apart),
                 top: Val::VMin(6.0 + from_middle * from_middle * apart * turn * 0.5),
                 width: Val::VMin(width),
                 height: Val::VMin(height),
@@ -342,8 +354,8 @@ mod tests {
     fn the_mark_goes_round_the_games_and_down_to_the_way_out() {
         let mut choice = GameChoice::at(Some(CardGame::War));
         assert_eq!(choice.place, 1);
-        assert!(choice.step(1, 0) && choice.place == 0);
-        assert!(choice.step(-1, 0) && choice.place == 1);
+        assert!(choice.step(1, 0) && choice.step(1, 0) && choice.place == 0);
+        assert!(choice.step(1, 0) && choice.place == 1);
         assert!(!choice.step(0, -1));
         assert!(choice.step(0, 1) && choice.place == LEAVE);
         assert!(!choice.step(0, 1));
@@ -356,6 +368,6 @@ mod tests {
             assert_eq!(CardGame::from_key(game.key()), Some(game));
             assert!(Card::parse_list(game.fan()).is_some());
         }
-        assert_eq!(CardGame::from_key("rummy"), None);
+        assert_eq!(CardGame::from_key("bridge"), None);
     }
 }

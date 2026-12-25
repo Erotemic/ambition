@@ -86,8 +86,8 @@ fn wait_for_the_train(sim: &mut Platformer2dSimHarness, line: &str, x: f32) {
 /// leave: then she boards the next one.
 fn board_at_the_siding(sim: &mut Platformer2dSimHarness) {
     let aboard = (0..2).any(|_| {
-        wait_for_the_train(sim, LINE, 150.0 + 304.0);
-        hold(sim, 1.0, 120, "she walks along the platform", |sim| sim.observation().player_pos.0 > 300.0);
+        wait_for_the_train(sim, LINE, 790.0 + 304.0);
+        hold(sim, 1.0, 400, "she walks along the platform", |sim| sim.observation().player_pos.0 > 940.0);
         sim.step(AgentAction { jump: true, jump_held: true, ..base() });
         sim.step_n(base(), 50);
         let ((_, floor), _) = car(sim, LINE, "coach_1");

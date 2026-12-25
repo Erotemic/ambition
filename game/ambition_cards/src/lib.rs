@@ -2,7 +2,8 @@
 //!
 //! The launcher lists "Cards", which opens the [`CARDS_ROUTE`] route. The
 //! player chooses a game there ([`choice`]) and sits down: Hold'em at the
-//! saloon ([`tables::demo_table`]), or War at the inn ([`house_war`]). A
+//! saloon ([`tables::demo_table`]), War at the inn ([`house_war`]), or
+//! rummy ([`house_rummy`]). A
 //! closed table goes back to the choice. Set `AMBITION_BOOT_ROUTE=card_table`
 //! to start at the choice, and `AMBITION_CARD_GAME=war` with it to start at a
 //! game.
@@ -14,6 +15,7 @@
 pub mod choice;
 pub mod controls;
 mod floor_cards;
+pub mod house_rummy;
 pub mod house_war;
 pub mod in_world;
 pub mod music;
@@ -26,7 +28,7 @@ pub mod sounds;
 pub mod tables;
 
 use bevy::prelude::*;
-pub use bevy_cards::{CardSession, TableCommand, TableGame, TableViewer};
+pub use bevy_cards::{CardSession, HandPlay, TableCommand, TableGame, TableViewer};
 use bevy_cards::{CardTablePlugin, CardSessionFinished};
 
 use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
@@ -59,7 +61,7 @@ impl Plugin for AmbitionCardsPlugin {
             let mut registry = app.world_mut().get_resource_or_insert_with(ShellExperienceRegistry::default);
             registry.register(
                 ExperienceRegistration::new(CARDS_EXPERIENCE, "Cards", CARDS_ROUTE)
-                    .with_description("Texas Hold'em at the saloon, or War at the inn"),
+                    .with_description("Texas Hold'em and rummy at the saloon, or War at the inn"),
             );
             registry.register(
                 ExperienceRegistration::new(showcase::SHOWCASE_EXPERIENCE, "Saloon Poker: showcase", showcase::SHOWCASE_ROUTE)
@@ -130,7 +132,7 @@ impl Plugin for AmbitionCardsPlugin {
             )
                 .before(bevy_cards::TableSystems::Input),
         );
-        app.add_systems(Update, (in_world::press_at_the_table, house_war::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
+        app.add_systems(Update, (in_world::press_at_the_table, house_war::run_the_house_game, house_rummy::run_the_house_game).after(bevy_cards::TableSystems::Input).before(bevy_cards::TableSystems::Present));
         app.add_systems(
             Update,
             (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
@@ -218,6 +220,11 @@ fn open_the_game(
             let table = war.table(&catalog);
             commands.insert_resource(war);
             skin::PendingTable(Some(table), skin::Room::Inn)
+        }
+        CardGame::Rummy => {
+            let (rummy, table) = house_rummy::HouseRummy::new(tables::demo_table(seed, avatar, &catalog), seed);
+            commands.insert_resource(rummy);
+            skin::PendingTable(Some(table), skin::Room::Saloon)
         }
     };
 }

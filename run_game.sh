@@ -245,7 +245,7 @@ Launch targets (mode aliases):
                           default; --headless steps it with no window at all.
   cards                   The card games: the game host booted straight to the
                           choice of a game (AMBITION_BOOT_ROUTE=card_table).
-  poker, war              One card game's table (AMBITION_CARD_GAME with that
+  poker, war, rummy       One card game's table (AMBITION_CARD_GAME with that
                           route).
   rhythm                  The rhythm game: the game host booted straight to the
                           note highway (AMBITION_BOOT_ROUTE=rhythm).
@@ -504,7 +504,7 @@ while [[ $# -gt 0 ]]; do
             target_bin="smash_match_profile"
             target_kind="match_profile"
             ;;
-        cards|poker|war)
+        cards|poker|war|rummy)
             # The host game, booted to the card tables' route.
             export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-card_table}"
             if [[ "$1" != cards ]]; then

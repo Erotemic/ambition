@@ -4,7 +4,9 @@
 // Each game has pages, and each page a title and lines. A word in braces is a
 // fact of the table that is open: `{small_blind}`, `{big_blind}`, `{target}`
 // (chips that end the game) and `{hands}` (the most hands) at poker;
-// `{face_down}` and `{battles}` (the most battles) at War. A line that names a
+// `{face_down}` and `{battles}` (the most battles) at War;
+// `{cards}` (in a hand), `{most}` (loose points to lay down), `{clean}` (the
+// bonus) and `{points}` (that win) at rummy. A line that names a
 // fact which the table does not have is left out.
 (
     poker: [
@@ -48,6 +50,30 @@
                 Words("The cards you win go to the bottom of your pile. A player with no cards is out."),
                 Words("Win every card to win the game."),
                 Words("After {battles} battles, the player with the most cards wins. If the lead is shared, play goes on until it is not."),
+            ],
+        ),
+    ],
+    rummy: [
+        (
+            title: "Rummy",
+            lines: [
+                Words("Each player gets {cards} cards. Put them together in melds, and get rid of the rest."),
+                Words("A meld is three or more cards of one rank, or three or more in a row of one suit. The ace is low."),
+                Words("At your turn, draw a card: the top of the stock, or the card that was thrown last. Then throw one. You cannot throw back the card that you just took."),
+                Words("A card that is in no meld is loose. An ace is 1 point, a jack, queen or king is 10, and each other card is its number."),
+                Words("When your loose cards are {most} points or less after your throw, you can lay your hand down. Then everyone shows their cards."),
+                Words("The fewest loose points win the deal, and score what each other player has above them. With no loose card at all you win {clean} points more."),
+                Words("Be careful: if another player has as few loose points as you, they win the deal instead."),
+                Words("The first player with {points} points wins the game."),
+            ],
+        ),
+        (
+            title: "Melds",
+            lines: [
+                Hand(name: "Three of a kind", cards: "8s 8h 8d", about: "Three of one rank"),
+                Hand(name: "Four of a kind", cards: "Qs Qh Qd Qc", about: "All four of one rank"),
+                Hand(name: "A run", cards: "5h 6h 7h", about: "Three in a row, one suit"),
+                Hand(name: "A long run", cards: "As 2s 3s 4s 5s", about: "The ace is low"),
             ],
         ),
     ],

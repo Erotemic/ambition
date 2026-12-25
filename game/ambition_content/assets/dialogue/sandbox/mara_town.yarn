@@ -8,6 +8,14 @@ Warden Mara: Halt. This gate is warded.
         Warden Mara: There's the Keeper of the Light, the Keeper of the Keys and the Keeper of the Ledger. Ask Mara.
 -> Can I come in?
     Warden Mara: You're in. The gate doesn't close. I ward it open.
+-> I'm not here to cause trouble.
+    Warden Mara: That substantially changes my assessment.
+    -> What was it before?
+        Warden Mara: That the gate is warded.
+    -> What is it now?
+        Warden Mara: That the gate is warded.
+        -> So nothing changed.
+            Warden Mara: That substantially changes my assessment.
 -> I'm looking for Mara.
     Warden Mara: Which Mara?
     -> The engineer.

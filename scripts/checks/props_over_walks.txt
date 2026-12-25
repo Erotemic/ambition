@@ -172,7 +172,9 @@ frontier_siding_trestle scenery  # the gulch set piece: rails, gravel, broken pl
 frontier_siding_windmill scenery
 frontier_store_front scenery
 frontier_tank_car scenery
-frontier_telegraph_front scenery
+frontier_telegraph_boardwalk structure
+frontier_telegraph_landing structure
+frontier_telegraph_office scenery
 frontier_timber_frame_112 structure
 frontier_timber_frame_160 structure
 frontier_timber_frame_192 structure

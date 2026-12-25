@@ -148,7 +148,7 @@ pub struct CueAt {
     pub pos: ae::Vec2,
     /// Which way it goes (world space, +y down). Zero: it has no direction.
     pub toward: ae::Vec2,
-    /// Away from the floor there (world space, +y down).
+    /// Away from the floor there: against the gravity of the body.
     pub up: ae::Vec2,
     /// How strong it is, `0..=1`.
     pub strength: f32,
@@ -167,7 +167,6 @@ impl CueAt {
         Self { toward, ..self }
     }
 
-    /// Under another gravity than the usual one: `up` is away from its floor.
     pub fn up(self, up: ae::Vec2) -> Self {
         Self { up, ..self }
     }

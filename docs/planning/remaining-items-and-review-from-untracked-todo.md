@@ -54,26 +54,12 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
-- **R12. A one-way zone that scene art draws has no warning.** (T210, checked)
-  `crates/ambition_render/src/rendering/world.rs:1684` returns before it draws
-  the one-way sign. Live case: `math_hotel_spectral_treasury_return`.
 - **R15. Alice names the gaol before anyone knows that Bob is there.** (T894,
   checked) `dialogue/sandbox/intro.yarn:731`. She also says that she will follow
   the thread, and then waits until Scout holds the crown key.
-- **R18. Many Hobford talkers do not turn to the player.** (T506, T566, traced)
-  A `stand_still` body keeps its facing in a talk
-  (`crates/ambition_platformer2d_actor/src/body/talk_spacing.rs:206`), and about
-  20 ordinary people in `fantasy.ldtk` use that brain. `TurnToVisitors` exists.
-- **R20. Stings are not loaded before they are needed.** (T190, T761, traced)
-  `crates/ambition_platformer2d/src/world_flow/music_preparation.rs:65` omits
-  the tracks that a game claims itself, such as the death and flag cues, and
-  they are dropped after each use. The death hold is exactly as long as its cue,
-  so a late start cuts the end. Worst on the web.
 
 ### Low
 
-- **R22.** Up that climbs a ladder or a wall, or swims, still counts as "hold Up
-  to interact"; only flight is excluded. `control/input_systems.rs:228`. (T159)
 - **R23.** The lever `hobford_barrier_lever` is public and opens both outpost
   barriers, so Bob's pass matters only for the lift. It can be a choice. (T577)
 - **R24.** The bear's music stop and impact picture depend on one scene id and one
@@ -85,9 +71,6 @@ not use it when it is provoked; it gets the default provoked policy.
   have not started. `eureka.yarn:71`. (T254, suspected)
 - **R27.** The Hall's Gram Reaper room still has the cut wall panels that the
   story room replaced. (T349, checked)
-- **R28.** The blast and the halves of a mite are always on the enemy side, also
-  for a mite that fights for the player. `body/death_effects.rs:31`, `:186`.
-  (T239, T241)
 - **R29.** The Hall of Bosses check skips each boss that is not a `PhaseScript`,
   with no failure. Nothing is missed today. (T231)
 - **R30.** An area card can be missed in a new session that starts in the same
@@ -99,8 +82,6 @@ not use it when it is provoked; it gets the default provoked policy.
   grabs. `movesets/fia.ron`. (T789, T865)
 - **R34.** Lava pieces in `magical_void_bridge` overlap, so faint seams are
   possible. (T469, suspected)
-- **R35.** Two comments in Mary-O's data are now wrong: the flag cue in
-  `music_registry.ron`, and the death hold in `room_rules.ron`.
 
 ## 2. Work that remains
 
@@ -123,7 +104,7 @@ not use it when it is provoked; it gets the default provoked policy.
   `intro.yarn:1008`.
 - **The ridge sign still says Dennis.** (T528) `make_specs.py:529` in the intro
   generator of the map repository, and the built map.
-- **Talkers face each other as a rule.** (T506, T566, partly) R18, plus: a third
+- **Talkers face each other as a rule.** (T506, T566, partly) The valley's people turn (`turn_to_visitors`). What remains: a third
   speaker does not turn, and a cutscene line turns nobody.
 - **Outdoor room edges.** (T549, partly) Pine Ridge (`hobford_ga_viaduct`) has a
   solid column above both side zones. Review the outdoor rooms in Noodle, Math

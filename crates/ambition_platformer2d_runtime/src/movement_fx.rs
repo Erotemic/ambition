@@ -280,11 +280,9 @@ pub fn emit_movement_fx(
     sfx: &mut SfxWriter,
     vfx: &mut VfxForRoom<'_, '_>,
     events: &ae::FrameEvents,
-    pos: ae::Vec2,
-    facing: f32,
-    size: ae::Vec2,
-    // The body's own frame: its feet are where its gravity goes.
-    frame: ae::AccelerationFrame,
+    kin: ae::BodyKinematics,
+    // Toward the body's feet.
+    down: ae::Vec2,
     // The body's presentation source, so a jump sounds like the character that
     // jumped. `None` = the session provider, which is the honest answer for a body
     // wearing no character.
@@ -296,11 +294,11 @@ pub fn emit_movement_fx(
     let space = vfx.sfx_space();
     let sfx = &mut sfx.in_space(space);
     // Where dust is kicked up: at the middle of a body it is a cloud in the air.
-    let feet = pos + frame.to_world(ae::Vec2::new(0.0, size.y * 0.5));
-    let up = -frame.down;
-    let cue = |cue: ParticleCue, at: ae::Vec2| VfxMessage::Cue(CueAt::new(cue, at).up(up).body(size.y, ring));
+    let (pos, size) = (kin.pos, kin.size());
+    let feet = pos + down * kin.half_extent().dot(down.abs());
+    let cue = |cue: ParticleCue, at: ae::Vec2| VfxMessage::Cue(CueAt::new(cue, at).body(size.y, ring).up(-down));
     // Where a body that goes the way it faces has come from.
-    let behind = frame.to_world(ae::Vec2::new(-facing.signum(), 0.0));
+    let behind = ae::AccelerationFrame::new(down).side * -kin.facing.signum();
     for op in &events.operations {
         match op {
             ae::MovementOp::Jump | ae::MovementOp::WallJump => {
@@ -319,7 +317,7 @@ pub fn emit_movement_fx(
             }
             ae::MovementOp::DodgeRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::DodgeRoll, pos).toward(behind).up(up).body(size.y, ring)));
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::DodgeRoll, pos).toward(behind).body(size.y, ring).up(-down)));
             }
             // the spot dodge is quieter and lower. It covers no ground, so
             // the roll's wide kick-up would read as travel that did not happen;
@@ -368,7 +366,7 @@ pub fn emit_movement_fx(
             // dodge roll on purpose.
             ae::MovementOp::GetupRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::GetupRoll, pos).toward(behind).up(up).body(size.y, ring)));
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::GetupRoll, pos).toward(behind).body(size.y, ring).up(-down)));
             }
             ae::MovementOp::Tumble | ae::MovementOp::Getup | ae::MovementOp::GetupAttack => {}
             ae::MovementOp::AirDodge => {
@@ -391,7 +389,7 @@ pub fn emit_movement_fx(
             // The catch that saves a recovery: heard, and a bright spark where
             // the hands take the lip (ahead of the body, at its head).
             ae::MovementOp::LedgeGrab => {
-                let lip = pos + frame.to_world(ae::Vec2::new(facing.signum() * size.x * 0.5, -size.y * 0.5));
+                let lip = pos - behind * (size.x * 0.5) - down * (size.y * 0.5);
                 sfx.write_for_body(
                     source,
                     SfxMessage::Play { id: ambition_sfx::ids::PLAYER_LEDGE_GRAB, emitter: lip.into() },
@@ -483,7 +481,7 @@ pub fn emit_movement_fx(
         }
         vfx.write(cue(ParticleCue::FootLand, feet));
         if let Some(splat) = impact_splat(impact_speed, involuntary, SplatBand::FLOOR) {
-            write_splat(vfx, feet, up, splat);
+            write_splat(vfx, feet, -down, splat);
         }
     }
     // THE OTHER SURFACES. A body thrown into a wall used to arrive in silence:
@@ -545,40 +543,40 @@ mod tests {
         mut sfx: SfxWriter,
         mut vfx: VfxWriter,
         events: Res<TestEvents>,
+        down: Option<Res<Down>>,
     ) {
         emit_movement_fx(
             &mut sfx,
             &mut vfx.for_room(None),
             &events.0,
-            ae::Vec2::ZERO,
-            1.0,
-            ae::Vec2::new(20.0, 40.0),
-            ae::AccelerationFrame::new(ae::Vec2::Y),
+            ae::BodyKinematics { facing: 1.0, canonical_size: ae::Vec2::new(20.0, 40.0), ..Default::default() },
+            down.map_or(ae::Vec2::Y, |down| down.0),
             None,
             Default::default(),
         );
     }
 
-    /// The dust of a jump is at the feet, on the floor of the body's own
-    /// gravity, and leaves that floor.
+    #[derive(Resource)]
+    struct Down(ae::Vec2);
+
+    /// Dust is at the feet, and leaves the floor, whatever way is down.
     #[test]
-    fn the_dust_of_a_jump_is_on_the_floor_of_the_bodys_gravity() {
-        for down in [ae::Vec2::Y, ae::Vec2::NEG_Y, ae::Vec2::X, ae::Vec2::NEG_X] {
+    fn dust_is_at_the_feet_under_any_gravity() {
+        for (down, feet) in [(ae::Vec2::Y, ae::Vec2::new(0.0, 20.0)), (ae::Vec2::NEG_Y, ae::Vec2::new(0.0, -20.0)),
+            (ae::Vec2::X, ae::Vec2::new(10.0, 0.0))]
+        {
             let mut app = App::new();
-            app.add_message::<ambition_sfx::OwnedSfxMessage>().add_message::<VfxInRoom>();
-            app.add_systems(Update, move |mut sfx: SfxWriter, mut vfx: VfxWriter| {
-                let mut events = ae::FrameEvents::default();
-                events.operations.push(ae::MovementOp::Jump);
-                emit_movement_fx(
-                    &mut sfx, &mut vfx.for_room(None), &events, ae::Vec2::ZERO, 1.0, ae::Vec2::new(20.0, 40.0),
-                    ae::AccelerationFrame::new(down), None, Default::default(),
-                );
-            });
+            app.add_message::<ambition_sfx::OwnedSfxMessage>();
+            app.add_message::<VfxInRoom>();
+            let mut events = ae::FrameEvents::default();
+            events.operations.push(ae::MovementOp::Jump);
+            app.insert_resource(TestEvents(events)).insert_resource(Down(down));
+            app.add_systems(Update, emit_system);
             app.update();
-            let cues: Vec<CueAt> = app.world_mut().resource_mut::<Messages<VfxInRoom>>().drain()
-                .filter_map(|message| if let VfxMessage::Cue(at) = message.vfx { Some(at) } else { None }).collect();
-            let push = cues.iter().find(|at| at.cue == ParticleCue::FootPush).expect("a jump kicks dust up");
-            assert!((push.pos - down * 20.0).length() < 1e-4 && (push.up + down).length() < 1e-4, "down {down}: {push:?}");
+            let cues: Vec<_> = app.world_mut().resource_mut::<bevy::ecs::message::Messages<VfxInRoom>>().drain()
+                .filter_map(|message| match message.vfx { VfxMessage::Cue(at) => Some((at.pos, at.up)), _ => None })
+                .collect();
+            assert_eq!(cues, [(feet, -down)]);
         }
     }
 

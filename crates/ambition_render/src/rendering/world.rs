@@ -1632,7 +1632,7 @@ pub fn spawn_block(
             Transform::from_translation(world_to_bevy(world, block.aabb.center(), block_z(block.kind))),
             Name::new(format!("Block: {}", block.name)),
             // The authored name lets a mid-run overlay subtraction (a broken
-            // brick) despawn this sprite; see `sync_removed_block_visuals`.
+            // brick) hide this sprite; see `sync_removed_block_visuals`.
             BlockVisual {
                 block_name: block.name.clone(),
                 // The durable identity: a bonk arrives as
@@ -1730,8 +1730,37 @@ pub fn spawn_loading_zone(
     // (`terrain_skin::dress_themed_doors`).
     theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
 ) {
-    if !zone.shows_marker() { return; }
     let size = zone.aabb.half_size() * 2.0;
+    let edge_exit = zone.activation == LoadingZoneActivation::EdgeExit;
+    let bounds = edge_exit.then(|| {
+        let size = BVec2::new(world.size.x, world.size.y);
+        Rect::from_center_size(BVec2::ZERO, (size - BVec2::splat(16.0)).max(BVec2::ONE))
+    });
+    let ceiling_exit = edge_exit && size.x >= size.y && zone.aabb.top() <= 1.0;
+    let label_position = |gap| {
+        let offset = zone.aabb.half_size().y + gap;
+        zone.aabb.center() + ae::Vec2::new(0.0, if ceiling_exit { offset } else { -offset })
+    };
+    // Also over a zone whose picture the scene draws: a way with no return is
+    // never a surprise.
+    let one_way = one_way_sign(way);
+    if let Some((warning, _)) = one_way {
+        let sign = spawn_world_label(
+            commands,
+            session_scope,
+            world,
+            format!("fixture:zone_way:{}", zone.id),
+            WorldLabelFamily::Fixture,
+            label_position(52.0),
+            warning,
+            20.0,
+            bounds,
+        );
+        // Hidden with the zone's picture where a portal or a game draws it
+        // (`hide_portal_loading_zone_visuals`).
+        commands.entity(sign).insert(crate::rendering::primitives::LoadingZoneVisual { id: zone.id.clone() });
+    }
+    if !zone.shows_marker() { return; }
     let fallback_color = match zone.activation {
         LoadingZoneActivation::EdgeExit => Color::srgba(0.20, 0.95, 1.0, 0.22),
         LoadingZoneActivation::Door => Color::srgba(1.0, 0.72, 0.18, 0.46),
@@ -1758,7 +1787,6 @@ pub fn spawn_loading_zone(
         Some(a) => entity_sprite(a, sprite_key, render, fallback_color),
         None => Sprite::from_color(fallback_color, render),
     };
-    let one_way = one_way_sign(way);
     if let Some((_, tint)) = one_way {
         sprite.color = tint;
     }
@@ -1804,32 +1832,6 @@ pub fn spawn_loading_zone(
     }
     if one_way.is_some() {
         visual.insert(OneWayZone(way));
-    }
-    let edge_exit = zone.activation == LoadingZoneActivation::EdgeExit;
-    let bounds = edge_exit.then(|| {
-        let size = BVec2::new(world.size.x, world.size.y);
-        Rect::from_center_size(BVec2::ZERO, (size - BVec2::splat(16.0)).max(BVec2::ONE))
-    });
-    let ceiling_exit = edge_exit && size.x >= size.y && zone.aabb.top() <= 1.0;
-    let label_position = |gap| {
-        let offset = zone.aabb.half_size().y + gap;
-        zone.aabb.center() + ae::Vec2::new(0.0, if ceiling_exit { offset } else { -offset })
-    };
-    if let Some((warning, _)) = one_way {
-        let sign = spawn_world_label(
-            commands,
-            session_scope,
-            world,
-            format!("fixture:zone_way:{}", zone.id),
-            WorldLabelFamily::Fixture,
-            label_position(52.0),
-            warning,
-            20.0,
-            bounds,
-        );
-        // Hidden with the zone's picture where a portal or a game draws it
-        // (`hide_portal_loading_zone_visuals`).
-        commands.entity(sign).insert(crate::rendering::primitives::LoadingZoneVisual { id: zone.id.clone() });
     }
     if !grounded && zone.shows_label() {
         spawn_world_label(
@@ -2572,25 +2574,32 @@ pub struct BlockFlinch {
     home: Option<Vec3>,
 }
 
-/// Run condition of [`sync_removed_block_visuals`]: a live room's overlay
-/// names a removed block, or a picture is still taken away.
-pub fn a_room_has_removed_blocks(
-    overlays: Query<&ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay>,
-    taken: Query<(), With<TakenAway>>,
-) -> bool {
-    !taken.is_empty() || overlays.iter().any(|overlay| !overlay.removed_block_names.is_empty())
+/// A block visual hidden because its block is not in the room now, with what to
+/// give back: its visibility, and its place in the room's terrain skin, which
+/// draws the block apart from its own quad.
+#[derive(Component)]
+pub struct RemovedBlockVisual {
+    visibility: Visibility,
+    surface: Option<super::terrain_skin::TerrainSurface>,
 }
 
-/// Hide the picture of any authored block the collision overlay subtracts
+/// Run condition of [`sync_removed_block_visuals`]: a live room's overlay
+/// names a removed block, or a visual is hidden for one.
+pub fn a_room_has_removed_blocks(
+    overlays: Query<&ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay>,
+    hidden: Query<(), With<RemovedBlockVisual>>,
+) -> bool {
+    !hidden.is_empty() || overlays.iter().any(|overlay| !overlay.removed_block_names.is_empty())
+}
+
+/// Hide the sprite of any authored block the collision overlay subtracts
 /// this frame (`removed_block_names`). The overlay already drops the block from
-/// collision (`apply_overlay_subtractions`); this takes it out of the drawn
+/// collision (`apply_overlay_subtractions`); this removes it from the drawn
 /// world, without editing the authored
 /// [`RoomGeometry`](ambition_platformer2d_core::RoomGeometry) base.
 ///
-/// The picture is kept, and comes back when the name leaves the list. What
-/// removes a block (a broken brick, a spent monitor) is rollback state, and a
-/// rewind can put the block back; only a room load makes pictures. Generic
-/// over the block name, so it serves every game.
+/// A block that is back in the room (a rewind undid the break) is shown again.
+/// Generic over the block name, so it serves every game.
 ///
 /// # A name in both lists is a replacement
 ///
@@ -2617,53 +2626,38 @@ pub fn sync_removed_block_visuals(
     mut blocks: Query<(
         Entity,
         &BlockVisual,
-        Option<&mut Visibility>,
+        &mut Visibility,
         Option<&super::terrain_skin::TerrainSurface>,
-        Option<&TakenAway>,
+        Option<&RemovedBlockVisual>,
     )>,
 ) {
-    for (entity, visual, visibility, skin, taken) in &mut blocks {
+    for (entity, visual, mut visibility, surface, hidden) in &mut blocks {
         // A block whose live room cannot be told, or whose room has no
         // overlay, keeps its visual.
-        let gone = overlays.of(entity).is_some_and(|overlay| {
-            overlay.removed_block_names.iter().any(|name| name == &visual.block_name)
-                // The replacement half: see the header.
-                && !overlay.blocks.iter().any(|block| block.name == visual.block_name)
-        });
-        match (gone, taken) {
-            (true, None) => {
-                let shown = visibility.map_or(Visibility::Inherited, |mut shown| {
-                    std::mem::replace(&mut *shown, Visibility::Hidden)
-                });
-                commands
-                    .entity(entity)
-                    .insert((TakenAway { shown, skin: skin.cloned() }, Visibility::Hidden))
+        let Some(overlay) = overlays.of(entity) else {
+            continue;
+        };
+        // The replacement half: see the header.
+        let removed = overlay.removed_block_names.contains(&visual.block_name)
+            && !overlay.blocks.iter().any(|block| block.name == visual.block_name);
+        match hidden {
+            None if removed => {
+                commands.entity(entity)
+                    .insert(RemovedBlockVisual { visibility: *visibility, surface: surface.cloned() })
                     .remove::<super::terrain_skin::TerrainSurface>();
+                *visibility = Visibility::Hidden;
             }
-            (true, Some(_)) => {
-                if let Some(mut shown) = visibility {
-                    shown.set_if_neq(Visibility::Hidden);
+            Some(before) if !removed => {
+                *visibility = before.visibility;
+                let mut block = commands.entity(entity);
+                block.remove::<RemovedBlockVisual>();
+                if let Some(surface) = before.surface.clone() {
+                    block.insert(surface);
                 }
             }
-            (false, Some(taken)) => {
-                let mut entity = commands.entity(entity);
-                entity.insert(taken.shown).remove::<TakenAway>();
-                if let Some(skin) = &taken.skin {
-                    entity.insert(skin.clone());
-                }
-            }
-            (false, None) => {}
+            _ => {}
         }
     }
-}
-
-/// The picture of a block that the overlay takes out of the room now, and what
-/// it had before.
-#[derive(Component)]
-pub struct TakenAway {
-    shown: Visibility,
-    /// The skin of the room covers this block; it does not while it is gone.
-    skin: Option<super::terrain_skin::TerrainSurface>,
 }
 
 #[cfg(test)]
@@ -3012,51 +3006,56 @@ mod lock_wall_visual_tests {
         );
     }
 
-    fn is_drawn(app: &App, block: Entity) -> bool {
-        app.world().get::<Visibility>(block).is_none_or(|shown| *shown != Visibility::Hidden)
+    fn shown(app: &App, visual: Entity) -> bool {
+        app.world().get::<Visibility>(visual).is_some_and(|visibility| *visibility != Visibility::Hidden)
     }
 
     /// The removed-block reconcile hides exactly the block visuals the
-    /// overlay subtracts this frame. Other block visuals stay. A block that a
-    /// rewind puts back is drawn again.
+    /// overlay subtracts this frame, and shows one that is back (a rewind undid the
+    /// break) with its place in the terrain skin.
     #[test]
-    fn a_removed_block_is_not_drawn_until_it_is_put_back() {
+    fn only_subtracted_blocks_are_hidden_and_they_come_back() {
+        use crate::rendering::terrain_skin::{TerrainSurface, TerrainSurfaceKind};
         let mut app = App::new();
+        let skin = TerrainSurface {
+            theme: ambition_sprite_sheet::game_assets::ParallaxTheme::from_key("cave").expect("a theme"),
+            kind: TerrainSurfaceKind::Solid, min: BVec2::ZERO, size: BVec2::splat(16.0),
+        };
         let brick = app
             .world_mut()
-            .spawn(BlockVisual {
+            .spawn((BlockVisual {
                 block_name: "brick_1".to_string(),
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
-            })
+            }, Visibility::Inherited, skin))
             .id();
         let ground = app
             .world_mut()
-            .spawn(BlockVisual {
+            .spawn((BlockVisual {
                 block_name: "ground_open_teach".to_string(),
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
-            })
+            }, Visibility::Inherited))
             .id();
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(), FeatureEcsWorldOverlay {
             removed_block_names: vec!["brick_1".to_string()],
             ..Default::default()
         });
-        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
+        app.add_systems(Update, sync_removed_block_visuals);
 
         app.update();
         assert!(
-            !is_drawn(&app, brick),
+            !shown(&app, brick),
             "the subtracted brick's visual is hidden"
         );
         assert!(
-            is_drawn(&app, ground),
+            shown(&app, ground),
             "an un-subtracted block's visual is left standing"
         );
-        ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<FeatureEcsWorldOverlay>(app.world_mut())
-            .expect("the live room has a collision overlay")
-            .removed_block_names
-            .clear();
+        assert!(app.world().get::<TerrainSurface>(brick).is_none(), "the skin of the room draws it no more");
+        let mut overlays = app.world_mut().query::<&mut FeatureEcsWorldOverlay>();
+        overlays.single_mut(app.world_mut()).unwrap().removed_block_names.clear();
         app.update();
-        assert!(is_drawn(&app, brick), "the brick is solid again and is not drawn");
+        assert!(shown(&app, brick), "a brick that is back is drawn again");
+        assert_eq!(app.world().get::<TerrainSurface>(brick), Some(&skin));
     }
 
     /// A name in both overlay lists is a replacement, and the visual survives.
@@ -3068,17 +3067,17 @@ mod lock_wall_visual_tests {
         let mut app = App::new();
         let promoted = app
             .world_mut()
-            .spawn(BlockVisual {
+            .spawn((BlockVisual {
                 block_name: "maryo_block:Hidden:AlwaysCoin:1".to_string(),
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
-            })
+            }, Visibility::Inherited))
             .id();
         let broken = app
             .world_mut()
-            .spawn(BlockVisual {
+            .spawn((BlockVisual {
                 block_name: "brick_1".to_string(),
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
-            })
+            }, Visibility::Inherited))
             .id();
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(), FeatureEcsWorldOverlay {
             removed_block_names: vec![
@@ -3102,16 +3101,16 @@ mod lock_wall_visual_tests {
             ],
             ..Default::default()
         });
-        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
+        app.add_systems(Update, sync_removed_block_visuals);
 
         app.update();
         assert!(
-            is_drawn(&app, promoted),
+            shown(&app, promoted),
             "a block the same overlay is RE-ADDING was replaced, not removed — its \
              visual is what the replacement wants dressed (queue D69)",
         );
         assert!(
-            !is_drawn(&app, broken),
+            !shown(&app, broken),
             "an ordinary subtraction still hides: an added block under another \
              name does not rescue it",
         );
@@ -3146,32 +3145,33 @@ mod lock_wall_visual_tests {
                     geo_id: ambition_platformer2d_core::GeoId::anon(),
                 },
                 InRoomInstance(room),
+                Visibility::Inherited,
             )
         };
         let kept = app.world_mut().spawn(brick(LiveRoomInstance::ACTIVATION)).id();
         let broken = app.world_mut().spawn(brick(second)).id();
-        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
+        app.add_systems(Update, sync_removed_block_visuals);
         app.update();
-        assert!(!is_drawn(&app, broken), "the brick broken in the second room kept its visual");
-        assert!(is_drawn(&app, kept), "the first room's brick lost its visual to the second room's break");
+        assert!(!shown(&app, broken), "the brick broken in the second room kept its visual");
+        assert!(shown(&app, kept), "the first room's brick lost its visual to the second room's break");
     }
 
     /// With no live room overlay (a minimal app), the reconcile is a graceful
-    /// no-op rather than a panic — it never despawns a block on its own.
+    /// no-op rather than a panic — it never hides a block on its own.
     #[test]
     fn removed_block_visual_is_inert_without_an_overlay() {
         let mut app = App::new();
         let brick = app
             .world_mut()
-            .spawn(BlockVisual {
+            .spawn((BlockVisual {
                 block_name: "brick_1".to_string(),
                 geo_id: ambition_platformer2d_core::GeoId::anon(),
-            })
+            }, Visibility::Inherited))
             .id();
-        app.add_systems(Update, sync_removed_block_visuals.run_if(a_room_has_removed_blocks));
+        app.add_systems(Update, sync_removed_block_visuals);
         app.update();
         assert!(
-            app.world().get_entity(brick).is_ok(),
+            shown(&app, brick),
             "no overlay ⇒ nothing is subtracted"
         );
     }

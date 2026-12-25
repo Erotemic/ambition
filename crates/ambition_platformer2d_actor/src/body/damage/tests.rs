@@ -1450,12 +1450,19 @@ fn boss_signature_gauntlets_map_to_real_wielded_held_items() {
 }
 
 #[test]
-fn exploding_mite_blast_is_a_player_damaging_enemy_hitbox() {
+fn exploding_mite_blast_is_on_the_side_the_mite_fought_for() {
+    use ambition_characters::actor::ActorFaction;
+    for (faction, side) in [(ActorFaction::Enemy, ambition_vfx::HitSide::Enemy), (ActorFaction::Player, ambition_vfx::HitSide::Player)] {
+        blast_is_on(faction, side);
+    }
+}
+
+fn blast_is_on(faction: ambition_characters::actor::ActorFaction, side: ambition_vfx::HitSide) {
     let mut app = App::new();
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-    let mite = app.world_mut().spawn(ambition_characters::actor::ActorFaction::Enemy).id();
+    let mite = app.world_mut().spawn(faction).id();
     app.add_systems(Update, move |mut boxes: ambition_combat::damage_box::DamageBoxSpawner| {
-        spawn_death_explosion(&mut boxes, mite, ae::Vec2::new(50.0, 60.0));
+        spawn_death_explosion(&mut boxes, mite, faction, ae::Vec2::new(50.0, 60.0));
     });
     app.update();
     let mut q = app.world_mut().query::<&ambition_combat::hitbox::Hitbox>();
@@ -1463,8 +1470,8 @@ fn exploding_mite_blast_is_a_player_damaging_enemy_hitbox() {
     assert_eq!(boxes.len(), 1, "the mite's death spawns one blast hitbox");
     assert_eq!(
         boxes[0].source,
-        ambition_vfx::HitSide::Enemy,
-        "enemy side -> the blast damages the player, not other mites (no chain)",
+        side,
+        "the blast does not hit its own side, so it does not chain",
     );
     assert_eq!(boxes[0].damage, EXPLODER_BLAST_DAMAGE);
     if let ambition_combat::hitbox::HitboxAnchor::World { center } = boxes[0].anchor {
@@ -1499,6 +1506,7 @@ fn a_split_with_no_prepared_cast_is_refused() {
                 ae::Vec2::new(48.0, 24.0),
                 1.0,
                 "npc_puppy_slug",
+                ambition_characters::actor::ActorFaction::Enemy,
             );
         } },
     );

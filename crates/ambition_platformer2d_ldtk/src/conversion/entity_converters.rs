@@ -581,7 +581,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
     use ambition_platformer2d_world::rooms::PropDraw;
     use crate::surfaces::{
         parse_breakable_reward, parse_fracture_profile, parse_fracture_progress,
-        parse_fracture_style, parse_timed_respawn,
+        parse_fracture_style, parse_solid_return, parse_timed_respawn,
     };
     let kind = field_text(entity, "kind")
         .ok_or_else(|| "Prop requires a non-empty kind.".to_string())?;
@@ -625,6 +625,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
     spec.reward = parse_breakable_reward(entity)?;
     spec.break_banner = field_bool(entity, "break_banner").unwrap_or(false);
     spec.blast_only = field_bool(entity, "blast_only").unwrap_or(false);
+    spec.solid_return = parse_solid_return(entity)?;
     let appearance = prop.appearance(0);
     if !appearance.is_valid() {
         return Err("A breakable prop requires a positive appearance size.".into());

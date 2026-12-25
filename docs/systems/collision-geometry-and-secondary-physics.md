@@ -62,6 +62,23 @@ types are in `ambition_platformer2d_core::crush`.
 The game's policy is the `crush` section of its platformer defaults. It names
 surfaces, and bodies by the catalog character that they wear.
 
+**A solid that returns.** A solid breakable with a timed return can find its
+place occupied (`ambition_breakables::returning`).
+
+- `Wait`: it stays away until the place is clear. `Push`: it moves what is there
+  to the nearest free place, and returns. With no free place it waits.
+- The game's rule is `crush.returning`, with one value for loose items (default
+  `Push`) and one for living bodies (default `Wait`). A breakable's own
+  `solid_return` field wins over it.
+- A held item, a dead body and a shot in flight are not in the way. An item on
+  its stem, a body that something else holds, and a body with no health make the
+  solid wait.
+- The search goes across gravity in 1 px steps, the negative side first at equal
+  distance. A wall or the edge of the room ends a side, so nothing goes through a
+  wall. All that is in the place moves, or nothing does.
+- A pushed item is at rest and awake, so it falls if there is no floor. A pushed
+  body keeps its speed.
+
 ## Breakable props and severing
 
 Breakability is a choice for each placement. It does not change how the prop is

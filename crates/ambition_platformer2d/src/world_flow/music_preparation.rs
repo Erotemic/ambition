@@ -113,6 +113,13 @@ pub(super) fn room_music_sources(
     for (cues, (cue, state)) in states.filter_map(|named| Some((cues?, named))) {
         sources.anticipate(RoomMusicSources::state_sources(cues, cue, state));
     }
+    // A sting (a death, a flag) cuts in at once wherever the game claims it,
+    // and the hold it plays over is as long as the cue. They are few and short.
+    sources.anticipated.extend(
+        catalog.music.iter().flat_map(|music| &music.tracks)
+            .filter(|track| track.one_shot)
+            .map(|track| track.resolved_asset_path()),
+    );
     let mut fight = |adaptive: Option<(&str, &str)>, track: &str| {
         if let Some(path) = room
             .metadata

@@ -2048,7 +2048,7 @@ pub fn relocate_request(
     match &mut request.parameters {
         ActorConstructionParams::GroundItem { spec, .. } => {
             spec.pos = at;
-            // It was taken down before it was left here: it does not hang again.
+            // It was picked and put down, so it grows on no stem now.
             spec.hang_seconds = None;
             true
         }
@@ -2679,11 +2679,6 @@ pub fn authored_static_requests(
 
 /// Fold the room's authored mount links into the request batch as planned
 /// `ambition.mount` relations.
-///
-/// `authored` is each id the room's own records write. A link that names none
-/// of them is a fault in the map. A link whose end is authored and has no row
-/// in this plan is not: a player has that body, or its condition does not
-/// hold. The other end is then built alone.
 pub fn attach_authored_mount_links(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     requests: &mut Vec<ActorConstructionRequest>,

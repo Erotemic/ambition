@@ -66,16 +66,17 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
             }
             Throw::Ground => {
                 let lift = 0.10 + 0.10 * wobble.abs();
+                // A quarter turn to each side of up, less the lift.
                 (up + if index % 2 == 0 { lift - TAU * 0.25 } else { TAU * 0.25 - lift }, at.pos)
             }
         };
         if matches!(throw, Throw::Ground) {
             // It rests on the floor, not half in it.
-            pos += at.up * radius * 0.5;
+            pos += at.up * (radius * 0.5);
             // It comes from under the whole body, so a giant does not hide it.
-            let side = ae::Vec2::new(-at.up.y, at.up.x);
-            let way = ae::Vec2::new(angle.cos(), angle.sin()).dot(side).signum();
-            pos += side * way * at.size * 0.3 * scatter(n, 0.414_213_6);
+            let along = at.up.perp();
+            let side = (ae::Vec2::new(angle.cos(), angle.sin()).dot(along)).signum();
+            pos += along * (side * at.size * 0.3 * scatter(n, 0.414_213_6));
         }
         commands.spawn_session_scoped(
             scope,
@@ -90,8 +91,9 @@ fn spawn_particles(commands: &mut Commands, scope: Option<SessionSpawnScope>, wo
                     lifetime,
                     radius,
                     rgba: color,
-                    // Dust along the floor does not sink into it.
-                    gravity: fall.unwrap_or(if matches!(throw, Throw::Ground | Throw::Inward) { 0.0 } else { particle_gravity(kind) }),
+                    // Dust along the floor does not sink into it. What falls,
+                    // falls to that floor; a particle falls only along world y.
+                    gravity: -at.up.y * fall.unwrap_or(if matches!(throw, Throw::Ground | Throw::Inward) { 0.0 } else { particle_gravity(kind) }),
                     drag: if matches!(throw, Throw::Inward) { 0.0 } else { particle_drag(kind) },
                 },
             ),

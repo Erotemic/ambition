@@ -92,9 +92,10 @@ pub fn survival_stick(view: Perceived<'_>) -> Option<ae::LocalAxes> {
     if speed < MIN_LAUNCH_SPEED {
         // Frozen or barely moving: there is nothing to rotate, but the hitlag
         // shift still moves the body, so hold toward the middle of the stage.
-        // The middle of the STAGE: a death line with an open edge is infinite
-        // and has no middle.
-        let inward = (view.stage.bounds.min + view.stage.bounds.max) * 0.5 - me.pos;
+        // The room's middle: a death line can be open (infinite) on a side.
+        let stage = view.stage.bounds;
+        let centre = (stage.min + stage.max) * 0.5;
+        let inward = centre - me.pos;
         return unit_local(frame, inward);
     }
 
@@ -242,7 +243,7 @@ fn time_inside(bounds: ae::Aabb, from: Vec2, vel: Vec2) -> f32 {
 fn unit_local(frame: ae::AccelerationFrame, world: Vec2) -> Option<ae::LocalAxes> {
     let local = frame.to_local(world);
     let length = local.length();
-    if length < 1e-6 {
+    if !length.is_finite() || length < 1e-6 {
         return None;
     }
     let unit = local / length;

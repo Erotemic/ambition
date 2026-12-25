@@ -18,7 +18,8 @@
 use bevy::prelude::*;
 
 use ambition_sfx::{ids, SfxMessage, SfxWriter};
-use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_vfx::vfx::sfx_space;
 
 /// A live body can publish the same beat in both views.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -59,28 +60,27 @@ pub fn emit_smash_charge_cues(
     mut state: Local<SmashChargeCueState>,
     anim_frames: Res<ambition_sim_view::ActorAnimIndex>,
     poses: Query<(Entity, &ambition_sim_view::BodyPoseView)>,
-    // A sound is heard in the room its body is in.
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    rooms: LiveRooms,
     mut sfx: SfxWriter,
 ) {
     let actors = anim_frames.iter().filter_map(|(id, frame)| {
         let charge = frame.move_charge?;
         let source = anim_frames.source_in(id, frame.room);
-        Some((BodyCueKey::from_source(source, frame.room, id), frame.pos, frame.room, charge))
+        Some((BodyCueKey::from_source(source, frame.room, id), frame.room, frame.pos, charge))
     });
     let bodies = poses.iter().filter_map(|(entity, pose)| {
         pose.move_charge
-            .map(|charge| (BodyCueKey::Body(entity), pose.pos, rooms.of(entity), charge))
+            .map(|charge| (BodyCueKey::Body(entity), rooms.of(entity), pose.pos, charge))
     });
 
     let mut still_charging: std::collections::HashSet<BodyCueKey> =
         std::collections::HashSet::new();
-    for (key, pos, room, charge) in actors.chain(bodies) {
+    for (key, room, pos, charge) in actors.chain(bodies) {
         let fresh = !state.live.contains_key(&key);
         if fresh {
             // The latch: the hold took. Until it sounds, the player cannot tell a
             // held button from a dropped input.
-            sfx.in_space(ambition_vfx::sfx_space(room)).write(SfxMessage::Play {
+            sfx.in_space(sfx_space(room)).write(SfxMessage::Play {
                 id: ids::PLAYER_SMASH_CHARGE_LATCH,
                 emitter: (pos).into(),
             });
@@ -88,7 +88,7 @@ pub fn emit_smash_charge_cues(
         let memory = state.live.entry(key.clone()).or_default();
         if !memory.locked && charge >= LOADED_FRACTION {
             memory.locked = true;
-            sfx.in_space(ambition_vfx::sfx_space(room)).write(SfxMessage::Play {
+            sfx.in_space(sfx_space(room)).write(SfxMessage::Play {
                 id: ids::PLAYER_SMASH_CHARGE_LOADED,
                 emitter: (pos).into(),
             });
@@ -120,24 +120,23 @@ pub fn emit_parry_cues(
     mut state: Local<ParryCueState>,
     features: Res<ambition_sim_view::FeatureViewIndex>,
     poses: Query<(Entity, &ambition_sim_view::BodyPoseView)>,
-    // A sound is heard in the room its body is in.
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    rooms: LiveRooms,
     mut sfx: SfxWriter,
 ) {
     let actors = features.iter().filter_map(|(id, view)| {
         (view.parry_flash_secs > 0.0).then(|| {
             let source = features.source_in(id, view.room);
-            (BodyCueKey::from_source(source, view.room, id), view.pos, view.room)
+            (BodyCueKey::from_source(source, view.room, id), view.room, view.pos)
         })
     });
     let bodies = poses.iter().filter_map(|(entity, pose)| {
-        (pose.parry_flash_secs > 0.0).then(|| (BodyCueKey::Body(entity), pose.pos, rooms.of(entity)))
+        (pose.parry_flash_secs > 0.0).then(|| (BodyCueKey::Body(entity), rooms.of(entity), pose.pos))
     });
 
     let mut sounding: std::collections::HashSet<BodyCueKey> = std::collections::HashSet::new();
-    for (key, pos, room) in actors.chain(bodies) {
+    for (key, room, pos) in actors.chain(bodies) {
         if !state.live.contains(&key) && !sounding.contains(&key) {
-            sfx.in_space(ambition_vfx::sfx_space(room)).write(SfxMessage::Play {
+            sfx.in_space(sfx_space(room)).write(SfxMessage::Play {
                 id: ids::PLAYER_PARRY,
                 emitter: (pos).into(),
             });
@@ -254,19 +253,19 @@ mod tests {
         assert_eq!(cues(&mut app), vec![ids::PLAYER_PARRY]);
     }
 
-    /// A parry in a live room is heard by the views of that room.
+    /// A parry is heard in the live room it is in, not in every one.
     #[test]
-    fn a_parry_sounds_in_the_room_of_its_body() {
-        let room = LiveRoomInstance::ACTIVATION.next();
+    fn a_parry_sounds_in_its_own_room() {
         let mut app = parry_harness();
         let mut view = a_fighter_view();
         view.parry_flash_secs = 0.18;
-        view.room = Some(room);
+        view.room = Some(LiveRoomInstance::ACTIVATION);
         *app.world_mut().resource_mut::<ambition_sim_view::FeatureViewIndex>() =
             ambition_sim_view::FeatureViewIndex::from_rows([("seat_0".to_string(), view)]);
         app.update();
         let spaces: Vec<_> = app.world_mut().resource_mut::<Messages<OwnedSfxMessage>>().drain().map(|m| m.space).collect();
-        assert_eq!(spaces, vec![ambition_vfx::sfx_space(Some(room))]);
+        assert_eq!(spaces, [sfx_space(Some(LiveRoomInstance::ACTIVATION))]);
+        assert!(spaces[0].is_some());
     }
 
     /// A raised shield is not a parry. The parry window is open on every guard

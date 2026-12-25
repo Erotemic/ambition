@@ -251,3 +251,7 @@ Alternate: one railway or place item, one story part.
   west side, at the floor. They come from its scenery (`frontier_high_rail_belt_study`), not
   from the map. See them with `capture_scene frontier_siding_trestle 1200,768 OUT.png 1280x820
   --renderer perspective --fit-room`.
+- **Three checks of rooms are red.** (2026-12-25) `no_room_has_out_of_bounds_entities_or_spawn_in_solid` names
+  breakables inside solid blocks in seven rooms, for example `metal_detector_lab` and `noodly_belfry`.
+  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` sends the dog to a place that is not on a
+  surface for its body. In `dive_drill_lunges_through_the_targets` the dive stops 42 px before the slug.

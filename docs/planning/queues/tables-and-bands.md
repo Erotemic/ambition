@@ -66,3 +66,6 @@ the main player leaves, the song continues for the other.
   high ledge or in a pit keeps the game open until the room ends, and until then the character throws no
   other deck. Decide if such a card goes to the player after some time
   (`game/ambition_tables/src/fifty_two.rs`, `play`).
+- **Two tests leave a card table by the old way.** (2026-12-25) The way out is in the pause menu now, and
+  they still press Select: `each_player_at_a_war_table_has_a_table_and_turns_its_own_card` and
+  `the_cards_row_offers_each_game_and_comes_back_to_the_choice`.

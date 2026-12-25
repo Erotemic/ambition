@@ -31,7 +31,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
 | S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
 | S60 | low | 85% | checked | The camera of a second player cuts on each blink |
-| S61 | medium | 92% | checked | An enemy or NPC that cannot swim stops for ever when it touches water; five shipped animals start that way |
 | S62 | medium | 90% | checked | A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump |
 | S63 | medium | 92% | checked | A blink from a ledge hang is spent, and the body is put back on the ledge |
 | S64 | medium | 80% | checked | A press on the tick that a body crosses a portal counts twice |
@@ -48,7 +47,8 @@ returns while an item lies in its place) is now a plan:
 
 **S50 to S68 were read against** `0e6606b491`. This is a deep read of old code that no
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
-called; nothing was built.
+called; nothing was built. S61 (an enemy that cannot swim stops for ever in water) is now a
+plan: [swimming and drowning](engine/swimming-and-drowning.md).
 
 ### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
 
@@ -464,32 +464,6 @@ blink is not given, so the move reads as a body that was placed, and the camera 
 
 **Confirm:** blink with the second player in a split, and read the camera centre of the next
 frames. Disproved if it eases.
-
-### S61. An enemy or NPC that cannot swim stops for ever when it touches water
-
-Static only. Confidence 92%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/mod.rs:638` (the drowning gate);
-`crates/ambition_platformer2d_actor/src/body/actors/update.rs`, about 1301
-
-**Scenario:** a body in water with no `swim` gets `ResetCause::Drowned`, and the step ends before
-gravity and motion. The owner must then act. A player body dies. The actor code reads only
-`LeftTheWorld` and drops `Drowned`, so the actor hangs where it first touched the water. It
-cannot walk, fall or be knocked away. It can still attack and be hit.
-
-**Why it survives:** a character with no authored `abilities` gets `AbilitySet::classic_actor()`,
-which has no swim. `kappa`, `river_otter` and others author `Swim`. The comment on the
-`LeftTheWorld` arm describes this same fault for a body that falls out of the world.
-
-**Reach:** five shipped animals start in water with no `Swim`: `saltwater_crocodile` in
-`history_dong_son` and `history_angkor`, `kooyang` in `history_budj_bim`, and two `coral_crab` in
-`history_nan_madol`. Also each walker that goes or is knocked into a pool.
-
-**Direction:** give the water animals `Swim`. For the others, send the lethal hit that
-`LeftTheWorld` sends. The other choice is to let the body walk on the bed. Jon has not ruled.
-
-**Confirm:** load `history_dong_son`, stand near the crocodile for three seconds and compare its
-position. Disproved if it moves.
 
 ### S62. A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump
 

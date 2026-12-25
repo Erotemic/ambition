@@ -27,6 +27,12 @@ story that we can trust.
    from the bytes, and the package check compares the hash of each file, so
    convert before the contract is made. The library is 866 MiB before compression, and the
    sprite part tables are 391 MiB of it (2026-12-24).
+   **WebP costs more than it seemed (2026-12-25):** it saves 15% of a picture with its clear pixels kept
+   exact, but it needs a new decoder in 11 lock files and a loader in the place of Bevy's. A tighter PNG saves 0.7%.
+   Look first at the largest art. **Done:** three great forms (Fan Belly, Belle Bloom, Nettle Cap) kept a
+   new picture of each petal for each small bend. Their parts now fill 987 MiB of video memory at full
+   size, from 1,757, and about 70 MiB less of the APK set. **Next:** GNU-ton's boss and hands fill 673 MiB each at full size,
+   and the middle forms of the three about 140 each.
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.

@@ -14,7 +14,7 @@ between builds.
 
 ## What is new
 
-`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/toon/` draws a person in about 1,300 lines, with the pen
+`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/toon/` draws a person in about 1,600 lines, with the pen
 that draws the scenery (`authoring/toon_pen.py`). Its docstring has the rules of the look. It replaces the drawing only:
 
 | Kept | Replaced for `family: toon` |
@@ -27,8 +27,27 @@ The seam is `draw.draw_view`: it returns the named parts of one view. A drawing 
 - 3D says where a thing is; the outline is a 2D drawing. A head has a front and a side outline, and other views are between.
 - Builds are exaggerated (`Proportions.exaggerate`).
 - A hat is measured on the head that wears it, and hair goes under its band (Jon, 2026-12-25: "Make sure that hats sit
-  correctly on people's heads"). A test checks each hat on four heads from all sides. Add a new hat to `BANDS`.
+  correctly on people's heads"). A test checks each hat on four heads from all sides. State the `band` of a new hat when you register it.
+- From the side, one line goes over the forehead, the nose, the lips and the chin (`Head.profile`). The settings of the nose,
+  the jaw, the chin and the lips move its points, so the profile and the front are the same person.
 - What the look does not have is an error that names what it has. There are no silent substitutes.
+
+## Parts and settings
+
+Jon (2026-12-25): "make sure things parameterize well and shared parts can be reused across different characters that assemble
+them."
+
+- `toon/library.py` has the parts by slot: top, outer, bottom, shoes, hat, hair, beard, accessory. A record names its parts.
+  A part gets its size from the body and its colours from the record, and knows nothing about the person.
+- A new part is one registration. Garments that differ in facts (lapels, a pocket, sleeves) share one drawing.
+- `READS` in the library lists the settings that the look reads. A record that states another one is an error, so a setting
+  is not lost in silence.
+- The tests put each part on four builds in five views, move each setting from one end of its range to the other and require a
+  change, and check that a garment is the same drawing on two people of one build.
+
+Not done: the published game still has one copy of each picture for each character. The older looks can share pictures between
+characters on one body (`data/wardrobes.yaml`, `dye`), and `toon` can not yet. Do this before a large group moves, or the game
+gets larger.
 
 ## The rule for changes
 
@@ -40,7 +59,7 @@ art: this is not permission to redraw them.
 
 ## To move a resident
 
-1. Set `family: toon` in its record. An error names each garment, haircut or hat that is not drawn yet: add it to its table.
+1. Set `family: toon` in its record. An error names each garment, haircut or hat that is not drawn yet: register it in the library.
 2. Look at all five views and at the walk, the talk and a fall.
 3. Publish it and look at it in its room.
 

@@ -19,6 +19,8 @@ use super::parallax::scenery::HeadOnEye;
 use super::primitives::RoomVisual;
 use super::vessel_order::DrawTie;
 
+mod plane_haze;
+
 /// One card of a room's spatial scenery. The room-space placement is the
 /// authority; `Transform` is only the 2D view's projection of it.
 #[derive(Component, Clone, Debug)]
@@ -352,11 +354,12 @@ pub(super) fn card_color(card: &SceneryCardSpec) -> Color {
     Color::srgba(r, g, b, card.opacity)
 }
 
-/// One piece of a card in the 2D view: a child sprite of the card.
+/// One piece of a card in the 2D view: a child of the card, a sprite or, for
+/// a card with haze, a quad (`plane_haze`).
 #[derive(Component)]
 pub struct SceneryPlanePiece;
 
-/// Draw each upright card's pieces as child sprites of the card, placed in
+/// Draw each upright card's pieces as children of the card, placed in
 /// the card's own units, so the card's 2D projection scales them.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_plane_scenery(
@@ -367,7 +370,11 @@ pub(super) fn realize_plane_scenery(
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     time: Option<Res<Time>>,
     plane: PlaneViewDrawn,
-    mut sprites: Query<(&mut Sprite, &mut Transform, &mut Visibility), (With<SceneryPlanePiece>, Without<SpatialSceneryCard>)>,
+    mut haze: plane_haze::PlaneHaze,
+    mut drawn_now: Query<
+        (Option<&mut Sprite>, Option<&plane_haze::HazedDraw>, &mut Transform, &mut Visibility),
+        (With<SceneryPlanePiece>, Without<SpatialSceneryCard>),
+    >,
     mut by_card: Local<std::collections::HashMap<Entity, RealizedCard>>,
 ) {
     // A host without a renderer (a headless test app) draws no card.
@@ -404,40 +411,62 @@ pub(super) fn realize_plane_scenery(
         let pieces = &mut realized.pieces;
         for (index, piece) in drawn.iter().enumerate() {
             let center = piece.on_card.center();
-            let local = Transform::from_xyz((center.x - 0.5) * size.x, (0.5 - center.y) * size.y, 0.0);
+            let extent = piece.on_card.size() * Vec2::new(size.x, size.y);
+            let mut local = Transform::from_xyz((center.x - 0.5) * size.x, (0.5 - center.y) * size.y, 0.0);
+            let look = haze.look(&card.spec, piece);
+            if look.is_some() {
+                local.scale = extent.extend(1.0);
+            }
             let sprite = Sprite {
                 image: piece.image.clone(),
                 rect: Some(piece.texels),
-                custom_size: Some(piece.on_card.size() * Vec2::new(size.x, size.y)),
+                custom_size: Some(extent),
                 flip_x: piece.flip_x,
                 color,
                 ..default()
             };
-            match pieces.get(index).and_then(|child| sprites.get_mut(*child).ok()) {
-                Some((mut old, mut transform, mut shown)) => {
-                    if old.image != sprite.image || old.rect != sprite.rect || old.custom_size != sprite.custom_size
-                        || old.flip_x != sprite.flip_x || old.color != sprite.color
-                    {
-                        *old = sprite;
+            if let Some(child) = pieces.get(index).copied() {
+                if let Ok((old, hazed, mut transform, mut shown)) = drawn_now.get_mut(child) {
+                    let same_kind = match (&look, old, hazed) {
+                        (Some(look), None, Some(hazed)) => {
+                            haze.redraw(hazed, look.clone());
+                            true
+                        }
+                        (None, Some(mut old), None) => {
+                            if old.image != sprite.image || old.rect != sprite.rect || old.custom_size != sprite.custom_size
+                                || old.flip_x != sprite.flip_x || old.color != sprite.color
+                            {
+                                *old = sprite.clone();
+                            }
+                            true
+                        }
+                        // The card gained or lost its haze.
+                        _ => false,
+                    };
+                    if same_kind {
+                        transform.set_if_neq(local);
+                        shown.set_if_neq(Visibility::Inherited);
+                        continue;
                     }
-                    transform.set_if_neq(local);
-                    shown.set_if_neq(Visibility::Inherited);
                 }
-                None => {
-                    let child = commands.spawn((
-                        SceneryPlanePiece, sprite, local, Visibility::Inherited, *tie, ChildOf(entity),
-                        Name::new("Scenery card piece (2D)"),
-                    )).id();
-                    if index < pieces.len() {
-                        pieces[index] = child;
-                    } else {
-                        pieces.push(child);
-                    }
-                }
+                commands.entity(child).try_despawn();
+            }
+            let child = commands.spawn((
+                SceneryPlanePiece, local, Visibility::Inherited, *tie, ChildOf(entity),
+                Name::new("Scenery card piece (2D)"),
+            )).id();
+            match look.and_then(|look| haze.draw(look)) {
+                Some(draw) => commands.entity(child).insert(draw),
+                None => commands.entity(child).insert(sprite),
+            };
+            if index < pieces.len() {
+                pieces[index] = child;
+            } else {
+                pieces.push(child);
             }
         }
         for child in pieces.iter().skip(drawn.len()) {
-            if let Ok((.., mut shown)) = sprites.get_mut(*child) {
+            if let Ok((.., mut shown)) = drawn_now.get_mut(*child) {
                 shown.set_if_neq(Visibility::Hidden);
             }
         }
@@ -468,6 +497,7 @@ impl PlaneViewDrawn<'_> {
 
 /// Place and draw the cards in the 2D view, with the parallax panels.
 pub fn install_plane_view(app: &mut App) {
+    plane_haze::install(app);
     app.add_systems(
         Update,
         (place_scenery_in_plane_view, realize_plane_scenery)

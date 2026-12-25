@@ -212,6 +212,13 @@ and many run at the same time. So this stage is worth less than stage 4.
 each frame (`GateProps`), a prop with one picture is drawn once (`animate_props`), and
 the autosave compares the save only after a write. Not timed in a game.
 
+**What the 2.5D view costs (2026-12-25, the 22:36Z capture, Tracy times).** Little: its own
+systems take 1.1 ms of a 45 ms frame, the systems of its 26 shader materials 0.7, and an unseen
+body is not sampled. The largest part of it was the GPU's sorting of lights into clusters, for a view
+with no light: about 0.75 ms a frame in buffers and passes. **BUILT:** lights are now
+sorted on the CPU (`cluster_lights_on_the_cpu`). Two rooms draw the same, pixel for pixel. Not
+timed on toothbrush. So look for the rest of `R` elsewhere.
+
 - The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
   `Update` takes 5.6 ms against 3.1 ms.
 - **Build:** put the cards, props and labels of a wide room in bands by x. A band

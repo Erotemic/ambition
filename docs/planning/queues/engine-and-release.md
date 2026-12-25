@@ -170,18 +170,9 @@ owner page. None has a new failing test yet.
   room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
   have two live rooms now. Compare the room, as `roster_of` does, before instanced
   rooms come.
-- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
-  and are corrected: she aims her lanes at each warning, and the light over a lane
-  goes when its crystal falls. The check now stops at the split: the test's player
-  is in the air, 21 px from the middle of the gap, when the blow lands
-  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
-  warning is too short from there, or if the test starts its walk too late:
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.
 - **Arrivals inside a painted wall.** (static review S56) The map validator now warns
   of them: `science.ldtk` (the exit `LoadingZone-409754` of
   `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
   and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
   `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
   place that the author did not choose.
-- **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
-  feature. `cargo test -p` of a set without `ambition_app` stops on it.

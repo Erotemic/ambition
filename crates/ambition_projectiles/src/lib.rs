@@ -3,7 +3,6 @@
 //! Combat captures source facts and materializes requests with this model.
 //! All controllers use the shared flight primitive.
 
-pub mod collision_world;
 /// The `projectile_visuals` schema: a game's projectile looks as pack data.
 #[cfg(feature = "content_pack")]
 pub mod content_schema;

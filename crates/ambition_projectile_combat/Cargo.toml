@@ -8,7 +8,7 @@ description = "Projectile combat allegiance, swept contacts, interception, and c
 
 [features]
 default = []
-portal = ["dep:ambition_portal2d", "ambition_projectiles/portal"]
+portal = ["dep:ambition_portal2d"]
 
 [dependencies]
 ambition_hit_spec = { path = "../ambition_hit_spec" }

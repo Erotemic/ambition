@@ -3,6 +3,7 @@
 //! This crate owns attack clashes, swept target contacts,
 //! interception, charging, and hit delivery. The projectile model remains in `ambition_projectiles`.
 
+pub mod collision_world;
 mod clash;
 pub use clash::clash_arbitration;
 pub(crate) mod feature_contact;

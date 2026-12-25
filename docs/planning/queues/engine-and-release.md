@@ -35,9 +35,12 @@ story that we can trust.
    sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
    forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
    wardrobes, effects and stages make their names at run time.
-4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
-   of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
-   the graph clearer. Do not carve only because a crate is large.
+4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
+   `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
+   nor the portals. No other link of the chain is one file: the next is the join of `actor_spawn`
+   with construction, about 70 files. Join two crates when that makes the graph clearer. Do not
+   carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from

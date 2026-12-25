@@ -565,6 +565,55 @@
             ],
             outro_state: Some("outro"),
         ),
+        (
+            // Springtime, the capital of the Evil dimension
+            // (scores/active/springtime_for_fuhrer.music.yaml): a waltz in
+            // 3/4 in F major and an army's march in 6/8 in D minor. Each is a
+            // whole piece alone. The states are the ratio, from all waltz to
+            // all march, on one loop, so a change of state moves the mix and
+            // does not start the song again. Measured, each state is within
+            // 2 dB of the others.
+            id: "springtime_for_fuhrer",
+            media: Inline(
+                asset_root: "audio/music/generated/springtime_for_fuhrer",
+                bpm: 156.0,
+                beats_per_bar: 3.0,
+                sections: [
+                    (id: "city", duration_beats: 192.0, looping: true, sources: [
+                        (layer_id: "waltz_tune", path: "playback/city/city.waltz_tune.ogg"),
+                        (layer_id: "waltz_band", path: "playback/city/city.waltz_band.ogg"),
+                        (layer_id: "boots", path: "playback/city/city.boots.ogg"),
+                        (layer_id: "march_band", path: "playback/city/city.march_band.ogg"),
+                        (layer_id: "march_tune", path: "playback/city/city.march_tune.ogg"),
+                        (layer_id: "war", path: "playback/city/city.war.ogg"),
+                    ]),
+                ],
+            ),
+            relative_volume: 1.0,
+            layers: [
+                // Violins and clarinet.
+                (id: "waltz_tune", slot: 0),
+                // Strings, harp, double bass, piano.
+                (id: "waltz_band", slot: 1),
+                // Snare and bass drum.
+                (id: "boots", slot: 2),
+                // Horns, tuba, cellos.
+                (id: "march_band", slot: 3),
+                // Trombones.
+                (id: "march_tune", slot: 4),
+                // Trumpets.
+                (id: "war", slot: 5),
+            ],
+            states: [
+                // The facade, all the way up.
+                (id: "waltz", section_id: "city", gains: [(layer_id: "waltz_tune", gain: 1.0), (layer_id: "waltz_band", gain: 1.0)]),
+                // The usual one: a dance, and an army behind the door.
+                (id: "facade", section_id: "city", gains: [(layer_id: "waltz_tune", gain: 1.0), (layer_id: "waltz_band", gain: 0.9), (layer_id: "boots", gain: 0.55), (layer_id: "march_band", gain: 0.38), (layer_id: "march_tune", gain: 0.14)]),
+                (id: "uneasy", section_id: "city", gains: [(layer_id: "waltz_tune", gain: 0.9), (layer_id: "waltz_band", gain: 0.75), (layer_id: "boots", gain: 0.68), (layer_id: "march_band", gain: 0.55), (layer_id: "march_tune", gain: 0.32)]),
+                (id: "war", section_id: "city", gains: [(layer_id: "waltz_tune", gain: 0.42), (layer_id: "waltz_band", gain: 0.2), (layer_id: "boots", gain: 0.75), (layer_id: "march_band", gain: 0.75), (layer_id: "march_tune", gain: 0.75), (layer_id: "war", gain: 0.65)]),
+                (id: "march", section_id: "city", gains: [(layer_id: "boots", gain: 0.78), (layer_id: "march_band", gain: 0.78), (layer_id: "march_tune", gain: 0.82), (layer_id: "war", gain: 0.65)]),
+            ],
+        ),
     ],
     encounter_bindings: [
         (
@@ -646,6 +695,18 @@
         (room_id: "castle_godwin_barracks", cue_id: "tritone_decree", state: "decree"),
         (room_id: "castle_godwin_tower", cue_id: "tritone_decree", state: "decree"),
         (room_id: "castle_godwin_great_hall", cue_id: "tritone_decree", state: "decree"),
+        // Springtime. The flag is `world.set_region springtime war`.
+        (room_id: "evil_springtime_avenue", cue_id: "springtime_for_fuhrer", state: "facade", fight_state: Some("war"),
+         flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_gardens", cue_id: "springtime_for_fuhrer", state: "waltz", fight_state: Some("war"),
+         flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_academy", cue_id: "springtime_for_fuhrer", state: "facade",
+         flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_gallery", cue_id: "springtime_for_fuhrer", state: "waltz",
+         flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_cellar", cue_id: "springtime_for_fuhrer", state: "uneasy",
+         flag_states: [(flag: "region.springtime.war", state: "war")]),
+        (room_id: "evil_springtime_works", cue_id: "springtime_for_fuhrer", state: "march"),
     ],
     // A boss's phases choose the state of its cue, for every placement of
     // the archetype (the story's fight and the Hall of Bosses' copy).

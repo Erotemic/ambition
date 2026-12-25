@@ -153,7 +153,10 @@ pub(super) fn cue_reference_errors(
             ("state", Some(&binding.state)),
             ("entry_state", binding.entry_state.as_ref()),
             ("fight_state", binding.fight_state.as_ref()),
-        ] {
+        ]
+        .into_iter()
+        .chain(binding.flag_states.iter().map(|row| ("flag_states", Some(&row.state))))
+        {
             let Some(state_id) = state_id else { continue };
             let Some(state) = cue.states.iter().find(|state| &state.id == state_id) else {
                 errors.push(format!(

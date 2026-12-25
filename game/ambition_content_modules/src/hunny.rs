@@ -30,9 +30,10 @@
 
 use ambition_boss_special_port::{BossConduct, BossConductPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose};
 use ambition_combat_port::{
-    BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, RidingHitbox,
+    BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, RidingHitbox,
     RidingHitboxPort, RidingKnockback, SlowBodies, SlowBodiesPort,
 };
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -189,9 +190,7 @@ const SHAKE_POUNCE: f32 = 10.0;
 const SHAKE_SQUEEZE: f32 = 3.0;
 const SHAKE_THROW: f32 = 6.0;
 
-const DUST: [f32; 4] = [0.82, 0.74, 0.58, 1.0];
 const BALLOON_RED: [f32; 4] = [0.84, 0.12, 0.16, 1.0];
-const HONEY: [f32; 4] = [0.96, 0.66, 0.12, 1.0];
 const STUFFING: [f32; 4] = [0.96, 0.94, 0.86, 1.0];
 
 /// Every cue his body makes. ⛔ A cue the bank does not hold plays NOTHING
@@ -407,6 +406,7 @@ pub fn module() -> ModuleDescriptor {
                 ConductedPosePort::KEY,
                 DrawnRowPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 CameraShakePort::KEY,
                 BodyHoldPort::KEY,
                 RidingHitboxPort::KEY,
@@ -540,7 +540,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let top = Vec2::new(c.balloon_x, ceiling + 30.0);
             c.balloon_y = None;
             play(inv, SFX_POP, top)?;
-            burst(inv, top, 18, 260.0, BALLOON_RED, "shard")?;
+            cue(inv, cues::BALLOON_POP, top, 1.0)?;
         }
     }
 
@@ -699,8 +699,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         riding(inv, landing_box(), side, POUNCE_DAMAGE, POUNCE_KNOCKBACK, 0.12, "hunny_pounce_landing")?;
         play(inv, SFX_STOMP, feet)?;
         shake(inv, SHAKE_POUNCE)?;
-        burst(inv, feet, 30, 300.0, DUST, "dust")?;
-        burst(inv, feet + Vec2::new(0.0, -40.0), 12, 200.0, STUFFING, "dust")?;
+        cue(inv, cues::HEAVY_LANDING, feet, 0.8)?;
+        cue(inv, cues::STUFFING, feet + Vec2::new(0.0, -40.0), 1.0)?;
         c.dazed = Some(0.0);
     }
     if c.pouncing() && c.ticks % 4 == 0 {
@@ -717,7 +717,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.stride -= 0.46;
             let foot = Vec2::new(pos.x, hall.floor - 4.0);
             play(inv, SFX_STEP, foot)?;
-            burst(inv, foot, 4, 70.0, DUST, "dust")?;
+            cue(inv, cues::HEAVY_STEP, foot, 1.0)?;
         }
     }
 
@@ -750,7 +750,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         fly(inv, "honey_glob", from, v, GLOB_GRAVITY, GLOB_DAMAGE, GLOB_HALF, 2.5)?;
                     }
                     play(inv, SFX_SPIT, from)?;
-                    burst(inv, from, 10, 160.0, HONEY, "dust")?;
+                    cue(inv, cues::HONEY_SPLAT, from, 0.6)?;
                 }
                 Move::Hug | Move::Balloon => {}
             }
@@ -802,7 +802,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     let at = pos + Vec2::new(side * hug_hold().x, hug_hold().y);
                     play(inv, SFX_CLAMP, at)?;
                     shake(inv, SHAKE_SQUEEZE)?;
-                    burst(inv, at, 6, 150.0, HONEY, "spark")?;
+                    cue(inv, cues::HONEY_SPLAT, at, 0.4)?;
                 }
             }
         }
@@ -827,12 +827,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 let floor = Vec2::new(x, hall.floor - 3.0);
                 if landing {
                     play(inv, SFX_SPLAT, floor)?;
-                    burst(inv, floor, 16, 180.0, HONEY, "dust")?;
+                    cue(inv, cues::HONEY_SPLAT, floor, 1.0)?;
                 } else if c.ticks % 3 == i % 3 {
                     // The puddle: honey across its width, bubbling. It must read
                     // from across the room.
                     let across = ((c.ticks / 3 + i * 7) % 5) as f32 / 4.0 * 2.0 - 1.0;
-                    burst(inv, floor + Vec2::new(across * PUDDLE_HALF.x * 0.8, 0.0), 3, 40.0, HONEY, "dust")?;
+                    cue(inv, cues::HONEY_BUBBLE, floor + Vec2::new(across * PUDDLE_HALF.x * 0.8, 0.0), 1.0)?;
                 }
                 inv.submit::<SlowBodiesPort>(SlowBodies {
                     center: [x, hall.floor - PUDDLE_HALF.y],

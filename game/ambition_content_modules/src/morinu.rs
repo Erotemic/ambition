@@ -40,9 +40,10 @@
 
 use ambition_boss_special_port::{DrawnRow, DrawnRowPort};
 use ambition_combat_port::{
-    BodyLine, BodyLinePort, BodySound, BodySoundPort, Burst, BurstPort, Dismiss, DismissPort, Effect, EffectPort, FoesPort,
+    BodyLine, BodyLinePort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, Dismiss, DismissPort, Effect, EffectPort, FoesPort,
     HoldCourse, HoldCoursePort, Place, SpeechBubble, SpeechBubblePort, StatusTickPort,
 };
+use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -107,7 +108,6 @@ const REEL_TO: [f32; 2] = [520.0, -1700.0];
 /// She is out of the hall when her middle is this high in the room.
 const GONE_Y: f32 = 40.0;
 
-const SMOKE: [f32; 4] = [0.78, 0.79, 0.86, 1.0];
 /// Her talismans: white paper.
 const PAPER: [f32; 4] = [0.98, 0.96, 0.88, 1.0];
 
@@ -214,6 +214,7 @@ pub fn module() -> ModuleDescriptor {
                 BodyLinePort::KEY,
                 BodySoundPort::KEY,
                 BurstPort::KEY,
+                CuePort::KEY,
                 SpeechBubblePort::KEY,
                 DismissPort::KEY,
                 EffectPort::KEY,
@@ -378,7 +379,7 @@ fn perform(inv: &mut Invocation<'_>, great: bool) -> Result<(), Fault> {
         inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: Place::World(at.into()) })?;
     }
     if tick.smoke {
-        inv.submit::<BurstPort>(Burst { at: at.into(), count: 26, speed: 180.0, color: SMOKE, kind: "dust".into() })?;
+        cue(inv, cues::SMOKE_BOMB, at, 1.0)?;
     }
     if let Some(text) = tick.says {
         inv.submit::<SpeechBubblePort>(SpeechBubble { at: [at.x, at.y - 56.0], text: text.into() })?;

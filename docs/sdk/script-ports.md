@@ -287,13 +287,15 @@ Port `ambition.feedback.burst@1`, request: `this.requests.push(request("<alias>"
 
 ## `particle_cue`
 
-Port `ambition.feedback.cue@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.feedback.cue@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
-| `cue` | text | required |  |
+| `cue` | text | required | A row of `particle_looks` (`heavy_landing`). |
 | `at` | [x, y] | required |  |
-| `size` | number | required |  |
+| `toward` | [x, y] | `[0.0, 0.0]` | Which way it goes (+y down); zero for no direction. |
+| `strength` | number | `1.0` | From 0 to 1. |
+| `size` | number | `48.0` | How tall the body is, in world units. |
 
 ## `camera_shake`
 

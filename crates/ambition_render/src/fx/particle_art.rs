@@ -441,7 +441,7 @@ fn star(x: f32, y: f32) -> (f32, f32) {
 /// and on a dark one.
 fn mote(x: f32, y: f32) -> (f32, f32) {
     let inside = 0.95 - x.hypot(y);
-    (0.80 + 0.20 * smoothstep(0.08, 0.40, inside), smoothstep(0.0, 0.12, inside))
+    (0.90 + 0.10 * smoothstep(0.08, 0.40, inside), smoothstep(0.0, 0.12, inside))
 }
 
 fn atlas_image() -> Image {

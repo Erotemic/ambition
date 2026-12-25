@@ -398,7 +398,7 @@ acceptance follows those distinctions.
 | Shield-break pose sequence | ✔ 2026-12-05 | M | E1 | Four beats on one clock (`GuardBreakBeat`). Measured 2026-12-23 on the published sheets: 15 of 31 fighters draw the launch or the fall of a break, 22 draw `dizzy` or the collapse, and the rest fall back to `hit`. What is left is art. |
 | Ledge-grab spark, respawn-platform FX | ✔ 2026-12-23 | S | — | A catch sparks at the lip and plays `player.ledge_grab`, which nothing had played (`movement_fx.rs`). The respawn platform has its own art (`smash_respawn_platform`), comes in a ring of light with `player.respawn` and goes in a puff (`hold_the_respawn_platforms`). The parry, tech and smash charge cues are now in the sound bank: a Smash session had no source for them, so they were silent there. Not playtested yet. |
 | Offscreen indicators | ✔ | M | E1 | `ambition_render::rendering::cast_bubble`: a bubble on the edge of the view for a cast member outside it. |
-| Screen/star KO variants | ▢ | M | E1 | Resolve the kind from trajectory; stock authority unchanged. |
+| Screen/star KO variants | ◐ 2026-12-24 | M | — | The star ships: a fighter knocked out over the top, with a stock left, is flung past the camera, tumbles into the background and winks (`ambition_render::rendering::star_fall`). Presentation only. Film it with `smash_tool match-shots --on-ko --over-the-top`. Not built: a body that hits the screen. |
 | Directional taunts, voice families, announcer | ▢ | S/M | — | |
 | Rumble/haptics | ▢ later | M | E1 | Deferred (Jon, 2026-12-22): he plays on the keyboard, and turns rumble off on a pad. Some players will want it. Through the input backend, from resolved impacts, with an off switch. |
 

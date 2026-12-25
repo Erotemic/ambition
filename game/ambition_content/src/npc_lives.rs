@@ -48,6 +48,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                 (character.clone(), LifeSpec {
                         domain: row.domain.clone(),
                         active_after_flag: row.active_after_flag.clone(),
+                        away_between: row.away_between.clone(),
                         retrospective: !authored.schedules.contains_key(&authored.lives[character].domain),
                         reconstruct_presence: row.reconstruct_presence,
                         facts: row.facts.clone(),

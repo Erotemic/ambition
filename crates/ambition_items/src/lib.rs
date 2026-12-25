@@ -7,6 +7,7 @@
 
 pub mod shop;
 pub mod transaction;
+pub mod wells;
 mod body_inventory;
 pub use body_inventory::{inventory_of, BodyInventory};
 

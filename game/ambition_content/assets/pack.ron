@@ -1395,6 +1395,8 @@
         (path: "dialogue/sandbox/automaton.yarn", schema: "yarn_dialogue", version: 1),
         // How each held item is drawn on the ground and in the hand.
         (path: "data/held_item_art.ron", schema: "held_item_art", version: 1),
+        // The props that take what a hand lets go into them.
+        (path: "data/item_wells.ron", schema: "item_wells", version: 1),
         // How an item is drawn over the hand of the body that wields it.
         (path: "data/wielded_item_art.ron", schema: "wielded_item_art", version: 1),
         // Gear a body wears on an anchor of its art (a space helmet).

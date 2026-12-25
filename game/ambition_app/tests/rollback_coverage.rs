@@ -1822,6 +1822,11 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          open each lock is lives in `DoorLockPhases` (`resource.door_lock_phases`)",
     ),
     (
+        "::wells::ItemWellRegistry",
+        "authored item wells, by prop kind (`item_wells` rows), written at \
+         composition time and restated only by the reload transaction",
+    ),
+    (
         "::door_lock::DoorLockWants",
         "derived each tick: `ask_door_lock_conditions` asks every lock's condition \
          of the rollback state (the save, the world) and the phase tick reads the \

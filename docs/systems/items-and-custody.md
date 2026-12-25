@@ -54,6 +54,20 @@ gone. It changes at three cuts: when it is taken, when the holder arrives in
 another room, and when a checkpoint rebuilds it. It does not follow the hand.
 The return is admitted against the item's own room, and a refusal asks again.
 
+## Wells
+
+A prop can take what a hand lets go into it (`wells_take_items`,
+`ambition_platformer2d_items`). The rows are data by prop kind
+(`item_wells.ron`): the part of the prop's box that takes a thing, and what is
+left of each held item (`Whole`, or `AllBut("the_rest")`). An item that no row
+names passes through.
+
+- A well takes only a thing that a hand let go of (`ReleasedAs`). What it
+  leaves has no such mark, so it can lie in the mouth until a hand puts it back.
+- It sets the world flag `<fact>_<item>` for the first of an item and
+  `<fact>_<item>_again` for each later one. A scene starts from these flags.
+- Give each sample `regrow_seconds`, or a player can use the last one.
+
 ## Exchanges
 
 `InventoryExchange` is the one rule for shops, scripts and world objects.

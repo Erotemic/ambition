@@ -1524,7 +1524,8 @@ pub fn pickup_held_item_system(
     driven: ambition_platformer2d_interaction::DrivenBodies,
     mut bodies: Query<(&mut ActorControl, &BodyKinematics, RepertoireQuery)>,
     mut grounds: Query<
-        (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>),
+        (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>,
+         Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>),
         Without<ErrandPickupOnly>,
     >,
     // A body picks up only an item in its own live room (OW1 cut 4).
@@ -1545,44 +1546,42 @@ pub fn pickup_held_item_system(
         }
         // The reach of the body is its collision box, as its last step turned it.
         let player_aabb = kin.aabb();
-        for (item, ground, item_body, mut custody, origin, kept) in &mut grounds {
-            // Only an item that is IN THE WORLD, in the body's live room, can
-            // be grabbed.
-            if !custody.in_world() || rooms.of(item) != rooms.of(player) {
-                continue;
-            }
-            if kept && lies_where_placed(origin, rooms.of(item), specs.as_ref()) {
-                continue;
-            }
-            let ground_aabb = item_body.aabb();
-            // AMBITION_REVIEW(discrete_ok): CC2 §3.3 GroundItem pickup — gated on a
-            // deliberate `melee_pressed` while overlapping (the button-press branch
-            // above), not a path-dependent auto-collect. You cannot fly THROUGH and
-            // grab it, so there is no tunnel to sweep. An auto-collect (touch-to-grab
-            // ring/coin) would instead route through `cast::aabb_path_contacts`.
-            if player_aabb.strict_intersects(ground_aabb) {
-                // A player who picked a weapon up after the last shrine and died got the object back on
-                // its pedestal AND kept the row; the inventory menu would then equip the phantom and
-                // mint a SECOND weapon on the first throw, and the durable save wrote it to disk on the
-                // way past.
-                //
-                // the object is the record. `OwnedItems::count` PROJECTS the hand
-                // (via the equipped slot `equip_held_spec` writes below), so the grid
-                // still shows the axe you are carrying — derived, retracted by the
-                // same reset that retracts the object, and impossible to disagree
-                // with. See [`OwnedItems`](ambition_items::OwnedItems)'s own docs.
-                //
-                take_ground_item(&mut commands, player, &mut repertoire, item, ground, item_body, &mut custody, kin);
-                // The Attack press is *consumed* by the pickup so the same press
-                // doesn't also fire the just-equipped item this frame. Clear the
-                // brain-resolved `ActorControl` (the subject-generic held-item / ability
-                // systems — blink/grapple/gun — read `melee_pressed` there). Raw slot
-                // input is immutable intent for this tick; action consumers arbitrate
-                // on body state and commit by spending the semantic control edge.
-                control.0.melee_pressed = false;
-                break;
-            }
-        }
+        // The item nearest along the floor, of those the body overlaps: things
+        // lie side by side. The storage order chooses nothing.
+        //
+        // AMBITION_REVIEW(discrete_ok): CC2 §3.3 GroundItem pickup — gated on a
+        // deliberate `melee_pressed` while overlapping (the button-press branch
+        // above), not a path-dependent auto-collect. You cannot fly THROUGH and
+        // grab it, so there is no tunnel to sweep. An auto-collect (touch-to-grab
+        // ring/coin) would instead route through `cast::aabb_path_contacts`.
+        let nearest = grounds
+            .iter()
+            .filter(|(item, _, item_body, custody, origin, kept, _)| {
+                // Only an item that is IN THE WORLD, in the body's live room, can
+                // be grabbed.
+                custody.in_world()
+                    && rooms.of(*item) == rooms.of(player)
+                    && !(*kept && lies_where_placed(*origin, rooms.of(*item), specs.as_ref()))
+                    && player_aabb.strict_intersects(item_body.aabb())
+            })
+            .min_by(|(_, _, a, .., a_id), (_, _, b, .., b_id)| {
+                let away = |body: &BodyKinematics| (body.pos.x - kin.pos.x).abs();
+                away(a).total_cmp(&away(b)).then_with(|| a_id.cmp(b_id))
+            })
+            .map(|(item, ..)| item);
+        let Some((item, ground, item_body, mut custody, ..)) = nearest.and_then(|item| grounds.get_mut(item).ok()) else {
+            continue;
+        };
+        // The object is the record. `OwnedItems::count` projects the hand, so the
+        // bag gets no row of its own that a restore could keep.
+        take_ground_item(&mut commands, player, &mut repertoire, item, ground, item_body, &mut custody, kin);
+        // The Attack press is *consumed* by the pickup so the same press
+        // doesn't also fire the just-equipped item this frame. Clear the
+        // brain-resolved `ActorControl` (the subject-generic held-item / ability
+        // systems — blink/grapple/gun — read `melee_pressed` there). Raw slot
+        // input is immutable intent for this tick; action consumers arbitrate
+        // on body state and commit by spending the semantic control edge.
+        control.0.melee_pressed = false;
     }
 }
 

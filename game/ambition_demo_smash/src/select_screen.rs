@@ -8,6 +8,7 @@
 
 pub mod cursor;
 pub mod layout;
+mod stage_picture;
 
 use ambition_platformer2d::character::{
     portrait_for_declared_character, CharacterCatalog, PortraitSheetRegistry,
@@ -138,10 +139,15 @@ pub struct RoleButtonLabel(pub usize);
 #[derive(Component)]
 pub struct StageButtonLabel;
 
-/// What the stage button reads. Prefixed so it reads as a control, not only a
+/// What the stage button reads. A stage has its picture beside its name;
+/// Random has none, so its word is prefixed to read as a control, not only a
 /// state.
 pub fn stage_button_text(selected_pack: &ambition_platformer2d::content::PreparedContentPack, choice: crate::SmashStageOffer) -> String {
-    crate::text::smash_text_in(selected_pack).fill("select.stage", &[("stage", &choice.label(selected_pack))])
+    let label = choice.label(selected_pack);
+    match choice {
+        crate::SmashStageOffer::Stage(_) => label,
+        crate::SmashStageOffer::Random => crate::text::smash_text_in(selected_pack).fill("select.stage", &[("stage", &label)]),
+    }
 }
 
 /// The stocks button's own label marker.
@@ -303,6 +309,9 @@ pub struct SelectLook {
     pub plates: [[f32; 3]; 7],
     /// The letters of a portrait that has no art.
     pub monogram_ink: [f32; 3],
+    /// A platform that travels, and a hazard, in the stage button's picture.
+    pub stage_moving: [f32; 3],
+    pub stage_hazard: [f32; 3],
     /// The rim of a slot's token: red, green, blue and alpha.
     pub token_rim: [f32; 4],
 }
@@ -351,6 +360,8 @@ impl SelectLook {
             ("backdrop", self.backdrop),
             ("button", self.button),
             ("monogram_ink", self.monogram_ink),
+            ("stage_moving", self.stage_moving),
+            ("stage_hazard", self.stage_hazard),
         ] {
             named.push((field.to_string(), colour));
         }
@@ -863,6 +874,7 @@ pub fn spawn_select_screen(
             let mut stage = anchored(Anchored::Stage);
             stage.1.justify_content = JustifyContent::Center;
             stage.1.align_items = AlignItems::Center;
+            stage.1.column_gap = Val::Px(8.0);
             stage.1.border = UiRect::all(Val::Px(2.0));
             stage.1.border_radius = BorderRadius::all(Val::Px(6.0));
             root.spawn((
@@ -873,6 +885,15 @@ pub fn spawn_select_screen(
                 Name::new("stage button"),
             ))
             .with_children(|node| {
+                node.spawn((
+                    stage_picture::StagePicture::default(),
+                    Node {
+                        width: Val::Px(stage_picture::PICTURE.x),
+                        height: Val::Px(stage_picture::PICTURE.y),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                ));
                 node.spawn((
                     StageButtonLabel,
                     // Seeded with the default, so it is not blank before its
@@ -1857,6 +1878,8 @@ pub fn place_the_screen(
         }
     }
 }
+
+pub(crate) use stage_picture::sync_stage_picture;
 
 /// Project selection state onto the portrait grid.
 pub fn sync_select_grid(

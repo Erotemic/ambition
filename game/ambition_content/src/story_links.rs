@@ -246,6 +246,9 @@ impl Story {
         for chain in ambition_content_schemas::flag_chains::lowered_flag_chains(pack).into_iter().flatten() {
             written.insert(chain.set.clone());
         }
+        for well in crate::items::wells::lowered(pack).values() {
+            written.extend(well.takes.keys().flat_map(|item| well.facts(item)));
+        }
         let ambition_persistence::story::Story { milestones, not_yet } = ambition_persistence::story::lowered_story(pack).cloned().unwrap_or_default();
         let not_yet = not_yet.into_iter().map(|row| row.fact).collect();
         reads.extend(milestones.iter().map(|row| (format!("milestone `{}`", row.id), condition(&row.when))));

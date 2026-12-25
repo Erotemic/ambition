@@ -51,7 +51,10 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   for conditions to change or for the window to close.
 - Use `remain` to keep a resident at a destination after the activity
   until its window ends. Use `active_after_flag` on the life when a
-  story scene must finish before the routine starts.
+  story scene must finish before the routine starts. Use
+  `away_between: ("left", "back")` while a story part has the resident
+  somewhere: the routine waits while the first fact is set and the second
+  is not.
 - On a visit, set `requires` to the character who must be present.
   Set `greeting` to a topic in the visitor's `lines`. Set `linger` to
   a timed verb from `holds` to give the visit time before the return.

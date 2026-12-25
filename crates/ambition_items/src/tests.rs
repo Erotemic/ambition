@@ -112,7 +112,7 @@ fn held_item_ids_round_trip_for_every_wired_item() {
         .collect();
     assert_eq!(
         wired,
-        [crate::test_item("markrecall"), crate::test_item("portalgun"), crate::test_item("portalsword"), crate::test_item("grapple"), crate::test_item("gunsword"), crate::test_item("puppysluggun"), crate::test_item("bomb")],
+        [crate::test_item("markrecall"), crate::test_item("portalgun"), crate::test_item("portalsword"), crate::test_item("grapple"), crate::test_item("gunsword"), crate::test_item("puppysluggun"), crate::test_item("bomb"), crate::test_item("gatepart")],
         "wired held-items"
     );
 }

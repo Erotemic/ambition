@@ -38,7 +38,8 @@
     // A slot on random: the draw has not happened yet.
     "select.random": "RANDOM",
     "select.slot": "P{number}",
-    // The stage and stocks buttons: prefixed, so they read as controls.
+    // The stage and stocks buttons: prefixed, so they read as controls. A
+    // stage has its picture there, so only Random takes the stage's prefix.
     "select.stage": "Stage: {stage}",
     "select.stocks": "Stocks: {stocks}",
     "select.clock": "Time: {clock}",

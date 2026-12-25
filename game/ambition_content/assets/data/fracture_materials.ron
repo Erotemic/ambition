@@ -134,6 +134,8 @@
         "frontier_dunes_boards": "wood",
         "frontier_glass_pane": "glass",
         "frontier_flume_boards": "wood",
+        "frontier_field_board": "wood",
+        "frontier_field_crate": "wood",
         "frontier_glass_wall": "glass",
         "frontier_line_rust_collar": "stone",
         "frontier_line_coal_heap_1": "stone",

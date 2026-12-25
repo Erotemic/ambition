@@ -15,8 +15,8 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** The Android APK set is 2,390 MiB (2026-12-25, a
-   debug-signed arm64 build on the VM), from 2,565 MiB on 2026-12-24 and 3,181 MiB on
+3. **Make the package smaller.** The Android APK set is 2,289 MiB (2026-12-25 05:35, a
+   debug-signed arm64 build on the VM, all 31,011 files checked), from 2,390 MiB that morning, 2,565 MiB on 2026-12-24 and 3,181 MiB on
    2026-12-20: pictures 1,663, music and sound 483, the native library 212. A phone no
    longer gets the separate parts of 124 songs that play only as a whole mix
    (`unplayed_music_parts`, 265 MiB). The build script now clears the native libraries of
@@ -32,8 +32,7 @@ story that we can trust.
    Look first at the largest art. **Done:** three great forms (Fan Belly, Belle Bloom, Nettle Cap) kept a
    new picture of each petal for each small bend. Their parts now fill 987 MiB of video memory at full
    size, from 1,757, and about 70 MiB less of the APK set. GNU-ton's two whole-figure
-   sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The files
-   of the package are now 2,155 MiB, from 2,235, by the contract: no APK is built from it yet. The middle
+   sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
    forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
    wardrobes, effects and stages make their names at run time.
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join

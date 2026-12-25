@@ -102,6 +102,8 @@ pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnSc
                 RoomVisual,
                 DrawTie { occurrence: 0, ordinal: u32::try_from(rank).unwrap_or(u32::MAX) },
                 Name::new(format!("Scenery card: {}", card.spec.id)),
+                // In a split a card is kept to its view, and a portal still shows it.
+                super::view_isolation::SeenByCaptures,
                 card,
             ),
         ).id();

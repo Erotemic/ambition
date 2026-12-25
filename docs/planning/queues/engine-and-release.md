@@ -174,8 +174,6 @@ owner page. None has a new failing test yet.
 - **A second static review, 2026-12-25.** It read the 2.5D view, the character rigs, the regeneration and package
   scripts, the art publication, the sound renderer and the map tools. Its 14 findings are corrected. Not
   read: the music renderer, the audio backends, `area_authoring.py` in part, the map validation rules, the rig shaders.
-- **A portal window in a split screen does not show the scenery cards in the 2D view.** (2026-12-25) Each view has
-  its own cards there, as it has its own motes. The 2.5D view is correct.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,

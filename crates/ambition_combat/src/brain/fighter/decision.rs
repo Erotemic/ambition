@@ -19,6 +19,7 @@ use ambition_characters::brain::fighter::options::{
     capture_still_possible, dodge_direction, generate_options, MovementVerb, UtilityWeights,
 };
 use ambition_characters::brain::fighter::situation::{classify, Situation};
+use ambition_characters::brain::snapshot::MIN_TURN_BAND;
 use ambition_characters::brain::BrainSnapshot;
 use ambition_characters::perception::WorldView;
 
@@ -33,7 +34,6 @@ fn split_mix_next(seed: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// The next sample in `[-1, 1)`.
 /// Quantize a jitter span, in ticks, into whole ticks — **probabilistically, so
 /// a nonzero span is never a no-op.**
 ///
@@ -64,6 +64,7 @@ fn jitter_ticks(sample: f32, dither: f32, span: f32) -> u32 {
     ticks.floor() as u32 + u32::from(dither < ticks.fract())
 }
 
+/// The next sample in `[-1, 1)`.
 fn next_signed_unit(seed: &mut u64) -> f32 {
     let bits = split_mix_next(seed);
     // 53 bits into [0,1), then mapped — the same shape as an f64 uniform, at f32
@@ -172,7 +173,8 @@ pub fn tick_fighter_owned(
         // A foe it fights and cannot see (one that struck it from out of
         // sight, one that slipped out of view) is sought where it believes the
         // foe is. Its moves are chosen from what it sees, so out of sight it
-        // only goes there.
+        // only goes there, and stands when the place is inside its own width:
+        // a stick that follows the sign alone shakes it about that point.
         if no_visible_hostile {
             let side = snapshot.target_delta_local().x;
             state.pending_press = None;
@@ -180,7 +182,9 @@ pub fn tick_fighter_owned(
             state.held = ActorControlFrame::neutral();
             *out = ActorControlFrame::neutral();
             out.facing = snapshot.face_toward(side);
-            out.locomotion = ae::LocalAxes::new(side.signum() * engagement.pursuit_effort, 0.0);
+            if side.abs() > snapshot.actor_half_width.max(MIN_TURN_BAND) {
+                out.locomotion = ae::LocalAxes::new(side.signum() * engagement.pursuit_effort, 0.0);
+            }
             return;
         }
     }

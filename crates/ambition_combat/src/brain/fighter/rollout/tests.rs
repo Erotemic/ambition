@@ -371,6 +371,30 @@ fn a_body_that_started_airborne_has_no_floor_to_land_on() {
     assert!(!s.me.on_ground);
 }
 
+/// A body in the air lands with its feet on the floor below it, whichever way
+/// down is. It landed with its middle there, half a body too low.
+#[test]
+fn a_body_in_the_air_lands_on_its_feet() {
+    let tuning = ShadowTuning::default();
+    for down in [1.0, -1.0] {
+        let mut view = view_with(300.0, 500.0);
+        view.self_view.gravity_down = ae::Vec2::new(0.0, down);
+        view.self_view.on_ground = false;
+        let half = view.self_view.half_extent.y;
+        // The near face of the floor is 100 px below the middle of the body.
+        let face = view.self_view.pos.y + down * 100.0;
+        view.terrain = vec![ambition_characters::perception::PerceivedSolid {
+            aabb: ae::Aabb::new(ae::Vec2::new(300.0, face + down * 10.0), ae::Vec2::new(200.0, 10.0)),
+            kind: ambition_characters::perception::SolidKind::Solid,
+            open_for_self: false,
+        }];
+        let mut s = ShadowState::from_perceived(Perceived::cheating(&view)).unwrap();
+        run(&mut s, 60, &ShadowIntent::Hold, &tuning);
+        assert!(s.me.on_ground, "it landed ({down})");
+        assert!((s.me.pos.y - (face - down * half)).abs() < 0.01, "{down}: middle at {}, floor at {face}", s.me.pos.y);
+    }
+}
+
 // ── the predicted opponent (FB6c) ────────────────────────────────────────
 
 #[test]

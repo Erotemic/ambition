@@ -269,21 +269,6 @@ fn spawn_hud_of_view(
         });
 }
 
-/// Put the HUD in the reserved surround when the active profile offers one.
-///
-/// Ask the resolved layout for a named region, use it if the HUD fits, and
-/// otherwise keep overlaying. A HUD knows its own size.
-///
-/// [`ResolvedControlRegions::hud`]:
-///     ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedControlRegions::hud
-///
-/// Each HUD is placed in the part of the gameplay rectangle its view takes.
-/// The HUD of a view that starts where the gameplay rectangle starts uses the
-/// surround or the overlay anchor, as above. Another view's HUD overlays at
-/// the overlay anchor inside its view. HUDs that start at one point (of views
-/// that start at one point, or of the participants on one shared view) are
-/// stacked in view order and then in seat order, so no HUD covers another.
-#[allow(clippy::type_complexity)]
 /// One view's caption: large words across its view, a little above the
 /// middle (`VfxMessage::Caption`).
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -389,6 +374,21 @@ pub fn show_view_captions(
     }
 }
 
+/// Put the HUD in the reserved surround when the active profile offers one.
+///
+/// Ask the resolved layout for a named region, use it if the HUD fits, and
+/// otherwise keep overlaying. A HUD knows its own size.
+///
+/// [`ResolvedControlRegions::hud`]:
+///     ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedControlRegions::hud
+///
+/// Each HUD is placed in the part of the gameplay rectangle its view takes.
+/// The HUD of a view that starts where the gameplay rectangle starts uses the
+/// surround or the overlay anchor, as above. Another view's HUD overlays at
+/// the overlay anchor inside its view. HUDs that start at one point (of views
+/// that start at one point, or of the participants on one shared view) are
+/// stacked in view order and then in seat order, so no HUD covers another.
+#[allow(clippy::type_complexity)]
 pub fn place_player_hud(
     presentation: Res<ResolvedGameplayPresentation>,
     views: Query<(&LocalViewId, Option<&ViewPlacement>), With<LocalView>>,

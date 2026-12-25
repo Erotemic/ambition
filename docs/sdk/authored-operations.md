@@ -1181,6 +1181,13 @@ read the resident's authored knowledge or witnessed harm
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
 
+### `resident.out_of_patience <resident> <who>`
+
+true while a body owes the resident so much that they do more than refuse it
+
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
 ### `resident.witnessed_death <resident> <subject>`
 
 read the resident's authored knowledge or witnessed harm

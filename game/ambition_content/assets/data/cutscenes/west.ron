@@ -1218,6 +1218,50 @@
         seen_flag: Some("west_galwah_went_to_write"),
     ),
     (
+        // Mae is out of patience (`npc_lives.ron`): she comes round the bar and
+        // puts Scout in the street. It is once for a bill. Scout can go straight
+        // back in and pay, or sweep.
+        id: "west_thrown_out_of_the_whistle",
+        starts_in: ["frontier_wet_whistle"],
+        starts_when: Some("resident.out_of_patience npc_frontier_barkeep @scout and not world.flag_set west_thrown_out"),
+        roles: [("scout", Character("player_robot_v3")), ("mae", Character("npc_frontier_barkeep"))],
+        beats: [
+            Wait(seconds: 0.7),
+            Command(line: "actor.face @mae @scout"),
+            Say(role: "mae", text: "Right."),
+            Attempt(line: "actor.approach @mae @scout 40 keeps_to_its_tasks", seconds_at_most: 5.0, if_late: Cancel),
+            Command(line: "actor.face @scout @mae"),
+            Dialogue(speaker_character_id: "npc_frontier_barkeep", text: "I came here with one bag and that bar. You're going to go and stand outside it."),
+            Command(line: "actor.knock_back @mae @scout 700 -420"),
+            Sound(cue: "hit.impact.heavy"),
+            Wait(seconds: 0.3),
+            DisplayPower(on: false, seconds: 0.12),
+            SetFlag(id: "west_thrown_out", on: true),
+            SetFlag(id: "west_landed_in_the_street", on: false),
+            Command(line: "world.travel_players frontier_main_street street_saloon_door"),
+        ],
+    ),
+    (
+        id: "west_lands_in_the_street",
+        starts_in: ["frontier_main_street"],
+        starts_when: Some("world.flag_set west_thrown_out and not world.flag_set west_landed_in_the_street"),
+        roles: [("scout", Character("player_robot_v3"))],
+        beats: [
+            SetFlag(id: "west_landed_in_the_street", on: true),
+            Command(line: "actor.pose @scout prone_face_down scene"),
+            // Out of the door in an arc: a held body brakes between pushes.
+            Command(line: "actor.push @scout 520 -460"),
+            DisplayPower(on: true, seconds: 0.08),
+            Command(line: "actor.push @scout 500 -250"),
+            Wait(seconds: 0.08),
+            Command(line: "actor.push @scout 460 -40"),
+            Wait(seconds: 0.08),
+            Command(line: "actor.push @scout 400 180"),
+            Wait(seconds: 1.1),
+            Dialogue(speaker_character_id: "npc_frontier_barkeep", text: "You can come back in when you've got money or a broom!"),
+        ],
+    ),
+    (
         // The clock of the brakemen's yard (`generators/frontier/brake_yard.py`).
         // Its hand goes round once, and the strongroom is open for so long.
         id: "brakemen_run",

@@ -138,6 +138,7 @@ fn property_book(lives: Option<&NpcLives>) -> PropertyBook {
         worth: row.worth.clone(),
         limit: row.limit,
         excused: row.excused.clone(),
+        patience: row.patience,
     })).collect())
 }
 

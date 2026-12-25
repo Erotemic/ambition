@@ -254,6 +254,10 @@ pub struct RoomProperty {
     /// From the first flag until the second, nothing goes on the bill.
     #[serde(default)]
     pub excused: Option<(String, String)>,
+    /// At this debt the owner is out of patience (`resident.out_of_patience`).
+    /// What they do about it is a scene's to say.
+    #[serde(default)]
+    pub patience: Option<u32>,
 }
 
 impl NpcLives {

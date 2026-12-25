@@ -410,6 +410,8 @@
                 "whistle_card_table": 6, "whistle_pane": 6, "whistle_mirror": 40,
             },
             limit: 12,
+            // The mirror alone does it (`west_thrown_out_of_the_whistle`).
+            patience: Some(40),
             excused: Some(("west_whistle_fight", "west_date_over")),
         ),
     },

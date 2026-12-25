@@ -17,7 +17,8 @@ use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::engine_core::{config::world_size_to_bevy, BodyKinematics, RoomGeometry};
 use ambition_platformer2d::entity_catalog::{MoveBeats, VolumeShape};
 use ambition_platformer2d::platformer::camera_layers::{RIFF_RENDER_LAYER, RIFF_VIEWS};
-use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRooms, LiveSessionScope, SpawnSessionScopedExt as _};
+use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, LiveSessionScope, SpawnSessionScopedExt as _};
+use ambition_platformer2d::render::rendering::{AnimatedWorldSpriteTint, PreparedSpriteFrame, WorldSpriteRaster};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ClearColorConfig, ImageRenderTarget, RenderTarget};
@@ -146,6 +147,20 @@ fn size_and_place(width: f32) -> (f32, f32) {
     (height, -strike.y * height)
 }
 
+/// The picture as a sprite that each world renderer draws, not yet shown.
+/// The 2.5D view draws only a `WorldSprite` (the tint marker requires it), and
+/// reads its color from the prepared frame: change that color with
+/// [`WorldSpriteRaster`], and not on the `Sprite`.
+fn picture_in_the_world(image: Handle<Image>, width: f32) -> impl Bundle {
+    let sprite = Sprite {
+        image,
+        color: Color::NONE,
+        custom_size: Some(Vec2::new(PICTURE.x as f32 / PICTURE.y as f32, 1.0) * size_and_place(width).0),
+        ..default()
+    };
+    (AnimatedWorldSpriteTint, PreparedSpriteFrame::centered(sprite).with_plane())
+}
+
 /// The ground that the riff's strikes hit, from the middle of the fighter:
 /// how far ahead its middle is, and its half width.
 fn ground(play: &MovePlayback) -> (f32, f32) {
@@ -170,7 +185,7 @@ fn show_the_riffs(
     geometry: Query<(&RoomGeometry, &LiveRoomInstance)>,
     fighters: Query<(Entity, &MovePlayback, &BodyKinematics)>,
     mut tracks: Query<(Entity, &mut RiffTrack, &mut HighwayTrack, &mut HighwayClock)>,
-    mut sprites: Query<(&mut Sprite, &mut Transform)>,
+    mut pictures: Query<(WorldSpriteRaster, &mut Transform), With<AnimatedWorldSpriteTint>>,
     mut events: MessageWriter<HighwayEvent>,
 ) {
     // Where the picture is: its strike line is on the ground at the feet.
@@ -199,7 +214,7 @@ fn show_the_riffs(
             if done && track.gone.is_none() {
                 track.gone = Some(0.0);
             }
-            if let (Ok((_, mut place)), Some(at)) = (sprites.get_mut(track.picture), placed(track.fighter, kin, play)) {
+            if let (Ok((_, mut place)), Some(at)) = (pictures.get_mut(track.picture), placed(track.fighter, kin, play)) {
                 place.translation = at;
             }
         } else if track.gone.is_none() {
@@ -216,8 +231,8 @@ fn show_the_riffs(
                 continue;
             }
         }
-        if let Ok((mut sprite, _)) = sprites.get_mut(track.picture) {
-            sprite.color = Color::srgba(1.0, 1.0, 1.0, shown);
+        if let Ok((mut raster, _)) = pictures.get_mut(track.picture) {
+            raster.edit(|sprite| sprite.color = Color::srgba(1.0, 1.0, 1.0, shown));
         }
     }
 
@@ -259,21 +274,15 @@ fn show_the_riffs(
                 layer.clone(),
             ))
             .id();
-        let sprite = Sprite {
-            image,
-            color: Color::NONE,
-            custom_size: Some(Vec2::new(PICTURE.x as f32 / PICTURE.y as f32, 1.0) * size_and_place(2.0 * ground(play).1).0),
-            ..default()
-        };
         let picture = commands
             .spawn_in_session(scope, (
                 Name::new("riff track picture"),
-                ambition_platformer2d::render::rendering::PreparedSpriteFrame { raster: sprite, anchor: bevy::sprite::Anchor::CENTER }.with_plane(),
+                picture_in_the_world(image, 2.0 * ground(play).1),
                 Transform::from_translation(at),
             ))
             .id();
         if let Some(room) = rooms.of(fighter) {
-            commands.entity(picture).insert(room);
+            commands.entity(picture).insert(InRoomInstance(room));
         }
         let chart = Arc::new(chart_of(play.spec.id.as_str(), beats, play.spec.duration_s));
         commands.spawn_in_session(scope, (
@@ -290,6 +299,25 @@ fn show_the_riffs(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The 2.5D view draws a `WorldSprite` in the color of its prepared frame,
+    /// and the flat view draws the `Sprite`: the fade must reach both.
+    #[test]
+    fn each_world_renderer_sees_the_picture_fade_in() {
+        use ambition_platformer2d::render::rendering::WorldSprite;
+
+        let mut app = App::new();
+        let picture = app.world_mut().spawn(picture_in_the_world(Handle::default(), 184.0)).id();
+        assert!(app.world().get::<WorldSprite>(picture).is_some());
+        app.add_systems(Update, |mut rasters: Query<WorldSpriteRaster>| {
+            for mut raster in &mut rasters {
+                raster.edit(|sprite| sprite.color = Color::WHITE);
+            }
+        });
+        app.update();
+        assert_eq!(app.world().get::<PreparedSpriteFrame>(picture).unwrap().raster.color, Color::WHITE);
+        assert_eq!(app.world().get::<Sprite>(picture).unwrap().color, Color::WHITE);
+    }
 
     /// The lanes at the strike line are as wide as the ground that the move
     /// hits, and the track goes up and narrows into the background.

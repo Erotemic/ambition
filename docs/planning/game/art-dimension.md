@@ -195,7 +195,9 @@ the colours and pipes of the old lab.
 
 Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
 follow A on the teal line and B on the gold line. Each column
-compares one stage of their designs. The last pair walks in place.
+compares one stage of their designs. The first four panels show the
+original pose on the left and the costume in motion on the right.
+The last panel shows Alice and Bob in their current clothes.
 
 Continue east to **The First Morning** in `museum_first_morning`.
 The lab uses the room size, equipment locations and music from
@@ -228,7 +230,7 @@ with field gear (`bc205327`).
 
 In Smash, select Alice or Bob. Select the portrait on the seat card to
 cycle through the four earlier designs in exhibit order. The museum
-keeps the original poses. The costumes use the current fighter rigs
+and Smash use the same costumes. They use the current fighter rigs
 and weapons. See `targets/characters/procession_looks.py` and
 `museum/procession/costumes.py` in the sprite renderer.
 

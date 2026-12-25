@@ -14,12 +14,12 @@
 //! whether or not anything touches it: the timers run on the tick. The phase,
 //! its time left, the slide's direction and the kick's credit are the body's
 //! record ([`SHELL`]). The timings are her pack's (`mary_o.rules.shell`), and
-//! the stomp's band, bounce and dust are the ones every stomp of hers uses
+//! the stomp's band, bounce and particle cue are the ones every stomp of hers uses
 //! (`mary_o.rules.stomp`). [`step_snake_shell`] is the pure phase logic.
 
 use ambition_combat_port::motion::{SetVelocity, SetVelocityPort};
 use ambition_combat_port::{
-    BodyContact, BodyContactPort, Burst, BurstPort, ContactBounce, ContactBouncePort, ContactCue, ContactCuePort,
+    BodyContact, BodyContactPort, ContactBounce, ContactBouncePort, ContactCue, ContactCuePort, CuePort,
     ContactThreat, ContactThreatPort, ControlHold, ControlHoldPort, KineticHazard, KineticHazardPort, PosePin,
     PosePinPort,
 };
@@ -153,7 +153,7 @@ pub struct ShellEffects {
     /// Horizontal velocity to command, or `None` to leave the body's own
     /// physics alone (Walking). Shell phases hold still (`Some(0.0)`) or slide.
     pub vel_x: Option<f32>,
-    /// A fresh withdraw just started (bounce the stomper, the dust).
+    /// A fresh withdraw just started (bounce the stomper, the particle cue).
     pub just_squashed: bool,
     /// A resting shell was just kicked into a slide (the kicker's thud).
     pub just_kicked: bool,
@@ -363,7 +363,7 @@ pub fn module() -> ModuleDescriptor {
             requests: vec![
                 ContactBouncePort::KEY,
                 ContactCuePort::KEY,
-                BurstPort::KEY,
+                CuePort::KEY,
                 ContactThreatPort::KEY,
                 ControlHoldPort::KEY,
                 PosePinPort::KEY,
@@ -372,7 +372,7 @@ pub fn module() -> ModuleDescriptor {
             ],
             after: Vec::new(),
             // The threat, the pose, the velocity, the hazard, the hold, the
-            // bounce, the dust and two cues.
+            // bounce, the particle cue and two sound cues.
             limits: Limits { max_requests: 9 },
             on_idle: IdlePolicy::Invoke,
             run: EntryCode::Native(shell),
@@ -382,7 +382,7 @@ pub fn module() -> ModuleDescriptor {
 
 fn shell(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let contact: BodyContact = inv.trigger::<BodyContactPort>()?.clone();
-    let stomp = inv.observe::<StompRulesPort>()?.clone();
+    let stomp = *inv.observe::<StompRulesPort>()?;
     let rules = *inv.observe::<ShellRulesPort>()?;
     let dt = inv.dt();
     let schema_fault = |error| Fault::Schema { schema: SHELL, error };
@@ -407,17 +407,10 @@ fn shell(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
     // The stomp bounces the stomper (a fresh stomp on a walker, or one from
     // above onto a running shell: both stop the threat), with its pogo cue,
-    // and kicks up the dust every stomp of hers does.
+    // and shows the mark every stomp of hers does.
     if let (true, Some((index, _))) = (fx.just_squashed, player) {
         inv.submit::<ContactBouncePort>(ContactBounce { toucher: index as u32, speed: stomp.bounce_speed, pogo_cue: true })?;
-        let dust = &stomp.dust;
-        inv.submit::<BurstPort>(Burst {
-            at: contact.body.position,
-            count: dust.count,
-            speed: dust.speed,
-            color: dust.color,
-            kind: dust.kind.clone(),
-        })?;
+        inv.submit::<CuePort>(crate::squash::stomp_cue(&contact.body))?;
     }
     // A kick is the kicker's verb, so the thud is the kicker's.
     if let (true, Some((index, _))) = (fx.just_kicked, player) {

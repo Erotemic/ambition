@@ -16,9 +16,16 @@ three readers, one part each. This is not a read of all the code around it.
 | --- | --- | --- | --- | --- |
 | S42 | high | 82% | checked | The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android |
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
-| S44 | low | 88% | checked | The riff track picture gets the room root's component, so every live room's view draws it |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
+| S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
+| S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
+
+**S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
+about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
+S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid that never
+returns while an item lies in its place) is now a plan:
+[solid return policy](engine/solid-return-policy.md).
 
 ### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
 
@@ -91,31 +98,6 @@ read); whether it matters between friends is a choice for Jon.
 deal and look for `HoleCards` with `Some` cards of the host's seat. Disproved if there
 are none.
 
-### S44. The riff track picture gets the room root's component, so every live room's view draws it
-
-Static only. Confidence 88%. Checked. Severity: low.
-
-`game/ambition_riff_track/src/lib.rs:275`
-
-**Scenario:** Two live rooms, one player in each, both views drawn. The director plays
-the guitar solo in room A. The note track is also drawn in the view of room B, at the
-same world coordinates.
-
-**Why it survives:** `commands.entity(picture).insert(room)` inserts `LiveRoomInstance`,
-the component of a room root, and not `InRoomInstance(room)`. It compiles because both
-are components. `isolate_live_rooms` (`view_isolation.rs:266`) moves only entities with
-`InRoomInstance` to a room layer; an unstamped one stays on the layer that every camera
-draws. With one live room nothing is wrong.
-
-**Direction:** insert `InRoomInstance(room)`, as `bubble_shield.rs:311`, `fx.rs:1851`
-and `retained_drawings.rs:64` do.
-
-**Confidence:** 88% — I read the spawn, `spawn_in_session` and `isolate_live_rooms`. I
-did not check for a later system that stamps it.
-
-**Confirm:** spawn the track with two live rooms and look for `InRoomInstance` on "riff
-track picture", or for a room band in its `RenderLayers`. Disproved if either is there.
-
 ### S45. A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks
 
 Static only. Confidence 72%. Checked. Severity: low.
@@ -171,6 +153,55 @@ keeps its count was not read to the end.
 **Confirm:** in the hosted table test, let a guest join while `WarRow::moving` is true,
 wait for the end of the battle, and compare each drawn pile with `War::count`. Disproved
 if they are equal.
+
+### S47. A rest until morning, and a wait for a train, are lost when another room rewinds
+
+Static only. Confidence 88%. Checked. Severity: medium.
+
+`crates/ambition_platformer2d_runtime/src/world_facts.rs` (`wait_until`),
+`crates/ambition_platformer2d_runtime/src/trains.rs` (`wait_for_train`)
+
+**Scenario:** hosted, two rooms live. A player rests until morning. A few ticks later a
+late input of a guest rewinds the other room to a tick before the rest. The rewind puts
+the shared day clock back to its save, and the replay adds only the jumps that
+`ClockJumpsInRooms` holds. This jump is not there, so it is evening again for everyone.
+The scene or the talk that made the jump does not run again.
+
+**Why it survives:** the fix added `jump_clock`, which records a jump. `world.wait` and
+`world.advance_clock` use it. `world.wait_until` and `world.wait_for_train` still write
+the clock with `insert_resource`. One live room does not show it.
+
+**Reach:** `rest.yarn` ("until evening", "until morning") and three commands in
+`cutscenes/west.ron`.
+
+**Direction:** send both through `jump_clock`, with the room of the command's context.
+
+**Confidence:** 88%. All writers of `DayClock` were listed, and the rewind was read.
+
+**Confirm:** in a test with two live rooms, run `world.wait_until morning` in room A, then
+rewind room B to a tick before it. Disproved if the clock is still at morning.
+
+### S48. Foot dust is drawn at the head of a body that stands on a ceiling
+
+Static only. Confidence 85%. Checked. Severity: low (picture only).
+
+`crates/ambition_platformer2d_runtime/src/movement_fx.rs` (`emit_movement_fx`),
+`crates/ambition_render/src/fx/cue.rs` (`spawn_particles`)
+
+**Scenario:** a body jumps in a gravity zone whose direction is `up` (`gravity_lab`,
+`gnu_ton_orchard`, `ceiling_cross`). `feet` is the middle of the body plus half its height
+along world +y, so the dust is at its head. In a sideways zone it is beside the body. The
+floor splat goes along world up, and `Throw::Ground` and `Throw::Up` use world axes too.
+
+**Why it survives:** a landing already used this place. The change to cues now uses it for
+jumps, dodges, knockdowns and ledge moves, whose dust was at the middle of the body, which
+is the same place in every frame.
+
+**Direction:** give `emit_movement_fx` the gravity direction of the body, as
+`locomotion_dust.rs` has it for `feet`, and give `CueAt` the "up" of the floor.
+
+**Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
+the position of the `FootPush` cue. Disproved if it is on the ceiling side.
 
 ## Leads
 
@@ -236,11 +267,13 @@ Not followed to the end. Confirm one before you fix it.
 - (25%) `seating.rs` `slot`: two beds with one name are claimed by placement id by a
   player and by name by a routine, so `taken` can miss a resident who already lies
   there.
-- (25%) `trains.rs` `wait_for_train` moves the day clock with no `RoomWrite`, as
-  `world.wait` does: a room rewind does not take it back.
 
 ## Coverage
 
 Read: the whole diff of the Rust, Rhai, shader, shell and Python code, without the tests.
 Skimmed: shaders and moved tests. Not read: generated art, most data tables, new map
 content and the submodules.
+
+For S47 to S49: the whole code diff was read, without the tests. Not read: the contents of
+the changed submodules, data tables and generated art. S42 to S46 are not touched by these
+commits.

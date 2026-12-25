@@ -40,11 +40,12 @@ fn living_lizards(app: &mut App) -> usize {
 }
 
 /// What the app played since `record_effects`: each burst as (count,
-/// speed, colour, kind), each explosion's scale, and each fireworks show as
+/// speed, colour, kind), each particle cue, each explosion's scale, and each fireworks show as
 /// (count, spread).
 #[derive(Resource, Default)]
 pub(crate) struct Played {
     pub(crate) bursts: Vec<(u32, f32, [f32; 4], ambition_platformer2d::vfx::ParticleKind)>,
+    pub(crate) cues: Vec<ambition_platformer2d::vfx::cue::ParticleCue>,
     pub(crate) explosion_scales: Vec<f32>,
     pub(crate) fireworks: Vec<(u32, ae::Vec2)>,
 }
@@ -58,8 +59,12 @@ pub(crate) fn record_effects(app: &mut App) {
         mut played: ResMut<Played>,
     ) {
         for message in bursts.read() {
-            if let ambition_platformer2d::vfx::VfxMessage::Burst { count, speed, color, kind, .. } = message.vfx {
-                played.bursts.push((count, speed, color, kind));
+            match message.vfx {
+                ambition_platformer2d::vfx::VfxMessage::Burst { count, speed, color, kind, .. } => {
+                    played.bursts.push((count, speed, color, kind));
+                }
+                ambition_platformer2d::vfx::VfxMessage::Cue(at) => played.cues.push(at.cue),
+                _ => {}
             }
         }
         played.explosion_scales.extend(explosions.read().map(|request| request.scale));

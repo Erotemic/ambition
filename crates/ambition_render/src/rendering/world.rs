@@ -2119,6 +2119,11 @@ fn lock_wall_look<'a>(
     wall.and_then(|wall| wall.look.as_deref())
 }
 
+/// The marker of an exit that [`sync_lock_wall_visuals`] hid: the only ones
+/// that it shows again, as others hide markers for their own reasons.
+#[derive(Component)]
+pub struct ShutByGate;
+
 /// Reconcile `LockWallVisual` entities against the lock-wall gate solids in
 /// the per-frame collision overlay. Spawn a sprite for each new lock wall;
 /// despawn a visual whose block is gone (encounter cleared or failed, flag
@@ -2169,6 +2174,17 @@ pub fn sync_lock_wall_visuals(
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         Option<&CharacterAnimator>,
     )>,
+    // The markers of the exits, for a gate that stands in one.
+    mut exits: Query<
+        (
+            Entity,
+            &super::primitives::LoadingZoneVisual,
+            &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance,
+            &mut Visibility,
+            Has<ShutByGate>,
+        ),
+        Without<LockWallVisual>,
+    >,
 ) {
     use bevy::math::Vec2 as BVec2;
 
@@ -2177,6 +2193,34 @@ pub fn sync_lock_wall_visuals(
     else {
         return;
     };
+
+    // An exit with a gate shut across it does not say "this way": its marker
+    // showed through the bars. A gate that opens gives the marker back.
+    for (entity, exit, room, mut visibility, was_shut) in &mut exits {
+        let gates = rooms.iter().find(|(_, live, ..)| **live == room.0).map(|(.., overlay)| &overlay.gate_solids);
+        let shut = gates.filter(|gates| !gates.is_empty()).is_some_and(|gates| {
+            let zone = specs.as_ref().and_then(|specs| {
+                let (_, definition) = specs.live_rooms().find(|(live, _)| *live == room.0)?;
+                specs.rooms().spec(definition).loading_zones.iter().find(|zone| zone.id == exit.id)
+            });
+            let gates: Vec<_> = gates.iter().map(|gate| gate.aabb).collect();
+            zone.is_some_and(|zone| {
+                zone.activation != LoadingZoneActivation::Door
+                    && ambition_platformer2d_world::rooms::open_beside_gates(zone.aabb, &gates).is_none()
+            })
+        });
+        match (shut, was_shut) {
+            (true, _) => {
+                visibility.set_if_neq(Visibility::Hidden);
+                if !was_shut { commands.entity(entity).try_insert(ShutByGate); }
+            }
+            (false, true) => {
+                *visibility = Visibility::Inherited;
+                commands.entity(entity).try_remove::<ShutByGate>();
+            }
+            (false, false) => {}
+        }
+    }
 
     // Index existing visuals by (live room, block name) to diff in linear
     // time. Two live rooms can hold a wall with one name (two instances of

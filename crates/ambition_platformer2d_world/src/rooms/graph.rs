@@ -173,6 +173,7 @@ impl RoomSet {
         Ok(Self {
             rooms: SharedRooms::new(rooms),
             anchor_rooms: Default::default(),
+            placements: Default::default(),
             exits: Arc::new(exits),
             by_id: Arc::new(by_id),
             sources,
@@ -188,6 +189,23 @@ impl RoomSet {
     /// [`Self::edit_room`].
     pub fn rooms(&self) -> &SharedRooms {
         &self.rooms
+    }
+
+    /// The catalog room that authors the placement `id`, and its record: the
+    /// first in catalog order. The index is made on the first ask.
+    pub fn placement(&self, id: &str) -> Option<(&RoomSpec, &crate::placements::PlacementRecord)> {
+        let index = self.placements.get_or_init(|| {
+            let mut found = HashMap::new();
+            for (room, spec) in self.rooms.iter().enumerate() {
+                for (record, placement) in spec.placements.iter().enumerate() {
+                    found.entry(placement.id.as_str().to_owned()).or_insert((room, record));
+                }
+            }
+            found
+        });
+        let (room, record) = *index.get(id)?;
+        let room = &self.rooms[room];
+        Some((room, &room.placements[record]))
     }
 
     /// The room that declares this anchor. Each name must identify one anchor.
@@ -326,6 +344,7 @@ impl RoomSet {
         }
         self.rooms.replace(index, room);
         self.anchor_rooms = Default::default();
+        self.placements = Default::default();
         Ok(())
     }
 

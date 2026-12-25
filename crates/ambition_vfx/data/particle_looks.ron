@@ -3,7 +3,7 @@
 // decision: that event has no particles.
 //
 // particles(kind, count, speed, color, throw, size, life, fall, weakest)
-//   kind   dust (a square), smoke, spark, streak, shard
+//   kind   dust (a small mote), smoke, spark, streak, shard, star
 //   throw  all, inward, ground, up(half-angle), along(half-angle)
 //   fall   downward pull in place of the kind's own; negative rises
 //   weakest  the part of the count and speed that the weakest one has
@@ -15,6 +15,13 @@
     foot_land: [particles(kind: dust, count: 6, speed: 95.0, color: (0.90, 0.84, 0.77, 0.70), throw: ground)],
     foot_skid: [particles(kind: dust, count: 5, speed: 130.0, color: (0.90, 0.84, 0.77, 0.70), throw: along(0.35))],
     footstool: [particles(kind: dust, count: 6, speed: 95.0, color: (0.90, 0.84, 0.77, 0.70), throw: ground)],
+    // A stomp: the blow opens flat to both sides, and stars pop out of it.
+    stomp: [
+        rings(count: 1, width: 1.9, seconds: 0.22, color: (1.0, 0.97, 0.85, 1.0)),
+        particles(kind: dust, count: 6, speed: 150.0, color: (1.0, 0.95, 0.86, 0.80), throw: ground, size: 1.1),
+        particles(kind: streak, count: 6, speed: 360.0, color: (1.0, 0.95, 0.70, 0.95), throw: ground, life: 0.7),
+        particles(kind: star, count: 5, speed: 250.0, color: (1.0, 0.85, 0.25, 1.0), throw: up(1.05), life: 1.5),
+    ],
     double_jump: [
         flash(reach: 0.75, color: (0.72, 1.0, 0.90, 0.95)),
         rings(count: 2, width: 1.9, seconds: 0.26, color: (0.72, 1.0, 0.90, 0.95)),

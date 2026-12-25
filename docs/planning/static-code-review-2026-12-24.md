@@ -20,11 +20,12 @@ three readers, one part each. This is not a read of all the code around it.
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
 | S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
-| S49 | low | 55% | traced | A solid breakable never comes back while a dropped item lies in its place |
 
 **S47 to S49 were read against** `414339e0b3`: the code that changed after `18530584ad`,
 about 2,600 added lines in 154 files, with one reader. Most of it is the fixes for S1 to
-S41. Except for S47 and S49, no fault was found in those fixes.
+S41. Except for S47 and S49, no fault was found in those fixes. S49 (a solid that never
+returns while an item lies in its place) is now a plan:
+[solid return policy](engine/solid-return-policy.md).
 
 ### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
 
@@ -201,26 +202,6 @@ is the same place in every frame.
 
 **Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
 the position of the `FootPush` cue. Disproved if it is on the ceiling side.
-
-### S49. A solid breakable never comes back while a dropped item lies in its place
-
-Static only. Confidence 55%. Traced. Severity: low.
-
-`crates/ambition_breakables/src/simulation.rs` (`update_ecs_breakables`)
-
-**Scenario:** a player breaks the solid wall of `switch_lab` and drops a held item where it
-stood. The breakable now waits for each body in its place, and the test takes everything
-with `BodyKinematics`. A loose item has that component and can lie there with no end, so the
-wall does not come back until somebody takes the item. A body that stays after a death would
-do the same.
-
-**Direction:** wait only for bodies that a solid can trap: a living body with health.
-
-**Confidence:** 55%. The query and the item's components were read. Whether a wall that
-waits for an item is wanted is a choice. Few shipped breakables are both solid and timed.
-
-**Confirm:** break a solid breakable with `AfterSeconds`, put a `GroundItem` at rest in its
-box, and run past the timer. Disproved if it comes back.
 
 ## Leads
 

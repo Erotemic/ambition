@@ -27,6 +27,9 @@ story that we can trust.
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
+6. **Push an item out of the way of a solid that returns.** (Jon, 2026-12-24) Then
+   let a game set the policy. Do stages 1 and 2 of the
+   [plan](../engine/solid-return-policy.md). It is independent of the items above.
 
 ## Story route
 

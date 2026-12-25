@@ -14,7 +14,6 @@ three readers, one part each. This is not a read of all the code around it.
 
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
-| S42 | high | 82% | checked | The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android |
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
@@ -31,8 +30,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
 | S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
 | S60 | low | 85% | checked | The camera of a second player cuts on each blink |
-| S62 | medium | 90% | checked | A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump |
-| S63 | medium | 92% | checked | A blink from a ledge hang is spent, and the body is put back on the ledge |
 | S64 | medium | 80% | checked | A press on the tick that a body crosses a portal counts twice |
 | S65 | low | 85% | checked | An apple that was picked and put down hangs again after a room rebuild |
 | S66 | low | 85% | checked | A computer fighter can hold a NaN stick in a room with an open edge |
@@ -422,46 +419,6 @@ blink is not given, so the move reads as a body that was placed, and the camera 
 
 **Confirm:** blink with the second player in a split, and read the camera centre of the next
 frames. Disproved if it eases.
-
-### S62. A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump
-
-Static only. Confidence 90%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/mod.rs` (`apply_dodge`, `apply_dash`),
-`ledge_grab/runtime.rs`
-
-**Scenario:** neither call asks about the ledge. A dash pressed in a hang spends the charge and
-sets `dash_timer`, and the hang returns before the code that counts it down. A ledge jump then
-plays the dash, which has no gravity, so the jump goes about 72 px higher than its usual 88 px. In
-Smash, shield held in a hang starts an air dodge, and its safe window makes the hang unhittable
-also where the authored protection is zero.
-
-**Why it survives:** the comment at the catch says that nothing between the grab and the exit can
-spend the refill. `hang_a_body_from_a_wire` clears `dash_timer` for this reason; the ledge does
-not.
-
-**Direction:** let a hang refuse both spends, as `pose_owned_externally` does, and clear
-`dash_timer` at the catch.
-
-**Confirm:** a kernel test: a hang, one tick of burst, ten empty ticks, then jump. Disproved if the
-top is the same as without the burst and the charge is still there.
-
-### S63. A blink from a ledge hang is spent, and the body is put back on the ledge
-
-Static only. Confidence 92%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/blink.rs:17` (`complete_blink_clusters`)
-
-**Scenario:** the robot hangs and blinks up, toward the platform or with no direction. The blink
-moves the body, starts the cooldown and reports the move. It does not clear `ledge_grab`, so in the
-same tick the hang writes the ledge position again. The player sees the effect, pays the cooldown
-and is still on the ledge. A blink down or away works, because that stick also lets go.
-
-**Direction:** clear `ledge_grab` in `complete_blink_clusters`, with the regrab cooldown. Clear
-`wire` there too (S52).
-
-**Confirm:** a kernel test: a body in a hang blinks up. Disproved if its position is
-`BlinkEvent::to`.
 
 ### S64. A press on the tick that a body crosses a portal counts twice
 

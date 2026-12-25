@@ -14,7 +14,9 @@ dimensions, and only a gate joins them. What this page says of a flight between
 them is what is built now, and not what is wanted:
 [each dimension has its own space](../game/space-by-dimension.md).
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
-now, if the parts that can make it seamless later stay in place. A first set of
+now, if the parts that can make it seamless later stay in place. On 2026-12-24 he
+asked for the seamless one:
+[from the ground to another planet with no cut](../game/unbroken-space-flight.md). A first set of
 measurements ran on 2026-12-22. Story mechanics SM18,
 [`../game/story-mechanics.md`](../game/story-mechanics.md).
 

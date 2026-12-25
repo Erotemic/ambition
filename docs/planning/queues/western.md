@@ -204,6 +204,9 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
 17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
     from the Western reaches the moons of its gas giant, and never Science. Only a
     gate goes between dimensions.
+18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
+    Each boundary now fades to black and holds the ship. Do it after item 17. Stage 2 (the
+    next room is ready when a fast ship comes) is small and can go first.
 
 ## Order
 

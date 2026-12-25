@@ -446,6 +446,46 @@ pub fn day_phase(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     })
 }
 
+const CLIMATE: ParamSpec = ParamSpec {
+    name: "climate",
+    kind: ParamKind::Name,
+    summary: "the climate, as the game's `weather` table names it, such as `hobford`",
+};
+const WEATHER_NOW: ParamSpec = ParamSpec { name: "state", kind: ParamKind::Name, summary: "the weather: dry, rain (a storm is rain too) or storm" };
+
+/// `world.weather(climate, state)`: is this the weather there now? A line
+/// about the rain reads it.
+pub fn weather_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "weather"),
+        summary: "true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go",
+        params: &[CLIMATE, WEATHER_NOW],
+    }
+}
+
+/// `world.weather`: see [`weather_descriptor`].
+pub fn weather(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    use ambition_time::{weather::Climates, DayClock, DayCycle};
+    let (Some(climate), Some(state)) = (args[0].as_name(), args[1].as_name()) else {
+        return ConditionOutcome::unanswerable("`world.weather` takes a climate and a state");
+    };
+    let (Some(climates), Some(cycle), Some(clock)) = (world.get_resource::<Climates>(), world.get_resource::<DayCycle>(), world.get_resource::<DayClock>()) else {
+        return ConditionOutcome::unanswerable("the world has no weather");
+    };
+    if !climates.0.contains_key(climate) {
+        return ConditionOutcome::unanswerable(format!("no climate is named `{climate}`"));
+    }
+    let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>();
+    let sky = climates.now(climate, clock, cycle, |flag| save.is_some_and(|save| save.data().flag(flag)));
+    let now = match state {
+        "dry" => sky.rain < 0.05,
+        "rain" => sky.rain >= 0.05,
+        "storm" => sky.rain >= 0.05 && sky.storm > 0.0,
+        _ => return ConditionOutcome::unanswerable("`state` must be dry, rain or storm"),
+    };
+    ConditionOutcome::from_bool(now, || ambition_authored_logic::WhyNot::new("world.weather", climate, "the climate has other weather"))
+}
+
 const ROOM: ParamSpec = ParamSpec {
     name: "room",
     kind: ParamKind::Name,
@@ -614,6 +654,7 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_command(set_region_descriptor(), set_region);
         app.publish_condition(region_is_descriptor(), region_is);
         app.publish_condition(day_phase_descriptor(), day_phase);
+        app.publish_condition(weather_descriptor(), weather);
         app.publish_command(crate::trains::set_train_speed_descriptor(), crate::trains::set_train_speed);
         app.publish_condition(crate::trains::train_stopped_descriptor(), crate::trains::train_stopped);
         app.publish_condition(crate::trains::train_stands_descriptor(), crate::trains::train_stands);

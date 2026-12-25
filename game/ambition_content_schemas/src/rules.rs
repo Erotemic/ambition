@@ -470,6 +470,31 @@ pub struct Day {
     /// The veil over a sunlit room: (hour, (r, g, b, a)) in sRGB, in the
     /// order of the hours. Between two keys the veil blends.
     pub daylight: Vec<(f32, (f32, f32, f32, f32))>,
+    /// When it rains, by the name of the climate.
+    #[serde(default)]
+    pub weather: std::collections::BTreeMap<String, Weather>,
+}
+
+/// How it rains in one place (`ambition_time::weather::Climate`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Weather {
+    /// The room themes that are under this sky. Each must be under the light
+    /// of the hour too.
+    pub themes: Vec<String>,
+    /// The themes of the rooms that this rain is heard in, on the roof.
+    pub roofs: Vec<String>,
+    /// How often a quarter of a day has rain, from 0 to 1.
+    pub chance: f32,
+    /// How many hours it rains, at least and at most (6).
+    pub hours: (u32, u32),
+    pub strength: (f32, f32),
+    /// How many of the rains are storms, from 0 to 1.
+    pub storms: f32,
+    /// The side that the wind blows to: -1 or 1.
+    pub wind: f32,
+    /// This many days from the start of a game have no rain.
+    pub dry_days: u32,
 }
 
 /// What one kind of thrown item does to a body it strikes.
@@ -747,6 +772,18 @@ impl AmbitionRules {
                 day.morning_at, day.day_at, day.evening_at, day.night_at
             ));
         }
+        for (name, weather) in &day.weather {
+            let part = |value: f32| (0.0..=1.0).contains(&value);
+            if weather.themes.is_empty() {
+                problems.push(format!("`day.weather.{name}` is over no theme"));
+            }
+            if !(part(weather.chance) && part(weather.storms) && part(weather.strength.0) && part(weather.strength.1) && weather.strength.0 <= weather.strength.1) {
+                problems.push(format!("`day.weather.{name}` has a chance or a strength that is not from 0 to 1"));
+            }
+            if !(1 <= weather.hours.0 && weather.hours.0 <= weather.hours.1 && weather.hours.1 <= 6) {
+                problems.push(format!("`day.weather.{name}.hours` is {:?}; it rains for 1 to 6 hours", weather.hours));
+            }
+        }
         for (index, (hour, (r, g, b, a))) in day.daylight.iter().enumerate() {
             if !(hour.is_finite() && (0.0..=24.0).contains(hour)) || index > 0 && *hour <= day.daylight[index - 1].0 {
                 problems.push(format!("`day.daylight[{index}]` is at hour {hour}; the keys are hours from 0 to 24, each after the one before"));
@@ -826,6 +863,7 @@ mod tests {
                 night_at: 21.0,
                 start_hour: 8.0,
                 daylight: vec![(0.0, (0.05, 0.08, 0.26, 0.86)), (10.0, (1.0, 1.0, 1.0, 0.0))],
+                weather: Default::default(),
             },
             starting_character: "player_robot_v3".to_string(),
             signal_encounters: [(

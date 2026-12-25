@@ -1,10 +1,25 @@
 # Rain and thunderstorms
 
-**State:** PROPOSED, not started. Each step is one commit, and each one can be the last.
+**State:** steps 1 to 8 are built (2026-12-25). Step 9 is open. Nobody has played it or listened to it yet:
+the sounds were checked by their levels and spectra, and the choice of each by a run of the game. Seen in frames: Hobford and Math Town by day, at night, in a storm, in a strike, and after rain, in 2D and 2.5D.
+Not looked at: a split screen, the Low tier, a `Shelter` room, `Reduced` and `Off` flashes, and the weather of the
+clock. The cost is not measured in a release build.
 **Direction:** Jon, 2026-12-25: "a plan for implementing weather specifically rain". Then: "I'm talking
 more about the visuals and how it lands on buildings and feels like you are in a rainstorm or
 thunderstorm".
 **Queue:** [Tables and bands](../queues/tables-and-bands.md), item 7 (that agent has room for it).
+**What the frames changed** (the code has the last word):
+
+- A thin ledge keeps the rain off for 100 px below it, and then the rain is seen again. Without this, the street
+  below a high viaduct was dry. Ground 72 px thick or more is rock, and all below it is dry; so is all below a roof.
+- The haze is a layer of its own, before the far hills.
+- The drops on a roof are spread down the face of its tiles.
+- A story holds the weather with `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>`, and any other
+  state lets it go. There is no `set_weather`. The condition is `world.weather <climate> <dry|rain|storm>`.
+- The sound is in `rain/sound.rs`. What is above the ears is the ground and the ledges of the room, and a `Shelter`. A house
+  behind the player is not above them.
+- Rooflines are one table by kind. `scripts/regen/rooflines.py --add KIND` adds one.
+
 **Method:** the code was read at `9685de8207`. Nothing was built and no frame was made. A number
 marked **tune** is a first value to look at in the frames. The other choices are made: change one only
 when a frame or a test shows that it is wrong, and write why here.

@@ -24,6 +24,7 @@ pub use controls::{
 };
 pub use gameplay::{AssistMode, GameplaySettings};
 pub use video::{
+    FlashIntensity,
     profile_override_from_env, seed_profile_for_gpu, ActorGlowQuality, BackgroundTextureBudget, DarknessQuality, CameraAspectPolicy, GlowBudget,
     DetectedGpuClass, GameplayViewShape, ParallaxBudget, ParticleBudget, ParticleDetail, PortalCaptureBudget, RasterBudget,
     ResolvedVisualQuality, ScreenShaderSettings, ShaderBudget, SpriteTextureBudget,
@@ -33,8 +34,6 @@ pub use video::{
 
 #[cfg(test)]
 pub(crate) use gameplay::Difficulty;
-#[cfg(test)]
-pub(crate) use video::FlashIntensity;
 
 /// Aggregate user settings resource.
 #[derive(Resource, Clone, Debug, PartialEq, Serialize, Deserialize, Default)]

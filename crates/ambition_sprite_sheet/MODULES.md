@@ -27,6 +27,7 @@
 | [`published_cache`](src/published_cache.rs) | Cache derived sprite metadata. |
 | [`published_tree`](src/published_tree.rs) | Intern content identities. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sprite_sheet`. |
+| [`rooflines`](src/rooflines.rs) | What rain does to the drawn picture of a prop. |
 | [`sheet_mechanics`](src/sheet_mechanics.rs) | The mechanical projection of a sheet record: the part of it the simulation reads, for the content identity. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotCursor` for this crate's own types — the rollback checksum wire. |
 | [`sprite_packs`](src/sprite_packs.rs) | Select shared atlas pages from the target's library and quality tier. |
@@ -34,7 +35,7 @@
 | [`surfaces`](src/surfaces.rs) | The standing surfaces a sheet publishes, as the simulation reads them ([`ambition_characters::actor::SurfaceTable`]). |
 | [`test_support`](src/test_support.rs) | An explicit shared-library fixture for corpus tests. |
 
-_27 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_28 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -24,6 +24,13 @@
 //! pools round its windows, and by day a lamp changes nothing. The lamps are
 //! summed per pixel ([`super::lamps`]); at Ultra their light stops at the
 //! room's solid ground. Lower tiers keep the hour's colour.
+//!
+//! A light that a player carries ([`PlayerLight`] with a colour: a lantern)
+//! lights the ground round them at night in the same way, and at each tier:
+//! it is there to see by. It does not reach the sky and the painted
+//! background: a sheet behind the world takes from them what the veil gives. The
+//! translucent sprite has no pixels to light, so
+//! there the whole night is less deep.
 
 use std::collections::HashMap;
 
@@ -42,12 +49,13 @@ use bevy::{
 
 use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
-use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
+use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, PlayerLight};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use ambition_sim_view::PresentedForView;
 use ambition_sprite_sheet::game_assets::ParallaxTheme;
 
 use super::camera::coverage::GameplayOutputs;
+use super::darkness::{carried_at, LightCarriers};
 use super::lamps::{pack, reach_image, room_lamps, GridKey, Lamp, LampsPlugin, LampsUniform, ReachWrites, RoomShadows};
 use super::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
@@ -68,6 +76,10 @@ const DAY_BRIGHT: f32 = 0.97;
 /// of its radius.
 const GLOW_STRENGTH: f32 = 0.55;
 const GLOW_SIZE: f32 = 0.22;
+/// Over all of the painted background, and behind the blocks.
+const FAR_Z: f32 = -10.1;
+/// How deep the night of the translucent sprite is about a carried light.
+const CARRIED_DEPTH: f32 = 0.45;
 
 /// How a game's day looks: the light at given hours (a colour and its
 /// strength: the world is multiplied by white mixed toward the colour by the
@@ -131,6 +143,8 @@ pub fn multiplier(light: Color) -> LinearRgba {
 /// multiplies it into the target (`src * dst`).
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 pub struct DaylightMaterial {
+    /// `w` is 1 for the veil, and 0 for the sheet behind the world, whose
+    /// fragment is what the carried lights do not give the far things.
     #[uniform(0)]
     pub light: Vec4,
     /// The lamps in view (none by day, and below High).
@@ -230,9 +244,10 @@ impl Material2d for LampGlowMaterial {
     }
 }
 
-/// The lamps' glow, over the veil.
+/// A sheet of the lamps' light with the veil: their glow over it, and the
+/// night of the far things under it.
 #[derive(Component, Clone, Copy, Debug)]
-pub struct LampGlow;
+pub struct LampSheet;
 
 /// The shared daylight geometry.
 #[derive(Resource)]
@@ -278,6 +293,8 @@ struct DaylightShading {
     glow_entity: Entity,
     last: Option<LampSample>,
     lamps: LampsUniform,
+    far: Handle<DaylightMaterial>,
+    far_entity: Entity,
     solid: Option<RoomShadows>,
 }
 
@@ -327,7 +344,7 @@ impl DaylightAssets<'_> {
         let glow = glows.add(LampGlowMaterial { glow: Vec4::ZERO, lamps: LampsUniform::default() });
         veil.insert(PreparedPlanarMesh { mesh: mesh.0.clone(), material: material.clone() });
         let glow_entity = commands.spawn((
-            LampGlow,
+            LampSheet,
             ChildOf(veil_entity),
             lighting_layers(),
             PreparedPlanarMesh { mesh: mesh.0.clone(), material: glow.clone() },
@@ -335,21 +352,37 @@ impl DaylightAssets<'_> {
             Visibility::Hidden,
             Name::new("Lamp glow"),
         )).id();
+        let far = veils.add(DaylightMaterial {
+            light: Vec4::ZERO, lamps: LampsUniform::default(), reach: Some(reach.clone()),
+        });
+        let far_entity = commands.spawn((
+            LampSheet,
+            ChildOf(veil_entity),
+            lighting_layers(),
+            PreparedPlanarMesh { mesh: mesh.0.clone(), material: far.clone() },
+            Transform::from_xyz(0.0, 0.0, FAR_Z - DAYLIGHT_VEIL_Z),
+            Visibility::Hidden,
+            Name::new("Night of the far things"),
+        )).id();
         DaylightForView {
             veil: veil_entity,
             shading: Some(DaylightShading {
                 veil: material, glow, reach, glow_entity, last: None,
-                lamps: LampsUniform::default(), solid: None,
+                lamps: LampsUniform::default(), far, far_entity, solid: None,
             }),
         }
     }
 
     fn write(&mut self, shading: &DaylightShading, light: Vec4, glow: Vec4, lamps: LampsUniform) {
         if let Some(veils) = self.veils.as_deref_mut() {
-            if veils.get(&shading.veil).is_some_and(|m| m.light != light || m.lamps != lamps) {
-                if let Some(mut material) = veils.get_mut(&shading.veil) {
-                    material.light = light;
-                    material.lamps = lamps.clone();
+            let far = light.truncate().extend(0.0);
+            for (sheet, light) in [(&shading.veil, light), (&shading.far, far)] {
+                let shown = light.w > 0.0 || lamps.carried > 0;
+                if shown && veils.get(sheet).is_some_and(|m| m.light != light || m.lamps != lamps) {
+                    if let Some(mut material) = veils.get_mut(sheet) {
+                        material.light = light;
+                        material.lamps = lamps.clone();
+                    }
                 }
             }
         }
@@ -370,27 +403,33 @@ impl DaylightShading {
         room: LiveRoomInstance,
         spec: &RoomSpec,
         bounds: Rect,
-        shadowed: bool,
+        quality: DarknessQuality,
         moving: impl Iterator<Item = Lamp>,
+        carried: Vec<Lamp>,
         writes: Option<&mut ReachWrites>,
     ) {
+        let drawn = matches!(quality, DarknessQuality::LightMap | DarknessQuality::ShadowedLightMap);
+        let shadowed = quality == DarknessQuality::ShadowedLightMap;
         if shadowed {
             RoomShadows::keep_for(&mut self.solid, spec);
         }
         let shadows = self.solid.as_ref().filter(|_| shadowed);
-        let mut lamps = room_lamps(spec);
+        let mut lamps = if drawn { room_lamps(spec) } else { Vec::new() };
         let room_count = lamps.len();
-        lamps.extend(moving);
+        lamps.extend(moving.filter(|_| drawn));
+        lamps.extend(&carried);
         let sample = LampSample { bounds, lamps, room, shadows: shadows.map(|grid| grid.key().clone()) };
         if self.last.as_ref() == Some(&sample) {
             return;
         }
         let reaches = shadows.map(|grid| grid.reaches(&sample.lamps[room_count..]));
-        let (lamps, rows) = pack(&sample.lamps, reaches.as_deref(), bounds.center(), bounds.size() * LAMP_MARGIN);
+        let (mut lamps, rows) = pack(&sample.lamps, reaches.as_deref(), bounds.center(), bounds.size() * LAMP_MARGIN);
         if let (Some(rows), Some(writes)) = (rows, writes) {
             writes.0.insert(self.reach.id(), rows);
         }
         self.last = Some(sample);
+        lamps.carried = lamps.at[..lamps.count as usize].iter().rev()
+            .take_while(|at| carried.iter().any(|lamp| lamp.at == at.xy())).count() as u32;
         self.lamps = lamps;
     }
 }
@@ -404,12 +443,14 @@ pub fn light_the_world(
     cycle: Option<Res<ambition_time::DayCycle>>,
     rooms: Option<LiveRoomSpecs>,
     outputs: GameplayOutputs,
-    quality: Option<Res<ResolvedVisualQuality>>,
+    (quality, skies): (Option<Res<ResolvedVisualQuality>>, Option<Res<super::rain::RoomSkies>>),
     mut assets: DaylightAssets,
-    casters: Query<(Entity, &GlobalTransform, &CastsLight, &InheritedVisibility)>,
+    (casters, players, player_light): (
+        Query<(Entity, &GlobalTransform, &CastsLight, &InheritedVisibility)>, LightCarriers, Option<Res<PlayerLight>>,
+    ),
     live: LiveRooms,
-    mut veils: Query<(&mut Transform, &mut Visibility, Option<WorldSpriteRaster>), (With<DaylightVeil>, Without<LampGlow>, Without<Camera2d>)>,
-    mut glows: Query<&mut Visibility, (With<LampGlow>, Without<DaylightVeil>)>,
+    mut veils: Query<(&mut Transform, &mut Visibility, Option<WorldSpriteRaster>), (With<DaylightVeil>, Without<LampSheet>, Without<Camera2d>)>,
+    mut glows: Query<&mut Visibility, (With<LampSheet>, Without<DaylightVeil>)>,
     mut retained: Local<ViewDaylight>,
 ) {
     let active = style.as_deref().zip(clock.as_deref()).zip(cycle.as_deref())
@@ -417,7 +458,7 @@ pub fn light_the_world(
     let views = if active.is_some() && rooms.is_some() { outputs.view_bounds() } else { Default::default() };
     retained.0.retain(|view, slot| {
         let keep = views.contains_key(view) && veils.contains(slot.veil)
-            && slot.shading.as_ref().is_none_or(|s| glows.contains(s.glow_entity));
+            && slot.shading.as_ref().is_none_or(|s| glows.contains(s.glow_entity) && glows.contains(s.far_entity));
         if !keep {
             commands.entity(slot.veil).try_despawn();
         }
@@ -427,7 +468,10 @@ pub fn light_the_world(
         return;
     };
     let quality = quality.map_or(DarknessQuality::default(), |q| q.budget.glow.darkness);
-    let lamps_drawn = matches!(quality, DarknessQuality::LightMap | DarknessQuality::ShadowedLightMap);
+    let linear = |c: [f32; 3]| {
+        let c = Color::srgb(c[0], c[1], c[2]).to_linear();
+        [c.red, c.green, c.blue]
+    };
     let hour_tint = style.light_at(clock.hour(cycle));
 
     for (view, (frame, bounds)) in views {
@@ -437,10 +481,15 @@ pub fn light_the_world(
                 let (_, depth) = style.sunlit.iter().find(|(named, _)| *named == theme)?;
                 Some((spec, *depth))
             });
+        let carried: Vec<Lamp> = sunlit.zip(player_light.as_deref().and_then(|light| Some((light.radius, light.color?))))
+            .map(|((spec, _), (radius, color))| carried_at(&players, &live, frame.room, &spec.world)
+                .map(|(_, at)| Lamp { at, radius, intensity: 1.0, color: linear(color) }).collect())
+            .unwrap_or_default();
         let tint = sunlit.map_or(Color::NONE, |(_, depth)| hour_tint.with_alpha(hour_tint.alpha() * depth));
         let light = sunlit.map_or(LinearRgba::WHITE, |_| multiplier(hour_tint));
         let depth = sunlit.map_or(1.0, |(_, depth)| depth);
-        let light = Vec3::new(light.red, light.green, light.blue).powf(depth).extend(1.0);
+        let light = Vec3::new(light.red, light.green, light.blue).powf(depth);
+        let light = skies.as_deref().filter(|_| sunlit.is_some()).map_or(light, |skies| skies.light(frame.room, light)).extend(1.0);
         let shown = if assets.mesh.is_some() { light != Vec4::ONE } else { tint.alpha() > 0.0 };
         if !shown {
             if let Some(slot) = retained.0.get(&view) {
@@ -459,31 +508,33 @@ pub fn light_the_world(
             }
             visibility.set_if_neq(Visibility::Inherited);
             if let Some(mut art) = raster {
+                let tint = if carried.is_empty() { tint } else { tint.with_alpha(tint.alpha() * CARRIED_DEPTH) };
                 art.tint(|_| tint);
             }
         }
         if let Some(shading) = &mut slot.shading {
             let mut lamps = LampsUniform::default();
-            if let Some((spec, _)) = sunlit.filter(|_| lamps_drawn && light.truncate().min_element() < DAY_BRIGHT) {
+            if let Some((spec, _)) = sunlit.filter(|_| light.truncate().min_element() < DAY_BRIGHT) {
                 if rooms.set_is_changed() {
                     shading.solid = None;
                     shading.last = None;
                 }
                 let moving = casters.iter().filter(|(entity, _, _, shown)| shown.get() && live.of(*entity) == Some(frame.room))
                     .map(|(_, at, cast, _)| {
-                        let c = Color::srgb(cast.color[0], cast.color[1], cast.color[2]).to_linear();
-                        Lamp { at: at.translation().truncate(), radius: cast.radius, intensity: cast.intensity, color: [c.red, c.green, c.blue] }
+                        Lamp { at: at.translation().truncate(), radius: cast.radius, intensity: cast.intensity, color: linear(cast.color) }
                     });
-                shading.sample_lamps(frame.room, spec, bounds, quality == DarknessQuality::ShadowedLightMap,
-                    moving, assets.writes.as_deref_mut());
+                shading.sample_lamps(frame.room, spec, bounds, quality,
+                    moving, carried, assets.writes.as_deref_mut());
                 lamps = shading.lamps.clone();
             }
             let night = (1.0 - (light.x + light.y + light.z) / 3.0).clamp(0.0, 1.0);
-            let strength = if lamps.count > 0 { GLOW_STRENGTH * night } else { 0.0 };
-            if let Ok(mut visibility) = glows.get_mut(shading.glow_entity) {
-                visibility.set_if_neq(if strength > 0.0 { Visibility::Inherited } else { Visibility::Hidden });
-            } else if strength > 0.0 {
-                commands.entity(shading.glow_entity).insert(Visibility::Inherited);
+            let strength = if lamps.count > lamps.carried { GLOW_STRENGTH * night } else { 0.0 };
+            for (sheet, shown) in [(shading.glow_entity, strength > 0.0), (shading.far_entity, lamps.carried > 0)] {
+                if let Ok(mut visibility) = glows.get_mut(sheet) {
+                    visibility.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
+                } else if shown {
+                    commands.entity(sheet).insert(Visibility::Inherited);
+                }
             }
             assets.write(shading, light, Vec4::new(strength, GLOW_SIZE, 0.0, 0.0), lamps);
         }

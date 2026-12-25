@@ -529,7 +529,7 @@
     (
         id: "lantern",
         display_name: "Lantern",
-        description: "An iron lantern from Temper's forge. Turn it on to see farther in dark rooms.",
+        description: "An iron lantern from Temper's forge. Turn it on to see farther in dark rooms and at night.",
         category: PresentationToggle(initial: On),
         held_item_id: None,
         icon: Some("sprites/full/props/inventory_lantern.png"),

@@ -139,6 +139,8 @@ struct SceneCaptureConfig {
     hotel_express: Option<String>,
     /// The hour, day, and sim tick at which to set the clock.
     hour: Option<(f32, u32, u64)>,
+    /// The weather to show, over that of the clock.
+    weather: Option<ambition_platformer2d::time::weather::Sky>,
     /// Speed of journeys through unloaded rooms during capture setup.
     unseen_travel_rate: Option<u32>,
     /// Looks to put on bodies, each on its sim tick
@@ -709,6 +711,7 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         ),
     );
     app.insert_resource(config.clone());
+    app.insert_resource(ambition_platformer2d::render::rendering::rain::AskedSky(config.weather));
     if let Some(rate) = config.unseen_travel_rate {
         eprintln!("capture_scene: unseen journeys at {rate} times normal speed");
         app.insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(rate));
@@ -2133,6 +2136,7 @@ impl SceneCaptureConfig {
         let mut gate_dials = Vec::new();
         let mut hotel_express: Option<String> = None;
         let mut hour = None;
+        let mut weather = None;
         let mut unseen_travel_rate = None;
         let mut wears: Vec<(String, String, u64)> = Vec::new();
         let mut portal_shots: Vec<PortalShotAt> = Vec::new();
@@ -2352,6 +2356,12 @@ impl SceneCaptureConfig {
                         .parse::<f32>()
                         .map_err(|_| format!("--body-warp KIND@SECONDS wants seconds, got '{period}'"))?;
                     body_warp = Some(BodyWarpPreview { warp, period_s });
+                    2
+                }
+                "--weather" => {
+                    let name = args.get(i + 1).ok_or("--weather requires a name")?;
+                    weather = Some(ambition_platformer2d::time::weather::Sky::named(name)
+                        .ok_or_else(|| format!("--weather wants clear, drizzle, rain, storm or after, got '{name}'"))?);
                     2
                 }
                 "--hour" => {
@@ -3014,6 +3024,7 @@ impl SceneCaptureConfig {
                 gate_dials: Vec::new(),
                 hotel_express: None,
                 hour: None,
+                weather: None,
                 unseen_travel_rate: None,
                 wears: Vec::new(),
                 player_at,
@@ -3148,6 +3159,7 @@ impl SceneCaptureConfig {
             gate_dials,
             hotel_express,
             hour,
+            weather,
             unseen_travel_rate,
             wears,
             player_at,

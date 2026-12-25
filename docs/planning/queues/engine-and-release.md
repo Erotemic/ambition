@@ -199,6 +199,3 @@ owner page. None has a new failing test yet.
   game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
   lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and
   `frontier_freight_tail_rail_west`.
-- **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
-  of `hub_public_gate_zone`. The cause is not known:
-  `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.

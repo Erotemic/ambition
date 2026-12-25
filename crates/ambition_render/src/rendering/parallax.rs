@@ -431,6 +431,7 @@ fn spawn_parallax_layers(
                     room: Rect::from_center_size(place.center.into(), place.extent.into()),
                     depth: place.depth,
                     with_camera: Vec2::ZERO,
+                    covers: false,
                 },
             ));
         }

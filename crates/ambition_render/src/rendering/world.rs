@@ -1714,6 +1714,23 @@ pub fn exit_mark(zone: ae::Aabb, room: ae::Vec2) -> (f32, BVec2) {
     }
 }
 
+/// The part of an edge exit that its mark is laid on: one cell deep, along the
+/// edge a body crosses to go out. A deep zone (the air under a bridge) is
+/// marked where it starts, and is not filled.
+fn exit_line(zone: ae::Aabb, room: ae::Vec2) -> ae::Aabb {
+    let (half, center) = (zone.half_size(), zone.center());
+    let along_x = half.y >= half.x;
+    let (depth, at, room) = if along_x { (half.x, center.x, room.x) } else { (half.y, center.y, room.y) };
+    let line = depth.min(EXIT_CELL_UNITS * 0.5);
+    // Toward the inside of the room, away from the side it goes out at.
+    let inward = if at * 2.0 < room { depth - line } else { line - depth };
+    if along_x {
+        ae::Aabb::new(center + ae::Vec2::new(inward, 0.0), ae::Vec2::new(line, half.y))
+    } else {
+        ae::Aabb::new(center + ae::Vec2::new(0.0, inward), ae::Vec2::new(half.x, line))
+    }
+}
+
 /// A zone drawn as a way that cannot be gone through both ways
 /// ([`one_way_sign`]).
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -1770,9 +1787,11 @@ pub fn spawn_loading_zone(
     // A `Door` is a standing prop: a bottom-centre anchor plants its feet on
     // the floor face of the trigger box, and it keeps its authored aspect.
     // An edge-exit or walk zone is an opening of any length: one cell of its
-    // mark is repeated over the box and turned to the way out ([`exit_mark`]).
+    // mark is repeated over it and turned to the way out ([`exit_mark`]).
     let grounded = matches!(zone.activation, LoadingZoneActivation::Door);
-    let (turn, laid) = exit_mark(zone.aabb, world.size);
+    let marked = if edge_exit { exit_line(zone.aabb, world.size) } else { zone.aabb };
+    let (turn, _) = exit_mark(zone.aabb, world.size);
+    let (_, laid) = exit_mark(marked, world.size);
     let (render, sprite_pos, anchor) = if grounded {
         let height = size.y;
         let width = height * DOOR_SPRITE_ASPECT;
@@ -1780,7 +1799,7 @@ pub fn spawn_loading_zone(
         let foot = zone.aabb.center() + ae::Vec2::new(0.0, zone.aabb.half_size().y);
         (BVec2::new(width, height), foot, Anchor::BOTTOM_CENTER)
     } else {
-        (laid, zone.aabb.center(), Anchor::CENTER)
+        (laid, marked.center(), Anchor::CENTER)
     };
     let sprite_key = game_assets::loading_zone_sprite(zone.activation);
     let mut sprite = match assets {
@@ -3617,6 +3636,24 @@ mod zone_presentation_tests {
         assert_eq!(mark(0.0, 0.0, 16.0, 352.0), ((-1.0, 0.0), (16.0, 352.0)));
         assert_eq!(mark(200.0, 0.0, 160.0, 16.0), ((0.0, 1.0), (16.0, 160.0)));
         assert_eq!(mark(200.0, 464.0, 160.0, 16.0), ((0.0, -1.0), (16.0, 160.0)));
+    }
+
+    /// An exit is marked by one line where a body crosses into it: the ordinary
+    /// one is that line, and a deep one is not filled.
+    #[test]
+    fn an_exit_is_marked_by_one_line_at_its_inner_edge() {
+        let room = ae::Vec2::new(2400.0, 1536.0);
+        let zone = |min: (f32, f32), size: (f32, f32)| ae::aabb_from_min_size(ae::Vec2::new(min.0, min.1), ae::Vec2::new(size.0, size.1));
+        let c = EXIT_CELL_UNITS;
+        for (authored, line) in [
+            (zone((16.0, 1152.0), (2368.0, 384.0)), zone((16.0, 1152.0), (2368.0, c))),
+            (zone((0.0, 0.0), (2400.0, 64.0)), zone((0.0, 64.0 - c), (2400.0, c))),
+            (zone((0.0, 200.0), (32.0, 300.0)), zone((32.0 - c, 200.0), (c, 300.0))),
+            (zone((2368.0, 200.0), (32.0, 300.0)), zone((2368.0, 200.0), (c, 300.0))),
+            (zone((2400.0 - c, 200.0), (c, 300.0)), zone((2400.0 - c, 200.0), (c, 300.0))),
+        ] {
+            assert_eq!(exit_line(authored, room), line, "{authored:?}");
+        }
     }
 
     #[test]

@@ -178,6 +178,7 @@ fn sync_captures(
                     Tonemapping::None,
                     Msaa::Off,
                     NoIndirectDrawing,
+                    bevy::light::cluster::ClusterConfig::Single,
                     Name::new("Spatial portal camera"),
                     Camera {
                         order: camera.order,

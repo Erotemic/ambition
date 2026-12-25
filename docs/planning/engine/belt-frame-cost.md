@@ -181,6 +181,11 @@ that walk. So 67 of 76 bodies reuse their step, and more of this stage gives lit
 - **People with hours and journeys** must keep their time. `journey_dormancy.rs`
   moves a traveler with no live body. Look at it before you add another way.
 
+**Scenes that are not due (BUILT 2026-12-25).** 16 scenes can start in the belt. Each tick searched the
+bodies of the room for the roles of each one, and then asked its story flags. Now the questions of the
+line that come before its first role are asked first (`PreparedCondition::opening`). CPU time for a tick
+(`headless --bench`, debug build, 4 pairs): median 17.8 ms against 18.1. That is within the noise.
+
 ## Stage 5: still floors are not platforms (less `T`)
 
 122 of the 183 platforms are hidden floors with a speed of 0: tracks, decks and
@@ -211,6 +216,19 @@ and many run at the same time. So this stage is worth less than stage 4.
 **First part BUILT, 2026-12-24.** The five gate systems no longer look at each prop
 each frame (`GateProps`), a prop with one picture is drawn once (`animate_props`), and
 the autosave compares the save only after a write. Not timed in a game.
+
+**What the 2.5D view costs (2026-12-25, the 22:36Z capture, Tracy times).** Little: its own
+systems take 1.1 ms of a 45 ms frame, the systems of its 26 shader materials 0.7, and an unseen
+body is not sampled. The largest part of it was the GPU's sorting of lights into clusters, for a view
+with no light: about 0.75 ms a frame in buffers and passes. **BUILT:** lights are now
+sorted on the CPU (`cluster_lights_on_the_cpu`). Two rooms draw the same, pixel for pixel. Not
+timed on toothbrush. So look for the rest of `R` elsewhere.
+
+**The motes prepared materials (2026-12-25).** In the 22:36Z capture the renderer prepared plain card
+materials for 0.32 ms a frame (Tracy time), against 1 us when none changes. In the belt the cause was the
+18 motes of the air: each twinkle was a new alpha, so a new material. **BUILT:** a twinkle has
+32 steps, and motes at one step share a material. In 180 frames of the belt: 3 materials, not 2,204
+changes. The time is not measured again.
 
 - The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
   `Update` takes 5.6 ms against 3.1 ms.

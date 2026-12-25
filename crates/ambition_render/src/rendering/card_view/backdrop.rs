@@ -12,17 +12,13 @@ use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
     camera::PresentedViewFrame,
     parallax::{
-        scenery::{HeadOnEye, SceneryLayout}, seen_through_a_portal,
+        scenery::{cover, HeadOnEye, SceneryLayout}, seen_through_a_portal,
         ParallaxLayerVisual, ParallaxPanel, ParallaxWrap, PortalCaptureParallaxLayerVisual,
         TiledParallax,
     },
     per_view::ViewSights,
     retained_entities::RetainedEntities,
 };
-
-/// The largest growth that keeps a turned view covered. Near the horizon the
-/// footprint of a plane has no useful bound.
-const MAX_COVER: f32 = 4.0;
 
 #[derive(Component)]
 pub struct SpatialBackdrop;
@@ -94,26 +90,6 @@ impl Lens {
         let magnification = self.magnification(z)?;
         Some(Rect::from_center_size(self.carry(panel.center(), z), panel.size() * magnification))
     }
-}
-
-/// The card that covers `seen` with the least change to `panel`.
-///
-/// The card slides the least distance that covers `seen`. It grows about
-/// `about` only when `seen` is larger than the card, and it grows at most
-/// [`MAX_COVER`] times. A wrapping row changes only its height: its panels
-/// cover the width together. Thus a slightly turned view sees the card at its
-/// 2D scale, and a card that has to slide follows the camera as very distant
-/// scenery does.
-fn cover(panel: Rect, seen: Rect, about: Vec2, height_only: bool) -> Rect {
-    let axes = if height_only { Vec2::Y } else { Vec2::ONE };
-    let growth = (seen.size() / panel.size() * axes).max_element().clamp(1.0, MAX_COVER);
-    let grown = Rect::from_corners(about + (panel.min - about) * growth, about + (panel.max - about) * growth);
-    let shift = Vec2::select(seen.min.cmplt(grown.min), seen.min - grown.min, Vec2::ZERO)
-        + Vec2::select(seen.max.cmpgt(grown.max), seen.max - grown.max, Vec2::ZERO);
-    // A card larger than `seen` needs at most one of the two shifts on each
-    // axis. A card at its largest growth is centred on what it can not cover.
-    let shift = Vec2::select(grown.size().cmpge(seen.size()), shift, seen.center() - grown.center()) * axes;
-    Rect::from_corners(grown.min + shift, grown.max + shift)
 }
 
 /// The texel region (y down) of `quad` when the same texture is laid over
@@ -254,7 +230,8 @@ pub(super) fn realize(
                 let sample = if let Some(eye) = output.compensated_eye {
                     layout.project(eye, output.bounds_at_depth(PLAY_PLANE_Z)?, depth, wrap, elapsed_s)?
                 } else {
-                    layout.sample(output.bounds_at_depth(z), wrap, elapsed_s)?
+                    let seen = output.bounds_at_depth(z);
+                    layout.covering(layout.sample(seen, wrap, elapsed_s)?, seen, wrap)
                 };
                 return Some((sample.rect, sample.texels, z, image_size));
             }
@@ -389,7 +366,7 @@ mod tests {
         let panel = Rect::from_center_size(Vec2::ZERO, Vec2::splat(100.0));
         let seen = Rect::from_center_size(Vec2::new(30.0, 0.0), Vec2::splat(1.0e6));
         let covered = cover(panel, seen, Vec2::ZERO, false);
-        assert_eq!(covered.size(), Vec2::splat(100.0 * MAX_COVER));
+        assert_eq!(covered.size(), Vec2::splat(100.0 * crate::rendering::parallax::scenery::MAX_COVER));
         assert_eq!(covered.center(), seen.center());
     }
 }

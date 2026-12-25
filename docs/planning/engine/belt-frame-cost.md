@@ -123,6 +123,10 @@ and not faster than 450 px/s. What is prepared stays while the door is one of th
 four nearest. A door taken at speed uses the covered transition. Unit tested; not
 counted in a crossing of the belt.
 
+**Not done:** a passenger of a train is not seen as fast, so a train ride still prepares
+each room on the way
+([S69](../static-code-review-2026-12-24.md#s69-a-train-passenger-still-prepares-the-room-behind-each-door-that-the-train-goes-past)).
+
 **Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
 belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
 `frontier_freight_cars` (the belt is not its neighbour) and loads again in

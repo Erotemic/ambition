@@ -112,7 +112,12 @@
     // The Math gate hall (arrivals).
     "math_hall_west": (),
     "math_hall_east": (),
-    "math_hall_lamps": (),
+    "math_cube_lamp": (),
+    "math_octahedron_lamp": (),
+    "math_icosahedron_lamp": (),
+    "math_pi_banner": (),
+    "math_sigma_banner": (),
+    "math_infinity_banner": (),
     // Hylbert's ballroom: the game show, its goats and its car.
     "math_ballroom_room": (),
     "math_goat": (),

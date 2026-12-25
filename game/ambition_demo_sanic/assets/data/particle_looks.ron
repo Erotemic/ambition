@@ -1,0 +1,6 @@
+// The particle looks that Sanic changes (schema `particle_looks`). It changes
+// none now: each meaning keeps the shared look
+// (`crates/ambition_vfx/data/particle_looks.ron`, which also says what a row can
+// state). A row here replaces the shared one; an empty row has no particles.
+{
+}

@@ -370,6 +370,16 @@ impl Default for BrainProfile {
 }
 
 impl BrainProfile {
+    /// Whether this policy engages a foe and attacks it, and does not only
+    /// stand, wander or react.
+    pub fn fights(&self) -> bool {
+        use CharacterBrainTemplate as T;
+        self.aggro_radius > 0.0 && match self.template {
+            T::MeleeBrute | T::Skirmisher | T::Sniper | T::ChargeCrash | T::Smash | T::Aerial | T::Fighter => true,
+            T::StandStill | T::TurnToVisitors | T::Dummy | T::Wanderer => false,
+        }
+    }
+
     /// The speed this driver patrols a body at: its effort against the body's
     /// own top speed. Computed where a driver is lowered, never stored, so a
     /// policy swapped in later (a provocation) paces the body by its own effort.

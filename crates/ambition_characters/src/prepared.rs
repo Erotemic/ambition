@@ -1344,8 +1344,9 @@ pub struct PreparedCharacterDefinition {
     /// the charge is a fact about the CHARACTER rather than about which arm of
     /// [`PreparedKit`] built it.
     pub ranged_execution: crate::brain::RangedExecution,
-    /// The policy this creature adopts when provoked, RESOLVED: its own
-    /// [`CharacterDefinition::provoked_profile_ref`], else its provider's
+    /// The policy this creature adopts when provoked, RESOLVED: its named
+    /// [`CharacterDefinition::provoked_profile_ref`], else its own policy if that
+    /// one fights, else (a body with an attack) its provider's
     /// declared default. `None` means it cannot be provoked.
     pub provoked_profile: Option<crate::brain::BrainProfile>,
     /// The same policy's CANONICAL ID, kept beside the value.
@@ -2202,15 +2203,6 @@ fn finalize_character(
     // health below. A game can then state a whole creature in its row.
     let locomotion = locomotion.or_else(|| catalog?.locomotion(&id));
     let contact_damage = contact_damage.or_else(|| catalog_row?.contact_damage);
-    // The policy a provocation installs: the character's own, else its
-    // provider's declared default, else none, and a character with none is not
-    // provokable. The default is a fighter's, so only a body that can hurt
-    // takes it: one with nothing to hit with chased its foe and did nothing.
-    let provoked_profile_ref = own_provoked_profile.or_else(|| {
-        (kit.can_hurt() || contact_damage.is_some())
-            .then(|| authorities.declarations.as_ref()?.provoked_profile(&provider).cloned())
-            .flatten()
-    });
     let autonomous_policy = autonomous_policy.or_else(|| {
         let row = catalog_row?;
         match (&row.autonomous_profile, &row.named_autonomous_profile) {
@@ -2221,6 +2213,28 @@ fn finalize_character(
             (None, None) => None,
         }
     });
+    // See `resolve_autonomous_profile`: provider-relative, inline XOR named, and
+    // a name nobody authored is a refusal.
+    let autonomous_profile = resolve_autonomous_profile(&id, &provider, autonomous_policy.as_ref(), profiles);
+    // The policy a provocation installs, with the id a binding records: the one
+    // the character names for it, else its own way to fight, else its
+    // provider's declared default, else none, and a character with none is not
+    // provokable. The default is a fighter's, so only a body that can hurt
+    // takes it: one with nothing to hit with chased its foe and did nothing.
+    let named = |reference: &crate::brain::BrainProfileRef| {
+        (resolve_named_profile(&id, &provider, reference, profiles), reference.resolve_in(&provider))
+    };
+    let provoked = match (&own_provoked_profile, autonomous_profile.filter(crate::brain::BrainProfile::fights)) {
+        (Some(reference), _) => Some(named(reference)),
+        (None, Some(own)) => Some((own, match &autonomous_policy {
+            Some(crate::actor::AutonomousPolicy::Named(reference)) => reference.resolve_in(&provider),
+            // An inline policy has no name of its own: its character's.
+            _ => crate::brain::BrainProfileRef::new(format!("{id}.own")).resolve_in(&provider),
+        })),
+        (None, None) if kit.can_hurt() || contact_damage.is_some() => authorities.declarations.as_ref()
+            .and_then(|declarations| declarations.provoked_profile(&provider)).map(named),
+        (None, None) => None,
+    };
     let death_traits = death_traits.or_else(|| catalog_row?.death_traits.clone());
     let mount = mount.or_else(|| catalog_row?.mount.clone());
     let hands = hands.or_else(|| catalog_row?.hands.clone());
@@ -2326,27 +2340,11 @@ fn finalize_character(
         }),
         contact_damage,
         guards: catalog_row.map_or_else(Vec::new, |row| row.guards.clone()),
-        // See `resolve_autonomous_profile`: provider-relative, inline XOR named, and a name nobody
-        // authored is a refusal.
-        autonomous_profile: resolve_autonomous_profile(
-            &id,
-            &provider,
-            autonomous_policy.as_ref(),
-            profiles,
-        ),
+        autonomous_profile,
         ranged_vfx,
         ranged_execution,
-        // ⛔ NAMED ONLY, AND IT CALLS THE NAMED HALF DIRECTLY. This used to go
-        // through `resolve_autonomous_profile` with a literal `None` inline
-        // argument — a caller passing a constant into a parameter that exists
-        // for somebody else, which is the shape that made the impossible
-        // combination look reachable. There is no inline provoked policy.
-        provoked_profile: provoked_profile_ref
-            .as_ref()
-            .map(|named| resolve_named_profile(&id, &provider, named, profiles)),
-        provoked_profile_id: provoked_profile_ref
-            .as_ref()
-            .map(|reference| reference.resolve_in(&provider)),
+        provoked_profile: provoked.as_ref().map(|(profile, _)| *profile),
+        provoked_profile_id: provoked.map(|(_, id)| id),
         practice_target,
         empowered,
         wallet_shield,

@@ -8,7 +8,11 @@ use ambition_content_schemas::rules::Day;
 use ambition_render::rendering::daylight::DaylightStyle;
 #[cfg(feature = "render")]
 use ambition_sprite_sheet::game_assets::ParallaxTheme;
-use ambition_time::DayCycle;
+use ambition_combat::events::SetFlagsRequested;
+use ambition_persistence::save::AmbitionGameSave;
+use ambition_platformer2d_shared_tangle::lifecycle::RoomReplay;
+use ambition_platformer2d_shared_tangle::schedule::{Platformer2dSimulationPhase, SimScheduleExt as _};
+use ambition_time::{DayClock, DayCycle};
 use bevy::prelude::*;
 
 /// The clock of the pack's `day`.
@@ -36,12 +40,50 @@ pub fn daylight(day: &Day) -> DaylightStyle {
     }
 }
 
+/// The world flag that is set on `weekday` (0 to 6; day 1 is weekday 1, as in
+/// `npc_lives.ron`). A placement's `present_when` reads it, so a visitor can
+/// come on some days of the week.
+pub fn weekday_flag(weekday: u32) -> String {
+    format!("calendar.weekday.{weekday}")
+}
+
+/// The weekday flags to write on `day`: today's on, and each other one that
+/// is still set off.
+fn weekday_changes(day: u32, is_set: impl Fn(&str) -> bool) -> Vec<(String, bool)> {
+    (0..7)
+        .map(|weekday| (weekday_flag(weekday), weekday == day % 7))
+        .filter(|(flag, on)| is_set(flag) != *on)
+        .collect()
+}
+
+/// Keep the weekday flags at the clock's day.
+fn keep_the_weekday(clock: Res<DayClock>, save: Res<AmbitionGameSave>, mut flags: MessageWriter<SetFlagsRequested>) {
+    if clock.day == 0 {
+        return;
+    }
+    let changes = weekday_changes(clock.day, |flag| save.data().flag(flag));
+    if !changes.is_empty() {
+        flags.write(SetFlagsRequested { changes, reply: None, written: None });
+    }
+}
+
 pub struct AmbitionDayPlugin;
 
 impl Plugin for AmbitionDayPlugin {
     fn build(&self, app: &mut App) {
         let day = app.world().resource::<crate::tuning::AmbitionTuning>().0.day.clone();
         app.insert_resource(day_cycle(&day));
+        let sim = app.sim_schedule();
+        // Where the milestones ask: before the flags of this tick are applied.
+        app.add_systems(
+            sim,
+            keep_the_weekday
+                .after(Platformer2dSimulationPhase::Cutscene)
+                .before(Platformer2dSimulationPhase::GameplayEffects)
+                .run_if(resource_exists::<DayClock>)
+                .run_if(resource_exists::<AmbitionGameSave>)
+                .run_if(not(resource_exists::<RoomReplay>)),
+        );
         // The light is the renderer's veil; the clock is the simulation's.
         #[cfg(feature = "render")]
         app.insert_resource(daylight(&day));
@@ -58,6 +100,16 @@ mod tests {
     fn the_phase_keys_the_music_accepts_are_the_clocks() {
         let clock: Vec<&str> = ambition_time::DayPhase::ALL.iter().map(|phase| phase.key()).collect();
         assert_eq!(clock, ambition_audio::content_schema::DAY_PHASE_KEYS.to_vec());
+    }
+
+    #[test]
+    fn one_weekday_flag_is_set_and_it_is_todays() {
+        let on = |flag: &str| flag == "calendar.weekday.6";
+        assert_eq!(weekday_changes(6, on), [], "the day has not changed");
+        assert_eq!(
+            weekday_changes(7, on),
+            [("calendar.weekday.0".to_owned(), true), ("calendar.weekday.6".to_owned(), false)]
+        );
     }
 
     /// Each phase of Ambition's day lasts a while, in its order round the clock.

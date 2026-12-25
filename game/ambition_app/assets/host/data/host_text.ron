@@ -34,6 +34,8 @@
     "menu.page.system": "System",
     "menu.items.title": "EQUIPMENT",
     "menu.map.title": "MAP",
+    // `{time}` is on the 24 hour clock.
+    "menu.map.time": "Day {day}, {time}",
     "menu.map.unmapped": "No map of this place.",
     "menu.map.empty": "No rooms discovered",
     "menu.map.here": "You are here",

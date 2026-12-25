@@ -629,7 +629,7 @@ fn the_opening_is_played_the_barrows_first() {
 
 /// Start at the decision to rest. Keep the normal raid inputs and camera.
 #[test]
-#[ignore = "record the workshop fight and the farewell"]
+#[ignore = "dev check: record the workshop fight and the farewell"]
 fn scout_defends_the_workshop_at_night() {
     let mut app = workshop(false);
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
@@ -644,7 +644,7 @@ fn scout_defends_the_workshop_at_night() {
 
 /// Start with the two travelers at the office. Play the fight with normal inputs.
 #[test]
-#[ignore = "plays the encounter on the shipped simulation"]
+#[ignore = "dev check: plays the encounter on the shipped simulation"]
 fn the_party_drives_off_the_bear() {
     use crate::alices_reading_reaches_bob::run_line;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};

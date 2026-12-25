@@ -3220,6 +3220,24 @@
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
+      "id": "resident.out_of_patience",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "true while a body owes the resident so much that they do more than refuse it"
+    },
+    {
       "id": "resident.witnessed_death",
       "kind": "condition",
       "params": [
@@ -3494,7 +3512,7 @@
     "crates/ambition_held_items/src/lib.rs": "3643c45235323c91",
     "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/property.rs": "946f9fadd717ad8d",
+    "crates/ambition_npc_lives/src/property.rs": "8357ba6af6c5b84a",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e64c5520509d6a4",
@@ -3503,7 +3521,7 @@
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
     "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1274fe0bbec3abe2",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
-    "crates/ambition_platformer2d_actor/src/body/watch.rs": "37f0b4dd473138fa",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "d2cdcac33896cfad",
     "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
     "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "05f9bb9a6c94175a",

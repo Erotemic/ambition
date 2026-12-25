@@ -81,6 +81,34 @@ fn run(sim: &mut Sim, command: &str) {
     sim.step_n(base(), 2);
 }
 
+/// The mirror is past her patience: she puts the player in the street, once
+/// for a bill, and the player can go back in and settle it.
+#[test]
+fn mae_throws_out_who_breaks_the_mirror() {
+    let mut sim = room_with(WHISTLE, Default::default());
+    smash(&mut sim, "whistle_mirror");
+    assert!(holds(&mut sim, "out_of_patience"));
+    for frame in 0..60 * 20 {
+        if sim.observation().active_room == "frontier_main_street" && save(&mut sim).flag("west_landed_in_the_street") {
+            break;
+        }
+        sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..base() });
+    }
+    assert_eq!(sim.observation().active_room, "frontier_main_street");
+    for frame in 0..60 * 6 {
+        sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..base() });
+    }
+    assert!(sim.observation().player_pos.0 > 416.0 + 80.0, "thrown clear of the door: {:?}", sim.observation().player_pos);
+    // Back in: she does not do it twice.
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut sim = room_with(WHISTLE, saved);
+    sim.step_n(base(), 60 * 4);
+    assert_eq!((sim.observation().active_room.as_str(), bill(&mut sim)), (WHISTLE, 40));
+    run(&mut sim, "forgive");
+    assert!(!holds(&mut sim, "out_of_patience"));
+}
+
 #[test]
 fn mae_keeps_a_bill_and_takes_payment_or_work() {
     let mut sim = room_with(WHISTLE, Default::default());
@@ -94,8 +122,10 @@ fn mae_keeps_a_bill_and_takes_payment_or_work() {
     assert_eq!(bill(&mut sim), 42);
     assert!(holds(&mut sim, "bars"));
 
-    // The save keeps it.
-    let saved = save(&mut sim);
+    // The save keeps it. She has thrown the player out already.
+    let mut saved = save(&mut sim);
+    saved.set_flag("west_thrown_out", true);
+    saved.set_flag("west_landed_in_the_street", true);
     drop(sim);
     let mut sim = room_with(WHISTLE, saved.clone());
     assert_eq!(bill(&mut sim), 42);

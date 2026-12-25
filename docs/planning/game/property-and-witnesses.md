@@ -1,7 +1,8 @@
 # People see what you break
 
-**State:** the Wet Whistle has it (2026-12-24): Mae sees it, says so, keeps a
-bill and stops serving. Anger, the sheriff and the next rooms are open. It is an
+**State:** the Wet Whistle has it: Mae sees it, says so, keeps a bill, stops
+serving, and throws out who breaks the mirror (2026-12-25). The next rooms are
+open. It is an
 item of the [Western queue](../queues/western.md).
 **First place:** the Wet Whistle in Dry Dock, with Mae Calloway behind the bar.
 **Owners of the parts:** [breakable
@@ -25,6 +26,11 @@ they remember it. A player can put it right.
   a bill, and only when the owner is in the room, alive and near enough to see.
 - The bill is in `ResidentWitnesses`: it rolls back and it is saved. The owner
   says a `property.broken` line, or a `property.enough` line at the limit.
+- At the row's `patience`, `resident.out_of_patience` is true. What the owner
+  does is a scene. Mae knocks Scout into the street, once for a bill
+  (`west_thrown_out_of_the_whistle` in `cutscenes/west.ron`).
+- Somebody else who breaks a thing goes on no bill. The owner says a
+  `property.someone_else` line, so the player hears who gets the blame.
 - Dialogue asks `resident.is_owed`, `resident.bars` and `resident.can_settle`,
   and prints `owed_to(...)`. `resident.settle` takes the coins, and
   `resident.forgive` ends the bill for work done. Mae offers both.
@@ -50,22 +56,18 @@ they remember it. A player can put it right.
 
 ## Items
 
-1. **The angry step.** At a second limit, or for the mirror and the piano, the
-   owner does what their character says: throws the player out, calls the
-   sheriff, or fights. The band stops for a moment.
-2. **Someone else did it.** An enemy or a companion that breaks a thing gets the
-   blame, and the owner says so. Now such a thing goes on no bill.
-3. **Nobody saw it.** Mae finds the broken glass later and does not know who
-   did it.
-4. **The next rooms.** The inn at Hobford and the shops of the Capital.
+1. **Nobody saw it.** The owner finds the broken glass later and does not know
+   who did it. It needs a room that its owner leaves.
+2. **The next rooms.** The inns, and the shops of the Capital, which have
+   things to break and no keepers.
 
 ## Acceptance
 
 - Done, in `mae_keeps_a_bill.rs`: mugs and the mirror add up, the bill saves,
   payment or work ends it, the Marshal's picture costs nothing, and the brawl of
   the date goes on no bill.
-- An owner who is thrown out of patience does one visible thing, and the player
-  can put it right afterwards.
+- Done, in the same file: an owner who is out of patience does one visible
+  thing, and the player can put it right afterwards.
 
 ## Open choices
 

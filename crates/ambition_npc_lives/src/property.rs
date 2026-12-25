@@ -39,6 +39,8 @@ pub struct RoomProperty {
     pub limit: u32,
     /// From the first flag until the second, nothing goes on the bill.
     pub excused: Option<(String, String)>,
+    /// At this debt the owner is out of patience (`resident.out_of_patience`).
+    pub patience: Option<u32>,
 }
 
 impl RoomProperty {
@@ -76,20 +78,28 @@ pub(crate) fn see_what_broke(
         witnesses.bills.settle(now);
     }
     // One swing can break a shelf: the owner says one thing about it.
-    let mut remarks = BTreeMap::<LiveRoomInstance, (u32, Entity)>::new();
+    let mut remarks = BTreeMap::<LiveRoomInstance, (&str, Entity)>::new();
     for broken in breaks.read() {
         let Some(property) = specs.definition_in(broken.room).and_then(|room| book.0.get(room.id())) else { continue };
         let worth = property.worth_of(&broken.thing);
         let excused = property.excused.as_ref().is_some_and(|(from, until)| {
             save.as_ref().is_some_and(|save| save.data().flag(from) && !save.data().flag(until))
         });
-        let Some(source) = broken.by.and_then(|by| players.get(by).ok()).filter(|_| worth > 0 && !excused) else { continue };
+        let Some(by) = broken.by.filter(|_| worth > 0 && !excused) else { continue };
         let Some(extent) = senses.resolve() else { continue };
         let seen_by = owners.iter().find(|(body, form, at, health)| {
             form.id() == property.owner && health.alive() && rooms.of(*body) == Some(broken.room)
                 && Viewport::around(at.pos, extent).contains(broken.at)
         });
         let Some((owner, ..)) = seen_by else { continue };
+        // A guest of the house who breaks a thing gets the blame for it, and
+        // the player hears so. The bill is for players only.
+        let Ok(source) = players.get(by) else {
+            if by != owner {
+                remarks.entry(broken.room).or_insert(("property.someone_else", owner));
+            }
+            continue;
+        };
         let row = BillRow {
             owner: property.owner.clone(),
             source: source.as_str().to_owned(),
@@ -99,13 +109,15 @@ pub(crate) fn see_what_broke(
         };
         witnesses.bills.write(RoomWrite { room: broken.room, tick: now }, row);
         let owed = witnesses.bills.owed(&property.owner, source.as_str()) as u32;
-        let enough = u32::from(owed >= property.limit);
-        let said = remarks.entry(broken.room).or_insert((enough, owner));
-        said.0 = said.0.max(enough);
+        let said = remarks.entry(broken.room).or_insert(("property.broken", owner));
+        said.0 = match said.0 {
+            "property.enough" => "property.enough",
+            _ if owed >= property.limit => "property.enough",
+            _ => "property.broken",
+        };
     }
-    for (room, (enough, owner)) in remarks {
+    for (room, (occasion, owner)) in remarks {
         let Ok((_, form, at, _)) = owners.get(owner) else { continue };
-        let occasion = if enough > 0 { "property.enough" } else { "property.broken" };
         let line = catalog.occasion_line(form.id(), occasion, (now / 60) as u32);
         if let Some(line) = line {
             vfx.write(ambition_vfx::vfx::VfxInRoom {
@@ -211,6 +223,19 @@ pub(crate) fn publish(app: &mut App) {
             ask(world, args, "bars", |world, owner, _, owes| {
                 let book = world.get_resource::<PropertyBook>();
                 owes > 0 && book.is_some_and(|book| book.0.values().any(|room| room.owner == owner && owes as u32 >= room.limit))
+            })
+        },
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("resident", "out_of_patience"),
+            summary: "true while a body owes the resident so much that they do more than refuse it",
+            params: &[RESIDENT, WHO],
+        },
+        |world, args| {
+            ask(world, args, "out_of_patience", |world, owner, _, owes| {
+                let book = world.get_resource::<PropertyBook>();
+                book.is_some_and(|book| book.0.values().any(|room| room.owner == owner && room.patience.is_some_and(|most| owes >= most as i32)))
             })
         },
     );

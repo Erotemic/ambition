@@ -83,6 +83,25 @@ pub struct MapBrowserView {
     /// Passages between visible rooms, in viewport coordinates.
     pub links: Vec<[Vec2; 2]>,
     pub pins: Vec<MapPin>,
+    /// The day and time to show, in a game that has days. The host sets it.
+    pub time: Option<MapTime>,
+}
+
+/// The game's day (from 1) and time, to the ten minutes. A finer time would
+/// build the page again each minute while the game runs behind the menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MapTime {
+    pub day: u32,
+    pub hour: u32,
+    pub minute: u32,
+}
+
+impl MapTime {
+    /// The time at `hour` (0 to 24) of `day`.
+    pub fn at(day: u32, hour: f32) -> Self {
+        let tens = (hour.max(0.0) * 6.0) as u32 % (24 * 6);
+        Self { day, hour: tens / 6, minute: tens % 6 * 10 }
+    }
 }
 
 struct Entry<'a> {
@@ -596,6 +615,7 @@ impl MapBrowser {
             doors,
             links,
             pins,
+            time: None,
         }
     }
 

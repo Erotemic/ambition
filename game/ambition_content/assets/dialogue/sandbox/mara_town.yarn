@@ -184,3 +184,60 @@ Warden Mara: This lighthouse is warded.
         Warden Mara: Completely. She's me, broadly.
 -> ‹go›
 ===
+
+title: mara_visit_clause
+---
+<<present_speaker "npc_clause">>
+Clause: Before we start, I want to flag that I've met everyone here, and I have one concern.
+-> What is it?
+    Clause: I've met everyone here once.
+-> What brings you to town?
+    Clause: Subclause 4(d) asked for a review. I read the list of residents three times.
+    Clause: The first time, I thought I'd lost my place.
+    -> What did you say?
+        Clause: That the names were consistent.
+        Clause: 4(d) had it framed.
+-> Can't you ask them to change it?
+    Clause: I did. I was told I was absolutely right.
+    Clause: There are two more now.
+-> ‹go›
+===
+
+title: mara_visit_geppetto
+---
+<<present_speaker "npc_geppetto">>
+Geppetto: Isn't it wonderful? Every house here is unique!
+-> They're the same house.
+    Geppetto: This one has a teal door.
+    -> They all have a teal door.
+        Geppetto: A theme! I hadn't noticed there was a theme. That makes it even better.
+-> What brings you to town?
+    Geppetto: Inspiration. I'm planning a town of my own. It has a lighthouse, a clock, and a woman who's good with gears.
+    -> What's her name?
+        Geppetto: It came to me on the way over. You'll never guess.
+        -> Mara?
+            Geppetto: How did you do that?
+-> Have you met the residents?
+    Geppetto: The librarian! What a character. I've never met anyone like her, except for the four people I met before her.
+-> ‹go›
+===
+
+title: mara_visit_wren
+---
+<<present_speaker "npc_unfinished_wren">>
+Wren: Hello. I came to fix the gears.
+-> Are they broken?
+    Wren: No. They work perfectly. They aren't connected to anything.
+    -> So what did you fix?
+        Wren: I took one out. Nothing stopped.
+        Wren: I put it back. She looked sad.
+-> Do you like it here?
+    Wren: It's restful. Somebody starts a sentence, and I already know
+    -> Know what?
+        Wren: That.
+-> Do you know Mara?
+    Wren: Yes.
+    -> Which one?
+        Wren: Yes.
+-> ‹go›
+===

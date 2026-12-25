@@ -707,6 +707,7 @@ smash.hold_state	component-canonical	SmashHoldState	bevy_ggrs canonical codec sn
 tables.at_activity	component-clone	AtActivity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 tables.band_songs	component-clone-custom-checksum	BandSongs	bevy_ggrs clone snapshot + the song on each stage where a player sits in: its clock and each player's run
 tables.poker_games	component-clone-custom-checksum	PokerGames	bevy_ggrs clone snapshot + each open table: its cards, chips, players, pace and pending arrivals
+tables.scattered_deck	component-clone-custom-checksum	ScatteredDeck	bevy_ggrs clone snapshot + the deck thrown about each room: where each card is that nobody has picked up
 tables.war_games	component-clone-custom-checksum	WarGames	bevy_ggrs clone snapshot + each open game of War: the piles, the players and the pace
 world.clock_jumps_in_rooms	resource-clone-custom-checksum	ClockJumpsInRooms	bevy_ggrs clone snapshot + the day-clock jumps rooms made within the rewind horizon, which the replay of another room takes on their ticks
 world.trains_seen	resource-clone-custom-checksum	TrainsSeen	bevy_ggrs clone snapshot + where each timetabled car was when a room last showed it, Debug-text FNV

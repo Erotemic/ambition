@@ -1116,6 +1116,10 @@ title: hobford_duckworth
 
 title: hobford_war_invitation
 ---
+<<if verdict("fifty_two.open", "npc_hobford_duckworth") == "not_satisfied">>
+    Duckworth: It was. It's on the floor now, look.
+    <<stop>>
+<<endif>>
 <<if verdict("world.flag_set", "war.hobford_inn.winner.player") == "satisfied">>
     Duckworth: It is, and you're ahead. Sir Cumference would like another go at you.
 <<else>>
@@ -1127,8 +1131,28 @@ title: hobford_war_invitation
 -> Deal me in.
     Duckworth: Right. No money on it. That's a rule.
     <<command "war.sit" "@initiator" "hobford_inn">>
+-> Do you know any other games?
+    <<jump hobford_fifty_two>>
 -> Another time.
     Duckworth: We'll be here.
+===
+
+title: hobford_fifty_two
+---
+<<if verdict("world.flag_set", "fifty_two.npc_hobford_duckworth.won") == "satisfied">>
+    Duckworth: 52 Pickup again? You brought back all fifty-two last time. I checked.
+<<else>>
+    Duckworth: There's 52 Pickup. Cricket showed me. Do you want to play?
+<<endif>>
+-> How do you play it?
+    Duckworth: It's quicker if I show you.
+    <<jump hobford_fifty_two>>
+-> I want to play.
+    Duckworth: Right you are.
+    <<command "fifty_two.throw" "@initiator" "npc_hobford_duckworth">>
+    Duckworth: That's fifty-two. Now you pick them up.
+-> Maybe not.
+    Duckworth: No, that's sensible.
 ===
 
 title: hobford_cricket

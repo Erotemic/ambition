@@ -1597,6 +1597,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "fifty_two.throw",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that picks the cards up: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "thrower",
+          "summary": "the character id of who throws the deck, in the same room"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/fifty_two.rs",
+      "summary": "a character throws a deck of 52 cards about the room, for a player to pick up; `activity.ended fifty_two.<thrower>` answers won when the last card is picked up"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "fire.flare",
       "kind": "command",
       "outcomes": [],
@@ -3026,6 +3047,19 @@
       "summary": "the party ended the outing before it completed the objective"
     },
     {
+      "id": "fifty_two.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "thrower",
+          "summary": "the character id of who throws the deck, in the same room"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/fifty_two.rs",
+      "summary": "true where a character can throw a deck about the room: the character is in a live room, and no deck is on its floor"
+    },
+    {
       "id": "fire.is_lit",
       "kind": "condition",
       "params": [
@@ -3462,6 +3496,7 @@
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
+    "game/ambition_tables/src/fifty_two.rs": "0969dd2204691869",
     "game/ambition_tables/src/poker.rs": "13c76e8d38c82f5c",
     "game/ambition_tables/src/war.rs": "9a7de19523ca6c53"
   }

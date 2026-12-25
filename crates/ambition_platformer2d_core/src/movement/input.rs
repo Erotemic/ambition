@@ -122,6 +122,10 @@ impl<A: ActionKey> ActionEdges<A> {
         set_bit(&mut self.held, b, edge.held);
         set_bit(&mut self.released, b, edge.released);
     }
+    /// What is held, with no press and no release.
+    pub fn held_only(self) -> Self {
+        Self { pressed: 0, released: 0, ..self }
+    }
     /// Set one action's `pressed` bit alone (leaving held/released).
     pub fn set_pressed(&mut self, action: A, on: bool) {
         set_bit(&mut self.pressed, bit(action), on);
@@ -301,6 +305,19 @@ pub struct InputState {
 }
 
 impl InputState {
+    /// The input for a later part of a step that spent this one: what is held
+    /// goes on, and a press or a release does not occur again.
+    pub fn after_its_edges(self) -> Self {
+        Self {
+            movement: self.movement.held_only(),
+            attack_pressed: false,
+            pogo_pressed: false,
+            interact_pressed: false,
+            reset_pressed: false,
+            ..self
+        }
+    }
+
     /// The locomotion stick in the controlled body's local acceleration frame,
     /// as a bare vector for kernel-internal math.
     pub const fn local_axis(self) -> Vec2 {

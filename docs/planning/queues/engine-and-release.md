@@ -186,12 +186,10 @@ owner page. None has a new failing test yet.
   room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
   have two live rooms now. Compare the room, as `roster_of` does, before instanced
   rooms come.
-- **Arrivals inside a painted wall.** (static review S56) The map validator now warns
-  of them: `science.ldtk` (the exit `LoadingZone-409754` of
-  `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
-  and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
-  `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
-  place that the author did not choose.
+- **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
+  game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
+  lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and
+  `frontier_freight_tail_rail_west`.
 - **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
   of `hub_public_gate_zone`. The cause is not known:
   `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.

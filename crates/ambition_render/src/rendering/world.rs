@@ -1759,8 +1759,10 @@ pub fn spawn_loading_zone(
         zone.aabb.center() + ae::Vec2::new(0.0, if ceiling_exit { offset } else { -offset })
     };
     // Also over a zone whose picture the scene draws: a way with no return is
-    // never a surprise.
-    let one_way = one_way_sign(way);
+    // never a surprise. A place to arrive at says so only over a door drawn
+    // here. A gate's zone has no authored exit, and its dial leads through it;
+    // the foot of a train or a lift is no door at all.
+    let one_way = one_way_sign(way).filter(|_| way != ZoneWay::InOnly || zone.shows_marker());
     if let Some((warning, _)) = one_way {
         let sign = spawn_world_label(
             commands,
@@ -3688,5 +3690,29 @@ mod zone_presentation_tests {
             .collect();
         label_by_room.sort_unstable();
         assert_eq!(label_by_room, [(visible_room, true), (scene_label_room, false)]);
+    }
+
+    /// A way out with no return says so in any presentation. A place to
+    /// arrive at says so only over a drawn door: a dialed gate has no
+    /// authored exit, and it does lead somewhere.
+    #[test]
+    fn only_a_drawn_door_says_that_it_is_no_exit() {
+        let room = ae::World::new("room", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new());
+        let signs = |presentation: LoadingZonePresentation, way: ZoneWay| {
+            let mut ecs = World::new();
+            let zone = LoadingZone {
+                id: "gate".into(), name: "the gate".into(),
+                activation: LoadingZoneActivation::Door,
+                aabb: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(16.0)),
+                presentation,
+            };
+            spawn_loading_zone(&mut ecs.commands(), SessionSpawnScope::UNSCOPED, &room, &zone, way, None, None);
+            ecs.flush();
+            let warning = one_way_sign(way).expect("a one-way zone").0;
+            ecs.query::<&Text2d>().iter(&ecs).filter(|text| text.0 == warning).count()
+        };
+        assert_eq!(signs(LoadingZonePresentation::SceneArt, ZoneWay::InOnly), 0);
+        assert_eq!(signs(LoadingZonePresentation::SceneLabel, ZoneWay::InOnly), 1);
+        assert_eq!(signs(LoadingZonePresentation::SceneArt, ZoneWay::OutOnly), 1);
     }
 }

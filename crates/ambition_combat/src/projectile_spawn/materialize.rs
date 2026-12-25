@@ -50,8 +50,8 @@ fn materialize_matching(
         let body = &request.projectile.body;
         // A shot fired on a train is a shot fired on still ground, seen from
         // the train.
-        let mut kin = body.kin;
-        kin.vel += source.shooter.map_or(ambition_platformer2d_core::Vec2::ZERO, |body| support.of(body));
+        let carried = source.shooter.map_or(ambition_platformer2d_core::Vec2::ZERO, |body| support.of(body));
+        let kin = ambition_platformer2d_core::BodyKinematics { vel: body.kin.vel + carried, ..body.kin };
         let mut entity = commands.spawn((
             kin,
             body.game,

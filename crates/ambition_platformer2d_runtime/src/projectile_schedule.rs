@@ -12,6 +12,6 @@ pub use ambition_projectile_combat::{
     charge_projectile_input, step_projectiles,
     ProjectileStepSet,
 };
-pub use ambition_projectiles::collision_world::ProjectileCollisionWorld;
+pub use ambition_projectile_combat::collision_world::ProjectileCollisionWorld;
 pub use ambition_combat::projectile_spawn::materialize_projectiles_for_next_tick;
 pub use ambition_combat::projectile_spawn::materialize_projectiles_for_this_tick;

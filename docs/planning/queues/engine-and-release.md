@@ -15,21 +15,35 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** The Android APK set is 2,390 MiB (2026-12-25, a
-   debug-signed arm64 build on the VM), from 2,565 MiB on 2026-12-24 and 3,181 MiB on
+3. **Make the package smaller.** The Android APK set is 2,289 MiB (2026-12-25 05:35, a
+   debug-signed arm64 build on the VM, all 31,011 files checked), from 2,390 MiB that morning, 2,565 MiB on 2026-12-24 and 3,181 MiB on
    2026-12-20: pictures 1,663, music and sound 483, the native library 212. A phone no
    longer gets the separate parts of 124 songs that play only as a whole mix
    (`unplayed_music_parts`, 265 MiB). The build script now clears the native libraries of
    each other ABI: an old emulator library had put 183 MiB into the phone's APK. The
-   packager checked all 30,524 files. **Nobody has run this set on a device.** Next:
+   packager checked all 30,524 files. **Nobody has run this set on a phone.** The same code built
+   for x86_64 runs on the Android 15 emulator of the VM (2026-12-25): the menu, the hub, the HUD and the touch
+   controls. The arm64 set stops there at its first Java call, most likely a fault of the emulator's
+   ARM translation. Next:
    lossless WebP makes the full-size pictures 13% smaller and decodes at the same speed
    (80 sampled, 2026-12-24): about 9% of the set. The loader must read a format
    from the bytes, and the package check compares the hash of each file, so
    convert before the contract is made. The library is 866 MiB before compression, and the
    sprite part tables are 391 MiB of it (2026-12-24).
-4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
-   of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
-   the graph clearer. Do not carve only because a crate is large.
+   **WebP costs more than it seemed (2026-12-25):** it saves 15% of a picture with its clear pixels kept
+   exact, but it needs a new decoder in 11 lock files and a loader in the place of Bevy's. A tighter PNG saves 0.7%.
+   Look first at the largest art. **Done:** three great forms (Fan Belly, Belle Bloom, Nettle Cap) kept a
+   new picture of each petal for each small bend. Their parts now fill 987 MiB of video memory at full
+   size, from 1,757, and about 70 MiB less of the APK set. GNU-ton's two whole-figure
+   sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
+   forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
+   wardrobes, effects and stages make their names at run time.
+4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
+   `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
+   nor the portals. No other link of the chain is one file: the next is the join of `actor_spawn`
+   with construction, about 70 files. Join two crates when that makes the graph clearer. Do not
+   carve only because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
@@ -150,6 +164,12 @@ and 2.8.
 
 ## Requests
 
+- **The art store holds 1.7 million files, and 83,000 are in use.** (2026-12-25, for Jon) A walk of it fills
+  the file handles of the shared folder: `Too many open files` then stops a first build for a new target, the
+  packager, and git. `sprites.sh --gc --dry-run --grace-days 2` finds 40,215 old bundles and
+  17,768 pictures to remove, 109 GB. It must run with each game and tool closed, so Jon decides. Until
+  then, `echo 2 > /proc/sys/vm/drop_caches` each 20 seconds gets a build through.
+
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
 
@@ -175,12 +195,10 @@ owner page. None has a new failing test yet.
   room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
   have two live rooms now. Compare the room, as `roster_of` does, before instanced
   rooms come.
-- **Arrivals inside a painted wall.** (static review S56) The map validator now warns
-  of them: `science.ldtk` (the exit `LoadingZone-409754` of
-  `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
-  and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
-  `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
-  place that the author did not choose.
+- **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
+  game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
+  lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and
+  `frontier_freight_tail_rail_west`.
 - **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
   of `hub_public_gate_zone`. The cause is not known:
   `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.

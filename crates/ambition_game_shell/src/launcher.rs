@@ -52,7 +52,11 @@ impl Default for ShellLauncherPresentation {
             // menu font (`MenuFont`) fixes it. The cause is not known:
             // `ambition_demo_smash`'s select screen renders `·` with the
             // default font. A composition with no menu font still shows a box.
-            footer: "Arrow keys select · Enter launches".to_owned(),
+            footer: if cfg!(any(target_os = "android", target_os = "ios")) {
+                "Tap a game to play"
+            } else {
+                "Arrow keys select · Enter launches"
+            }.to_owned(),
             exit_label: Some("Exit".to_owned()),
         }
     }

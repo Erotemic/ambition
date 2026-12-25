@@ -110,6 +110,8 @@ the ratios.
   reuses its last step (`SettledMotion`), but water or a ladder anywhere in the
   room stopped that for each body, and the belt has pools at its east end.
   Corrected: only a region that touches the body stops it.
+  `hall_bench --room frontier_belt` (debug build, busy VM): 46 of 76 bodies reuse
+  their step, and a tick is 47.4 ms against 52.4 with `--full-steps`.
   Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.
@@ -128,11 +130,11 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: `movement/authority.rs` (second half) and the movement
-  `kernel.rs`; room `construction` and `publication`; fighter `recovery`,
-  `reeling`, `charge` and `ladder`; `actors/update.rs`; audio and camera files;
-  the drawing code; the Python tools and the submodules.
+- **Code that the static review of 2026-12-24 did not read.** Its
+  [coverage](../static-code-review-2026-12-24.md#coverage) lists what was read.
+  Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
+  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,

@@ -402,6 +402,17 @@ impl LoadCoordinator {
         })
     }
 
+    /// Why each failed work of an active plan failed. A route that needs one
+    /// stays pending.
+    pub fn failures(&self) -> impl Iterator<Item = &crate::LoadFailure> {
+        self.plans.values().filter(|plan| plan.state == LoadPlanState::Active).flat_map(|plan| {
+            plan.work.values().filter_map(|work| match &work.state {
+                LoadWorkState::Failed(failure) => Some(failure),
+                _ => None,
+            })
+        })
+    }
+
     pub fn len(&self) -> usize {
         self.plans.len()
     }

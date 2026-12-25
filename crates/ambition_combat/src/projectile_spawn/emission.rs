@@ -29,6 +29,9 @@ pub(super) struct ProjectileSource {
     pub credit: ProjectileCredit,
     pub presentation: Option<ambition_sfx::BodyPresentationSource>,
     pub identity: Option<(SimId, SpawnOrigin)>,
+    /// The body that fired the shot itself. A shot that another shot made has
+    /// none: its velocity is already in the room.
+    pub shooter: Option<Entity>,
 }
 
 /// The common emission path for body, room, item, and script producers.
@@ -87,6 +90,7 @@ impl ProjectileWriter<'_, '_> {
                 credit: ProjectileCredit::default(),
                 presentation: None,
                 identity: None,
+                shooter: None,
             }
         } else {
             let Ok((_, _, _, session, round, presentation, captured)) = self.sources.get(emitter)
@@ -160,6 +164,7 @@ impl ProjectileWriter<'_, '_> {
                 credit,
                 presentation: presentation.cloned(),
                 identity,
+                shooter: (emitter == request.owner).then_some(emitter),
             }
         };
         if request.reply.is_some() && source.identity.is_none() {

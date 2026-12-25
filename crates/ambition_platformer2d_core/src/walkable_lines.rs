@@ -13,7 +13,7 @@
 //!   in the line, and a flat box top beside it is the same rule.
 //! - A line is one-way. A body lands on it from above and passes it from
 //!   below and from the side; a drop through passes it from above.
-//! - A line that is the top of the earth ([`SurfaceChain::filled`]) is not
+//! - A line that is the top of the earth ([`SurfaceChain::filled`](crate::world::SurfaceChain::filled)) is not
 //!   passed: a body that rises, flies or drops into the hill slides along it.
 //! - A body that stood and did not jump is held on the line where the line
 //!   falls away under it within its slope limit, so it walks down a ramp, a

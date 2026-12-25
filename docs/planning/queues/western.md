@@ -245,3 +245,13 @@ Alternate: one railway or place item, one story part.
   does this on the freight in `scout_and_a_companion_on_the_freight.rs`.
   A companion does not climb ladders: the route finder has no leg for one
   (`navigation/graph.rs`). In the capital it needs the stairs or the lift.
+- **Two hard-edged boxes in the gulch of the Halfway Trestle.** (2026-12-25, seen in a
+  screenshot) `frontier_siding_trestle`: behind the trestle, a flat rectangle of rock about
+  550 by 130 px hangs in the air at x 1016 to 1570, y 1207 to 1337, and a second one is at the
+  west side, at the floor. They come from its scenery (`frontier_high_rail_belt_study`), not
+  from the map. See them with `capture_scene frontier_siding_trestle 1200,768 OUT.png 1280x820
+  --renderer perspective --fit-room`.
+- **Three checks of rooms are red.** (2026-12-25) `no_room_has_out_of_bounds_entities_or_spawn_in_solid` names
+  breakables inside solid blocks in seven rooms, for example `metal_detector_lab` and `noodly_belfry`.
+  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` sends the dog to a place that is not on a
+  surface for its body. In `dive_drill_lunges_through_the_targets` the dive stops 42 px before the slug.

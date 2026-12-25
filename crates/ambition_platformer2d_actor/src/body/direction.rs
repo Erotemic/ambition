@@ -1151,7 +1151,7 @@ pub fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomIns
 }
 
 /// The one body a condition's bound argument names, by the same rules as
-/// [`cast_of`]: `room` (the invocation's) tells apart two bodies carrying it.
+/// `cast_of`: `room` (the invocation's) tells apart two bodies carrying it.
 pub fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
     match carrying_in(world, id, room).as_slice() {
         [] => Err(ConditionOutcome::Unanswerable(format!("no body is `{id}`: it retired"))),

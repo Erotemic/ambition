@@ -33,6 +33,8 @@ pub struct Readiness {
     /// The music the audio context asks for has begun, or it asks for none,
     /// or the App has no music director.
     pub music_begun: bool,
+    /// Why each load that failed did so. A route that needs one stays pending.
+    pub failed: Vec<String>,
 }
 
 impl Readiness {
@@ -61,6 +63,10 @@ impl Readiness {
                 .get_resource::<ambition_platformer2d::platformer::lifecycle::InitialGameplayReadiness>()
                 .is_none_or(|gate| gate.is_ready()),
             music_begun,
+            failed: world
+                .get_resource::<ambition_platformer2d::load::LoadCoordinator>()
+                .map(|loads| loads.failures().map(|failure| failure.developer_detail.clone()).collect())
+                .unwrap_or_default(),
         }
     }
 

@@ -385,4 +385,5 @@ What is known:
 - The ship does not stand still for more than 6 frames at a boundary, at flight speed and in warp, on 4 CPUs.
 - Its size and place on the screen differ by less than 2% over each boundary.
 - The same flight under a session that rewinds goes through the same rooms.
-- Jon has flown it. Then put the lasting facts in the space design, and delete this page.
+
+Then put the lasting facts in the space design, and delete this page.

@@ -202,9 +202,3 @@ owner page. None has a new failing test yet.
 - **A gate shows its plain door before its art.** (2026-12-25) The first frames of the hub draw the plain door
   of `hub_public_gate_zone`. The cause is not known:
   `the_visible_app_builds_its_update_schedule_with_the_gate_network` fails on it.
-- **A room does not open when its entry music is missing.** (2026-12-25) `scripts/content_status.py` says that the
-  game runs without the music. But the load of the first room fails, and the game stays on the
-  launcher (`crates/ambition_platformer2d/src/world_flow/first_room_art.rs`). Decide if music can stop a room.
-- **The peer input payload has a new value and no new identity.** (2026-12-25) `AttackStrengthHint::NoSmash` came with
-  `eb85b905d0`, and `test_the_input_payload_ratchet_holds_against_the_live_tree` is red on it: the identity is
-  still 12.

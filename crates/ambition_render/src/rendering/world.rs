@@ -773,6 +773,51 @@ pub(super) enum FixturePlane {
     Deck,
 }
 
+/// The parts of a water region that show water, as `(min, max)` rectangles from
+/// left to right. Solid ground that starts at or above the waterline hides the
+/// water it fills: a bank a player walks on is stone, not a pane of water.
+///
+/// Ground that starts below the waterline is a bed, and the water covers it. A
+/// block with no colour of its own (a reef rock) is drawn by a prop with another
+/// outline, and the water covers that too.
+/// This is presentation only. The region a body swims in does not change.
+fn open_water<'a>(region: &ae::WaterRegion, blocks: impl IntoIterator<Item = &'a ae::Block>) -> Vec<(ae::Vec2, ae::Vec2)> {
+    let (min, max) = (region.aabb.center() - region.aabb.half_size(), region.aabb.center() + region.aabb.half_size());
+    let solids: Vec<(ae::Vec2, ae::Vec2)> = blocks
+        .into_iter()
+        .filter(|block| matches!(block.kind, ae::BlockKind::Solid) && block.art_color.is_none_or(|[.., alpha]| alpha > 0.0))
+        .map(|block| {
+            let (centre, half) = (block.aabb.center(), block.aabb.half_size());
+            (centre - half, centre + half)
+        })
+        .filter(|(lo, hi)| lo.x < max.x && hi.x > min.x && lo.y < max.y && hi.y > min.y)
+        .collect();
+    let mut edges = vec![min.x, max.x];
+    edges.extend(solids.iter().flat_map(|(lo, hi)| [lo.x.max(min.x), hi.x.min(max.x)]));
+    edges.sort_by(f32::total_cmp);
+    edges.dedup();
+    let mut open: Vec<(ae::Vec2, ae::Vec2)> = Vec::new();
+    for pair in edges.windows(2) {
+        let middle = (pair[0] + pair[1]) * 0.5;
+        // Go down through the ground that is stacked from the waterline.
+        let mut top = min.y;
+        while let Some((_, hi)) = solids
+            .iter()
+            .find(|(lo, hi)| lo.x < middle && hi.x > middle && lo.y <= top && hi.y > top)
+        {
+            top = hi.y;
+        }
+        if top >= max.y {
+            continue;
+        }
+        match open.last_mut() {
+            Some((lo, hi)) if hi.x == pair[0] && lo.y == top => hi.x = pair[1],
+            _ => open.push((ae::Vec2::new(pair[0], top), ae::Vec2::new(pair[1], max.y))),
+        }
+    }
+    open
+}
+
 /// Render a water region in its room's coordinates.
 ///
 /// The optional theme backplate is bounded by the real water volume. It draws
@@ -790,9 +835,6 @@ fn spawn_water_region(
     matte: Color,
 ) {
     use super::terrain_skin::{ThemedFixture, ThemedFixtureKind};
-    let fixture = |kind: ThemedFixtureKind, min: ae::Vec2, size: BVec2| {
-        theme.map(|theme| ThemedFixture { theme, kind, min: BVec2::new(min.x, min.y), size })
-    };
     let region_min = region.aabb.center() - region.aabb.half_size();
     let size = region.aabb.half_size() * 2.0;
     let render = BVec2::new(size.x, size.y);
@@ -816,12 +858,39 @@ fn spawn_water_region(
                     size: render,
                 },
                 Name::new("Water backdrop"),
+                // It ends where the water ends. Farther back, the perspective
+                // draws it smaller and the scene shows between it and the bed.
+                FixturePlane::Water,
                 WorldSprite,
                 RoomVisual,
             ),
         );
     }
-    let body_color = match region.kind {
+    for (min, max) in open_water(region, &world.blocks) {
+        // Water under a bank has no surface.
+        let surface = min.y <= region_min.y;
+        spawn_open_water(commands, session_scope, world, region.kind, theme, (min, max), surface);
+    }
+}
+
+/// Draw one rectangle of water: its body, and its surface line if it has one.
+fn spawn_open_water(
+    commands: &mut Commands,
+    session_scope: SessionSpawnScope,
+    world: &ae::World,
+    water: ae::WaterKind,
+    theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
+    (region_min, region_max): (ae::Vec2, ae::Vec2),
+    surface: bool,
+) {
+    use super::terrain_skin::{ThemedFixture, ThemedFixtureKind};
+    let fixture = |kind: ThemedFixtureKind, min: ae::Vec2, size: BVec2| {
+        theme.map(|theme| ThemedFixture { theme, kind, min: BVec2::new(min.x, min.y), size })
+    };
+    let centre = (region_min + region_max) * 0.5;
+    let size = region_max - region_min;
+    let render = BVec2::new(size.x, size.y);
+    let body_color = match water {
         ae::WaterKind::Clear => Color::srgba(0.24, 0.72, 0.88, 0.32),
         ae::WaterKind::Murky => Color::srgba(0.10, 0.20, 0.18, 0.88),
     };
@@ -829,14 +898,14 @@ fn spawn_water_region(
         session_scope,
         (
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
-            Transform::from_translation(world_to_bevy(world, region.aabb.center(), WORLD_Z_PLAYER + 5.0)),
-            Name::new(format!("Water body ({:?})", region.kind)),
+            Transform::from_translation(world_to_bevy(world, centre, WORLD_Z_PLAYER + 5.0)),
+            Name::new(format!("Water body ({:?})", water)),
             FixturePlane::Water,
             WorldSprite,
             RoomVisual,
         ),
     );
-    let body_kind = match region.kind {
+    let body_kind = match water {
         ae::WaterKind::Clear => ThemedFixtureKind::WaterClear,
         ae::WaterKind::Murky => ThemedFixtureKind::WaterMurky,
     };
@@ -844,28 +913,31 @@ fn spawn_water_region(
         body.insert(fixture);
     }
 
+    if !surface {
+        return;
+    }
     // Draw the clear-water highlight behind swimmers. Murky water keeps its
     // highlight in front of the opaque volume.
-    let (strip_color, strip_z) = match region.kind {
+    let (strip_color, strip_z) = match water {
         ae::WaterKind::Clear => (Color::srgba(0.82, 0.95, 1.0, 0.85), WORLD_Z_DUMMY - 0.1),
         ae::WaterKind::Murky => (Color::srgba(0.55, 0.78, 0.62, 0.95), WORLD_Z_PLAYER + 6.0),
     };
     let strip_h = 4.0;
     let strip_size = BVec2::new(size.x, strip_h);
-    let strip_center = ae::Vec2::new(region.aabb.center().x, region.aabb.top() + strip_h * 0.5);
+    let strip_center = ae::Vec2::new(centre.x, region_min.y + strip_h * 0.5);
     let mut strip = commands.spawn_session_scoped(
         session_scope,
         (
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(strip_color, strip_size)).with_plane(),
             Transform::from_translation(world_to_bevy(world, strip_center, strip_z)),
-            Name::new(format!("Water surface ({:?})", region.kind)),
+            Name::new(format!("Water surface ({:?})", water)),
             FixturePlane::Water,
             WorldSprite,
             RoomVisual,
         ),
     );
     let surface_kind = ThemedFixtureKind::WaterSurface {
-        murky: matches!(region.kind, ae::WaterKind::Murky),
+        murky: matches!(water, ae::WaterKind::Murky),
         depth: render.y,
     };
     if let Some(fixture) = fixture(surface_kind, region_min, strip_size) {
@@ -877,6 +949,37 @@ fn spawn_water_region(
 mod water_backdrop_tests {
     use super::*;
     use super::super::terrain_skin::{ThemedFixture, ThemedFixtureKind};
+
+    /// A bank at the waterline and a stack of two blocks hide their water, a
+    /// bed below the waterline does not, and a shelf leaves the water under it.
+    #[test]
+    fn water_is_not_drawn_over_the_ground_that_stands_in_it() {
+        let v = ae::Vec2::new;
+        let water = ae::WaterRegion::new(
+            ae::aabb_from_min_size(v(0.0, 100.0), v(1000.0, 60.0)),
+            ae::WaterKind::Clear,
+            Default::default(),
+        );
+        assert_eq!(open_water(&water, &[]), vec![(v(0.0, 100.0), v(1000.0, 160.0))]);
+        let mut rock = ae::Block::solid("rock drawn by a prop", v(400.0, 50.0), v(80.0, 150.0));
+        rock.art_color = Some([0.0; 4]);
+        assert_eq!(open_water(&water, &[rock]), vec![(v(0.0, 100.0), v(1000.0, 160.0))]);
+        let blocks = [
+            ae::Block::solid("bank", v(-50.0, 100.0), v(250.0, 200.0)),
+            ae::Block::solid("bed", v(300.0, 140.0), v(100.0, 60.0)),
+            ae::Block::solid("shelf", v(600.0, 90.0), v(100.0, 30.0)),
+            ae::Block::solid("wall top", v(900.0, 0.0), v(100.0, 130.0)),
+            ae::Block::solid("wall foot", v(900.0, 130.0), v(100.0, 70.0)),
+        ];
+        assert_eq!(
+            open_water(&water, &blocks),
+            vec![
+                (v(200.0, 100.0), v(600.0, 160.0)),
+                (v(600.0, 120.0), v(700.0, 160.0)),
+                (v(700.0, 100.0), v(900.0, 160.0)),
+            ]
+        );
+    }
 
     /// The port's water matte is AUTHORED (`room_themes.json`), so the port
     /// water has its colour also when the generated backdrop art is absent.

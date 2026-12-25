@@ -49,7 +49,9 @@ pub const INPUT_STREAM_VERSION: u32 = 3;
 /// takes a number and does not move the wire.
 ///
 /// 12 (2026-12-23): `ControlFrame::activity`, a trailing `u32`.
-pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 12;
+///
+/// 13 (2026-12-25): `AttackStrengthHint::NoSmash`. A peer at 12 cannot read the value.
+pub const CONTROL_FRAME_WIRE_IDENTITY: u32 = 13;
 
 /// Everything wrong with a stream, said precisely enough to act on.
 #[derive(Debug, Clone, PartialEq, Eq)]

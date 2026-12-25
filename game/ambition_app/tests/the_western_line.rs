@@ -468,6 +468,74 @@ fn the_base_kit_goes_through_red_mesa_and_over_it() {
     ]);
 }
 
+fn flag(sim: &mut Platformer2dSimHarness, id: &str) -> bool {
+    crate::the_gate_network::save(sim).flag(id)
+}
+
+/// Press Interact, and give the scene that it starts time to begin.
+fn press(sim: &mut Platformer2dSimHarness) {
+    sim.step(AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 6);
+}
+
+/// The blasting box on the far side of the fall opens the road for good.
+#[test]
+fn the_plunger_in_red_mesa_clears_the_road() {
+    let mut sim = stage_at(MESA);
+    the_base_kit(&mut Pad::new(&mut sim));
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(along(MESA, 2416.0), 1248.0)).expect("over the fall to the blasting box");
+    press(&mut sim);
+    sim.step_n(base(), 120);
+    assert!(flag(&mut sim, "red_mesa_road_open"));
+    hold(&mut sim, -1.0, 60 * 12, "straight through the fall", |sim| {
+        assert!((feet(sim) - 1248.0).abs() < 40.0, "she keeps to the road: feet {}", feet(sim));
+        sim.observation().player_pos.0 < along(MESA, 1500.0)
+    });
+}
+
+/// `generators/frontier/brake_yard.py`: the run can be won with the base kit,
+/// and a run that is too slow leaves the strongroom shut.
+#[test]
+fn the_base_kit_wins_the_brakemens_run() {
+    const YARD: Stretch = ("frontier_belt_siding_west", 13);
+    let mut sim = stage_at(YARD);
+    the_base_kit(&mut Pad::new(&mut sim));
+    let bell = ae::Vec2::new(along(YARD, 592.0), ROAD);
+    walk_to(&mut Pad::new(&mut sim), bell).expect("down to the bell");
+    press(&mut sim);
+    assert!(flag(&mut sim, "brakemen_run"), "the bell starts the clock");
+    sim.step_n(base(), 60 * 34);
+    assert!(!flag(&mut sim, "brakemen_run") && !flag(&mut sim, "brakemen_won"), "the clock runs out");
+
+    press(&mut sim);
+    assert!(flag(&mut sim, "brakemen_run"), "the bell rings again");
+    let from = sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(along(YARD, 2554.0), 944.0)).expect("over the cars, the arms and the poles");
+    let load = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&MovingPlatformSet>();
+        let load = rooms.iter(world).find_map(|set| set.0.iter().find(|platform| platform.id == "brake_yard_magnet")).expect("the crane's load");
+        load.pos.x
+    };
+    hold(&mut sim, 0.0, 60 * 6, "the load comes", |sim| load(sim) < along(YARD, 2740.0));
+    let hop = |sim: &mut Platformer2dSimHarness| {
+        for tick in 0..26 {
+            sim.step(AgentAction { move_x: 1.0, jump: tick == 0, jump_held: true, ..base() });
+        }
+    };
+    hop(&mut sim);
+    hold(&mut sim, 0.6, 60, "on to the load", |sim| sim.observation().on_ground && (feet(sim) - 944.0).abs() < 3.0);
+    hold(&mut sim, 0.0, 60 * 6, "over to the signal box", |sim| load(sim) > along(YARD, 2920.0));
+    hold(&mut sim, 1.0, 60, "to its edge", |sim| sim.observation().player_pos.0 > load(sim) + 52.0);
+    hop(&mut sim);
+    hold(&mut sim, 1.0, 60 * 2, "to the porch", |sim| (feet(sim) - 912.0).abs() < 3.0 && sim.observation().player_pos.0 > along(YARD, 3130.0));
+    sim.step_n(base(), 10);
+    let took = sim.world().resource::<ambition_platformer2d::time::SimTick>().0 - from;
+    assert!(flag(&mut sim, "brakemen_won"), "she is there in time: {:.1} s", took as f32 / 60.0);
+    sim.step_n(base(), 60 * 3);
+    hold(&mut sim, 1.0, 60 * 2, "the strongroom stays open", |sim| sim.observation().player_pos.0 > along(YARD, 3250.0));
+}
+
 /// `generators/frontier/wreckers_cut.py`.
 #[test]
 fn the_base_kit_goes_through_the_wreckers_yard() {

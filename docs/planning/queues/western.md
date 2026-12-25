@@ -1,7 +1,7 @@
 # Agent 1: Western
 
-**In hand:** item 9, reasons to look (2026-12-25, session yardrat-agent-1,
-which has queues 1 to 4). Writes `frontier.ldtk`.
+**In hand:** item 14, people see what you break (2026-12-25, session
+yardrat-agent-1, which has queues 1 to 4).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -99,8 +99,15 @@ resident lives, `KinematicPath` and the train code.
 - **The belt is one room,** `frontier_belt`, from Halfway Siding to the dunes
   behind it, and a ride has no loading zone
   ([the railway](../game/seamless-railway.md)). The Number 9 is three more.
-- **Five stretches are quiet on purpose:** those of Halfway Siding, Dry Dock,
-  the capital, Copper Ward and the dunes west of the siding have a station over
+- **The dunes west of the siding have the brakemen's yard** (2026-12-25,
+  `generators/frontier/brake_yard.py`): a course over two box cars, a signal's
+  arms, poles and a crane's load. A bell starts three clocks, and a strongroom
+  is open while their hands go round (`brakemen_run` in `cutscenes/west.ron`).
+  The first run in time opens it for good.
+- **Red Mesa's road opens from the far side** (2026-12-25): a blasting box east
+  of the rock fall clears it, and the save keeps it clear.
+- **Four stretches are quiet on purpose:** those of Halfway Siding, Dry Dock,
+  the capital and Copper Ward have a station over
   a flat road. A stretch gets its land from a module in `generators/frontier/`
   that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
@@ -158,8 +165,6 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-9. **Reasons to look:** enemies that belong here, hidden places, finds, a
-   parkour course, and a shortcut that opens from the far side.
 14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
     Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
     Next are her angry step and the next rooms.

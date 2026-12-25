@@ -23,6 +23,15 @@
         label: "playing card",
         expiry_vfx: None,
     ),
+    // The star spins in its own sheet, so its light stays at the top left.
+    "shuriken": (
+        source: Sheet(target: "shuriken", animation: "travel", animate: true),
+        size: FixedWidth(19.0),
+        rotation: GravityUpright,
+        debug_tint: (0.78, 0.83, 0.92, 1.0),
+        label: "shuriken",
+        expiry_vfx: None,
+    ),
     "siren_echo": (
         source: Sheet(target: "siren_echo", animation: "travel", animate: false),
         size: FixedWidth(20.0),

@@ -339,7 +339,13 @@ fn spawn_vanity_card(
         }
     }
     let gift = commands
-        .spawn((absolute_node(), ImageNode::new(gift_image), ChildOf(stage)))
+        .spawn((
+            absolute_node(),
+            // `CardNodes::place` gives the picture its shape. The default mode
+            // also fits it to its own shape, and squashes it twice.
+            ImageNode::new(gift_image).with_mode(NodeImageMode::Stretch),
+            ChildOf(stage),
+        ))
         .id();
     let bubble_tail = commands
         .spawn((
@@ -587,7 +593,8 @@ fn animate_vanity_card(
                 "I made this.",
                 Vec2::new(158.0, 50.0),
                 Vec2::new(88.0, 32.0),
-                root.robot.point("head") + Vec2::new(-28.0, -58.0),
+                // Over the crown, clear of the antenna.
+                root.robot.point("head") + Vec2::new(-4.0, -91.0),
             ))
         } else {
             let line = if (QUESTION..TAKE).contains(&t) {

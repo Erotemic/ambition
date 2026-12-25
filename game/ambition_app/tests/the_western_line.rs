@@ -170,6 +170,64 @@ fn a_rider_who_jumps_in_a_coach_at_speed_stays_with_it() {
     assert!((60.0..200.0).contains(&east) && (east + west).abs() < 16.0, "the stick moves her the same way each way: {east} and {west}");
 }
 
+/// What she lets go of on the moving train has the train's motion: a shot goes
+/// as fast from her to the east as to the west, and a dropped gun lies where
+/// she stood.
+#[test]
+fn a_shot_and_a_dropped_item_keep_the_motion_of_the_train() {
+    use ambition_platformer2d::{combat::held_items::HeldItem, held_items};
+    use ambition_platformer2d::{engine_core::ControlFrame, sim::{ControlButton, ControlButtons}};
+    use bevy::ecs::system::RunSystemOnce;
+    let mut sim = fixed_60hz_room_sim(STAGE);
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    board_at_the_siding(&mut sim);
+    sim.world_mut()
+        .run_system_once(
+            |mut commands: bevy::prelude::Commands,
+             mut bodies: bevy::prelude::Query<
+                (bevy::prelude::Entity, ambition_platformer2d::combat::hand::RepertoireQuery),
+                ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
+            >| {
+                let (player, mut hand) = bodies.single_mut().expect("one primary body");
+                let spec = held_items::held_spec_by_id("gun_sword").expect("the gun sword is an item");
+                held_items::equip_held_spec(&mut commands, player, &mut hand, HeldItem::own(spec));
+            },
+        )
+        .expect("she has the gun");
+    ride(&mut sim, |_, moved| moved > 6.0);
+    let mut shot = |axis: f32| {
+        sim.step(AgentAction { move_x: axis, ..base() });
+        sim.step_n(base(), 20);
+        sim.step(AgentAction { projectile: true, projectile_held: true, ..base() });
+        sim.step(AgentAction { projectile_released: true, ..base() });
+        for _ in 0..40 {
+            let world = sim.world_mut();
+            let mut shots = world.query_filtered::<&ae::BodyKinematics, bevy::prelude::With<ambition_platformer2d::projectiles::ProjectileGameplay>>();
+            if let Some(kin) = shots.iter(world).next() {
+                let went = kin.vel.x;
+                let run = car(&mut sim, LINE, "coach_1").1 * 60.0;
+                sim.step_n(base(), 60);
+                return went - run;
+            }
+            sim.step(base());
+        }
+        panic!("the gun did not fire");
+    };
+    let (east, west) = (shot(1.0), shot(-1.0));
+    assert!(east > 100.0 && (east + west).abs() < 20.0, "the shot leaves her at one speed each way: {east} and {west}");
+
+    let coach = |sim: &mut Platformer2dSimHarness| car(sim, LINE, "coach_1").0 .0;
+    let stood = sim.observation().player_pos.0 - coach(&mut sim);
+    sim.step_frame(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::GRAB), ..ControlFrame::default() });
+    sim.step_n(base(), 60);
+    let at = coach(&mut sim);
+    let world = sim.world_mut();
+    let mut items = world.query::<(&held_items::GroundItem, &ae::BodyKinematics)>();
+    let near = items.iter(world).map(|(_, kin)| (kin.pos.x - at - stood).abs()).fold(f32::MAX, f32::min);
+    assert!(near < 24.0, "the gun lies where she let it go: {near} px off");
+}
+
 /// Between two stations, past where one room ended and the next began: she
 /// drops through the coach's floor and the track, lands in the country under
 /// the train, and walks to a station.

@@ -1,6 +1,6 @@
 # Trains that feel right
 
-**State:** stage 1 is built (2026-12-24), without the loose things. Stages 2 and 3
+**State:** stage 1 is built (2026-12-24). Stages 2 and 3
 are not started.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
@@ -34,14 +34,15 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
   blink keeps it.
 - A body in the air over a moving block takes the block's present speed, so a
   train that brakes does not leave its rider ahead.
+- What a body drops, throws or fires starts with the same motion
+  (`frame_env::SupportMotion`, one rule for items and shots). A shot that another
+  shot makes does not get it twice.
 - **Only sideways.** A lift does not change the height of a jump.
 
 **Open in this stage:**
 
-- **The loose things.** An item that a rider drops starts at zero velocity
-  (`release_carried_item`), so it falls behind (70%: the callers were not all
-  read). Give a dropped or thrown item, a shot and a piece of debris the
-  holder's motion.
+- **Pieces of a thing that breaks** on a train start at rest in the room.
+  `DebrisBurstMessage` needs the motion of what broke.
 - **A walk from a train to a floor beside it** keeps no speed: only a body that
   leaves the ground does.
 - **One platform that must drop its rider** has no field for it. Add it when a

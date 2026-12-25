@@ -1,8 +1,0 @@
-// The `tar_*` prop sheets. The fields are in `README.md` here.
-{
-    // The Tar Pits (jungle, past the primeval trail).
-    "tar_pits_pools": (),
-    "tar_pits_mammoth": (),
-    "tar_pits_dig_camp": (),
-    "tar_pits_bones": (),
-}

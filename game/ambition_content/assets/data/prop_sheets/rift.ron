@@ -1,8 +1,0 @@
-// The `rift_*` prop sheets. The fields are in `README.md` here.
-{
-    // The Void, past the lizard's bridge: black and white.
-    "rift_tear": (),
-    "rift_outlines": (),
-    "rift_pool": (),
-    "rift_shard": (),
-}

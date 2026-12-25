@@ -1,8 +1,0 @@
-// The `goblin_*` prop sheets. The fields are in `README.md` here.
-{
-    // The raiders' camp east of the burial hills (`intro_freight_yard`).
-    "goblin_war_tent": (),
-    "goblin_tent": (),
-    "goblin_war_banner": (),
-    "goblin_stakes": (),
-}

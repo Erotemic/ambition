@@ -1,9 +1,0 @@
-// The `climb_*` prop sheets. The fields are in `README.md` here.
-{
-    "climb_balloon": (),
-    "climb_karman": (),
-    "climb_satellite": (),
-    "climb_navsat": (),
-    "climb_route_lower": (),
-    "climb_route_upper": (),
-}

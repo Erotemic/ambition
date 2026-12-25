@@ -1,8 +1,0 @@
-// The `reef_*` prop sheets. The fields are in `README.md` here.
-{
-    // The Wreckers' Reef (PvN, out of the Pirate Port).
-    "reef_sandbank": (),
-    "reef_rock": (),
-    "reef_false_light": (),
-    "reef_wreck": (),
-}

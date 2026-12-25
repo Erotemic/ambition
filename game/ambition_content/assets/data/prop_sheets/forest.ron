@@ -1,9 +1,0 @@
-// The `forest_*` prop sheets. The fields are in `README.md` here.
-{
-    "forest_torii_backdrop": (sheet: Some("village_torii"), backdrop: true),
-    "forest_pagoda_backdrop": (sheet: Some("history_pagoda"), backdrop: true),
-    "forest_lantern_backdrop": (sheet: Some("history_paper_lantern"), backdrop: true),
-    "forest_bamboo_backdrop": (sheet: Some("pass_bamboo"), backdrop: true),
-    "forest_kiln_camp": (),
-    "forest_fallen_cedar": (),
-}

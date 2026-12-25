@@ -1,8 +1,0 @@
-// The `orchard_*` prop sheets. The fields are in `README.md` here.
-{
-    // GNU-ton's orchard: its trees show what its up fields do (Science).
-    "orchard_rising_tree": (),
-    "orchard_hanging_tree": (),
-    "orchard_swing_rail": (),
-    "orchard_crates": (),
-}

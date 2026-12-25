@@ -1,7 +1,0 @@
-// The `keep_*` prop sheets. The fields are in `README.md` here.
-{
-    "keep_gate": (),
-    "keep_banner": (),
-    "keep_star_statue": (),
-    "keep_stair": (),
-}

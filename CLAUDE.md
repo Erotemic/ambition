@@ -1,1 +1,0 @@
-Read AGENTS.md as if it was CLAUDE.md

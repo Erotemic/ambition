@@ -31,8 +31,11 @@ story that we can trust.
    exact, but it needs a new decoder in 11 lock files and a loader in the place of Bevy's. A tighter PNG saves 0.7%.
    Look first at the largest art. **Done:** three great forms (Fan Belly, Belle Bloom, Nettle Cap) kept a
    new picture of each petal for each small bend. Their parts now fill 987 MiB of video memory at full
-   size, from 1,757, and about 70 MiB less of the APK set. **Next:** GNU-ton's boss and hands fill 673 MiB each at full size,
-   and the middle forms of the three about 140 each.
+   size, from 1,757, and about 70 MiB less of the APK set. GNU-ton's two whole-figure
+   sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The files
+   of the package are now 2,155 MiB, from 2,235, by the contract: no APK is built from it yet. **Next:** the
+   middle forms of the three, about 140 MiB of video memory each. Do not drop a sheet because no file names it:
+   wardrobes, effects and stages make their names at run time.
 4. **Make the dependency chain shorter.** The longest one is 21 packages. A join
    of `actor_spawn` with construction gives 20, and changes about 70 files. Join two crates when that makes
    the graph clearer. Do not carve only because a crate is large.

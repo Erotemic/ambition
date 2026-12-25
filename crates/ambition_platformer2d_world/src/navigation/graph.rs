@@ -155,7 +155,8 @@ pub struct NavGraph {
     pub cost: BuildCost,
     /// The air of the room for this body, when it can fly: the routes of a
     /// flight that stays in the air ([`FlightMap::route`]).
-    pub flight: Option<FlightMap>,
+    /// The bands of a wide room share one: a band has fewer links, not less air.
+    pub flight: Option<Arc<FlightMap>>,
     coverage: Coverage,
     /// The links that leave each surface.
     out: Vec<Vec<usize>>,
@@ -343,11 +344,12 @@ impl NavGraph {
     ) -> Option<Self> {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
         let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
-        Self::build_on_ground(world, exits, body, frame, motion, pool, direct, ground, None)
+        Self::build_on_ground(world, exits, body, frame, motion, pool, direct, ground, None, None)
     }
 
     /// `span`: find links only between surfaces that touch this part of the
-    /// room, along the floor.
+    /// room, along the floor. `air`: the flight map of this room and body,
+    /// when a map of another part has it.
     pub(super) fn build_on_ground(
         world: &World,
         exits: &[ae::Aabb],
@@ -358,6 +360,7 @@ impl NavGraph {
         direct: Option<DirectWalk>,
         ground: Arc<GroundMap>,
         span: Option<(f32, f32)>,
+        air: Option<Arc<FlightMap>>,
     ) -> Option<Self> {
         let envelope = &motion.envelope;
         let (nav, half) = (ground.frame, ground.half);
@@ -488,7 +491,7 @@ impl NavGraph {
             _ => (0..surfaces).map(|from| links_from(from, None)).collect(),
         };
         graph.cost.add(local_cost);
-        graph.flight = motion.flight.map(|law| FlightMap::build(world, exits, half, law));
+        graph.flight = motion.flight.map(|law| air.unwrap_or_else(|| Arc::new(FlightMap::build(world, exits, half, law))));
         for (from, (found, spent)) in rows.into_iter().enumerate() {
             graph.add_links(from, found, spent);
         }

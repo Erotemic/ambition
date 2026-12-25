@@ -157,9 +157,14 @@ owner page. None has a new failing test yet.
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
 - **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
-  fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
+  settled. Read next: the 2.5D view and character rigs; the other Python
   tools and the submodules.
+- **The foreground art is as large as the room.** (2026-12-25, for Jon) Its pictures frame a
+  view: things hang into the top and stand in the bottom, and the middle is empty. Since
+  2026-12-11 a foreground with no authored place is stretched over the whole room, so a view of a wide
+  room shows its empty middle. 324 rooms have a real picture. The
+  old way still works for a panel with no `SceneryLayout`. The pictures are plain
+  silhouettes, so Jon says first if he wants them back, redrawn, or gone.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
@@ -170,18 +175,9 @@ owner page. None has a new failing test yet.
   room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
   have two live rooms now. Compare the room, as `roster_of` does, before instanced
   rooms come.
-- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
-  and are corrected: she aims her lanes at each warning, and the light over a lane
-  goes when its crystal falls. The check now stops at the split: the test's player
-  is in the air, 21 px from the middle of the gap, when the blow lands
-  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
-  warning is too short from there, or if the test starts its walk too late:
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.
 - **Arrivals inside a painted wall.** (static review S56) The map validator now warns
   of them: `science.ldtk` (the exit `LoadingZone-409754` of
   `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
   and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
   `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
   place that the author did not choose.
-- **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
-  feature. `cargo test -p` of a set without `ambition_app` stops on it.

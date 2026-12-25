@@ -65,13 +65,17 @@ fn scout_calls_the_ship_boards_it_and_flies_it_into_the_sky() {
     assert_eq!(ships(&mut sim).len(), 1, "it does not leave with its pilot");
 
     let mut room = String::new();
+    let (mut before, mut after) = (0.0, 0.0);
     for _ in 0..900 {
+        before = after;
         room = sim.try_step(AgentAction { move_y: -1.0, ..base() }).expect("a tick").active_room;
+        after = ship_speed(&mut sim);
         if room == ambition_content::sky::WESTERN {
             break;
         }
     }
     assert_eq!(room, ambition_content::sky::WESTERN, "the ship does not reach the sky; Scout at {:?}", scout(&mut sim).1);
+    assert!(before > 100.0 && after >= before * 0.95, "the ship keeps its speed into the sky: {before} to {after}");
     wait(&mut sim, 30);
     assert!(scout(&mut sim).2, "Scout is still aboard in the sky");
     assert_eq!(ships(&mut sim).len(), 1, "the ship came along");
@@ -132,6 +136,13 @@ pub fn board_the_ship(sim: &mut Platformer2dSimHarness) {
         sim.try_step(base()).expect("a tick");
     }
     assert!(scout(sim).2, "Scout is not in the ship");
+}
+
+/// How fast the ship flies (px/s).
+pub fn ship_speed(sim: &mut Platformer2dSimHarness) -> f32 {
+    let world = sim.world_mut();
+    let mut query = world.query::<(&CharacterForm, &ae::BodyKinematics)>();
+    query.iter(world).find(|(form, _)| form.id() == SHIP).expect("a ship").1.vel.length()
 }
 
 /// Whether a ship is in warp.

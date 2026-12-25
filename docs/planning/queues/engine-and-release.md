@@ -144,10 +144,3 @@ owner page. None has a new failing test yet.
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
-- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
-  and are corrected: she aims her lanes at each warning, and the light over a lane
-  goes when its crystal falls. The check now stops at the split: the test's player
-  is in the air, 21 px from the middle of the gap, when the blow lands
-  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
-  warning is too short from there, or if the test starts its walk too late:
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.

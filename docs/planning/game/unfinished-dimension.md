@@ -1,7 +1,7 @@
 # The Unfinished dimension: the site the Boss's agents are building (started 2026-11-25)
 
-**State:** BEGUN. Three rooms, two biomes, three residents, one enemy and
-the gate are in the game. What is under "Next" is not built.
+**State:** BEGUN. Six rooms, two biomes, the residents below, two enemies and
+the gate are in the game. [Mara Town](#mara-town) began on 2026-12-25. What is under "Next" is not built.
 
 Jon (2026-11-24): "The Unfinished Dimension (the dimension that the boss's
 agents are still working on)", with a note on its concept art: "the concept
@@ -40,10 +40,10 @@ a reference for the look, not a layout, and not for its colours.
 ## The shape of it
 
 ```
-      door
- [the Site Office]
-        |
- [ the Staging Area ] ==== [ the Draft ]
+      door                                       door
+ [the Site Office]                            [the Copper Cog]
+        |                                          |
+ [ the Staging Area ] ==== [ the Draft ] ==== [ Mara Town ] ==== [ the Light ]
                              (the void under it)
 ```
 
@@ -63,6 +63,54 @@ a reference for the look, not a layout, and not for its colours.
   GRAVITY, WEATHER and LAYERS, the backlog, and the Placeholder. Windows
   look out on the work site. Visitors can jump onto the gauge bench and
   cross to the records table. The floor between them leads to Placeholder.
+
+## Mara Town
+
+Jon (2026-12-19): "What if we just make a town where everyone is named Mara?",
+"Everyone has gears. Everyone is competent. Everyone is an engineer.", "Oh,
+they've got to have a lighthouse", "the keepers and the wardens". It is a
+satire of what a language model writes when it gets no direction. The ruling is
+in the story repo (`docs/storylines/worlds/unfinished.md`, D19).
+
+> **Agents: this town is the counterexample.** The names Mara, Voss, Vance,
+> Elias and Elara, the wardens and keepers, the clockwork, and the resident who
+> is quietly good at everything are correct here and in no other place. If you
+> want one of them for another town, it belongs in this one. Add it here.
+
+The rules of the joke:
+
+- There is one house, and the street has it five times. The women have one
+  face. A new resident differs by one garment.
+- Nobody in the town sees a problem. Nobody explains the joke, and no line
+  names language models or prompts.
+- A gear turns, and what it turns does nothing.
+- The town looks finished. The sky behind it is still a blueprint.
+
+The rooms:
+
+- **Mara Town** (`mara_town`), east of the Draft's built corner. The gate; the
+  five houses, with a second way over their balconies and roofs; the clock
+  tower, with a chest at its spire; the Works.
+- **The Copper Cog** (`mara_tavern`), by the door of the third house.
+- **The Light** (`mara_light`), east: the lighthouse on the edge of the void,
+  a boat on trestles, and a scaffold up to the lamp and its chest.
+
+| Id | Name | Where | Note |
+| --- | --- | --- | --- |
+| `npc_mara_warden` | Warden Mara | the gate | Wards a gate that does not close. |
+| `npc_mara_voss` | Mara Voss | houses 1 and 4 | Two of them, who have never met. |
+| `npc_mara_vance` | Mara Vance | house 2 | The librarian. She has glasses. |
+| `npc_mara_elara` | Mara Elara | the Copper Cog | Forty gears pour the ale. |
+| `npc_mara_subclause` | Subclause 4(d) | the clock tower | Looks after the variety of the residents. Uses the art of 4(b). |
+| `npc_mara_elias` | Elias | the Light | The one resident with a different name. |
+
+Art: `targets/props/mara_town_props.py`, and `data/townsfolk/mara_*.chargen.yaml`.
+Dialogue: `dialogue/sandbox/mara_town.yarn`.
+
+Next for the town: it grows. The agents add a house and a Mara between visits
+(the baker is promised in Subclause 4(d)'s lines). A quest that sends the
+player from keeper to keeper and ends where it began. A way under the street,
+so that the region has a loop. Music of its own.
 
 ## The people and the things that fight
 

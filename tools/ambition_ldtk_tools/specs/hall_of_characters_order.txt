@@ -299,6 +299,12 @@ npc_unfinished_geppetto_tester
 npc_unfinished_wren
 npc_wren_hooded
 npc_unfinished_placeholder
+npc_mara_warden
+npc_mara_voss
+npc_mara_vance
+npc_mara_subclause
+npc_mara_elara
+npc_mara_elias
 glitch_bug
 feature_creep
 

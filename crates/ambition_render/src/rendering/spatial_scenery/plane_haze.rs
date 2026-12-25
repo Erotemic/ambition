@@ -15,7 +15,7 @@ use crate::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, Prep
 use ambition_platformer2d_world::rooms::SceneryCardSpec;
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug, PartialEq)]
-pub(super) struct PlaneHazeMaterial {
+pub(in crate::rendering) struct PlaneHazeMaterial {
     /// Linear multiply colour; alpha is the card's opacity.
     #[uniform(0)]
     tint: Vec4,
@@ -61,11 +61,11 @@ impl PlaneHazeMaterial {
 }
 
 /// What a hazed piece is drawn with.
-pub(super) type HazedDraw = PreparedPlanarMesh<PlaneHazeMaterial>;
+pub(in crate::rendering) type HazedDraw = PreparedPlanarMesh<PlaneHazeMaterial>;
 
 /// Makes the hazed pieces' draws. A host that draws nothing makes none.
 #[derive(SystemParam)]
-pub(super) struct PlaneHaze<'w> {
+pub(in crate::rendering) struct PlaneHaze<'w> {
     materials: Option<ResMut<'w, Assets<PlaneHazeMaterial>>>,
     quad: Option<Res<'w, PlanarUnitQuad>>,
 }

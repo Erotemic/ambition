@@ -32,14 +32,14 @@ use ambition_sprite_sheet::game_assets::{
 use ambition_sim_view::PresentedForView;
 
 use super::per_view::{FollowsEachView, ViewSights};
-use super::primitives::{AnimatedWorldSpriteTint, RoomVisual};
+use super::primitives::{RoomVisual, WorldSprite};
 use super::sprite_frame::PreparedSpriteFrame;
 
 pub use ambition_sprite_sheet::game_assets::MoteStyle;
 
 /// One mote. Each value is made one time, when the mote is.
 #[derive(Component, Clone, Copy, Debug)]
-#[require(AnimatedWorldSpriteTint)]
+#[require(WorldSprite)]
 pub struct AmbientMote {
     /// Where the mote is in the field at time 0, in parts of the field.
     pub home: Vec2,
@@ -63,6 +63,10 @@ impl FollowsEachView for AmbientMote {
 
 /// The field of the motes, in parts of what the camera shows of the world.
 const FIELD: f32 = 1.3;
+
+/// The steps from clear to opaque that a mote twinkles in. Motes at one step
+/// share a card material, so a twinkle prepares no new one each frame.
+const ALPHA_STEPS: f32 = 32.0;
 
 /// A number from 0 to 1 for `n`, the same each time.
 fn dice(n: u32) -> f32 {
@@ -185,7 +189,11 @@ pub fn drift_room_motes(
         };
         let (at, alpha) = mote_at(mote, t, sight.center, sight.size);
         transform.translation = at.extend(mote.z);
-        raster.raster.color = Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha);
+        let alpha = (mote.style.alpha * alpha * ALPHA_STEPS).round() / ALPHA_STEPS;
+        let color = Color::srgba(1.0, 1.0, 1.0, alpha);
+        if raster.raster.color != color {
+            raster.raster.color = color;
+        }
         visibility.set_if_neq(Visibility::Inherited);
     }
 }

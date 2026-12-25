@@ -20,6 +20,7 @@ use ambition_platformer2d_core::BodyMotionFacts;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, AnimatedWorldSpriteTint, LiveRooms, SessionSpawnScope, SpawnSessionScopedExt,
 };
+use ambition_sim_view::ActorAnimIndex;
 use ambition_sprite_sheet::character::NO_BAKED_IMAGE;
 use ambition_time::SimTick;
 
@@ -27,6 +28,7 @@ use super::actors::rigged::{
     part_color, part_local_transform, root_shows, RiggedLocalSample, RiggedPresentation,
     RiggedPresentedBy,
 };
+use super::primitives::FeatureVisual;
 use super::sprite_frame::PreparedSpriteFrame;
 
 /// The afterimage's tint: the dash's purple (the concept sheet's), multiplied
@@ -62,10 +64,13 @@ pub(super) fn leave_dash_afterimages(
     mut memory: Local<AfterimageMemory>,
     mut commands: Commands,
     bodies: Query<(
-        Entity, &BodyMotionFacts, Option<&PreparedSpriteFrame>, Option<&Sprite>, Option<&Anchor>,
+        Entity, AnyOf<(&BodyMotionFacts, &FeatureVisual)>, Option<&PreparedSpriteFrame>, Option<&Sprite>, Option<&Anchor>,
         Option<&RiggedPresentedBy>, Has<super::actors::SpriteOriginalState>,
         Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>, Option<&RenderLayers>,
     ), Or<(With<PreparedSpriteFrame>, With<Sprite>, With<RiggedPresentedBy>)>>,
+    // An actor is drawn by the visual with its feature id, not by its body.
+    actors: Option<Res<ActorAnimIndex>>,
+    motions: Query<&BodyMotionFacts>,
     owners: Query<(&RiggedPresentation, &RiggedLocalSample)>,
     transforms: TransformHelper,
     rooms: LiveRooms,
@@ -80,8 +85,12 @@ pub(super) fn leave_dash_afterimages(
     let Some(scope) = SessionSpawnScope::for_optional_active_session(session.as_deref()) else {
         return;
     };
-    for (entity, facts, prepared, sprite, anchor, presented, placeholder, visibility, inherited, parented, layers) in &bodies {
-        if !facts.dashing || !root_shows((visibility, inherited, parented)) {
+    for (entity, (facts, visual), prepared, sprite, anchor, presented, placeholder, visibility, inherited, parented, layers) in &bodies {
+        let facts = facts.or_else(|| {
+            let body = actors.as_deref()?.source_in(&visual?.id, rooms.of(entity))?;
+            motions.get(body).ok()
+        });
+        if !facts.is_some_and(|facts| facts.dashing) || !root_shows((visibility, inherited, parented)) {
             continue;
         }
         if memory.left.get(&entity).is_some_and(|at| now.saturating_sub(*at) < AFTERIMAGE_EVERY) {

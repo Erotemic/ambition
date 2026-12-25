@@ -246,3 +246,69 @@ fn pulling_mals_memory_opens_the_pod_bay_door() {
     }
     assert!(!stands(&mut sim, "art_pod_bay_door"), "with MAL's memory pulled, the pod bay door is open: {:?}", standing(&mut sim));
 }
+
+#[test]
+#[ignore = "dev check: walk the museum tour"]
+fn geppetto_leads_both_wings_and_returns_to_the_register() {
+    use crate::alices_reading_reaches_bob::{flag, npc, talk_and_choose};
+    use crate::common::world::arrive_in;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+
+    let mut app = a_session_in("museum_first_gallery");
+    let guide = "npc_geppetto";
+    let body = npc(&mut app, guide);
+    let id = app.world().get::<SimId>(body).unwrap().clone();
+    for (choice, destination, arrival) in [
+        ("Show me the west wing.", "museum_storeroom", "museum_at_stores"),
+        ("Take me to Eight Steps.", "museum_steps", "museum_at_strip"),
+        ("Take me to the Matinee.", "museum_matinee", "museum_at_matinee"),
+        ("Take me to the robot cases.", "museum_orrery", "museum_at_orrery"),
+        ("Let's go back to the Grand Hall.", "museum_first_gallery", "museum_at_desk"),
+        ("Show me the east wing.", "museum_early_works", "museum_at_early"),
+        ("Take me to The Ascent of Sprite.", "museum_alice_and_bob", "museum_at_pairs"),
+        ("Take me to The First Morning.", "museum_first_morning", "museum_at_morning"),
+        ("Let's go back to the Grand Hall.", "museum_first_gallery", "museum_at_desk"),
+    ] {
+        talk_and_choose(&mut app, guide, choice);
+        arrive_in(&mut app, destination);
+        for _ in 0..60 * 90 {
+            if flag(&app, arrival) {
+                break;
+            }
+            app.update();
+        }
+        assert!(flag(&app, arrival), "the guide did not reach {destination}");
+        let body = npc(&mut app, guide);
+        assert_eq!(app.world().get::<SimId>(body), Some(&id));
+    }
+}
+
+#[test]
+#[ignore = "dev check: walk the museum with a companion"]
+fn geppetto_follows_the_visitor_who_invited_him() {
+    use crate::alices_reading_reaches_bob::{npc, talk_and_choose};
+    use crate::common::world::arrive_in;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+
+    let mut app = a_session_in("museum_first_gallery");
+    let guide = "npc_geppetto";
+    let body = npc(&mut app, guide);
+    let id = app.world().get::<SimId>(body).unwrap().clone();
+    talk_and_choose(&mut app, guide, "I'll lead. Will you come along?");
+    arrive_in(&mut app, "museum_early_works");
+    let visitor = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    for _ in 0..60 * 30 {
+        app.update();
+        let world = app.world_mut();
+        let here = world.get::<ae::BodyKinematics>(visitor).unwrap().pos;
+        let mut bodies = world.query::<(bevy::prelude::Entity, &SimId, &ae::BodyKinematics)>();
+        for (entity, who, body) in bodies.iter(world) {
+            if who == &id && here.distance(body.pos) < 120.0
+                && ambition_platformer2d::world::rooms::live_room_spec_of(world, entity).is_some_and(|spec| spec.id == "museum_early_works")
+            {
+                return;
+            }
+        }
+    }
+    panic!("Geppetto did not follow the visitor into Early Works");
+}

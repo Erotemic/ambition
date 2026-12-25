@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** item 1, the static review (S42 to S46).
+**In hand:** item 1, the leads of the static review.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.

@@ -157,16 +157,7 @@ fn spec(game: &PokerGame, showing: &Showing, peek: impl Fn(PlayerSlot) -> bool, 
 /// The table that shows `game`, as it was before the battle that is shown
 /// now, with a view for each seat of `watched`.
 pub(crate) fn war_table(game: &WarGame, watched: &[Seat], catalog: &CharacterCatalog) -> CardSessionSpec {
-    let mut counts: Vec<usize> = (0..game.holders.len()).map(|seat| game.war.count(seat)).collect();
-    for shown in game.shown.iter().rev() {
-        match shown.event {
-            WarEvent::TurnedUp { player, .. } => counts[player] += 1,
-            WarEvent::LaidDown { player, count } => counts[player] += count,
-            WarEvent::Took { player, cards } => counts[player] = counts[player].saturating_sub(cards),
-            _ => {}
-        }
-    }
-    let seats = game.holders.iter().zip(&counts).enumerate().map(|(seat, (holder, count))| {
+    let seats = game.holders.iter().zip(&game.before).enumerate().map(|(seat, (holder, count))| {
         let kind = if watched.contains(&seat) { SeatKind::Human } else { SeatKind::Computer(bevy_cards::core::Personality::loose()) };
         seat_of_a_character(&holder.character, catalog, kind, *count as u32)
     });
@@ -338,6 +329,27 @@ pub(crate) fn press_at_the_table(
             TableCommand::Skip => to(None, Ask::Skip.press()),
             TableCommand::SetSpeed(speed) => to(None, Ask::Pace((speed * 4.0).round().max(1.0) as u32).press()),
             _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A view that opens in the middle of a battle has only the events that
+    /// are final. It draws the piles as they were before the battle, as a view
+    /// that has them all does.
+    #[test]
+    fn a_table_opened_in_a_battle_has_the_piles_from_before_it() {
+        let game = WarGame::after_one_battle(3, 7, 100);
+        let catalog = CharacterCatalog::empty();
+        let piles = |game: &WarGame| war_table(game, &[0], &catalog).seats.iter().map(|seat| seat.stack).collect::<Vec<_>>();
+        assert!(game.shown.len() > 3, "control: a battle has events");
+        for known in 0..=game.shown.len() {
+            let known: Vec<u64> = game.shown[..known].iter().map(|shown| shown.tick).collect();
+            let sent = game.row(|tick| known.contains(&tick)).game();
+            assert_eq!(piles(&sent), vec![17, 17, 17], "with {} final ticks", known.len());
         }
     }
 }

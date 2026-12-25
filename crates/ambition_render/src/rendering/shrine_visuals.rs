@@ -77,12 +77,13 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
     active_session: Option<Res<ActiveSessionScope>>,
     asset_server: Res<AssetServer>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
-    mut visual_source: Local<Option<ShrineVisualSource>>,
+    mut visual_source: Local<Option<(ambition_persistence::settings::TextureResolutionScale, ShrineVisualSource)>>,
     mut visual_cache: Local<HashMap<u64, Entity>>,
     mut transforms: Query<&mut Transform>,
     mut sprites: Query<WorldSpriteRaster, With<ShrineVisual>>,
     visuals: Query<(Entity, &ShrineVisualKey)>,
     shrines: Res<ShrinesView>,
+    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
 ) {
     let sheet_registry = Some(ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry());
     let Some(session_scope) =
@@ -91,6 +92,7 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
         return;
     };
     let source = shrine_visual_source(&sprite_content,
+        crate::quality::sheet_tier(quality.as_deref()),
         &asset_server,
         sheet_registry.as_ref().map(|registry| &**registry),
         &mut atlas_layouts,
@@ -260,17 +262,18 @@ pub fn animate_shrine_visuals(
 /// `atlas_layouts` is the `ResMut` itself: it is dereferenced only when a
 /// layout is added, so the cached path does not mark the asset store changed.
 fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
+    tier: ambition_persistence::settings::TextureResolutionScale,
     asset_server: &AssetServer,
     sheet_registry: Option<&SheetRegistry>,
     atlas_layouts: &mut ResMut<Assets<TextureAtlasLayout>>,
-    cache: &mut Option<ShrineVisualSource>,
+    cache: &mut Option<(ambition_persistence::settings::TextureResolutionScale, ShrineVisualSource)>,
 ) -> ShrineVisualSource {
-    if let Some(source) = cache.as_ref() {
+    if let Some((_, source)) = cache.as_ref().filter(|(of, _)| *of == tier) {
         return source.clone();
     }
 
     let source = if let Some(registry) = sheet_registry {
-        if let Some(record) = registry.get("shrine") {
+        if let Some(record) = registry.for_tier("shrine", tier) {
             shrine_visual_source_from_record(&sprite_content, asset_server, atlas_layouts, record)
         } else {
             ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))
@@ -278,7 +281,7 @@ fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     } else {
         ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))
     };
-    *cache = Some(source.clone());
+    *cache = Some((tier, source.clone()));
     source
 }
 
@@ -437,6 +440,41 @@ mod tests {
             "the second instance's shrine is gone and its visual stayed"
         );
     }
+    /// The Android package has no full-size page of a sheet with smaller
+    /// tiers, so a shrine loads the page of the device's tier.
+    #[test]
+    fn a_shrine_loads_the_page_of_the_devices_tier() {
+        use ambition_persistence::settings::TextureResolutionScale as Tier;
+        #[derive(Resource)]
+        struct Pages(Vec<String>);
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()));
+        app.init_asset::<Image>();
+        app.init_asset::<TextureAtlasLayout>();
+        app.add_systems(Update, |
+            mut commands: Commands,
+            content: Res<ambition_sprite_sheet::SpriteContent>,
+            server: Res<AssetServer>,
+            mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+        | {
+            let registry = ambition_sprite_sheet::baked_sheet_registry(&content);
+            let mut cache = None;
+            let pages = [Tier::Full, Tier::Half, Tier::Full].map(|tier| {
+                match shrine_visual_source(&content, tier, &server, Some(&registry), &mut layouts, &mut cache) {
+                    ShrineVisualSource::Atlas { image, .. } | ShrineVisualSource::Flat(image) =>
+                        server.get_path(&image).expect("the page has a path").to_string(),
+                }
+            });
+            commands.insert_resource(Pages(pages.into()));
+        });
+        app.update();
+        let pages = &app.world().resource::<Pages>().0;
+        assert!(pages[0].contains("/full/"), "control: {pages:?}");
+        assert!(pages[1].contains("/half/"), "a half-size device loads {pages:?}");
+        assert_eq!(pages[0], pages[2], "the kept source serves only its own tier");
+    }
+
     #[test]
     fn shrine_sheet_exposes_idle_then_activate_rows() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();

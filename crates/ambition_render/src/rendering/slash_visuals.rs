@@ -36,8 +36,10 @@ use ambition_platformer2d_shared_tangle::body::geometry::ReachesFrom;
 /// because the art is shaped to that character's hit polygon. Several
 /// characters may name the same sheet. Naming none is a valid answer with its
 /// own treatment (see `unauthored_volumes`), not a fallback to a shared sheet.
+///
+/// Each source is of one texture tier, so the key has the tier.
 #[derive(Resource, Default)]
-pub(crate) struct SlashSources(HashMap<String, Option<SlashSource>>);
+pub(crate) struct SlashSources(HashMap<(ambition_persistence::settings::TextureResolutionScale, String), Option<SlashSource>>);
 
 /// Loaded-once handles and per-pose row indexing for a slash sheet. `side` is
 /// the forward crescent, `up` the overhead anti-air row, and `down` the
@@ -120,32 +122,35 @@ impl SlashVisual {
 /// Resolve (and remember) the sheet a character named.
 fn slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     sheet: &str,
+    tier: ambition_persistence::settings::TextureResolutionScale,
     asset_server: &AssetServer,
     registry: Option<&SheetRegistry>,
     atlas_layouts: &mut Assets<TextureAtlasLayout>,
     cache: &mut SlashSources,
 ) -> Option<SlashSource> {
-    if let Some(hit) = cache.0.get(sheet) {
+    let key = (tier, sheet.to_string());
+    if let Some(hit) = cache.0.get(&key) {
         return hit.clone();
     }
-    let built = build_slash_source(&sprite_content, sheet, asset_server, registry, atlas_layouts);
+    let built = build_slash_source(&sprite_content, sheet, tier, asset_server, registry, atlas_layouts);
     if built.is_none() {
         bevy::log::warn!(
             "attack vfx sheet `{sheet}` is named by a character and not in the \
              baked registry; that body will draw its hit volume instead"
         );
     }
-    cache.0.insert(sheet.to_string(), built.clone());
+    cache.0.insert(key, built.clone());
     built
 }
 
 fn build_slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     sheet: &str,
+    tier: ambition_persistence::settings::TextureResolutionScale,
     asset_server: &AssetServer,
     registry: Option<&SheetRegistry>,
     atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) -> Option<SlashSource> {
-    let record = registry?.get(sheet)?;
+    let record = registry?.for_tier(sheet, tier)?;
     let layout = atlas_layouts.add(atlas_layout_from_record(record));
     // Resolve all three rows through one ledger, so renamed rows in a
     // regenerated sheet are reported together.
@@ -210,7 +215,9 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
     // component, which differs from one whose `sheet` resolved to `None`.
     attack_vfx: Query<&ambition_sim_view::AttackVfxView>,
     mut cache: ResMut<SlashSources>,
+    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
 ) {
+    let tier = crate::quality::sheet_tier(quality.as_deref());
     let sheet_registry = Some(ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry());
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -247,6 +254,7 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
         };
         let Some(source) = slash_source(&sprite_content,
             &sheet,
+            tier,
             &asset_server,
             sheet_registry.as_deref(),
             &mut atlas_layouts,
@@ -442,6 +450,31 @@ mod tests {
         assert_eq!(slash.advance(0.20, Some(0.75)), 3);
         assert_eq!(slash.advance(0.021, None), 4);
         assert!(slash.advance(0.03, None) >= slash.frames);
+    }
+
+    /// The Android package has no full-size page of a sheet with smaller
+    /// tiers, so a slash loads the page of the device's tier.
+    #[test]
+    fn a_slash_loads_the_page_of_the_devices_tier() {
+        use ambition_persistence::settings::TextureResolutionScale as Tier;
+        let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+        let registry = ambition_sprite_sheet::baked_sheet_registry(&sprite_content);
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()));
+        app.init_asset::<Image>();
+        let server = app.world().resource::<AssetServer>().clone();
+        let mut layouts = Assets::<TextureAtlasLayout>::default();
+        let mut cache = SlashSources::default();
+        let mut page = |tier| {
+            let source = slash_source(&sprite_content, "robot_slash", tier, &server, Some(&registry), &mut layouts, &mut cache)
+                .expect("the sheet is baked");
+            server.get_path(&source.image).expect("the page has a path").to_string()
+        };
+        let full = page(Tier::Full);
+        let half = page(Tier::Half);
+        assert!(full.contains("/full/"), "control: {full}");
+        assert!(half.contains("/half/"), "a half-size device loads {half}");
+        assert_eq!(page(Tier::Full), full, "a source of one tier serves only that tier");
     }
 
     #[test]

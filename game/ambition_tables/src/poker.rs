@@ -191,6 +191,17 @@ pub enum TableBeat {
     Reseated { seat: Seat, character: String, stack: Chips },
 }
 
+impl TableBeat {
+    /// The beat as all who are in the room may see it.
+    pub fn for_the_room(&self) -> Self {
+        match self {
+            Self::Think { seat, decision } => Self::Think { seat: *seat, decision: Decision { confidence: 0.0, bluff: false, ..*decision } },
+            Self::Event(PokerEvent::HoleCards { seat, .. }) => Self::Event(PokerEvent::HoleCards { seat: *seat, cards: None }),
+            _ => self.clone(),
+        }
+    }
+}
+
 /// A table in play.
 #[derive(Clone)]
 pub struct PokerGame {
@@ -273,10 +284,38 @@ enum SitterRow {
     Gone,
 }
 
+/// The cards dealt to one seat, by the serial of the beat that deals them.
+pub type OwnCards = Vec<(u64, [Card; 2])>;
+
+/// The first beat of `shown` at which `seat` has the sitter it has now.
+fn sat_down_at<'a>(seat: Seat, shown: impl DoubleEndedIterator<Item = &'a TableBeat> + ExactSizeIterator) -> usize {
+    shown.enumerate().rev().find(|(_, what)| matches!(what, TableBeat::Reseated { seat: at, .. } if *at == seat)).map_or(0, |(at, _)| at)
+}
+
 impl PokerRow {
     /// The table of a view that decides nothing: its chairs and what was
-    /// shown there. Its cards are not dealt.
-    pub fn game(&self) -> Option<PokerGame> {
+    /// shown there. Its cards are not dealt. `own` is the seat of this
+    /// machine's player and the cards that the host sent to that seat alone.
+    /// The deal of a hand waits for them: the two rows can arrive apart, and a
+    /// beat is shown once.
+    pub fn game(&self, own: Option<(Seat, &OwnCards)>) -> Option<PokerGame> {
+        let mut dealt = self.shown.clone();
+        if let Some((seat, cards)) = own.filter(|(seat, _)| matches!(self.chairs.get(*seat), Some((_, SitterRow::Player { .. })))) {
+            let since = sat_down_at(seat, dealt.iter().map(|(_, what)| what));
+            let mut waits = None;
+            for (at, (serial, what)) in dealt.iter_mut().enumerate().skip(since) {
+                let TableBeat::Event(PokerEvent::HoleCards { seat: to, cards: hand }) = what else { continue };
+                if *to != seat {
+                    continue;
+                }
+                *hand = cards.iter().find(|(of, _)| of == serial).map(|(_, hand)| *hand);
+                if hand.is_none() {
+                    waits = Some(at);
+                    break;
+                }
+            }
+            dealt.truncate(waits.unwrap_or(dealt.len()));
+        }
         let table = Table::new(self.config.clone()).map_err(|error| warn!("poker: the host sent no table: {error}")).ok()?;
         let sitter = |row: &SitterRow| match row {
             SitterRow::House(personality) => Sitter::House(personality.clone()),
@@ -288,8 +327,8 @@ impl PokerRow {
             chairs: self.chairs.iter().map(|(character, row)| Chair { character: character.clone(), sitter: sitter(row) }).collect(),
             arrivals: Vec::new(),
             // The host sent only what is final.
-            shown: self.shown.iter().map(|(serial, what)| Shown { serial: *serial, tick: 0, what: what.clone() }).collect(),
-            next_serial: self.shown.last().map_or(0, |(serial, _)| serial + 1),
+            next_serial: dealt.last().map_or(0, |(serial, _)| serial + 1),
+            shown: dealt.into_iter().map(|(serial, what)| Shown { serial, tick: 0, what }).collect(),
             wait: 0.0,
             pace: self.pace,
             turn_ticks: 0,
@@ -302,7 +341,27 @@ impl PokerRow {
 }
 
 impl PokerGame {
-    /// The table for the link, with the beats whose ticks are `final_at`.
+    /// The cards dealt to the player at `seat`, for that player alone.
+    pub fn cards_of(&self, seat: Seat, final_at: impl Fn(u64) -> bool) -> OwnCards {
+        if !matches!(self.chairs.get(seat).map(|chair| &chair.sitter), Some(Sitter::Player { .. })) {
+            return OwnCards::new();
+        }
+        let since = sat_down_at(seat, self.shown.iter().map(|shown| &shown.what));
+        self.shown
+            .iter()
+            .skip(since)
+            .take_while(|shown| final_at(shown.tick))
+            .filter_map(|shown| match &shown.what {
+                TableBeat::Event(PokerEvent::HoleCards { seat: to, cards: Some(cards) }) if *to == seat => Some((shown.serial, *cards)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The table for the link, with the beats whose ticks are `final_at`. It
+    /// goes to all who are in the room, so it has nobody's cards
+    /// ([`Self::cards_of`]) and nothing that tells what a character thinks of
+    /// its own.
     pub fn row(&self, final_at: impl Fn(u64) -> bool) -> PokerRow {
         let sitter = |sitter: &Sitter| match sitter {
             Sitter::House(personality) => SitterRow::House(personality.clone()),
@@ -313,7 +372,7 @@ impl PokerGame {
             // The seed and the authored cards tell every card to come.
             config: TableConfig { seed: 0, deals: Vec::new(), ..self.table.config().clone() },
             chairs: self.chairs.iter().map(|chair| (chair.character.clone(), sitter(&chair.sitter))).collect(),
-            shown: self.shown.iter().take_while(|shown| final_at(shown.tick)).map(|shown| (shown.serial, shown.what.clone())).collect(),
+            shown: self.shown.iter().take_while(|shown| final_at(shown.tick)).map(|shown| (shown.serial, shown.what.for_the_room())).collect(),
             pace: self.pace,
         }
     }

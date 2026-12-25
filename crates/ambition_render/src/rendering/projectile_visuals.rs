@@ -213,6 +213,7 @@ fn build_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     art: &ProjectileArt,
     asset_server: &AssetServer,
     sheets: &SheetRegistry,
+    tier: ambition_persistence::settings::TextureResolutionScale,
     energy: Option<&Handle<Image>>,
 ) -> Option<BuiltVisual> {
     let body = Vec2::new(view.size.x, view.size.y);
@@ -277,6 +278,7 @@ fn build_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
             Vec2::new(view.size.x, view.size.y),
             asset_server,
             sheets,
+            tier,
         ),
     })
 }
@@ -295,11 +297,13 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     body: Vec2,
     asset_server: &AssetServer,
     sheets: &SheetRegistry,
+    tier: ambition_persistence::settings::TextureResolutionScale,
 ) -> BuiltVisual {
     // Resolve the sheet + the requested animation row from the manifest.
-    let record = sheets.get(target);
-    let row = record.and_then(|rec| rec.rows.iter().find(|r| r.animation == animation));
-    let Some((record, row)) = record.zip(row) else {
+    let row_of = |record: Option<&'_ ambition_sprite_sheet::SheetRecord>| {
+        record.and_then(|rec| Some((rec.clone(), rec.rows.iter().find(|r| r.animation == animation)?.clone())))
+    };
+    let (Some((record, row)), Some((_, full_row))) = (row_of(sheets.for_tier(target, tier)), row_of(sheets.get(target))) else {
         // Missing sheet / row: fall back to a small magenta quad so the shot is
         // still visible (and the mistake obvious) rather than invisible.
         let size = render_size(size, body, 1.0);
@@ -315,7 +319,10 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
         Vec2::ZERO,
         Vec2::new(record.frame_width as f32, record.frame_height as f32),
     ));
-    let frame_aspect = (first.width() / first.height()).max(0.0001);
+    // The shape and the named anchors are the full-size record's: a tier rounds
+    // its cells, and its anchors stay in full-size pixels.
+    let shape = full_row.rects.first().map_or(first, frame_rect);
+    let frame_aspect = (shape.width() / shape.height()).max(0.0001);
     let mut sprite = Sprite::from_image(load_sheet_image(Some(&sprite_content),
         asset_server,
         "projectile-art",
@@ -339,9 +346,9 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // other animated row has an anchor for each frame (the middle of the
     // logical frame), so it starts with its first frame's.
     let pommel = matches!(rotation, ProjectileRotation::VelocityAligned)
-        && row.rects.first().is_some_and(|rect| rect.anchors.contains_key("pommel"));
+        && full_row.rects.first().is_some_and(|rect| rect.anchors.contains_key("pommel"));
     let anchor = if pommel {
-        Some(pommel_anchor(&row.rects[0]))
+        Some(pommel_anchor(&full_row.rects[0]))
     } else {
         anim.as_ref().and_then(|anim| anim.frames.first()).map(|frame| Anchor(frame.anchor))
     };
@@ -397,7 +404,9 @@ fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sh
         ),
         With<ProjectileVisual>,
     >,
+    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
 ) {
+    let tier = crate::quality::sheet_tier(quality.as_deref());
     let sheets = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry();
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -416,7 +425,7 @@ fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             continue;
         };
         let art = visual_catalog.resolve(&view.visual_id);
-        let Some(built) = build_visual(&sprite_content, view, &art, &asset_server, &sheets, energy) else { continue; };
+        let Some(built) = build_visual(&sprite_content, view, &art, &asset_server, &sheets, tier, energy) else { continue; };
         let translation =
             ambition_platformer2d_core::config::world_to_bevy(&world.0, view.pos, projectile_z());
         let mut visual = commands.spawn_session_scoped(
@@ -549,7 +558,9 @@ fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambition_sp
         Entity, &PlayerChargeVisual, &mut Transform, &mut PreparedSpriteFrame,
         Option<&mut Sprite>, Option<&mut ProjectileFrameAnim>, Option<&mut Anchor>,
     )>,
+    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
 ) {
+    let texture_tier = crate::quality::sheet_tier(quality.as_deref());
     let sheets = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry();
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -610,7 +621,7 @@ fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambition_sp
             continue;
         };
         let mut built =
-            build_sheet_visual(&sprite_content, art.size, art.rotation, target, animation, *animate, Vec2::splat(16.0), &asset_server, &sheets);
+            build_sheet_visual(&sprite_content, art.size, art.rotation, target, animation, *animate, Vec2::splat(16.0), &asset_server, &sheets, texture_tier);
         built.sprite.flip_x = flip;
         let mut visual = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
@@ -675,6 +686,36 @@ mod tests {
         assert_eq!(art.raster.custom_size, Some(expected.size));
         assert_eq!(art.anchor.0, expected.anchor * Vec2::new(-1.0, 1.0));
         assert!(world.get::<Sprite>(projectile).is_none());
+    }
+
+    /// A shot loads the page of the device's tier (the Android package has no
+    /// full-size page of a sheet with smaller tiers), and is drawn at the same
+    /// size and about the same pommel as at full size.
+    #[test]
+    fn a_shot_loads_the_page_of_the_devices_tier_and_keeps_its_size_and_pivot() {
+        use ambition_persistence::settings::TextureResolutionScale as Tier;
+        let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+        let sheets = ambition_sprite_sheet::baked_sheet_registry(&sprite_content);
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()));
+        app.init_asset::<Image>();
+        let server = app.world().resource::<AssetServer>().clone();
+        let shot = |tier| {
+            let built = build_sheet_visual(
+                &sprite_content, ProjectileRenderSize::FixedWidth(90.0), ProjectileRotation::VelocityAligned,
+                "lasersword", "idle", false, Vec2::splat(16.0), &server, &sheets, tier,
+            );
+            let page = server.get_path(&built.sprite.image).expect("the page has a path").to_string();
+            (page, built.sprite.rect.unwrap(), built.sprite.custom_size, built.anchor.unwrap().0, built.pommel)
+        };
+        let (full_page, full_rect, full_size, full_anchor, pommel) = shot(Tier::Full);
+        assert!(pommel && full_page.contains("/full/"), "control: {full_page}");
+        for (tier, folder) in [(Tier::Half, "/half/"), (Tier::Quarter, "/quarter/"), (Tier::Potato, "/potato/")] {
+            let (page, rect, size, anchor, pommel) = shot(tier);
+            assert!(page.contains(folder), "{tier:?} loads {page}");
+            assert!(rect.width() < full_rect.width(), "{tier:?} crops the full-size cell");
+            assert_eq!((size, anchor, pommel), (full_size, full_anchor, true), "{tier:?} moved the blade");
+        }
     }
 
     /// An untrimmed row is drawn as before: each frame the first frame's size,

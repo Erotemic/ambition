@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing.
+**In hand:** item 1, swimming and drowning, stages 1 to 3 (2026-12-25).
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.

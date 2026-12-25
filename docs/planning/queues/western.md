@@ -205,8 +205,8 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     from the Western reaches the moons of its gas giant, and never Science. Only a
     gate goes between dimensions.
 18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
-    Each boundary now fades to black and holds the ship. Do it after item 17. Stage 2 (the
-    next room is ready when a fast ship comes) is small and can go first.
+    Each boundary now fades to black and stops the ship dead. The plan is designed step by
+    step, one commit for each. Steps 0 to 5 do not wait for item 17. Steps 1 to 3 are small: do them first.
 
 ## Order
 

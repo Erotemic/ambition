@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from district_kit import WORLDS, add_entities  # noqa: E402
-from district_scenery import body_box  # noqa: E402
+from district_scenery import body_box, pixels_per_unit  # noqa: E402
 
 GENERATOR = "specs/scenery_overlay.py"
 
@@ -43,7 +43,15 @@ OVERLAYS = {
         "primeval_canopy": [("jungle_fallen_log", 700, 612), ("jungle_fern_clump", 450, 552), ("jungle_nest", 1500, 602)],
     },
     "pirates_and_ninjas.ldtk": {
-        "ninja_dojo": [("shadow_dojo_hall", 0, 0)],
+        # The clan's hall (`targets/props/shadow_dojo_props.py`): the scrolls
+        # hang on posts, and the lanterns from the beam at y 58.
+        "ninja_dojo": [*[("dojo_wall_bay", 160 * n, 0) for n in range(8)],
+                       ("dojo_practice_floor", 384, 512), ("dojo_step_wide", 288, 560), ("dojo_step_narrow", 672, 560),
+                       ("dojo_sword_rack", 130, 482), ("dojo_staff_rack", 402, 386),
+                       ("dojo_shrine", 832, 542), ("dojo_bonsai", 843, 467), ("dojo_gong", 936, 396),
+                       ("dojo_kata_scroll", 611, 230), ("dojo_corrected_scroll", 1091, 190),
+                       *[("dojo_paper_lantern", x - 48, 58) for x in (80, 400, 720, 1200)],
+                       ("dojo_feathers", 1108, 570)],
         "pirate_sky_lookout": [("sky_lookout_deck", 0, 190)],
     },
     "evil.ldtk": {
@@ -149,16 +157,17 @@ def overlay_name(level_id: str, kind: str, i: int) -> str:
     """A placed piece's name: the same piece is placed in many rooms, and
     twice in one, and the name is what says it is placed already. The first
     pieces placed (2026-10-30) were named `<kind>_overlay`: those keep it."""
-    legacy = {("primeval_tyrant_hall", "primeval_tyrant_hall_room"), ("evil_gate_forest", "evil_forest_roadside"), ("ninja_dojo", "shadow_dojo_hall")}
+    legacy = {("primeval_tyrant_hall", "primeval_tyrant_hall_room"), ("evil_gate_forest", "evil_forest_roadside")}
     return f"{kind}_overlay" if (level_id, kind) in legacy else f"{level_id}_{kind}_{i}"
 
 
-def overlay_yaml(level_id: str, pieces: list[tuple[int, str, int, int]], px: float = 2.0) -> str:
+def overlay_yaml(level_id: str, pieces: list[tuple[int, str, int, int]], default_px: float = 2.0) -> str:
     """The Props of `pieces`, each (its index in the room's list, kind,
     frame x, frame y): the index names it."""
     rows = []
     for i, kind, fx, fy in pieces:
         bx, by, bw, bh = body_box(kind)
+        px = pixels_per_unit(kind) or default_px
         rows.append(f"""  - type: Prop
     px: [{round(fx + bx / px)}, {round(fy + by / px)}]
     size: [{max(1, round(bw / px))}, {max(1, round(bh / px))}]

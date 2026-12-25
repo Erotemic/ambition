@@ -412,5 +412,19 @@
                 ("npc_unfinished_wren", "Competent. Thank you."),
             ],
         ),
+        // Springtime, the capital of the Evil dimension.
+        (
+            id: "springtime_the_goat",
+            speakers: ["npc_springtime_frith", "npc_springtime_smudge"],
+            earshot: 760.0,
+            lines: [
+                ("npc_springtime_frith", "Is that one yours, over there?"),
+                ("npc_springtime_smudge", "That's an empty wall."),
+                ("npc_springtime_frith", "Disgraceful."),
+                ("npc_springtime_smudge", "Do you really think so?"),
+                ("npc_springtime_frith", "I felt quite unwell."),
+                ("npc_springtime_smudge", "That's the nicest thing anyone's said to me."),
+            ],
+        ),
     ],
 )

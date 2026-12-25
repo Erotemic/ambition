@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_springtime_thorne": (
+            display_name: "Nettie Thorne",
+            // The head gardener. She wires the blossom on each night, and she keeps one weed.
+            manifest: "sprites/full/springtime_thorne_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(61.2),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "springtime", "peaceful"],
+            barks: (
+                idle: ["Mind the wire.", "Nothing grows here. That's why it's tidy."],
+                hall: ["Eleven years of spring. My hands know it isn't.", "A weed's the only plant that comes without being told."],
+            ),
+            hall_dialogue_id: Some("hall_npc_springtime_thorne"),
+        ),
+    },
+)

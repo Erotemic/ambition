@@ -103,7 +103,8 @@ links to.
 - Begun dimensions: [automaton](game/automaton-dimension.md),
   [business](game/business-dimension.md), [central hub](game/central-hub-dimension.md),
   [neural](game/neural-dimension.md), [noodle](game/noodle-dimension.md) and
-  [unfinished](game/unfinished-dimension.md).
+  [unfinished](game/unfinished-dimension.md),
+  [springtime](game/springtime.md).
 - [`game/elemental-mine.md`](game/elemental-mine.md) — the Elemental Mine and Mother Lode.
 - [Fantasy dimension expansion](game/fantasy-expansion.md) — new routes,
   settlements and dungeons beyond the Old Watch.

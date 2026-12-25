@@ -17,6 +17,7 @@ mod native_music;
 mod a_scripted_lever_spends_its_barrier;
 mod playtest_ability_access;
 mod lightning_is_authored_in_rhai;
+mod shuriken_are_authored_in_rhai;
 mod ignition_feedback;
 mod story_mechanics_land;
 mod the_capital_is_a_climb;

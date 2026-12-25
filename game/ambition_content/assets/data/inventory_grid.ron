@@ -23,7 +23,7 @@
             title: "Projectile",
             description: "What Scout shoots. One at a time.",
             icon: Some("sprites/full/props/ability_fireball.png"),
-            items: ["fireball", "eyelaser", "lightning"],
+            items: ["fireball", "eyelaser", "lightning", "shuriken"],
         ),
         "stances": (
             title: "Stance",
@@ -59,7 +59,7 @@
             title: "Weapon",
             description: "What Scout holds. One at a time.",
             icon: Some("sprites/full/props/inventory_gun_sword.png"),
-            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall"],
+            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall", "gatepart"],
         ),
         "costumes": (
             title: "Costume",

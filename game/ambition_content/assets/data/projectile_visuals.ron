@@ -32,6 +32,15 @@
         label: "shuriken",
         expiry_vfx: None,
     ),
+    // The leader's star: half its picture's blades is 19 px.
+    "windmill_shuriken": (
+        source: Sheet(target: "windmill_shuriken", animation: "travel", animate: true),
+        size: FixedWidth(43.6),
+        rotation: GravityUpright,
+        debug_tint: (0.78, 0.83, 0.92, 1.0),
+        label: "windmill shuriken",
+        expiry_vfx: None,
+    ),
     "siren_echo": (
         source: Sheet(target: "siren_echo", animation: "travel", animate: false),
         size: FixedWidth(20.0),

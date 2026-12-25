@@ -2313,6 +2313,15 @@ goes up by the temple, then opens twice, and a star leaves each time. Only
 the Blue Scarf does it by himself. His policy (`ninja_star_thrower`) holds
 the middle distance, throws level, and cuts whoever comes inside.
 
+Zorlack 65536 has a star of his own (`oni_windmill`, `zorlack_windmill`): as
+wide as an arm, spun over his head for 0.66 s, thrown low. It goes out 230 px
+and comes back to his open hand 1.40 s later, and it can hit once each way
+for 2. He is rooted until he has it. The answers: a jump over it each way, or
+over it once and at him. Closer than the star, he uses the cleaver. He is
+last in Bamboo Pass (x 2060), on open ground, and an eye-band duelist has
+his place on the lookout. In live takes, the star hit a Scout who stood
+still at 170 px both ways, and two jumps cleared it.
+
 In Edo on Hard, the guard cut dealt 2 at tick 79 from either side.
 Scout stepped away and hit during recovery at tick 115 with full health.
 In Bamboo Pass, the running thrust dealt 4 at tick 92 from either side.

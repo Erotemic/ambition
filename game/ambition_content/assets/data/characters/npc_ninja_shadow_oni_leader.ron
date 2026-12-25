@@ -13,17 +13,23 @@
             // 183 cm.
             standing_height: Some(70.8),
             composition: None,
-            // He points his sword at the foe before he closes.
+            // He points his sword at the foe, then holds the middle distance
+            // and sends the great star out and back. Whoever comes inside
+            // gets the sword.
             autonomous_profile: Some((
-                template: MeleeBrute,
-                aggro_radius: 220.0,
-                attack_range: 46.0,
+                template: Skirmisher,
+                aggro_radius: 300.0,
+                attack_range: 190.0,
                 patrol_effort: 0.5,
                 chase_effort: 1.0,
                 attack_cooldown_s: 0.26,
                 tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
+                ranged_volley: Some((
+                    windup_s: 0.1, firing_s: 0.0, recovery_s: 3.0,
+                    aim: Level(height_tolerance_px: 40.0),
+                )),
             )),
-            default_action_set: "ninja_blade",
+            default_action_set: "zorlack_windmill",
             // Its strikes draw its own sheet (`ninja_shadow_oni_leader_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("ninja_shadow_oni_leader_strike_fx"),
             // THE BODY: the striker's chase speed (110). It makes the body

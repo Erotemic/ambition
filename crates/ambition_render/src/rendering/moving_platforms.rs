@@ -30,6 +30,7 @@ use bevy::sprite::Anchor;
 /// registered prop sheet kind) looks on it. A game states its looks in its
 /// pack (`platform_looks`), so the type is the schema's row.
 pub use ambition_sprite_sheet::prop_sheets::PlatformLook;
+use ambition_sprite_sheet::prop_sheets::RunningGear;
 
 /// The row of a layer of `look`, and the depth it is drawn at: `None` for the
 /// front layer of a look that has none.
@@ -57,6 +58,8 @@ const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
 /// it (Jon, 2026-11-17). Under an actor stepped back a depth plane
 /// (`DEPTH_PLANE_Z_STEP`), so the gnu beside the cart is in front of it too.
 pub(super) const FRONT_LAYER_Z: f32 = WORLD_Z_DUMMY + 4.5;
+/// How far a wheel is behind its platform's picture, and a rod over it.
+const GEAR_Z: f32 = 0.004;
 /// How far apart two bodies in one vessel are: more than the depth a body's
 /// own parts spread over (`SLOT_DEPTH_STEP` a part), so two seated bodies are
 /// two order blocks and their parts never interleave.
@@ -126,11 +129,32 @@ impl PlatformLooksAppExt for App {
 /// `top_px` (at the span's middle) is the platform's top centre.
 fn sheet_geometry(look: &PlatformLook, platform: &MovingPlatformState) -> (Vec2, Anchor) {
     let frame_px = Vec2::from(look.frame_px);
-    let span = (look.span_px[1] - look.span_px[0]).max(1.0);
-    let k = platform.size.x / span;
+    let k = sheet_scale(look, platform);
     let anchor_px = Vec2::new((look.span_px[0] + look.span_px[1]) * 0.5, look.top_px);
     let anchor = Vec2::new(anchor_px.x / frame_px.x - 0.5, 0.5 - anchor_px.y / frame_px.y);
     (frame_px * k, Anchor(anchor))
+}
+
+/// World px for each pixel of the frame of `look` on `platform`.
+fn sheet_scale(look: &PlatformLook, platform: &MovingPlatformState) -> f32 {
+    platform.size.x / (look.span_px[1] - look.span_px[0]).max(1.0)
+}
+
+/// Where the pixel `px` of the frame is while the platform is drawn at `at`.
+pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, at: ae::Vec2, px: [f32; 2]) -> ae::Vec2 {
+    let origin = Vec2::new((look.span_px[0] + look.span_px[1]) * 0.5, look.top_px);
+    sheet_point(platform, at) + (Vec2::from(px) - origin) * sheet_scale(look, platform)
+}
+
+/// Where a wheel or a rod is drawn while its platform is drawn at `at`. It
+/// has turned by the place of the platform, so the parts of one engine agree,
+/// and a part that comes into view is where it must be.
+fn gear_place(world: &ae::World, look: &PlatformLook, gear: &RunningGear, platform: &MovingPlatformState, at: ae::Vec2) -> Transform {
+    let (px, turned) = gear.at(at.x / sheet_scale(look, platform).max(f32::EPSILON));
+    let z = BACK_LAYER_Z + if gear.over { GEAR_Z } else { -GEAR_Z };
+    Transform::from_translation(world_to_bevy(world, sheet_place(look, platform, at, px), z))
+        // World y is down and Bevy's is up.
+        .with_rotation(Quat::from_rotation_z(-turned))
 }
 
 /// The sheet `platform` is drawn as, its look and its art: `None` until its
@@ -222,6 +246,8 @@ pub struct MovingPlatformVisual {
     pub sheet: Option<String>,
     /// This is the front layer of its sheet ([`PlatformLook::front_row`]).
     pub front: bool,
+    /// The place of this wheel or rod in [`PlatformLook::running_gear`].
+    pub gear: Option<usize>,
 }
 
 /// The box a body stands IN on a platform whose sheet has a near side
@@ -526,6 +552,7 @@ pub(super) fn sync_moving_platform_visuals(
     // shorter roster reuses its slot.
     // For each room and platform: its picture, and the front layer of its sheet.
     let mut drawn: Vec<Vec<[bool; 2]>> = live.iter().map(|(_, _, platforms, _)| vec![[false; 2]; platforms.len()]).collect();
+    let mut geared: std::collections::HashSet<(usize, usize, usize)> = Default::default();
     for (entity, visual, mut transform, mut binding, animator, panel) in &mut existing {
         let found = live.iter().position(|(room, ..)| *room == visual.room).and_then(|slot| {
             let (_, world, platforms, air_x) = live[slot];
@@ -540,6 +567,21 @@ pub(super) fn sync_moving_platform_visuals(
             // Its look changed (its art arrived, or the slot is another
             // platform's now): drawn again below.
             commands.entity(entity).despawn();
+            continue;
+        }
+        if let Some(nth) = visual.gear {
+            let Some((look, gear)) = sheet.and_then(|(_, look, _)| Some((look, look.running_gear.get(nth)?))) else {
+                commands.entity(entity).despawn();
+                continue;
+            };
+            geared.insert((slot, visual.index, nth));
+            let place = gear_place(world, look, gear, platform, drawn_at[slot][visual.index]);
+            if *transform != place {
+                *transform = place;
+            }
+            if let Some(mut animator) = animator {
+                super::actors::advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
+            }
             continue;
         }
         let layer = sheet.and_then(|(_, look, _)| look_layer(look, visual.front));
@@ -624,7 +666,7 @@ pub(super) fn sync_moving_platform_visuals(
                             animator,
                             Transform::from_translation(world_to_bevy(world, sheet_point(platform, drawn_at[slot][index]), z)),
                             Name::new(format!("Moving platform {index}: {} ({kind}{layer})", platform.name)),
-                            MovingPlatformVisual { room, index, sheet: Some(kind.to_string()), front },
+                            MovingPlatformVisual { room, index, sheet: Some(kind.to_string()), front, gear: None },
                             super::actors::BoundSpriteQuality::of(asset),
                             RoomVisual,
                         ),
@@ -632,6 +674,31 @@ pub(super) fn sync_moving_platform_visuals(
                     if let Some(vessel) = Vessel::of(room, platform, look) {
                         commands.entity(entity).insert(VesselPanel { vessel: vessel.occurrence(), near: front });
                     }
+                }
+                for (nth, gear) in look.running_gear.iter().enumerate() {
+                    let Some(asset) = assets
+                        .filter(|_| !geared.contains(&(slot, index, nth)))
+                        .and_then(|assets| assets.characters.prop_asset_for_kind(&gear.sheet))
+                    else {
+                        continue;
+                    };
+                    let (sprite, anchor, animator) = ambition_sprite_sheet::character::build_character_presentation_with_render_size(
+                        asset,
+                        Vec2::from(gear.size_px) * sheet_scale(look, platform),
+                        Anchor::CENTER,
+                    );
+                    commands.spawn_session_scoped(
+                        session_scope,
+                        (
+                            PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
+                            animator,
+                            gear_place(world, look, gear, platform, drawn_at[slot][index]),
+                            Name::new(format!("Moving platform {index}: {} ({} {nth})", platform.name, gear.sheet)),
+                            MovingPlatformVisual { room, index, sheet: Some(kind.to_string()), front: false, gear: Some(nth) },
+                            super::actors::BoundSpriteQuality::of(asset),
+                            RoomVisual,
+                        ),
+                    );
                 }
                 continue;
             }
@@ -652,7 +719,7 @@ pub(super) fn sync_moving_platform_visuals(
                     ))
                     .with_rotation(Quat::from_rotation_z(-platform.angle())),
                     Name::new(format!("Moving platform {index}: {}", platform.name)),
-                    MovingPlatformVisual { room, index, sheet: None, front: false },
+                    MovingPlatformVisual { room, index, sheet: None, front: false, gear: None },
                     RoomVisual,
                 ),
             );
@@ -717,7 +784,7 @@ mod tests {
                 authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
-                hum: None,
+                ..Default::default()
             })])))
             .add_systems(Update, seat_bodies_in_vessels);
         let rider = app.world_mut().spawn((
@@ -906,7 +973,7 @@ mod tests {
             authored_faces_left: false,
             front_row: None,
             rim_px: None,
-            hum: None,
+            ..Default::default()
         }
     }
 

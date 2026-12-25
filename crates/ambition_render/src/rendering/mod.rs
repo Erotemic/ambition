@@ -172,6 +172,7 @@ pub mod mark_beacon;
 pub mod morph_ball;
 pub mod body_visibility;
 pub mod submerged;
+pub mod engines;
 pub mod moving_platforms;
 mod vessel_order;
 mod nameplates;
@@ -965,6 +966,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             (
                 launch_trail::emit_launch_trails.run_if(launch_trail::a_body_is_launched),
                 locomotion_dust::emit_locomotion_dust,
+                engines::run_the_engines.run_if(engines::engines_are_authored),
                 (
                     dash_afterimage::fade_dash_afterimages,
                     dash_afterimage::leave_dash_afterimages.after(actors::rigged::RiggedDriveSet),

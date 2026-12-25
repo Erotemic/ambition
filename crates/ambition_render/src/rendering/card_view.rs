@@ -2792,7 +2792,7 @@ mod tests {
                 authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
-                hum: None,
+                ..Default::default()
             })])))
             .add_systems(Update, realize_card_scenery);
         let origin = Vec3::new(25.0, 50.0, 5.0);
@@ -2803,7 +2803,7 @@ mod tests {
                 Sprite::from_image(image.clone()),
                 Transform::from_translation(origin),
                 InheritedVisibility::VISIBLE,
-                MovingPlatformVisual { room: LiveRoomInstance::ACTIVATION, index: 0, sheet: Some("cart".into()), front },
+                MovingPlatformVisual { room: LiveRoomInstance::ACTIVATION, index: 0, sheet: Some("cart".into()), front, gear: None },
             )).id();
             (source, image)
         };

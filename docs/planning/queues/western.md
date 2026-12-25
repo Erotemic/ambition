@@ -1,7 +1,7 @@
 # Agent 1: Western
 
-**In hand:** item 15, stages 2 and 3 (2026-12-25, session yardrat-agent-1,
-which has queues 1 to 4). Writes `frontier.ldtk`. Stage 1 is on `origin/main`.
+**In hand:** item 9, reasons to look (2026-12-25, session yardrat-agent-1,
+which has queues 1 to 4). Writes `frontier.ldtk`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -147,10 +147,8 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-15. **[Trains that feel right](../game/trains-that-feel-right.md)** (Jon,
-    2026-12-24). A rider who jumps keeps the train's motion; an engine leads in both
-    directions; wheels, smoke and sound follow the motion. Do stage 1 first: it is
-    engine work in the movement core.
+15. **[Trains that feel right](../game/trains-that-feel-right.md)**: built. What is
+    open is small, and is in that plan.
 16. **The room is slow.** Agent 5 has it:
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 

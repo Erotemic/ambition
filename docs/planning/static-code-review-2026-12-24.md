@@ -3,7 +3,7 @@
 **Method: static only.** Reviewers read the source. Nobody built the workspace, ran the
 game or ran a test for this page. Treat each entry as a claim to confirm.
 
-S1 to S69 are settled, and so are their leads. Delete a finding when it is fixed or
+S1 to S69 and S71 are settled, and so are the leads of S1 to S69. Delete a finding when it is fixed or
 disproved, and delete the page when no finding is left. Agent 3 has it in hand.
 
 ## Findings
@@ -16,7 +16,8 @@ disproved, and delete the page when no finding is left. Agent 3 has it in hand.
 **S72 was read against** `f25f034085`: the code that changed after `962bc6e357`, about 2,440
 added lines in 92 files, with one reader. Most of it is 52 Pickup, the card tables, Mara Town,
 the sleep of far wanderers, and the fixes for S42 to S69. No fault was found in those fixes.
-Data tables, generated art and the submodules were not read. S70 and S71 are not changed.
+Data tables, generated art and the submodules were not read. The fix for S71 (`98f5e933d2`) was read
+too, with no fault. S70 is not changed.
 
 **S69 and S70 were read against** `962bc6e357`: the code that changed after `414339e0b3`,
 about 3,300 added lines in 138 files, with one reader. Much of it is the fixes for S42, S47,

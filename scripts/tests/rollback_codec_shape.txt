@@ -21,7 +21,7 @@ crates/ambition_platformer2d_core/src/motion_codec/axis/state.rs	7	7de8eface985a
 crates/ambition_platformer2d_core/src/motion_codec/axis.rs	17	b1b63edfba8d3ecf
 crates/ambition_platformer2d_core/src/motion_codec.rs	77	53c9b131db28504c
 crates/ambition_platformer2d_core/src/player_state.rs	5	90d235c47500296d
-crates/ambition_platformer2d_core/src/snapshot_impls.rs	74	3ddd8db65b1545cc
+crates/ambition_platformer2d_core/src/snapshot_impls.rs	74	a23a0672dc04cc1d
 crates/ambition_platformer2d_interaction/src/lib.rs	1	9e2720c86e063ff7
 crates/ambition_platformer2d_runtime/src/behavior_events.rs	3	8cb661f322a86b44
 crates/ambition_platformer2d_runtime/src/object_behaviors.rs	4	e7154c4253450829

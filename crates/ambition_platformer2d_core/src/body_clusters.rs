@@ -712,6 +712,12 @@ pub struct BodyFlightState {
     /// normal airborne stop-assist decay. `0.0` uses ordinary `carried_decay`;
     /// portal frame changes intentionally leave it at zero.
     pub carried_hold: f32,
+    /// The sideways speed (px/s) of the support that the body stands on. The
+    /// body's velocity does not have it: the support carries the body.
+    pub support_run: f32,
+    /// The part of an airborne body's velocity (px/s, sideways) that is the
+    /// motion of the support it left (`movement::support_frame`).
+    pub frame_run: f32,
     /// World-space reaction launch waiting for the motion model to consume it.
     ///
     /// Writers cannot assign `BodyKinematics::vel` directly because some motion

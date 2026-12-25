@@ -31,14 +31,18 @@ impl SnapshotState for HeldMaterialBasis {
 pub struct ItemReleaseWorld<'w, 's> {
     pub(super) rooms: LiveRooms<'w, 's>,
     geometry: Option<Res<'w, ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
+    pub(super) support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion<'w, 's>,
 }
 
 impl ItemReleaseWorld<'_, '_> {
+    /// `vel` is relative to what the holder stands on or jumped from: an item
+    /// dropped in a train stays in it.
     pub fn prepare_release(&self, holder: Entity, item: Option<Entity>, kin: &BodyKinematics, stored: &BodyKinematics,
         basis: HeldMaterialBasis, pos: Vec2, vel: Vec2,
     ) -> Result<PreparedItemRelease, ae::frame::thread::Refusal> {
         use ae::frame::thread::{Refusal, RefusalReason};
         let numeric = |fault| Refusal { path: Vec::new(), link: None, reason: RefusalReason::Numeric(fault) };
+        let vel = vel + self.support.of(holder);
         let desired = BodyKinematics { pos, vel, material: basis.present(stored.material, kin.material).map_err(numeric)?, ..*stored };
         let room = self.rooms.of(holder);
         let admission = self.geometry.as_deref().and_then(|geometry| geometry.motion_for(holder, room)

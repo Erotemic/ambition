@@ -143,12 +143,15 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let way = east.at() - west.at();
     let side = west.home_x() + way.x.atan2(-way.y) * west.radius();
     let mut last: Option<ae::Vec2> = None;
+    let mut speed = 0.0;
     sim.try_step(AgentAction { fly_toggle: true, ..base() }).expect("a tick");
     crate::the_ship_of_the_imagination::board_the_ship(&mut sim);
     let mut act = base();
     for tick in 0..6000 {
         let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
+        let before = std::mem::replace(&mut speed, crate::the_ship_of_the_imagination::ship_speed(&mut sim));
         if rooms.last() != Some(&seen.active_room) {
+            assert!(before > 100.0 && speed >= before * 0.95, "tick {tick}: the ship keeps its speed into {}: {before} to {speed}", seen.active_room);
             rooms.push(seen.active_room.clone());
         }
         let world = sim.world_mut();

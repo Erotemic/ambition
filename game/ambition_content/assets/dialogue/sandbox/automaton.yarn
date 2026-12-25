@@ -42,6 +42,7 @@ title: automaton_moore__topics
     <<jump automaton_moore__topics>>
 -> What's that square?
     Neighbour Moore: The block. Four cells, each with three live neighbours. It hasn't changed since the first generation.
+    Neighbour Moore: I paint it every Tuesday. They call it a still life class. Everybody else brings fruit.
     Neighbour Moore: I moved in beside it after a glider went straight through my old neighbourhood.
     <<jump automaton_moore__topics>>
 -> How do I get across?

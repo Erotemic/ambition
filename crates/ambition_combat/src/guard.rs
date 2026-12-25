@@ -494,13 +494,7 @@ pub fn resolve_deflects(
         sfx.in_space(ambition_vfx::sfx_space(rooms.of(deflect.defender))).write(ambition_sfx::SfxMessage::Play { id: cue, emitter: deflect.contact.point.into() });
         let mut room = vfx.for_room(rooms.of(deflect.defender));
         room.write(ambition_vfx::vfx::VfxMessage::Impact { pos: deflect.contact.point, blow: ambition_vfx::ImpactBlow::PLAIN });
-        room.write(ambition_vfx::vfx::VfxMessage::Burst {
-            pos: deflect.contact.point,
-            count: if broke { 24 } else { 10 },
-            speed: if broke { 320.0 } else { 220.0 },
-            color: [0.7, 0.88, 1.0, 1.0],
-            kind: ambition_vfx::vfx::ParticleKind::Spark,
-        });
+        room.write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(if broke { ambition_vfx::ParticleCue::GuardBreak } else { ambition_vfx::ParticleCue::GuardTurn }, deflect.contact.point)));
     }
 }
 

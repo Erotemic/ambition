@@ -2289,6 +2289,7 @@ dependencies = [
  "ambition_sfx",
  "ambition_time",
  "bevy",
+ "ron 0.11.0",
  "serde",
 ]
 

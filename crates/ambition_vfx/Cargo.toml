@@ -21,6 +21,8 @@ ambition_geometry = { path = "../ambition_geometry" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_time = { path = "../ambition_time" }
 serde = { workspace = true }
+# The shared particle looks are a RON table in this crate.
+ron = { workspace = true }
 
 # `LiveRoomInstance`: the live room an effect is drawn in (`VfxInRoom`). The
 # room identity is defined there, below the room crate.

@@ -44,6 +44,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         breakable_creation_rules_schema(),
         fracture_materials_schema(),
         ignition_looks_schema(),
+        particle_looks_schema(),
         action_delivery_rules_schema(),
         object_behavior_rules_schema(),
         // Capability schemas remain owned by the capability that can interpret them.
@@ -89,6 +90,18 @@ pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration 
         1,
         "vfx",
         "Material responses, sound cues, and default profiles for prop looks.",
+        problems,
+    )
+}
+
+/// What the particles of each meaning look like in this game's rooms.
+pub fn particle_looks_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_vfx::cue::{problems, ParticleLooks, SCHEMA};
+    ambition_content_pack::rules_schema::<ParticleLooks>(
+        SCHEMA,
+        1,
+        "vfx",
+        "Particle looks by meaning (`foot_land`, `item_collect`). A row replaces the shared look in this game's rooms; an empty row has no particles.",
         problems,
     )
 }

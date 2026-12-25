@@ -649,8 +649,10 @@ pub fn the_gate_opens(
     if sequence.castle_beat() == Some((CastleBeat::GateOpens, 0.0)) {
         // It comes off the floor.
         clank(base);
-        vfx.for_room(Some(room)).write(VfxMessage::Dust { pos: base, facing: -1.0 });
-        vfx.for_room(Some(room)).write(VfxMessage::Dust { pos: base, facing: 1.0 });
+        vfx.for_room(Some(room)).write(VfxMessage::Cue(ambition_platformer2d::vfx::CueAt::new(
+            ambition_platformer2d::vfx::ParticleCue::GateLift,
+            base,
+        )));
     }
     if gate_row(rules, sequence) == GATE_ROWS[GATE_ROWS.len() - 1] && broken.mark(room, GOAL_GATE) {
         clank(ae::Vec2::new(base.x, gate.min.y));

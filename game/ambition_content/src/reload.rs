@@ -771,6 +771,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_ignition_looks,
     },
     PackDerivedFamily {
+        domain: ambition_vfx::cue::SCHEMA,
+        publish: publish_particle_looks,
+    },
+    PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
         publish: publish_room_rules,
     },
@@ -1542,6 +1546,15 @@ pub(crate) fn publish_voice_catalog(
             world.remove_resource::<ambition_sfx::voice::DialogueVoiceCatalog>();
         }
     }
+}
+
+/// State the particle looks of Ambition's own rooms.
+pub(crate) fn publish_particle_looks(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
+    ambition_platformer2d::content::publish_particle_looks(
+        world,
+        ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms,
+        pack,
+    );
 }
 
 /// The mode of the platform-fighter stages where Ambition's cast are guests.

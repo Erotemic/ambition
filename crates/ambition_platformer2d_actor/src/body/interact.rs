@@ -23,7 +23,7 @@ use ambition_platformer2d_interaction::switches::{SwitchActivated, SwitchFeature
 use ambition_persistence::quest::QuestAdvanceRequested;
 use ambition_platformer2d_interaction::{InteractOperation, InteractReach, pose_interact};
 use ambition_vfx::vfx::VfxWriter;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+use ambition_vfx::vfx::VfxMessage;
 use bevy::prelude::*;
 
 // the ONLY dialogue name this module has left, and it is a port rather than a
@@ -540,13 +540,7 @@ pub fn interact_ecs_actors_and_switches(
                 reply: None,
                 written,
             });
-            vfx.for_room(live_rooms.of(actor_entity)).write(VfxMessage::Burst {
-                pos: aabb.center,
-                count: 16,
-                speed: 230.0,
-                color: [0.84, 0.95, 1.0, 0.82],
-                kind: ParticleKind::Spark,
-            });
+            vfx.for_room(live_rooms.of(actor_entity)).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::Talk, aabb.center)));
             // One conversation is open at a time, so no other body can open one
             // on this tick; another seat's switch press is still served.
             talk_opened = true;
@@ -572,13 +566,7 @@ pub fn interact_ecs_actors_and_switches(
                 pos: aabb.center,
                 room,
             });
-            vfx.for_room(room).write(VfxMessage::Burst {
-                pos: aabb.center,
-                count: 16,
-                speed: 230.0,
-                color: [0.84, 0.95, 1.0, 0.82],
-                kind: ParticleKind::Spark,
-            });
+            vfx.for_room(room).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::Switch, aabb.center)));
             // ⛔ Switch activation is per-target and PER BODY: this body's turn
             // ends here, and the next body's begins (a `return` here once ended
             // the SYSTEM, so seat a flipping its switch stopped seat b flipping

@@ -2917,7 +2917,7 @@ fn each_body_s_movement_dust_is_drawn_in_its_own_live_room() {
         for row in world
             .resource::<bevy::ecs::message::Messages<VfxInRoom>>()
             .iter_current_update_messages()
-            .filter(|row| matches!(row.vfx, VfxMessage::Dust { .. }))
+            .filter(|row| matches!(row.vfx, VfxMessage::Cue(cue) if matches!(cue.cue, ambition_platformer2d::vfx::ParticleCue::FootPush | ambition_platformer2d::vfx::ParticleCue::FootLand)))
         {
             match row.room {
                 Some(room) => {

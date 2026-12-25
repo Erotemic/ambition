@@ -79,13 +79,7 @@ pub fn update_ecs_breakables(
                     if feature.break_banner() {
                         banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
                     }
-                    vfx.write(VfxMessage::Burst {
-                        pos: aabb.center,
-                        count: 16,
-                        speed: 230.0,
-                        color: [0.84, 0.95, 1.0, 0.82],
-                        kind: ParticleKind::Spark,
-                    });
+                    vfx.write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ObjectRespawn, aabb.center)));
                 }
             }
             continue;

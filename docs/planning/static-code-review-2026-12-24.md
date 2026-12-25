@@ -50,48 +50,6 @@ review had reached: whole files, not a diff. "Run" means that a function of a Py
 called; nothing was built. S61 (an enemy that cannot swim stops for ever in water) is now a
 plan: [swimming and drowning](engine/swimming-and-drowning.md).
 
-### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
-
-Static only. Confidence 82%. Checked. Severity: high.
-
-`scripts/package/package_asset_guard.py:775-779` (commit d8c5c967aa); readers
-`crates/ambition_render/src/rendering/slash_visuals.rs:160`,
-`projectile_visuals.rs:319`, `shrine_visuals.rs:299`
-
-**Scenario:** `android_replaced_images` used to keep each sheet that has no owner in the
-pack (`if not owners or not all(...)`). It now lets such a sheet go when half, quarter
-and potato versions exist. The comment gives the reason: "Each of these loaders takes
-the texture scale of the device." This is true for characters, props, bosses and
-`load_fx_sheet`. It is not true for three loaders. Each takes
-`SheetRegistry::get(target)` (the key with no tier marker, so the full record) and loads
-`record.image` as it is. On Android that page is no longer in the package. The load
-fails, and the slash arc (`attack_vfx`, the `*_strike_fx` sheets), each
-`ProjectileArtSource::Sheet` shot (`shot_kit` fireball and charge, playing card, oiler
-cog, siren echo, trap darts) and the shrine are invisible. The hits still work, so the
-player is hit by shots that cannot be seen.
-
-**Why it survives:** `load_sheet_image` changes a path only through `image_path`, which
-maps a logical path to its published address. It selects no tier. `index_parsed` gives
-each record the image of its own tier, so the base key is `sprites/full/...`. The
-`projectile_visuals` schema and `attack_vfx` state a target and no asset path, so the
-pack gives no owner and no direct reference. The new test uses an invented prop
-(`hero`), and it asserts that its page is removed. Wielded items are safe:
-`wielded_item_art.ron` names its page by path.
-
-**Direction:** make the three loaders select the tier as `fx_sheet_spec` does (the rects
-and the layout must come from the same tier's record). Or keep the page of each target
-that these loaders can ask for.
-
-**Confidence:** 82% — I read the guard, the three loaders, `load_sheet_image`,
-`index_parsed` and the schema. I did not see the published sprites: this checkout has
-none under `sprites/`, so "these sheets have all three smaller tiers" comes from the
-publisher code and the commit message. A sheet with no complete set stays in the
-package.
-
-**Confirm:** on a machine with the art, run the guard's `compose --profile android` and
-look for `sprites/full/*_strike_fx_spritesheet.png`, `shot_kit_spritesheet.png` and the
-shrine page. If they are there, this is wrong.
-
 ### S43. In a hosted world, every guest at a card table is sent the hidden cards of all players
 
 Static only. Confidence 92%. Traced. Severity: low.

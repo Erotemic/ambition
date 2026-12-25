@@ -299,6 +299,27 @@ mod tests {
     use super::*;
     use crate::character::sheets::record_for_sheet_key;
 
+    /// A swing, a shot and the shrine draw the page of the scale asked for, with
+    /// that page's frames. A phone has no full page of these.
+    #[test]
+    fn a_sheet_named_by_target_has_a_record_at_each_scale() {
+        use crate::character::TextureResolutionScale::{Full, Half, Potato, Quarter};
+        let content = &crate::test_support::shared_sprites();
+        let sheets = crate::baked_sheet_rons::current(content);
+        let registry = sheets.registry();
+        for target in ["shot_kit", "goblin_strike_fx", "shrine"] {
+            let full = registry.get(target).unwrap();
+            assert_eq!(registry.get_at_scale(target, Full.asset_id_suffix()).unwrap().image, full.image);
+            for scale in [Half, Quarter, Potato] {
+                let record = registry.get_at_scale(target, scale.asset_id_suffix()).unwrap();
+                assert_ne!(record.image, full.image, "{target} {scale:?}");
+                let rows = |record: &crate::SheetRecord| record.rows.iter().map(|row| (row.animation.clone(), row.rects.len())).collect::<Vec<_>>();
+                assert_eq!(rows(record), rows(full), "{target} {scale:?}");
+            }
+        }
+        assert!(registry.get_at_scale("shot_kit", Some("no_such_scale")).is_some(), "a missing scale is the full sheet");
+    }
+
     /// The residency split, asked through the seam a realization uses: a
     /// moveset naming an owned row owes that sheet; core rows and unknown
     /// names owe nothing.

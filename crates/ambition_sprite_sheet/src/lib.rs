@@ -785,6 +785,15 @@ impl SheetRegistry {
         self.sheets.get(self.canonical_key(target)?)
     }
 
+    /// The record of `target` at the texture scale with this suffix
+    /// (`TextureResolutionScale::asset_id_suffix`), or the full one when the
+    /// target has none there. A package for a small device has no full page
+    /// of a sheet that has the smaller ones, so a loader that takes
+    /// [`Self::get`] and draws its image shows nothing on that device.
+    pub fn get_at_scale(&self, target: &str, suffix: Option<&str>) -> Option<&SheetRecord> {
+        suffix.and_then(|suffix| self.get(&format!("{target}.{suffix}"))).or_else(|| self.get(target))
+    }
+
     /// Every target a later manifest took from an earlier one with a different
     /// grid, in insertion order. The caller decides which ones matter, because
     /// only it knows which targets resolve art. See [`ShadowedTarget`].

@@ -157,6 +157,9 @@ pub enum TableGame {
     /// the game and sends [`crate::view::PileBeat`]s. `turn_up` is the word on
     /// the one button.
     Piles { turn_up: String },
+    /// Each seat holds a hand of cards, draws and throws. The host runs the
+    /// game and sends a [`crate::hands::HandsView`] after each step.
+    Hands,
 }
 
 /// How a player gets up from the table.
@@ -250,6 +253,14 @@ impl CardSessionSpec {
         spec
     }
 
+    /// A table for a game of hands, which the host runs.
+    pub fn hands(seats: Vec<SeatSpec>, seed: u64) -> Self {
+        let mut spec = Self::new(seats, Stakes { small_blind: 1, big_blind: 2 }, seed);
+        spec.followed = true;
+        spec.game = TableGame::Hands;
+        spec
+    }
+
     pub fn table_config(&self) -> TableConfig {
         TableConfig {
             seats: self.seats.iter().map(|s| SeatConfig { name: s.name.clone(), stack: s.stack.max(1) }).collect(),
@@ -278,6 +289,8 @@ pub enum TableCommand {
     Leave { seat: Seat },
     /// The seat turns up its next card, in a game of piles.
     TurnUp { seat: Seat },
+    /// The seat draws or throws, in a game of hands.
+    Hand { seat: Seat, play: crate::hands::HandPlay },
     /// Present everything up to the next human turn at once.
     Skip,
     SetSpeed(f32),
@@ -427,7 +440,7 @@ pub(crate) fn drive(
             TableCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
             TableCommand::DealNext => session.deal_asked = true,
             TableCommand::Close => commands.queue(close_table),
-            TableCommand::ToggleFace { .. } | TableCommand::TurnUp { .. } | TableCommand::Menu { .. } => {}
+            TableCommand::ToggleFace { .. } | TableCommand::TurnUp { .. } | TableCommand::Hand { .. } | TableCommand::Menu { .. } => {}
         }
     }
     // Computer seats act at once: their thinking is a beat, not a delay. A

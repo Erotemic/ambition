@@ -2066,6 +2066,8 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "d" => Ok(KeyCode::KeyD),
         "e" => Ok(KeyCode::KeyE),
         "f" => Ok(KeyCode::KeyF),
+        "k" => Ok(KeyCode::KeyK),
+        "t" => Ok(KeyCode::KeyT),
         "g" => Ok(KeyCode::KeyG),
         // The menu keys: `i` opens the inventory cube, `tab` the map.
         "i" => Ok(KeyCode::KeyI),
@@ -2076,7 +2078,7 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "s" => Ok(KeyCode::KeyS),
         other => Err(format!(
             "--press does not know the key '{other}'. Known: up, down, left, \
-                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, tab, l, r, s, wait, wait:N, \
+                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, l, r, s, wait, wait:N, \
                  hold:KEY, release:KEY, touch:XxY"
         )),
     }

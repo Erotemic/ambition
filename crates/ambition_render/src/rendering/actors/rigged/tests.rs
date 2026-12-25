@@ -3608,7 +3608,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         app.world_mut().spawn((
             sprite, anchor, animator, BoundSpriteQuality::of(&sheet),
             Transform::from_xyz(0.0, 0.0, z),
-            MovingPlatformVisual { room, index, sheet: kind.map(str::to_owned), front },
+            MovingPlatformVisual { room, index, sheet: kind.map(str::to_owned), front, gear: None },
         )).id()
     };
     let far = layer(0, Some("cart"), false, 11.0);

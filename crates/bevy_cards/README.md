@@ -3,7 +3,8 @@
 A card table for Bevy 0.19: a staged presentation of cards, chips and seated
 characters, and controls for mouse, keyboard, gamepad and touch. It plays
 no-limit Hold'em for two to nine seats with computer players. It also shows
-games of piles, such as War, which the host runs (`TableGame::Piles`).
+games of piles, such as War, and games of hands, such
+as rummy, which the host runs (`TableGame::Piles`, `TableGame::Hands`).
 
 The crate does not know the game that uses it. The host supplies the look
 (`TableSkin`), the characters (`PuppetLibrary`), the sounds (it plays

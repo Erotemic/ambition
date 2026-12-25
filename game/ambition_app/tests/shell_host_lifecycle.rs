@@ -4171,8 +4171,8 @@ fn each_game_of_the_launcher_names_its_own_look() {
     }
 }
 
-/// The launcher's "Cards" row opens a choice of game. War and poker each open
-/// their own table, a closed table goes back to the choice, and the way out
+/// The launcher's "Cards" row opens a choice of game. Each game opens its
+/// own table, a closed table goes back to the choice, and the way out
 /// goes home.
 #[cfg(feature = "render")]
 #[test]
@@ -4202,6 +4202,13 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
                 app.update();
             }
             assert_eq!(seen(&app), 1);
+        }
+        if game == CardGame::Rummy {
+            let cards = |app: &App| app.world().resource::<ambition_cards::house_rummy::HouseRummy>().game().hand(0).len();
+            assert_eq!(cards(&app), 7);
+            app.world_mut().write_message(TableCommand::Hand { seat: 0, play: ambition_cards::HandPlay::Draw });
+            app.update();
+            assert_eq!(cards(&app), 8, "the player draws from the stock");
         }
         app.world_mut().write_message(TableCommand::Close);
         settle(&mut app);

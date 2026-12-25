@@ -11,6 +11,8 @@ use bevy_poker_core::{
     ActionKind, Card, Chips, Decision, HandValue, LegalActions, PokerEvent, Pot, Seat, SessionOutcome,
 };
 
+use crate::hands::{HandAsk, HandsView};
+
 /// One step of a game where each seat turns cards up from a pile of its own
 /// ([`crate::session::TableGame::Piles`]). The host plays the game and paces
 /// its beats: each is presented when it comes.
@@ -44,6 +46,8 @@ pub enum Beat {
     /// director makes it from the table's `ToAct`.
     Turn(LegalActions),
     Pile(PileBeat),
+    /// A game of hands after a step ([`crate::hands`]).
+    Hands(Box<HandsView>),
 }
 
 impl Beat {
@@ -56,6 +60,7 @@ impl Beat {
             (Beat::Deal { order }, Some(viewer)) => Beat::Deal {
                 order: order.iter().map(|(seat, cards)| (*seat, if *seat == viewer { *cards } else { None })).collect(),
             },
+            (Beat::Hands(table), viewer) => Beat::Hands(Box::new(table.visible_to(viewer))),
             _ => self.clone(),
         }
     }
@@ -112,6 +117,8 @@ pub struct TableView {
     pub hero_turns_up: bool,
     /// The cards that each seat has laid on the table in this round.
     pub laid: Vec<usize>,
+    /// The table of a game of hands.
+    pub hands: Option<Box<HandsView>>,
 }
 
 impl TableView {
@@ -146,7 +153,28 @@ impl TableView {
             Beat::Turn(legal) => self.turn_to(legal, true),
             Beat::Event(event) => self.apply_event(event),
             Beat::Pile(beat) => self.apply_pile(beat),
+            Beat::Hands(table) => self.apply_hands(table),
         }
+    }
+
+    fn apply_hands(&mut self, table: &HandsView) {
+        self.to_act = table.to_move;
+        self.result.clone_from(&table.result);
+        self.winners = table.winner.into_iter().collect();
+        for (seat, state) in self.seats.iter_mut().enumerate() {
+            state.thinking = table.to_move == Some(seat) && Some(seat) != self.hero;
+        }
+        self.hands = Some(Box::new(table.clone()));
+    }
+
+    /// What the hero is asked for, in a game of hands.
+    pub fn hand_ask(&self) -> Option<&HandAsk> {
+        self.hands.as_ref()?.ask.as_ref().map(|(_, ask)| ask)
+    }
+
+    /// The hero's `index`th card, in a game of hands.
+    pub(crate) fn hero_card(&self, index: usize) -> Option<Card> {
+        *self.hands.as_ref()?.hands.get(self.hero?)?.cards.get(index)?
     }
 
     /// "You take", "Fia takes".

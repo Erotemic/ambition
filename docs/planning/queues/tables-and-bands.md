@@ -1,13 +1,10 @@
 # Agent 4: tables and bands
 
-**In hand:** item 7, rain (2026-12-25, session yardrat-agent-1). It works in
-`ambition_render`.
-
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
 **Works in:** `game/ambition_tables` (what the simulation decides),
 `game/ambition_cards`, `game/ambition_rhythm` (what is drawn), `bevy_cards*`,
-`bevy_war_core`, `bevy_note_highway*`.
+`bevy_war_core`, `bevy_rummy_core`, `bevy_note_highway*`.
 **Owners:** [minigame activities](../engine/minigame-activities.md),
 [note highway](../engine/note-highway.md) and
 [card tables](../game/poker-stakes-and-hobford-war.md).
@@ -23,9 +20,8 @@ with the 2.5D view; another build offers no instrument.
 
 ## Items
 
-5. **Rummy.** It gets a rules crate of its own on `bevy_cards_core`, and a
-   tile in the choice of game (`CardGame`). The launcher's "Cards" row offers
-   poker and War now.
+5. **Rummy in the world.** The launcher has it (`bevy_rummy_core`,
+   `house_rummy`). A table in the world is open, as War has one at the inn.
 6. **A human session online at a hosted table.** A guest of a hosted world
    plays poker and War at the host's tables
    (`card_tables_in_a_hosted_world`).
@@ -53,7 +49,7 @@ the main player leaves, the song continues for the other.
   that the rules give.
 - A War game and a poker night each change something that a character later
   speaks about, and the change survives a save.
-- The launcher offers poker and War.
+- The launcher offers poker, War and rummy.
 
 ## Requests
 

@@ -11,7 +11,7 @@
             tier: MainHall,
             body_kind: Standard,
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [

@@ -4,7 +4,7 @@
 //! The tier between a bark and a conversation. A bark is one line from one
 //! body; a conversation takes control. An overheard scene is an exchange
 //! between characters standing near each other, played line by line when the
-//! player comes within earshot of every speaker. Each line is shown in the
+//! player comes within earshot of every speaker, each alive. Each line is shown in the
 //! dialogue box itself (portrait, name, typed-out words: [`OverheardView`]),
 //! without a hold. A speaker can offer a way to join through Interact. Walk away and
 //! the scene stops; come back and it starts again. A scene heard to the end is
@@ -21,7 +21,7 @@
 //! The scenes are authored in `assets/data/overheard.ron`. Presentation only:
 //! nothing here is simulation state, holds a body, or writes a flag.
 
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, SessionScopeId};
 use ambition_platformer2d_interaction::{InteractOperation, InteractSelection};
@@ -149,7 +149,7 @@ pub(crate) fn play_overheard_scenes(
         Query<Entity, ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
         Query<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
     ),
-    bodies: Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>)>,
+    bodies: Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     cast: ambition_platformer2d::characters::prepared::SessionCast,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -197,7 +197,7 @@ fn show_overheard_line(
     scenes: &OverheardScenes,
     playback: &mut OverheardPlayback,
     listener: Option<(Entity, &ae::BodyKinematics, Option<&InRoomInstance>)>,
-    bodies: &Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>)>,
+    bodies: &Query<(&CharacterForm, &ae::BodyKinematics, Option<&InRoomInstance>, Option<&BodyHealth>)>,
     conversation: Option<&ambition_conversation::ActiveConversation>,
     cast: &ambition_platformer2d::characters::prepared::SessionCast,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -221,8 +221,10 @@ fn show_overheard_line(
     let speaker_at = |id: &str| {
         bodies
             .iter()
-            .filter(|(form, _, body_room)| form.id() == id && body_room.map(|r| r.0) == room)
-            .map(|(_, kin, _)| *kin)
+            .filter(|(form, _, body_room, health)| {
+                form.id() == id && body_room.map(|r| r.0) == room && health.is_none_or(|health| health.alive())
+            })
+            .map(|(_, kin, ..)| *kin)
             .min_by(|a, b| a.pos.distance(me.pos).total_cmp(&b.pos.distance(me.pos)))
     };
     let within = |scene: &OverheardScene, reach: f32| {
@@ -290,7 +292,7 @@ fn show_overheard_line(
         .and_then(|s| s.of(player_entity))
         .filter(|s| s.operation == InteractOperation::Talk)
         .and_then(|s| bodies.get(s.target?).ok())
-        .is_some_and(|(form, _, _)| scene.speakers.iter().any(|id| id == form.id()));
+        .is_some_and(|(form, ..)| scene.speakers.iter().any(|id| id == form.id()));
     let body = reveal.visible_text(words, playing.elapsed).to_owned();
     // A new line starts at zero. A pause or instant reveal has no typing interval.
     if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && !new_line && time.delta_secs() > 0.0) {

@@ -9,7 +9,7 @@
             body_kind: Standard,
             standing_height: Some(56.8),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [

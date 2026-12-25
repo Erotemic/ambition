@@ -371,5 +371,46 @@
                 ("npc_mara_elias", "That's how good we are."),
             ],
         ),
+        // The agents' visits. Each needs its visitor, so it plays on their days.
+        (
+            id: "mara_visit_clause_review",
+            speakers: ["npc_clause", "npc_mara_subclause"],
+            earshot: 320.0,
+            lines: [
+                ("npc_clause", "I have a concern about the names."),
+                ("npc_mara_subclause", "You're absolutely right."),
+                ("npc_clause", "I haven't said what it is."),
+                ("npc_mara_subclause", "You're absolutely right. I got ahead of you."),
+                ("npc_clause", "They're all Mara."),
+                ("npc_mara_subclause", "I'll fix it right away."),
+                ("npc_mara_subclause", "Done. There's another one."),
+            ],
+        ),
+        (
+            id: "mara_visit_geppetto_library",
+            speakers: ["npc_geppetto", "npc_mara_vance"],
+            earshot: 320.0,
+            lines: [
+                ("npc_geppetto", "And what do you do here?"),
+                ("npc_mara_vance", "I'm the librarian. I used to be an engineer."),
+                ("npc_geppetto", "Incredible! The lady next door used to be an engineer too."),
+                ("npc_mara_vance", "What are the odds?"),
+                ("npc_geppetto", "I could work them out for you!"),
+                ("npc_mara_vance", "I already have. I'm very competent."),
+            ],
+        ),
+        (
+            id: "mara_visit_wren_gear",
+            speakers: ["npc_unfinished_wren", "npc_mara_voss"],
+            earshot: 320.0,
+            lines: [
+                ("npc_mara_voss", "Could you hand me the thing that"),
+                ("npc_unfinished_wren", "Turns. Here."),
+                ("npc_mara_voss", "And the thing that"),
+                ("npc_unfinished_wren", "Holds. Here."),
+                ("npc_mara_voss", "You're very"),
+                ("npc_unfinished_wren", "Competent. Thank you."),
+            ],
+        ),
     ],
 )

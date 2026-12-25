@@ -11,7 +11,7 @@
             // The troll's 100, and his hat.
             standing_height: Some(106.6),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             provoked_profile: Some("patent_troll_litigant"),
             locomotion: Some((run_speed: 138.0, move_style: WalkHeavy)),
             tags: ["business", "troll", "humanoid", "heavy"],

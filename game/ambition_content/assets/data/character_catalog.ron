@@ -899,6 +899,12 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 32.0)),
         ),
+        // T-71 pushes an attacker away with an open hand: the same clock, a
+        // longer arm and more weight.
+        "studio_robot_shove": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 2, reach_px: 40.0)),
+        ),
         "civic_robot_hover_clamp": (
             move_style: Float,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 27.0)),
@@ -1988,8 +1994,8 @@
                 damage: 1,
                 visual: Some("shuriken"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
-                    max_lifetime: 0.80, half_extent: (6.0, 6.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.46, y: -0.01), recoil: 0.0)),
+                    max_lifetime: 0.80, half_extent: (9.0, 9.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.46, y: -0.02), recoil: 0.0)),
             ))),
         ),
         "striker_swipe": (

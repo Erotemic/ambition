@@ -166,6 +166,8 @@ struct ViewKey {
     /// cannot stand in for it.
     equipped: ambition_platformer2d::items::EquippedItems,
     room: Option<ambition_platformer2d::platformer::lifecycle::LiveRoomInstance>,
+    /// The time the map page shows.
+    map_time: Option<ambition_platformer2d::menu::map::browser::MapTime>,
 }
 
 /// Flat Grid backend SFX ids. The cube keeps kaleidoscope-specific `ui.menu.*`
@@ -707,6 +709,7 @@ pub(crate) fn grid_menu_republish_view(
             } else {
                 None
             },
+            map_time: if active_page == MenuPage::Map { map_page.time() } else { None },
             equipped: body.as_ref().map(|body| body.equipped.clone()).unwrap_or_default(),
         };
         // The dispatch paths ALSO clear `last_key` directly (the belt-and-braces force-republish),

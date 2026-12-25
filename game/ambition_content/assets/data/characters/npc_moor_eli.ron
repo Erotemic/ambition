@@ -11,7 +11,7 @@
             body_kind: Standard,
             standing_height: Some(65.0),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
             tags: ["intro", "moor", "peaceful"],
             barks: (
                 idle: [

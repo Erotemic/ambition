@@ -59,6 +59,17 @@ pub enum ArrivalMomentum {
     Turned(f32),
 }
 
+impl ArrivalMomentum {
+    /// The velocity that a body with `incoming` arrives with. `None`: at rest.
+    pub fn carried(self, incoming: Vec2) -> Option<Vec2> {
+        match self {
+            Self::Reset => None,
+            Self::Preserve => Some(incoming),
+            Self::Turned(turn) => Some(Vec2::from_angle(turn).rotate(incoming)),
+        }
+    }
+}
+
 /// THE room-arrival authority: reset the body for its new room, then apply the
 /// arrival's momentum policy — in one call, so neither half can be forgotten.
 ///
@@ -92,12 +103,7 @@ pub fn arrive_body_in_room(
     } else {
         fly_enabled && abilities.fly
     };
-    let kept = match momentum {
-        ArrivalMomentum::Reset => None,
-        ArrivalMomentum::Preserve => Some(incoming),
-        ArrivalMomentum::Turned(turn) => Some(crate::Vec2::from_angle(turn).rotate(incoming)),
-    };
-    if let Some(velocity) = kept {
+    if let Some(velocity) = momentum.carried(incoming) {
         //  AND THE RITUAL REGREW INSIDE THE FUNCTION WRITTEN TO KILL IT.
         //
         // `reset_body_clusters` transits at `TransitVelocity:Zero`, and a transit rebuilds the

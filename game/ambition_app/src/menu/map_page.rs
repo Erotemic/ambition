@@ -1,7 +1,7 @@
 //! The map page shared by the Cube and Grid menus.
 
 use ambition_platformer2d::menu::map::browser::{
-    MapAccess, MapAction, MapAtlas, MapBrowser, MapBrowserView, MapHierarchy,
+    MapAccess, MapAction, MapAtlas, MapBrowser, MapBrowserView, MapHierarchy, MapTime,
 };
 use ambition_platformer2d::menu::map::MapMenuState;
 use ambition_platformer2d::menu::MenuPageModel;
@@ -70,6 +70,8 @@ pub(crate) struct MapPageSource<'w, 's> {
     // Optional: a menu in an app with no rooms (a menu test, a shell with no
     // session) still draws its other pages; the Map page then shows no map.
     room: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs<'w, 's>>,
+    clock: Option<Res<'w, ambition_platformer2d::time::DayClock>>,
+    cycle: Option<Res<'w, ambition_platformer2d::time::DayCycle>>,
 }
 
 impl MapPageSource<'_, '_> {
@@ -114,11 +116,18 @@ impl MapPageSource<'_, '_> {
             return None;
         }
         let atlas = MapAtlas::new(&map.rooms, self.hierarchy.as_deref());
-        Some(
-            browser
-                .unwrap_or(&MapBrowser::default())
-                .view(&atlas, self.access(map, body), aspect),
-        )
+        let mut view = browser
+            .unwrap_or(&MapBrowser::default())
+            .view(&atlas, self.access(map, body), aspect);
+        view.time = self.time();
+        Some(view)
+    }
+
+    /// The game's day and time. None in a game with no days, and before its
+    /// first day begins.
+    pub(crate) fn time(&self) -> Option<MapTime> {
+        let (clock, cycle) = (self.clock.as_ref()?, self.cycle.as_ref()?);
+        (clock.day > 0).then(|| MapTime::at(clock.day, clock.hour(cycle)))
     }
 
     #[cfg(all(
@@ -369,6 +378,26 @@ mod tests {
         }));
         assert_eq!(page_title(&mut app), "THE GAME'S MAP");
         assert_ne!(placeholder, "THE GAME'S MAP");
+    }
+
+    #[test]
+    fn the_map_page_shows_the_day_and_time_in_a_game_that_has_days() {
+        use ambition_platformer2d::menu::map::browser::MapTime;
+        use ambition_platformer2d::time::{DayClock, DayCycle};
+        let time = |app: &mut App| {
+            app.world_mut().run_system_once(|source: MapPageSource| source.time()).expect("the system runs")
+        };
+        let mut app = App::new();
+        assert_eq!(time(&mut app), None, "a game with no days has no time to show");
+        app.insert_resource(DayCycle {
+            day_length_s: 1440.0, morning_at: 5.0, day_at: 10.0, evening_at: 17.0, night_at: 21.0, start_hour: 8.0,
+        });
+        app.insert_resource(DayClock::default());
+        assert_eq!(time(&mut app), None, "the first day has not begun");
+        app.insert_resource(DayClock { day: 3, seconds: 867.0 });
+        let shown = time(&mut app).expect("the day has a time");
+        assert_eq!(shown, MapTime { day: 3, hour: 14, minute: 20 });
+        assert_eq!(super::presentation::time_line(shown), "Day 3, 14:20");
     }
 
     #[test]

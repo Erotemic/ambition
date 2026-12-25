@@ -93,6 +93,13 @@ The rules of the joke:
   (`data/overheard.ron`, `mara_competence_*`). They agree, so nothing happens.
 - The town looks finished. The sky behind it is still a blueprint.
 
+- The Boss's agents visit on some days of the week, and see the town as
+  themselves: Clause flags it, Geppetto admires it and does not notice, Wren
+  is done before the sentence is. `present_when` reads `calendar.weekday.<0 to 6>`
+  (`day_cycle.rs`). Clause comes on weekday 1, Geppetto on 3, Wren (Fixer) on 4
+  (away from the Staging Area), and all three on 6. The visitor is not
+  `npc_wren`: that character's life in Hobford, and the hood, go with each body.
+
 The rooms:
 
 - **Mara Town** (`mara_town`), east of the Draft's built corner. The gate; the

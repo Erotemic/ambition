@@ -41,7 +41,7 @@ pub use director::{drive_music_director, load_music_cues};
 pub use playback::{add_music_playback, MusicHold, MusicLayerDuck, MusicPlayback, MusicProduct};
 pub use state::{MusicTransitionClock, MusicTransitionPlan};
 pub use state::{
-    AdmittedMusic, LiveRoomMusic, MusicChoice, MusicClaim, MusicContinuity, MusicDirectorMode, MusicDirectorState,
+    AdmittedMusic, LiveRoomMusic, RoomAlerts, MusicChoice, MusicClaim, MusicContinuity, MusicDirectorMode, MusicDirectorState,
     MusicDisposition, MusicEndingResult, MusicEntryPolicy, MusicGoal, MusicGoalPublication,
     MusicIntent, MusicReleaseReason, MusicSelection, MusicSilenceReason,
 };

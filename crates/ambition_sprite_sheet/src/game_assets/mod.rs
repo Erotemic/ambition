@@ -11,7 +11,7 @@ use ambition_asset_manager::AssetProfile;
 use crate::boss::BossSpriteAsset;
 use crate::character::{CharacterSpriteAsset, CharacterSpriteAssets};
 use ambition_persistence::settings::{TextureResolutionScale, VisualQualityBudget};
-use ambition_platformer2d_world::rooms::RoomMetadata;
+use ambition_platformer2d_core::room_metadata::RoomMetadata;
 
 /// Load one sheet or layer image. This is the one place that decides whether
 /// the decoded pixels stay in the main world.

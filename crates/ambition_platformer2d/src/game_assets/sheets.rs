@@ -96,9 +96,40 @@ impl RoomPropSheets<'_> {
     }
 }
 
+/// The neighbours of the wide live rooms that no player goes to now, sorted.
+/// A neighbour that another live room reaches is not one of them.
+fn doors_only_passed(
+    rooms: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    drivers: &Query<
+        (Entity, &crate::actor::BodyKinematics, Option<&crate::engine_core::SweepSample>),
+        With<crate::characters::control::DrivingParticipant>,
+    >,
+) -> Vec<String> {
+    use crate::world_flow::{door_is_approached, is_wide, speed_through_the_room};
+    if !rooms.live_definitions().any(is_wide) {
+        return Vec::new();
+    }
+    let (mut passed, mut reached) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+    for room in rooms.live_definitions() {
+        let players: Vec<_> = drivers
+            .iter()
+            .filter(|(body, ..)| rooms.definition_of(*body).is_some_and(|at| at.id() == room.id()))
+            .map(|(_, body, step)| (body.pos, speed_through_the_room(body, step)))
+            .collect();
+        for neighbour in rooms.rooms().neighbors_of(room) {
+            let side = if door_is_approached(room, &neighbour, &players) { &mut reached } else { &mut passed };
+            side.insert(neighbour);
+        }
+    }
+    passed.difference(&reached).cloned().collect()
+}
+
 /// Decode the prop sheets the session can show soon, and no others.
 ///
-/// Load sheets for live or reachable rooms, for live feature requests, and
+/// Load sheets for live or reachable rooms (in a wide room, a room is
+/// reachable by a door that a player goes to: `door_is_approached`; a door
+/// taken at speed loads its room under the cover, as `RoomPropSheets::prepare`
+/// does for each room), for live feature requests, and
 /// for what a reader asked for ([`CharacterSpriteAssets::asked_props`]). A
 /// `resident` sheet of shared art or of the active provider loads at once.
 /// A loaded one stays, as character
@@ -118,14 +149,18 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     catalog: Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>,
     asset_server: Res<AssetServer>,
     (render_world, prepared): (Option<Res<RenderWorldPresent>>, Option<Res<AppGpuPreparedImages>>),
-    (quality, settings): (
+    (quality, settings, drivers): (
         Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
         Option<Res<ambition_persistence::settings::UserSettings>>,
+        Query<
+            (Entity, &crate::actor::BodyKinematics, Option<&crate::engine_core::SweepSample>),
+            With<crate::characters::control::DrivingParticipant>,
+        >,
     ),
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut assets: ResMut<GameAssets>,
     dynamic: Option<Res<ambition_sim_view::DynamicFeatureViews>>,
-    mut seen: Local<Option<(Vec<String>, Vec<String>, Vec<String>, Option<String>, std::collections::BTreeSet<String>)>>,
+    mut seen: Local<Option<((Vec<String>, Vec<String>), Vec<String>, Vec<String>, Option<String>, std::collections::BTreeSet<String>)>>,
     mut pending: Local<HashMap<String, CharacterSpriteAsset>>,
 ) {
     if config.no_assets {
@@ -136,6 +171,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     let mut reach: Vec<String> = rooms.live_specs().into_iter().map(|(_, spec)| spec.id.clone()).collect();
     reach.sort_unstable();
     reach.dedup();
+    let passed = doors_only_passed(&rooms, &drivers);
     let mut far: Vec<String> = network
         .iter()
         .flat_map(|network| network.connected_rooms().map(str::to_owned))
@@ -144,7 +180,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     far.dedup();
     let requested: std::collections::BTreeSet<&str> = dynamic.iter().flat_map(|rows| rows.0.iter())
         .filter_map(|row| row.sheet.as_ref().map(ambition_sim_view::FeatureSheet::look)).collect();
-    let signature = (reach, far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned), assets.characters.asked_props());
+    let signature = ((reach, passed), far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned), assets.characters.asked_props());
     if seen.as_ref() == Some(&signature)
         && pending.is_empty()
         && !assets.is_changed()
@@ -156,7 +192,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     {
         return;
     }
-    let (live, far, _, _, asked) = signature.clone();
+    let ((live, passed), far, _, _, asked) = signature.clone();
     *seen = Some(signature);
     // The live rooms, their neighbours and the far rooms of the network:
     // each resolved once, so a room a source resolves is read like an
@@ -166,6 +202,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     let neighbours: Vec<_> = near
         .iter()
         .flat_map(|room| set.neighbors_of(room))
+        .filter(|address| passed.binary_search(address).is_err())
         .filter_map(|address| set.resolve(&address).ok())
         .collect();
     near.extend(neighbours);

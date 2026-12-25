@@ -5,10 +5,13 @@ mod first_room_cover;
 mod parallax_residency;
 #[cfg(feature = "audio")]
 mod music_preparation;
+#[cfg(feature = "audio")]
+mod room_alert;
 mod room_transition_assets;
 mod room_transition_presentation;
 mod transition_surfaces;
 
+pub(crate) use room_transition_assets::{door_is_approached, is_wide, speed_through_the_room};
 pub use room_transition_assets::{
     build_loaded_room_asset_manifest, demand_room_character_sheets, inspect_demanded_characters,
     inspect_room_asset_manifest, room_character_tokens,

@@ -140,18 +140,12 @@ pub struct PropSheetSource {
 pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
 
 impl PropSheets {
-    /// Use the same placement for the switch picture and its sound.
-    pub fn control_at(
-        &self,
-        props: &[ambition_platformer2d_world::rooms::PropSpec],
-        at: ambition_platformer2d_core::Vec2,
-    ) -> Option<&IntegratedControl> {
-        props.iter().find_map(|prop| {
-            let local = ambition_platformer2d_core::Vec2::from_angle(-prop.rotation_radians) * (at - prop.pos);
-            if !local.abs().cmple(prop.size * 0.5).all() {
-                return None;
-            }
-            self.iter().find(|(kind, _)| *kind == prop.kind)?.1.integrated_control.as_ref()
+    /// The control drawn into the sheet of the first of these prop kinds that
+    /// has one. The caller gives the kinds of the props that stand where the
+    /// switch is (`PropSpec::holds`), for its picture and for its sound.
+    pub fn control_among<'k>(&self, kinds: impl IntoIterator<Item = &'k str>) -> Option<&IntegratedControl> {
+        kinds.into_iter().find_map(|wanted| {
+            self.iter().find(|(kind, _)| *kind == wanted)?.1.integrated_control.as_ref()
         })
     }
 

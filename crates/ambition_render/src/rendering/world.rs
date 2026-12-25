@@ -16,6 +16,7 @@ use bevy::sprite::Anchor;
 use bevy::sprite_render::ColorMaterial;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxTheme};
 use ambition_sprite_sheet::prop_sheets::{PropSheets, draw_geometry as prop_sprite_geometry};
 
 use super::label_layout::WorldLabelFamily;
@@ -75,9 +76,9 @@ pub fn present_live_room_visuals(
         let spec = rooms.rooms().spec(definition);
         if let (Some(assets), Some(catalog), Some(server)) = (assets.as_deref_mut(), catalog.as_deref(), asset_server.as_deref()) {
             if !spec.world.water_regions.is_empty() {
-                game_assets::ensure_room_liquid_motion(assets, catalog, server, spec);
+                game_assets::ensure_room_liquid_motion(assets, catalog, server, &spec.metadata, &spec.world.water_regions);
             }
-            for skin in game_assets::door_skins(spec).into_iter().chain(game_assets::look_zone_themes(spec)) {
+            for skin in spec.door_skins().chain(spec.look_zone_terrains()).filter_map(ParallaxTheme::from_key) {
                 if !assets.room_dressing.attempted(skin) {
                     assets.room_dressing.ensure_theme_loaded(catalog, server, skin);
                 }
@@ -221,7 +222,7 @@ pub fn spawn_room_visuals(
         let size = BVec2::new(world.size.x, world.size.y);
         // A theme with two states lays the skin of each on the same blocks;
         // the room's look shows each one where the room is in that state.
-        let looks = std::iter::once(theme).chain(game_assets::look_zone_themes(spec).into_iter().filter(|look| *look != theme));
+        let looks = std::iter::once(theme).chain(spec.look_zone_terrains().into_iter().filter_map(ParallaxTheme::from_key).filter(|look| *look != theme));
         let states = looks.flat_map(|theme| {
             std::iter::once((theme, theme))
                 .chain(assets.and_then(|assets| assets.room_themes.alternate(theme)).map(|laid| (theme, laid)))
@@ -346,7 +347,7 @@ pub fn spawn_room_visuals(
                     &record.name,
                     record.aabb,
                     FeatureVisualKind::Pickup,
-                    game_assets::entity_sprite_for_pickup(pickup),
+                    Some(pickup_sprite(&pickup.kind)),
                     assets,
                 );
                 // An item pickup draws as its item when the item has art
@@ -419,7 +420,10 @@ pub fn spawn_room_visuals(
             };
             // Keep the interaction. The prop supplies the visible control.
             if matches!(&spec_i.kind, ambition_platformer2d_world::rooms::InteractionKindSpec::Custom(action) if action.starts_with("switch:"))
-                && prop_sheets.is_some_and(|sheets| sheets.control_at(&spec.props, record.aabb.center()).is_some())
+                && prop_sheets.is_some_and(|sheets| {
+                    let at = record.aabb.center();
+                    sheets.control_among(spec.props.iter().filter(|prop| prop.holds(at)).map(|prop| prop.kind.as_str())).is_some()
+                })
             {
                 // Claim the switch for the room cover. Only the prop has a
                 // sprite so the switch state cannot replace the moving part.
@@ -1906,7 +1910,12 @@ pub fn spawn_loading_zone(
     } else {
         (laid, marked.center(), Anchor::CENTER)
     };
-    let sprite_key = game_assets::loading_zone_sprite(zone.activation);
+    let sprite_key = match zone.activation {
+        LoadingZoneActivation::Door => EntitySprite::DoorZone,
+        // A walk zone uses the mark of an edge exit: each fires on overlap,
+        // with no prompt.
+        LoadingZoneActivation::EdgeExit | LoadingZoneActivation::Walk => EntitySprite::EdgeExit,
+    };
     let mut sprite = match assets {
         Some(a) => entity_sprite(a, sprite_key, render, fallback_color),
         None => Sprite::from_color(fallback_color, render),
@@ -2120,7 +2129,7 @@ fn spawn_authored_hazard(
         &authored.name,
         authored.aabb,
         FeatureVisualKind::Hazard,
-        game_assets::entity_sprite_for_hazard(&authored.payload),
+        game_assets::entity_sprite_for_hazard(),
         assets,
     );
 }
@@ -2142,10 +2151,21 @@ fn spawn_authored_chest(
         &authored.name,
         authored.aabb,
         FeatureVisualKind::Chest,
-        game_assets::entity_sprite_for_chest(&authored.payload),
+        Some(EntitySprite::ChestClosed),
         assets,
     );
     spawn_chest_label(commands, session_scope, world, &authored.id, &authored.name, authored.aabb);
+}
+
+/// The picture of an authored pickup. A story flag and a custom kind have the
+/// ability look until they have their own art.
+fn pickup_sprite(kind: &ambition_platformer2d_world::rooms::PickupKind) -> EntitySprite {
+    use ambition_platformer2d_world::rooms::PickupKind;
+    match kind {
+        PickupKind::Health { .. } => EntitySprite::PickupHealth,
+        PickupKind::Currency { .. } => EntitySprite::PickupCurrency,
+        _ => EntitySprite::PickupAbility,
+    }
 }
 
 /// A chest's name, over its box.
@@ -2181,14 +2201,14 @@ fn spawn_authored_interactable(
     assets: Option<&GameAssets>,
 ) {
     let interactable = &authored.payload;
-    let kind = if matches!(
+    let (kind, sprite) = if matches!(
         interactable.kind,
         ambition_platformer2d_world::rooms::InteractionKindSpec::Npc { .. }
     ) {
-        FeatureVisualKind::Actor
+        (FeatureVisualKind::Actor, Some(EntitySprite::NpcTerminal))
     } else if matches!(&interactable.kind, ambition_platformer2d_world::rooms::InteractionKindSpec::Custom(s) if s.starts_with("switch:"))
     {
-        FeatureVisualKind::Switch
+        (FeatureVisualKind::Switch, None)
     } else {
         return;
     };
@@ -2200,7 +2220,7 @@ fn spawn_authored_interactable(
         &authored.name,
         authored.aabb,
         kind,
-        game_assets::entity_sprite_for_interactable(interactable),
+        sprite,
         assets,
     );
     // The nameplate system renders NPC labels. This path spawns only

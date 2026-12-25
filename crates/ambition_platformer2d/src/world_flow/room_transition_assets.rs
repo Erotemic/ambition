@@ -638,10 +638,8 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
         &room.metadata,
         Some(&quality.budget),
     );
-    crate::sprite_sheet::game_assets::ensure_room_liquid_motion(assets, catalog, asset_server, room);
-    for skin in crate::sprite_sheet::game_assets::door_skins(room)
-        .into_iter()
-        .chain(crate::sprite_sheet::game_assets::look_zone_themes(room))
+    crate::sprite_sheet::game_assets::ensure_room_liquid_motion(assets, catalog, asset_server, &room.metadata, &room.world.water_regions);
+    for skin in room.door_skins().chain(room.look_zone_terrains()).filter_map(ParallaxTheme::from_key)
     {
         assets.room_dressing.ensure_theme_loaded(catalog, asset_server, skin);
     }
@@ -733,7 +731,7 @@ fn visit_room_assets(
     // The dressing of the room's theme is as much of the picture as the sky:
     // a room that shows before its skin is there shows flat blocks first.
     // So is the ground of each part with its own look.
-    let looks = crate::sprite_sheet::game_assets::look_zone_themes(room);
+    let looks = room.look_zone_terrains().into_iter().filter_map(ParallaxTheme::from_key);
     for named in ParallaxTheme::named_by_room_metadata(&room.metadata).into_iter().chain(looks) {
         for named in std::iter::once(named).chain(assets.room_themes.alternate(named)) {
             for &part in RoomDressingPart::ALL {
@@ -752,7 +750,7 @@ fn visit_room_assets(
             }
         }
     }
-    for skin in crate::sprite_sheet::game_assets::door_skins(room) {
+    for skin in room.door_skins().filter_map(ParallaxTheme::from_key) {
         for part in [RoomDressingPart::Door, RoomDressingPart::DoorOpening] {
             if let Some(handle) = assets.room_dressing.get(skin, part) {
                 visit_image(visit, format_args!("door-skin:{}:{}", skin.key(), part.key()), handle);
@@ -1435,10 +1433,15 @@ const DOOR_APPROACH: f32 = 1280.0;
 /// and a run are slower; a train, a mount at speed and a flight are faster.
 const PASSING_SPEED: f32 = 450.0;
 
+/// Whether the room is so long that a player only passes most of its doors.
+pub(crate) fn is_wide(room: &crate::world::rooms::LiveRoomDefinition) -> bool {
+    room.spec().world.size.max_element() > WIDE_ROOM
+}
+
 /// How fast a body goes past the things of its room (px/s): its own speed, or
 /// what its last step moved it, whichever is more. A passenger who stands in a
 /// train has no velocity of their own; the train's carry is in the step.
-fn speed_through_the_room(body: &crate::actor::BodyKinematics, step: Option<&crate::engine_core::SweepSample>) -> f32 {
+pub(crate) fn speed_through_the_room(body: &crate::actor::BodyKinematics, step: Option<&crate::engine_core::SweepSample>) -> f32 {
     let moved = step.map_or(0.0, |step| (step.curr - step.prev).length());
     body.vel.length().max(moved * crate::runtime::SIM_TICK_HZ as f32)
 }
@@ -1451,12 +1454,12 @@ fn speed_through_the_room(body: &crate::actor::BodyKinematics, step: Option<&cra
 ///
 /// `players` are the position and the speed ([`speed_through_the_room`]) of
 /// each body that a player drives in `source`.
-fn door_is_approached(
+pub(crate) fn door_is_approached(
     source: &crate::world::rooms::LiveRoomDefinition,
     target: &str,
     players: &[(crate::engine_core::Vec2, f32)],
 ) -> bool {
-    if players.is_empty() || source.spec().world.size.max_element() <= WIDE_ROOM {
+    if players.is_empty() || !is_wide(source) {
         return true;
     }
     source.exits().iter().filter(|exit| exit.to_room == target).any(|exit| {

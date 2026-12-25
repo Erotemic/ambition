@@ -82,7 +82,7 @@ pub struct BlockVisual {
 /// This visual's art, chosen by the game instead of by its kind.
 ///
 /// A room visual resolves its art from its kind alone
-/// (`block_tile_sprite(Solid) -> SolidTile`, `loading_zone_sprite(Door) ->
+/// (`block_tile_sprite(Solid) -> SolidTile`, a `Door` zone ->
 /// DoorZone`), so a bonus block, a used bonus block, and a wall would share
 /// one texture, and every door would be one door. `art_color` can only say
 /// "no art yet" (a flat quad). The identity can also change during play (a

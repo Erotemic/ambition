@@ -97,6 +97,17 @@ pub struct RoomSpec {
 }
 
 impl RoomSpec {
+    /// The theme names of the parts of the room whose ground has its own look
+    /// (`LookZoneSpec`), each once.
+    pub fn look_zone_terrains(&self) -> std::collections::BTreeSet<&str> {
+        self.look_zones.iter().map(|zone| zone.terrain.as_str()).collect()
+    }
+
+    /// The door skin that each shown loading zone names.
+    pub fn door_skins(&self) -> impl Iterator<Item = &str> {
+        self.loading_zones.iter().filter(|zone| zone.shows_marker()).filter_map(|zone| zone.door_skin())
+    }
+
     /// A room with the given geometry and no authored entities. The starting
     /// point for generated rooms, fixtures, and demo shells; authored paths
     /// (LDtk) fill every list from the map instead.

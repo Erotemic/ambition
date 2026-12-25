@@ -1,6 +1,6 @@
 # Springtime, the capital of the Evil dimension
 
-Status: the first six rooms are in the game (2026-12-25). What is under "Next" is not built.
+Status: the first seven rooms are in the game (2026-12-25). What is under "Next" is not built.
 
 Canon: the story repo, `docs/storylines/worlds/fascist.md` (§ Gold and Springtime; D15, D24) and
 `characters/supreme-leader.md`. Jon chose the name, the robot artists whose work is good, and the painter who is hurt
@@ -18,12 +18,14 @@ because his work was not in the degenerate show.
 - The Leader does not appear. His statue has a cloth over the head.
 - Only the invented mark of `evil_faction_mark.py` is used, and no real symbol. The people who disappeared are not a joke.
   The people who did not ask are.
+- The city is not a place of combat (Jon, 2026-12-25; it can become one later). Guards that fight are only where Scout is
+  not permitted: the Ministry of Seasons and the Flower Works.
 
 ## The rooms
 
 ```
-                         [the Academy]
-                               | door
+               [the Academy]  [the Ministry of Seasons]
+                               | doors
 [the Gardens] ========== [the Avenue] ==== [Lower Godwin]
       | ladder                 | door
       |                  [the State Gallery]
@@ -33,7 +35,12 @@ because his work was not in the degenerate show.
 
 World file `evil.ldtk`, biome `springtime`. The generator is
 `game/ambition_map_assets/ambition_content/generators/springtime/make_specs.py`; Lower Godwin's west exit is in
-`evil_moor/make_specs.py`. The cornices and roofs of the avenue are a second street, with crawlers and two chests.
+`evil_moor/make_specs.py`. The cornices and roofs of the avenue are a second street, with two chests.
+
+The Ministry of Seasons is the restricted zone, and the demo of guards that see. Three enforcers with the brain profile
+`watching_guard` (`watches: true`) walk between filing cabinets. A guard sees only ahead, and not through a wall, a cabinet
+or the walkway. Go behind them, or over them on the walkway, to the leaf that is the evidence and the autumn file. A window
+leads out to the Ministry's roof.
 
 | Id | Name | Where |
 | --- | --- | --- |
@@ -54,6 +61,12 @@ and an army's march in 6/8 in D minor, which has the same notes. Each is whole w
 are the ratio: `waltz`, `facade` (the usual one), `uneasy`, `war`, `march`. A change of state moves the mix and does not
 start the song again. The Gardens and the State Gallery have only the waltz, the Flower Works only the march.
 
+In the Ministry the song follows the guards (`alert_states` in the room's binding): `facade` when they are calm, `uneasy`
+when one sees Scout, `war` when one is alarmed. It goes down one level at a time after three seconds.
+
+`springtime_autumn` ("The Autumn Left In") plays in the Unacceptable Art: one clarinet, not strict in time, and a piano. It
+is the city's waltz, and it goes to the minor ending that the city cuts off. Jon has not judged it yet.
+
 Jon (2026-12-25): "you're dancing and having a good time, but you know the army's behind the door". A march in a major key
 was "triumphant", not sinister. In the usual mix the march must be heard, not only the waltz.
 
@@ -62,8 +75,6 @@ was "triumphant", not sinister. In the usual mix the march must be heard, not on
 ## Next
 
 - Apprentice 7 can be taken out through the Flower Works before Thursday.
-- The Ministry of Seasons inside: the offices that decide the weather.
 - A street with ordinary people in it, and a check that goes badly for one of them beside Scout.
 - The Leader's residence, seen and not entered; a boss for the city.
 - The city goes to war: the flag is ready, and the story is not.
-- A guard who sees Scout moves the mix toward the march. A fight does this only when it is an encounter or a boss.

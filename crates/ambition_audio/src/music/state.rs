@@ -53,6 +53,12 @@ pub struct LiveRoomMusic {
     pub taken: std::collections::BTreeSet<u32>,
 }
 
+/// How alert each live room is, for a room whose song follows it
+/// (`RoomMusicBinding::alert_states`). The room ordinal is the key, and a room
+/// that is not here is calm. The host writes it.
+#[derive(Resource, Default)]
+pub struct RoomAlerts(pub std::collections::BTreeMap<u32, crate::cue_spec::RoomAlert>);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MusicContinuity {
     SharedProgram,

@@ -33,6 +33,7 @@ Two enemies differ in their pattern, not only in their numbers.
 | pounce | `Lunge(rush_px, leap_speed)` | the charge leaves the ground: an arc under its gravity |
 | attack by distance | a running attack (`attack_dash` in the character's moveset file) | a body in a run reads its running attack's reach and presses it (`BrainSnapshot::running`); standing, its standing attack |
 | ranged tell | `BrainProfile::ranged_volley` (skirmisher) | `windup_s` of warning before it fires |
+| eyes | `BrainProfile::watches` (`watching_guard`) | notices only what is ahead and in plain sight, not all that is near |
 | dive tell | `MeleeTactics::dive_tell_s` (flyer) | lined up over its foe, it hangs that long before it dives |
 | drop from a ceiling | `ReleaseGrip` move event (adhesive crawler) | ends the grip at the authored time. Gravity moves the body. |
 | counter, fade | `MeleeTactics::counter`, `fades` | the shock warden's answer, the spectral wolf |

@@ -155,7 +155,7 @@ pub(super) fn cue_reference_errors(
             ("fight_state", binding.fight_state.as_ref()),
         ]
         .into_iter()
-        .chain(binding.flag_states.iter().map(|row| ("flag_states", Some(&row.state))))
+        .chain(binding.other_states().map(|state| ("flag_states or alert_states", Some(state))))
         {
             let Some(state_id) = state_id else { continue };
             let Some(state) = cue.states.iter().find(|state| &state.id == state_id) else {

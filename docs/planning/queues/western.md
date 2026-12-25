@@ -128,7 +128,12 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-Nothing is open here.
+15. **[Trains that feel right](../game/trains-that-feel-right.md)** (Jon,
+    2026-12-24). A rider who jumps keeps the train's motion; an engine leads in both
+    directions; wheels, smoke and sound follow the motion. Do stage 1 first: it is
+    engine work in the movement core.
+16. **The room is slow.** Agent 5 has it:
+    [the frame cost of the belt](../engine/belt-frame-cost.md).
 
 ## The place
 
@@ -177,6 +182,10 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
     space, with Eureka and the aliens' little moon in it. Scout's ship can be called and flown there. The first voyage is dinner on a comet.
+    **Jon, 2026-12-24: the flight to Eureka must go.** See item 17.
+17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
+    from the Western reaches the moons of its gas giant, and never Science. Only a
+    gate goes between dimensions.
 
 ## Order
 

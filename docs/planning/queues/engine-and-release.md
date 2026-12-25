@@ -179,12 +179,6 @@ owner page. None has a new failing test yet.
 - **Code that the static review of 2026-12-24 did not read.** Its findings are
   settled. Read next: the 2.5D view and character rigs; the other Python
   tools and the submodules.
-- **The foreground art is as large as the room.** (2026-12-25, for Jon) Its pictures frame a
-  view: things hang into the top and stand in the bottom, and the middle is empty. Since
-  2026-12-11 a foreground with no authored place is stretched over the whole room, so a view of a wide
-  room shows its empty middle. 324 rooms have a real picture. The
-  old way still works for a panel with no `SceneryLayout`. The pictures are plain
-  silhouettes, so Jon says first if he wants them back, redrawn, or gone.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,

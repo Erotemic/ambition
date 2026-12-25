@@ -648,7 +648,7 @@ def scan_manifest_declarations(
                 # Products use the logical directory of the playback description.
                 # The outer report can name files for review.
                 for path in products:
-                    add_declaration(declarations, path, f"manifest:{rel}:music_playback.sections.products.path")
+                    add_declaration(declarations, path, f"manifest:{rel}:{MUSIC_PLAYBACK_FIELD}")
                 continue
         sheet_manifest = logical.endswith("_spritesheet.ron") or logical.endswith("_portraits.ron")
         for match in DECLARATION_FIELD_RE.finditer(text):
@@ -798,6 +798,45 @@ def android_replaced_images(
     return replaced
 
 
+# A game that reads the parts of a song by name says so in its data: a song of
+# the rhythm game, a piece that a band plays in a tavern.
+SONG_BY_NAME_RE = re.compile(r"\b(?:cue|song)\s*:\s*\"(?P<song>[a-z0-9_]+)\"")
+MUSIC_PART_RE = re.compile(r"audio/music/generated/(?P<song>[^/]+)/playback/[^/]+/[^/]+\.ogg$")
+MUSIC_PLAYBACK_FIELD = "music_playback.sections.products.path"
+
+
+def songs_played_in_parts(repo: Path) -> set[str]:
+    """The songs whose parts a game's own data asks for by name."""
+    return {
+        match.group("song")
+        for data in sorted(repo.glob("game/*/assets/**/*.ron"))
+        for match in SONG_BY_NAME_RE.finditer(data.read_text(encoding="utf8", errors="replace"))
+    }
+
+
+def unplayed_music_parts(
+    files: dict[str, SourceFile], declarations: dict[str, set[str]], played: set[str],
+) -> set[str]:
+    """The separate parts of the songs that play only as a whole.
+
+    Each song is published as its whole mix and as the parts of each section. A
+    part is played by a music cue, which the pack asks for, or by a game that names
+    its song (`songs_played_in_parts`). The song's own description names every
+    part, so it alone is no reason to ship one. A song with one played part
+    keeps them all.
+    """
+    parts: dict[str, set[str]] = defaultdict(set)
+    kept = set(played)
+    for path, item in files.items():
+        match = MUSIC_PART_RE.search(item.logical_path or "")
+        if match is None:
+            continue
+        parts[match["song"]].add(path)
+        if any(not origin.endswith(MUSIC_PLAYBACK_FIELD) for origin in declarations.get(path, ())):
+            kept.add(match["song"])
+    return {path for song, paths in parts.items() if song not in kept for path in paths}
+
+
 def embedded_sprite_tables(files: dict[str, SourceFile]) -> set[str]:
     """The sprite tables of a library. The app holds each one in its binary
     (`ambition_content_pack::embed`), and `SheetTexts` reads only those: a
@@ -872,7 +911,8 @@ def build_contract(
 
     # Select before deduplication. A retained image can share an omitted image's bytes.
     if profile == "android" and pack is not None:
-        for path in android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files):
+        unused = unplayed_music_parts(source_files, declarations, songs_played_in_parts(repo))
+        for path in android_replaced_images(source_files, declarations, pack) | embedded_sprite_tables(source_files) | unused:
             del source_files[path]
             del entries[path]
     packaged_files = package_sources(source_files, policy=policy)

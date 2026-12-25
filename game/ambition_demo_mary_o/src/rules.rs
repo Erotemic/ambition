@@ -276,8 +276,6 @@ pub struct Shell {
 pub struct Stomp {
     pub band: f32,
     pub bounce_speed: f32,
-    /// The dust where an enemy is stomped.
-    pub dust: Burst,
 }
 
 impl Shell {
@@ -298,16 +296,9 @@ impl Shell {
 impl Stomp {
     /// The value of the module observation `mary_o.rules.stomp`.
     pub fn observed(&self) -> ambition_demo_mary_o_modules::rules::StompRules {
-        let dust = &self.dust;
         ambition_demo_mary_o_modules::rules::StompRules {
             band: self.band,
             bounce_speed: self.bounce_speed,
-            dust: ambition_demo_mary_o_modules::rules::StompDust {
-                count: dust.count,
-                speed: dust.speed,
-                color: dust.color,
-                kind: dust.kind.clone(),
-            },
         }
     }
 }
@@ -348,7 +339,6 @@ impl MaryORules {
         for (field, burst) in [
             ("effects.brick_break", &effects.brick_break),
             ("effects.plank_break", &effects.plank_break),
-            ("stomp.dust", &self.stomp.dust),
             ("effects.lava_splash", &effects.lava_splash),
             ("effects.boss_death", &effects.boss_death),
         ] {

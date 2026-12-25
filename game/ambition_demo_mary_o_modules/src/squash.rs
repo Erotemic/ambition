@@ -10,10 +10,11 @@
 //! It decides in `body_contact`, before the shared contact damage, so the
 //! squashed mob hurts nobody in that tick (`ambition.body.defeat`). It has no
 //! score value and no drop table, so the squash is the whole of its end; the
-//! dust is the visible pop, the same dust as the snake's (`stomp.dust`).
+//! `stomp` particle cue is the visible pop, the same as the snake's.
 
 use ambition_combat_port::{
-    BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, Burst, BurstPort, ContactBounce, ContactBouncePort,
+    BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, ContactBody, ContactBounce,
+    ContactBouncePort, Cue, CuePort,
 };
 use ambition_extension_sdk::{
     phases::BODY_CONTACT, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -36,7 +37,7 @@ fn entry(selector: &'static str) -> EntryDescriptor {
         // so a bounce off either enemy feels the same.
         reads: vec![StompRulesPort::KEY],
         writes: Vec::new(),
-        requests: vec![ContactBouncePort::KEY, BurstPort::KEY, BodyDefeatPort::KEY],
+        requests: vec![ContactBouncePort::KEY, CuePort::KEY, BodyDefeatPort::KEY],
         after: Vec::new(),
         limits: Limits { max_requests: 3 },
         on_idle: IdlePolicy::Invoke,
@@ -68,28 +69,26 @@ pub fn stomper(contact: &BodyContact, band: f32) -> Option<usize> {
         .position(|t| t.driven && player_touch(body, Bounds::of(t.body.position, t.body.size), t.body.velocity, band) == Some(PlayerTouch::Top))
 }
 
+/// The mark of a stomp on `stomped`: where the feet meet its head.
+pub fn stomp_cue(stomped: &ContactBody) -> Cue {
+    let [x, y] = stomped.position;
+    Cue { cue: "stomp".into(), at: [x, y - stomped.size[1] * 0.5], size: stomped.size[1] }
+}
+
 fn squash(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let contact: BodyContact = inv.trigger::<BodyContactPort>()?.clone();
-    let rules = inv.observe::<StompRulesPort>()?.clone();
+    let rules = *inv.observe::<StompRulesPort>()?;
     let Some(stomper) = stomper(&contact, rules.band) else {
         return Ok(());
     };
     inv.submit::<ContactBouncePort>(ContactBounce { toucher: stomper as u32, speed: rules.bounce_speed, pogo_cue: true })?;
-    let dust = rules.dust;
-    inv.submit::<BurstPort>(Burst {
-        at: contact.body.position,
-        count: dust.count,
-        speed: dust.speed,
-        color: dust.color,
-        kind: dust.kind,
-    })?;
+    inv.submit::<CuePort>(stomp_cue(&contact.body))?;
     inv.submit::<BodyDefeatPort>(BodyDefeat)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_combat_port::ContactBody;
 
     /// A mob 28 x 28 at (100, 100): its head is at y 86.
     fn mob() -> ContactBody {

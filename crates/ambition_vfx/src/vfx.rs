@@ -39,8 +39,9 @@ pub enum HeartStyle {
 #[serde(rename_all = "snake_case")]
 pub enum ParticleKind {
     Spark,
-    /// A small plain square: a footstep, a landing, a scuff. The default for
-    /// anything that kicks up the ground.
+    /// A small round mote, drawn out when it is fast, which shrinks away: a
+    /// footstep, a landing, a scuff. The default for anything that kicks up the ground. A plain
+    /// square at the lowest quality.
     Dust,
     /// A billow that swells, hangs and tears: the plume of a hard launch. It
     /// is many times the size of dust, so use it only where something smokes.
@@ -53,6 +54,8 @@ pub enum ParticleKind {
     /// A bright line drawn stretched along its own velocity: the jet of a
     /// blast. It slows and thins as it fades, and does not fall.
     Streak,
+    /// A five-pointed star that tumbles and falls: the comic mark of a stomp.
+    Star,
 }
 
 impl ParticleKind {
@@ -65,6 +68,7 @@ impl ParticleKind {
             "shard" => ParticleKind::Shard,
             "heart" => ParticleKind::Heart,
             "streak" => ParticleKind::Streak,
+            "star" => ParticleKind::Star,
             _ => return None,
         })
     }

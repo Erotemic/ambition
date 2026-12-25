@@ -143,17 +143,16 @@ fn a_stomp_shells_a_snake_alive_it_never_dies() {
     );
 }
 
-/// A stomp plays the burst Mary-O's rules file states
-/// (`stomp.dust`).
+/// A stomp on a walking snake shows the `stomp` cue once.
 #[test]
-fn a_stomp_plays_the_burst_its_rules_state() {
+fn a_stomp_on_a_snake_shows_one_stomp() {
     let (mut app, snake) = a_walking_snake();
     crate::the_switch_ends_the_castle::record_effects(&mut app);
     let mary_o = her(&mut app);
     assert!(!still_walking_after_a_stomp(&mut app, snake, mary_o), "the premise: her stomp makes a shell");
-    let stated = crate::the_switch_ends_the_castle::shape_of(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()).stomp.dust);
-    let played = &app.world().resource::<crate::the_switch_ends_the_castle::Played>().bursts;
-    assert!(played.contains(&stated), "the stomp did not play the file's burst {stated:?}: played {played:?}");
+    let played = &app.world().resource::<crate::the_switch_ends_the_castle::Played>().cues;
+    let stomps = played.iter().filter(|cue| **cue == ambition_platformer2d::vfx::cue::ParticleCue::Stomp).count();
+    assert_eq!(stomps, 1, "one stomp shows one mark: played {played:?}");
 }
 
 fn joined_shell_party() -> (App, Entity, [Entity; 2]) {

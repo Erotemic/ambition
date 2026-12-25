@@ -181,6 +181,11 @@ that walk. So 67 of 76 bodies reuse their step, and more of this stage gives lit
 - **People with hours and journeys** must keep their time. `journey_dormancy.rs`
   moves a traveler with no live body. Look at it before you add another way.
 
+**Scenes that are not due (BUILT 2026-12-25).** 16 scenes can start in the belt. Each tick searched the
+bodies of the room for the roles of each one, and then asked its story flags. Now the questions of the
+line that come before its first role are asked first (`PreparedCondition::opening`). CPU time for a tick
+(`headless --bench`, debug build, 4 pairs): median 17.8 ms against 18.1. That is within the noise.
+
 ## Stage 5: still floors are not platforms (less `T`)
 
 122 of the 183 platforms are hidden floors with a speed of 0: tracks, decks and

@@ -73,11 +73,7 @@ not use it when it is provoked; it gets the default provoked policy.
   story room replaced. (T349, checked)
 - **R29.** The Hall of Bosses check skips each boss that is not a `PhaseScript`,
   with no failure. Nothing is missed today. (T231)
-- **R30.** An area card can be missed in a new session that starts in the same
-  area, or when the first load is slow. `area_card.rs:104`. (T229, suspected)
 - **R31.** A castle rescue in Mary-O has about 4 s with no music. (T761)
-- **R32.** A dead speaker can still hold an overheard talk while the body is in the
-  room. `overheard.rs:221`. (T513, suspected)
 - **R33.** Fia's three specials still play the explosion sound that was removed from
   grabs. `movesets/fia.ron`. (T789, T865)
 - **R34.** Lava pieces in `magical_void_bridge` overlap, so faint seams are

@@ -11,10 +11,11 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
+use crate::rendering::presentation_coverage::PresentationCoverage;
 use crate::ui_fonts::{UiFontWeight, UiFonts};
 use ambition_platformer2d_shared_tangle::body::PrimaryBody;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::ResolvedGameplayPresentation;
-use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt};
+use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionScopeId, SessionSpawnScope, SpawnSessionScopedExt};
 use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_sim_view::{LocalView, ResolvedViewSubject, ViewPlacement};
@@ -101,9 +102,35 @@ fn place(node: &mut Node, rect: Option<(Vec2, Vec2)>) {
     node.width = width;
 }
 
-/// The area each view was last in, and how long ago it entered it.
+/// The area each view was last in, and how long its card has had to show, in
+/// one session.
 #[derive(Default)]
-pub struct AreaCardMemory(HashMap<Option<Entity>, (AreaCard, f32)>);
+pub struct AreaCardMemory {
+    session: Option<SessionScopeId>,
+    last: HashMap<Option<Entity>, (AreaCard, f32)>,
+}
+
+impl AreaCardMemory {
+    /// Start again when the session is another one.
+    fn enter_session(&mut self, session: Option<SessionScopeId>) {
+        if self.session != session {
+            *self = Self { session, ..default() };
+        }
+    }
+
+    /// The card of `view`, whose subject is in the area `here`, and its age
+    /// after `dt` more seconds. A room in no area keeps the last area.
+    fn advance(&mut self, view: Option<Entity>, here: Option<&AreaCard>, dt: f32) -> Option<(&AreaCard, f32)> {
+        match (self.last.get_mut(&view), here) {
+            (Some((card, age)), here) if here.is_none_or(|here| here == card) => *age += dt,
+            (_, Some(here)) => {
+                self.last.insert(view, (here.clone(), 0.0));
+            }
+            (_, None) => return None,
+        }
+        self.last.get(&view).map(|(card, age)| (card, *age))
+    }
+}
 
 /// Show, over each local view, the card of the area its subject has just
 /// entered.
@@ -121,6 +148,7 @@ pub fn show_area_card(
     ui_fonts: Option<Res<UiFonts>>,
     active_session: Option<Res<ActiveSessionScope>>,
     mode: Option<Res<State<GameMode>>>,
+    mut coverage: PresentationCoverage,
     time: Res<Time>,
 ) {
     let (Some(cards), Some(rooms)) = (cards, rooms) else {
@@ -141,25 +169,16 @@ pub fn show_area_card(
     }
     // Let the title fade behind menus and conversations.
     let covered = mode.is_some_and(|mode| matches!(mode.get(), GameMode::Paused | GameMode::Dialogue));
-    let dt = time.delta_secs();
+    memory.enter_session(active_session.as_deref().and_then(|scope| scope.current()));
+    // A load screen or a room cover hides the title, so its time waits.
+    let dt = if !covered && coverage.hides_all_gameplay() { 0.0 } else { time.delta_secs() };
     let mut wanted: Vec<(AreaCardRoot, f32, Option<(Vec2, Vec2)>)> = Vec::new();
     for (view, body, rect) in subjects {
         let here = body.and_then(|body| rooms.spec_of(body)).and_then(|spec| cards.of(&spec.id));
-        let entry = memory.0.entry(view);
-        let (card, age) = match (entry, here) {
-            (std::collections::hash_map::Entry::Occupied(mut last), Some(here)) if last.get().0 != *here => {
-                last.insert((here.clone(), 0.0));
-                last.into_mut()
-            }
-            (std::collections::hash_map::Entry::Vacant(empty), Some(here)) => empty.insert((here.clone(), 0.0)),
-            (std::collections::hash_map::Entry::Occupied(last), _) => {
-                let last = last.into_mut();
-                last.1 += dt;
-                last
-            }
-            (std::collections::hash_map::Entry::Vacant(_), None) => continue,
+        let Some((card, age)) = memory.advance(view, here, dt) else {
+            continue;
         };
-        let alpha = shown(*age);
+        let alpha = shown(age);
         if !covered && alpha > 0.0 {
             wanted.push((AreaCardRoot { card: card.clone(), view }, alpha, rect));
         }
@@ -237,5 +256,41 @@ pub fn show_area_card(
                     ));
                 }
             });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card(name: &str) -> AreaCard {
+        AreaCard { name: name.into(), subtitle: None }
+    }
+
+    #[test]
+    fn a_new_session_in_the_same_area_shows_its_card_again() {
+        let (town, wood) = (card("Town"), card("Wood"));
+        let age = |shown: Option<(&AreaCard, f32)>| shown.map(|(card, age)| (card.name.clone(), age));
+        let mut memory = AreaCardMemory::default();
+        memory.enter_session(Some(SessionScopeId(1)));
+        assert_eq!(memory.advance(None, None, 1.0), None);
+        assert_eq!(age(memory.advance(None, Some(&town), 1.0)), Some(("Town".into(), 0.0)));
+        assert_eq!(age(memory.advance(None, Some(&town), 1.0)), Some(("Town".into(), 1.0)));
+        // A room in no area, and back: the same visit.
+        assert_eq!(age(memory.advance(None, None, 1.0)), Some(("Town".into(), 2.0)));
+        memory.enter_session(Some(SessionScopeId(1)));
+        assert_eq!(age(memory.advance(None, Some(&town), 1.0)), Some(("Town".into(), 3.0)));
+        assert_eq!(age(memory.advance(None, Some(&wood), 1.0)), Some(("Wood".into(), 0.0)));
+        memory.advance(None, Some(&wood), 5.0);
+        memory.enter_session(Some(SessionScopeId(2)));
+        assert_eq!(age(memory.advance(None, Some(&wood), 1.0)), Some(("Wood".into(), 0.0)));
+    }
+
+    /// The system's queries do not conflict with the cover's.
+    #[test]
+    fn the_card_runs_beside_the_cover_measure() {
+        let mut app = App::new();
+        app.init_resource::<Time>().add_systems(Update, show_area_card);
+        app.update();
     }
 }

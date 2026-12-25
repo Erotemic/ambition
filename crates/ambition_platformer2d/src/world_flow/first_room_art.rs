@@ -263,14 +263,20 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         );
 
         #[cfg(feature = "audio")]
+        let mut missing_music: Vec<String> = Vec::new();
+        #[cfg(feature = "audio")]
         for handle in &job.music {
             let label = handle.path().map_or_else(|| "entry music".to_string(),
                 |path| format!("entry music {path}"));
             readiness.total += 1;
             match asset_server.get_load_state(handle.id()) {
                 Some(bevy::asset::LoadState::Loaded) => readiness.settled += 1,
-                Some(bevy::asset::LoadState::Failed(error)) =>
-                    readiness.failed.push(format!("{label}: {error}")),
+                // The game runs without its music (a checkout with no
+                // generated songs). A room without a song opens in silence.
+                Some(bevy::asset::LoadState::Failed(error)) => {
+                    readiness.settled += 1;
+                    missing_music.push(format!("{label}: {error}"));
+                }
                 _ => readiness.pending.push(label),
             }
         }
@@ -298,6 +304,14 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 .retryable(false),
             )
         } else if readiness.is_ready() {
+            #[cfg(feature = "audio")]
+            if !missing_music.is_empty() {
+                bevy::log::warn!(
+                    "[first-room-art] room '{}' opens without {}",
+                    job.room.id,
+                    missing_music.join(", ")
+                );
+            }
             bevy::log::info!(
                 "[first-room-art] room '{}' ready after {} updates ({} of them waiting only on \
                  GPU uploads): {} assets, {} characters",

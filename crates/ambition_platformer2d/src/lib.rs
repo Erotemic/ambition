@@ -21,6 +21,7 @@ pub mod demo_shell;
 /// its Startup ordering anchor is `ambition_render`'s; the sheet restaters do
 /// not draw, and a provider's reload names them in every selection.
 pub mod game_assets;
+mod doors_in_reach;
 #[cfg(feature = "ambition_render")]
 pub mod world_flow;
 pub mod prelude;

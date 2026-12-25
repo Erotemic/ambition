@@ -1424,53 +1424,6 @@ pub(crate) fn neighbour_prefetch_set(
     set
 }
 
-/// A room longer than this has doors that a player only passes (px).
-const WIDE_ROOM: f32 = 7680.0;
-/// In a wide room, a door this near a player can be the one they take (px):
-/// four seconds of a walk.
-const DOOR_APPROACH: f32 = 1280.0;
-/// A player faster than this goes past the doors of a wide room (px/s). A walk
-/// and a run are slower; a train, a mount at speed and a flight are faster.
-const PASSING_SPEED: f32 = 450.0;
-
-/// Whether the room is so long that a player only passes most of its doors.
-pub(crate) fn is_wide(room: &crate::world::rooms::LiveRoomDefinition) -> bool {
-    room.spec().world.size.max_element() > WIDE_ROOM
-}
-
-/// How fast a body goes past the things of its room (px/s): its own speed, or
-/// what its last step moved it, whichever is more. A passenger who stands in a
-/// train has no velocity of their own; the train's carry is in the step.
-pub(crate) fn speed_through_the_room(body: &crate::actor::BodyKinematics, step: Option<&crate::engine_core::SweepSample>) -> f32 {
-    let moved = step.map_or(0.0, |step| (step.curr - step.prev).length());
-    body.vel.length().max(moved * crate::runtime::SIM_TICK_HZ as f32)
-}
-
-/// Whether a player may be on the way to the door from `source` to `target`:
-/// always in a room of ordinary length, where each door is near. In a wide room
-/// a player must be near the door and not go past it at speed. The room behind
-/// a door that a player only passes costs 10 ms and more, and all of its art.
-/// A door taken at speed uses the ordinary covered transition.
-///
-/// `players` are the position and the speed ([`speed_through_the_room`]) of
-/// each body that a player drives in `source`.
-pub(crate) fn door_is_approached(
-    source: &crate::world::rooms::LiveRoomDefinition,
-    target: &str,
-    players: &[(crate::engine_core::Vec2, f32)],
-) -> bool {
-    if players.is_empty() || !is_wide(source) {
-        return true;
-    }
-    source.exits().iter().filter(|exit| exit.to_room == target).any(|exit| {
-        source.spec().loading_zones.iter().filter(|zone| zone.id == exit.zone).any(|zone| {
-            players.iter().any(|(at, speed)| {
-                *speed <= PASSING_SPEED && zone.aabb.closest_point(*at).distance(*at) <= DOOR_APPROACH
-            })
-        })
-    })
-}
-
 /// Speculatively prepare construction plans and poll exact asset manifests for graph-neighbor
 /// rooms. The cache is bounded to the outgoing neighbors of the live rooms.
 /// Promotion is an equality check against a freshly-derived manifest, so stale
@@ -1645,7 +1598,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     for (body, kinematics, step) in &drivers {
         if let Some(definition) = room_set.definition_of(body) {
             standing.entry(definition.id().to_string()).or_default().push(kinematics.pos);
-            players.entry(definition.id()).or_default().push((kinematics.pos, speed_through_the_room(kinematics, step)));
+            players.entry(definition.id()).or_default().push((kinematics.pos, crate::doors_in_reach::speed_through_the_room(kinematics, step)));
         }
     }
     let prefetch = neighbour_prefetch_set(rooms, &live_rooms, NEIGHBOR_PREFETCH_ROOM_BUDGET, &standing);
@@ -1653,7 +1606,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // a player who turns back finds it ready.
     let approached = |target: &str, sources: &[String]| {
         live_rooms.iter().filter(|source| sources.iter().any(|id| id == source.id())).any(|source| {
-            door_is_approached(source, target, players.get(source.id()).map_or(&[][..], Vec::as_slice))
+            crate::doors_in_reach::door_is_approached(source, target, players.get(source.id()).map_or(&[][..], Vec::as_slice))
         })
     };
     cache.selected_targets = prefetch.rooms.iter()
@@ -2673,7 +2626,7 @@ mod tests {
         let ask = |width: f32, x: f32, speed: f32| {
             let rooms = set(width);
             let belt = rooms.definition_by_id("belt").unwrap();
-            door_is_approached(&belt, "town", &[(Vec2::new(x, 500.0), speed)])
+            crate::doors_in_reach::door_is_approached(&belt, "town", &[(Vec2::new(x, 500.0), speed)])
         };
         assert!(ask(20_000.0, 4500.0, 270.0), "a walk toward the door");
         assert!(!ask(20_000.0, 4500.0, 900.0), "a train past it");
@@ -2683,9 +2636,9 @@ mod tests {
         // A passenger stands still in a train that carries them 10 px a tick.
         let passenger = crate::actor::BodyKinematics { pos: Vec2::new(4500.0, 500.0), ..Default::default() };
         let mut step = crate::engine_core::SweepSample::at_rest(passenger, Vec2::Y);
-        assert_eq!(speed_through_the_room(&passenger, Some(&step)), 0.0);
+        assert_eq!(crate::doors_in_reach::speed_through_the_room(&passenger, Some(&step)), 0.0);
         step.prev.x -= 10.0;
-        assert_eq!(speed_through_the_room(&passenger, Some(&step)), 600.0);
+        assert_eq!(crate::doors_in_reach::speed_through_the_room(&passenger, Some(&step)), 600.0);
     }
 
     /// The stall report names the room and the outstanding assets, and caps the

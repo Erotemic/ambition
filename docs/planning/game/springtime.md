@@ -51,7 +51,12 @@ leads out to the Ministry's roof.
 | `npc_springtime_smudge` | Percival Smudge | beside the space on its wall |
 | `npc_springtime_thorne` | Nettie Thorne | behind the last hedge, with the weed |
 
-Art: `targets/props/springtime_props.py`, `backgrounds/springtime.py`, `data/townsfolk/springtime_*.chargen.yaml`.
+The look is a cartoon (Jon, 2026-12-25: the first art was "pretty plain and flat"). All of it, the paving and the skyline too,
+is drawn with one pen, `authoring/toon_pen.py`: a bold contour, flat colour, a hard shade. The walls inside have no contour,
+and the ink of the skyline is paler, so what is near is seen first. The pictures that are not allowed must stay the best
+pictures in the city. A walk that the art draws has a block that draws nothing (`unseen` in the generator).
+
+Art: `terrain/springtime_skin.py`, `targets/props/springtime_props.py`, `backgrounds/springtime.py`, `data/townsfolk/springtime_*.chargen.yaml`.
 Dialogue: `dialogue/sandbox/springtime.yarn`, and `springtime_the_goat` in `data/overheard.ron`.
 
 ## The music

@@ -1108,6 +1108,11 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         clusters.kinematics.facing = facing;
     }
     axis_state.wall_hold = crate::WallHold::Clinging;
+    // The catch ends a dash. A hang does not count its time down, so it would
+    // go on after the ledge jump, with no gravity.
+    axis_state.dash_timer = 0.0;
+    // And it lets go of a rope, which would pull the body off again after it.
+    axis_state.wire = None;
     clusters.wall.on_wall = true;
     clusters.wall.wall_normal_x = contact.wall_normal_x;
     axis_state.ledge_grab = Some(LedgeGrabState {

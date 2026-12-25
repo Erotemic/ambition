@@ -14,15 +14,11 @@ three readers, one part each. This is not a read of all the code around it.
 
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
-| S42 | high | 82% | checked | The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android |
 | S43 | low | 92% | traced | In a hosted world, every guest at a card table is sent the hidden cards of all players |
 | S45 | low | 72% | checked | A second local player who flies the ship sees no Warp button, no "Stop warp" and no streaks |
 | S46 | low | 70% | traced | A guest who sits down to War in the middle of a battle sees wrong card counts |
 | S47 | medium | 88% | checked | A rest until morning, and a wait for a train, are lost when another room rewinds (hosted) |
 | S48 | low | 85% | checked | Foot dust is drawn at the head of a body that stands on a ceiling, and beside one on a wall |
-| S50 | high | 90% | checked | Sanic is moved to another platform, up to a whole act away, when a monitor breaks while he stands on a one-way platform |
-| S51 | high | 90% | checked | A room with an authored rider and mount cannot be entered while a player has one of the two |
-| S52 | medium | 88% | checked | A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again |
 | S53 | medium | 88% | checked | The host sees the signs of a room that only a guest is in, over its own room |
 | S54 | low | 88% | checked | Charge and parry sounds are heard in every live room |
 | S55 | low | 82% | checked | A brick that a rewind restores stays invisible |
@@ -31,8 +27,6 @@ three readers, one part each. This is not a read of all the code around it.
 | S58 | low | 97% | run | The floor snap of the map tools ignores the top part of a body |
 | S59 | low | 92% | checked | In a split view, a body that a portal pair made smaller is framed as if it crouched |
 | S60 | low | 85% | checked | The camera of a second player cuts on each blink |
-| S62 | medium | 90% | checked | A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump |
-| S63 | medium | 92% | checked | A blink from a ledge hang is spent, and the body is put back on the ledge |
 | S64 | medium | 80% | checked | A press on the tick that a body crosses a portal counts twice |
 | S65 | low | 85% | checked | An apple that was picked and put down hangs again after a room rebuild |
 | S66 | low | 85% | checked | A computer fighter can hold a NaN stick in a room with an open edge |
@@ -49,48 +43,6 @@ returns while an item lies in its place) is now a plan:
 review had reached: whole files, not a diff. "Run" means that a function of a Python tool was
 called; nothing was built. S61 (an enemy that cannot swim stops for ever in water) is now a
 plan: [swimming and drowning](engine/swimming-and-drowning.md).
-
-### S42. The Android package drops the full-size pages that sword slashes, sheet projectiles and shrines load, so these draw nothing on Android
-
-Static only. Confidence 82%. Checked. Severity: high.
-
-`scripts/package/package_asset_guard.py:775-779` (commit d8c5c967aa); readers
-`crates/ambition_render/src/rendering/slash_visuals.rs:160`,
-`projectile_visuals.rs:319`, `shrine_visuals.rs:299`
-
-**Scenario:** `android_replaced_images` used to keep each sheet that has no owner in the
-pack (`if not owners or not all(...)`). It now lets such a sheet go when half, quarter
-and potato versions exist. The comment gives the reason: "Each of these loaders takes
-the texture scale of the device." This is true for characters, props, bosses and
-`load_fx_sheet`. It is not true for three loaders. Each takes
-`SheetRegistry::get(target)` (the key with no tier marker, so the full record) and loads
-`record.image` as it is. On Android that page is no longer in the package. The load
-fails, and the slash arc (`attack_vfx`, the `*_strike_fx` sheets), each
-`ProjectileArtSource::Sheet` shot (`shot_kit` fireball and charge, playing card, oiler
-cog, siren echo, trap darts) and the shrine are invisible. The hits still work, so the
-player is hit by shots that cannot be seen.
-
-**Why it survives:** `load_sheet_image` changes a path only through `image_path`, which
-maps a logical path to its published address. It selects no tier. `index_parsed` gives
-each record the image of its own tier, so the base key is `sprites/full/...`. The
-`projectile_visuals` schema and `attack_vfx` state a target and no asset path, so the
-pack gives no owner and no direct reference. The new test uses an invented prop
-(`hero`), and it asserts that its page is removed. Wielded items are safe:
-`wielded_item_art.ron` names its page by path.
-
-**Direction:** make the three loaders select the tier as `fx_sheet_spec` does (the rects
-and the layout must come from the same tier's record). Or keep the page of each target
-that these loaders can ask for.
-
-**Confidence:** 82% — I read the guard, the three loaders, `load_sheet_image`,
-`index_parsed` and the schema. I did not see the published sprites: this checkout has
-none under `sprites/`, so "these sheets have all three smaller tiers" comes from the
-publisher code and the commit message. A sheet with no complete set stays in the
-package.
-
-**Confirm:** on a machine with the art, run the guard's `compose --profile android` and
-look for `sprites/full/*_strike_fx_spritesheet.png`, `shot_kit_spritesheet.png` and the
-shrine page. If they are there, this is wrong.
 
 ### S43. In a hosted world, every guest at a card table is sent the hidden cards of all players
 
@@ -225,104 +177,6 @@ is the same place in every frame.
 
 **Confirm:** call `emit_movement_fx` for a jump of a body under upward gravity, and read
 the position of the `FootPush` cue. Disproved if it is on the ceiling side.
-
-### S50. Sanic is moved to another platform when a monitor breaks while he stands on a one-way platform
-
-Static only. Confidence 90%. Checked. Severity: high.
-
-`crates/ambition_platformer2d_core/src/movement/surface_momentum/mod.rs:299`
-(`resolve_surface`), used by `step_riding`; `crates/ambition_platformer2d_world/src/collision.rs`
-(`apply_overlay_subtractions`)
-
-**Scenario:** a momentum body keeps its ground as `SurfaceRef::Block(i)`, an index into the
-composed list of blocks, from tick to tick. A broken monitor is hidden from that list, and
-each block after it then has an index one lower (`Layered::locate`). The room conversion
-puts entity blocks (the monitors) first and the painted tiles after them. In
-`sanic_speedway`, `monitor_speed` stands on the one-way perch at x 4560 to 4848. Sanic lands
-on the perch and rolls into the monitor. On the next step the same index names the next
-one-way platform, at x 64 to 320. His position follows the surface, so he jumps about
-4,500 px back, to the start of the act.
-
-**Why it survives:** nothing compares the surface with the place where the body was. The only
-guard is for an index with no block. The tests ride blocks in a world that does not change,
-or break a monitor over a painted chain, whose index does not move.
-
-**Reach:** `sanic_speedway`, `sanic_highway` (`monitor_rings_sky`) and `sanic_darkness` (the
-observatory). Also each other runner on a tile platform at that moment. The same is true of
-each change to the list under a rider: a portal that cuts a block (`carve_portal_apertures`)
-and a block that an overlay adds or drops.
-
-**Direction:** keep the `GeoId` of the block with the ride and find its index again on each
-step. Go airborne if it is gone.
-
-**Confidence:** 90% — the solver, `Layered`, the conversion order, the monitor code and the
-map data were read.
-
-**Confirm:** a kernel test: a rider on `blocks[1]`, a third block far away, then hide
-`blocks[0]` and step once. Disproved if the body stays on its block.
-
-### S51. A room with an authored rider and mount cannot be entered while a player has one of the two
-
-Static only. Confidence 90%. Checked. Severity: high.
-
-`crates/ambition_platformer2d_construction/src/lib.rs:2680` (`attach_authored_mount_links`),
-called from `crates/ambition_platformer2d_publication/src/construction/mod.rs`
-(`RoomFeatureConstructionPlan::prepare`)
-
-**Scenario:** `pirate_sky_lookout` authors pirates on sharks. The player possesses a raider, or
-takes a shark, and leaves the room with it. When the player goes back, the plan drops the row
-of the body that the player already has. `attach_authored_mount_links` then looks for both
-ends of each authored link in the rows that are left, does not find one, and returns
-`MountLinkNamesNobody`. The room is refused and the door fails, each time, until the player
-lets the body go. With two players, a shark that is left in the next room can keep the first
-room closed while the other player stays there.
-
-**Why it survives:** the error is for a typing fault in a map, but it is asked after the
-continuity step removed rows. The test that carries a body out and back starts from
-`vertical_shaft`, which has no mount link.
-
-**Reach:** `pirate_sky_lookout` and `pirate_sky_arena`.
-
-**Direction:** check the names against the authored spawns of the room. If an authored end
-has no row in this plan, skip the link and build the other end alone.
-
-**Confidence:** 90% — the planner, the continuity step, the custody rules and the two maps
-were read.
-
-**Confirm:** run `an_authored_actor_carried_out_of_its_room_and_back_does_not_meet_a_copy`
-with `pirate_sky_lookout` as home and `pirate_cove` as away, and possess the rider. Disproved
-if the player arrives.
-
-### S52. A body that catches a ledge while it is on a rope keeps the rope, and is pulled off again
-
-Static only. Confidence 88%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/ledge_grab/runtime.rs:1085-1170`,
-`movement/integration.rs:210`, `movement/authority.rs` (`release_departure`)
-
-**Scenario:** a Performer or Geppetto below the lip uses the up special, with the stick toward
-the stage. The body is on the rope for a short time and catches the ledge. The catch does not
-clear `AxisManeuverState::wire`, and the clock of the rope does not run during the hang. When
-the body climbs up or jumps, the next step follows the rope again and pulls the body sideways
-off the stage. The speed of a ledge jump is lost. The rope of the grapple item has no clock,
-so there it goes on until the player lets go.
-
-The same state comes from a portal: `release_departure` drops the ledge and the wall hold,
-because they belong to the place that was left, and keeps the rope, whose anchor is in that
-place too. A blink also keeps it.
-
-**Why it survives:** only the end of the lift, a jump on a held rope, the item, the tether and
-a hit clear the rope. The rope tests have no ledge and no portal.
-
-**Direction:** clear `wire` where the ledge latches, in `release_departure` and in
-`complete_blink_clusters`.
-
-**Confidence:** 88% — all writers of `wire` were listed. How often the rise puts the head at
-the lip was not measured.
-
-**Confirm:** a kernel test: a body on `catch_the_wire` beside a block, stick toward the block,
-step until `ledge_grab` is `Some`, climb, then ten empty steps. Disproved if the body is still
-on the block.
 
 ### S53. The host sees the signs of a room that only a guest is in, over its own room
 
@@ -464,46 +318,6 @@ blink is not given, so the move reads as a body that was placed, and the camera 
 
 **Confirm:** blink with the second player in a split, and read the camera centre of the next
 frames. Disproved if it eases.
-
-### S62. A dash or an air dodge pressed in a ledge hang is spent, and the dash plays after the ledge jump
-
-Static only. Confidence 90%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/mod.rs` (`apply_dodge`, `apply_dash`),
-`ledge_grab/runtime.rs`
-
-**Scenario:** neither call asks about the ledge. A dash pressed in a hang spends the charge and
-sets `dash_timer`, and the hang returns before the code that counts it down. A ledge jump then
-plays the dash, which has no gravity, so the jump goes about 72 px higher than its usual 88 px. In
-Smash, shield held in a hang starts an air dodge, and its safe window makes the hang unhittable
-also where the authored protection is zero.
-
-**Why it survives:** the comment at the catch says that nothing between the grab and the exit can
-spend the refill. `hang_a_body_from_a_wire` clears `dash_timer` for this reason; the ledge does
-not.
-
-**Direction:** let a hang refuse both spends, as `pose_owned_externally` does, and clear
-`dash_timer` at the catch.
-
-**Confirm:** a kernel test: a hang, one tick of burst, ten empty ticks, then jump. Disproved if the
-top is the same as without the burst and the charge is still there.
-
-### S63. A blink from a ledge hang is spent, and the body is put back on the ledge
-
-Static only. Confidence 92%. Checked. Severity: medium.
-
-`crates/ambition_platformer2d_core/src/movement/blink.rs:17` (`complete_blink_clusters`)
-
-**Scenario:** the robot hangs and blinks up, toward the platform or with no direction. The blink
-moves the body, starts the cooldown and reports the move. It does not clear `ledge_grab`, so in the
-same tick the hang writes the ledge position again. The player sees the effect, pays the cooldown
-and is still on the ledge. A blink down or away works, because that stick also lets go.
-
-**Direction:** clear `ledge_grab` in `complete_blink_clusters`, with the regrab cooldown. Clear
-`wire` there too (S52).
-
-**Confirm:** a kernel test: a body in a hang blinks up. Disproved if its position is
-`BlinkEvent::to`.
 
 ### S64. A press on the tick that a body crosses a portal counts twice
 

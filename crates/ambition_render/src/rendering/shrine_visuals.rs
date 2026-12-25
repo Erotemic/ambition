@@ -83,7 +83,9 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
     mut sprites: Query<WorldSpriteRaster, With<ShrineVisual>>,
     visuals: Query<(Entity, &ShrineVisualKey)>,
     shrines: Res<ShrinesView>,
+    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
 ) {
+    let scale = quality.as_deref().and_then(|quality| quality.budget.sprites.effective_scale().asset_id_suffix());
     let sheet_registry = Some(ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry());
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -93,6 +95,7 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
     let source = shrine_visual_source(&sprite_content,
         &asset_server,
         sheet_registry.as_ref().map(|registry| &**registry),
+        scale,
         &mut atlas_layouts,
         &mut visual_source,
     );
@@ -262,6 +265,7 @@ pub fn animate_shrine_visuals(
 fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     asset_server: &AssetServer,
     sheet_registry: Option<&SheetRegistry>,
+    scale: Option<&str>,
     atlas_layouts: &mut ResMut<Assets<TextureAtlasLayout>>,
     cache: &mut Option<ShrineVisualSource>,
 ) -> ShrineVisualSource {
@@ -270,7 +274,7 @@ fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     }
 
     let source = if let Some(registry) = sheet_registry {
-        if let Some(record) = registry.get("shrine") {
+        if let Some(record) = registry.get_at_scale("shrine", scale) {
             shrine_visual_source_from_record(&sprite_content, asset_server, atlas_layouts, record)
         } else {
             ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))

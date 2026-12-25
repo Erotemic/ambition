@@ -213,6 +213,7 @@ fn build_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     art: &ProjectileArt,
     asset_server: &AssetServer,
     sheets: &SheetRegistry,
+    scale: Option<&str>,
     energy: Option<&Handle<Image>>,
 ) -> Option<BuiltVisual> {
     let body = Vec2::new(view.size.x, view.size.y);
@@ -277,6 +278,7 @@ fn build_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
             Vec2::new(view.size.x, view.size.y),
             asset_server,
             sheets,
+            scale,
         ),
     })
 }
@@ -295,9 +297,10 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
     body: Vec2,
     asset_server: &AssetServer,
     sheets: &SheetRegistry,
+    scale: Option<&str>,
 ) -> BuiltVisual {
     // Resolve the sheet + the requested animation row from the manifest.
-    let record = sheets.get(target);
+    let record = sheets.get_at_scale(target, scale);
     let row = record.and_then(|rec| rec.rows.iter().find(|r| r.animation == animation));
     let Some((record, row)) = record.zip(row) else {
         // Missing sheet / row: fall back to a small magenta quad so the shot is
@@ -378,6 +381,7 @@ fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sh
     asset_server: Res<AssetServer>,
     visual_catalog: Res<ProjectileVisualCatalog>,
     game_assets: Option<Res<GameAssets>>,
+    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
     // Projectiles that don't have a visual yet get one spawned.
     new_projectiles: Query<(Entity, &ProjectileView), Without<ProjectileVisualLink>>,
@@ -398,6 +402,7 @@ fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sh
         With<ProjectileVisual>,
     >,
 ) {
+    let scale = quality.as_deref().and_then(|quality| quality.budget.sprites.effective_scale().asset_id_suffix());
     let sheets = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry();
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -416,7 +421,7 @@ fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             continue;
         };
         let art = visual_catalog.resolve(&view.visual_id);
-        let Some(built) = build_visual(&sprite_content, view, &art, &asset_server, &sheets, energy) else { continue; };
+        let Some(built) = build_visual(&sprite_content, view, &art, &asset_server, &sheets, scale, energy) else { continue; };
         let translation =
             ambition_platformer2d_core::config::world_to_bevy(&world.0, view.pos, projectile_z());
         let mut visual = commands.spawn_session_scoped(
@@ -610,7 +615,7 @@ fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambition_sp
             continue;
         };
         let mut built =
-            build_sheet_visual(&sprite_content, art.size, art.rotation, target, animation, *animate, Vec2::splat(16.0), &asset_server, &sheets);
+            build_sheet_visual(&sprite_content, art.size, art.rotation, target, animation, *animate, Vec2::splat(16.0), &asset_server, &sheets, None);
         built.sprite.flip_x = flip;
         let mut visual = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),

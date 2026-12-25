@@ -76,6 +76,23 @@ impl DeathFees {
     }
 }
 
+/// A run's fees and parcels end with its session: the next run neither owes
+/// them nor finds them.
+pub struct DeathFeesDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for DeathFeesDomain {
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<DeathFees>();
+    }
+}
+
+/// A New Game in the same session owes nothing and finds nothing either.
+/// (fresh-run reducer, `CheckpointDomainApply`)
+pub fn forget_death_fees_on_fresh_run(mut ledger: ResMut<DeathFees>, mut log: ResMut<DeathFeesInRooms>) {
+    *ledger = DeathFees::default();
+    *log = DeathFeesInRooms::default();
+}
+
 /// One participant's fee and parcel as they stood before a room changed them.
 type ParticipantFees = (Option<OwedFee>, Option<DeathParcel>);
 
@@ -320,5 +337,19 @@ mod tests {
         let ledger = world.resource::<DeathFees>();
         assert!(ledger.owed.is_empty(), "the rewound room's fee is taken back: {ledger:?}");
         assert_eq!(ledger.parcels.len(), 1, "the other room's parcel stays: {ledger:?}");
+    }
+    /// A new session starts with no fee and no parcel of the last one.
+    #[test]
+    fn a_new_session_owes_nothing_for_the_last_one() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeId};
+        let mut app = App::new();
+        app.init_resource::<DeathFees>();
+        declare_session::<DeathFeesDomain>(&mut app);
+        app.world_mut().resource_mut::<DeathFees>().owed.push(fee(0, 10));
+        app.update();
+        assert_eq!(app.world().resource::<DeathFees>().owed.len(), 1, "control: a tick keeps it");
+        app.world_mut().write_message(SessionScopeActivated(SessionScopeId(2)));
+        app.update();
+        assert_eq!(*app.world().resource::<DeathFees>(), DeathFees::default());
     }
 }

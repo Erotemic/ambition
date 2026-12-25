@@ -122,13 +122,14 @@ fn slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     sheet: &str,
     asset_server: &AssetServer,
     registry: Option<&SheetRegistry>,
+    scale: Option<&str>,
     atlas_layouts: &mut Assets<TextureAtlasLayout>,
     cache: &mut SlashSources,
 ) -> Option<SlashSource> {
     if let Some(hit) = cache.0.get(sheet) {
         return hit.clone();
     }
-    let built = build_slash_source(&sprite_content, sheet, asset_server, registry, atlas_layouts);
+    let built = build_slash_source(&sprite_content, sheet, asset_server, registry, scale, atlas_layouts);
     if built.is_none() {
         bevy::log::warn!(
             "attack vfx sheet `{sheet}` is named by a character and not in the \
@@ -143,9 +144,10 @@ fn build_slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     sheet: &str,
     asset_server: &AssetServer,
     registry: Option<&SheetRegistry>,
+    scale: Option<&str>,
     atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) -> Option<SlashSource> {
-    let record = registry?.get(sheet)?;
+    let record = registry?.get_at_scale(sheet, scale)?;
     let layout = atlas_layouts.add(atlas_layout_from_record(record));
     // Resolve all three rows through one ledger, so renamed rows in a
     // regenerated sheet are reported together.
@@ -210,7 +212,9 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
     // component, which differs from one whose `sheet` resolved to `None`.
     attack_vfx: Query<&ambition_sim_view::AttackVfxView>,
     mut cache: ResMut<SlashSources>,
+    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
 ) {
+    let scale = quality.as_deref().and_then(|quality| quality.budget.sprites.effective_scale().asset_id_suffix());
     let sheet_registry = Some(ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry());
     let Some(session_scope) =
         SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -249,6 +253,7 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
             &sheet,
             &asset_server,
             sheet_registry.as_deref(),
+            scale,
             &mut atlas_layouts,
             &mut cache,
         ) else {

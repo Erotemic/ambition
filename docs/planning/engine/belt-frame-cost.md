@@ -76,6 +76,23 @@ one body with `hall_bench --room frontier_belt`, which also selects the method.
 
 ## Stage 2: no route map of the whole room in a tick
 
+**First part BUILT, 2026-12-24.** In a room wider than 7,680 px a map has links only
+in the band of 2,560 px that the body is in and the band on each side
+(`NavBand`). A goal past them still asks for the whole room. Work for one map in the
+belt, `hall_bench --room frontier_belt --route-maps` (debug build, one thread; trials of
+the movement kernel, then time):
+
+| Body | Whole room | Band |
+|---|---|---|
+| camel | 13,649, 50 s | 2,338, 10 s |
+| salt elemental | 6,960, 28 s | 790, 2.9 s |
+| crow | 18,149, 52 s | 603, 1.9 s |
+| wrecker | 21,136, 63 s | 88, 0.6 s |
+
+**Not done:** a map is still built inside one tick, and again in each band. It is
+not timed in a release build. The estimated method takes 0.04 s for the whole room
+and finds a quarter or less of the links, because it refuses the slopes.
+
 Do this first after stage 1. The largest single stop comes from here.
 
 - **Build a map of a part.** A creature of Sage Basin needs the ground near it, not the
@@ -90,6 +107,19 @@ Do this first after stage 1. The largest single stop comes from here.
   fixed number of surfaces, and the result is the same under a rewind.
 
 ## Stage 3: a door that you only pass prepares nothing
+
+**First part BUILT, 2026-12-24** (`door_is_approached`). In a room longer than 7,680 px,
+the room behind a door is prepared only when a player is within 1,280 px of the door
+and not faster than 450 px/s. What is prepared stays while the door is one of the
+four nearest. A door taken at speed uses the covered transition. Unit tested; not
+counted in a crossing of the belt.
+
+**Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
+belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
+`frontier_freight_cars` (the belt is not its neighbour) and loads again in
+`frontier_rustler_head`: 10 pictures. `RoomResidencyOwners` does this on purpose, and
+it lets the hall's 129 characters leave a phone. In the 21:01Z capture an art publish
+caused the third load. Not worth a new rule.
 
 - `prefetch_neighbor_room_preparation_system` takes the four nearest doors at any
   distance. In a wide room, that is every door on the way. The next room can be

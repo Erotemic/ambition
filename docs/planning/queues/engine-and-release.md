@@ -121,6 +121,25 @@ the ratios.
 - **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
   in each tick. The conditions cost the same in each room.
 
+## Start-up time
+
+From the logs of Jon's captures (profiling build, no Tracy). 2026-12-22, quiet
+machine: the window opens at 6.6 s. App construction is 4.3 s of that, and the time to
+the first presentation system is 2.0 s. 2026-12-24, with a build on the VM: 9.7 s, 6.5
+and 2.8.
+
+- **The sprite tables** (`prepare_sheet_table`) are 2.9 s of the 6.6 s, by the log
+  lines at 1.6, 3.5 and 4.5 s. A test on the VM with the part tables already
+  loaded takes 1.0 s with 12 threads and 3.8 with 1 (debug build). So the likely rest is
+  the files on disk and the landmarks of each part table (391 MiB, `baked_landmarks.rs`).
+  That work uses each core, so a machine with 4 CPUs waits longer. Not measured.
+- **Done:** the rigs and portraits are read in parallel (1.2 s to 1.0 in that test).
+  Portraits are 0.04 s: their log line comes after other work.
+- **Next:** write the landmarks when the art is published, and read that small file
+  at the start. The Tracy capture gives 5.3 s to `AmbitionGameSimulationPlugin`;
+  the plugins in it are 1.8 s of that. Its own part (`init_sandbox_resources`)
+  has no zones.
+
 ## Limits
 
 - No new guard or meta-test, unless it stops a failure that has occurred more
@@ -144,10 +163,3 @@ owner page. None has a new failing test yet.
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
-- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
-  and are corrected: she aims her lanes at each warning, and the light over a lane
-  goes when its crystal falls. The check now stops at the split: the test's player
-  is in the air, 21 px from the middle of the gap, when the blow lands
-  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
-  warning is too short from there, or if the test starts its walk too late:
-  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.

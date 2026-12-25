@@ -218,6 +218,7 @@ pub(crate) fn release_departure(model: &mut MotionModel, clusters: &mut BodyClus
             // are deliberately kept.
             axis.state.wall_hold = crate::WallHold::None;
             axis.state.ledge_grab = None;
+            axis.state.wire = None;
         }
         MotionModel::SurfaceMomentum(momentum) => {
             momentum.state = super::surface_momentum::SurfaceMotion::Airborne;

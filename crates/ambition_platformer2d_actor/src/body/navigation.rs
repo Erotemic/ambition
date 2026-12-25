@@ -20,7 +20,7 @@ use ambition_platformer2d_core as ae;
 use ae::navigation::{ErrandSight, NavAdvice, NavNext, NavigationMethod, NavigationTask, RouteWait};
 use ae::Vec2;
 use ambition_characters::brain::ApproachDemand;
-use ambition_platformer2d_world::navigation::{GroundMap, NavGraph, NavGraphCache, NavGraphKey, RefinementWork};
+use ambition_platformer2d_world::navigation::{GroundMap, NavBand, NavGraph, NavGraphCache, NavGraphKey, RefinementWork};
 use bevy::prelude::{Entity, Query, ResMut, Resource};
 
 /// How far beside its target a body stands, past its own width (px).
@@ -393,6 +393,14 @@ pub fn advise_navigation(
             NavigationMethod::ConnectedGround => key.connected_ground(),
             _ => key,
         };
+        // In a wide room the map has links only near the body, unless the body
+        // has somewhere to get to that is further away.
+        let task_point = match task {
+            TaskPlace::Result(_) => None,
+            TaskPlace::InRoom(point) | TaskPlace::Door { point, .. } => Some(point),
+        };
+        let goals = [route_goal, request.next_leg, attended, task_point];
+        let key = key.in_band(NavBand::of(world.size, frame.get().side(), physical_feet, goals.into_iter().flatten()));
         let Some(map) = cache.graphs.ground(&key, world) else {
             advice.by_body.insert(entity, waiting(RouteWait::Unsupported));
             continue;

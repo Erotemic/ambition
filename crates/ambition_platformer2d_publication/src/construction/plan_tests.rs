@@ -1547,6 +1547,32 @@ fn a_mount_link_naming_nobody_fails_the_room_while_it_is_whole() {
     );
 }
 
+/// A player can leave with the rider or the mount. The room is then built with
+/// the other one alone: a refused room is a door that does not open.
+#[test]
+fn a_mount_link_with_one_end_away_builds_the_other_alone() {
+    let room = mounted_pair_room();
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let plan = prepare(&sprite_content,
+        &room,
+        &crate::construction::RoomContentStagingRegistry::default(),
+        &engine_construction_registry(),
+    )
+    .expect("the mounted room plans");
+    for here in ["sky_rider", "sky_shark"] {
+        let row = plan.construction().get(&SimId::placement(here)).unwrap();
+        let mut requests = vec![ambition_platformer2d_construction::ActorConstructionRequest {
+            sim_id: SimId::placement(here),
+            origin: row.origin().clone(),
+            parameters: row.parameters().clone(),
+            relations: Vec::new(),
+        }];
+        ambition_platformer2d_construction::attach_authored_mount_links(&room, &mut requests)
+            .unwrap_or_else(|why| panic!("only `{here}` is here: {why:?}"));
+        assert!(requests[0].relations.is_empty(), "`{here}` is linked to a body that is away");
+    }
+}
+
 /// A cut-rope arena that does not author the anvil its boss's script drops.
 fn cut_rope_room(props: &[&str]) -> ambition_platformer2d_world::rooms::RoomSpec {
     let mut room = empty_room("arena");

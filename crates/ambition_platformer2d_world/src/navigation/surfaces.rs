@@ -93,6 +93,11 @@ impl StandSurface {
         along.clamp(self.left, self.right)
     }
 
+    /// Whether any of the surface is in `span`; each one is in no span at all.
+    pub(super) fn touches(&self, span: Option<(f32, f32)>) -> bool {
+        span.is_none_or(|(from, to)| self.right >= from && self.left <= to)
+    }
+
     pub fn arrival_span(&self, half_width: f32) -> [f32; 2] {
         let [left, right] = [self.left - half_width, self.right + half_width];
         self.foot_band.map_or([left, right], |[lo, hi]| [left.max(lo), right.min(hi)])

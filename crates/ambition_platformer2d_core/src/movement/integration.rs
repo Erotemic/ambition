@@ -197,6 +197,21 @@ pub(super) fn integrate_velocity_clusters(
     if !climbing {
         clusters.jump.ladder_jump_boost = 0.0;
     }
+    // What holds a body by another rule than the ground and the air ends the
+    // motion that it kept from its last support.
+    if clusters.flight.frame_run != 0.0
+        && (climbing
+            || clusters.body_mode.body_mode == BodyMode::Submerged
+            || state.wire.is_some()
+            || clusters.env_contact.water.is_some()
+            || (clusters.flight.fly_enabled && clusters.abilities.abilities.fly))
+    {
+        clusters.flight.frame_run = 0.0;
+    }
+    let stood = clusters.ground.on_ground;
+    let lent = super::support_frame::lent(clusters);
+    let tick = super::support_frame::whole_tick(dt, admission);
+    super::support_frame::take_off(clusters, frame, lent);
     let mut rose_before_gravity = false;
     let mut passed_apex = false;
     let mut free_arc = false;
@@ -264,6 +279,8 @@ pub(super) fn integrate_velocity_clusters(
         );
         passed_apex = rose_before_gravity && clusters.kinematics.vel.dot(frame.down()) >= 0.0;
     }
+
+    super::support_frame::give_back(clusters, frame, lent);
 
     // Pre-sweep state.
     clusters.wall.on_wall = false;
@@ -490,6 +507,9 @@ pub(super) fn integrate_velocity_clusters(
     // it this step (`walkable_lines::walk_allowance`).
     let moved_across = clusters.kinematics.pos - pos_before_side;
     let ground_travel = (clusters.kinematics.pos - before_body_travel).dot(frame.side());
+    super::support_frame::meet_wall(clusters, &events.contacts, frame, pre_wall_snapshot, tick);
+    let on_the_wall = super::support_frame::lent(clusters);
+    super::support_frame::take_off(clusters, frame, on_the_wall);
     apply_wall_abilities_clusters(
         clusters.kinematics,
         clusters.ground,
@@ -502,6 +522,7 @@ pub(super) fn integrate_velocity_clusters(
         was_clinging,
         events,
     );
+    super::support_frame::give_back(clusters, frame, on_the_wall);
     // A jump and a drop through a one-way surface clear the flag before this
     // function, so this is true only for a body that stood and did not leave.
     let was_grounded = clusters.ground.on_ground;
@@ -705,7 +726,8 @@ pub(super) fn integrate_velocity_clusters(
             // and each part carries its own share (`continuation`).
             let [start, end] = crate::frame::thread::step_window(admission);
             let surface_step = support.surface_velocity * (end - start) as f32;
-            let carry = surface_step - surface_step.dot(g) * g;
+            // A body that lands came here with the frame's motion of this step.
+            let carry = surface_step - surface_step.dot(g) * g - frame.side() * lent * dt;
             let along = match side_axis {
                 crate::collision_semantics::Axis::X => carry.x,
                 crate::collision_semantics::Axis::Y => carry.y,
@@ -731,6 +753,10 @@ pub(super) fn integrate_velocity_clusters(
                 ));
             }
         }
+    }
+
+    if tuning.locomotion.keeps_support_motion {
+        super::support_frame::settle(clusters, &events.contacts, frame, stood, tick);
     }
 
     if was_grounded && clusters.ground.on_ground {

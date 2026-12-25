@@ -38,11 +38,10 @@ story that we can trust.
    sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
    forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
    wardrobes, effects and stages make their names at run time.
-   **2026-12-25, 15:49: 2,486 MiB**, all 30,701 files checked. The republish of that morning stores the parts of
-   most characters finer (about 100 MiB more in the half tier alone). Helmfoot's and Squelch's
-   great forms took most of it for one character each. They now have the limit of the other great forms,
-   which came after this set. Next: 105 whole-figure sheets of characters that have parts, 109 MiB. Find
-   which of them the game loads before one is left out.
+   **Now: 2,363 MiB** (2026-12-25 evening, all 30,629 files checked; not run on a phone). The republish of that
+   morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
+   Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
+   whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
 4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
    workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
    `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world

@@ -821,7 +821,8 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
             )
         }.expect("the wallpaper has a sheet at this tier");
         let cell = asset.spec.frame_trim(CharacterAnim::Idle, 0).trimmed.as_vec2() - Vec2::splat(2.0);
-        assert!(cell.x < previous_width);
+        // Equal when the art has no more detail than the tier keeps.
+        assert!(cell.x <= previous_width);
         previous_width = cell.x;
         the_image_lands(&mut app, &asset);
         assets.characters.props.insert("paper".into(), asset.clone());

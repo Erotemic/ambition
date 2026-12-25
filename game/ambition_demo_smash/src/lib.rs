@@ -430,6 +430,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             // The combat rules and the heavy-hit line are the pack's
             // (`assets/data/room_rules.ron`).
             crate::smash_pack::PACK.declare_room_rules(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
+            crate::smash_pack::PACK.declare_particle_looks(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             // What "CPU level N" means in Smash's rooms is Smash's (Q88). In
             // the shipped game this narrower scope wins over Ambition's
             // every-room declaration of the same file.
@@ -1056,7 +1057,8 @@ fn hold_the_respawn_platforms(
     mut vfx: ambition_platformer2d::vfx::vfx::VfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
-    use ambition_platformer2d::vfx::vfx::{sfx_space, ParticleKind, VfxMessage};
+    use ambition_platformer2d::vfx::vfx::{sfx_space, VfxMessage};
+    use ambition_platformer2d::vfx::{CueAt, ParticleCue};
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     for (room, mut platforms) in &mut rooms {
@@ -1076,12 +1078,8 @@ fn hold_the_respawn_platforms(
                     emitter: centre.into(),
                 });
             }
-            let (count, speed, color, kind) = if placed {
-                (18, 340.0, [0.75, 0.92, 1.0, 0.95], ParticleKind::Streak)
-            } else {
-                (10, 130.0, [0.75, 0.92, 1.0, 0.7], ParticleKind::Dust)
-            };
-            vfx.write_in(Some(*room), VfxMessage::Burst { pos: centre, count, speed, color, kind });
+            let cue = if placed { ParticleCue::RespawnPlatform } else { ParticleCue::RespawnPlatformGone };
+            vfx.write_in(Some(*room), VfxMessage::Cue(CueAt::new(cue, centre)));
         }
     }
 }

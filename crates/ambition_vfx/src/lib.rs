@@ -4,6 +4,7 @@
 // The kernel, not the platformer. Gameplay geometry stays on `ambition_geometry`; the only direct
 // core edge now is the backend-neutral rollback declaration vocabulary in `rollback_registration`.
 
+pub mod cue;
 pub mod fx;
 pub mod lightning;
 pub mod vfx;
@@ -13,6 +14,7 @@ pub mod sever;
 pub mod ignition;
 pub mod ignition_art;
 pub mod ignition_leases;
+pub use cue::{CueAt, ParticleCue};
 pub use fx::FxId;
 pub use lightning::{GhostMotion, LightningEnd, LightningKey, LightningLook};
 pub use vfx::{

@@ -12,6 +12,16 @@ use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
 use ambition_time::PresentationTime;
 use ambition_platformer2d_world::rooms::{GatePortalPhase, GatePortalPhases, GatePortalRegistry};
 
+/// The portal zone whose picture each prop name is: a name is a prop of one
+/// portal (`GatePortalRegistry` refuses a second). A system walks the props of
+/// the live rooms once and looks each up here; the world has many portals.
+fn zones_by_prop<'a>(
+    portals: &'a GatePortalRegistry,
+    name: impl Fn(&'a ambition_platformer2d_world::rooms::GatePortalConfig) -> &'a String,
+) -> bevy::platform::collections::HashMap<&'a str, &'a str> {
+    portals.iter().map(|(zone, config)| (name(config).as_str(), zone.as_str())).collect()
+}
+
 /// Hide the portal sprite while its phase is `Off`; show it
 /// otherwise. Matches the prop entity by [`PropVisual::name`] against
 /// `GatePortalConfig::portal_sprite_name`.
@@ -21,25 +31,22 @@ pub fn sync_portal_sprite_visibility(
     phases: Res<GatePortalPhases>,
     mut sprites: Query<(Entity, &PropVisual, &mut Visibility, Option<&PortalSprite>)>,
 ) {
-    for (zone_id, config) in portals.iter() {
+    let zones = zones_by_prop(&portals, |config| &config.portal_sprite_name);
+    for (entity, prop, mut vis, marker) in &mut sprites {
+        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
         let target_visibility = if phases.phase(zone_id).portal_sprite_visible() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         };
-        for (entity, prop, mut vis, marker) in &mut sprites {
-            if prop.name != config.portal_sprite_name {
-                continue;
-            }
-            if marker.is_none() {
-                // `try_insert`: these are room-scoped prop visuals, and room
-                // teardown can despawn them before this deferred write lands.
-                // Covered by `deferred_write_safety::production_passes`.
-                commands.entity(entity).try_insert(PortalSprite);
-            }
-            if *vis != target_visibility {
-                *vis = target_visibility;
-            }
+        if marker.is_none() {
+            // `try_insert`: these are room-scoped prop visuals, and room
+            // teardown can despawn them before this deferred write lands.
+            // Covered by `deferred_write_safety::production_passes`.
+            commands.entity(entity).try_insert(PortalSprite);
+        }
+        if *vis != target_visibility {
+            *vis = target_visibility;
         }
     }
 }
@@ -68,31 +75,28 @@ pub fn sync_portal_sprite_animation(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     let dt = presentation_time.scaled_dt();
-    for (zone_id, config) in portals.iter() {
+    let zones = zones_by_prop(&portals, |config| &config.portal_sprite_name);
+    for (entity, prop, mut binding, mut animator) in &mut sprites {
+        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
         let phase = phases.phase(zone_id);
-        for (entity, prop, mut binding, mut animator) in &mut sprites {
-            if prop.name != config.portal_sprite_name {
-                continue;
+        // The ripple of the gate in this sprite's own room.
+        let ripple = passages.as_ref().and_then(|passages| passages.gate_ripple(rooms.of(entity), zone_id));
+        match (phase, ripple) {
+            (GatePortalPhase::Off, _) => continue,
+            (GatePortalPhase::Opening { .. }, _) => {
+                animator.request_clip(["opening"], CharacterAnim::Idle);
             }
-            // The ripple of the gate in this sprite's own room.
-            let ripple = passages.as_ref().and_then(|passages| passages.gate_ripple(rooms.of(entity), zone_id));
-            match (phase, ripple) {
-                (GatePortalPhase::Off, _) => continue,
-                (GatePortalPhase::Opening { .. }, _) => {
-                    animator.request_clip(["opening"], CharacterAnim::Idle);
-                }
-                (GatePortalPhase::On, Some((row, _))) => animator.request_clip([row], CharacterAnim::Walk),
-                (GatePortalPhase::On, None) => animator.request(CharacterAnim::Walk),
-                (GatePortalPhase::Closing { .. }, _) => {
-                    animator.request_clip(["closing"], CharacterAnim::Run);
-                }
+            (GatePortalPhase::On, Some((row, _))) => animator.request_clip([row], CharacterAnim::Walk),
+            (GatePortalPhase::On, None) => animator.request(CharacterAnim::Walk),
+            (GatePortalPhase::Closing { .. }, _) => {
+                animator.request_clip(["closing"], CharacterAnim::Run);
             }
-            match (phase, ripple) {
-                (GatePortalPhase::On, Some((_, progress))) => animator.slave_clip_to(Some(progress)),
-                _ => animator.slave_clip_to(phase.sequence_progress()),
-            }
-            advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
         }
+        match (phase, ripple) {
+            (GatePortalPhase::On, Some((_, progress))) => animator.slave_clip_to(Some(progress)),
+            _ => animator.slave_clip_to(phase.sequence_progress()),
+        }
+        advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
     }
 }
 
@@ -117,29 +121,26 @@ pub fn sync_portal_ring_animation(
     )>,
 ) {
     let dt = presentation_time.scaled_dt();
-    for (zone_id, config) in portals.iter() {
+    let zones = zones_by_prop(&portals, |config| &config.ring_sprite_name);
+    for (entity, prop, mut binding, mut animator, marker) in &mut rings {
+        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
         let phase = phases.phase(zone_id);
         let opening = match phase {
             GatePortalPhase::Opening { .. } => phase.sequence_progress(),
             _ => None,
         };
-        for (entity, prop, mut binding, mut animator, marker) in &mut rings {
-            if prop.name != config.ring_sprite_name {
-                continue;
-            }
-            if marker.is_none() {
-                // `try_insert`: these are room-scoped prop visuals, and room
-                // teardown can despawn them before this deferred write lands.
-                // Covered by `deferred_write_safety::production_passes`.
-                commands.entity(entity).try_insert(PortalSprite);
-            }
-            match opening {
-                Some(_) => animator.request_clip(["charge"], CharacterAnim::Walk),
-                None => animator.request(CharacterAnim::Idle),
-            }
-            animator.slave_clip_to(opening);
-            advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
+        if marker.is_none() {
+            // `try_insert`: these are room-scoped prop visuals, and room
+            // teardown can despawn them before this deferred write lands.
+            // Covered by `deferred_write_safety::production_passes`.
+            commands.entity(entity).try_insert(PortalSprite);
         }
+        match opening {
+            Some(_) => animator.request_clip(["charge"], CharacterAnim::Walk),
+            None => animator.request(CharacterAnim::Idle),
+        }
+        animator.slave_clip_to(opening);
+        advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
     }
 }
 
@@ -258,63 +259,60 @@ pub fn sync_ring_lit_glyphs(
         return;
     };
     let none = Vec::new();
-    for (zone_id, config) in portals.iter() {
+    let zones = zones_by_prop(&portals, |config| &config.ring_sprite_name);
+    for (ring, prop, children) in &rings {
+        let Some(&zone_id) = zones.get(prop.name.as_str()) else { continue };
         let wanted = overlays.as_deref().and_then(|overlays| overlays.by_ring.get(zone_id)).unwrap_or(&none);
-        for (ring, prop, children) in &rings {
-            if prop.name != config.ring_sprite_name {
-                continue;
-            }
-            // The glyph sheet of this ring's own shape.
-            let Some(asset) = ring_glyphs_kind(&prop.kind).and_then(|kind| assets.characters.prop_asset_for_kind(&kind))
-            else {
+        // The glyph sheet of this ring's own shape.
+        let Some(asset) = ring_glyphs_kind(&prop.kind).and_then(|kind| assets.characters.prop_asset_for_kind(&kind))
+        else {
+            continue;
+        };
+        let lit: Vec<&RingOverlay> =
+            wanted.iter().filter(|overlay| asset.spec.clip_slot([overlay.row.as_str()]).is_some()).collect();
+        let quality = super::actors::BoundSpriteQuality::of(asset);
+        let mut shown: Vec<&RingOverlay> = Vec::new();
+        for child in children.into_iter().flatten() {
+            let Ok((glyph, mut binding, mut animator, bound)) = glyphs.get_mut(*child) else {
                 continue;
             };
-            let lit: Vec<&RingOverlay> =
-                wanted.iter().filter(|overlay| asset.spec.clip_slot([overlay.row.as_str()]).is_some()).collect();
-            let quality = super::actors::BoundSpriteQuality::of(asset);
-            let mut shown: Vec<&RingOverlay> = Vec::new();
-            for child in children.into_iter().flatten() {
-                let Ok((glyph, mut binding, mut animator, bound)) = glyphs.get_mut(*child) else {
-                    continue;
-                };
-                let Some(overlay) = lit.iter().find(|overlay| ***overlay == glyph.0) else {
-                    commands.entity(*child).try_despawn();
-                    continue;
-                };
-                shown.push(overlay);
-                if bound != Some(&quality) {
-                    let (next_sprite, next_anchor, next_animator) =
-                        super::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
-                    binding.rebind(&mut scene, *child, next_sprite, next_anchor);
-                    *animator = next_animator;
-                    commands.entity(*child).try_insert(quality);
-                }
-                select_ring_overlay(overlay, &mut animator);
-                advance_bound_sheet(*child, &mut binding, &mut scene, &mut animator, 0.0, false);
-            }
-            for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
-                let (mut sprite, mut anchor, mut animator) =
+            let Some(overlay) = lit.iter().find(|overlay| ***overlay == glyph.0) else {
+                commands.entity(*child).try_despawn();
+                continue;
+            };
+            shown.push(overlay);
+            if bound != Some(&quality) {
+                let (next_sprite, next_anchor, next_animator) =
                     super::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
-                select_ring_overlay(overlay, &mut animator);
-                draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
-                let mut glyph = commands.spawn((
-                    animator,
-                    // Over the ring, by less than the membrane's step.
-                    Transform::from_xyz(0.0, 0.0, 0.002),
-                    GateRingLitGlyph((*overlay).clone()),
-                    quality,
-                    PortalSprite,
-                    Name::new(format!("Gate lit {} {:.3}", overlay.row, overlay.at)),
-                ));
-                let frame = PreparedSpriteFrame { raster: sprite, anchor };
-                if scene.plane_enabled() {
-                    glyph.insert(frame.with_plane());
-                } else {
-                    glyph.insert(frame);
-                }
-                let glyph = glyph.id();
-                commands.entity(ring).add_child(glyph);
+                binding.rebind(&mut scene, *child, next_sprite, next_anchor);
+                *animator = next_animator;
+                commands.entity(*child).try_insert(quality);
             }
+            select_ring_overlay(overlay, &mut animator);
+            advance_bound_sheet(*child, &mut binding, &mut scene, &mut animator, 0.0, false);
+        }
+        for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
+            let (mut sprite, mut anchor, mut animator) =
+                super::world::prop_sprite_bundle(prop.draw, [prop.flip_x, prop.flip_y], asset, prop.size);
+            select_ring_overlay(overlay, &mut animator);
+            draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
+            let mut glyph = commands.spawn((
+                animator,
+                // Over the ring, by less than the membrane's step.
+                Transform::from_xyz(0.0, 0.0, 0.002),
+                GateRingLitGlyph((*overlay).clone()),
+                quality,
+                PortalSprite,
+                Name::new(format!("Gate lit {} {:.3}", overlay.row, overlay.at)),
+            ));
+            let frame = PreparedSpriteFrame { raster: sprite, anchor };
+            if scene.plane_enabled() {
+                glyph.insert(frame.with_plane());
+            } else {
+                glyph.insert(frame);
+            }
+            let glyph = glyph.id();
+            commands.entity(ring).add_child(glyph);
         }
     }
 }

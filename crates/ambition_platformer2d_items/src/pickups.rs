@@ -14,7 +14,7 @@ use ambition_platformer2d_shared_tangle::sim_selection::winner_by;
 use ambition_sfx::{SfxMessage, SfxWriter};
 #[cfg(test)]
 use ambition_vfx::vfx::VfxInRoom;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage, VfxWriter};
+use ambition_vfx::vfx::{VfxMessage, VfxWriter};
 
 /// Bodies eligible for passive touch collection, and the value check that goes
 /// with it.
@@ -360,13 +360,7 @@ pub fn collect_ecs_pickups(
             });
         }
         let pos = aabb.center;
-        vfx.for_room(rooms.of(entity)).write(VfxMessage::Burst {
-            pos,
-            count: 16,
-            speed: 230.0,
-            color: [0.84, 0.95, 1.0, 0.82],
-            kind: ParticleKind::Spark,
-        });
+        vfx.for_room(rooms.of(entity)).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::ItemCollect, pos)));
         let id = match &pickup.pickup.kind {
             ambition_interaction::PickupKind::Health { .. } => {
                 ambition_sfx::ids::WORLD_HEALTH_COLLECT

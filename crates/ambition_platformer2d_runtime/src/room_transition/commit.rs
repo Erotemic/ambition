@@ -14,7 +14,7 @@ use ambition_combat::feel::FeelTuning;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 use ambition_sfx::{SfxMessage, SfxWriter};
 use ambition_time::time_control::ClockResetRequest;
-use ambition_vfx::{ParticleKind, VfxMessage};
+use ambition_vfx::VfxMessage;
 use ambition_vfx::VfxWriter;
 
 /// The sim → presentation channels a committed transition writes: the zone
@@ -786,10 +786,7 @@ impl RoomTransitionFinalize<'_, '_> {
             if staged.continuous {
                 // The scene goes on: no burst.
             } else if staged.edge_exit {
-                self.effects.vfx.for_room(arrival_room).write(VfxMessage::Burst {
-                    pos: arrival_pos, count: 18, speed: 260.0,
-                    color: [0.35, 0.95, 1.0, 0.75], kind: ParticleKind::Dust,
-                });
+                self.effects.vfx.for_room(arrival_room).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::RoomArrival, arrival_pos)));
             } else if !through_a_passage {
                 self.effects.vfx.for_room(arrival_room).write(VfxMessage::ResetEffects { from: arrival_pos, to: arrival_pos });
             }

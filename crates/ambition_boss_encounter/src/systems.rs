@@ -449,13 +449,7 @@ pub fn update_boss_encounters(
             if !alive && !matches!(phase.phase, crate::BossEncounterPhase::Death) {
                 phase_events.extend(phase.kill());
                 let room = rooms.live().of(boss_entity);
-                vfx.for_room(room).write(ambition_vfx::vfx::VfxMessage::Burst {
-                    pos: feature.kin.pos,
-                    count: 16,
-                    speed: 230.0,
-                    color: [0.84, 0.95, 1.0, 0.82],
-                    kind: ambition_vfx::vfx::ParticleKind::Spark,
-                });
+                vfx.for_room(room).write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::BossLastBlow, feature.kin.pos)));
                 debris.write(ambition_vfx::vfx::DebrisBurstMessage {
                     room,
                     pos: feature.kin.pos,
@@ -779,20 +773,7 @@ pub fn boss_phase_transition_feedback(
                 sfx.in_space(ambition_vfx::sfx_space(rooms.of(entity))).write(ambition_sfx::SfxMessage::Play { id: ambition_sfx::SfxId::new(cue), emitter: (kin.pos).into(),
                 });
             }
-            let mut room_vfx = vfx.for_room(rooms.of(entity));
-            for (count, speed, color) in [
-                (48, 420.0, [1.0, 0.92, 0.45, 1.0]),
-                (32, 260.0, [1.0, 1.0, 1.0, 0.95]),
-                (24, 160.0, [1.0, 0.55, 0.25, 0.9]),
-            ] {
-                room_vfx.write(ambition_vfx::vfx::VfxMessage::Burst {
-                    pos: aabb.center,
-                    count,
-                    speed,
-                    color,
-                    kind: ambition_vfx::vfx::ParticleKind::Spark,
-                });
-            }
+            vfx.for_room(rooms.of(entity)).write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::BossDefeat, aabb.center)));
             continue;
         }
         if matches!(phase, P::Transition | P::Phase2 | P::Enrage | P::Stagger) {
@@ -833,13 +814,7 @@ pub fn boss_phase_transition_feedback(
             }
             // "Scream lines": a sharp radial spark burst from the boss, so the
             // phase change is noticeable and not a silent state flip.
-            vfx.for_room(rooms.of(entity)).write(ambition_vfx::vfx::VfxMessage::Burst {
-                pos: kin.pos,
-                count: 24,
-                speed: 340.0,
-                color: [1.0, 0.92, 0.45, 0.95],
-                kind: ambition_vfx::vfx::ParticleKind::Spark,
-            });
+            vfx.for_room(rooms.of(entity)).write(ambition_vfx::vfx::VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::BossPhase, kin.pos)));
         }
     }
 }

@@ -89,8 +89,25 @@ again, and it used every core.
   ones to cut asked the same questions each tick: whole-world scenes and
   `present_when`. The door locks no longer make a map each tick.
 - **`R` grows with the room.** The belt has 6,572 transforms and 2,455 meshes; a
-  small room has 989 and 722. `Update` is 5.6 ms there against 3.1 ms. Which systems
-  grow is not known: it needs a Tracy capture in the belt.
+  small room has 989 and 722. `Update` is 5.6 ms there against 3.1 ms. See the next items.
+
+Jon's Tracy capture of 2026-12-24 22:36Z, belt against a small frontier room.
+Tracy makes all times too large, and a build ran on the VM for part of it: use
+the ratios.
+
+- **Catch-up is most of the difference.** A frame ran 3.4 ticks in the belt, 2.2 in
+  the small room. The systems of one tick cost 1.5 times as much there.
+- **Corrected, not yet measured in a game:** the trace named every block of the
+  room each tick (124 us); the gate pictures compared each gate of the world
+  with each prop of the room, each frame.
+- **Also corrected:** a dormant traveler with no row searched each placement of
+  each room each tick, and its system made new query state each tick (481 us, the
+  second largest system). `RoomSet::placement` is the index.
+- **Largest now:** `integrate_sim_bodies`, 566 us a tick for 77 bodies. It reads
+  blocks and hills through an index, so this is the work of the bodies.
+  Next: `trigger_cutscenes_on_conditions` (145 us), `tick_actor_brains` (124 us).
+- **The rest is a long tail:** about 1,140 system runs and 1,440 run conditions
+  in each tick. The conditions cost the same in each room.
 
 ## Limits
 

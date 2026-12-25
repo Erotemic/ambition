@@ -11,7 +11,8 @@ use ambition_platformer2d_core::BodyMotionFacts;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::BodyPoseView;
 use ambition_time::SimTick;
-use ambition_vfx::vfx::{FxPose, VfxMessage, VfxWriter};
+use ambition_vfx::vfx::{VfxMessage, VfxWriter};
+use ambition_vfx::{CueAt, ParticleCue};
 
 /// What each body did last tick, so an edge is one puff and not one a frame.
 #[derive(Default)]
@@ -42,15 +43,11 @@ pub fn emit_locomotion_dust(
             continue;
         }
         let feet = pose.pos + pose.gravity_dir * (pose.size.y * 0.5);
-        vfx.for_room(rooms.of(entity)).write(VfxMessage::Effect {
-            pos: feet,
-            fx: crate::fx::SKID_PUFF_FX,
-            scale: crate::fx::SKID_PUFF_FX_SCALE,
-            // The skid trails the way the body came from: a dash start throws
-            // dust behind the new facing, a turnaround behind the old one. The
-            // art blows to the left, so the mirror is a throw to the right.
-            pose: FxPose { mirror: if turn_started { pose.facing > 0.0 } else { pose.facing < 0.0 }, angle: 0.0 },
-        });
+        // The skid trails the way the body came from: a dash start throws dust
+        // behind the new facing, a turnaround behind the old one.
+        let side = if turn_started { pose.facing > 0.0 } else { pose.facing < 0.0 };
+        let toward = ambition_platformer2d_core::Vec2::new(if side { 1.0 } else { -1.0 }, 0.0);
+        vfx.for_room(rooms.of(entity)).write(VfxMessage::Cue(CueAt::new(ParticleCue::FootSkid, feet).toward(toward)));
     }
     memory.seen = seen_now;
 }

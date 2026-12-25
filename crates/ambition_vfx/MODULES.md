@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`cue`](src/cue.rs) | What an effect tells the player, and the authored look of each meaning. |
 | [`fracture_material`](src/fracture_material.rs) | Authored response profiles for fracture effects. |
 | [`fracture_pattern`](src/fracture_pattern.rs) | Geometry data for a fracture source. |
 | [`fx`](src/fx.rs) | Authored visual effects are named rows. |
@@ -18,7 +19,7 @@
 | [`sever`](src/sever.rs) | The cuts a severable source (a sign) has taken, and where the next one goes. |
 | [`vfx`](src/vfx.rs) | The visual-effects MESSAGE vocabulary — the presentation-neutral data a simulation system emits to ask for a cue, with NO renderer attached. |
 
-_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

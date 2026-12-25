@@ -9,7 +9,8 @@
 
 
 use ambition_platformer2d_core as ae;
-use ambition_vfx::vfx::{ParticleKind, VfxMessage};
+use ambition_vfx::vfx::VfxMessage;
+use ambition_vfx::{CueAt, ParticleCue};
 use ambition_vfx::vfx::VfxForRoom;
 #[cfg(test)]
 use ambition_vfx::vfx::VfxWriter;
@@ -135,9 +136,6 @@ impl SplatBand {
 /// it. Pure, so the whole rule is asserted without a renderer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ImpactSplat {
-    pub particles: u32,
-    pub speed: f32,
-    pub alpha: f32,
     /// How hard, `0..=1`, across this surface's own [`SplatBand`].
     pub force: f32,
     /// The body did not CHOOSE this arrival — it was still falling out of a
@@ -179,11 +177,6 @@ pub fn impact_splat(impact_speed: f32, involuntary: bool, band: SplatBand) -> Op
         return None;
     }
     Some(ImpactSplat {
-        // A crash spends its whole budget on being seen; an ordinary hard
-        // arrival earns its particles from speed alone.
-        particles: 6 + (14.0 * force) as u32 + if involuntary { 8 } else { 0 },
-        speed: 180.0 + 280.0 * force,
-        alpha: 0.72 + 0.18 * force,
         force,
         crash: involuntary,
     })
@@ -302,40 +295,28 @@ pub fn emit_movement_fx(
     let sfx = &mut sfx.in_space(space);
     // Where dust is kicked up: at the middle of a body it is a cloud in the air.
     let feet = pos + ae::Vec2::new(0.0, size.y * 0.5);
+    let cue = |cue: ParticleCue, at: ae::Vec2| VfxMessage::Cue(CueAt::new(cue, at).body(size.y, ring));
+    // Where a body that goes the way it faces has come from.
+    let behind = ae::Vec2::new(-facing.signum(), 0.0);
     for op in &events.operations {
         match op {
             ae::MovementOp::Jump | ae::MovementOp::WallJump => {
                 sfx.write_for_body(source, SfxMessage::Jump { pos });
-                vfx.write(VfxMessage::Dust { pos: feet, facing });
+                vfx.write(cue(ParticleCue::FootPush, feet));
             }
             ae::MovementOp::DoubleJump => {
                 sfx.write_for_body(source, SfxMessage::DoubleJump { pos });
-                // A kick off the air, not dust: there is no ground to raise it.
-                let color = [0.72, 1.0, 0.90, 0.95];
-                vfx.write(VfxMessage::KickFlash { pos: feet, reach: size.y * 0.75, color });
-                vfx.write(VfxMessage::GroundRings { pos: feet, shape: ring, width: size.y * 1.9, count: 2, seconds: 0.26, color });
+                vfx.write(cue(ParticleCue::DoubleJump, feet));
             }
             // The dash's purple (its smear and afterimages): a ring of streaks
             // thrown off where it set out.
             ae::MovementOp::Dash | ae::MovementOp::DoubleDash => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 12,
-                    speed: 420.0,
-                    color: [0.74, 0.5, 1.0, 0.92],
-                    kind: ParticleKind::Streak,
-                });
+                vfx.write(cue(ParticleCue::Dash, pos));
             }
             ae::MovementOp::DodgeRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 8,
-                    speed: 240.0,
-                    color: [0.60, 1.0, 0.70, 0.80],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::DodgeRoll, pos).toward(behind).body(size.y, ring)));
             }
             // the spot dodge is quieter and lower. It covers no ground, so
             // the roll's wide kick-up would read as travel that did not happen;
@@ -343,13 +324,7 @@ pub fn emit_movement_fx(
             // meant to.
             ae::MovementOp::SpotDodge => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 4,
-                    speed: 90.0,
-                    color: [0.60, 1.0, 0.70, 0.65],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::SpotDodge, feet));
             }
             // The aerial evade reads COOLER and thinner than the roll's dust —
             // no ground to kick up, and the colour is the tell a player uses to
@@ -367,13 +342,7 @@ pub fn emit_movement_fx(
             // the `Landed { impact_speed }` that measured the fall. The
             // impact-scaled beat is on the landing itself, below.
             ae::MovementOp::Knockdown => {
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 12,
-                    speed: 200.0,
-                    color: [0.72, 0.66, 0.56, 0.85],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::Knockdown, feet));
             }
             // A TECH is not a getup roll and must not sound like one. It is the
             // defender REFUSING the knockdown, decided in a handful of frames,
@@ -389,72 +358,32 @@ pub fn emit_movement_fx(
                         emitter: (pos).into(),
                     },
                 );
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 10,
-                    speed: 430.0,
-                    color: [0.92, 0.98, 1.0, 0.95],
-                    // Sparks SHRINK as they age, so the ring snaps shut instead
-                    // of blooming — which is what makes it read as an impact
-                    // refused rather than as more dust.
-                    kind: ParticleKind::Spark,
-                });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 4,
-                    speed: 120.0,
-                    color: [0.80, 0.92, 1.0, 0.55],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::Tech, feet));
             }
             // The getup roll keeps the travelling-dust read it always had: it
             // IS a roll along the floor, and it shares that shape with the
             // dodge roll on purpose.
             ae::MovementOp::GetupRoll => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 8,
-                    speed: 260.0,
-                    color: [0.80, 0.92, 1.0, 0.80],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(VfxMessage::Cue(CueAt::new(ParticleCue::GetupRoll, pos).toward(behind).body(size.y, ring)));
             }
             ae::MovementOp::Tumble | ae::MovementOp::Getup | ae::MovementOp::GetupAttack => {}
             ae::MovementOp::AirDodge => {
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 6,
-                    speed: 190.0,
-                    color: [0.62, 0.86, 1.0, 0.75],
-                    kind: ParticleKind::Spark,
-                });
+                vfx.write(cue(ParticleCue::AirDodge, pos));
             }
             ae::MovementOp::Blink | ae::MovementOp::PrecisionBlink => {
                 // Blink visuals use the explicit `events.blinks` endpoint data below.
             }
             ae::MovementOp::FlyToggle => {
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 12,
-                    speed: 180.0,
-                    color: [0.45, 0.82, 1.0, 0.72],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::FlightToggle, feet));
             }
             ae::MovementOp::Pogo | ae::MovementOp::Rebound => {
                 sfx.write_for_body(source, SfxMessage::Pogo { pos });
             }
             ae::MovementOp::SwimStroke => {
                 sfx.write_for_body(source, SfxMessage::Jump { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 8,
-                    speed: 150.0,
-                    color: [0.50, 0.85, 1.0, 0.70],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::SwimStroke, pos));
             }
             // The catch that saves a recovery: heard, and a bright spark where
             // the hands take the lip (ahead of the body, at its head).
@@ -464,70 +393,40 @@ pub fn emit_movement_fx(
                     source,
                     SfxMessage::Play { id: ambition_sfx::ids::PLAYER_LEDGE_GRAB, emitter: lip.into() },
                 );
-                vfx.write(VfxMessage::Burst {
-                    pos: lip,
-                    count: 7,
-                    speed: 260.0,
-                    color: [1.0, 0.95, 0.72, 0.95],
-                    kind: ParticleKind::Spark,
-                });
+                vfx.write(cue(ParticleCue::LedgeCatch, lip));
             }
             ae::MovementOp::LedgeJump => {
                 sfx.write_for_body(source, SfxMessage::Jump { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 8,
-                    speed: 180.0,
-                    color: [0.70, 1.0, 0.86, 0.82],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::LedgeJump, feet));
             }
             ae::MovementOp::LedgeRoll => {
                 // Reuse the dash sfx — the ledge roll IS a dodge-roll
                 // semantically (invuln rolling motion). Adds a small
                 // dust burst at the platform lip for visual feedback.
                 sfx.write_for_body(source, SfxMessage::Dash { pos });
-                vfx.write(VfxMessage::Dust { pos: feet, facing });
+                vfx.write(cue(ParticleCue::LedgeRoll, feet));
             }
             ae::MovementOp::LedgeGetupAttack => {
-                // Combat starts the swing for this op (the body's
-                // ledge attack), and its move sends the strike's own
-                // SFX/VFX. Here we only add the lift-up dust so the
-                // swing reads as "coming off the ledge," not "in mid-air."
-                // TODO: when a dedicated getup-attack sprite lands,
-                // route a distinct VFX/SFX here too.
-                vfx.write(VfxMessage::Dust { pos: feet, facing });
+                vfx.write(cue(ParticleCue::LedgeAttack, feet));
             }
             ae::MovementOp::ShieldUp => {
                 sfx.write_for_body(
                     source,
                     SfxMessage::Play { id: ambition_sfx::ids::ABILITY_SHIELD_UP, emitter: pos.into() },
                 );
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 12,
-                    speed: 120.0,
-                    color: [0.50, 0.80, 1.0, 0.70],
-                    kind: ParticleKind::Dust,
-                });
+                vfx.write(cue(ParticleCue::ShieldUp, pos));
             }
             ae::MovementOp::ShieldBreak => {
                 // The loudest thing a guard can do: a shatter burst at the body
                 // and the impact tone, so a break reads without a meter.
                 sfx.write_for_body(source, SfxMessage::Hit { pos });
-                vfx.write(VfxMessage::Burst {
-                    pos,
-                    count: 28,
-                    speed: 260.0,
-                    color: [0.85, 0.95, 1.0, 0.95],
-                    kind: ParticleKind::Shard,
-                });
+                vfx.write(cue(ParticleCue::ShieldBreak, pos));
             }
             ae::MovementOp::Footstool => {
                 // The bounce reads like a landing that went the other way: a
                 // dust puff where the feet were and the jump tone.
                 sfx.write_for_body(source, SfxMessage::DoubleJump { pos });
-                vfx.write(VfxMessage::Dust { pos: feet, facing });
+                vfx.write(cue(ParticleCue::Footstool, feet));
             }
             ae::MovementOp::LedgeClimbStart
             | ae::MovementOp::LedgeClimbFinish
@@ -579,9 +478,9 @@ pub fn emit_movement_fx(
         if strength >= 0.01 {
             sfx.write_for_body(source, SfxMessage::Land { pos: feet, strength });
         }
-        vfx.write(VfxMessage::Dust { pos: feet, facing });
+        vfx.write(cue(ParticleCue::FootLand, feet));
         if let Some(splat) = impact_splat(impact_speed, involuntary, SplatBand::FLOOR) {
-            write_splat(vfx, feet, splat);
+            write_splat(vfx, feet, ae::Vec2::new(0.0, -1.0), splat);
         }
     }
     // THE OTHER SURFACES. A body thrown into a wall used to arrive in silence:
@@ -610,27 +509,16 @@ pub fn emit_movement_fx(
         // Where the wall is: through a portal that is the chart it was met
         // in, not the root chart's point behind the near wall.
         let (point, normal) = contact.physical();
-        write_splat(vfx, point + normal * (size.x * 0.25), splat);
+        write_splat(vfx, point + normal * (size.x * 0.25), normal, splat);
     }
 }
 
-/// Draw one arrival's splat: dust from the contact, plus the ring a CRASH gets
-/// and an ordinary hard arrival does not.
-fn write_splat(vfx: &mut VfxForRoom<'_, '_>, pos: ae::Vec2, splat: ImpactSplat) {
-    vfx.write(VfxMessage::Burst {
-        pos,
-        count: splat.particles,
-        speed: splat.speed,
-        // A crash kicks up brighter, paler dust than an arrival under its own
-        // power — the one thing that separates being slammed into a surface
-        // from choosing to land hard on it.
-        color: if splat.crash {
-            [0.93, 0.90, 0.84, splat.alpha]
-        } else {
-            [0.72, 0.66, 0.56, splat.alpha]
-        },
-        kind: ParticleKind::Dust,
-    });
+/// Draw one arrival's splat, thrown off the surface along its `normal`. A crash
+/// is a cue of its own: that is what separates being slammed into a surface
+/// from choosing to land hard on it.
+fn write_splat(vfx: &mut VfxForRoom<'_, '_>, pos: ae::Vec2, normal: ae::Vec2, splat: ImpactSplat) {
+    let cue = if splat.crash { ParticleCue::Crash } else { ParticleCue::Splat };
+    vfx.write(VfxMessage::Cue(CueAt::new(cue, pos).toward(normal).strength(splat.force)));
     if splat.crash {
         vfx.write(VfxMessage::Impact { pos, blow: ambition_vfx::ImpactBlow::PLAIN });
     }
@@ -641,6 +529,11 @@ mod tests {
     use super::*;
     use ambition_vfx::vfx::VfxInRoom;
     use bevy::prelude::*;
+
+    /// Whether this message is `cue`.
+    fn says(message: &VfxMessage, cue: ParticleCue) -> bool {
+        matches!(message, VfxMessage::Cue(at) if at.cue == cue)
+    }
 
     #[derive(Resource)]
     struct TestEvents(ae::FrameEvents);
@@ -735,19 +628,13 @@ mod tests {
         assert_eq!(vfx.len(), 3, "jump dust + landing dust + the impact sheet");
         assert_eq!(
             vfx.iter()
-                .filter(|m| matches!(m, VfxMessage::Dust { .. }))
+                .filter(|m| says(m, ParticleCue::FootPush) || says(m, ParticleCue::FootLand))
                 .count(),
             2,
-            "the two puffs are unchanged"
+            "one for the push and one for the landing"
         );
         assert!(
-            vfx.iter().any(|m| matches!(
-                m,
-                VfxMessage::Burst {
-                    kind: ParticleKind::Dust,
-                    ..
-                }
-            )),
+            vfx.iter().any(|m| says(m, ParticleCue::Splat)),
             "and the arrival adds a sheet: {vfx:?}"
         );
     }
@@ -771,27 +658,8 @@ mod tests {
             "the getup roll keeps the dash cue it shares with the dodge roll: {roll_sfx:?}"
         );
 
-        // And the tech's flash is a SPARK ring, which the roll never emits.
-        assert!(
-            tech_vfx.iter().any(|m| matches!(
-                m,
-                VfxMessage::Burst {
-                    kind: ParticleKind::Spark,
-                    ..
-                }
-            )),
-            "the tech flashes: {tech_vfx:?}"
-        );
-        assert!(
-            roll_vfx.iter().all(|m| !matches!(
-                m,
-                VfxMessage::Burst {
-                    kind: ParticleKind::Spark,
-                    ..
-                }
-            )),
-            "the getup roll is dust, not a flash: {roll_vfx:?}"
-        );
+        assert!(tech_vfx.iter().any(|m| says(m, ParticleCue::Tech)), "the tech flashes: {tech_vfx:?}");
+        assert!(roll_vfx.iter().all(|m| says(m, ParticleCue::GetupRoll)), "the getup roll is its own cue: {roll_vfx:?}");
     }
 
     /// A landing's dust scales with the impact the transition measured, and a
@@ -832,7 +700,7 @@ mod tests {
             gentle
                 .1
                 .iter()
-                .all(|m| matches!(m, VfxMessage::Dust { .. })),
+                .all(|m| says(m, ParticleCue::FootLand)),
             "a gentle landing is exactly the puff it always was: {:?}",
             gentle.1
         );
@@ -912,10 +780,7 @@ mod tests {
         let chosen = impact_splat(HARD_LAND_SPEED * 1.5, false, SplatBand::FLOOR).unwrap();
         let crashed = impact_splat(HARD_LAND_SPEED * 1.5, true, SplatBand::FLOOR).unwrap();
         assert_eq!(chosen.force, crashed.force, "speed says how hard");
-        assert!(
-            crashed.particles > chosen.particles,
-            "the flag says who chose"
-        );
+        assert!(crashed.crash && !chosen.crash, "the flag says who chose");
     }
 
     /// The emitted beat: a crash adds the ring, an ordinary hard landing does

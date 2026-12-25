@@ -443,7 +443,7 @@ links to.
 
 
 - [`engine/particle-meanings.md`](engine/particle-meanings.md) — what each
-  particle effect tells the player, and a proposal to author each one.
+  particle effect tells the player, and the senders that still choose a look.
 - [`engine/render-animation-and-vfx.md`](engine/render-animation-and-vfx.md) —
   presentation ownership and body-owned drawables.
 - [`engine/scene-color-refraction.md`](engine/scene-color-refraction.md) —

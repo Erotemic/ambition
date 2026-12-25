@@ -153,9 +153,10 @@ The Curator in the plaza gives directions to the door. Ask Geppetto
 about the ticking sound to start the west tour.
 
 Walk west to **Open Stores** to see the rest of the rotating collection.
-The first selection shows the flying shark in the hall and the two pirate
-portraits in storage. The shark comes from `a842e24bf2`. The pirate portraits
-use the idle poses from `663bd66a36`.
+The hall shows the flying shark from `a842e24bf2`. The first bay west of
+the hall shows **Galwah at the Lectern**. The eight manuscript poses come
+from `9047f03cf4`. Each frame lasts 110 ms, as in `1099ff2cd6`. The two
+pirate portraits farther west use the idle poses from `663bd66a36`.
 
 The labels for the shark, Zeta and the compact robot say “Likely
 GPT-5.5”. The creator recalls that GPT probably made the unsigned
@@ -194,7 +195,9 @@ the colours and pipes of the old lab.
 
 Walk east past GNU-ton to `museum_alice_and_bob`. In **The Ascent of Sprite**,
 follow A on the teal line and B on the gold line. Each column
-compares one stage of their designs. The last pair walks in place.
+compares one stage of their designs. The first four panels show the
+original pose on the left and the costume in motion on the right.
+The last panel shows Alice and Bob in their current clothes.
 
 Continue east to **The First Morning** in `museum_first_morning`.
 The lab uses the room size, equipment locations and music from
@@ -227,14 +230,14 @@ with field gear (`bc205327`).
 
 In Smash, select Alice or Bob. Select the portrait on the seat card to
 cycle through the four earlier designs in exhibit order. The museum
-keeps the original poses. The costumes use the current fighter rigs
+and Smash use the same costumes. They use the current fighter rigs
 and weapons. See `targets/characters/procession_looks.py` and
 `museum/procession/costumes.py` in the sprite renderer.
 
 To add a picture, select a loop that shows a distinct design. Keep its
 drawing code and source commit in the sprite renderer's
 `ambition_sprite2d_renderer/museum/` directory. Add the loop to
-`EXHIBITS` and its prop key to `prop_sheets.ron`. The sprite publisher
+`EXHIBITS` and its prop key to `data/prop_sheets/museum.ron`. The sprite publisher
 reads the local code. It does not need the history repository.
 
 The gallery layout is in the map repository at

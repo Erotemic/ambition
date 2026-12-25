@@ -303,13 +303,12 @@ pub fn whereabouts_of(
         Some(OccurrenceWhereabouts::Placed { room, at }) => Whereabouts::At { room: room.clone(), at: *at },
         Some(OccurrenceWhereabouts::InCustody) => Whereabouts::Held,
         Some(OccurrenceWhereabouts::Consumed | OccurrenceWhereabouts::Spent) => Whereabouts::Gone,
-        None => rooms
-            .rooms()
-            .iter()
-            .find_map(|room| {
-                let record = room.placements.iter().find(|record| SimId::placement(record.id.as_str()) == *id)?;
+        None => id
+            .placement_key()
+            .and_then(|key| rooms.placement(&key))
+            .map(|(room, record)| {
                 let at = ae::Vec2::new((record.aabb.min.x + record.aabb.max.x) * 0.5, record.aabb.max.y);
-                Some(Whereabouts::At { room: room.id.clone(), at })
+                Whereabouts::At { room: room.id.clone(), at }
             })
             .unwrap_or(Whereabouts::Gone),
     }

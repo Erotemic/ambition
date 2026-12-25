@@ -340,7 +340,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
     // Counts the bursts, so two from one spot do not throw the same rays.
     mut bursts: Local<usize>,
-    particle_art: particle_art::DrawnParticles,
+    // How each game draws each cue.
+    looks: ambition_platformer2d_world::governing_rules::RulesOf<ambition_vfx::cue::ParticleLooks>,
     mut defeat_accents: Local<std::collections::BTreeMap<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, i32, i32), f64>>,
 ) {
     let session_scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
@@ -454,27 +455,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 color,
                 seconds,
             } => spawn_beam(&mut commands, spawn_scope, world, pos, toward, length, width, color, seconds),
-            VfxMessage::Dust { pos, facing } => {
-                // The authored puff where the sheet has one; the procedural
-                // dots where it does not (a composition without the FX sheet).
-                if particle_art.look().is_some() {
-                    spawn_ground_dust(&mut commands, spawn_scope, world, pos, &[-1.0, 1.0], 1.0, *bursts);
-                } else if resolve_drawable(&sprite_content, assets.as_deref(), LANDING_PUFF_FX).is_some() {
-                    spawn_effect(
-                        &sprite_content,
-                        &mut commands,
-                        spawn_scope,
-                        world,
-                        assets.as_deref(),
-                        pos,
-                        LANDING_PUFF_FX,
-                        LANDING_PUFF_FX_SCALE,
-                        ambition_vfx::FxPose { mirror: facing < 0.0, angle: 0.0 },
-                    );
-                } else {
-                    spawn_dust(&mut commands, spawn_scope, world, pos, facing)
-                }
-            }
+            VfxMessage::Cue(at) => cue::spawn_cue(&mut commands, spawn_scope, world, &at, looks.in_live_room(Some(room)), *bursts),
             VfxMessage::Impact { pos, blow } => {
                 spawn_hit_marker(&sprite_content, &mut commands, spawn_scope, world, assets.as_deref(), pos, blow)
             }
@@ -490,14 +471,6 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     heart_images.entry(style).or_insert_with(|| images.add(heart_sprite_image(style))).clone()
                 });
                 spawn_hearts(&mut commands, spawn_scope, world, image, pos, count as usize, style)
-            }
-            // The painted skid is a few pixels tall at this size, where it reads
-            // as a slab. A move that asks for a big one gets the painting.
-            VfxMessage::Effect { pos, fx, pose, scale }
-                if fx == SKID_PUFF_FX && scale <= 1.5 * SKID_PUFF_FX_SCALE && particle_art.look().is_some() =>
-            {
-                let side = if pose.mirror { 1.0 } else { -1.0 };
-                spawn_ground_dust(&mut commands, spawn_scope, world, pos, &[side], scale / SKID_PUFF_FX_SCALE, *bursts);
             }
             VfxMessage::Effect {
                 pos,
@@ -718,14 +691,6 @@ fn hit_marker_pose(blow: ambition_vfx::ImpactBlow) -> ambition_vfx::FxPose {
     }
 }
 
-/// The authored touchdown puff (`generic_action_fx`), drawn at the feet for
-/// every `Dust` request: a landing, a jump, a roll.
-pub(crate) const LANDING_PUFF_FX: FxId = FxId::from_static("landing_puff");
-/// The authored skid (`generic_action_fx`), for a dash start and a turnaround.
-pub(crate) const SKID_PUFF_FX: FxId = FxId::from_static("skid_puff");
-/// A puff is low and wide; at 0.45 it is about a body width across.
-pub(crate) const LANDING_PUFF_FX_SCALE: f32 = 0.45;
-pub(crate) const SKID_PUFF_FX_SCALE: f32 = 0.4;
 const HIT_HARD_FX: FxId = FxId::from_static("hit_hard");
 const HIT_METAL_FX: FxId = FxId::from_static("hit_metal");
 const HIT_SCALE_FLOOR: f32 = 0.6;
@@ -1679,86 +1644,6 @@ fn heart_sprite_image(style: HeartStyle) -> Image {
     )
 }
 
-pub fn spawn_dust(
-    commands: &mut Commands,
-    session_scope: Option<SessionSpawnScope>,
-    world: &ae::World,
-    pos: ae::Vec2,
-    facing: f32,
-) {
-    let Some(session_scope) = session_scope else {
-        return;
-    };
-    for i in 0..6 {
-        let lateral = -facing * (75.0 + i as f32 * 18.0);
-        let upward = -35.0 - i as f32 * 8.0;
-        let radius = 3.5 + i as f32 * 0.35;
-        commands.spawn_session_scoped(
-            session_scope,
-            (
-                PreparedSpriteFrame::colored(Color::srgba(0.58, 0.62, 0.72, 0.75), BVec2::splat(radius)).with_plane(),
-                Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
-                ParticleVisual {
-                    kind: ParticleKind::Dust,
-                    pos,
-                    vel: ae::Vec2::new(lateral, upward),
-                    age: 0.0,
-                    lifetime: 0.28 + 0.03 * i as f32,
-                    radius,
-                    rgba: [0.58, 0.62, 0.72, 0.75],
-                    gravity: 80.0,
-                    drag: 4.4,
-                },
-            ),
-        );
-    }
-}
-
-/// Dust kicked up at the feet: low puffs that roll away along the ground to
-/// each of `sides` (`-1` is left), the leading ones smaller and faster.
-fn spawn_ground_dust(
-    commands: &mut Commands,
-    session_scope: Option<SessionSpawnScope>,
-    world: &ae::World,
-    feet: ae::Vec2,
-    sides: &[f32],
-    size: f32,
-    salt: usize,
-) {
-    const PUFFS: usize = 3;
-    const COLOR: [f32; 4] = [0.90, 0.84, 0.77, 0.72];
-    let Some(session_scope) = session_scope else {
-        return;
-    };
-    for &side in sides {
-        for i in 0..PUFFS {
-            let lead = i as f32 / (PUFFS - 1) as f32;
-            let jitter = ((i * 5 + salt * 3) % 7) as f32 / 6.0;
-            let radius = size * (3.4 - 1.3 * lead + 0.8 * jitter);
-            let pos = feet + ae::Vec2::new(side * size * (2.0 + 5.0 * lead), -radius);
-            commands.spawn_session_scoped(
-                session_scope,
-                (
-                    PreparedSpriteFrame::colored(rgba(COLOR[0], COLOR[1], COLOR[2], COLOR[3]), BVec2::splat(radius))
-                        .with_plane(),
-                    Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
-                    ParticleVisual {
-                        kind: ParticleKind::Dust,
-                        pos,
-                        vel: ae::Vec2::new(side * (28.0 + 95.0 * lead + 18.0 * jitter), -(4.0 + 14.0 * jitter)) * size,
-                        age: 0.0,
-                        lifetime: 0.20 + 0.08 * jitter,
-                        radius,
-                        rgba: COLOR,
-                        gravity: 0.0,
-                        drag: particle_drag(ParticleKind::Dust),
-                    },
-                ),
-            );
-        }
-    }
-}
-
 pub fn spawn_blink_effects(
     sprite_content: &ambition_sprite_sheet::SpriteContent,
     commands: &mut Commands,
@@ -1883,6 +1768,7 @@ pub fn update_blink_preview(
     }
 }
 
+mod cue;
 mod light;
 mod particle_art;
 mod portal_fault;

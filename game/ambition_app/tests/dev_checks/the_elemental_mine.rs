@@ -247,7 +247,9 @@ fn mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight()
                     assert!(active.contains(&(center, half)),
                         "expected damage at {center:?} with half size {half:?}, got {active:?}");
                 }
-                assert!((observation.player_pos.0 - gap).abs() < 32.0 && observation.on_ground,
+                // A step down from the crystal shelf is on the way, so the body
+                // can be in the air here. This player never jumps.
+                assert!((observation.player_pos.0 - gap).abs() < 32.0,
                     "reach the gap at {gap}, got {:?}", observation.player_pos);
                 assert_eq!(hp(world), *health, "walk into the seam without a jump or a hit");
                 crossed_split = true;

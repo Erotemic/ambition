@@ -10,7 +10,6 @@ disproved, and delete the page when no finding is left. Agent 3 has it in hand.
 
 | ID | Severity | Confidence | State | Finding |
 | --- | --- | --- | --- | --- |
-| S71 | medium | 95% | traced | A mount is stopped dead at each edge of a room, and its rider is not |
 | S70 | low | 95% | traced | A creature that flies still maps the air of the whole room, and again in each band |
 | S72 | low | 90% | traced | The count and the sounds of 52 Pickup come from every live room |
 
@@ -23,23 +22,6 @@ Data tables, generated art and the submodules were not read. S70 and S71 are not
 about 3,300 added lines in 138 files, with one reader. Much of it is the fixes for S42, S47,
 S48, S50 to S55 and S62 to S64, and stages of the
 [belt plan](engine/belt-frame-cost.md). No fault was found in the fixes for the findings.
-
-### S71. A mount is stopped dead at each edge of a room, and its rider is not
-
-Static only. Confidence 95%. Traced. Severity: medium.
-
-`crates/ambition_mount/src/lib.rs` (`arrive_attachments`), called by `apply_staged_arrival` in
-`crates/ambition_platformer2d_publication/src/transaction.rs`
-
-**Scenario:** a player rides a horse at speed through a side exit, or flies a ship up into a sky. The
-crossing keeps the rider's velocity (`ArrivalMomentum::Preserve` or `Turned`). The mount is moved with
-`TransitVelocity::Zero`, and the mount is the one that travels, so the ride starts again from rest. A ship also
-loses its warp: `warp()` returns 1.0 below 200 px/s.
-
-**Direction:** step 1 of the [flight plan](game/unbroken-space-flight.md#step-1-the-ship-keeps-its-speed):
-give the mount the same momentum as its rider.
-
-**Confirm:** ride through a side exit in a headless run, and compare the mount's velocity on the tick before and the tick after.
 
 ### S70. A creature that flies still maps the air of the whole room, and again in each band
 

@@ -120,6 +120,8 @@ fn tick_peaceful(
             .then_some(seed.body.0.wall.wall_normal_x.signum()),
         turns_at_walls: seed.policy.0.turns_at_walls
             && !seed.config.tuning.surface_walker,
+        swimming: false,
+        bank_ahead: false,
         ground_ends_ahead: false,
         attack_kit: Vec::new(),
         melee_reach: None,

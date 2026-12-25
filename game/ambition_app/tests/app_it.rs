@@ -203,6 +203,7 @@ mod npcs_fight_beside_you;
 mod a_town_defends_itself;
 mod a_floored_fighter_gets_up;
 mod scout_and_a_companion_on_the_freight;
+mod the_characters_of_ambition_swim;
 mod the_gate_guards_hold_a_road_as_a_group;
 mod the_story_locks_the_guard_kit;
 mod the_western_fights_can_be_won;

@@ -498,7 +498,7 @@ impl SnapshotState for crate::strike::FixedStrikeFeaturePulse {
 }
 
 snapshot_unit_enum!(crate::events::HitSource {
-    Melee = 0, Projectile = 1, Pogo = 2, Hazard = 3, Contact = 4, LeftTheWorld = 10,
+    Melee = 0, Projectile = 1, Pogo = 2, Hazard = 3, Contact = 4, LeftTheWorld = 10, Drowned = 11,
 });
 
 /// The driver's policy, through its profile's codec (HP2).

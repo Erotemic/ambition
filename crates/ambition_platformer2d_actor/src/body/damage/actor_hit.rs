@@ -308,14 +308,14 @@ pub(crate) fn apply_actor_hit(
         // difficulty scaling is player policy.
         // Resolved BEFORE the shared mechanics, because it decides whether they
         // apply at all: the blast zone is not a hit anything can defend against.
-        let left_the_world = matches!(event.source, HitSource::LeftTheWorld);
+        let the_world_kills = event.source.is_the_worlds_kill();
         // What this hit may do to the body's life: its mortality tree's answer
         // (`ambition_characters::actor::mortality`). The engine's own rule comes
-        // first: leaving the world kills. A tree with no answer is the default.
+        // first: leaving the world, and drowning, kill. A tree with no answer is the default.
         let facts = event.mortality_facts(fates.last_survivor);
         let outcome = {
             use ambition_characters::actor::mortality::{self as fate, MortalityOutcome};
-            if left_the_world {
+            if the_world_kills {
                 MortalityOutcome::Kill
             } else {
                 caps.mortality
@@ -422,7 +422,7 @@ pub(crate) fn apply_actor_hit(
                     block_hitlag_s: ambition_damage::block_hitlag(&feel, event.damage, event.properties.hitlag_scale, heavy_attacker),
                 },
                 evading,
-                left_the_world,
+                the_world_kills,
             )
         };
         let reception = writers.receptions.record(actor_entity, event, resolution);
@@ -443,7 +443,7 @@ pub(crate) fn apply_actor_hit(
         // in production had ever selected `Unbounded`.
         // A `Kill` empties the pool whatever the death policy, so it ends an
         // `Unbounded` body too.
-        let killed = left_the_world
+        let killed = the_world_kills
             || (matches!(
                 resolution,
                 ambition_damage::BodyHitResolution::Damaged { died: true, .. }

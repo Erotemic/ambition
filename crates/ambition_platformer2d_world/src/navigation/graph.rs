@@ -34,6 +34,10 @@
 //! other along it, no jump. The chain itself is no standing surface, so a
 //! route is planned from the surfaces at its ends.
 //!
+//! Water is modelled as swim legs, for a body that swims: between a bank and
+//! the floor of a pool, and between two banks, each proved by a rollout in
+//! every method. A body that cannot swim has no leg through water.
+//!
 //! NOT MODELLED: a drop through a one-way surface, a second air jump, an air
 //! jump in a drop, a dash on the ground or up, a wall jump off one wall onto
 //! its own top, permanent flight, a pogo bounce (a combat effect, which the
@@ -66,6 +70,17 @@ pub(super) const RUN_UP: f32 = 140.0;
 /// The most a wall climb rises: a leg rollout has `MAX_LEG_STEPS`, and a
 /// climb of this height at the kernel's climb speed fits in it.
 const MAX_CLIMB: f32 = 600.0;
+/// How far from the edge of the water a bank can end (px), past the body's width.
+const BANK_GAP: f32 = 48.0;
+/// The most standing surfaces taken at one pool. A filter of the proposals.
+const MAX_BANKS: usize = 12;
+/// The highest a bank is over the water for a swim out onto it (px). A filter
+/// of the proposals: the rollout says whether the body gets up.
+const MAX_CLIMB_OUT: f32 = 160.0;
+/// How far onto a bank a swim lands, past half the body (px).
+const LANDING_IN: f32 = 8.0;
+/// How far back from the edge of a bank a swim starts, when there is room.
+const SWIM_RUN_UP: f32 = 24.0;
 /// The most further than a jump a dash hop is proposed for. A filter of the
 /// proposals only: the kernel rollout says whether the leg arrives.
 const MAX_DASH_GAIN: f32 = 400.0;
@@ -157,6 +172,8 @@ pub struct NavGraph {
     /// flight that stays in the air ([`FlightMap::route`]).
     /// The bands of a wide room share one: a band has fewer links, not less air.
     pub flight: Option<Arc<FlightMap>>,
+    /// Surfaces that lie in water, for a body that swims.
+    wet: Vec<bool>,
     coverage: Coverage,
     /// The links that leave each surface.
     out: Vec<Vec<usize>>,
@@ -495,6 +512,7 @@ impl NavGraph {
         for (from, (found, spent)) in rows.into_iter().enumerate() {
             graph.add_links(from, found, spent);
         }
+        graph.add_swims(world, exits, body, frame, span);
         Some(graph)
     }
 
@@ -508,25 +526,27 @@ impl NavGraph {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
         let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
         let envelope = TraversalEnvelope::measure(body, frame, EnvelopeProbe::default())?;
-        Some(Self::estimate_on_ground(world, exits, body.abilities.abilities, &envelope, ground, None))
+        Some(Self::estimate_on_ground(world, exits, body, frame, &envelope, ground, None))
     }
 
     pub(super) fn estimate_on_ground(
         world: &World,
         exits: &[ae::Aabb],
-        abilities: ae::AbilitySet,
+        body: &BodyClusterScratch,
+        frame: MotionFrame,
         envelope: &TraversalEnvelope,
         ground: Arc<GroundMap>,
         span: Option<(f32, f32)>,
     ) -> Self {
         let mut graph = Self::prepared(ground.clone(), envelope, Coverage::Estimated);
-        let estimate = Approximate::new(world, exits, &ground, envelope, abilities);
+        let estimate = Approximate::new(world, exits, &ground, envelope, body.abilities.abilities);
         for from in (0..ground.surfaces.len()).filter(|from| ground.surfaces[*from].touches(span)) {
             let links = estimate.links(from, &mut graph.cost);
             for (to, leg, cost) in links {
                 graph.add_link(NavLink { from, to, leg, cost, evidence: LinkEvidence::Envelope });
             }
         }
+        graph.add_swims(world, exits, body, frame, span);
         graph
     }
 
@@ -566,6 +586,7 @@ impl NavGraph {
                 }
             }
         }
+        graph.add_swims(world, exits, body, frame, span);
         graph
     }
 
@@ -589,6 +610,7 @@ impl NavGraph {
             apex_rise: 0.0,
             jump_reach: 0.0,
             out: vec![Vec::new(); count],
+            wet: vec![false; count],
             reach: (0..count).map(|_| std::sync::OnceLock::new()).collect(),
             destinations: DestinationTables::default(),
             waypoint_sets: KeptWaypoints::default(),
@@ -610,6 +632,74 @@ impl NavGraph {
     fn add_link(&mut self, link: NavLink) {
         self.out[link.from].push(self.links.len());
         self.links.push(link);
+    }
+
+    /// Add the swims at each water region: the legs between two surfaces of one
+    /// pool (its banks, and the floors in it) that no other leg joins.
+    fn add_swims(
+        &mut self,
+        world: &World,
+        exits: &[ae::Aabb],
+        body: &BodyClusterScratch,
+        frame: MotionFrame,
+        span: Option<(f32, f32)>,
+    ) {
+        let verbs = body.abilities.abilities;
+        if world.water_regions.is_empty() || !(verbs.swim && verbs.jump && verbs.move_horizontal) {
+            return;
+        }
+        let (nav, half) = (self.ground.frame, self.ground.half);
+        let gap = half.x * 2.0 + BANK_GAP;
+        let mut starts = SettledStarts::new();
+        for water in &world.water_regions {
+            let (left, right, top, bottom) = nav.span(&water.aabb);
+            let wet = |surface: &StandSurface| {
+                surface.top > top + 1.0 && surface.top <= bottom + 1.0 && surface.left >= left - half.x && surface.right <= right + half.x
+            };
+            let mut banks: Vec<usize> = (0..self.ground.surfaces.len())
+                .filter(|index| {
+                    let surface = &self.ground.surfaces[*index];
+                    surface.touches(span)
+                        && surface.top <= bottom + 1.0
+                        && surface.top >= top - MAX_CLIMB_OUT
+                        && surface.right >= left - gap
+                        && surface.left <= right + gap
+                })
+                .collect();
+            // The nearest to the surface of the water first: it is where a
+            // body gets out.
+            banks.sort_by(|a, b| {
+                let height = |index: &usize| (self.ground.surfaces[*index].top - top).abs();
+                height(a).total_cmp(&height(b)).then(a.cmp(b))
+            });
+            banks.truncate(MAX_BANKS);
+            banks.sort_unstable();
+            for index in &banks {
+                if wet(&self.ground.surfaces[*index]) {
+                    self.wet[*index] = true;
+                }
+            }
+            for &from in &banks {
+                for &to in &banks {
+                    if from == to || self.out[from].iter().any(|link| self.links[*link].to == to) {
+                        continue;
+                    }
+                    let (a, b) = (self.ground.surfaces[from].clone(), &self.ground.surfaces[to]);
+                    let mut spent = BuildCost::default();
+                    let best = swim_proposals(&a, b, wet(&a), (left, right), half.x)
+                        .into_iter()
+                        .filter_map(|leg| {
+                            let leg = self.in_world(leg);
+                            self.rollout(world, exits, body, frame, &leg, to, &mut starts, &mut spent).map(|cost| (leg, cost))
+                        })
+                        .min_by(|x, y| x.1.total_cmp(&y.1));
+                    self.cost.add(spent);
+                    if let Some((leg, cost)) = best {
+                        self.add_link(NavLink { from, to, leg, cost, evidence: LinkEvidence::Native });
+                    }
+                }
+            }
+        }
     }
 
     /// Flights from `a` up to `b` that start beside each end of a block the
@@ -745,6 +835,8 @@ impl NavGraph {
         // takes longer than the step limit at a walk: it has a step per two
         // pixels of its length, at least the limit.
         let steps = match leg.kind {
+            // A swim is slow too: a step per pixel.
+            ae::navigation::NavLegKind::Swim => MAX_LEG_STEPS.max((leg.land - leg.start).length() as usize),
             ae::navigation::NavLegKind::Slope => MAX_LEG_STEPS.max(((leg.land - leg.start).length() / 2.0) as usize),
             _ => MAX_LEG_STEPS,
         };
@@ -894,7 +986,7 @@ impl NavGraph {
     /// about and kept with the graph: the advisor asks it for each waypoint,
     /// placement and errand of each body each tick.
     pub fn reach_from(&self, from: usize) -> &[usize] {
-        self.reach[from].get_or_init(|| self.search_reach(from).into_boxed_slice())
+        self.reach[from].get_or_init(|| self.search_reach(from, |_| true).into_boxed_slice())
     }
 
     /// Can a body on `from` get to `to`?
@@ -902,7 +994,7 @@ impl NavGraph {
         self.reach_from(from).contains(&to)
     }
 
-    fn search_reach(&self, from: usize) -> Vec<usize> {
+    fn search_reach(&self, from: usize, takes: impl Fn(&NavLink) -> bool) -> Vec<usize> {
         let mut seen = vec![false; self.ground.surfaces.len()];
         let mut order = vec![from];
         seen[from] = true;
@@ -910,7 +1002,7 @@ impl NavGraph {
         while next < order.len() {
             for link in &self.out[order[next]] {
                 let to = self.links[*link].to;
-                if !seen[to] {
+                if !seen[to] && takes(&self.links[*link]) {
                     seen[to] = true;
                     order.push(to);
                 }
@@ -1202,10 +1294,25 @@ impl NavGraph {
         answer
     }
 
+    /// The surfaces an idle body walks to from `from`: no way through water, so
+    /// a body that lives on land stays on it. A body on the floor of a pool
+    /// goes to land.
+    fn dry_reach(&self, from: usize) -> Vec<usize> {
+        if !self.wet.contains(&true) {
+            return self.reach_from(from).to_vec();
+        }
+        if self.wet[from] {
+            let all = self.reach_from(from);
+            let dry: Vec<usize> = all.iter().copied().filter(|surface| !self.wet[*surface]).collect();
+            return if dry.is_empty() { all.to_vec() } else { dry };
+        }
+        self.search_reach(from, |link| link.leg.kind != NavLegKind::Swim && !self.wet[link.to])
+    }
+
     /// [`Self::waypoints`] for a body on surface `from`, chosen now.
     fn choose_waypoints(&self, from: usize, seed: u64) -> ([Vec2; NAV_WAYPOINTS], u8) {
         let mut points = [Vec2::ZERO; NAV_WAYPOINTS];
-        let mut reachable = self.reach_from(from).to_vec();
+        let mut reachable = self.dry_reach(from);
         reachable.sort_by_key(|surface| mix(seed ^ (*surface as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
         reachable.truncate(NAV_WAYPOINTS);
         for (slot, surface) in reachable.iter().enumerate() {
@@ -1213,6 +1320,43 @@ impl NavGraph {
         }
         (points, reachable.len() as u8)
     }
+}
+
+/// The swims worth a rollout from `a` to `b` at a pool that is `water` along
+/// the floor, as (along, below) points. A start in the water is under the
+/// near end of `b`; a start on a bank is behind an edge at the water.
+fn swim_proposals(a: &StandSurface, b: &StandSurface, a_is_wet: bool, water: (f32, f32), half_width: f32) -> Vec<NavLeg> {
+    let mut legs = Vec::new();
+    for direction in [-1.0_f32, 1.0] {
+        let (start, takeoff) = if a_is_wet {
+            // Beside the end of `b`, clear of the wall under it.
+            let end = if direction > 0.0 { b.left } else { b.right };
+            let start = a.clamp(end - direction * (half_width + ARRIVE_TOLERANCE));
+            (start, start)
+        } else {
+            let edge = if direction > 0.0 { a.right } else { a.left };
+            let past = edge + direction * (half_width + BANK_GAP);
+            if past < water.0 || past > water.1 + half_width + BANK_GAP {
+                continue;
+            }
+            (a.clamp(edge - direction * SWIM_RUN_UP), edge)
+        };
+        let near = if direction > 0.0 { b.left } else { b.right };
+        let onto = (half_width + LANDING_IN).min(b.width() * 0.5);
+        let land = b.clamp(near + direction * onto);
+        if (land - start) * direction <= 0.0 {
+            continue;
+        }
+        legs.push(NavLeg {
+            kind: NavLegKind::Swim,
+            start: Vec2::new(start, a.top),
+            takeoff: Vec2::new(takeoff, a.top),
+            land: Vec2::new(land, b.top),
+            land_span: b.arrival_span(half_width),
+            admitted_s: None,
+        });
+    }
+    legs
 }
 
 /// The legs worth a rollout from surface `a` to surface `b`, as (along, below)

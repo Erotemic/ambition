@@ -2117,13 +2117,20 @@ fn finalize_character(
         })
     });
     let abilities = abilities.or_else(|| catalog?.ability_set(&id));
-    let actor_abilities = abilities.unwrap_or_else(|| {
+    let mut actor_abilities = abilities.unwrap_or_else(|| {
         use ambition_platformer2d_core::AbilitySet;
         let base = authorities.declarations.as_ref()
             .and_then(|d| d.actor_abilities(&provider))
             .unwrap_or(AbilitySet::NONE);
         catalog_row.map_or(base, |row| base.union(AbilitySet::compose(&row.actor_default_grants)))
     });
+    // Swimming is the provider's rule, not one more grant: a list without
+    // `Swim` says nothing about water.
+    if catalog_row.and_then(|row| row.in_water).is_some() {
+        actor_abilities.swim = false;
+    } else if authorities.declarations.as_ref().is_some_and(|d| d.actors_swim(&provider)) {
+        actor_abilities.swim = true;
+    }
     let mut actor_footwork = authorities.declarations.as_ref()
         .map(|d| d.actor_footwork(&provider))
         .unwrap_or_default();

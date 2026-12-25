@@ -64,6 +64,7 @@ presenting their findings as current architecture.
 | Factions | [Factions](factions.md) |
 | Card games | [Card tables](card-tables.md) |
 | Death and survival | [Mortality and death styles](mortality-and-death-styles.md) |
+| Water: who swims, who drowns, and the way out | [Swimming and drowning](swimming.md) |
 
 To locate current implementation symbols and test ownership, use
 `python scripts/agent_query.py "<system>"`. Do not treat an archived plan or

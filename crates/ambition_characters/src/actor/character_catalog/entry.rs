@@ -431,6 +431,13 @@ impl AxisTuningSpec {
 /// into that reduced kit.
 pub use ambition_platformer2d_core::AbilityGrant;
 
+/// What water does to a character whose file states it.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
+pub enum InWater {
+    /// The character has no swim ability, and water kills its actor body.
+    Drowns,
+}
+
 /// An occasion on which a character may speak a one-line speech bubble.
 /// Each variant maps to a named pool on [`CharacterBarks`]; the firing
 /// system for that occasion picks (and rotates through) lines from the
@@ -875,6 +882,13 @@ pub struct CharacterCatalogEntry {
     /// ability list takes precedence. A seat keeps its own default kit.
     #[serde(default)]
     pub actor_default_grants: Vec<AbilityGrant>,
+    /// What water does to this character as an actor. Absent, the provider
+    /// answers ([`CharacterCatalogFragment::with_swimming_actors`]): an ability
+    /// list without `Swim` does not mean that the character drowns.
+    ///
+    /// [`CharacterCatalogFragment::with_swimming_actors`]: super::CharacterCatalogFragment::with_swimming_actors
+    #[serde(default)]
+    pub in_water: Option<InWater>,
     /// A hard launch floors this body as an actor: it tumbles, lies down and
     /// gets up, at its provider's `ActorFootwork::tumble_speed`. For a sheet
     /// that draws `knockdown` and `getup`. A match states its own threshold.

@@ -517,3 +517,39 @@ fn a_catalog_row_with_no_definition_is_prepared_with_its_providers_declarations(
         "an id no catalog row names is still not a character"
     );
 }
+
+/// A provider that says its actors swim says it for each of them, also one
+/// with its own ability list; a file that says `Drowns` is the exception.
+#[test]
+fn a_provider_makes_its_actors_swim_unless_a_file_says_that_one_drowns() {
+    use ambition_characters::actor::character_catalog::CharacterCatalogFragment;
+    use ambition_characters::prepared::CharacterCatalogAppExt;
+    use ambition_platformer2d_core::AbilitySet;
+    const ROWS: &str = r#"(
+        brain_presets: { "still": StandStill },
+        action_set_presets: { "peaceful": () },
+        characters: {
+            "silent": (display_name: "Silent", manifest: "a.ron", tier: MainHall, body_kind: Standard,
+                composition: None, default_brain: "still", default_action_set: "peaceful", tags: []),
+            "listed": (display_name: "Listed", manifest: "b.ron", tier: MainHall, body_kind: Standard,
+                composition: None, default_brain: "still", default_action_set: "peaceful", tags: [],
+                abilities: Some([Walk])),
+            "stone": (display_name: "Stone", manifest: "c.ron", tier: MainHall, body_kind: Standard,
+                composition: None, default_brain: "still", default_action_set: "peaceful", tags: [],
+                in_water: Some(Drowns)),
+        },
+    )"#;
+    let swims = |declared: bool| {
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        let fragment = CharacterCatalogFragment::from_ron("rows", None::<String>, ROWS)
+            .unwrap()
+            .with_actor_default_abilities(AbilitySet::classic_actor());
+        app.register_character_catalog_fragment(if declared { fragment.with_swimming_actors() } else { fragment });
+        finalize(&mut app);
+        let registry = app.world().resource::<PreparedCharacterRegistry>();
+        ["silent", "listed", "stone"].map(|id| registry.get(id).expect("published").actor_abilities.swim)
+    };
+    assert_eq!(swims(true), [true, true, false]);
+    assert_eq!(swims(false), [false; 3], "the engine gives no answer of its own");
+}

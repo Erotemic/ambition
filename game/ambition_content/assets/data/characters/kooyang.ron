@@ -11,7 +11,7 @@
             standing_height: Some(20.0),
             composition: None,
             default_action_set: "kooyang_lunge",
-            locomotion: Some((run_speed: 90.0, move_style: Float)),
+            locomotion: Some((run_speed: 90.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 260.0,

@@ -793,6 +793,12 @@ pub fn tick_actor_brains(
                     );
                     snapshot.side_contact_normal = snapshot.side_contact_normal
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
+                    if let (true, Some(normal), Some(water)) =
+                        (snapshot.swimming, snapshot.side_contact_normal, body.env_contact.water)
+                    {
+                        snapshot.bank_ahead =
+                            bank_ahead(feature_world, &open_gates, body.kin, enemy_gravity_dir, normal, water.region_aabb);
+                    }
                     snapshot.navigation = navigation.of(this_actor_entity);
                     snapshot.execution_withheld = withheld.contains(this_actor_entity);
                     snapshot.pattern = pattern_situations.get(this_actor_entity).ok().cloned();
@@ -1099,6 +1105,40 @@ pub(super) fn ceiling_drop_clearance(
     }
 }
 
+/// The highest a bank is over the water for a body to get out on it (px): what
+/// a jump with the head out of the water clears.
+const BANK_RISE: f32 = 64.0;
+
+/// Is there room for the body past the contact with `normal`, over the water
+/// and in reach of a jump out of it? A bank has it. A wall that goes on up,
+/// or the ceiling of a tank, does not.
+fn bank_ahead(
+    world: &ae::World,
+    open_gates: &[&str],
+    body: &ae::BodyKinematics,
+    gravity: ae::Vec2,
+    normal: f32,
+    water: ae::Aabb,
+) -> bool {
+    let frame = ae::AccelerationFrame::new(gravity);
+    let half = body.size() * 0.5;
+    let half_down = (half * frame.down).length();
+    let half_side = (half * frame.side).length();
+    let surface = water.min.dot(frame.down).min(water.max.dot(frame.down));
+    let past = body.pos - frame.side * (normal.signum() * half_side * 2.0);
+    // A little less than the body, so what it only touches does not stop it.
+    let room = half - ae::Vec2::splat(1.0);
+    [0.0, 0.25, 0.5, 0.75, 1.0].into_iter().any(|share| {
+        let center = surface - share * BANK_RISE - half_down;
+        let at = ae::Aabb::new(past + frame.down * (center - past.dot(frame.down)), room);
+        !world.blocks.near(at).into_iter().any(|block| {
+            ae::collision_semantics::is_full_collision_surface(block.kind)
+                && !open_gates.contains(&block.name.as_str())
+                && ae::AabbExt::strict_intersects(at, block.aabb)
+        })
+    })
+}
+
 /// The per-body ACTOR movement integrator — the actor-species sibling of
 /// [`crate::body::integration::integrate_home_body`]. Both bottom out in the SAME engine seam
 /// (`ae::step_motion`, reached here via `ActorMut::update` →
@@ -1298,7 +1338,14 @@ fn integrate_actor_body(
     //
     // Gated on ALIVE, because the gate is a position test and re-fires every tick the body is
     // past the margin.
-    if em.health.alive() && move_events.reset == Some(ae::ResetCause::LeftTheWorld) {
+    // Water ends a body that cannot swim by the same road. The kernel stops
+    // such a body on the spot, so without this it stands in the water for good.
+    let the_world_kills = match move_events.reset {
+        Some(ae::ResetCause::LeftTheWorld) => Some(HitSource::LeftTheWorld),
+        Some(ae::ResetCause::Drowned) => Some(HitSource::Drowned),
+        _ => None,
+    };
+    if let Some(source) = the_world_kills.filter(|_| em.health.alive()) {
         effects.hits.push(HitEvent { status: None,
             origin: None,
             properties: Default::default(),
@@ -1307,7 +1354,7 @@ fn integrate_actor_body(
             strike_sfx: None,
             volume: em.aabb().into(),
             damage: em.health.current().max(1),
-            source: HitSource::LeftTheWorld,
+            source,
             // Nobody. Crediting the last attacker for a knock-off is a RULES
             // question a platform fighter answers with its own hitlag memory,
             // and this seam must not pre-empt it by guessing.
@@ -2732,6 +2779,9 @@ fn build_enemy_brain_snapshot(
         // around" to a walker and means "keep going" to a body whose entire
         // locomotion is walls.
         turns_at_walls: body.policy.0.turns_at_walls && !motion_facts.adhesive_crawling,
+        swimming: motion_facts.swimming,
+        // Needs the collision world too: see `ground_ends_ahead`.
+        bank_ahead: false,
         // Needs the collision world, which this builder does not take; the
         // caller asks it for the bodies that turn at ledges.
         ground_ends_ahead: false,

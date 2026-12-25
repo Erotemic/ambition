@@ -336,7 +336,7 @@ impl NavGraphCache {
                 NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground, span, air)
             }),
             GraphMethod::Estimated => self.motion(&key).map(|motion| {
-                NavGraph::estimate_on_ground(world, exits, key.abilities, &motion.envelope, ground, span)
+                NavGraph::estimate_on_ground(world, exits, &key.probe_body(), key.frame, &motion.envelope, ground, span)
             }),
         });
         self.insert(key, graph);

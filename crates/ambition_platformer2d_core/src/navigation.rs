@@ -28,6 +28,15 @@ pub const LAND_TOLERANCE: f32 = 6.0;
 /// How far above a landing a [`NavLegKind::Fly`] goes before it goes along to
 /// it: half of it is where the body turns flight off.
 pub const FLIGHT_CLEARANCE: f32 = 32.0;
+/// How deep under its landing's height a [`NavLegKind::Swim`] goes along (px),
+/// so the body swims under the surface and does not leap out of it.
+const SWIM_DEPTH: f32 = 64.0;
+/// Nearer than this to its landing, along the surface, a swim climbs out (px).
+const SWIM_CLIMB_REACH: f32 = 96.0;
+/// How far over its landing the feet go before a swim stops its strokes (px).
+const SWIM_CLEARANCE: f32 = 12.0;
+/// A swimming body strokes again when it rises slower than this (px/s).
+pub const SWIM_STROKE_AGAIN: f32 = 40.0;
 /// The most waypoints one [`NavAdvice`] holds.
 pub const NAV_WAYPOINTS: usize = 8;
 /// A stick that moves a body on its floor below its top speed and starts no
@@ -82,6 +91,9 @@ pub enum NavLegKind {
     /// Walk from `start` up or down a slope to `land`, a surface at another
     /// height: a hill path. No jump; the body stays on the ground.
     Slope,
+    /// Go into the water from `start`, or start in it, swim to `land` and
+    /// stroke up onto it. For a body that swims.
+    Swim,
 }
 
 /// One leg of a route.
@@ -289,6 +301,24 @@ pub fn follow_leg(leg: &NavLeg, phase: LegPhase, facts: &LegFacts) -> (LegInput,
                     }
                     (running, LegProgress::Going(LegPhase::Commit))
                 }
+                // Off the bank into the water; a start in the water has no
+                // run-up, and its first stroke leaves the floor.
+                NavLegKind::Swim => {
+                    if !facts.on_ground {
+                        return follow_leg(leg, LegPhase::Air, facts);
+                    }
+                    if run.abs() > 0.5 {
+                        return (running, LegProgress::Going(LegPhase::Commit));
+                    }
+                    let input = LegInput {
+                        axis: steer_to(leg.land, 16.0),
+                        full_speed: true,
+                        jump_pressed: true,
+                        jump_held: true,
+                        ..LegInput::default()
+                    };
+                    (input, LegProgress::Going(LegPhase::Air))
+                }
                 // Flight starts where the body stands: no run-up.
                 NavLegKind::Fly => {
                     if !facts.on_ground {
@@ -323,6 +353,26 @@ pub fn follow_leg(leg: &NavLeg, phase: LegPhase, facts: &LegFacts) -> (LegInput,
             };
             let next = if facts.on_ground { LegPhase::Launch } else { LegPhase::Air };
             (input, LegProgress::Going(next))
+        }
+        // In the water: go along under the surface, and near the landing
+        // stroke until the feet are over it. The floor of the pool on the way
+        // is not a miss. A stroke with the head out of the water is a jump.
+        LegPhase::Air if leg.kind == NavLegKind::Swim => {
+            let under = -below(leg.land);
+            if facts.on_ground && under.abs() <= LAND_TOLERANCE && leg.lands_at(facts.feet.dot(facts.side)) {
+                return (LegInput::default(), LegProgress::Arrived);
+            }
+            let near = along(leg.land).abs() <= SWIM_CLIMB_REACH;
+            let deep = under > if near { -SWIM_CLEARANCE } else { SWIM_DEPTH };
+            let rising = facts.vel.dot(facts.down) < -SWIM_STROKE_AGAIN;
+            let input = LegInput {
+                axis: steer_to(leg.land, 16.0),
+                full_speed: true,
+                jump_pressed: deep && !rising,
+                jump_held: true,
+                ..LegInput::default()
+            };
+            (input, LegProgress::Going(LegPhase::Air))
         }
         // In flight: rise to the air above the landing and go along to it,
         // then toggle flight off and fall onto it. The body is on the ground

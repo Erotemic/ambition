@@ -69,3 +69,7 @@ the main player leaves, the song continues for the other.
 - **Two tests leave a card table by the old way.** (2026-12-25) The way out is in the pause menu now, and
   they still press Select: `each_player_at_a_war_table_has_a_table_and_turns_its_own_card` and
   `the_cards_row_offers_each_game_and_comes_back_to_the_choice`.
+- **`take_the_row` writes rollback state from `Update`.** (2026-12-25) It is in
+  `game/ambition_tables/src/hosted.rs` and writes `PokerGames`, `ScatteredDeck` and `WarGames`, so a rewind
+  does not take its writes back. `test_rollback_mutators_run_in_sim` is red on it. Move it into the
+  simulation, or state in that guard why it is safe.

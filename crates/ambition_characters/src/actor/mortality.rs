@@ -41,6 +41,8 @@ pub mod tags {
     pub const SOURCE_HAZARD: &str = "source.hazard";
     /// The body left the world (the blast zone).
     pub const SOURCE_LEFT_WORLD: &str = "source.left_world";
+    /// The body was in water and cannot swim.
+    pub const SOURCE_DROWNED: &str = "source.drowned";
     /// A pogo from above.
     pub const SOURCE_POGO: &str = "source.pogo";
     /// Every source tag.
@@ -50,6 +52,7 @@ pub mod tags {
         SOURCE_CONTACT,
         SOURCE_HAZARD,
         SOURCE_LEFT_WORLD,
+        SOURCE_DROWNED,
         SOURCE_POGO,
     ];
     /// The prefix of a verb-family tag: `verb.smash` is a hit from a move that

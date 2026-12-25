@@ -136,6 +136,18 @@ fn spawn_dialogue_runner(
     );
 }
 
+/// End the main runner, and with it the variables of its conversations.
+///
+/// They are not saved, so they are a session's: a New Game in the same process
+/// must not count the last one's. [`spawn_dialogue_runner`] makes the next
+/// runner, with an empty store. The host runs this when a session retires.
+pub fn retire_dialogue_runner(mut commands: Commands, runner: Option<Res<DialogueRunnerEntity>>) {
+    if let Some(runner) = runner {
+        commands.entity(runner.0).try_despawn();
+        commands.remove_resource::<DialogueRunnerEntity>();
+    }
+}
+
 /// A runner for `entity` with the whole vocabulary, each command and function
 /// naming `entity` as the [`SpeakingRunner`] while it runs.
 fn build_runner(

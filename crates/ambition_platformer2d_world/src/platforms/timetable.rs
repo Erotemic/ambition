@@ -55,10 +55,16 @@ impl TrainsSeen {
         }
     }
 
+    /// Whether `car` is a train of the timetable. Most platforms of a railway
+    /// are still floors: they are told apart by their speed, before the name.
+    fn has(&self, car: &MovingPlatformState) -> bool {
+        car.can_travel() && self.0.contains_key(&car.name)
+    }
+
     /// Bring each live car that is off its timetable back to it, at its line's
     /// first station.
     pub fn rejoin(&self, cars: &mut [MovingPlatformState], seconds: f64) {
-        for car in cars.iter_mut().filter(|car| self.0.contains_key(&car.name)) {
+        for car in cars.iter_mut().filter(|car| self.has(car)) {
             car.rejoin_timetable(seconds);
         }
     }
@@ -80,7 +86,7 @@ impl TrainsSeen {
         }
         // Two live rooms can show one car: the lesser place, whatever their order.
         let mut now: BTreeMap<&str, ae::PathPhase> = BTreeMap::new();
-        for car in cars.filter(|car| self.0.contains_key(&car.name)) {
+        for car in cars.filter(|car| self.has(car)) {
             let Some(phase) = car.path_phase() else { continue };
             now.entry(&car.name).and_modify(|held| if phase.0 < held.0 { *held = phase }).or_insert(phase);
         }

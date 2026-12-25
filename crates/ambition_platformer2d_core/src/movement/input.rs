@@ -310,6 +310,7 @@ impl InputState {
     pub fn after_its_edges(self) -> Self {
         Self {
             movement: self.movement.held_only(),
+            blink_aim_step: WorldVec2::ZERO,
             attack_pressed: false,
             pogo_pressed: false,
             interact_pressed: false,

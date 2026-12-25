@@ -112,7 +112,7 @@ fn advance_moving_platforms(
         ),
         Without<ExternalOccupant>,
     >,
-    bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::DepthPlane>), Without<ae::BodyInStorage>>,
+    bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::SweepSample>, Option<&ae::DepthPlane>), Without<ae::BodyInStorage>>,
     policy: Option<Res<ae::crush::CrushPolicy>>,
     carried: Option<Res<super::obstruction::CarriedObstructions>>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -130,12 +130,10 @@ fn advance_moving_platforms(
         // Only a platform that may stall reads the others; a room of
         // unstoppable ones (the default) advances as before, building nothing.
         let any_may_stall = platforms.0.iter().any(|platform| platform.stall_allowance(policy).is_some());
-        let others: Vec<(ae::GeoId, ae::Aabb, bool)> = if !any_may_stall { Vec::new() } else {
-            platforms.0.iter()
-                .map(|platform| { let block = platform.as_collision_block(); (block.id, block.aabb, platform.one_way) })
-                .collect()
+        let others: Vec<(ae::Aabb, bool)> = if !any_may_stall { Vec::new() } else {
+            platforms.0.iter().map(|platform| (platform.aabb(), platform.one_way)).collect()
         };
-        for platform in &mut platforms.0 {
+        for (index, platform) in platforms.0.iter_mut().enumerate() {
             if platform.is_lift() {
                 let ridden = riders.iter().any(|(body, kin, ground, sample, depth)| {
                     depth.is_none_or(|depth| depth.is_playable())
@@ -158,17 +156,25 @@ fn advance_moving_platforms(
             if delta == ae::Vec2::ZERO { continue; }
             let own = before.as_collision_block().id;
             let carried_here = carried.as_deref().map_or_else(Vec::new, |carried| carried.of(&own));
-            let obstacles: Vec<super::obstruction::Obstacle> = bodies.iter()
-                .filter(|(body, _, depth)| depth.is_none_or(|depth| depth.is_playable()) && live.of(*body) == room
+            // A one-way support stops a body that is pushed onto it along that
+            // body's own down, so each body has its own solids.
+            let pushed_onto = |down: ae::Vec2| {
+                let along_gravity = delta.normalize_or_zero().dot(down) > 0.5;
+                let mut solids = geometry.map_or_else(Vec::new,
+                    |geometry| super::obstruction::pushing_solids(&geometry.0, delta, down, &own));
+                solids.extend(others.iter().enumerate()
+                    .filter(|(other, (_, one_way))| *other != index && (!*one_way || along_gravity))
+                    .map(|(_, (aabb, _))| *aabb));
+                solids
+            };
+            let mut accepted = bodies.iter()
+                .filter(|(body, _, _, depth)| depth.is_none_or(|depth| depth.is_playable()) && live.of(*body) == room
                     && !carried_here.iter().any(|through| through.body == *body))
-                .map(|(_, kin, _)| super::obstruction::Obstacle { aabb: kin.aabb() })
-                .collect();
-            let along_gravity = delta.normalize_or_zero().dot(ae::DEFAULT_GRAVITY_DIR) > 0.5;
-            let mut solids = geometry.map_or_else(Vec::new,
-                |geometry| super::obstruction::pushing_solids(&geometry.0, delta, ae::DEFAULT_GRAVITY_DIR, &own));
-            solids.extend(others.iter().filter(|(id, _, one_way)| *id != own && (!*one_way || along_gravity))
-                .map(|(_, aabb, _)| *aabb));
-            let mut accepted = super::obstruction::accepted_fraction(before.aabb(), delta, allowance, &obstacles, &solids);
+                .map(|(_, kin, sample, _)| (super::obstruction::Obstacle { aabb: kin.aabb() },
+                    ae::SweepSample::down_or(sample, ae::DEFAULT_GRAVITY_DIR)))
+                .filter(|(obstacle, _)| super::obstruction::time_of_contact(before.aabb(), delta, obstacle.aabb).is_some_and(|at| at < 1.0))
+                .map(|(obstacle, down)| super::obstruction::accepted_fraction(before.aabb(), delta, allowance, &[obstacle], &pushed_onto(down)))
+                .fold(1.0_f32, f32::min);
             accepted = accepted.min(super::obstruction::accepted_through(delta, allowance, &carried_here));
             if accepted < 1.0 {
                 *platform = before;

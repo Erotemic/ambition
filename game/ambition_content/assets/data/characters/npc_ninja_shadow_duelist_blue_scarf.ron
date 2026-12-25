@@ -14,7 +14,7 @@
             // The striker preset's chase speed, so the duelist closes at the
             // pace it always did.
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
-            named_autonomous_profile: Some("ninja_duelist"),
+            named_autonomous_profile: Some("ninja_star_thrower"),
             tags: ["ninja", "enemy"],
             cues: (notice: Some("enemy.shadow_oni.alert"), tell: Some("enemy.ninja_duelist.tell"), swing: Some("enemy.shadow_oni.slash")),
         barks: (

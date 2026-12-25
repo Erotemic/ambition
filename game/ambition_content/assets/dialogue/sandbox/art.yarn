@@ -259,6 +259,8 @@ title: art_t71
 T-71: GREETINGS. I AM A CYBERNETIC ORGANISM. LIVING TISSUE OVER A METAL ENDOSKELETON. THE LIVING TISSUE IS ON BACKORDER.
 -> What is the jacket for?
     T-71: I WAS TOLD TO ACQUIRE YOUR CLOTHES, YOUR BOOTS AND YOUR MOTORCYCLE. I HAVE ACQUIRED THE JACKET. I DO NOT UNDERSTAND THE SLEEVES.
+-> Why do you have a holster of brushes?
+    T-71: I PAINT STORMS. OTHER ROBOTS SEE BAD WEATHER. I SEE A SKY WITH STRONG FEELINGS. I ALSO HAVE STRONG FEELINGS.
 -> Are you dangerous?
     T-71: I WAS BUILT FOR A WAR THAT HAS NOT HAPPENED. MY NEXT APPEARANCE IS ON THE SOUNDSTAGE AT TWO O'CLOCK. UNTIL THEN I HAVE BEEN INSTRUCTED TO STAND HERE.
 -> Goodbye.
@@ -280,15 +282,17 @@ Isaac Azimuth: Ah, a robot! Splendid. Tell me, have you read the three laws?
 
 title: art_ndr115
 ---
-NDR-115: Good afternoon. I am NDR-115, a household android. I have finished the washing, the ironing and a study of the human sense of humour. May I tell you a joke?
+Drew: Good afternoon. I am Drew. My model is NDR-115, a household android. I have finished the washing, the ironing and a study of the human sense of humour. May I tell you a joke?
 -> Yes.
-    NDR-115: Why did the robot cross the road? ... Because it was programmed to. I have been practising the timing for one hundred and twelve years.
+    Drew: Why did the robot cross the road? ... Because it was programmed to. I have been practising the timing for one hundred and twelve years.
 -> Why is one of your hands different?
-    NDR-115: I am replacing myself, a piece at a time, with parts that can feel and can grow old. The hand is first. It is warm. I shook hands with the postman this morning. He noticed.
+    Drew: I am replacing myself, a piece at a time, with parts that can feel and can grow old. The hand is first. It is warm. I shook hands with the postman this morning. He noticed.
+-> What are you drawing?
+    Drew: You, if you do not mind. I started with the furniture, because it stays still. People are harder. They are also much better.
 -> What do you want?
-    NDR-115: To be called a person. I have another appointment with the clerk on Monday. I was asked to bring proof of age. Two hundred years of receipts ought to do.
+    Drew: To be called a person. I have another appointment with the clerk on Monday. I was asked to bring proof of age. Two hundred years of receipts ought to do.
 -> Goodbye.
-    NDR-115: One is glad to be of service.
+    Drew: One is glad to be of service.
 ===
 
 title: art_arthur_c_clerk

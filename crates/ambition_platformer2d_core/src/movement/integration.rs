@@ -210,6 +210,7 @@ pub(super) fn integrate_velocity_clusters(
     }
     let stood = clusters.ground.on_ground;
     let lent = super::support_frame::lent(clusters);
+    let tick = super::support_frame::whole_tick(dt, admission);
     super::support_frame::take_off(clusters, frame, lent);
     let mut rose_before_gravity = false;
     let mut passed_apex = false;
@@ -506,7 +507,7 @@ pub(super) fn integrate_velocity_clusters(
     // it this step (`walkable_lines::walk_allowance`).
     let moved_across = clusters.kinematics.pos - pos_before_side;
     let ground_travel = (clusters.kinematics.pos - before_body_travel).dot(frame.side());
-    super::support_frame::meet_wall(clusters, &events.contacts, frame, pre_wall_snapshot, dt);
+    super::support_frame::meet_wall(clusters, &events.contacts, frame, pre_wall_snapshot, tick);
     let on_the_wall = super::support_frame::lent(clusters);
     super::support_frame::take_off(clusters, frame, on_the_wall);
     apply_wall_abilities_clusters(
@@ -721,9 +722,12 @@ pub(super) fn integrate_velocity_clusters(
         if let Some(support) = support.filter(|contact| matches!(contact.source,
             crate::collision_semantics::ContactSource::Block { .. })) {
             let g = frame.down();
-            let carry = support.surface_velocity - support.surface_velocity.dot(g) * g;
-            // A body that lands came here with the frame's motion of this tick.
-            let carry = carry - frame.side() * lent * dt;
+            // The part of the tick this step covers: a crossing cuts the tick,
+            // and each part carries its own share (`continuation`).
+            let [start, end] = crate::frame::thread::step_window(admission);
+            let surface_step = support.surface_velocity * (end - start) as f32;
+            // A body that lands came here with the frame's motion of this step.
+            let carry = surface_step - surface_step.dot(g) * g - frame.side() * lent * dt;
             let along = match side_axis {
                 crate::collision_semantics::Axis::X => carry.x,
                 crate::collision_semantics::Axis::Y => carry.y,
@@ -752,7 +756,7 @@ pub(super) fn integrate_velocity_clusters(
     }
 
     if tuning.locomotion.keeps_support_motion {
-        super::support_frame::settle(clusters, &events.contacts, frame, stood, dt);
+        super::support_frame::settle(clusters, &events.contacts, frame, stood, tick);
     }
 
     if was_grounded && clusters.ground.on_ground {

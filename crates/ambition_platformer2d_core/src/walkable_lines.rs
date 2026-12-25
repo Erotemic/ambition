@@ -592,6 +592,37 @@ pub(crate) fn material_block_support(
     })))
 }
 
+/// The chain a body is on, and its place there, in the list of chains as it is
+/// now. The body is `off` from its chain, and it was on chain `chain` at `s`.
+///
+/// A hidden line or a portal's cut changes the list, and an index kept from the
+/// last tick then names another chain, or a piece that ends before the body.
+/// The body is where its chain put it, so the chain that puts it there, to
+/// within `near` and the chain's own travel, is the one. `None`: it is gone.
+pub(crate) fn chain_under_the_body(
+    world: &World, chain: usize, s: f32, pos: Vec2, off: f32, near: f32,
+) -> Option<(usize, f32)> {
+    let gap = |surface: &crate::world::SurfaceChain, s: f32| {
+        let at = surface.frame_at(s);
+        (at.point + at.normal * off).distance(pos)
+    };
+    let reach = |surface: &crate::world::SurfaceChain| near + surface.velocity.length();
+    if let Some(surface) = world.chains.get(chain) {
+        // The points of a chain that turns or changes shape travel by more
+        // than its velocity, so distance does not tell that one apart.
+        if surface.turn != 0.0 || surface.deforms() || gap(surface, s) <= reach(surface) {
+            return Some((chain, s));
+        }
+    }
+    world.chains.iter().enumerate()
+        .filter(|(_, surface)| surface.points.len() >= 2)
+        .map(|(index, surface)| (index, surface, surface.project(pos).0))
+        .map(|(index, surface, s)| (gap(surface, s), reach(surface), index, s))
+        .filter(|(gap, reach, ..)| gap <= reach)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, _, index, s)| (index, s))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

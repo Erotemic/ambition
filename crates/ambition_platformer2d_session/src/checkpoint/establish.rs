@@ -77,6 +77,7 @@ pub struct RestCheckpoints<'w, 's> {
     replay: Option<Res<'w, RoomReplay>>,
     pending: Option<ResMut<'w, PendingAuthoredCheckpoint>>,
     activation: Option<ResMut<'w, ShrineActivationPulse>>,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms<'w, 's>,
     // The chests a rest renews: their spent rows go back.
     occurrences: Option<ResMut<'w, ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 }
@@ -112,7 +113,7 @@ impl RestCheckpoints<'_, '_> {
             committed.write(CheckpointCommitted);
         }
         if let Some(activation) = self.activation.as_deref_mut() {
-            activation.remaining = REST_PULSE_SECONDS;
+            activation.raise(self.live.of(subject), kin.aabb(), REST_PULSE_SECONDS);
         }
         RestCheckpoint::Committed
     }
@@ -193,6 +194,7 @@ pub fn hold_authored_checkpoint_requests(
 pub fn commit_authored_checkpoint(
     mut pending: ResMut<PendingAuthoredCheckpoint>,
     mut activation: Option<ResMut<ShrineActivationPulse>>,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     bodies: Query<(Entity, &BodyKinematics, &ambition_characters::control::DrivingParticipant)>,
     primary: Query<(Entity, &BodyKinematics), ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
     room_set: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
@@ -203,12 +205,10 @@ pub fn commit_authored_checkpoint(
     let Some(seat) = pending.asked.take() else {
         return;
     };
-    if std::mem::take(&mut pending.rest) {
+    let rest = std::mem::take(&mut pending.rest);
+    if rest {
         renew_chests(&mut save, occurrences.as_deref_mut());
         save.data_mut().clear_dead_until_rest_flags();
-        if let Some(activation) = activation.as_deref_mut() {
-            activation.remaining = REST_PULSE_SECONDS;
-        }
     }
     let subject = match seat {
         Some(seat) => bodies
@@ -218,6 +218,9 @@ pub fn commit_authored_checkpoint(
         None => primary.single().ok(),
     };
     if let Some((entity, kin)) = subject {
+        if let Some(activation) = activation.as_deref_mut().filter(|_| rest) {
+            activation.raise(live.of(entity), kin.aabb(), REST_PULSE_SECONDS);
+        }
         record_checkpoint_at(room_set.as_ref(), &mut save, entity, kin);
     }
     if let Some(committed) = committed.as_mut() {

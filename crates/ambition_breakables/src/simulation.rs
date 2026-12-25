@@ -56,6 +56,10 @@ pub fn update_ecs_breakables(
     let shared_dt = world_time.sim_dt();
     let mut due = Vec::new();
     for (entity, id, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
+        // Whole, and not one that weight breaks: nothing to do.
+        if !feature.broken() && !StrikeCause::Stand.applies_to(&feature) && stand_timer.as_ref().is_none_or(|timer| timer.0 == 0.0) {
+            continue;
+        }
         let dt = shared_dt * freeze.scale_of(entity);
         let room = rooms.of(entity);
         let mut vfx = vfx.for_room(room);
@@ -74,7 +78,7 @@ pub fn update_ecs_breakables(
             continue;
         };
         let supported = breaks_on_stand && place.bodies().any(|(body, kin)| {
-            rooms.of(body) == room && player_is_standing_on(kin.aabb(), aabb.aabb())
+            player_is_standing_on(kin.aabb(), aabb.aabb()) && rooms.of(body) == room
         });
         if supported {
             let was_supported = stand_timer.0;

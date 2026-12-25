@@ -11,6 +11,13 @@ use ambition_persistence::settings::{DetectedGpuClass, UserSettings, VisualQuali
 
 pub use ambition_persistence::settings::ResolvedVisualQuality;
 
+/// The tier a sprite sheet loads at on this device.
+pub(crate) fn sheet_tier(
+    quality: Option<&ResolvedVisualQuality>,
+) -> ambition_persistence::settings::TextureResolutionScale {
+    ambition_persistence::settings::VisualQualityBudget::sheet_tier(quality.map(|quality| &quality.budget))
+}
+
 /// The resource and the system that keeps it current, together.
 ///
 /// `sync_resolved_visual_quality` is the only reader of `UserSettings` into

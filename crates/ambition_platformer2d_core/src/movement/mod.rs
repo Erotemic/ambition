@@ -212,6 +212,7 @@ pub(crate) fn update_body_control_in_frame(
     );
 
     // Blink hold / aim / release + melee + pogo dispatch.
+    let was_hanging = state.ledge_grab.is_some();
     control::handle_blink_clusters(
         world,
         clusters.kinematics,
@@ -224,9 +225,9 @@ pub(crate) fn update_body_control_in_frame(
         tuning,
         &mut events,
     );
-    // A blink out of a hang lets go of the ledge. The hang would put the body
-    // back on it in this same tick, with the blink spent.
-    if !events.blinks.is_empty() && state.ledge_grab.take().is_some() {
+    if was_hanging && state.ledge_grab.is_none() {
+        // The blink let go of the ledge.
+        clusters.wall.on_wall = false;
         clusters.ledge.release_cooldown =
             clusters.ledge.release_cooldown.max(crate::ledge_grab::LEDGE_REGRAB_COOLDOWN);
     }
@@ -1010,7 +1011,7 @@ pub(crate) fn update_body_with_frame_clusters(
     let mut lent = 0.0;
     if keeps_support_motion {
         support_frame::reconcile(clusters, frame);
-        support_frame::follow(world, clusters, frame, raw_dt);
+        support_frame::follow(world, clusters, frame, support_frame::whole_tick(raw_dt, admission));
         lent = support_frame::lent(clusters);
     }
     support_frame::take_off(clusters, frame, lent);

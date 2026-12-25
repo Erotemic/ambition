@@ -123,6 +123,8 @@ and not faster than 450 px/s. What is prepared stays while the door is one of th
 four nearest. A door taken at speed uses the covered transition. Unit tested; not
 counted in a crossing of the belt.
 
+A passenger of a train is as fast as the train (`speed_through_the_room`).
+
 **Why art is decoded again (read 2026-12-24).** It does not occur inside the belt. The
 belt's cast loads as a neighbour of `frontier_freight_tail`, leaves in
 `frontier_freight_cars` (the belt is not its neighbour) and loads again in
@@ -143,6 +145,23 @@ caused the third load. Not worth a new rule.
 - **Test:** cross the belt and count `prefetch_preparations`: it is 0 between the doors.
 
 ## Stage 4: far bodies sleep (less `T`)
+
+**First part BUILT, 2026-12-25.** Of the 76 bodies, 34 took a whole step each tick:
+19 were herd animals that walked where nobody was, and 10 stood near a still floor
+of the railway, which is added to the walls again each tick.
+
+- A body that only wanders sleeps when each player is over 7,680 px away
+  (`wanderer_wake_radius` in `room_rules.ron`, `only_wanders`). A room of ordinary
+  length is not changed. One that is sent, ridden or keeps near somebody stays awake.
+- A resting body reuses its step when the platforms near it are equal to those of the
+  last tick (`ReadLayer`), and not only when there are none.
+
+11 bodies now take a whole step. On 4 cores (`hall_bench`, debug build, 8 pairs in turn)
+the best window is 22.3 ms a tick against 23.3 (4%), and faster in each pair. The VM was
+not quiet, so the median (23.2 against 26.3) says less. Not timed in a game.
+
+**Next:** six passengers (`ChangedState`) change some state at each step while they sit
+still. `hall_bench` now names each body that takes a whole step, and why.
 
 - **Now** only a brain sleeps, and only the brain of a hostile
   (`crates/ambition_platformer2d_actor/src/body/dormancy.rs`; 2,560 px in Ambition).
@@ -174,7 +193,21 @@ never move, so no map changes. `hold_rail_sections` then visits only platforms o
 a path, and writes only a changed limit. How much time this saves is not known:
 measure before and after.
 
+**First part BUILT, 2026-12-24.** The still floors stay platforms, but the train
+timetable and the obstruction list pass them by. Hazards ask once which bodies can
+be hurt, and breakables that no weight breaks are left alone. `hall_bench --room
+frontier_belt`, debug build, three runs each in turn: the median tick is 20.4 ms
+against 20.9 (3%; the old build is from 22:05, so it lacks other small changes too).
+
 ## Stage 6: far pictures cost nothing (less `R`)
+
+**Ranked from the 22:36Z capture:** about two thirds of what a belt frame costs more
+is catch-up ticks. The rest is no single system: about 40 take 0.05 to 0.3 ms each,
+and many run at the same time. So this stage is worth less than stage 4.
+
+**First part BUILT, 2026-12-24.** The five gate systems no longer look at each prop
+each frame (`GateProps`), a prop with one picture is drawn once (`animate_props`), and
+the autosave compares the save only after a write. Not timed in a game.
 
 - The belt has 6,572 transforms and 2,455 meshes; a small room has 989 and 722.
   `Update` takes 5.6 ms against 3.1 ms.

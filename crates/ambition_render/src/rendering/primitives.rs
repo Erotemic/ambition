@@ -65,7 +65,7 @@ pub struct LockWallVisual {
 
 /// Marker with an authored block visual's name, so a mid-run removal of that
 /// block (the collision overlay's `removed_block_names`, for example a broken
-/// brick) can find and despawn its sprite. `spawn_block` tags every block
+/// brick) can find and hide its sprite. `spawn_block` tags every block
 /// visual; `sync_removed_block_visuals` reconciles them against the overlay.
 /// `block_name` is the authored [`Block::name`](ambition_platformer2d_core::Block),
 /// the same key `removed_block_names` carries.

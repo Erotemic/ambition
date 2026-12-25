@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_mara_voss": (
+            display_name: "Mara Voss",
+            // Mara Town only: its name, face and trade are the joke of that town. Do not reuse them.
+            manifest: "sprites/full/mara_voss_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            cast: (importance: Background),
+            tags: ["townsfolk", "unfinished", "peaceful"],
+            barks: (
+                idle: ["It runs like clockwork.", "Hand me that gear."],
+                hall: ["Mara Voss. Clocks. Also engineering."],
+            ),
+            hall_dialogue_id: Some("hall_npc_mara_voss"),
+        ),
+    },
+)

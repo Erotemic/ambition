@@ -1287,6 +1287,16 @@ def add_reciprocal_loading_zone(
             )
         new_x, new_y = snapped_x, snapped_y
 
+    source_id = connection.get("id") or f"{source_level_id}_return"
+    # The door this area made the last time is replaced, and keeps its iid.
+    before = next(
+        (inst for inst in ambition.get("entityInstances", [])
+         if inst["__identifier"] == "LoadingZone"
+         and entity_field_value(inst, "id") == source_id
+         and entity_field_value(inst, "target_room") == source_level_id),
+        None,
+    )
+
     # Reject overlap with any existing *physical / logical* entity rect in the
     # target level. Pure overlays — a CameraZone's region or a DebugLabel's text
     # box — span the room and never obstruct a door, so they don't block
@@ -1295,7 +1305,7 @@ def add_reciprocal_loading_zone(
     # blocked room-to-room gridvania linking.
     non_blocking_overlays = {"CameraZone", "DebugLabel"}
     for inst in ambition.get("entityInstances", []):
-        if inst["__identifier"] in non_blocking_overlays:
+        if inst is before or inst["__identifier"] in non_blocking_overlays:
             continue
         ix, iy = inst["px"]
         iw, ih = inst["width"], inst["height"]
@@ -1310,7 +1320,6 @@ def add_reciprocal_loading_zone(
                 f"in '{target_room}' at ({ix},{iy}) {iw}x{ih}"
             )
 
-    source_id = connection.get("id") or f"{source_level_id}_return"
     target_zone = connection.get("target_zone") or f"{source_level_id}_entry"
     activation = str(connection.get("activation", "Door"))
     bidirectional = bool(connection.get("bidirectional", True))
@@ -1341,7 +1350,12 @@ def add_reciprocal_loading_zone(
         target_world_x,
         target_world_y,
     )
-    ambition.setdefault("entityInstances", []).append(instance)
+    instances = ambition.setdefault("entityInstances", [])
+    if before is None:
+        instances.append(instance)
+    else:
+        instance["iid"] = before["iid"]
+        instances[instances.index(before)] = instance
     return instance
 
 
@@ -2197,6 +2211,18 @@ def main(argv=None) -> int:
 
         if reason := generated_record.check(args.ldtk, existing):
             return _fail(reason)
+    # The rooms this area puts a door in, that are as their generator left them.
+    # The door is no hand edit, so they are recorded again after it.
+    in_sync = []
+    if spec.get("connect_to") and args.output is None:
+        from ambition_ldtk_tools import generated_record
+
+        targets = {str(connection.get("target_room")) for connection in spec["connect_to"]}
+        in_sync = [
+            lv["identifier"] for lv in tx.project.get("levels", [])
+            if lv.get("identifier") in targets
+            and generated_record.owner_in(args.ldtk, lv, tx.project)[0] == "generated"
+        ]
     try:
         plan, level, _reciprocal_summaries = compile_area_create_plan(
             tx.project,
@@ -2230,11 +2256,13 @@ def main(argv=None) -> int:
     )
     if target is None:
         return 0
-    if args.no_repair:
-        return 0
-
-    schema = args.schema if args.schema and args.schema.exists() else None
-    return run_repair_and_validate(target, schema)
+    code = 0
+    if not args.no_repair:
+        schema = args.schema if args.schema and args.schema.exists() else None
+        code = run_repair_and_validate(target, schema)
+    if in_sync:
+        generated_record.record(args.ldtk, in_sync)
+    return code
 
 
 def _fail(msg: str) -> int:

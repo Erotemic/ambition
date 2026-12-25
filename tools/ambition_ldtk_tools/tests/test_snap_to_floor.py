@@ -93,6 +93,15 @@ def test_treats_oneway_up_as_floor():
     assert (y, kind) == (16, "OneWayUp")
 
 
+def test_a_body_does_not_go_in_a_gap_lower_than_it_is():
+    # A ceiling (cy=0) two rows above the floor (cy=3): a gap of 32 px.
+    csv = [1] * 4 + [0] * 8 + [1] * 4
+    proj = _project(csv, 4, 4)
+    assert snap_entity_to_surface(proj, "L", 0, 28, 32)[1] == 16
+    with pytest.raises(SystemExit):
+        snap_entity_to_surface(proj, "L", 0, 28, 46)
+
+
 def test_errors_when_no_floor_under_span():
     # Floor only under cols 0-1; a rect at x=48 (col 3) has nothing below.
     csv = [0] * (4 * 3)

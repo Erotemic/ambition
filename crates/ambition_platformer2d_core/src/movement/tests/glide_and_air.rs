@@ -801,6 +801,14 @@ fn the_player_rides_a_horizontally_moving_platform() {
             "the player should ride +3px right with the platform at scale {scale}, got dx={}",
             scratch.kinematics.pos.x - x_before
         );
+        // The ride is in the step's record, and not in the body's own speed: a
+        // reader that asks how fast a passenger goes needs the record.
+        let mut sample = crate::SweepSample::default();
+        let (model, mut clusters) = scratch.parts();
+        clusters.sweep = Some(&mut sample);
+        crate::test_support::update_player_simulation_with_clusters(&world, model, &mut clusters, InputState::default(), 1.0 / 60.0, tuning);
+        assert!((sample.curr.x - sample.prev.x - 3.0).abs() < 0.05, "the record moved {}", sample.curr.x - sample.prev.x);
+        assert!(scratch.kinematics.vel.x.abs() < 1.0, "own speed {}", scratch.kinematics.vel.x);
     }
 }
 

@@ -147,6 +147,9 @@ pub fn edge_seam(zone: &LoadingZone, zones: &[LoadingZone], world: &ae::World) -
 pub fn open_beside_gates(opening: ae::Aabb, gates: &[ae::Aabb]) -> Option<ae::Aabb> {
     const SLACK: f32 = 1.0;
     let mut open = opening;
+    // From the foot up: a gate that stands on another closes the run above it.
+    let mut gates: Vec<&ae::Aabb> = gates.iter().collect();
+    gates.sort_by(|a, b| b.bottom().total_cmp(&a.bottom()));
     for gate in gates {
         let across = gate.left() <= open.left() + SLACK && gate.right() >= open.right() - SLACK;
         if !across || gate.bottom() < open.bottom() - SLACK || gate.top() >= open.bottom() {
@@ -414,6 +417,16 @@ mod spawn_tests {
     //! Spawn placement safety: clamping into the room and the spiral search that nudges a
     //! player out of a solid.
     use super::*;
+
+    /// Two gates, one on the other, fill a side exit in either order.
+    #[test]
+    fn two_gates_that_together_fill_an_exit_close_it_in_either_order() {
+        let gate = |top: f32, bottom: f32| ae::Aabb { min: ae::Vec2::new(0.0, top), max: ae::Vec2::new(16.0, bottom) };
+        let (opening, low, high) = (gate(100.0, 200.0), gate(150.0, 200.0), gate(100.0, 150.0));
+        assert_eq!(open_beside_gates(opening, &[low]).map(|open| open.bottom()), Some(150.0), "the run above the low gate");
+        assert_eq!(open_beside_gates(opening, &[low, high]), None);
+        assert_eq!(open_beside_gates(opening, &[high, low]), None);
+    }
 
     fn world_with(blocks: Vec<ae::Block>) -> ae::World {
         ae::World::new(

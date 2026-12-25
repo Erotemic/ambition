@@ -228,6 +228,14 @@ pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) ->
     bed_points(&contacts.named(room, slot)?)
 }
 
+/// What a claim of `bed` says. A routine claims a bed by its name, and the first
+/// prop of that name is its bed ([`PropContacts::named`]), so that bed has the
+/// name whoever takes it. Another bed of the same name has its placement id.
+fn bed_slot<'a>(props: &'a [ambition_platformer2d_world::rooms::PropSpec], bed: &'a ambition_platformer2d_world::rooms::PropSpec) -> &'a str {
+    let named = props.iter().find(|prop| prop.name == bed.name || prop.id == bed.name);
+    if named.is_some_and(|prop| prop.id == bed.id) { &bed.name } else { &bed.id }
+}
+
 fn bed_points(prop: &PlacedContacts) -> Option<FurniturePlace> {
     let floor = prop.point("contact:approach")?;
     let contact = prop.point("contact:pillow")?;
@@ -343,10 +351,7 @@ impl SeatOptions<'_, '_> {
             Posture::Bed => {
                 let prop = room.props.get(index)?;
                 let points = bed_points(&self.contacts.placed(prop)?)?;
-                // A routine claims a bed by its name. Two beds with one name
-                // are told apart by their placement ids.
-                let shared = room.props.iter().filter(|other| other.name == prop.name).nth(1).is_some();
-                Some((if shared { prop.id.as_str() } else { prop.name.as_str() }, points))
+                Some((bed_slot(&room.props, prop), points))
             }
         }
     }
@@ -491,5 +496,34 @@ pub(crate) fn press(
             _ => continue,
         }
         acting.consume_interact(body);
+    }
+}
+
+#[cfg(test)]
+mod bed_tests {
+    use super::*;
+
+    /// A resident claims a bed by its name, and lies in the first bed of that
+    /// name. A player who takes the same bed makes the same claim, and one who
+    /// takes the other makes another.
+    #[test]
+    fn a_player_claims_a_bed_as_a_resident_does() {
+        let bed = |id: &str, name: &str| ambition_platformer2d_world::rooms::PropSpec {
+            id: id.into(),
+            name: name.into(),
+            kind: "bed".into(),
+            pos: ae::Vec2::ZERO,
+            rotation_radians: 0.0,
+            size: ae::Vec2::splat(10.0),
+            flip_x: false,
+            flip_y: false,
+            draw: Default::default(),
+            draw_order: None,
+            scenery_depth: None,
+            present_when: None,
+        };
+        let beds = [bed("a", "bunk"), bed("b", "bunk"), bed("c", "cot")];
+        let claims: Vec<&str> = beds.iter().map(|one| bed_slot(&beds, one)).collect();
+        assert_eq!(claims, ["bunk", "b", "cot"]);
     }
 }

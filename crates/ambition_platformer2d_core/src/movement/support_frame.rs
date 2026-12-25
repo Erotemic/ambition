@@ -13,6 +13,7 @@
 
 use crate::body_clusters::{BodyClustersMut, BodyFlightState, BodyKinematics};
 use crate::collision_semantics::{Contact, ContactKind};
+use crate::frame::thread::{step_window, MotionAdmission};
 use crate::geometry::AabbExt as _;
 use crate::{MotionFrame, Vec2, World};
 
@@ -28,9 +29,17 @@ fn add_run(kinematics: &mut BodyKinematics, frame: MotionFrame, run: f32) {
     }
 }
 
+/// The seconds of the whole tick that a step of `dt` seconds belongs to. A
+/// crossing cuts the tick, and a surface states its motion for all of it.
+pub(super) fn whole_tick(dt: f32, admission: Option<MotionAdmission<'_>>) -> f32 {
+    let [start, end] = step_window(admission);
+    if end > start { dt / (end - start) as f32 } else { dt }
+}
+
 /// The sideways speed (px/s) of the surface of the last contact of `kind`.
-fn surface_run(contacts: &[Contact], kind: ContactKind, frame: MotionFrame, dt: f32) -> Option<f32> {
-    contacts.iter().rev().find(|contact| contact.kind == kind).map(|contact| contact.surface_velocity.dot(frame.side()) / dt)
+/// `tick` is the time of the whole tick.
+fn surface_run(contacts: &[Contact], kind: ContactKind, frame: MotionFrame, tick: f32) -> Option<f32> {
+    contacts.iter().rev().find(|contact| contact.kind == kind).map(|contact| contact.surface_velocity.dot(frame.side()) / tick)
 }
 
 /// The part of the velocity that is the frame's: zero for a body that stands.
@@ -70,8 +79,8 @@ pub(super) fn reconcile(clusters: &mut BodyClustersMut<'_>, frame: MotionFrame) 
 }
 
 /// Follow the present speed of the moving block that the body is over.
-pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: MotionFrame, dt: f32) {
-    if clusters.ground.on_ground || clusters.flight.frame_run == 0.0 || dt <= 0.0 {
+pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: MotionFrame, tick: f32) {
+    if clusters.ground.on_ground || clusters.flight.frame_run == 0.0 || tick <= 0.0 {
         return;
     }
     let (down, side) = (frame.down(), frame.side());
@@ -87,7 +96,7 @@ pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: M
         .iter()
         .filter(|block| block.velocity != Vec2::ZERO)
         .filter_map(|block| {
-            let run = block.velocity.dot(side) / dt;
+            let run = block.velocity.dot(side) / tick;
             let (a, b) = across(&block.aabb);
             // The head side of the block is its top.
             let drop = block.aabb.min.dot(down).min(block.aabb.max.dot(down)) - feet;
@@ -103,25 +112,25 @@ pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: M
 
 /// The side sweep changed the body's speed along the run axis: a wall took it.
 /// The body now has the wall's motion.
-pub(super) fn meet_wall(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, before: Vec2, dt: f32) {
+pub(super) fn meet_wall(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, before: Vec2, tick: f32) {
     let along = clusters.kinematics.vel.dot(frame.side());
     if clusters.flight.frame_run == 0.0 || clusters.ground.on_ground || along == before.dot(frame.side()) {
         return;
     }
-    let wall = surface_run(contacts, ContactKind::Side, frame, dt).unwrap_or(0.0);
+    let wall = surface_run(contacts, ContactKind::Side, frame, tick).unwrap_or(0.0);
     add_run(clusters.kinematics, frame, wall - along);
     clusters.flight.frame_run = wall;
 }
 
 /// The end of a step. `stood` says if the body stood when the sweeps began.
-pub(super) fn settle(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, stood: bool, dt: f32) {
+pub(super) fn settle(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, stood: bool, tick: f32) {
     if !clusters.ground.on_ground {
         if stood {
             leave(clusters.kinematics, clusters.flight, frame);
         }
         return;
     }
-    let Some(run) = surface_run(contacts, ContactKind::Support, frame, dt) else { return };
+    let Some(run) = surface_run(contacts, ContactKind::Support, frame, tick) else { return };
     if !stood {
         // The velocity is relative to the new support from here on.
         add_run(clusters.kinematics, frame, -run);

@@ -3,7 +3,7 @@
 // with no Rust build.
 (
     // How long the level holds on her death before it starts again. Sized by
-    // the music, not by taste: `mary_o_you_died` is four bars of 2/4 at 150
+    // the music, not by taste: `mary_o_you_died` is two bars of 4/4 at 150
     // bpm (eight beats, 3.2 s), and its last chord is the low thud the whole
     // cue exists to land. If the score's tempo or bar count changes, this
     // number changes with it.

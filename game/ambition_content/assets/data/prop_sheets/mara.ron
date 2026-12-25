@@ -1,0 +1,17 @@
+// The `mara_*` prop sheets. The fields are in `README.md` here.
+{
+    // Mara Town, in the Unfinished dimension (`targets/props/mara_town_props.py`).
+    "mara_house": (),
+    "mara_clock_tower": (),
+    "mara_clock_hands": (),
+    "mara_gatehouse": (),
+    "mara_gear_large": (),
+    "mara_gear_small": (),
+    "mara_lighthouse": (),
+    "mara_light_beam": (),
+    "mara_rowboat": (),
+    "mara_works_board": (),
+    "mara_tavern_wall": (backdrop: true),
+    "mara_tavern_bar": (),
+    "mara_tavern_table": (),
+}

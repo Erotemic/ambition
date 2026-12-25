@@ -26,9 +26,9 @@ pub(super) fn spawn_cue(
         match *layer {
             LookLayer::Particles { .. } => spawn_particles(commands, scope, world, at, layer, salt),
             LookLayer::Rings { count, width, seconds, color } => {
-                light::spawn_ground_rings(commands, scope, world, at.pos, at.ring, width * at.size, count, seconds, color)
+                light::spawn_ground_rings(commands, scope, world, at.pos, at.up, at.ring, width * at.size, count, seconds, color)
             }
-            LookLayer::Flash { reach, color } => light::spawn_kick_flash(commands, scope, world, at.pos, reach * at.size, color, salt),
+            LookLayer::Flash { reach, color } => light::spawn_kick_flash(commands, scope, world, at.pos, at.up, reach * at.size, color, salt),
         }
     }
 }

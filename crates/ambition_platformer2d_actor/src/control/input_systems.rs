@@ -181,8 +181,9 @@ pub fn interaction_input_system(
     // Hit-stun gate reads the DRIVEN body's reaction state — the body actually
     // being driven by this seat, home avatar or possessed actor.
     combat_q: Query<&ambition_characters::actor::BodyCombat>,
-    // A flying body moves with Up, so Up is not a gesture for it.
-    flight_q: Query<&ae::BodyFlightState>,
+    // Whether Up moves the body, and so is not a gesture: it flies, swims, or
+    // climbs a ladder or a wall.
+    up_moves: Query<(Option<&ae::BodyFlightState>, Option<&ae::BodyMotionFacts>, Option<&ae::BodyModeState>)>,
     primary_q: Query<
         Entity,
         (
@@ -225,12 +226,16 @@ pub fn interaction_input_system(
             || frame.pressed(ControlButton::BURST) || frame.pressed(ControlButton::GRAB) || frame.held(ControlButton::SHIELD)
             || frame.pressed(ControlButton::PROJECTILE) || frame.held(ControlButton::PROJECTILE)
             || frame.pressed(ControlButton::BLINK) || frame.held(ControlButton::BLINK);
-        // Flying, Up is the way up, so it is neither a held-Up interact (that
+        // Flying, swimming or climbing, Up is the way up, so it is neither a held-Up interact (that
         // would talk to whoever the body flies past) nor a double-tap door
         // request.
         let up_moves_the_body = body
-            .and_then(|body| flight_q.get(body).ok())
-            .is_some_and(|flight| flight.fly_enabled);
+            .and_then(|body| up_moves.get(body).ok())
+            .is_some_and(|(flight, motion, mode)| {
+                flight.is_some_and(|flight| flight.fly_enabled)
+                    || motion.is_some_and(|motion| motion.wall_climbing || motion.swimming)
+                    || mode.is_some_and(|mode| mode.body_mode == ae::BodyMode::Climbing)
+            });
         if direction_is_claimed || up_moves_the_body {
             interaction.cancel_up_interact(feel.interaction_hold_time);
         }
@@ -599,6 +604,35 @@ mod interaction_suppression_tests {
             }
         }
         assert_eq!(fired, [true, true], "releasing Up permits a new deliberate hold");
+    }
+
+    /// Up that climbs or swims is the way up, not a held interact.
+    #[test]
+    fn up_that_moves_the_body_does_not_interact() {
+        use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames, SlotControls};
+        let interacts = |mode: ae::BodyMode, motion: ae::BodyMotionFacts| {
+            let mut app = App::new();
+            app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
+            app.init_resource::<FeelTuning>();
+            app.init_resource::<SlotInteractionState>();
+            app.init_resource::<SeatRawFrames>();
+            app.init_resource::<SlotControls>();
+            app.add_systems(Update, (derive_slot_direction_gestures, interaction_input_system).chain());
+            app.world_mut().spawn((PlayerEntity, PrimaryPlayer, DrivingParticipant(PlayerSlot::PRIMARY),
+                BodyCombat::default(), motion, ae::BodyModeState { body_mode: mode, ..Default::default() }));
+            (0..180).any(|tick| {
+                app.world_mut().resource_mut::<SeatRawFrames>().set(PlayerSlot::PRIMARY, ControlFrame {
+                    axis_y: -1.0, up_pressed: tick == 0, ..Default::default()
+                });
+                app.update();
+                app.world().resource::<SlotInteractionState>().primary().buffered()
+            })
+        };
+        let still = ae::BodyMotionFacts::default();
+        assert!(interacts(ae::BodyMode::Standing, still), "control: a standing body's held Up interacts");
+        assert!(!interacts(ae::BodyMode::Climbing, still));
+        assert!(!interacts(ae::BodyMode::Standing, ae::BodyMotionFacts { swimming: true, ..still }));
+        assert!(!interacts(ae::BodyMode::Standing, ae::BodyMotionFacts { wall_climbing: true, ..still }));
     }
 
     #[test]

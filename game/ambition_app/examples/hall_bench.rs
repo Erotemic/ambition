@@ -186,6 +186,16 @@ fn main() {
         *statuses.entry(motion.status()).or_insert(0usize) += 1;
     }
     println!("[hall_bench] motion={statuses:?}");
+    // Who still pays for a whole step, and why.
+    let mut stepped: Vec<_> = world
+        .query::<(&SettledMotion, &ambition_platformer2d::engine_core::BodyKinematics, Option<&bevy::prelude::Name>)>()
+        .iter(world)
+        .filter(|(motion, ..)| !motion.reused())
+        .map(|(motion, body, name)| format!("{:?} x={:.0} v=({:.0},{:.0}) {}", motion.status(), body.pos.x, body.vel.x, body.vel.y,
+            name.map_or("?", |name| name.as_str())))
+        .collect();
+    stepped.sort();
+    println!("[hall_bench] stepped:\n  {}", stepped.join("\n  "));
 }
 
 /// Build the route map of each kind of body in the room: of the whole room, and

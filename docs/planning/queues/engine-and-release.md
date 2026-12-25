@@ -15,7 +15,11 @@ story that we can trust.
    result in the table below. The long tests are ignored by default. Add the
    Western route as it grows.
 2. **Clear the open test failures.** New failures arrive in the requests below.
-3. **Make the package smaller.** The Android APK set is 2,565 MiB (2026-12-24, a
+3. **Make the package smaller.** *Done 2026-12-25:* a phone no longer gets the
+   separate parts of 124 songs that play only as a whole mix
+   (`unplayed_music_parts`): 375 files, 265 MiB. The files of the package are 2,217 MiB,
+   from 2,482, without the native library. This was read from the packager's own list;
+   no APK was built again. Before it, the Android APK set was 2,565 MiB (2026-12-24, a
    debug-signed arm64 build on the VM; 3,181 MiB on 2026-12-20): pictures 1,579,
    music 730, the native library 219. Nobody has run this set on a device. Lossless
    WebP makes the full-size pictures 13% smaller and decodes at the same speed
@@ -30,8 +34,8 @@ story that we can trust.
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
-   Stages 2, 3 and 7 are partly built. A crossing on the VM has no long tick. Next:
-   Jon's capture of a fast crossing with 4 CPUs, then stage 6.
+   Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
+   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows.
 
 ## Story route
 
@@ -152,12 +156,35 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its
-  [coverage](../static-code-review-2026-12-24.md#coverage) lists what was read.
-  Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
+- **Code that the static review of 2026-12-24 did not read.** Its findings are
+  settled. Read next: terrain skins, parallax, the 2.5D view, character rigs and the HUD;
   fighter `decision.rs` and `rollout.rs`; `walkable_lines.rs`; the other Python
   tools and the submodules.
 - **Some rules take world +y as down.** No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
-  `past_the_rise_line`, and the sky edge of `detect_room_transition_system`.
+  `past_the_rise_line`, the sky edge of `detect_room_transition_system`,
+  the chest `drop_point` of a boss, `FrameAlongside`, and the speech bubble over
+  a head.
+- **A boss's minions are matched by the `SimId` of their parent, not by the
+  room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
+  have two live rooms now. Compare the room, as `roster_of` does, before instanced
+  rooms come.
+- **The Mother Lode check is behind her script.** (2026-12-24) Two checks were old
+  and are corrected: she aims her lanes at each warning, and the light over a lane
+  goes when its crystal falls. The check now stops at the split: the test's player
+  is in the air, 21 px from the middle of the gap, when the blow lands
+  ("reach the gap at 978, got 957"). It is the same on each run. Find if the
+  warning is too short from there, or if the test starts its walk too late:
+  `dev_checks::the_elemental_mine::mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight`.
+- **Arrivals inside a painted wall.** (static review S56) The map validator now warns
+  of them: `science.ldtk` (the exit `LoadingZone-409754` of
+  `orbital_station_tether_terminus` is all inside the wall, and two arrivals are 11
+  and 13 px in), 7 in `sandbox.ldtk` (1 to 9 px) and `clearing_from_meadow` in
+  `fantasy.ldtk` (16 px). The game moves the body out, so a door can put it at a
+  place that the author did not choose.
+- **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
+  feature. `cargo test -p` of a set without `ambition_app` stops on it.
+- **Two unit tests fail on main.** (2026-12-24)
+  `items_that_replace_each_other_share_a_box` (the inventory page has no place for
+  `gatepart`) and `a_cart_drawn_from_parts_keeps_its_rider_between_its_panels`.

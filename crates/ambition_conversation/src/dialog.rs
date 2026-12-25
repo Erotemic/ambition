@@ -157,6 +157,13 @@ pub struct YarnBridgePlugin;
 impl Plugin for YarnBridgePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(ambition_dialog::YarnBridgePlugin);
+        // The variables of the last session's talks go with it.
+        app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeRetired>();
+        app.add_systems(
+            Update,
+            ambition_dialog::retire_dialogue_runner
+                .run_if(on_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeRetired>),
+        );
         // It acts only in the dialogue mode, so it runs only there.
         app.add_systems(
             Update,

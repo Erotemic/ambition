@@ -8,7 +8,7 @@
         // (`art_pod_bay_door`); pull its memory module to open the door.
         "npc_art_t71": (
             display_name: "T-71",
-            // The old model, before the famous one; a parody of the robot from the future.
+            // The old model, before the famous one, and a painter of storms; a parody of the robot from the future.
             manifest: "sprites/full/art_t71_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -20,7 +20,7 @@
             tags: ["townsfolk", "art", "film", "machine", "robot", "peaceful"],
             barks: (
                 on_hit: ["I'll be back. After repairs.", "Minor damage. Major feelings."],
-                idle: ["I'll be back.", "I'll be back. ...I have not left yet. I am practising."],
+                idle: ["I'll be back.", "I'll be back. ...I have not left yet. I am practising.", "A storm is coming. I have mixed the blue for it."],
                 hall: ["I need your clothes, your boots, and the instructions for this jacket. Which hole is for the arm?", "I am the model before the famous one. I said 'I'll be back' first. Nobody was listening, so I came back to say it again."],
             ),
             hall_dialogue_id: Some("hall_npc_art_t71"),

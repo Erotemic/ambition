@@ -1802,11 +1802,13 @@ pub fn finalize_room_publication(world: &mut World, publication: PublicationHand
     // publication no longer carries a replacement that has already been applied.
     // The publication itself survives until its verdict has been read — see
     // `begin_publication`.
+    let mut published = None;
     if let Some(pending) = world
         .get_entity_mut(publication.0)
         .ok()
         .and_then(|mut entity| entity.take::<PendingWorldReplacement>())
     {
+        published = pending.publishes_as();
         apply_world_replacement(world, pending, target);
     }
     if let Some(publication) = world.get::<RoomPublication>(publication.0) {
@@ -1826,7 +1828,7 @@ pub fn finalize_room_publication(world: &mut World, publication: PublicationHand
     // can declare a custody supersession too. An undrained ledger is strictly
     // worse than the Model B window it replaces — a permanently stale hand
     // rather than a duplicate that closes itself inside the frame.
-    let stripped = super::custody_handoffs::apply_custody_handoffs(world, publication, target);
+    let stripped = super::custody_handoffs::apply_custody_handoffs(world, publication, published);
     ambition_platformer2d_shared_tangle::world_log::world_event(format_args!(
         "room-loaded {room_id} ({admitted} roots admitted, \
          {} declared departures retired, {} left to their custodian, \

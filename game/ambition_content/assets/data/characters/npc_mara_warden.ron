@@ -1,0 +1,22 @@
+(
+    characters: {
+        "npc_mara_warden": (
+            display_name: "Warden Mara",
+            // Mara Town only: its name, face and trade are the joke of that town. Do not reuse them.
+            manifest: "sprites/full/mara_warden_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            cast: (importance: Background),
+            tags: ["townsfolk", "unfinished", "peaceful"],
+            barks: (
+                idle: ["I ward.", "The gate is warded."],
+                hall: ["This gate is warded. It doesn't close. It's still warded."],
+            ),
+            hall_dialogue_id: Some("hall_npc_mara_warden"),
+        ),
+    },
+)

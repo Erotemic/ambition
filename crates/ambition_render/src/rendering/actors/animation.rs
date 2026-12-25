@@ -491,10 +491,10 @@ pub fn animate_props(
             Entity,
             SheetBinding,
             &mut CharacterAnimator,
-            &PropVisual,
+            Ref<PropVisual>,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
             Option<&super::super::primitives::PropClip>,
-            Option<&super::super::primitives::PropTint>,
+            Option<Ref<super::super::primitives::PropTint>>,
         ),
         Without<super::super::primitives::PortalSprite>,
     >,
@@ -502,6 +502,19 @@ pub fn animate_props(
     // ADR 0011: per-entity proper time. A prop that must tick while the world
     // is frozen gets a non-1.0 `ProperTimeScale`.
     for (entity, mut binding, mut animator, prop, scale, clip, tint) in &mut query {
+        // A picture that holds still and was drawn is not drawn again: most of
+        // the hundreds of props of a wide room are such. This system's own
+        // write is not a change to it.
+        if clip.is_none()
+            && animator.holds_one_picture()
+            // Drawn before: its size and anchor were read.
+            && animator.render_basis.is_some()
+            && !animator.is_changed()
+            && !prop.is_changed()
+            && !tint.as_ref().is_some_and(|tint| tint.is_changed())
+        {
+            continue;
+        }
         // Static-until-moving props use dt = 0, so `tick` does not advance.
         let dt = if PROP_KINDS_STATIC_UNTIL_MOVING.contains(&prop.kind.as_str()) {
             0.0
@@ -531,6 +544,46 @@ pub fn animate_props(
 #[cfg(test)]
 mod tests {
     use super::{generic_feature_anim_owns, FeatureVisualKind};
+
+    /// A prop whose picture has one frame is drawn once, and again only when
+    /// something about it changes.
+    #[test]
+    fn a_still_prop_is_drawn_again_only_after_a_change() {
+        use crate::rendering::primitives::{PropTint, PropVisual};
+        use ambition_sprite_sheet::character::{sheets::{try_load_spec_for_target, SheetTuning}, CharacterAnimator, CharacterSpriteAsset, CharacterSpritePage};
+        use bevy::prelude::*;
+        let content = ambition_sprite_sheet::test_support::shared_sprites();
+        let asset = CharacterSpriteAsset {
+            texture: Handle::default(), layout: Handle::default(),
+            spec: try_load_spec_for_target(&content, "super_mary_o_pipe_top", &SheetTuning::new(1.0, 0)).expect("the pipe-head sheet"),
+            pages: vec![CharacterSpritePage { texture: Handle::default(), layout: Handle::default() }],
+            requested_tier: Default::default(), resolved_tier: Default::default(), rigged: None,
+        };
+        let mut app = App::new();
+        app.init_resource::<Time>();
+        app.init_resource::<ambition_time::ClockState>();
+        app.add_systems(Update, super::animate_props);
+        let visual = PropVisual {
+            id: "pipe".into(), kind: "super_mary_o_pipe_top".into(), name: "pipe".into(), size: Vec2::splat(32.0),
+            draw: Default::default(), flip_x: false, flip_y: false,
+        };
+        let prop = app.world_mut().spawn((
+            visual, Transform::default(), PropTint(Color::WHITE), CharacterAnimator::new(&asset),
+            Sprite { custom_size: Some(Vec2::splat(32.0)), texture_atlas: Some(TextureAtlas::default()), ..default() },
+        )).id();
+        app.update();
+        assert!(app.world().get::<CharacterAnimator>(prop).unwrap().holds_one_picture());
+        let colour = |app: &App| app.world().get::<Sprite>(prop).unwrap().color;
+        // A colour that only a new draw would take away.
+        app.world_mut().get_mut::<Sprite>(prop).unwrap().color = Color::BLACK;
+        app.update();
+        assert_eq!(colour(&app), Color::BLACK, "a still prop is left alone");
+        let red = Color::srgb(1.0, 0.0, 0.0);
+        app.world_mut().get_mut::<PropTint>(prop).unwrap().0 = red;
+        app.update();
+        assert_eq!(colour(&app), red, "a new tint is drawn");
+    }
+
     use ambition_sprite_sheet::character::sheets::{available_sheet_keys, record_for_sheet_key};
 
     #[test]

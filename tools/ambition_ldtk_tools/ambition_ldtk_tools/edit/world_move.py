@@ -45,11 +45,13 @@ import argparse
 import copy
 import sys
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 from ambition_ldtk_tools import generated_record, room_overrides
 from ambition_ldtk_tools.ldtk import scenery_file
 from ambition_ldtk_tools.ldtk.io import load_project, write_project
+from ambition_ldtk_tools.ldtk.transaction import _edit_lock, _FileVersion
 
 
 def _levels(project: dict) -> list[dict]:
@@ -214,6 +216,36 @@ def prepare_records(source: Path, target: Path, names: list[str]) -> Callable[[]
     return publish
 
 
+def commit(source: Path, target: Path, projects: tuple[dict, dict], read: list[_FileVersion],
+           publish_records: Callable[[], None]) -> None:
+    """Write both worlds and their records, or neither: under the edit locks of
+    both, only if no file changed since it was `read`, and with every file put
+    back if a write fails."""
+    with ExitStack() as locks:
+        for path in sorted({Path(source).resolve(), Path(target).resolve()}):
+            locks.enter_context(_edit_lock(path))
+        for version in read:
+            version.check()
+        try:
+            # The target first: a stop here leaves a level twice, never lost.
+            write_project(target, projects[1])
+            write_project(source, projects[0])
+            publish_records()
+        except BaseException:
+            for version in read:
+                if version.contents is None:
+                    version.resolved.unlink(missing_ok=True)
+                else:
+                    version.resolved.write_bytes(version.contents)
+            raise
+
+
+def files_of(world: Path) -> list[_FileVersion]:
+    """The files a move can write for `world`, as they are now."""
+    return [_FileVersion.capture(path) for path in (
+        Path(world), generated_record.record_path(world), room_overrides.path_for(world), scenery_file.path_for(world))]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
@@ -227,6 +259,7 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
+    read = files_of(args.source) + files_of(args.target)
     source = load_project(args.source)
     if args.init:
         if args.target.exists():
@@ -270,9 +303,7 @@ def main(argv=None) -> int:
     if args.dry_run:
         print(f"dry run: {len(names)} level(s) would move")
         return 0
-    write_project(args.target, target)
-    write_project(args.source, source)
-    publish_records()
+    commit(args.source, args.target, (source, target), read, publish_records)
     print(f"moved {len(names)} level(s) from {args.source} to {args.target}")
     return 0
 

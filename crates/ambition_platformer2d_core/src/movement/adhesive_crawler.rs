@@ -242,7 +242,9 @@ pub(super) fn step_crawler(
             surface_probe_half(Vec2::new(-normal.y, normal.x), normal, body_long, body_thick),
         );
         if let Some(block) = world.first_overlapping_block(probe, cling_pred) {
-            clusters.kinematics.pos += block.velocity;
+            // Its share of the tick: a crossing cuts the tick into parts.
+            let [start, end] = crate::frame::thread::step_window(admission);
+            clusters.kinematics.pos += block.velocity * (end - start) as f32;
         }
     }
     if !crawling {
@@ -381,12 +383,13 @@ fn crawl_chain(
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
     refusal: &mut Option<crate::frame::thread::Refusal>,
 ) {
-    let Some(surface) = world.chains.get(chain as usize) else {
+    let Some((chain, s)) = same_chain(world, clusters.kinematics, chain, s) else {
         // The clung geometry is gone (room swap without a transit): fall.
         motion.detach();
         fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
         return;
     };
+    let surface = &world.chains[chain as usize];
     let speed = motion.params.crawl_speed * direction;
     let mut next_s = s + speed * dt;
     let total = surface.total_length();
@@ -427,6 +430,34 @@ fn crawl_chain(
             segment: f.segment as u32,
         },
     });
+}
+
+/// The chain a crawler is on, and its place there, in the list of chains as it
+/// is now. A hidden line or a portal's cut changes the list, and an index kept
+/// from the last tick then names another chain, or a piece that ends before
+/// the body. The body stands where its chain is, so the chain it stands on is
+/// the one. `None` when no chain is under it.
+fn same_chain(world: &World, body: &crate::BodyKinematics, chain: u32, s: f32) -> Option<(u32, f32)> {
+    let thick = body.size().y * 0.5;
+    let gap = |surface: &crate::SurfaceChain, s: f32| {
+        let at = surface.frame_at(s);
+        (at.point + at.normal * thick).distance(body.pos)
+    };
+    let reach = |surface: &crate::SurfaceChain| thick + surface.velocity.length();
+    if let Some(surface) = world.chains.get(chain as usize) {
+        // The points of a chain that turns or changes shape travel by more
+        // than its velocity, so distance does not tell that one apart.
+        if surface.turn != 0.0 || surface.deforms() || gap(surface, s) <= reach(surface) {
+            return Some((chain, s));
+        }
+    }
+    world.chains.iter().enumerate()
+        .filter(|(_, surface)| surface.points.len() >= 2)
+        .map(|(index, surface)| (index, surface, surface.project(body.pos).0))
+        .map(|(index, surface, s)| (gap(surface, s), reach(surface), index as u32, s))
+        .filter(|(gap, reach, ..)| gap <= reach)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, _, index, s)| (index, s))
 }
 
 /// While falling, the first chain whose rideable side the body's underside

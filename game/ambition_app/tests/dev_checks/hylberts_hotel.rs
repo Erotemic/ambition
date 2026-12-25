@@ -950,6 +950,9 @@ fn a_round_that_is_loaded_in_the_middle_keeps_its_doors() {
                 .expect("the runner of the last session ends");
         });
         assert_eq!(round.won, switch == (round.pick != round.car), "{round:?}");
+        if round.won {
+            the_show_goes_on(&mut app);
+        }
     }
 }
 

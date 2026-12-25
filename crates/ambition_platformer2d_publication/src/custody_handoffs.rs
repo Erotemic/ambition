@@ -307,7 +307,7 @@ mod custody_handoff_tests {
         for (built_in, stripped) in [(room, 1), (room.next(), 0)] {
             let mut world = World::new();
             for live in [room, room.next()] {
-                ambition_platformer2d_shared_tangle::lifecycle::spawn_live_room(&mut world, live, ());
+                ambition_platformer2d_shared_tangle::lifecycle::spawn_live_room(&mut world, live, Name::new("live room"));
             }
             let (holder, item) = a_hand_holding(&mut world, "body", "item");
             let publication = a_publication(&mut world);

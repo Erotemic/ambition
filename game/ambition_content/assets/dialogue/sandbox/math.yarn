@@ -388,23 +388,23 @@ title: hotel_monty_carlo__switch
 ---
 // The round is in the save (its flags) and these numbers are not: a game that
 // is loaded in the middle of a round reads them again.
-<<if verdict("world.flag_set", "monty_pick_1")>>
+<<if verdict("world.flag_set", "monty_pick_1") == "satisfied">>
     <<set $monty_pick to 1>>
-<<elseif verdict("world.flag_set", "monty_pick_2")>>
+<<elseif verdict("world.flag_set", "monty_pick_2") == "satisfied">>
     <<set $monty_pick to 2>>
 <<else>>
     <<set $monty_pick to 3>>
 <<endif>>
-<<if verdict("world.flag_set", "monty_host_1")>>
+<<if verdict("world.flag_set", "monty_host_1") == "satisfied">>
     <<set $monty_goat to 1>>
-<<elseif verdict("world.flag_set", "monty_host_2")>>
+<<elseif verdict("world.flag_set", "monty_host_2") == "satisfied">>
     <<set $monty_goat to 2>>
 <<else>>
     <<set $monty_goat to 3>>
 <<endif>>
-<<if verdict("world.flag_set", "monty_car_is_1")>>
+<<if verdict("world.flag_set", "monty_car_is_1") == "satisfied">>
     <<set $monty_car to 1>>
-<<elseif verdict("world.flag_set", "monty_car_is_2")>>
+<<elseif verdict("world.flag_set", "monty_car_is_2") == "satisfied">>
     <<set $monty_car to 2>>
 <<else>>
     <<set $monty_car to 3>>
@@ -442,26 +442,26 @@ Monty Carlo: Behind door number {$monty_final}...
 title: hotel_monty_carlo__lost
 ---
 // Read from the round's flags, as in `__switch`.
-<<if verdict("world.flag_set", "monty_car_is_1")>>
+<<if verdict("world.flag_set", "monty_car_is_1") == "satisfied">>
     <<set $monty_car to 1>>
-<<elseif verdict("world.flag_set", "monty_car_is_2")>>
+<<elseif verdict("world.flag_set", "monty_car_is_2") == "satisfied">>
     <<set $monty_car to 2>>
 <<else>>
     <<set $monty_car to 3>>
 <<endif>>
 <<set $monty_switched to true>>
-<<if verdict("world.flag_set", "monty_pick_1")>>
-    <<if verdict("world.flag_set", "monty_final_1")>>
+<<if verdict("world.flag_set", "monty_pick_1") == "satisfied">>
+    <<if verdict("world.flag_set", "monty_final_1") == "satisfied">>
         <<set $monty_switched to false>>
     <<endif>>
 <<endif>>
-<<if verdict("world.flag_set", "monty_pick_2")>>
-    <<if verdict("world.flag_set", "monty_final_2")>>
+<<if verdict("world.flag_set", "monty_pick_2") == "satisfied">>
+    <<if verdict("world.flag_set", "monty_final_2") == "satisfied">>
         <<set $monty_switched to false>>
     <<endif>>
 <<endif>>
-<<if verdict("world.flag_set", "monty_pick_3")>>
-    <<if verdict("world.flag_set", "monty_final_3")>>
+<<if verdict("world.flag_set", "monty_pick_3") == "satisfied">>
+    <<if verdict("world.flag_set", "monty_final_3") == "satisfied">>
         <<set $monty_switched to false>>
     <<endif>>
 <<endif>>

@@ -2610,3 +2610,33 @@ fn a_rider_stays_on_its_block_when_an_earlier_block_goes() {
     assert_eq!(on(&model), Some(SurfaceRef::Chain(0)));
     assert!(scratch.kinematics.pos.distance(before) < 1.0, "moved from {before} to {}", scratch.kinematics.pos);
 }
+
+/// A crawler's chain is named by its place in the room's list. When a chain
+/// before it goes, or is cut in two, the crawler stays on its own.
+#[test]
+fn a_crawler_stays_on_its_chain_when_the_list_of_chains_changes() {
+    let line = |name: &str, x0: f32, x1: f32, y: f32| SurfaceChain::open(name, vec![Vec2::new(x0, y), Vec2::new(x1, y)]);
+    let world = |chains: Vec<SurfaceChain>| World::new("crawl", Vec2::splat(2000.0), Vec2::splat(500.0), vec![]).with_chains(chains);
+    let own = || line("own", 100.0, 900.0, 500.0);
+    let far = || line("far", 100.0, 900.0, 1500.0);
+    let cases = [
+        ("a chain before it goes", world(vec![own()])),
+        ("a chain before it is cut in two", world(vec![line("far", 100.0, 300.0, 1500.0), line("far", 400.0, 900.0, 1500.0), own()])),
+        ("its own chain is cut behind it", world(vec![far(), line("own", 100.0, 200.0, 500.0), line("own", 300.0, 900.0, 500.0)])),
+    ];
+    for (case, after) in cases {
+        let before = world(vec![far(), own()]);
+        let start = Vec2::new(600.0, 492.0);
+        let mut scratch = BodyClusterScratch::new_with_abilities(start, AbilitySet::default());
+        scratch.kinematics.canonical_size = Vec2::new(24.0, 16.0);
+        let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
+            params: CrawlerParams::default(),
+            state: CrawlerState::attached_to_chain(1, 500.0),
+            ..Default::default()
+        });
+        let frame = MotionFrame::from_direction(Vec2::Y, 900.0);
+        assert_eq!(step(&mut model, &before, &mut scratch, frame, InputState::default()).support, SupportFact::Attached);
+        assert_eq!(step(&mut model, &after, &mut scratch, frame, InputState::default()).support, SupportFact::Attached, "{case}");
+        assert!(scratch.kinematics.pos.distance(start) < 1.0, "{case}: the crawler went to {:?}", scratch.kinematics.pos);
+    }
+}

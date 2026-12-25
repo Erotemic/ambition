@@ -701,7 +701,11 @@ pub(super) fn integrate_velocity_clusters(
         if let Some(support) = support.filter(|contact| matches!(contact.source,
             crate::collision_semantics::ContactSource::Block { .. })) {
             let g = frame.down();
-            let carry = support.surface_velocity - support.surface_velocity.dot(g) * g;
+            // The part of the tick this step covers: a crossing cuts the tick,
+            // and each part carries its own share (`continuation`).
+            let [start, end] = crate::frame::thread::step_window(admission);
+            let surface_step = support.surface_velocity * (end - start) as f32;
+            let carry = surface_step - surface_step.dot(g) * g;
             let along = match side_axis {
                 crate::collision_semantics::Axis::X => carry.x,
                 crate::collision_semantics::Axis::Y => carry.y,

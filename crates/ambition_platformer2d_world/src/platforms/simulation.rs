@@ -112,7 +112,7 @@ fn advance_moving_platforms(
         ),
         Without<ExternalOccupant>,
     >,
-    bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::DepthPlane>), Without<ae::BodyInStorage>>,
+    bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::SweepSample>, Option<&ae::DepthPlane>), Without<ae::BodyInStorage>>,
     policy: Option<Res<ae::crush::CrushPolicy>>,
     carried: Option<Res<super::obstruction::CarriedObstructions>>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -158,17 +158,24 @@ fn advance_moving_platforms(
             if delta == ae::Vec2::ZERO { continue; }
             let own = before.as_collision_block().id;
             let carried_here = carried.as_deref().map_or_else(Vec::new, |carried| carried.of(&own));
-            let obstacles: Vec<super::obstruction::Obstacle> = bodies.iter()
-                .filter(|(body, _, depth)| depth.is_none_or(|depth| depth.is_playable()) && live.of(*body) == room
+            // A one-way support stops a body that is pushed onto it along that
+            // body's own down, so each body has its own solids.
+            let pushed_onto = |down: ae::Vec2| {
+                let along_gravity = delta.normalize_or_zero().dot(down) > 0.5;
+                let mut solids = geometry.map_or_else(Vec::new,
+                    |geometry| super::obstruction::pushing_solids(&geometry.0, delta, down, &own));
+                solids.extend(others.iter().filter(|(id, _, one_way)| *id != own && (!*one_way || along_gravity))
+                    .map(|(_, aabb, _)| *aabb));
+                solids
+            };
+            let mut accepted = bodies.iter()
+                .filter(|(body, _, _, depth)| depth.is_none_or(|depth| depth.is_playable()) && live.of(*body) == room
                     && !carried_here.iter().any(|through| through.body == *body))
-                .map(|(_, kin, _)| super::obstruction::Obstacle { aabb: kin.aabb() })
-                .collect();
-            let along_gravity = delta.normalize_or_zero().dot(ae::DEFAULT_GRAVITY_DIR) > 0.5;
-            let mut solids = geometry.map_or_else(Vec::new,
-                |geometry| super::obstruction::pushing_solids(&geometry.0, delta, ae::DEFAULT_GRAVITY_DIR, &own));
-            solids.extend(others.iter().filter(|(id, _, one_way)| *id != own && (!*one_way || along_gravity))
-                .map(|(_, aabb, _)| *aabb));
-            let mut accepted = super::obstruction::accepted_fraction(before.aabb(), delta, allowance, &obstacles, &solids);
+                .map(|(_, kin, sample, _)| (super::obstruction::Obstacle { aabb: kin.aabb() },
+                    ae::SweepSample::down_or(sample, ae::DEFAULT_GRAVITY_DIR)))
+                .filter(|(obstacle, _)| super::obstruction::time_of_contact(before.aabb(), delta, obstacle.aabb).is_some_and(|at| at < 1.0))
+                .map(|(obstacle, down)| super::obstruction::accepted_fraction(before.aabb(), delta, allowance, &[obstacle], &pushed_onto(down)))
+                .fold(1.0_f32, f32::min);
             accepted = accepted.min(super::obstruction::accepted_through(delta, allowance, &carried_here));
             if accepted < 1.0 {
                 *platform = before;

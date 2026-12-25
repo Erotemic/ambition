@@ -1,5 +1,5 @@
 //! Shrine visuals: the obelisk sprite sync and activation-pulse animation.
-//! Reads the sim shrine state (`HealShrine` and the `ShrineActivationPulse`
+//! Reads the sim shrine state (`HealShrine` and the rests in `ShrinesView`
 //! resource) from the read-model seam.
 
 use super::sheet_atlas::{atlas_layout_from_record, row_playback, RowPlayback};
@@ -8,7 +8,6 @@ use ambition_platformer2d_shared_tangle::binding::BindingLedger;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
-use ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse;
 use ambition_sim_view::{ShrineFact, ShrinesView};
 use ambition_sprite_sheet::{SheetRecord, SheetRegistry};
 use bevy::prelude::*;
@@ -188,18 +187,17 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
 
 pub fn animate_shrine_visuals(
     presentation_time: ambition_time::PresentationTime,
-    // Read-only: the pulse timer ticks on the sim side
-    // (`sim_view::tick_shrine_activation_pulse`).
-    activation: Res<ShrineActivationPulse>,
+    shrines: Res<ShrinesView>,
     mut visuals: Query<
-        (WorldSpriteRaster, &mut ShrineVisualAnim, &ShrineVisualAtlas),
+        (WorldSpriteRaster, &mut ShrineVisualAnim, &ShrineVisualAtlas, &ShrineVisualKey),
         With<ShrineVisual>,
     >,
 ) {
     let dt = presentation_time.scaled_dt();
-    let active = activation.remaining > 0.0;
+    let activated: HashSet<u64> = shrines.0.iter().filter(|shrine| shrine.activated).map(shrine_visual_key).collect();
 
-    for (mut art, mut anim, atlas) in &mut visuals {
+    for (mut art, mut anim, atlas, key) in &mut visuals {
+        let active = activated.contains(&key.0);
         let target = if active {
             ShrineVisualMode::Activate
         } else {
@@ -405,6 +403,7 @@ mod tests {
         let shrine = |room| ShrineFact {
             pos: ae::Vec2::new(100.0, 200.0),
             half_extent: ae::Vec2::new(16.0, 32.0),
+            activated: room == Some(second),
             room,
         };
         app.insert_resource(ShrinesView(vec![
@@ -425,6 +424,16 @@ mod tests {
             vec![Some(LiveRoomInstance::ACTIVATION.ordinal()), Some(second.ordinal())],
             "each live instance must draw its own shrine, stamped with its room"
         );
+
+        // Only the shrine that a body rested at plays its active row.
+        app.insert_resource(ambition_time::ClockState::default());
+        app.add_systems(Update, animate_shrine_visuals);
+        app.update();
+        let world = app.world_mut();
+        let mut q = world.query::<(&InRoomInstance, &ShrineVisualAnim)>();
+        for (room, anim) in q.iter(world) {
+            assert_eq!(anim.mode == ShrineVisualMode::Activate, room.0 == second, "{:?}", room.0);
+        }
 
         // The second instance's shrine goes (its room retired): its visual
         // goes with it, and the first instance keeps its own.

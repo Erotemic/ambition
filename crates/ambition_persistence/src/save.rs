@@ -372,8 +372,15 @@ impl LoadedSave {
     }
 }
 
+/// With no file there, the copy that `install_save` moved aside is read: a
+/// stop between its two moves leaves the player's save only in that copy.
 pub fn load_save(path: &Path) -> LoadedSave {
-    interpret_save(path, crate::store::read(path))
+    let read = match crate::store::read(path) {
+        Err(missing) if missing.kind() == std::io::ErrorKind::NotFound =>
+            crate::store::read(&path.with_extension("ron.bak")).map_err(|_| missing),
+        read => read,
+    };
+    interpret_save(path, read)
 }
 
 /// [`load_save`] with the read already done, so a test can drive the KEY/VALUE
@@ -1407,6 +1414,23 @@ mod tests {
             !path.with_extension("ron.bak").exists(),
             "the replacement fallback left its backup behind"
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A stop between the two moves of an install leaves the save only in its
+    /// backup, and the next start reads it from there.
+    #[test]
+    fn a_save_left_only_in_its_backup_is_read() {
+        let _g = crate::lock_data_dir();
+        let root = temp_root("backup_only");
+        let path = save_path_under(&root);
+        assert!(!load_save(&path).present, "the control: no save at all");
+        let mut save = AmbitionGameSaveData::default();
+        save.set_flag("kept", true);
+        write_save(&path, &save).unwrap();
+        fs::rename(&path, path.with_extension("ron.bak")).unwrap();
+        let loaded = load_save(&path);
+        assert!(loaded.present && loaded.writable && loaded.data.flag("kept"));
         let _ = fs::remove_dir_all(&root);
     }
 

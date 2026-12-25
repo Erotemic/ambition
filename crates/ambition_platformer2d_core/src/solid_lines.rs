@@ -46,6 +46,30 @@ pub fn push_out(body: Aabb, points: &[Vec2]) -> Option<(Vec2, Vec2)> {
     best.map(|(depth, n)| (n * depth, n))
 }
 
+/// How far along `dir` (a unit vector) a ray from `from` meets a solid
+/// outline of `world` from outside, up to `reach`.
+pub fn first_outline_hit(world: &World, from: Vec2, dir: Vec2, reach: f32) -> Option<f32> {
+    let swept = Aabb::new(from + dir * reach * 0.5, (dir * reach * 0.5).abs() + Vec2::splat(SLOP));
+    world.chains.near(swept).into_iter()
+        .filter(|chain| chain.kind == SurfaceKind::Solid && chain.closed)
+        .flat_map(|chain| (0..chain.segment_count()).map(move |i| (chain.segment(i), chain.normal(i))))
+        .filter_map(|((a, b), normal)| {
+            let facing = dir.dot(normal);
+            if facing >= 0.0 { return None; }
+            let distance = (a - from).dot(normal) / facing;
+            let edge = b - a;
+            let along = (from + dir * distance - a).dot(edge) / edge.length_squared();
+            ((0.0..=reach).contains(&distance) && (0.0..=1.0).contains(&along)).then_some(distance)
+        })
+        .min_by(f32::total_cmp)
+}
+
+/// Whether `body` is in a solid outline of `world`.
+pub fn in_solid_line(world: &World, body: Aabb) -> bool {
+    world.chains.near(body).into_iter()
+        .any(|chain| chain.kind == SurfaceKind::Solid && chain.closed && push_out(body, &chain.points).is_some())
+}
+
 /// Put `body` out of every solid outline of `world` it is in: the total move,
 /// and the normal of the last outline it was put out of.
 pub fn put_out_of_solid_lines(world: &World, mut body: Aabb) -> Option<(Vec2, Vec2)> {

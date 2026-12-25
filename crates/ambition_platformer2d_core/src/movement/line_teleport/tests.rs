@@ -85,3 +85,25 @@ fn a_body_that_fills_its_corridor_blinks_along_it() {
     let to = blink_target(&corridor, from, ae::Vec2::new(1.0, 0.0), 150.0, half);
     assert!((to.x - 250.0).abs() < 1e-3, "a body filling its corridor did not blink: {from:?} -> {to:?}");
 }
+
+/// A solid outline (a block that a portal turned) stops a line teleport and a
+/// shift in hitlag as a block does.
+#[test]
+fn a_solid_outline_stops_a_line_teleport_and_a_frozen_shift() {
+    let diamond = ae::SurfaceChain::solid("diamond", vec![
+        ae::Vec2::new(200.0, 60.0), ae::Vec2::new(240.0, 100.0), ae::Vec2::new(200.0, 140.0), ae::Vec2::new(160.0, 100.0),
+    ]);
+    let world = ae::World::new("outline", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, vec![]).with_chains(vec![diamond]);
+    let half = ae::Vec2::new(8.0, 12.0);
+    let from = ae::Vec2::new(100.0, 100.0);
+    for distance in [100.0, 400.0] {
+        let to = blink_target(&world, from, ae::Vec2::X, distance, half);
+        assert!(to.x < 160.0, "a blink of {distance} px went through, to {to:?}");
+        assert!(!ae::solid_lines::in_solid_line(&world, ae::Aabb::new(to, half)), "it ended in the outline, at {to:?}");
+    }
+    assert_eq!(blink_target(&world, from, -ae::Vec2::X, 50.0, half), ae::Vec2::new(50.0, 100.0), "away from it is free");
+
+    let mut kin = ae::BodyKinematics { pos: ae::Vec2::new(145.0, 100.0), canonical_size: half * 2.0, ..Default::default() };
+    ae::movement::shift_frozen_body(&world, &mut kin, ae::Vec2::new(12.0, 0.0));
+    assert!(!ae::solid_lines::in_solid_line(&world, kin.aabb()), "the shift left the body in the outline, at {:?}", kin.pos);
+}

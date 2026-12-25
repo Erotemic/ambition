@@ -727,6 +727,8 @@ pub struct ShrinesView(pub Vec<ShrineFact>);
 pub struct ShrineFact {
     pub pos: ae::Vec2,
     pub half_extent: ae::Vec2,
+    /// A body rested at this one a moment ago.
+    pub activated: bool,
     /// The live room of the thing this row draws (`LiveRooms::of`). The
     /// visual is placed by that room's geometry and stamped with it.
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
@@ -736,12 +738,17 @@ pub fn rebuild_shrines_view(
     mut view: ResMut<ShrinesView>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     shrines: Query<(Entity, &ambition_platformer2d_world::rest_points::HealShrine)>,
+    rests: Option<Res<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>>,
 ) {
     view.0.clear();
-    view.0.extend(shrines.iter().map(|(entity, shrine)| ShrineFact {
-        pos: shrine.pos,
-        half_extent: shrine.half_extent,
-        room: live.of(entity),
+    view.0.extend(shrines.iter().map(|(entity, shrine)| {
+        let room = live.of(entity);
+        ShrineFact {
+            pos: shrine.pos,
+            half_extent: shrine.half_extent,
+            activated: rests.as_deref().is_some_and(|rests| rests.shows_at(room, ae::Aabb::new(shrine.pos, shrine.half_extent))),
+            room,
+        }
     }));
 }
 
@@ -749,8 +756,8 @@ pub fn tick_shrine_activation_pulse(
     world_time: Res<ambition_time::WorldTime>,
     mut activation: ResMut<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>,
 ) {
-    if activation.remaining > 0.0 {
-        activation.remaining = (activation.remaining - world_time.sim_dt()).max(0.0);
+    if activation.is_showing() {
+        activation.tick(world_time.sim_dt());
     }
 }
 
@@ -1273,7 +1280,7 @@ impl Plugin for SimViewPlugin {
                     .run_if(any_with_component::<ambition_combat::extension::status::StatusClocks>)
                     .in_set(BodyClockViewSet::Contribute),
                 tick_shrine_activation_pulse.run_if(
-                    |pulse: Res<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>| pulse.remaining > 0.0,
+                    |pulse: Res<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>| pulse.is_showing(),
                 ),
             )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureViewSync),
@@ -1617,31 +1624,30 @@ mod tests {
         );
     }
 
+    /// A rest shows at the shrine it was made at, for its time, and at no
+    /// other: not one farther along the room, not the same one in another
+    /// live room.
     #[test]
-    fn shrine_pulse_ticks_down_sim_side() {
+    fn a_rest_shows_at_its_own_shrine_for_its_time() {
+        use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+        use ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse;
         let mut app = App::new();
-        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.insert_resource(ambition_time::WorldTime::new(0.1, 0.1));
-        app.insert_resource(
-            ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse { remaining: 0.25 },
-        );
+        app.init_resource::<ShrineActivationPulse>();
         app.add_systems(Update, tick_shrine_activation_pulse);
+        let here = Some(LiveRoomInstance::ACTIVATION);
+        let there = Some(LiveRoomInstance::ACTIVATION.next());
+        let at = |x: f32| ae::Aabb::new(ae::Vec2::new(x, 200.0), ae::Vec2::new(16.0, 32.0));
+        app.world_mut().resource_mut::<ShrineActivationPulse>().raise(here, at(110.0), 0.25);
+        let shows = |app: &App, room, x| app.world().resource::<ShrineActivationPulse>().shows_at(room, at(x));
         app.update();
-        let remaining = app
-            .world()
-            .resource::<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>()
-            .remaining;
-        assert!((remaining - 0.15).abs() < 1e-6);
-        for _ in 0..5 {
+        assert!(shows(&app, here, 100.0));
+        assert!(!shows(&app, here, 500.0), "a shrine farther along the room");
+        assert!(!shows(&app, there, 100.0), "the same shrine in another live room");
+        for _ in 0..3 {
             app.update();
         }
-        assert_eq!(
-            app.world()
-                .resource::<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>()
-                .remaining,
-            0.0,
-            "pulse clamps at zero"
-        );
+        assert!(!shows(&app, here, 100.0), "it ends");
     }
 }
 

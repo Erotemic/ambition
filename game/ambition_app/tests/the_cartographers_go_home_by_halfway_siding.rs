@@ -914,3 +914,86 @@ fn oiler_asks_scout_up_to_supper_and_the_household_keeps_its_hours() {
         play_until(&mut app, 60, &format!("{who} is at home"), |app| residents(app).contains(&who.to_owned()));
     }
 }
+
+/// Scout throws the samples at the site into the outcrop. A thing of one stuff
+/// goes whole, a joined thing loses one part, and a part of a gate's
+/// controller comes out as clean brass. Then Fia and Galwah go home and tell
+/// Oiler.
+#[test]
+fn the_outcrop_takes_one_part_of_a_joined_thing() {
+    use crate::alices_reading_reaches_bob::{dialog_active, tap};
+    use crate::common::world::{settle, stand_primary_at};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core::{self as ae, BodyKinematics};
+    use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
+    const SITE: &str = "frontier_high_country";
+    const FLOOR: f32 = 1424.0;
+    let go = |app: &mut App, room: &str| {
+        let body = primary_body(app);
+        cross(app, body, PlayerSlot(0), room);
+        settle(app);
+    };
+    let lying = |app: &mut App, kind: &str| {
+        let world = app.world_mut();
+        world.query::<(&GroundItem, &ItemCustody, &BodyKinematics)>().iter(world)
+            .find(|(item, custody, body)| item.spec.id == kind && custody.in_world() && body.vel == ae::Vec2::ZERO).map(|(_, _, body)| body.pos)
+    };
+    let in_hand = |app: &mut App, kind: &str| {
+        let world = app.world_mut();
+        world.query::<(&GroundItem, &ItemCustody)>().iter(world).any(|(item, custody)| item.spec.id == kind && !custody.in_world())
+    };
+    let throw = |app: &mut App, kind: &str| {
+        play_until(app, 20, &format!("a {kind} lies there and nobody is talking"), |app| lying(app, kind).is_some() && !dialog_active(app));
+        let at = lying(app, kind).unwrap();
+        stand_primary_at(app, ae::Vec2::new(at.x, FLOOR - 40.0));
+        for _ in 0..20 { app.update() }
+        tap(app, KeyCode::KeyX);
+        for _ in 0..30 { app.update() }
+        assert!(in_hand(app, kind), "Scout takes the {kind} at {at}");
+        stand_primary_at(app, ae::Vec2::new(5180.0, FLOOR - 40.0));
+        tap(app, KeyCode::ArrowRight);
+        for _ in 0..20 { app.update() }
+        tap(app, KeyCode::KeyX);
+        let fact = format!("west_outcrop_{kind}");
+        play_until(app, 6, &format!("the outcrop takes the {kind}"), |app| has(app, &fact) || has(app, &format!("{fact}_again")));
+    };
+    let mut app = begin("frontier_capital_market", &[&STEPS[..], &["west_bear_over_the_horizon", "west_oiler_went_home", "west_galwah_at_the_window",
+        "west_date_asked", "west_date_agreed", "west_left_for_the_whistle", "west_date_at_the_whistle", "west_date_talked", "west_date_dealt",
+        "west_whistle_fight", "west_whistle_quiet", "west_sharks_gone", "west_date_over", "west_date_home", "west_front_door",
+        "west_day_in_town", "west_day_after_the_whistle", "west_dinner_asked", "west_dinner_agreed", "west_went_up", "west_supper_over",
+        "west_galwah_said_good_night", "milestone.west.bear_over_the_horizon", "milestone.west.at_home"]].concat());
+    play_until(&mut app, 5, "another day", |app| has(app, "west_field_day"));
+    go(&mut app, "frontier_capital_workshop");
+    let fia = |app: &mut App| {
+        let world = app.world_mut();
+        world.query::<(&CharacterForm, &BodyKinematics)>().iter(world).find(|(form, _)| form.id() == "npc_fia").map(|(_, body)| body.pos)
+    };
+    let at = fia(&mut app).expect("Fia is in the shop");
+    stand_primary_at(&mut app, at - ae::Vec2::new(60.0, 0.0));
+    play_until(&mut app, 60, "Scout says yes", |app| has(app, "west_fia_set_out"));
+    go(&mut app, "frontier_capital_terminus");
+    play_until(&mut app, 10, "they are ahead", |app| has(app, "west_fia_went_ahead"));
+    go(&mut app, SITE);
+    crate::common::world::clear_the_foes(&mut app);
+    stand_primary_at(&mut app, ae::Vec2::new(5130.0, FLOOR - 40.0));
+    play_until(&mut app, 60, "Scout is at the site", |app| has(app, "west_research_began") && !dialog_active(app));
+    for kind in ["field_stone", "glass_jar", "mine_lantern", "rock_hammer"] {
+        throw(&mut app, kind);
+        let left = match kind { "mine_lantern" => Some("lantern_frame"), "rock_hammer" => Some("hammer_handle"), _ => None };
+        for _ in 0..60 { app.update() }
+        for remains in ["lantern_frame", "hammer_handle"] {
+            assert!(left != Some(remains) || lying(&mut app, remains).is_some(), "the {kind} leaves a {remains}");
+        }
+    }
+    play_until(&mut app, 60, "Fia brings out the part", |app| has(app, "west_part_brought_out"));
+    throw(&mut app, "gate_part");
+    play_until(&mut app, 60, "they talk about it", |app| has(app, "west_research_over"));
+    assert!(lying(&mut app, "gate_part_clean").is_some(), "the brass is left");
+    play_until(&mut app, 10, "they set out for home", |app| has(app, "west_left_the_site"));
+    go(&mut app, "frontier_capital_terminus");
+    play_until(&mut app, 10, "they are home", |app| has(app, "west_home_before_scout"));
+    go(&mut app, "frontier_capital_workshop");
+    play_until(&mut app, 90, "Oiler hears it", |app| has(app, "west_research_told") && !dialog_active(app));
+    play_until(&mut app, 5, "the milestone is reached", |app| has(app, "milestone.west.the_part_is_clean"));
+}

@@ -68,6 +68,8 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_portals::register(app);
         // The locks on its doors (`data/door_locks.ron`).
         super::door_locks::register(app);
+        // The props that take what a hand lets go into them (`data/item_wells.ron`).
+        super::items::wells::register(app);
         // The gate network its rings form (`data/gate_network.ron`).
         super::gate_network::register(app);
         super::gate_sickness::install(app);

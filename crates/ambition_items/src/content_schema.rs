@@ -13,6 +13,7 @@
 //! script asking for the id would get whichever the lookup reached first.
 
 pub mod held_item_art;
+pub mod item_wells;
 pub mod wielded_item_art;
 pub mod world_item_art;
 pub mod worn_gear;

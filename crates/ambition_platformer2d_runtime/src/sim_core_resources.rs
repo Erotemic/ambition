@@ -175,6 +175,8 @@ impl Plugin for SimCoreResourcesPlugin {
             // `resource.door_lock_phases`), and god mode's powers (one of
             // which opens every lock).
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockRegistry>()
+            // The props that take what a hand lets go into them.
+            .init_resource::<ambition_items::wells::ItemWellRegistry>()
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockPhases>()
             .init_resource::<ambition_platformer2d_core::DeveloperPowers>()
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockWants>()

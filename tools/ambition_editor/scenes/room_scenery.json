@@ -1376,6 +1376,23 @@
    ]
   },
   {
+   "room": "frontier_brine_mills",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_salt_plain_study",
+   "fit": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ],
+   "exclude_ids": ["carved-5", "dome"]
+  },
+  {
    "room": "frontier_belt_outer_salt",
    "world": "frontier.ldtk",
    "recipe": "frontier_salt_plain_study",

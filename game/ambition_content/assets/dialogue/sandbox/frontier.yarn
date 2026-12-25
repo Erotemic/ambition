@@ -736,6 +736,157 @@ Fia: I built it the day I found you. I didn't mention it, because I wasn't sure 
 Oiler: The rent's the washing up. You're the only one here that can't get scalded.
 <<command "world.set_flag" "west_supper_over" true>>
 ===
+title: research_invitation
+---
+<<command "world.set_flag" "west_research_asked" true>>
+<<present_speaker "npc_fia">>
+Fia: How's your throwing arm?
+-> Which one?
+    Fia: Whichever one isn't mine.
+-> It's in good order.
+    Fia: I know. I put it in.
+Fia: Galwah and I have a site, up in the high country. There's a cave the wind blows out of, and at the far end of it the wind stops.
+Fia: There's something in the rock there. I'd rather you saw it than have me describe it. I've tried describing it, and Galwah's still cross.
+<<jump research_invitation__ready>>
+===
+title: research_invitation__ready
+---
+<<present_speaker "npc_fia">>
+Fia: Are you coming? He's got a crate of things to throw at it.
+-> I'm coming.
+    <<command "world.set_flag" "west_research_agreed" true>>
+    Fia: West out of the terminus. Get up on the flume and follow it, or take the stream bed. When your ears stop hurting, you're there.
+-> Is it safe?
+    Fia: I've eaten lunch next to it. Don't put your hand in.
+    <<jump research_invitation__ready>>
+-> Not today.
+    Fia: It's been there longer than the railway. It'll wait.
+===
+title: research_arrival
+---
+<<command "world.set_flag" "west_research_began" true>>
+<<present_speaker "npc_galwah">>
+Galwah: You found it! Mind the rope. It's not to keep it in. It's to keep Fia out.
+<<present_speaker "npc_fia">>
+Fia: I leaned over once.
+-> What is it?
+    <<present_speaker "npc_galwah">>
+    Galwah: We've stopped saying what it is. We've got a list of what it does. The list's short, and it's all true.
+-> There's nothing there.
+    <<present_speaker "npc_fia">>
+    Fia: That's the best anybody's done at it so far.
+<<present_speaker "npc_fia">>
+Fia: Nothing's come out of it, ever. It doesn't pull, it doesn't hum, and it doesn't mind you standing here. But whatever goes in, we only get some of it back.
+<<present_speaker "npc_galwah">>
+Galwah: There's a stone, a jar, a lantern and a hammer. Throw them in, in any order you like. If you do one twice, I'll be delighted.
+<<present_speaker "npc_fia">>
+Fia: The hammer's mine, so be quick about it.
+===
+title: research_waiting
+---
+<<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_part_brought_out") == "satisfied">>
+    Fia: The part's by the rope. Give it a good throw.
+    -> I've lost it.
+        Fia: Oiler's got a box of them. Here.
+        <<command "world.set_flag" "west_part_asked_for" true>>
+    -> What do you think will happen?
+        Fia: I think I've been thinking about it since I was nine.
+    -> ‹go›
+<<else>>
+    Fia: Lantern, then hammer. Then I've got something in the bag.
+    -> Why those two?
+        Fia: They're each two things that somebody joined. I want to know what it makes of a join.
+    -> What's in the bag?
+        Fia: Lunch, on top.
+    -> ‹go›
+<<endif>>
+===
+title: research_waiting_galwah
+---
+<<present_speaker "npc_galwah">>
+Galwah: I tried to weigh it on Tuesday. I'm short a scale.
+-> Could you cut a piece off?
+    Galwah: With what?
+-> Could you put it in a box?
+    Galwah: A box is a thing. It takes things. I've been round and round that, and I keep coming out at the same door.
+    Galwah: I haven't got it written down properly yet. Don't tell Fia I said the door.
+-> ‹go›
+===
+title: research_result
+---
+<<present_speaker "npc_fia">>
+Fia: Don't anybody touch it. Let me look.
+Fia: It's clean. The bed it was set in is still bright. There isn't a scratch on the brass.
+<<present_speaker "npc_galwah">>
+Galwah: And the black?
+<<present_speaker "npc_fia">>
+Fia: There isn't any black.
+-> So it can take them off the gates.
+    <<present_speaker "npc_galwah">>
+    Galwah: It can take one off any gate that somebody throws into a cave.
+-> Is that what you wanted?
+    <<present_speaker "npc_fia">>
+    Fia: It's the first time in thirty years that anybody's got one off and still had the gate's half.
+<<present_speaker "npc_fia">>
+Fia: So we take some of it to the gate. A little. We only need a little.
+<<present_speaker "npc_galwah">>
+Galwah: In what?
+<<present_speaker "npc_fia">>
+Fia: I'll build something.
+<<present_speaker "npc_galwah">>
+Galwah: Whatever you build, it'll be made of something. You saw the jar. I don't think it's a matter of finding a better jar, Fia. I think there isn't one.
+<<present_speaker "npc_fia">>
+Fia: You said that about the pump.
+<<present_speaker "npc_galwah">>
+Galwah: I was wrong about the pump. I've checked this three times.
+<<present_speaker "npc_fia">>
+Fia: You checked the pump three times.
+-> I think Galwah's right.
+    <<present_speaker "npc_galwah">>
+    Galwah: Thank you. That isn't evidence, but thank you.
+-> I think Fia will find a way.
+    <<present_speaker "npc_fia">>
+    Fia: So do I. That's one each, if he votes.
+-> What would settle it?
+    <<present_speaker "npc_galwah">>
+    Galwah: A proof. I've got most of one. The part I haven't got is the part she'll ask about.
+    <<present_speaker "npc_fia">>
+    Fia: I'm asking about it now.
+<<present_speaker "npc_fia">>
+Fia: Come on. If we go now we can have this argument in front of Oiler, and there'll be food.
+<<command "world.set_flag" "west_research_over" true>>
+===
+title: research_told
+---
+<<present_speaker "npc_oiler">>
+Oiler: Pass it here. Well. I've had one of these in the vice, on and off, for eleven years.
+<<present_speaker "npc_fia">>
+Fia: You always said they'd come off if you found the right end.
+<<present_speaker "npc_oiler">>
+Oiler: I said it so you'd go to bed.
+<<present_speaker "npc_oiler">>
+Oiler: I'll start on what goes in its place. If the gate's got nobody's rules on it, it'll want ours, and I'd sooner not be drawing them up in a hurry.
+<<present_speaker "npc_galwah">>
+Galwah: We won't need it. I've got nine towns that'll sign. When it's all of us asking, they'll have to say yes, or say no out loud.
+-> And if they say no out loud?
+    <<present_speaker "npc_galwah">>
+    Galwah: Then everybody will have heard them. That's worth a good deal.
+    <<present_speaker "npc_oiler">>
+    Oiler: It is. I'd still like the other thing in a drawer.
+-> You could do both.
+    <<present_speaker "npc_oiler">>
+    Oiler: That's the idea. He gets on with the good way, and I keep a spare.
+<<present_speaker "npc_fia">>
+Fia: It isn't a thing you can keep in a drawer yet.
+<<present_speaker "npc_galwah">>
+Galwah: That's what I've been saying.
+<<present_speaker "npc_fia">>
+Fia: I said yet.
+<<present_speaker "npc_oiler">>
+Oiler: Eat. It's hot.
+<<command "world.set_flag" "west_research_told" true>>
+===
 title: capital_oiler_settles
 ---
 <<transform "npc_oiler">>
@@ -936,6 +1087,11 @@ Oiler: Set it on the bench when you come in. If it still runs, let me hear it fi
 title: capital_fia
 ---
 <<present_speaker "npc_fia">>
+<<if verdict("world.flag_set", "west_research_began") == "satisfied" && verdict("world.flag_set", "west_research_over") == "not_satisfied">>
+    <<jump research_waiting>>
+<<elseif verdict("world.flag_set", "west_research_asked") == "satisfied" && verdict("world.flag_set", "west_research_agreed") == "not_satisfied">>
+    <<jump research_invitation__ready>>
+<<endif>>
 <<if verdict("world.flag_set", "west_date_dealt") == "satisfied" && verdict("world.flag_set", "west_date_over") == "not_satisfied">>
     Fia: Stay close.
     <<stop>>
@@ -972,6 +1128,9 @@ Fia: Give that spool a little room. I want the bearing to run true before I bolt
 title: capital_galwah
 ---
 <<present_speaker "npc_galwah">>
+<<if verdict("world.flag_set", "west_research_began") == "satisfied" && verdict("world.flag_set", "west_research_over") == "not_satisfied">>
+    <<jump research_waiting_galwah>>
+<<endif>>
 Galwah: The railway has put up the freight rates again. I thought I'd add the figures to their notice where people can see them.
 -> Will they take your notice down?
     Galwah: Probably. I've made six. It takes less time to put one up than it takes to look offended and find a ladder.

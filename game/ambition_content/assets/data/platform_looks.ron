@@ -33,6 +33,15 @@
     // The buckets of the salt works: the platform is the rim
     // (`targets/props/frontier_salt_works.py`: `BUCKET`, `BUCKET_RIM`).
     "frontier_salt_bucket": (row: "idle", frame_px: (192.0, 144.0), span_px: (32.0, 160.0), top_px: 24.0),
+    // The brine mills (`targets/props/frontier_windmill_props.py`). The wheel
+    // and the sails are drawn on a small plank at the hub, which turns them.
+    "frontier_mill_wheel": (row: "idle", frame_px: (960.0, 960.0), span_px: (444.0, 516.0), top_px: 480.0),
+    "frontier_mill_sails": (row: "idle", frame_px: (880.0, 880.0), span_px: (400.0, 480.0), top_px: 440.0),
+    "frontier_mill_bare_sail": (row: "idle", frame_px: (928.0, 136.0), span_px: (16.0, 912.0), top_px: 28.0),
+    "frontier_mill_tub": (row: "idle", frame_px: (224.0, 184.0), span_px: (16.0, 208.0), top_px: 108.0),
+    "frontier_mill_pan": (row: "idle", frame_px: (288.0, 280.0), span_px: (16.0, 272.0), top_px: 196.0),
+    "frontier_mill_cask": (row: "idle", frame_px: (192.0, 144.0), span_px: (24.0, 168.0), top_px: 22.0),
+    "frontier_mill_raft": (row: "idle", frame_px: (352.0, 136.0), span_px: (16.0, 336.0), top_px: 68.0),
     // The rocket sled: the platform is the deck on its back
     // (`targets/props/frontier_salt_speedway.py`: `SLED`, `SLED_DECK`).
     "frontier_salt_sled": (row: "idle", frame_px: (544.0, 192.0), span_px: (144.0, 464.0), top_px: 88.0),

@@ -1,8 +1,7 @@
 # Agent 1: Western
 
-**In hand:** the story part "The research" (2026-12-24, the main checkout).
-Files: `generators/frontier/high_country.py`, `frontier.ldtk`,
-`cutscenes/west.ron`, `milestones.ron`, `frontier.yarn`.
+**In hand:** the trip for help (2026-12-24, the main checkout). Files:
+`cutscenes/west.ron`, `frontier.yarn`, `milestones.ron`.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -68,6 +67,13 @@ resident lives, `KinematicPath` and the train code.
   of a stream. At the still end of the cave is an outcrop, the field site. The
   base kit passes all of it (`the_high_country.rs`). A walker with no swimming
   can go from the capital to the field site.
+- **The brine mills join the capital to Halfway Siding on foot** (2026-12-24,
+  `generators/frontier/brine_mills.py`), so a traveler can walk the whole ring.
+  A great wheel lifts a traveler to the first mill's gallery, and a ropeway goes
+  over the lagoon to the second mill. Below, casks and a raft go the same way.
+  The third mill has one pair of arms left, which rocks with who rides it. A
+  salt cellar behind a cracked wall comes out on the plateau. The base kit
+  passes it both ways (`the_brine_mills.rs`).
 - **A swimmer jumps out of water** (2026-12-24): with the head out, a stroke is
   a jump. The route finder still has no way out of water, so a pool on a
   companion's way needs stones or planks.
@@ -114,6 +120,14 @@ resident lives, `KinematicPath` and the train code.
   Scout up to supper, and Fia shows a cot that she built. The shelf over the
   cot holds a thing from each part of the act. Oiler and Fia then keep hours,
   and so do three neighbors: Rima, Nell and Merritt (`npc_lives.ron`).
+- **The research plays** (2026-12-24, milestones `west.at_the_site` and
+  `west.the_part_is_clean`). After a day in town Fia asks Scout to a site at
+  the still end of the cave (`generators/frontier/field_site.py`). Scout throws
+  samples into the outcrop, in any order and as often as they like. The rule is
+  [`item_wells.ron`](../../systems/items-and-custody.md#wells): a thing of one
+  stuff goes whole, and a joined thing loses one part. Then Fia brings out a
+  part of a gate's controller. They tell Oiler at the table, and he starts on a
+  replacement. The site stays, and the outcrop works for anybody who finds it.
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -136,15 +150,18 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-8. **Ways between the levels.** Mesas, bridges, caves and mines join the road,
-   the rails and the towns. West of the capital the high country does this now.
-   **Next is the east:** from Copper Ward to Halfway Siding nothing is over the
-   rails but the station stairs. Travel on the ground stays on a flat map.
 9. **Reasons to look:** enemies that belong here, hidden places, finds, a
    parkour course, and a shortcut that opens from the far side.
 14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
     Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
     Next are her angry step and the next rooms.
+
+15. **Furniture at the size of the people** (Jon, 2026-12-24: "the scale of
+    things is becoming more and more inconsistent"). The rule is
+    [scale](../../authoring/level-design-guide.md#scale): a grown person is 70
+    units. Oiler's shop and the home over it are done. Measure the others and
+    fix what is wrong: the Wet Whistle, the livery, the Lie-Down Inn, the
+    lobbies of the capital, the station houses.
 
 ## Story, on top of the place
 
@@ -153,7 +170,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| The research and the trip for help | nothing: the field site is there | Math Town as a real visit |
+| The trip for help | nothing: the field site and its research are there | Math Town as a real visit |
 | The gate operation and its result | the parts above | Two gate towns that stay changed |
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry

@@ -899,6 +899,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_held_item_art,
     },
     PackDerivedFamily {
+        domain: ambition_items::content_schema::item_wells::ITEM_WELLS_SCHEMA,
+        publish: publish_item_wells,
+    },
+    PackDerivedFamily {
         domain: ambition_items::content_schema::wielded_item_art::WIELDED_ITEM_ART_SCHEMA,
         publish: publish_wielded_item_art,
     },
@@ -1230,6 +1234,10 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
             ambition_platformer2d::world::rooms::DOOR_LOCKS_SCHEMA,
             move |registry, pack| registry.state(provider, &crate::door_locks::lowered_door_locks(pack)),
         ),
+        Restater::rows_in::<ambition_items::wells::ItemWellRegistry>(
+            ambition_items::content_schema::item_wells::ITEM_WELLS_SCHEMA,
+            move |registry, pack| registry.state(provider, &crate::items::wells::lowered(pack)),
+        ),
         #[cfg(feature = "render")]
         wielded_item_art_product(),
     ]
@@ -1436,6 +1444,15 @@ pub(crate) fn publish_door_locks(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     publish_shared_rows(world, pack, ambition_platformer2d::world::rooms::DOOR_LOCKS_SCHEMA);
+}
+
+/// The item wells restate Ambition's rows of the registry, which the
+/// simulation reads each tick.
+pub(crate) fn publish_item_wells(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    publish_shared_rows(world, pack, ambition_items::content_schema::item_wells::ITEM_WELLS_SCHEMA);
 }
 
 /// The gate network is replaced whole: it is one game's network. The live

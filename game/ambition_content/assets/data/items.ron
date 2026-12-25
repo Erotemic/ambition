@@ -423,6 +423,15 @@
         starting: 5,
     ),
     (
+        id: "gatepart",
+        display_name: "Gate Controller Part",
+        description: "Old brass with black glass set in it. The brass is Western. The glass is the Authority's, and it's still lit.",
+        category: Held,
+        held_item_id: Some("gate_part"),
+        icon: Some("sprites/full/props/gate_part.png"),
+        stack: 4,
+    ),
+    (
         id: "barrowwardkey",
         display_name: "Bronze Ward Key",
         description: "From the offerings in the Votive Mound. It opens the bronze seal in the Tally Vault.",

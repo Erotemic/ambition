@@ -50,6 +50,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         // Capability schemas remain owned by the capability that can interpret them.
         ambition_items::content_schema::item_catalog_schema(),
         ambition_items::content_schema::held_item_art::held_item_art_schema(),
+        ambition_items::content_schema::item_wells::item_wells_schema(),
         ambition_items::content_schema::wielded_item_art::wielded_item_art_schema(),
         ambition_items::content_schema::world_item_art::world_item_art_schema(),
         ambition_items::content_schema::worn_gear::worn_gear_schema(),

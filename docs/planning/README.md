@@ -117,6 +117,8 @@ links to.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
 - [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
   long stage, and a train that is a room of its own.
+- [`game/scouts-size.md`](game/scouts-size.md) — Scout is two times as wide as the
+  people beside them; deferred until Jon asks.
 - [`game/property-and-witnesses.md`](game/property-and-witnesses.md)
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —

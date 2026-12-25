@@ -1120,6 +1120,8 @@
         "npc_fia": (
             domain: "workshop_day",
             active_after_flag: Some("west_galwah_said_good_night"),
+            // She is out at the site with Galwah.
+            away_between: Some(("west_research_left", "west_research_told")),
             dormant_brain: Some("keeps_to_its_tasks"),
             places: {"bench": "fia_bench", "loft": "fia_loft"},
         ),

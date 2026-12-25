@@ -128,6 +128,9 @@ pub struct LifeBook {
 pub struct LifeSpec {
     pub domain: String,
     pub active_after_flag: Option<String>,
+    /// The life waits while the save holds the first flag and not the second:
+    /// the story has the person somewhere.
+    pub away_between: Option<(String, String)>,
     /// The domain can complete supported past activities on re-entry.
     pub retrospective: bool,
     /// Allow missed hours to use current presence in the room.
@@ -405,8 +408,15 @@ pub fn attach_lives(
         // The match owns the schedule and costume of each seat.
         (Without<Life>, Without<ambition_platformer2d_shared_tangle::markers::MatchSeat>),
     >,
+    living: Query<(Entity, &CharacterForm), bevy::prelude::With<Life>>,
 ) {
     use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
+    // The story takes a person away from a routine; the ledger keeps the row.
+    for (body, worn) in &living {
+        if book.lives.get(worn.id()).is_some_and(|spec| spec.away_between.is_some() && !life_is_active(spec, save.as_deref())) {
+            commands.entity(body).remove::<Life>();
+        }
+    }
     for (body, worn, origin) in &bodies {
         if matches!(origin, Some(SpawnOrigin::Dynamic { .. })) {
             continue;
@@ -425,7 +435,9 @@ pub fn attach_lives(
 }
 
 fn life_is_active(spec: &LifeSpec, save: Option<&AmbitionGameSave>) -> bool {
-    spec.active_after_flag.as_deref().is_none_or(|flag| save.is_some_and(|save| save.data().flag(flag)))
+    let holds = |flag: &str| save.is_some_and(|save| save.data().flag(flag));
+    spec.active_after_flag.as_deref().is_none_or(holds)
+        && spec.away_between.as_ref().is_none_or(|(left, back)| !holds(left) || holds(back))
 }
 
 /// Keep each living body's facts and plan hour in the ledger.
@@ -1896,6 +1908,7 @@ mod tests {
         LifeSpec {
             domain: "bench".into(),
             active_after_flag: None,
+            away_between: None,
             retrospective: true,
             reconstruct_presence: false,
             facts: Facts::new(),

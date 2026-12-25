@@ -368,6 +368,35 @@
                 ],
             ),
         ),
+        // A site at the still end of the cave in the high country.
+        (
+            id: "west.at_the_site",
+            after: ["west.at_home"],
+            when: "world.flag_set west_research_began",
+            lead: Some((from: "npc_fia", says: "West out of the terminus, up onto the flume, and down to where the wind stops. Bring your throwing arm.")),
+            start: (
+                room: "frontier_high_country",
+                facts: ["west_day_after_supper", "west_field_day", "west_research_asked", "west_research_agreed", "west_research_left", "west_fia_set_out", "west_fia_went_ahead"],
+                cast: [
+                    ("npc_fia", "frontier_high_country", "field_fia"),
+                    ("npc_galwah", "frontier_high_country", "field_galwah"),
+                ],
+            ),
+        ),
+        (
+            id: "west.the_part_is_clean",
+            after: ["west.at_the_site"],
+            when: "world.flag_set west_research_told",
+            lead: Some((from: "npc_galwah", says: "One lantern, one hammer, and then whatever Fia has in that bag.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_lab_lantern", "west_lab_hammer", "west_part_brought_out", "west_research_over", "west_left_the_site", "west_home_before_scout", "west_galwah_went_to_write"],
+                cast: [
+                    ("npc_fia", "frontier_capital_workshop", "shop_fia"),
+                    ("npc_galwah", "frontier_capital_market", "market_galwah"),
+                ],
+            ),
+        ),
     ],
     not_yet: [
         (fact: "hobford_eastern_pass_open", why: "no chapter opens the eastern pass"),

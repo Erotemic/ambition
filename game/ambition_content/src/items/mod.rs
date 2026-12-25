@@ -17,6 +17,7 @@ use bevy::prelude::*;
 
 pub(crate) mod held_visuals;
 pub mod thrown_impact;
+pub(crate) mod wells;
 #[cfg(feature = "render")]
 pub(crate) mod wielded_visuals;
 pub(crate) mod worn_gear;

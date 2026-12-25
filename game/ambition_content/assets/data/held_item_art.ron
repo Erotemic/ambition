@@ -44,6 +44,16 @@
     // The seam gauge (renderer target `seam_gauge`): a plate of a measured
     // grid the seam lab throws through portals.
     "seam_gauge": (path: "sprites/full/props/seam_gauge.png", size: (40.0, 40.0)),
+    // The samples of the field site in the high country's cave, and what its
+    // outcrop leaves of them (renderer `targets/props/frontier_field_site_props.py`).
+    "field_stone": (path: "sprites/full/props/field_stone.png", size: (24.0, 19.0)),
+    "glass_jar": (path: "sprites/full/props/glass_jar.png", size: (20.0, 29.0)),
+    "mine_lantern": (path: "sprites/full/props/mine_lantern.png", size: (24.0, 35.0)),
+    "lantern_frame": (path: "sprites/full/props/lantern_frame.png", size: (24.0, 35.0)),
+    "rock_hammer": (path: "sprites/full/props/rock_hammer.png", size: (45.0, 20.0), grip: Some(0.16)),
+    "hammer_handle": (path: "sprites/full/props/hammer_handle.png", size: (35.0, 8.0), grip: Some(0.2)),
+    "gate_part": (path: "sprites/full/props/gate_part.png", size: (42.0, 30.0)),
+    "gate_part_clean": (path: "sprites/full/props/gate_part_clean.png", size: (42.0, 30.0)),
     // The Creator's case (renderer target `creator_case`): level 1's raid
     // came for it, and its brute runs off with it by the handle.
     "creator_case": (path: "sprites/full/props/creator_case.png", size: (30.0, 24.0)),

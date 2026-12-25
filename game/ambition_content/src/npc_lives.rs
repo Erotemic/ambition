@@ -174,6 +174,11 @@ fn social_book(lives: Option<&NpcLives>) -> SocialBook {
 #[derive(bevy::prelude::Resource)]
 struct PerformanceScores(Vec<ambition_content_schemas::npc_lives::PerformanceScore>);
 
+/// The scene in which the bear breaks the dial of Hobford.
+pub(crate) const BEAR_ON_THE_DIAL: &str = "intro_bear_on_the_dial";
+/// The flag that the bear is in the air: the music of the room stops.
+pub(crate) const BEAR_DROPS: &str = "intro_bear_drop";
+
 #[cfg(feature = "audio")]
 fn publish_performance_music(
     scores: bevy::prelude::Res<PerformanceScores>,
@@ -222,9 +227,9 @@ fn publish_performance_music(
     }
     // The ordinary score stops on the drop. The fight orders start the theme.
     let mut silence = BTreeSet::new();
-    if save.is_some_and(|save| save.data().flag("intro_bear_drop")) {
+    if save.is_some_and(|save| save.data().flag(BEAR_DROPS)) {
         for scene in scenes.iter().flat_map(|scenes| scenes.iter()) {
-            if scene.script_id() == "intro_bear_on_the_dial" {
+            if scene.script_id() == BEAR_ON_THE_DIAL {
                 silence.extend(scene.room);
             }
         }

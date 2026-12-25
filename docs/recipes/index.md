@@ -45,6 +45,8 @@ When a command changes, update or delete the recipe in the same patch.
   rebuilding the engine.
 - [`validating-a-content-pack.md`](validating-a-content-pack.md) — the edit/validate loop, refusal diagnostics, and capability-owned
   authored schemas.
+- [`awarding-an-item.md`](awarding-an-item.md) — every way to award an item:
+  chests, enemies, encounters, bosses, quests, dialogue, or a Rhai script.
 - [`dialogue-authoring.md`](dialogue-authoring.md)
 - [`extending-brains-and-action-sets.md`](extending-brains-and-action-sets.md)
 - [`add-showcase-room.md`](add-showcase-room.md)

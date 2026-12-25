@@ -160,8 +160,11 @@ of the railway, which is added to the walls again each tick.
 the best window is 22.3 ms a tick against 23.3 (4%), and faster in each pair. The VM was
 not quiet, so the median (23.2 against 26.3) says less. Not timed in a game.
 
-**Next:** six passengers (`ChangedState`) change some state at each step while they sit
-still. `hall_bench` now names each body that takes a whole step, and why.
+**The passengers are settled (2026-12-25).** Four bodies change their `kinematics` at each
+step while they sit: they ride on cars, and a car that moves carries them. That is
+work to do, and not a waste. The other five that take a whole step are the player and four strandbeests
+that walk. So 67 of 76 bodies reuse their step, and more of this stage gives little.
+`hall_bench` names each body that takes a whole step, and the part of it that changed.
 
 - **Now** only a brain sleeps, and only the brain of a hostile
   (`crates/ambition_platformer2d_actor/src/body/dormancy.rs`; 2,560 px in Ambition).

@@ -116,7 +116,7 @@ pub fn prepare_room_encounter(
         } else {
             "pulse_drift_voyage".into()
         },
-        reward: ambition_encounter::spec::default_encounter_reward(),
+        reward: trigger.reward.clone().unwrap_or_else(ambition_encounter::spec::default_encounter_reward),
     })
  }
 

@@ -1436,6 +1436,39 @@ mod tests {
         );
     }
 
+    /// A placed enemy says what it leaves, in the words of a chest's reward.
+    #[test]
+    fn an_enemy_placement_authors_its_reward() {
+        use ambition_platformer2d_world::rooms::PickupKind;
+        let reward = |value: Option<&str>| {
+            let mut fields = vec![("character_id", Value::String("npc_pirate_raider".into()))];
+            if let Some(value) = value {
+                fields.push(("reward", Value::String(value.into())));
+            }
+            synthetic_level(vec![entity_at("EnemySpawn", [160, 200], [32, 48], &fields)])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
+                .map(|rooms| rooms.rooms()[0].enemy_spawns[0].payload.reward.clone())
+        };
+        assert_eq!(reward(None).unwrap(), None);
+        assert_eq!(reward(Some("")).unwrap(), None);
+        assert_eq!(reward(Some("item:shuriken")).unwrap(), Some(PickupKind::Item { item_id: "shuriken".into() }));
+        assert_eq!(reward(Some("currency:50")).unwrap(), Some(PickupKind::Currency { amount: 50 }));
+        assert_eq!(reward(Some("health:2")).unwrap(), Some(PickupKind::Health { amount: 2 }));
+        for wrong in ["shuriken", "item:", "currency:0", "flag:beaten"] {
+            assert!(reward(Some(wrong)).is_err_and(|error| format!("{error:?}").contains("reward")), "`{wrong}` is refused");
+        }
+        // An encounter's chest is said the same way, and can hold a flag.
+        let chest = |value: &str| {
+            synthetic_level(vec![entity_at("EncounterTrigger", [160, 200], [64, 64], &[("reward", Value::String(value.into()))])])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
+                .map(|rooms| rooms.rooms()[0].encounter_triggers[0].reward.clone())
+        };
+        assert_eq!(chest("item:shuriken").unwrap(), Some(PickupKind::Item { item_id: "shuriken".into() }));
+        assert_eq!(chest("flag:beaten").unwrap(), Some(PickupKind::StoryFlag { flag: "beaten".into() }));
+        assert_eq!(chest("").unwrap(), None);
+        assert!(chest("shuriken").is_err());
+    }
+
     /// A level authors the colour its blocks are drawn in (`block_color`).
     /// Mary-O's 1-2 cavern is cut from one stone, and that colour was the one
     /// datum of the level written in Rust. Without the field, a block has no

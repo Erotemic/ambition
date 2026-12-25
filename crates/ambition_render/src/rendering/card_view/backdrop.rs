@@ -12,7 +12,7 @@ use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
     camera::PresentedViewFrame,
     parallax::{
-        scenery::{HeadOnEye, SceneryLayout},
+        scenery::{HeadOnEye, SceneryLayout}, seen_through_a_portal,
         ParallaxLayerVisual, ParallaxPanel, ParallaxWrap, PortalCaptureParallaxLayerVisual,
         TiledParallax,
     },
@@ -166,7 +166,10 @@ pub(super) fn realize(
     mut by_source: Local<RetainedEntities<Entity>>,
     mut drawn_by: Local<Vec<Output>>,
     #[cfg(feature = "portal_render")] rigs: Query<&ambition_portal2d_presentation::PortalViewRig>,
-    #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
+    #[cfg(feature = "portal_render")] (captures, parallax_carry): (
+        Option<Res<super::portal_windows::SpatialPortalCaptures>>,
+        Option<Res<ambition_portal2d_presentation::PortalParallaxCarry>>,
+    ),
 ) {
     by_source.reconcile(&mut commands, |source| panels.contains(*source));
     drawn_by.clear();
@@ -214,6 +217,13 @@ pub(super) fn realize(
         }
     }
 
+    // How far a portal carried the camera that the foreground has not followed.
+    let carried = |lens: &Lens, output: &Output| {
+        #[cfg(feature = "portal_render")]
+        return parallax_carry.as_deref().map_or(Vec2::ZERO, |carry| carry.at(output.view, lens.from));
+        #[cfg(not(feature = "portal_render"))]
+        { let _ = (lens, output); Vec2::ZERO }
+    };
     let elapsed_s = time.map_or(0.0, |time| time.elapsed_secs());
     for (source, panel, layer, place, visibility, key, stamp, tiled, wrap, capture, layout) in &panels {
         let output = if let Some(_capture) = capture {
@@ -238,6 +248,7 @@ pub(super) fn realize(
         };
         let made = output.zip(image_size).and_then(|((output, lens), image_size)| {
             if let Some(layout) = layout {
+                let layout = if seen_through_a_portal(layer) { *layout } else { layout.moved(carried(&lens, output)) };
                 let depth = layout.depth() * settings.scenery_depth;
                 let z = PLAY_PLANE_Z - depth;
                 let sample = if let Some(eye) = output.compensated_eye {

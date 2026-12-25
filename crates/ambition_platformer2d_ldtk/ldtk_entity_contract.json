@@ -1266,6 +1266,19 @@
           "note": "a native EntityRef at the KinematicPath this body patrols. A ref that names something that is not a KinematicPath in the SAME active area is refused, never degraded to `stands still`."
         },
         {
+          "name": "reward",
+          "presence": "optional",
+          "values": [],
+          "patterns": [
+            "^currency:0*[1-9][0-9]*$",
+            "^health:0*[1-9][0-9]*$",
+            "^(item|ability):.*\\S.*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "currency:5",
+          "note": "what this one leaves where it is defeated, beside its game's usual spoils, in the words of ChestSpawn.reward. An item is a catalog id (items.ron). Absent leaves nothing more. A body that comes back leaves it again."
+        },
+        {
           "name": "respawn",
           "presence": "optional",
           "values": [
@@ -1693,9 +1706,22 @@
         16,
         16
       ],
-      "consumed_elsewhere": true,
-      "note": "read off the raw LdtkProject by `crate::encounter`; the converter emits nothing.",
-      "fields": []
+      "note": "where a wave encounter begins; the encounter loader builds the fight from the room (`prepare_room_encounter`).",
+      "fields": [
+        {
+          "name": "reward",
+          "presence": "optional",
+          "values": [],
+          "patterns": [
+            "^currency:0*[1-9][0-9]*$",
+            "^health:0*[1-9][0-9]*$",
+            "^(item|ability|flag):.*\\S.*$"
+          ],
+          "on_invalid": "refused",
+          "sample": "currency:5",
+          "note": "what the chest of the cleared encounter holds, in the words of ChestSpawn.reward. Absent is a small heal."
+        }
+      ]
     },
     {
       "identifier": "LookZone",

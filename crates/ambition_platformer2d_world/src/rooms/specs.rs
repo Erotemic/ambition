@@ -430,6 +430,10 @@ pub struct EncounterTriggerSpec {
     pub size: ae::Vec2,
     /// Authored camera zoom for the encounter, defaulted by the loader.
     pub camera_zoom: Option<f32>,
+    /// What the chest of the cleared encounter holds. `None`: the loader's
+    /// small heal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward: Option<PickupKind>,
 }
 
 /// A part of a room with a look, and if it names one a music track, of its
@@ -804,6 +808,11 @@ pub struct EnemySpawnSpec {
     /// `CharacterDefinition::autonomous_policy`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brain_profile: Option<ambition_entity_catalog::BrainProfileRef>,
+    /// What this occurrence leaves where it is defeated, beside what every
+    /// defeated enemy of its game leaves: health, coins or a catalog item.
+    /// `None` leaves nothing more. A body that comes back leaves it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward: Option<PickupKind>,
 }
 
 impl EnemySpawnSpec {
@@ -822,6 +831,7 @@ impl EnemySpawnSpec {
             respawn: None,
             disposition: None,
             brain_profile: None,
+            reward: None,
         }
     }
 

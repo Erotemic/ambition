@@ -2743,6 +2743,27 @@ fn borrowed_and_owned_fighter_world_views_remain_equivalent() {
     }
 }
 
+/// A fighter that lost its foe goes to where it believes the foe is, and stands
+/// there. It does not push left and right about the point.
+#[test]
+fn a_fighter_stands_where_it_lost_its_foe() {
+    let mut cfg = FighterCfg::new(immediate_profile());
+    cfg.engagement = Some(FighterEngagement { aggro_radius: 200.0, notice_s: 0.0, pursuit_effort: 1.0 });
+    let stick = |believed: f32| {
+        let mut state = FighterState::new(&cfg, 7);
+        let mut view = scene(300.0, 340.0);
+        view.actors.clear();
+        let mut snapshot = armed_snapshot();
+        snapshot.target_alive = true;
+        snapshot.actor_half_width = 14.0;
+        snapshot.target_pos = snapshot.actor_pos + ae::Vec2::new(believed, 0.0);
+        let mut out = ActorControlFrame::neutral();
+        tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+        out.locomotion.x
+    };
+    assert_eq!([-60.0, -10.0, 0.0, 10.0, 60.0].map(stick), [-1.0, 0.0, 0.0, 0.0, 1.0]);
+}
+
 #[test]
 fn a_form_change_needs_space_from_every_opponent() {
     let mut kit = armed_snapshot();

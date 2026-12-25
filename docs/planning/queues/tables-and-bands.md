@@ -28,6 +28,10 @@ with the 2.5D view; another build offers no instrument.
 6. **A human session online at a hosted table.** A guest of a hosted world
    plays poker and War at the host's tables
    (`card_tables_in_a_hosted_world`).
+7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). It is
+   not table work, but this agent has room for it. The look comes first: rain on the
+   roofs, wet streets, lightning. Do the steps in order, one commit for each, with frames.
+   It works in `ambition_render`: say so in **In hand**.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 
@@ -58,3 +62,7 @@ the main player leaves, the song continues for the other.
   `activity.end <activity> <result>`. A story then asks
   `activity.ended <activity> <result>`. Poker and War do this now
   (`game/ambition_tables/src/ending.rs`).
+- **A card of 52 Pickup can lie where no body can reach it.** (static review, 2026-12-25) A card on a
+  high ledge or in a pit keeps the game open until the room ends, and until then the character throws no
+  other deck. Decide if such a card goes to the player after some time
+  (`game/ambition_tables/src/fifty_two.rs`, `play`).

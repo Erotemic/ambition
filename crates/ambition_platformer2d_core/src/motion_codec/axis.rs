@@ -246,6 +246,7 @@ axis_fields!(crate::AxisLocomotion {
     air_friction,
     air_stop_assist,
     carried_decay,
+    keeps_support_motion,
     launch_decay,
     max_run_speed,
     max_air_speed,

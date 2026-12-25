@@ -42,6 +42,8 @@ pub const DECK: usize = 52;
 /// A card meets the room as a ball of this radius, and lies this far over the
 /// ground.
 const RADIUS: f32 = 6.0;
+/// A card lies on ground that is at most this far under it.
+const GROUND: f32 = 2.0;
 /// How near to a body's box a card is taken.
 const REACH: f32 = 6.0;
 /// A card just thrown is not taken by the player it is thrown past.
@@ -227,8 +229,14 @@ pub(crate) fn play(
             let near = |kin: &BodyKinematics| (Vec2::from(thrown.at) - kin.pos).abs().cmple(kin.half_extent() + Vec2::splat(REACH)).all();
             (thrown.lies || thrown.age > IN_THE_AIR).then(|| here.iter().find(|(_, kin)| near(kin)).map(|(body, _)| *body)).flatten()
         };
+        let walls = composed.solids(&collision, Some(&InRoomInstance(room)));
+        // What a card lies on can go: a platform moves on, a crate breaks.
+        let hangs = |thrown: &Thrown| {
+            let (at, down) = (Vec2::from(thrown.at), gravity.dir_at(Some(room), thrown.at.into()));
+            thrown.lies && walls.is_some_and(|walls| sweep_ball(walls, at, RADIUS, down * GROUND, down).is_none())
+        };
         // A deck that only lies there does not change.
-        if scatter.cards.iter().all(|thrown| thrown.lies && taker(thrown).is_none()) {
+        if scatter.cards.iter().all(|thrown| thrown.lies && taker(thrown).is_none() && !hangs(thrown)) {
             continue;
         }
         let mut scatter = scatter.clone();
@@ -244,7 +252,9 @@ pub(crate) fn play(
             deck.0 = None;
             continue;
         }
-        let walls = composed.solids(&collision, Some(&InRoomInstance(room)));
+        for thrown in now.cards.iter_mut().filter(|thrown| hangs(thrown)) {
+            (thrown.vel, thrown.age, thrown.lies) = ([0.0; 2], IN_THE_AIR, false);
+        }
         let home = now.home;
         for thrown in now.cards.iter_mut().filter(|thrown| !thrown.lies) {
             let down = gravity.dir_at(Some(room), thrown.at.into());
@@ -326,5 +336,40 @@ mod tests {
         assert!(scatter.cards.iter().all(|thrown| thrown.lies && thrown.at[1] > -RADIUS - 1.0));
         let across = |at: f32| scatter.cards.iter().filter(|thrown| thrown.at[0] * at > 60.0).count();
         assert!(across(1.0) > 5 && across(-1.0) > 5, "the cards lie on both sides");
+    }
+
+    /// The crate that a card lies on goes: the card falls to the floor. One that
+    /// lies on the floor stays where it is.
+    #[test]
+    fn a_card_falls_when_what_it_lies_on_goes() {
+        use ambition_platformer2d::engine_core::{Block, RoomGeometry, World as RoomWorld};
+        let room = |crate_is_there: bool| {
+            let mut blocks = vec![Block::solid("floor", Vec2::new(0.0, 300.0), Vec2::new(400.0, 40.0))];
+            if crate_is_there {
+                blocks.push(Block::solid("crate", Vec2::new(80.0, 200.0), Vec2::new(40.0, 40.0)));
+            }
+            RoomGeometry(RoomWorld::new("room", Vec2::new(400.0, 340.0), Vec2::ZERO, blocks))
+        };
+        let mut app = App::new();
+        app.insert_resource(WorldTime::new(1.0 / 60.0, 1.0 / 60.0))
+            .add_message::<ambition_platformer2d::combat::events::SetFlagsRequested>()
+            .add_systems(Update, play);
+        let mut scatter = Scatter::new("duckworth", Vec2::ZERO, Vec2::new(300.0, 290.0), Vec2::NEG_Y, 7);
+        scatter.cards.truncate(2);
+        for (thrown, at) in scatter.cards.iter_mut().zip([[100.0, 194.0], [200.0, 294.0]]) {
+            (thrown.at, thrown.vel, thrown.lies) = (at, [0.0; 2], true);
+        }
+        let deck = ScatteredDeck(Some(Arc::new(scatter.clone())));
+        let root = app.world_mut().spawn((RoomInstanceRoot, LiveRoomInstance::ACTIVATION, room(true), deck)).id();
+        let cards = |app: &App| app.world().get::<ScatteredDeck>(root).unwrap().0.clone().unwrap().cards.clone();
+        app.update();
+        assert_eq!(cards(&app), scatter.cards, "control: both lie");
+        app.world_mut().entity_mut(root).insert(room(false));
+        for _ in 0..240 {
+            app.update();
+        }
+        let [fallen, still] = cards(&app).try_into().unwrap();
+        assert!(fallen.lies && (fallen.at[1] - 294.0).abs() < 1.0, "it is at {:?}", fallen.at);
+        assert_eq!(still, scatter.cards[1]);
     }
 }

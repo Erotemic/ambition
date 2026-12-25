@@ -110,7 +110,8 @@ pub(super) fn start_star_falls(
             Some(knockout.body)
         } else {
             knockout.feature_id.as_ref().and_then(|id| {
-                visuals.iter().find(|(_, visual)| visual.id == *id).map(|(entity, _)| entity)
+                // Two live rooms can have one id.
+                visuals.iter().find(|(entity, visual)| visual.id == *id && worlds.room_of(*entity) == knockout.room).map(|(entity, _)| entity)
             })
         };
         let Some(drawn) = drawn else { continue };
@@ -211,6 +212,45 @@ fn place_in_frame(from: WorldVec2, middle_x: f32, centre: WorldVec2, visible: Wo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_platformer2d_shared_tangle::lifecycle::{insert_live_room_component, spawn_live_room, InRoomInstance};
+
+    /// Two live rooms have a fighter with one id. The fall is the picture of
+    /// the fighter in the room of the knockout.
+    #[test]
+    fn a_fall_has_the_picture_of_the_fighter_in_its_own_room() {
+        let mut app = App::new();
+        app.add_message::<KnockoutBeatRequested>().add_systems(Update, start_star_falls);
+        let edges = WorldEdgeMargins { rise: Some(240.0), ..Default::default() };
+        let mut stage = RoomWorld::new("stage", WorldVec2::new(640.0, 480.0), WorldVec2::ZERO, Vec::new());
+        stage.edges = edges;
+        let (first, second) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next());
+        insert_live_room_component(app.world_mut(), RoomGeometry(stage.clone()));
+        spawn_live_room(app.world_mut(), second, RoomGeometry(stage));
+        for (room, color) in [(first, Color::WHITE), (second, Color::BLACK)] {
+            app.world_mut().spawn((
+                super::super::primitives::FeatureVisual { id: "fighter".into() },
+                InRoomInstance(room),
+                Sprite { color, ..default() },
+                GlobalTransform::default(),
+                Transform::default(),
+            ));
+        }
+        let gone = app.world_mut().spawn_empty().id();
+        for (room, color) in [(first, Color::WHITE), (second, Color::BLACK)] {
+            app.world_mut().write_message(KnockoutBeatRequested {
+                body: gone,
+                feature_id: Some("fighter".into()),
+                pos: WorldVec2::new(320.0, -300.0),
+                eliminated: false,
+                launch: WorldVec2::ZERO,
+                room: Some(room),
+            });
+            app.update();
+            let drawn: Vec<_> = app.world_mut().query::<(&StarFall, &PreparedSpriteFrame)>().iter(app.world())
+                .filter(|(fall, _)| fall.room == Some(room)).map(|(_, frame)| frame.raster.color).collect();
+            assert_eq!(drawn, [color]);
+        }
+    }
 
     /// Only the top is sky: a body that is further past a side, or that fell,
     /// is not a star.

@@ -679,10 +679,14 @@ fn accept_external_launch(
             }
             if travel == LaunchTravel::Applied {
                 clusters.kinematics.vel = launch;
+                // A hit in the air over a train throws the body from the train.
+                let kept = super::support_frame::lent(clusters);
+                super::support_frame::give_back(clusters, ctx.frame, kept);
                 // A rising hit lifts the body before the first movement step.
                 // Ground braking would remove the side speed of a weak launch.
-                if !flinchless && launch.dot(ctx.frame.down()) < 0.0 {
+                if !flinchless && launch.dot(ctx.frame.down()) < 0.0 && clusters.ground.on_ground {
                     clusters.ground.on_ground = false;
+                    super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
                 }
             }
             // A hit gives the ledge grabs back. A launch that is not
@@ -721,7 +725,10 @@ fn accept_external_launch(
                 // before it can cause a knockdown.
                 axis.state.tumble_untechable |= no_tech;
                 if no_tech { axis.state.tech_press_timer = 0.0; }
-                clusters.ground.on_ground = false;
+                if clusters.ground.on_ground {
+                    clusters.ground.on_ground = false;
+                    super::support_frame::leave(clusters.kinematics, clusters.flight, ctx.frame);
+                }
                 return true;
             }
             return false;

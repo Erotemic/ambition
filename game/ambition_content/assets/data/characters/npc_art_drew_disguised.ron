@@ -1,0 +1,26 @@
+(
+    characters: {
+        "npc_art_drew_disguised": (
+            display_name: "Drew (in disguise)",
+            // Drew's second form (`<<transform>>` in `hall_npc_art_ndr115`): he
+            // tries to pass for a human, and he does not.
+            manifest: "sprites/full/art_drew_disguised_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm, and the cap.
+            standing_height: Some(70.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "civic_robot_tool_shove",
+            abilities: Some([Walk, Attack]),
+            max_health: Some(5),
+            form_of: Some("npc_art_ndr115"),
+            tags: ["townsfolk", "art", "film", "machine", "robot", "peaceful", "variant"],
+            barks: (
+                on_hit: ["Ow, my human elbow.", "Mind the moustache. It smudges."],
+                idle: ["Good afternoon, fellow person.", "I have knees. Everybody has knees."],
+                hall: ["The moustache took all morning. It is a very good moustache.", "I bought the coat, the scarf, the socks and the shoes. I have a feeling that there was one more thing."],
+            ),
+        ),
+    },
+)

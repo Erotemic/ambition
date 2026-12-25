@@ -466,6 +466,12 @@ impl Plugin for PlayerSchedulePlugin {
         // A death's fee (PLAYER-DEATH): owed from the same death message, taken
         // once the body is back in play, and its coins kept in the world.
         app.init_resource::<crate::death_fee::DeathFees>();
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::death_fee::DeathFeesDomain>(app);
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            crate::death_fee::forget_death_fees_on_fresh_run
+                .run_if(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
+        );
         app.init_resource::<ambition_platformer2d_world::platforms::timetable::TrainsSeen>();
         // A rewound room puts back the fees and parcels it changed after the
         // tick it was saved at (ISL-2d).

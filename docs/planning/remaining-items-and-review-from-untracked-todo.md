@@ -54,10 +54,6 @@ not use it when it is provoked; it gets the default provoked policy.
 - **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
   The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
   full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
-- **R10. A death fee and its parcel can reach the next session.** (T329, traced)
-  `crates/ambition_platformer2d_runtime/src/death_fee.rs:61`. `DeathFees` is
-  only initialised. No session or New Game code resets it, so an old parcel or
-  debt can move to a new run.
 - **R11. A death parcel is lost on quit, but its fee is saved.** (T329, traced)
   The wallet is saved after the fee, and nothing saves the parcel. This is
   against the "you can get it back" design (Q174).

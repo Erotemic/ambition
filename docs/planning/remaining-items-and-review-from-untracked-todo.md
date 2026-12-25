@@ -32,8 +32,7 @@ that a step is not confirmed. None was reproduced in a running game.
 
 ### High
 
-None open. One part of R4 stays: a character with its own combat profile does
-not use it when it is provoked; it gets the default provoked policy.
+None open.
 
 ### Low
 

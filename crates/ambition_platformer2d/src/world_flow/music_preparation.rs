@@ -85,6 +85,10 @@ pub(super) fn room_music_sources(
                 &binding.state,
             ));
         }
+        // A flag can change the state while the room is live.
+        for row in &binding.flag_states {
+            sources.anticipate(RoomMusicSources::state_sources(cues, &binding.cue_id, &row.state));
+        }
         sources
     } else {
         let track = cues

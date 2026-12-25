@@ -68,6 +68,7 @@ fn authored() -> AuthoredMusicCues {
             state: "song".into(),
             entry_state: None,
             fight_state: None,
+            flag_states: Vec::new(),
         }],
         ..Default::default()
     }

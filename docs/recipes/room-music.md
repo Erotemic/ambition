@@ -39,6 +39,8 @@ use the same rule.
   `game/ambition_content/assets/data/boss_encounters/`.
 - To change room or encounter adaptive cues, edit the provider's
   `audio/music_cues.ron`, then validate that pack.
+- To play another mix of a room's cue while a world flag is set, add a row to `flag_states` in its room binding. The first
+  row whose flag is set gives the state. `world.set_region` sets one flag for each state of a region.
 - To add or rename a track, edit the authored score/selection policy and run the
   music publication tools. The music registry is generated; do not hand-edit it.
 

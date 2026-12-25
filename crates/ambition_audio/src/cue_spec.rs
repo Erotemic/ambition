@@ -170,6 +170,28 @@ pub struct RoomMusicBinding {
     /// the fight's own track for that time.
     #[serde(default)]
     pub fight_state: Option<String>,
+    /// The states that a world flag chooses in place of `state`: the first
+    /// row whose flag is set. A city at war plays another mix of its song.
+    #[serde(default)]
+    pub flag_states: Vec<FlagMusicState>,
+}
+
+/// The state of a room's cue while the world flag `flag` is set.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlagMusicState {
+    pub flag: String,
+    pub state: String,
+}
+
+impl RoomMusicBinding {
+    /// The state the room holds, given which world flags are set.
+    pub fn state_with(&self, flag_set: impl Fn(&str) -> bool) -> &str {
+        self.flag_states
+            .iter()
+            .find(|row| flag_set(&row.flag))
+            .map_or(&self.state, |row| &row.state)
+    }
 }
 
 /// The adaptive music of a boss: the cue state for each phase of its fight,

@@ -10,7 +10,7 @@ use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::camera_layers::{
-    live_room_window_layer, MainCamera, PrivateCameraLayer, LIVE_ROOM_RENDER_LAYER_BASE,
+    captured_projection_layer, live_room_band, live_room_window_layer, MainCamera, PrivateCameraLayer, LIVE_ROOM_RENDER_LAYER_BASE,
     LIVE_ROOM_RENDER_LAYER_LAST, LIVE_ROOM_WINDOW_LAYER_BASE, LIVE_ROOM_WINDOW_LAYER_LAST,
     PARALLAX_BACKGROUND_LAYER,
     PORTAL_WINDOW_RENDER_LAYER, RETIRED_ROOM_RENDER_LAYER,
@@ -24,6 +24,12 @@ use ambition_platformer2d_shared_tangle::camera_layers::{
 /// replaces the projection's full mask.
 #[derive(Component, Clone, Debug)]
 pub struct ProjectionRestingLayers(pub RenderLayers);
+
+/// A per-view drawing that portal captures also draw while the views are
+/// isolated: scenery of the room, and not something of one player's view. On
+/// the source only, so a capture draws one copy.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct SeenByCaptures;
 
 /// A lighting veil draws in gameplay outputs above portal captures.
 pub(super) fn lighting_layers() -> (RenderLayers, ProjectionRestingLayers) {
@@ -50,7 +56,16 @@ pub fn isolate_per_view_projections(
     mut commands: Commands,
     views: Query<(Entity, &ambition_sim_view::LocalViewId), With<ambition_sim_view::LocalView>>,
     cameras: Query<(Entity, Option<&ambition_sim_view::PresentsView>), With<MainCamera>>,
-    projections: Query<(Entity, &ambition_sim_view::PresentedForView)>,
+    projections: Query<(
+        Entity,
+        &ambition_sim_view::PresentedForView,
+        Has<SeenByCaptures>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    )>,
+    rooms: Query<
+        &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+        With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    >,
     children: Query<&Children>,
     // Read on every entity of a projection's subtree: a root can rest on a
     // private layer while its children rest on the world layer.
@@ -104,14 +119,20 @@ pub fn isolate_per_view_projections(
         }
     }
 
-    for (root, key) in &projections {
+    for (root, key, seen_by_captures, stamp) in &projections {
         let band = view_layer(&ordered, key.0, isolating);
+        let captured = seen_by_captures.then(|| {
+            captured_projection_layer(stamp.and_then(|stamp| live_room_band(rooms.iter().copied(), stamp.0)))
+        });
 
         // The projection and its descendants; see the system doc.
         let mut pending: Vec<Entity> = vec![root];
         while let Some(entity) = pending.pop() {
             let desired = match band {
-                Some(layer) => RenderLayers::none().with(layer),
+                Some(layer) => match captured {
+                    Some(captured) => RenderLayers::from_layers(&[layer, captured]),
+                    None => RenderLayers::none().with(layer),
+                },
                 // Isolating, but the named view is gone. No camera may draw
                 // it, so the mask is empty.
                 None if isolating => RenderLayers::none(),
@@ -552,6 +573,23 @@ mod tests {
     /// window layer and both cameras draw it. The control is a window kept to
     /// no view: both cameras draw it throughout.
     #[cfg(feature = "portal_render")]
+    /// A portal capture is no view. It sees the room's own card, and not each
+    /// view's plate.
+    #[test]
+    fn a_capture_draws_the_scenery_that_a_split_keeps_to_one_view() {
+        let mut split = two_views(true);
+        let card = split.world.spawn((PresentedForView(split.presented[0]), SeenByCaptures)).id();
+        let piece = split.world.spawn(ChildOf(card)).id();
+        let capture = split.world.spawn(RenderLayers::layer(0).with(captured_projection_layer(None))).id();
+        split.world.run_system_once(isolate_per_view_projections).expect("the pass reads only the fixture");
+        for drawn in [card, piece] {
+            assert!(camera_draws(&split.world, capture, drawn), "the portal shows no scenery");
+            assert!(camera_draws(&split.world, split.cameras[0], drawn));
+            assert!(!camera_draws(&split.world, split.cameras[1], drawn), "the other view draws its own copy");
+        }
+        assert!(!camera_draws(&split.world, capture, split.plates[0]), "a plate is one player's");
+    }
+
     #[test]
     fn a_portal_window_kept_to_one_view_is_drawn_by_that_views_camera_alone() {
         use ambition_portal2d_presentation::{PortalConeMesh, PortalWindowFor};

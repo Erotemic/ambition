@@ -64,12 +64,39 @@ pub(super) fn camera_reach(world: &ambition_platformer2d_core::World) -> Vec2 {
     size + 2.0 * Vec2::new(side, rise.max(world.edges.fall)).max(Vec2::ZERO)
 }
 
+/// The largest growth that keeps a turned view covered. Near the horizon the
+/// footprint of a plane has no useful bound.
+pub(in crate::rendering) const MAX_COVER: f32 = 4.0;
+
+/// The card that covers `seen` with the least change to `panel`.
+///
+/// The card slides the least distance that covers `seen`. It grows about
+/// `about` only when `seen` is larger than the card, and it grows at most
+/// [`MAX_COVER`] times. A wrapping row changes only its height: its panels
+/// cover the width together. Thus a slightly turned view sees the card at its
+/// 2D scale, and a card that has to slide follows the camera as very distant
+/// scenery does.
+pub(in crate::rendering) fn cover(panel: Rect, seen: Rect, about: Vec2, height_only: bool) -> Rect {
+    let axes = if height_only { Vec2::Y } else { Vec2::ONE };
+    let growth = (seen.size() / panel.size() * axes).max_element().clamp(1.0, MAX_COVER);
+    let grown = Rect::from_corners(about + (panel.min - about) * growth, about + (panel.max - about) * growth);
+    let shift = Vec2::select(seen.min.cmplt(grown.min), seen.min - grown.min, Vec2::ZERO)
+        + Vec2::select(seen.max.cmpgt(grown.max), seen.max - grown.max, Vec2::ZERO);
+    // A card larger than `seen` needs at most one of the two shifts on each
+    // axis. A card at its largest growth is centred on what it can not cover.
+    let shift = Vec2::select(grown.size().cmpge(seen.size()), shift, seen.center() - grown.center()) * axes;
+    Rect::from_corners(grown.min + shift, grown.max + shift)
+}
+
 /// A panel's room-space placement. Positive depth is behind the play plane.
 #[derive(Component, Clone, Copy, Debug)]
 pub enum SceneryLayout {
     /// `with_camera` is the part of the camera's way from the middle of the
-    /// room that the picture goes with it: 0 stands in the room.
-    Finite { room: Rect, depth: f32, with_camera: Vec2 },
+    /// room that the picture goes with it: 0 stands in the room. One that
+    /// `covers` is a backdrop, and no view sees past its edge: a view wider
+    /// than it was sized for (a phone, a wide monitor) slides it or makes it
+    /// larger. One that does not is a thing with sides.
+    Finite { room: Rect, depth: f32, with_camera: Vec2, covers: bool },
     Repeat { units_per_texel: f32, depth: f32 },
 }
 
@@ -92,7 +119,7 @@ impl SceneryLayout {
         };
         let travel = reach * share + LARGEST_VIEW * (Vec2::ONE - share) + DESIGN_VIEW * (magnification - 1.0).max(0.0);
         let size = reference.max(Vec2::splat(travel.max_element()));
-        Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth, with_camera: Vec2::ONE - share }
+        Self::Finite { room: Rect::from_center_size(Vec2::ZERO, size), depth, with_camera: Vec2::ONE - share, covers: depth > 0.0 }
     }
 
     pub fn tiled(units_per_texel: f32, factor: f32, order: f32) -> Self {
@@ -117,8 +144,8 @@ impl SceneryLayout {
     /// (`PortalParallaxCarry`). A repeated texture has no place to move.
     pub(in crate::rendering) fn moved(self, offset: Vec2) -> Self {
         match self {
-            Self::Finite { room, depth, with_camera } => Self::Finite {
-                room: Rect::from_center_size(room.center() + offset, room.size()), depth, with_camera,
+            Self::Finite { room, depth, with_camera, covers } => Self::Finite {
+                room: Rect::from_center_size(room.center() + offset, room.size()), depth, with_camera, covers,
             },
             repeat => repeat,
         }
@@ -153,7 +180,17 @@ impl SceneryLayout {
         let seen = eye.room_bounds(visible, depth);
         let sample = self.sample(seen, wrap, time)?;
         let rect = eye.place(sample.rect, depth)?;
-        Some(ScenerySample { rect, ..sample })
+        Some(self.covering(ScenerySample { rect, ..sample }, Some(visible), wrap))
+    }
+
+    /// `sample`, where a view that sees `seen` of its plane draws it.
+    pub(in crate::rendering) fn covering(self, sample: ScenerySample, seen: Option<Rect>, wrap: Option<&ParallaxWrap>) -> ScenerySample {
+        match (self, seen) {
+            (Self::Finite { covers: true, .. }, Some(seen)) => {
+                ScenerySample { rect: cover(sample.rect, seen, seen.center(), wrap.is_some()), ..sample }
+            }
+            _ => sample,
+        }
     }
 }
 
@@ -236,6 +273,34 @@ mod tests {
         }
     }
 
+    /// A view wider than 16:9 (a phone, a wide monitor) sees no edge of a
+    /// backdrop, and a 16:9 view sees it as it was sized.
+    #[test]
+    fn a_wide_view_sees_no_edge_of_a_backdrop() {
+        let reach = Vec2::new(1600.0, 640.0);
+        for spec in super::super::RUNTIME_PARALLAX_LAYERS.iter().filter(|spec| spec.z < FOREGROUND_PARALLAX_Z) {
+            for factor in [0.0, spec.factor] {
+                let layer = ParallaxLayerVisual {
+                    factor: Vec2::splat(factor), z: spec.z, panel_scale: spec.panel_scale, travel: Vec2::ZERO, world_size: reach,
+                };
+                let layout = SceneryLayout::migrate(&layer, reach);
+                for aspect in [DESIGN_VIEW.x / DESIGN_VIEW.y, 20.0 / 9.0, 21.0 / 9.0, 32.0 / 9.0] {
+                    let view = Vec2::new(320.0 * aspect, 320.0);
+                    for end in [-0.5, 0.0, 0.5] {
+                        let center = Vec2::new((reach.x - view.x) * end, 0.0);
+                        let (eye, seen) = (HeadOnEye::new(center, view.y), Rect::from_center_size(center, view));
+                        let drawn = layout.project(eye, seen, layout.depth(), None, 0.0).unwrap().rect;
+                        assert!(drawn.inflate(0.1).contains(seen.min) && drawn.inflate(0.1).contains(seen.max), "{:?} {aspect} {end}: {drawn:?} over {seen:?}", spec.asset);
+                        if aspect < 1.8 {
+                            let sized = eye.place(layout.sample(eye.room_bounds(seen, layout.depth()), None, 0.0).unwrap().rect, layout.depth()).unwrap();
+                            assert!(drawn.min.abs_diff_eq(sized.min, 0.1) && drawn.max.abs_diff_eq(sized.max, 0.1), "{:?} {end}: {drawn:?} was {sized:?}", spec.asset);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// A sky at infinity keeps its size in a room of any length, and covers
     /// a view of any height at each end.
     #[test]
@@ -266,7 +331,7 @@ mod tests {
     #[test]
     fn a_foreground_moved_with_the_camera_stays_on_the_screen() {
         let layout = SceneryLayout::Finite {
-            room: Rect::from_center_size(Vec2::new(30.0, 8.0), Vec2::new(900.0, 400.0)), depth: -140.0, with_camera: Vec2::ZERO,
+            room: Rect::from_center_size(Vec2::new(30.0, 8.0), Vec2::new(900.0, 400.0)), depth: -140.0, with_camera: Vec2::ZERO, covers: false,
         };
         let (before, carried) = (Vec2::new(-120.0, 15.0), Vec2::new(256.0, -40.0));
         let on_screen = |layout: SceneryLayout, camera: Vec2| {

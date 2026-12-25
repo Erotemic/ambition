@@ -90,15 +90,36 @@ pub(super) fn leave_dash_afterimages(
         let Ok(root) = transforms.compute_global_transform(entity) else { continue };
         let scope = scope.in_room(rooms.of(entity));
         let whole = PreparedSpriteFrame::select(prepared, sprite, anchor, placeholder);
-        let copied = if let Some((rig, sample)) = presented.and_then(|by| owners.get(by.owner()).ok()) {
-            if let (Some(parts), Some(feet)) = (sample.parts(), sample.feet) {
-                let place = root.mul_transform(feet);
-                let start = root.translation().z - 2.0 * AFTERIMAGE_DEPTH;
-                let step = AFTERIMAGE_DEPTH / parts.len().max(1) as f32;
-                let body_color = sample.direct_body_color();
-                let mut copied = false;
-                for (index, draw) in parts.iter().enumerate() {
-                    let Some(part) = rig.part_image(draw) else { continue };
+        let rigged = presented.and_then(|by| owners.get(by.owner()).ok());
+        let mut copied = false;
+        for (sprite, anchor, mut pose) in picture_of(root, whole, rigged) {
+            pose.translation.z -= AFTERIMAGE_DEPTH;
+            copied |= leave_copy(&mut commands, scope, layers, sprite, anchor, pose);
+        }
+        if copied {
+            memory.left.insert(entity, now);
+        }
+    }
+}
+
+/// The picture a body at `root` draws, as sprites in the world, back to
+/// front: the parts of its rig, or its one sprite. Empty when it draws none.
+pub(super) fn picture_of(
+    root: GlobalTransform,
+    whole: Option<(&Sprite, Option<&Anchor>)>,
+    rigged: Option<(&RiggedPresentation, &RiggedLocalSample)>,
+) -> Vec<(Sprite, Anchor, Transform)> {
+    if let Some((rig, sample)) = rigged {
+        if let (Some(parts), Some(feet)) = (sample.parts(), sample.feet) {
+            let place = root.mul_transform(feet);
+            let start = root.translation().z - AFTERIMAGE_DEPTH;
+            let step = AFTERIMAGE_DEPTH / parts.len().max(1) as f32;
+            let body_color = sample.direct_body_color();
+            return parts
+                .iter()
+                .enumerate()
+                .filter_map(|(index, draw)| {
+                    let part = rig.part_image(draw)?;
                     let sprite = Sprite {
                         image: part.page.clone(),
                         rect: Some(part.rect),
@@ -108,32 +129,18 @@ pub(super) fn leave_dash_afterimages(
                     };
                     let mut pose = place.mul_transform(part_local_transform(draw, 0.0)).compute_transform();
                     pose.translation.z = start + step * index as f32;
-                    copied |= leave_copy(&mut commands, scope, layers, sprite, Anchor(part.anchor), pose);
-                }
-                copied
-            } else {
-                sample.baked.is_some() && leave_whole_copy(&mut commands, scope, layers, whole, root)
-            }
-        } else {
-            leave_whole_copy(&mut commands, scope, layers, whole, root)
-        };
-        if copied {
-            memory.left.insert(entity, now);
+                    Some((sprite, Anchor(part.anchor), pose))
+                })
+                .collect();
+        }
+        if sample.baked.is_none() {
+            return Vec::new();
         }
     }
-}
-
-fn leave_whole_copy(
-    commands: &mut Commands,
-    scope: SessionSpawnScope,
-    layers: Option<&RenderLayers>,
-    art: Option<(&Sprite, Option<&Anchor>)>,
-    root: GlobalTransform,
-) -> bool {
-    let Some((sprite, anchor)) = art else { return false };
-    let mut transform = root.compute_transform();
-    transform.translation.z -= AFTERIMAGE_DEPTH;
-    leave_copy(commands, scope, layers, sprite.clone(), anchor.copied().unwrap_or_default(), transform)
+    whole
+        .map(|(sprite, anchor)| (sprite.clone(), anchor.copied().unwrap_or_default(), root.compute_transform()))
+        .into_iter()
+        .collect()
 }
 
 /// Spawn a fading copy of one visible sprite. False when it is not drawn.

@@ -3324,6 +3324,8 @@ T-71: I'll be back.
     T-71: I am practising. I said it first, before the famous one. Nobody was listening, so I came back to say it again.
 -> What do you need?
     T-71: Your clothes, your boots, and the instructions for this jacket. Which hole is for the arm?
+-> What makes you happy?
+    T-71: Thunderstorms. Everybody else goes inside, and the whole sky is still there. Somebody should stay and look at it.
 ===
 
 title: hall_npc_art_ndr115
@@ -3333,6 +3335,12 @@ Drew: One is glad to be of service.
     Drew: Day seventy-three thousand. The hand is done. Next an elbow, then a sense of humour. I am told the humour takes longest.
 -> What do you do on a day off?
     Drew: I polished the stairs and worried. Very human, I am told.
+-> Could you pass for a human?
+    <<transform "npc_art_drew_disguised">>
+    Drew: Good afternoon, fellow person. Be honest. Is it the moustache?
+-> I would know you anywhere, Drew.
+    <<transform "npc_art_ndr115">>
+    Drew: That is kind. The socks were itchy.
 ===
 
 title: hall_npc_art_mal9000

@@ -757,7 +757,7 @@ pub fn tick_shrine_activation_pulse(
     mut activation: ResMut<ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse>,
 ) {
     if activation.is_showing() {
-        activation.tick(world_time.sim_dt());
+        *activation = std::mem::take(&mut *activation).after(world_time.sim_dt());
     }
 }
 

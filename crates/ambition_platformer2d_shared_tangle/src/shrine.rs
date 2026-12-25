@@ -22,6 +22,8 @@ struct RestPulse {
 impl ShrineActivationPulse {
     /// A body at `body` in `room` rested: its shrine shows it for `seconds`.
     pub fn raise(&mut self, room: Option<LiveRoomInstance>, body: Aabb, seconds: f32) {
+        // A tick that a rewind plays again is the same rest.
+        self.pulses.retain(|pulse| pulse.room != room || pulse.body != body);
         self.pulses.push(RestPulse { room, body, remaining: seconds });
     }
 
@@ -29,11 +31,13 @@ impl ShrineActivationPulse {
         !self.pulses.is_empty()
     }
 
-    pub fn tick(&mut self, dt: f32) {
+    /// These rests, `dt` later. One whose time is over is gone.
+    pub fn after(mut self, dt: f32) -> Self {
         self.pulses.retain_mut(|pulse| {
             pulse.remaining -= dt;
             pulse.remaining > 0.0
         });
+        self
     }
 
     /// Whether the shrine that stands at `shrine` in `room` shows a rest.

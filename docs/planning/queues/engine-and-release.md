@@ -42,13 +42,14 @@ story that we can trust.
    morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
    Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
    whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
-4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
-   workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
-   `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
-   nor the portals. No other link of the chain is one file: the next is the join of `actor_spawn`
-   with construction, about 70 files. Join two crates when that makes the graph clearer. Do not
-   carve only because a crate is large.
-5. **Reduce what the VM can count.** See the numbers below.
+4. **Make the dependency chain shorter.** The longest one is 21 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). The sprite sheets no longer need the world: `RoomMetadata`
+   is in the core crate, and the renderer answers for authored rooms. Only four links shorten it now
+   (`actor` to `construction` to `actor_spawn` to `body_seed` to `combat`). Each is a true use, and the
+   smallest is about 70 files. Join two crates when that makes the graph clearer. Do not carve only
+   because a crate is large.
+5. **Reduce what the VM can count.** See the numbers below. Next: the art of a wide room by distance
+   ([stage 6](../engine/belt-frame-cost.md)).
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
@@ -74,22 +75,25 @@ process uses about 4 GB.
 
 ## Numbers of the VM
 
-Measured 2026-12-24, at Medium, 1280x720.
+At Medium, 1280x720. Measured 2026-12-24; the tick and the pictures again on 2026-12-25.
 
 | Count | Full Western room (`frontier_belt`) | `intro_hobford` |
 | --- | --- | --- |
-| Instructions for one tick | 5.5 M (its East Dunes part) | 5.1 M |
+| Instructions for one tick | 6.6 M, from 7.2 M that day | 3.0 M, from 5.1 M |
 | Sprites drawn | 41 of 1,423 | 170 of 353 |
 | Triangles sent, all quads | 1,576 | 858 |
 | Triangles on the screen | 174 | 778 |
 | Fragments shaded | 2.3 M | 9.7 M |
-| Decoded pictures | 243 MB in 442 images | 197 MB in 425 images |
+| Decoded pictures | 492 MB in 635 images, from 750 MB in 819 | 209 MB in 445 images |
 
-Before props loaded on demand, the East Dunes alone held 300 MB in 1,941 images
-and Hobford 362 MB in 2,017.
+The belt is now one room of 57,344 px. Its numbers of 2026-12-24 (5.5 M, 243 MB) were
+for a smaller room.
 
-- Tick: `scripts/measure/sim_tick_instructions.sh`. The rooms cost almost the
-  same, so the cost is the fixed cost of the systems, not of the bodies.
+- Tick: `scripts/measure/sim_tick_instructions.sh`, a `profiling` build. The belt costs
+  2.2 times Hobford. Two scans of each body were cut on 2026-12-25: over each block of
+  each moving platform, and over each hazard. No one cost is large now.
+- Pictures: in a wide room, the prop art of the room behind a door loads when a player
+  goes to the door. The belt had the art of nine more rooms.
 - Draws and pictures: `AMBITION_PROFILE_CENSUS=1` with `capture_scene`. Read the
   `[census] draws`, `[census] render_pass`, `[census] assets` and
   `[image-census]` lines.

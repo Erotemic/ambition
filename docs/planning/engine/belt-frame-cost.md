@@ -245,6 +245,10 @@ changes. The time is not measured again.
   far from each view is hidden, and the per-frame systems skip it. Bring a
   band back before it can be seen: a train goes 600 px/s, and a body that flies
   or a ship is faster.
+- **The art too (measured 2026-12-25).** The belt's own props are 65 MP of pictures at the half
+  tier, and four times that at full. The part within 4,000 px of a place needs 6 to 23 MP.
+  To load by distance, the presenters must not ask for each prop when the room starts:
+  `prop_asset_for_kind` asks for what it misses. The art of a train stays loaded.
 - More than one view can look at the room: split screen, a portal, the map.
   Ask each view, not the player.
 - `sync_moving_platform_visuals` writes a transform and advances a sheet for each

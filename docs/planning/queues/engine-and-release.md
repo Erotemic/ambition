@@ -185,6 +185,14 @@ owner page. None has a new failing test yet.
   place that the author did not choose.
 - **`ambition_projectile_combat` does not compile alone.** It needs its `portal`
   feature. `cargo test -p` of a set without `ambition_app` stops on it.
+- **The policy lane is red.** (2026-12-25) `cargo test -p ambition_workspace_policy`, 9 findings. Correct
+  each, or name it in the policy with its reason:
+  - `game/ambition_tables/src/fifty_two.rs` reads `dir_at` three times. A card is not a body, so it
+    has no resolved frame.
+  - `crates/ambition_breakables/src/returning.rs` sets the place and the speed of an item that a
+    returning solid moves.
+  - `game/ambition_app/examples/hall_bench.rs` sets the place and the speed of its walker.
+  - `ambition_durable_sections` is not in the list of what the runtime can depend on.
 - **Two unit tests fail on main.** (2026-12-24)
   `items_that_replace_each_other_share_a_box` (the inventory page has no place for
   `gatepart`) and `a_cart_drawn_from_parts_keeps_its_rider_between_its_panels`.

@@ -43,9 +43,6 @@ not use it when it is provoked; it gets the default provoked policy.
   `npc_mara_subclause`, `npc_rocq` and the five Geppetto and Subclause agents. Draw
   one, or let the row state that it cannot be provoked. The news board, the animals
   and the machines also chase and do nothing.
-- **R9. Heart of Gold is no stronger than Malice in Smash.** (T787, checked)
-  The three `fighters/npc_mallory*.ron` files are the same apart from the id. A
-  full Limit changes the art only. Owner of the numbers: Jon or the Smash queue.
 
 ### Low
 
@@ -243,7 +240,7 @@ when he plays. They block nothing.
 
 None of these stops other work.
 
-1. **R9:** what should Heart of Gold improve in Smash: damage, speed or reach?
+1. **R9:** answered 2026-12-25: more damage. Done.
 2. **T374:** keep the new "A Possible Morning" in the 11 outer rooms, or use the
    goblin music there too?
 3. **T577 (R23):** should the public lever open both outpost barriers?

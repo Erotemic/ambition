@@ -26,18 +26,18 @@ use ambition_platformer2d::asset_manager::{
 };
 use bevy::prelude::*;
 
+/// A file and the modification time it was last seen at.
+type Seen = (std::path::PathBuf, Option<std::time::SystemTime>);
+
 /// The declared sources and the modification time each was last seen at.
 #[derive(Resource)]
 pub struct ContentSourceWatch {
     root: std::path::PathBuf,
-    files: Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>,
+    files: std::sync::Arc<Vec<Seen>>,
     frames_until_poll: u32,
-    /// The files a background watch has looked at since its last poll. It
-    /// looks at a share of them each frame, so a cast of a thousand files
-    /// makes no frame wait.
-    looked: usize,
-    /// The changes seen by those looks.
-    noted: Vec<std::path::PathBuf>,
+    /// The look in progress of a background watch: it answers each file whose
+    /// time is not the one seen. No frame waits for the disk.
+    looking: Option<std::thread::JoinHandle<Vec<Seen>>>,
     /// A change was seen and no reload has answered for it yet.
     dirty: bool,
     /// The last answer that kept the change waiting, so it is reported once.
@@ -64,7 +64,7 @@ pub struct ContentSourceWatch {
 /// What a background compile read and made.
 struct Compiled {
     /// The paths to watch, each with the time it had before the compile.
-    files: Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>,
+    files: Vec<Seen>,
     pack: Result<ambition_content_pack::PreparedContentPack, String>,
 }
 
@@ -77,13 +77,12 @@ impl ContentSourceWatch {
                 let seen = modified(&root.join(&path));
                 (path, seen)
             })
-            .collect();
+            .collect::<Vec<Seen>>();
         Self {
             root,
-            files,
+            files: files.into(),
             frames_until_poll: POLL_FRAMES,
-            looked: 0,
-            noted: Vec::new(),
+            looking: None,
             dirty: false,
             waiting: None,
             requested: 0,
@@ -106,20 +105,36 @@ impl ContentSourceWatch {
     /// Look at the files now, at the next poll.
     pub fn poll_now(&mut self) {
         self.frames_until_poll = 0;
-        self.looked = 0;
     }
 
-    /// Look at the files up to `end`, and note each change.
-    fn look_up_to(&mut self, end: usize) {
-        let end = end.min(self.files.len());
-        for (path, seen) in self.files.get_mut(self.looked..end).into_iter().flatten() {
-            let now = modified(&self.root.join(&*path));
-            if now != *seen {
-                *seen = now;
-                self.noted.push(path.clone());
+    /// The changes of the look that is finished, and the next look begun.
+    fn take_changes(&mut self) -> Vec<std::path::PathBuf> {
+        let changes = match self.looking.take_if(|looking| looking.is_finished()) {
+            Some(looking) => looking.join().unwrap_or_default(),
+            None => Vec::new(),
+        };
+        if !changes.is_empty() {
+            let files = std::sync::Arc::make_mut(&mut self.files);
+            for (path, now) in &changes {
+                if let Some((_, seen)) = files.iter_mut().find(|(file, _)| file == path) {
+                    *seen = *now;
+                }
             }
         }
-        self.looked = end;
+        if self.looking.is_none() {
+            let (root, files) = (self.root.clone(), self.files.clone());
+            let look = move || {
+                files
+                    .iter()
+                    .map(|(path, seen)| (path, seen, modified(&root.join(path))))
+                    .filter(|(_, seen, now)| now != *seen)
+                    .map(|(path, _, now)| (path.clone(), now))
+                    .collect()
+            };
+            // With no thread, the next poll tries again.
+            self.looking = std::thread::Builder::new().name("content-look".into()).spawn(look).ok();
+        }
+        changes.into_iter().map(|(path, _)| path).collect()
     }
 }
 
@@ -204,11 +219,6 @@ pub fn watch_content_sources(world: &mut World) {
         }
         if watch.frames_until_poll > 0 {
             watch.frames_until_poll -= 1;
-            if watch.background {
-                let share = watch.files.len().div_ceil(POLL_FRAMES as usize);
-                let end = watch.looked + share;
-                watch.look_up_to(end);
-            }
             return;
         }
         watch.frames_until_poll = POLL_FRAMES;
@@ -227,9 +237,7 @@ pub fn watch_content_sources(world: &mut World) {
 fn compile_in_the_background(world: &mut World) {
     let mut watch = world.resource_mut::<ContentSourceWatch>();
     let watch = &mut *watch;
-    watch.look_up_to(usize::MAX);
-    watch.looked = 0;
-    let changed = std::mem::take(&mut watch.noted);
+    let changed = watch.take_changes();
     if !changed.is_empty() {
         info!("content sources changed: {changed:?}");
         watch.dirty = true;
@@ -248,7 +256,8 @@ fn compile_in_the_background(world: &mut World) {
                         let seen = old.iter().find(|(was, _)| *was == path).map_or(read, |(_, seen)| *seen);
                         (path, seen)
                     })
-                    .collect();
+                    .collect::<Vec<Seen>>()
+                    .into();
                 match pack {
                     _ if superseded => {}
                     Ok(pack) => watch.ready = Some(std::sync::Arc::new(pack)),
@@ -334,7 +343,7 @@ pub fn look_at_content_sources(world: &mut World) -> Option<std::path::PathBuf> 
     let mut watch = world.get_resource_mut::<ContentSourceWatch>()?;
     let root = watch.root.clone();
     let mut changed = Vec::new();
-    for (path, seen) in &mut watch.files {
+    for (path, seen) in std::sync::Arc::make_mut(&mut watch.files) {
         let now = modified(&root.join(&*path));
         if now != *seen {
             *seen = now;
@@ -356,7 +365,8 @@ pub fn look_at_content_sources(world: &mut World) -> Option<std::path::PathBuf> 
                     (path, seen)
                 }
             })
-            .collect();
+            .collect::<Vec<Seen>>()
+            .into();
     }
     let mut watch = world.resource_mut::<ContentSourceWatch>();
     if !changed.is_empty() {

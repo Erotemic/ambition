@@ -59,7 +59,7 @@
             title: "Weapon",
             description: "What Scout holds. One at a time.",
             icon: Some("sprites/full/props/inventory_gun_sword.png"),
-            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall"],
+            items: ["gunsword", "portalgun", "portalsword", "grapple", "puppysluggun", "bomb", "markrecall", "gatepart"],
         ),
         "costumes": (
             title: "Costume",

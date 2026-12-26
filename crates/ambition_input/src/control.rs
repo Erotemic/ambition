@@ -149,7 +149,7 @@ pub fn read_gameplay_control_frame_with_settings(
     // attack with zero aim, and `attack_axis` would fall back to the movement
     // axis and attack the wrong way.
     //
-    // In this mode the stick does not aim.
+    // While Blink or Projectile is held the stick aims it, and does not attack.
     let (next_aim_stick_state, aim_stick_flicked) = crate::settings::update_trigger_edge(
         edges.aim_stick,
         bevy::math::Vec2::new(aim_x_raw, aim_y_raw).length(),
@@ -157,10 +157,13 @@ pub fn read_gameplay_control_frame_with_settings(
         crate::settings::AIM_STICK_ATTACK_THRESHOLD,
     );
     let stick_strength = controls.right_stick_mode.attack_strength();
-    let stick_attack = stick_strength.filter(|_| aim_stick_flicked);
-    let stick_attack_held = stick_strength.is_some()
+    let aiming = actions.pressed(&verbs::BLINK) || actions.pressed(&verbs::PROJECTILE);
+    let stick_attack = stick_strength.filter(|_| aim_stick_flicked && !aiming);
+    // Only a flick that attacked is held as an attack: a stick still pushed
+    // when an aim ends is not a new attack.
+    let stick_attack_held = (stick_attack.is_some() || edges.aim_stick_attacks)
         && next_aim_stick_state == crate::settings::TriggerEdgeState::Pressed;
-    let stick_attack_released = stick_strength.is_some()
+    let stick_attack_released = edges.aim_stick_attacks
         && edges.aim_stick == crate::settings::TriggerEdgeState::Pressed
         && !stick_attack_held;
     // TAP JUMP: the stick's up flick is a jump press, and the stick held up is
@@ -269,6 +272,7 @@ pub fn read_gameplay_control_frame_with_settings(
         crate::settings::GameplayEdgeState {
             burst: next_burst_state,
             aim_stick: next_aim_stick_state,
+            aim_stick_attacks: stick_attack_held,
             tap_jump: next_tap_jump_state,
         },
     )

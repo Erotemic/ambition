@@ -39,6 +39,8 @@ const KEYBOARD_SESSION: &[Binding] = &[
     key(Context::Frontend,  Key::Backspace,   Action::MenuBack),
 ];
 
+// The left stick's click is free on purpose: a hard push of the stick, as for a
+// strong attack, presses it by accident. The pause menu and `M` open the map.
 const GAMEPAD_GAMEPLAY: &[Binding] = &[
     pad(Context::Gameplay, Pad::South,         verbs::JUMP),
     pad(Context::Gameplay, Pad::East,          verbs::BLINK),
@@ -48,7 +50,6 @@ const GAMEPAD_GAMEPLAY: &[Binding] = &[
     pad(Context::Gameplay, Pad::LeftTrigger2,  verbs::SHIELD),
     pad(Context::Gameplay, Pad::RightTrigger,  verbs::INTERACT),
     pad(Context::Gameplay, Pad::RightTrigger2, verbs::BURST),
-    pad(Context::Gameplay, Pad::LeftThumb,     Action::Map),
     pad(Context::Gameplay, Pad::RightThumb,    Action::Inventory),
     pad(Context::Gameplay, Pad::Select,        Action::Reset),
     pad(Context::Gameplay, Pad::Start,         Action::Start),
@@ -57,10 +58,8 @@ const GAMEPAD_GAMEPLAY: &[Binding] = &[
     pad(Context::Gameplay, Pad::DPadUp,        Action::MoveUp),
     pad(Context::Gameplay, Pad::DPadDown,      Action::MoveDown),
     pad(Context::SessionUi, Pad::Start,        Action::Start),
-    pad(Context::SessionUi, Pad::LeftThumb,    Action::Map),
     pad(Context::SessionUi, Pad::RightThumb,   Action::Inventory),
     pad(Context::Paused, Pad::Start,           Action::Start),
-    pad(Context::Paused, Pad::LeftThumb,       Action::Map),
     pad(Context::Paused, Pad::RightThumb,      Action::Inventory),
     pad(Context::Frontend, Pad::Start,         Action::Start),
 ];

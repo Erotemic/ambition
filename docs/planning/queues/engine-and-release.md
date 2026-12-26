@@ -56,6 +56,8 @@ story that we can trust.
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
    Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
+   No route map is built inside a tick now: a map took 0.05 to 15 s in an optimized build, and the longest frame of
+   the 22:36Z capture was one. An optimized tick of the belt is 2.5 ms on 4 CPUs of the VM (`hall_bench --cross 600`).
    Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows. In the 22:36Z capture no system that
    runs once a frame and is still slow is ours to cut: the platform pictures take under 0.07 ms, and the scans of the
    cards 0.1 to 0.2 ms each (Tracy times, of a 45 ms frame).

@@ -7,7 +7,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 198 cm: a tall thin figure in a long coat of manuscript pages.
-            standing_height: Some(76.7),
+            height_cm: Some(198.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

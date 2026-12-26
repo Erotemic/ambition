@@ -5,7 +5,7 @@
             manifest: "sprites/full/math_ken_sparrow_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             attack_vfx: Some("peck_strike_fx"),

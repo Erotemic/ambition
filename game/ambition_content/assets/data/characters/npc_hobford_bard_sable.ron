@@ -5,7 +5,7 @@
             manifest: "sprites/full/hobford_bard_sable_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(63.6),
+            height_cm: Some(164.0),
             // A body: the pool every Hobford resident has.
             max_health: Some(4),
             default_brain: "keeps_to_its_tasks",

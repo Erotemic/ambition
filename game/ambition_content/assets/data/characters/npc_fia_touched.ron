@@ -5,9 +5,8 @@
             manifest: "sprites/full/fia_touched_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 166 cm.
             // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.
-            standing_height: Some(70.0),
+            height_cm: Some(181.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

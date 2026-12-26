@@ -956,7 +956,7 @@
         // longer arm and more weight.
         "studio_robot_shove": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 2, reach_px: 40.0)),
+            melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 2, reach_px: 50.0, half_height_px: 30.0)),
             attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_hover_clamp": (
@@ -1058,7 +1058,7 @@
         // Each creature's own swing, named for the one or two rows that wear it.
         "carl_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 30.0)),
+            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
         ),
         // A half's snap: its mandibles are smaller and quicker.
         "dividing_mite_half_swipe": (
@@ -1240,7 +1240,7 @@
         // repertoire lives in movesets/wanda.ron.
         "wanda_magic": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.15, active_s: 0.12, recover_s: 0.30, damage: 2, reach_px: 44.0)),
+            melee: Some(Swipe(windup_s: 0.15, active_s: 0.12, recover_s: 0.30, damage: 2, reach_px: 55.0, half_height_px: 30.0)),
             ranged: Some(Weapon((
                 style: Bolt,
                 speed: 440.0,
@@ -1518,17 +1518,17 @@
         // swipes his brush across your face and leaves a moustache of paint.
         "hoplite_thrust": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.15, recover_s: 0.6, damage: 2, reach_px: 66.0, step_px: 12.0, rush_px: 0.0)),
+            melee: Some(Lunge(windup_s: 0.6, active_s: 0.15, recover_s: 0.6, damage: 2, reach_px: 82.0, half_height_px: 30.0, step_px: 12.0, rush_px: 0.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         "immortal_thrust": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.12, recover_s: 0.5, damage: 2, reach_px: 60.0, step_px: 10.0, rush_px: 0.0)),
+            melee: Some(Lunge(windup_s: 0.45, active_s: 0.12, recover_s: 0.5, damage: 2, reach_px: 75.0, half_height_px: 30.0, step_px: 10.0, rush_px: 0.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         "vandal_daub": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.35, damage: 1, reach_px: 40.0)),
+            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.35, damage: 1, reach_px: 50.0, half_height_px: 30.0)),
             attack_vfx: Some("fist_strike_fx"),
         ),
         // The Silk Road. A terracotta warrior lifts his halberd over his head
@@ -1640,7 +1640,7 @@
         ),
         "privateer_cut": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 36.0, step_px: 0.0, rush_px: 140.0)),
+            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 45.0, half_height_px: 30.0, step_px: 0.0, rush_px: 140.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         // The Industrial Age (era 8 of the History dimension). A steam
@@ -1656,7 +1656,7 @@
         ),
         "robber_baron_coin": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 26.0)),
+            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
             ranged: Some(Rock(speed: 360.0, damage: 1)),
             attack_vfx: Some("fist_strike_fx"),
         ),
@@ -1732,7 +1732,7 @@
         ),
         "portuguese_arquebusier_shot": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 34.0)),
+            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 42.0, half_height_px: 30.0)),
             ranged: Some(Pistol(speed: 460.0, damage: 1)),
             attack_vfx: Some("fist_strike_fx"),
         ),
@@ -1762,7 +1762,7 @@
         ),
         "sea_raider_cut": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 36.0, step_px: 0.0, rush_px: 140.0)),
+            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 45.0, half_height_px: 30.0, step_px: 0.0, rush_px: 140.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         // The History dimension's Europe (`targets/characters/woolly_mammoth.py`,
@@ -1799,7 +1799,7 @@
         ),
         "viking_raider_chop": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 2, reach_px: 44.0, step_px: 14.0, rush_px: 0.0)),
+            melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 2, reach_px: 55.0, half_height_px: 30.0, step_px: 14.0, rush_px: 0.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         // The History grid: South Asia and East Asia (`targets/characters/tiger.py`,
@@ -1909,7 +1909,7 @@
         // windup row) and lunges.
         "napoleonic_grenadier_thrust": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 1, reach_px: 40.0, step_px: 0.0, rush_px: 90.0)),
+            melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 1, reach_px: 50.0, half_height_px: 30.0, step_px: 0.0, rush_px: 90.0)),
             attack_vfx: Some("blade_strike_fx"),
         ),
         // The Andean condor's swoop: wings up and talons forward (its windup
@@ -2063,7 +2063,7 @@
             move_style: Walk,
             // The brain's clock for his standing strike; his whole kit is
             // `movesets/dennis.ron`.
-            melee: Some(Swipe(windup_s: 0.18, active_s: 0.10, recover_s: 0.24, damage: 2, reach_px: 34.0)),
+            melee: Some(Swipe(windup_s: 0.18, active_s: 0.10, recover_s: 0.24, damage: 2, reach_px: 42.0, half_height_px: 30.0)),
             attack_vfx: Some("fist_strike_fx"),
         ),
         "peaceful_float": (
@@ -2255,7 +2255,7 @@
         // a miss is a free hit.
         "evil_zombie_bite": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.62, active_s: 0.12, recover_s: 0.75, damage: 1, reach_px: 34.0, step_px: 22.0)),
+            melee: Some(Lunge(windup_s: 0.62, active_s: 0.12, recover_s: 0.75, damage: 1, reach_px: 42.0, half_height_px: 30.0, step_px: 22.0)),
             attack_vfx: Some("bite_strike_fx"),
         ),
         // The Crawling Conscript's lunge along the floor: a long tell (he rears
@@ -2327,7 +2327,7 @@
         // it back). Close in, he hits.
         "galwah_pistol": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 30.0)),
+            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
             ranged: Some(Weapon((
                 style: Pistol,
                 speed: 600.0,
@@ -2435,7 +2435,7 @@
         // launches a Conway glider. Higher charges show a Life oscillator.
         "pca_life_cannon": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 30.0)),
+            melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
             ranged: Some(Weapon((
                 style: Bolt,
                 speed: 420.0,
@@ -2527,7 +2527,7 @@
                 active_s: 0.08,
                 recover_s: 0.32,
                 damage: 1,
-                reach_px: 28.0,
+                reach_px: 40.0, half_height_px: 30.0,
             )),
             ranged: Some(Pistol(speed: 480.0, damage: 1)),
             special: None,

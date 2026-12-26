@@ -6,8 +6,7 @@
             manifest: "sprites/full/busy_beaver_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 152 cm.
-            standing_height: Some(58.8),
+            height_cm: Some(152.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

@@ -5,7 +5,7 @@
             manifest: "sprites/full/quine_brian_maybe_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(72.7),
+            height_cm: Some(188.0),
             composition: None,
             max_health: Some(4),
             default_brain: "keeps_to_its_tasks",

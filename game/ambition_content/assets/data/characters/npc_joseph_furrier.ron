@@ -9,7 +9,7 @@
             height_cm: Some(170.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["story", "humanoid", "mathematician", "blanket_wrapped", "harmonic_caster", "playable_candidate"],
             fallback_dialogue: [
                 "Everything decomposes. Be patient.",

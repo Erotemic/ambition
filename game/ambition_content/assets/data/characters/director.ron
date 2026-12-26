@@ -13,15 +13,14 @@
             manifest: "sprites/full/director_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 190 cm.
-            standing_height: Some(73.5),
+            height_cm: Some(190.0),
             composition: None,
             // The sword archetype's preset, by the same rule its row states: an
             // armed MainHall melee fighter takes what every other one takes.
             // What he is armed WITH is a pen, which is a fact about the art and
             // the joke, not about his autonomous policy.
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`director_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("director_strike_fx"),
             // THE BODY. The sword archetype's own speed: he is that archetype, and a

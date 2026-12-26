@@ -6,8 +6,7 @@
             manifest: "sprites/full/history_matsuo_basho_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 158 cm.
-            standing_height: Some(61.2),
+            height_cm: Some(158.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

@@ -139,8 +139,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (26.0, 0.0),
-                                                half_extents: (18.0, 16.0),
+                                                offset: (32.5, 0.0),
+                                                half_extents: (22.5, 20.0),
                                             ),
                                             damage: 3,
                                             knockback: 48.0,
@@ -149,7 +149,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -170,8 +169,8 @@
                                     at_s: 0.06,
                                     kind: Vfx(
                                         effect: "still_life_lock",
-                                        at: (26.0, 0.0),
-                                        scale: 0.8,
+                                        at: (32.5, 0.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -227,8 +226,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (32.0, -2.0),
-                                                half_extents: (22.0, 15.0),
+                                                offset: (40.1, 0.6),
+                                                half_extents: (27.5, 21.9),
                                             ),
                                             damage: 6,
                                             knockback: 74.0,
@@ -237,7 +236,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -258,8 +256,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "rule_front",
-                                        at: (32.0, -2.0),
-                                        scale: 1.15,
+                                        at: (40.1, -2.5),
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -316,8 +314,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (8.0, -28.0),
-                                                half_extents: (18.0, 22.0),
+                                                offset: (10.0, -35.1),
+                                                half_extents: (22.5, 27.5),
                                             ),
                                             damage: 5,
                                             knockback: 124.7,
@@ -347,8 +345,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "cell_birth",
-                                        at: (8.0, -28.0),
-                                        scale: 0.8,
+                                        at: (10.0, -35.1),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -405,8 +403,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (26.0, 14.0),
-                                                half_extents: (22.0, 10.0),
+                                                offset: (32.5, 17.5),
+                                                half_extents: (27.5, 12.5),
                                             ),
                                             damage: 4,
                                             knockback: 56.0,
@@ -436,8 +434,8 @@
                                     at_s: 0.08,
                                     kind: Vfx(
                                         effect: "phase_boundary",
-                                        at: (26.0, 14.0),
-                                        scale: 0.8,
+                                        at: (32.5, 17.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -494,8 +492,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (40.0, -2.0),
-                                                half_extents: (32.0, 24.0),
+                                                offset: (50.1, -2.5),
+                                                half_extents: (40.1, 30.0),
                                             ),
                                             damage: 14,
                                             knockback: 128.0,
@@ -504,7 +502,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -525,8 +522,8 @@
                                     at_s: 0.32,
                                     kind: Vfx(
                                         effect: "generation_wipe",
-                                        at: (40.0, -2.0),
-                                        scale: 1.15,
+                                        at: (50.1, -2.5),
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -590,8 +587,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (4.0, -34.0),
-                                                half_extents: (24.0, 34.0),
+                                                offset: (5.0, -42.6),
+                                                half_extents: (30.0, 42.6),
                                             ),
                                             damage: 13,
                                             knockback: 124.0,
@@ -621,8 +618,8 @@
                                     at_s: 0.18,
                                     kind: Vfx(
                                         effect: "causal_cone_expand",
-                                        at: (4.0, -34.0),
-                                        scale: 1.15,
+                                        at: (5.0, -42.6),
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -685,8 +682,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 20.0),
-                                                half_extents: (44.0, 13.0),
+                                                offset: (0.0, 25.0),
+                                                half_extents: (55.1, 16.3),
                                             ),
                                             damage: 12,
                                             knockback: 116.0,
@@ -716,8 +713,8 @@
                                     at_s: 0.31,
                                     kind: Vfx(
                                         effect: "garden_growth",
-                                        at: (-30.0, 18.0),
-                                        scale: 0.8,
+                                        at: (-37.6, 22.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -725,8 +722,8 @@
                                     at_s: 0.31,
                                     kind: Vfx(
                                         effect: "garden_growth",
-                                        at: (30.0, 18.0),
-                                        scale: 0.8,
+                                        at: (37.6, 22.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -787,7 +784,7 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (28.0, 24.0),
+                                                half_extents: (35.1, 30.0),
                                             ),
                                             damage: 6,
                                             knockback: 70.0,
@@ -818,7 +815,7 @@
                                     kind: Vfx(
                                         effect: "oscillator_pulse",
                                         at: (0.0, 0.0),
-                                        scale: 1.15,
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -871,8 +868,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, -4.0),
-                                                half_extents: (22.0, 18.0),
+                                                offset: (37.6, -2.5),
+                                                half_extents: (27.5, 25.0),
                                             ),
                                             damage: 8,
                                             knockback: 92.0,
@@ -902,8 +899,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "glider_impact",
-                                        at: (30.0, -4.0),
-                                        scale: 0.8,
+                                        at: (37.6, -5.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -959,8 +956,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-30.0, -2.0),
-                                                half_extents: (22.0, 18.0),
+                                                offset: (-37.6, -2.5),
+                                                half_extents: (27.5, 22.5),
                                             ),
                                             damage: 9,
                                             knockback: 100.0,
@@ -990,8 +987,8 @@
                                     at_s: 0.1,
                                     kind: Vfx(
                                         effect: "cell_death",
-                                        at: (-30.0, -2.0),
-                                        scale: 0.8,
+                                        at: (-37.6, -2.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1047,8 +1044,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.0, -28.0),
-                                                half_extents: (20.0, 24.0),
+                                                offset: (2.5, -35.1),
+                                                half_extents: (25.0, 30.0),
                                             ),
                                             damage: 7,
                                             knockback: 84.0,
@@ -1078,8 +1075,8 @@
                                     at_s: 0.08,
                                     kind: Vfx(
                                         effect: "fixed_point_acquire",
-                                        at: (2.0, -28.0),
-                                        scale: 0.8,
+                                        at: (2.5, -35.1),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1151,8 +1148,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.0, 26.0),
-                                                half_extents: (20.0, 20.0),
+                                                offset: (2.5, 32.5),
+                                                half_extents: (25.0, 25.0),
                                             ),
                                             damage: 10,
                                             knockback: 112.0,
@@ -1182,8 +1179,8 @@
                                     at_s: 0.12,
                                     kind: Vfx(
                                         effect: "corruption_seed",
-                                        at: (2.0, 26.0),
-                                        scale: 0.8,
+                                        at: (2.5, 32.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1277,8 +1274,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (16.0, 20.0),
+                                                offset: (30.0, -2.5),
+                                                half_extents: (20.0, 25.0),
                                             ),
                                             damage: 8,
                                             knockback: 92.5,
@@ -1287,7 +1284,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: None,
                                         ),
                                     ],
@@ -1364,8 +1360,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, 0.0),
-                                                half_extents: (34.0, 28.0),
+                                                offset: (37.6, 0.0),
+                                                half_extents: (42.6, 35.1),
                                             ),
                                             damage: 3,
                                             knockback: 140.0,
@@ -1467,8 +1463,8 @@
                                     at_s: 0.01,
                                     kind: Vfx(
                                         effect: "life_intake",
-                                        at: (20.0, -34.0),
-                                        scale: 1.0,
+                                        at: (25.0, -42.6),
+                                        scale: 1.25,
                                         sfx: None,
                                     ),
                                 ),
@@ -1476,8 +1472,8 @@
                                     at_s: 0.19,
                                     kind: Vfx(
                                         effect: "life_build",
-                                        at: (20.0, -34.0),
-                                        scale: 1.0,
+                                        at: (25.0, -42.6),
+                                        scale: 1.25,
                                         sfx: None,
                                     ),
                                 ),
@@ -1485,8 +1481,8 @@
                                     at_s: 0.35,
                                     kind: Vfx(
                                         effect: "life_release",
-                                        at: (20.0, -34.0),
-                                        scale: 1.0,
+                                        at: (25.0, -42.6),
+                                        scale: 1.25,
                                         sfx: None,
                                     ),
                                 ),
@@ -1554,8 +1550,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, 0.0),
-                                                half_extents: (26.0, 20.0),
+                                                offset: (37.6, 0.0),
+                                                half_extents: (32.5, 25.0),
                                             ),
                                             damage: 11,
                                             knockback: 108.0,
@@ -1564,7 +1560,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1600,8 +1595,8 @@
                                     at_s: 0.16,
                                     kind: Vfx(
                                         effect: "glider_launch",
-                                        at: (30.0, 0.0),
-                                        scale: 1.15,
+                                        at: (37.6, 0.0),
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -1654,8 +1649,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, -14.0),
-                                                half_extents: (22.0, 32.0),
+                                                offset: (0.0, -17.5),
+                                                half_extents: (27.5, 40.1),
                                             ),
                                             damage: 8,
                                             knockback: 88.0,
@@ -1700,8 +1695,8 @@
                                     at_s: 0.1,
                                     kind: Vfx(
                                         effect: "causal_cone_expand",
-                                        at: (0.0, 16.0),
-                                        scale: 0.8,
+                                        at: (0.0, 20.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1709,8 +1704,8 @@
                                     at_s: 0.22,
                                     kind: Vfx(
                                         effect: "cell_birth",
-                                        at: (0.0, -14.0),
-                                        scale: 0.8,
+                                        at: (0.0, -17.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1745,7 +1740,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.25, tag: Startup),
                                 (start_s: 0.25, end_s: 1.0, tag: Active, volumes: [(
-                                    shape: Rect(offset: (39.0, 0.0), half_extents: (24.0, 13.0)),
+                                    shape: Rect(offset: (48.8, 3.1), half_extents: (30.0, 19.4)),
                                     geometry: Sprite,
                                     damage: 11, knockback: 128.0, knockback_growth: Some(2.3),
                                     launch_dir: Some((0.6, -1.0)),
@@ -1792,21 +1787,20 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (46.0, 34.0),
+                                                half_extents: (57.6, 42.6),
                                             ),
                                             damage: 2,
                                             knockback: 90.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (0.0, -6.0),
+                                                anchor: (0.0, -7.5),
                                                 carry: 0.0,
                                                 pull: 20.0,
                                                 max_speed: 900.0,
                                             ))),
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1821,21 +1815,20 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (46.0, 34.0),
+                                                half_extents: (57.6, 42.6),
                                             ),
                                             damage: 2,
                                             knockback: 90.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (0.0, -6.0),
+                                                anchor: (0.0, -7.5),
                                                 carry: 0.0,
                                                 pull: 20.0,
                                                 max_speed: 900.0,
                                             ))),
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1850,21 +1843,20 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (46.0, 34.0),
+                                                half_extents: (57.6, 42.6),
                                             ),
                                             damage: 2,
                                             knockback: 90.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (0.0, -6.0),
+                                                anchor: (0.0, -7.5),
                                                 carry: 0.0,
                                                 pull: 20.0,
                                                 max_speed: 900.0,
                                             ))),
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1879,7 +1871,7 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (40.0, 30.0),
+                                                half_extents: (50.1, 37.6),
                                             ),
                                             damage: 12,
                                             knockback: 104.0,
@@ -1888,7 +1880,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1909,8 +1900,8 @@
                                     at_s: 0.06,
                                     kind: Vfx(
                                         effect: "corruption_seed",
-                                        at: (0.0, 12.0),
-                                        scale: 0.8,
+                                        at: (0.0, 15.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1919,7 +1910,7 @@
                                     kind: Vfx(
                                         effect: "causal_cone_collapse",
                                         at: (0.0, 0.0),
-                                        scale: 1.15,
+                                        scale: 1.44,
                                         sfx: None,
                                     ),
                                 ),
@@ -1990,8 +1981,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 24.0),
-                                                half_extents: (22.0, 22.0),
+                                                offset: (0.0, 30.0),
+                                                half_extents: (27.5, 27.5),
                                             ),
                                             damage: 10,
                                             knockback: 100.0,
@@ -2028,8 +2019,8 @@
                                     at_s: 0.12,
                                     kind: Vfx(
                                         effect: "causal_cone_collapse",
-                                        at: (0.0, 20.0),
-                                        scale: 0.8,
+                                        at: (0.0, 25.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -2083,16 +2074,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                16.0,
                                                 20.0,
+                                                25.0,
                                             ],
                                             "hold_offset": [
-                                                13.0,
-                                                3.0,
+                                                16.3,
+                                                3.8,
                                             ],
                                             "offset": [
-                                                12.0,
-                                                1.0,
+                                                15.0,
+                                                1.3,
                                             ],
                                         }),
                                     )),
@@ -2157,16 +2148,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                16.0,
                                                 20.0,
+                                                25.0,
                                             ],
                                             "hold_offset": [
-                                                13.0,
-                                                3.0,
+                                                16.3,
+                                                3.8,
                                             ],
                                             "offset": [
-                                                12.0,
-                                                1.0,
+                                                15.0,
+                                                1.3,
                                             ],
                                         }),
                                     )),

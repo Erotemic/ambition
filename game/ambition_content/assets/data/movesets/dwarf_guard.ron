@@ -12,7 +12,7 @@
                 windows: [
                     (start_s: 0.0, end_s: 0.385, tag: Startup, volumes: []),
                     (start_s: 0.385, end_s: 0.495, tag: Active, volumes: [(
-                        shape: Rect(offset: (15.0, 2.5), half_extents: (7.0, 7.0)),
+                        shape: Rect(offset: (18.8, 3.1), half_extents: (8.8, 8.8)),
                         damage: 1, knockback: 132.0, launch_dir: Some((1.0, -0.08)),
                         depicted_by_owner: true,
                     )]),
@@ -31,7 +31,7 @@
                 windows: [
                     (start_s: 0.0, end_s: 0.3, tag: Startup, volumes: []),
                     (start_s: 0.3, end_s: 0.4, tag: Active, volumes: [(
-                        shape: Rect(offset: (14.0, 2.0), half_extents: (7.0, 7.0)),
+                        shape: Rect(offset: (17.5, 2.5), half_extents: (8.8, 8.8)),
                         damage: 1, knockback: 158.0, launch_dir: Some((1.0, -0.12)),
                         depicted_by_owner: true,
                     )]),

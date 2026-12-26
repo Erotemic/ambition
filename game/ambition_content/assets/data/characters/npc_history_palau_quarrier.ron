@@ -6,8 +6,7 @@
             manifest: "sprites/full/history_palau_quarrier_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 169 cm.
-            standing_height: Some(65.5),
+            height_cm: Some(169.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

@@ -6,8 +6,7 @@
             manifest: "sprites/full/history_bikini_elder_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 154 cm.
-            standing_height: Some(59.7),
+            height_cm: Some(154.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

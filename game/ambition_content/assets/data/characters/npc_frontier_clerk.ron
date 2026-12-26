@@ -6,8 +6,7 @@
             manifest: "sprites/full/frontier_clerk_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 160 cm.
-            standing_height: Some(62.0),
+            height_cm: Some(160.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

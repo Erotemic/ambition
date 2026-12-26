@@ -57,7 +57,7 @@ def calibration(sheet,row,target,left):
     doc=sheet.docs[sheet.views[row]]
     f=doc.frame; k=int(f.get('render_scale',1)); w,h=sheet.frame_size()
     px_cm=doc.data['chargen']['px_per_cm']*k
-    standing_height=67.7  # catalog value shared by all three forms
+    standing_height=84.9  # 175 cm in the catalog, for all three forms
     H=target.character_spec().body.height_cm
     y1=f['ground_y']*k; y0=y1-H*px_cm
     x=f['center_x']*k

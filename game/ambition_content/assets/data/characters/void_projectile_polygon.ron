@@ -6,8 +6,7 @@
             manifest: "sprites/full/void_projectile_polygon_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
-            // 173 cm.
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             composition: None,
             default_action_set: "void_polygon_cannon",
             attack_vfx: Some("void_projectile_polygon_strike_fx"),

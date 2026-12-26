@@ -970,6 +970,10 @@ arena_cabbage
 arena_udon_nest
 arena_dough
 arena_bellows
+arena_pan_1
+arena_pan_2
+arena_pan_3
+arena_bell
 npc_marshal_gallus
 npc_rocq
 npc_giant_gnu_whole

@@ -116,8 +116,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, 11.0),
-                                                half_extents: (25.0, 10.0),
+                                                offset: (37.6, 13.8),
+                                                half_extents: (31.3, 12.5),
                                             ),
                                             damage: 4,
                                             knockback: 58.0,
@@ -332,15 +332,15 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (112.0, 4.0),
-                                                half_extents: (92.0, 30.0),
+                                                offset: (140.4, 5.0),
+                                                half_extents: (115.3, 37.6),
                                             ),
                                             damage: 2,
                                             knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (92.0, 0.0),
+                                                anchor: (115.3, 0.0),
                                                 carry: 0.0,
                                                 pull: 7.0,
                                                 max_speed: 420.0,
@@ -363,15 +363,15 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (112.0, 4.0),
-                                                half_extents: (92.0, 30.0),
+                                                offset: (140.4, 5.0),
+                                                half_extents: (115.3, 37.6),
                                             ),
                                             damage: 2,
                                             knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (92.0, 0.0),
+                                                anchor: (115.3, 0.0),
                                                 carry: 0.0,
                                                 pull: 7.0,
                                                 max_speed: 420.0,
@@ -394,15 +394,15 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (112.0, 4.0),
-                                                half_extents: (92.0, 30.0),
+                                                offset: (140.4, 5.0),
+                                                half_extents: (115.3, 37.6),
                                             ),
                                             damage: 2,
                                             knockback: 380.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (92.0, 0.0),
+                                                anchor: (115.3, 0.0),
                                                 carry: 0.0,
                                                 pull: 7.0,
                                                 max_speed: 420.0,
@@ -425,15 +425,15 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (112.0, 4.0),
-                                                half_extents: (92.0, 30.0),
+                                                offset: (140.4, 5.0),
+                                                half_extents: (115.3, 37.6),
                                             ),
                                             damage: 2,
                                             knockback: 240.0,
                                             knockback_growth: Some(0.0),
                                             launch_dir: None,
                                             reaction: Some(Autolink((
-                                                anchor: (92.0, 0.0),
+                                                anchor: (115.3, 0.0),
                                                 carry: 0.0,
                                                 pull: 7.0,
                                                 max_speed: 420.0,
@@ -456,8 +456,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (112.0, 4.0),
-                                                half_extents: (92.0, 30.0),
+                                                offset: (140.4, 5.0),
+                                                half_extents: (115.3, 37.6),
                                             ),
                                             damage: 4,
                                             knockback: 62.0,
@@ -578,7 +578,7 @@
                         // The recovery's whole range. Well above the bolt's speed, or the
                         // self-launch would be slower than walking.
                         //
-                        // (`offset: (24.0, -12.0),`)
+                        // (`offset: (30.1, -15.0),`)
                         // At arm's length and slightly above, so it visibly leaves.
                         //
                         // (`trail_vfx: "four_point_glint".to_string(),`)
@@ -625,8 +625,8 @@
                                             "knockback": 1.6,
                                             "lifetime_s": 2.2,
                                             "offset": [
-                                                24.0,
-                                                -12.0,
+                                                30.1,
+                                                -15.0,
                                             ],
                                             "radius": 11.0,
                                             "self_launch": 700.0,
@@ -713,7 +713,7 @@
                                 ),
                             ],
                             events: [
-                                (at_s: 0.24, kind: Vfx(effect: "fixed_point_acquire", at: (24.0, -12.0), scale: 0.65, sfx: None)),
+                                (at_s: 0.24, kind: Vfx(effect: "fixed_point_acquire", at: (30.1, -15.0), scale: 0.81, sfx: None)),
                                 (
                                     at_s: 0.24,
                                     kind: Effect((
@@ -725,8 +725,8 @@
                                             "lifetime_s": 2.4,
                                             "lock_range": 560.0,
                                             "offset": [
-                                                24.0,
-                                                -12.0,
+                                                30.1,
+                                                -15.0,
                                             ],
                                             "radius": 10.0,
                                             "speed": 260.0,

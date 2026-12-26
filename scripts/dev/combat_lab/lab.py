@@ -161,8 +161,11 @@ class Lab:
             self.standing_heights={}
             def find_height(value,entity):
                 if isinstance(value,dict):
-                    if entity in value and isinstance(value[entity],dict) and 'standing_height' in value[entity]:
-                        return value[entity]['standing_height']
+                    row=value.get(entity)
+                    if isinstance(row,dict) and 'standing_height' in row:
+                        return row['standing_height']
+                    if isinstance(row,dict) and 'height_cm' in row:
+                        return row['height_cm']*catalog['world_units_per_metre']/100
                     for sub in value.values():
                         found=find_height(sub,entity)
                         if found is not None:return found

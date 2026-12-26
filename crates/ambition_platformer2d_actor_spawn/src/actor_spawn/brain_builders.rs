@@ -150,7 +150,8 @@ fn aerial_brain_for_enemy(
     let cruise_speed = chase_speed * (0.55 + 0.25 * jitters.0);
     let dive_speed = (chase_speed * (1.7 + 0.5 * jitters.1)).max(360.0);
     // Dive altitude / range: a bit of spread so two parrots stack their dives.
-    let roam_radius = (110.0 + 60.0 * jitters.2).max(policy.attack_range * 1.5);
+    // With no patrol effort it keeps to its perch until it sees its foe.
+    let roam_radius = if hostile && policy.patrol_effort == 0.0 { 0.0 } else { (110.0 + 60.0 * jitters.2).max(policy.attack_range * 1.5) };
     Brain::StateMachine(StateMachineCfg::Aerial {
         cfg: ambition_characters::brain::state_machine::AerialCfg {
             aggressiveness: if hostile { 1.0 } else { 0.0 },

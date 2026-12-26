@@ -116,8 +116,8 @@ links to.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
 - [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
   long stage, and a train that is a room of its own.
-- [`game/scouts-size.md`](game/scouts-size.md) — Scout is two times as wide as the
-  people beside them; deferred until Jon asks.
+- [`game/rescaling-campaign.md`](game/rescaling-campaign.md) — one metric scale for
+  people, doors and furniture; Scout does not change.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
 - [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one

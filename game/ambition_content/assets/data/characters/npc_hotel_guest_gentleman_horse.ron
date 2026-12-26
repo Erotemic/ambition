@@ -6,8 +6,7 @@
             manifest: "sprites/full/hotel_guest_gentleman_horse_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 186 cm.
-            standing_height: Some(72.0),
+            height_cm: Some(186.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

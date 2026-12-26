@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does each placed character with an authored height fit under what is over it?
 
-A catalog row's `standing_height` sizes its collision body. A level places a
+A catalog row's `height_cm` (or `standing_height`) sizes its collision body. A level places a
 character by its feet, so a taller body reaches higher into the room. For each
 placement of a character whose row states a height, this reads the level's
 IntGrid layers and reports a placement whose body column (12 wide, from its
@@ -20,11 +20,12 @@ import glob
 import json
 import os
 import re
+import sys
 from collections import Counter
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
-from content_tables import catalog_text  # noqa: E402
+from content_tables import catalog_text, height_in_units, units_per_metre  # noqa: E402
 
 CATALOG = os.path.join(REPO, "game/ambition_content/assets/data/character_catalog.ron")
 WORLDS = ["game/ambition_content/assets/worlds/*.ldtk", "game/ambition_map_assets/ambition_content/worlds/*.ldtk"]
@@ -34,11 +35,11 @@ CHARACTER_FIELDS = ("character_id", "character", "archetype", "enemy_id")
 
 def stated_heights() -> dict[str, float]:
     rows = re.split(r'\n        "([a-z0-9_]+)": \(\n', catalog_text(CATALOG))
-    out = {}
+    out, scale = {}, units_per_metre(CATALOG)
     for k in range(1, len(rows), 2):
-        height = re.search(r"\n            standing_height: Some\(([\d.]+)\)", rows[k + 1])
+        height = height_in_units(rows[k + 1], scale)
         if height:
-            out[rows[k]] = float(height.group(1))
+            out[rows[k]] = height
     return out
 
 

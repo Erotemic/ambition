@@ -53,7 +53,7 @@ def sheet_files():
     return sorted(path for logical, path in runtime_files(REPO).items() if logical.startswith("sprites/") and logical.endswith("_spritesheet.ron"))
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from content_tables import catalog_text  # noqa: E402
+from content_tables import catalog_text, height_in_units, units_per_metre  # noqa: E402
 
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
 KNOCKDOWN_ROWS = ("knockdown", "getup", "tech", "getup_attack")
@@ -61,7 +61,6 @@ DEFAULT_HEIGHT = 48.0
 
 ROW_HEADER = re.compile(r'\n(?=        "[a-z_0-9]+": \()')
 ROW_ID = re.compile(r'\s*"([a-z_0-9]+)": \(')
-HEIGHT = re.compile(r"standing_height:\s*Some\(([0-9.]+)\)")
 
 
 def sheet_has_row(text: str, row: str) -> bool:
@@ -87,6 +86,7 @@ def authored_heights() -> tuple[dict[str, float], list[str]]:
         return {}, []
     authored: dict[str, float] = {}
     silent: list[str] = []
+    scale = units_per_metre(CATALOG)
     for chunk in ROW_HEADER.split(catalog_text(CATALOG)):
         found = ROW_ID.match(chunk)
         if not found:
@@ -98,9 +98,9 @@ def authored_heights() -> tuple[dict[str, float], list[str]]:
         live = "\n".join(
             line for line in chunk.splitlines() if not line.lstrip().startswith("//")
         )
-        height = HEIGHT.search(live)
+        height = height_in_units(live, scale)
         if height:
-            authored[found.group(1)] = float(height.group(1))
+            authored[found.group(1)] = height
         else:
             silent.append(found.group(1))
     return authored, silent

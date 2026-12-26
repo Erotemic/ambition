@@ -5,8 +5,7 @@
             manifest: "sprites/full/paradox_barber_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,  // renderer calls this silhouette "Slim"; gameplay body class is Standard
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

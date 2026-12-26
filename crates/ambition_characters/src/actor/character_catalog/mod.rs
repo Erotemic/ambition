@@ -101,6 +101,7 @@ impl CharacterCatalog {
     pub fn empty() -> Self {
         Self(CharacterCatalogData {
             autonomous_profiles: Default::default(),
+            world_units_per_metre: None,
             axis_tuning_presets: Default::default(),
             locomotion_presets: Default::default(),
             brain_presets: Default::default(),

@@ -61,29 +61,34 @@ being steered (Jon, 2026-11-14).
 
 ## Scale
 
-The people give the scale. A grown person of the cast is about 70 units tall,
-so **1 unit is 2.5 cm, and 40 units are a metre**. Before you draw a thing that
-people use, write down its real size and divide by 2.5 cm. Do not make a thing
-larger to fill a wall: put more things there, or leave the wall.
+Metric is the source of truth. **A metre is 48.5 units** (`world_units_per_metre` in Ambition's `character_catalog.ron`), so a unit is
+about 2 cm. Scout is 99 cm tall (48 units), and a grown person is 150 to 190 cm (73 to 92 units). Before you draw or place a thing
+that people use, write down its real size in centimetres and multiply by 0.485. Do not make a thing larger to fill a wall: put more
+things there, or leave the wall. Places that are not in the [rescaling campaign](../planning/game/rescaling-campaign.md) yet have
+people of the old size, 20% smaller.
 
-| Thing | Units |
-|---|---|
-| Seat of a chair; its back | 18; 36 |
-| Table | 30 high; 24 wide for each person |
-| Workbench, stove, bar | 36 to 44 high |
-| Bed | 108 long, 54 high at the head (a sleeping body is drawn on it) |
-| Dresser, cupboard, shelf | 72 to 100 high |
-| House door; shop or barn door | 76 by 104; 116 by 140 |
-| Hand tool | 12 to 20 long |
-| Cup; plate; cooking pot | 5; 10; 16 |
+| Thing | Centimetres | Units |
+|---|---|---|
+| Seat of a chair; top of its back | 45; 90 | 22; 44 |
+| Armchair | 100 high | 48 |
+| Table | 75 high; 60 wide for each person | 36; 29 |
+| Workbench, stove, bar | 90 to 110 high | 44 to 53 |
+| Bed | 200 long, 110 high at the head | 97, 53 |
+| Nightstand | 60 high | 29 |
+| Dresser, cupboard, wardrobe | 150 to 215 high | 73 to 104 |
+| House door with its frame; shop or barn door | 110 to 150 by 215; 240 by 290 | 53 to 73 by 104; 116 by 140 |
+| Hand tool | 25 to 45 long | 12 to 22 |
+| Cup; plate; cooking pot | 10; 25; 35 | 5; 12; 17 |
 
+- **It is a cartoon.** Up to 1.35 times the real size is good, and a throne can be as large as its owner wants.
+  `scripts/measure/measure_prop_scale.py` lists what is further from its size.
 - **A small thing can be up to twice its size** when the player must read it: a
   coin, a key, a keepsake on a shelf. Furniture and doors keep to the table.
 - **What a player stands on is a platform first.** A shelf that is a step has
   the size of the step. Draw it as a thing that is that large.
-- **Check with a person in the picture.** Take one capture with somebody of
-  70 units beside the thing. Scout is short and wide (48 by 36 units), so a
-  room that looks correct beside Scout alone can be too large for the rest.
+- **Check with a person in the picture.** Take one capture with a grown person
+  beside the thing. Scout is short and wide (48 by 36 units), so a room that
+  looks correct beside Scout alone can be too large for the rest.
 
 ## Backgrounds
 

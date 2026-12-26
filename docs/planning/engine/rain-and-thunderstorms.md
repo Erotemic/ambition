@@ -346,12 +346,11 @@ authored one; a held state has priority; a wait to the next morning gives the we
 
 ## Step 9: later, each one alone
 
-- **Residents go in.** Rain starts on a whole hour, and residents plan each hour. Add
-  `Observation::Raining(climate)` in both `Observation` types. First: `npc_hobford_gherkin` has a `stall` and an
-  `inn`, and already talks about the rain.
-- **A guest sees the host's weather.** The hosted link sends `HostTick` and no `DayClock` (searched, 85% sure), so
-  a guest has its own hour, and would have its own rain. Send the day and the seconds beside `HostTick`. This also corrects the
-  guest's daylight.
+- **Residents go in: BUILT, 2026-12-25.** A schedule can say `in_rain` (a climate, hours and a place), which is
+  before each window of the day (`Observation::Raining`). Gherkin goes to the inn: his stall has no roof. Give it to
+  another resident who works in the open.
+- **A guest has the host's hour: BUILT, 2026-12-25** (`HostDay`, beside `HostTick`), and so its light and the weather of
+  the clock. Not looked at: a weather that a story holds is a world flag, and a guest may not have it.
 - **Plants and signs move in the wind.** No prop does now.
 - **More climates:** the moor, the sea coves, `history_monsoon`, and dust in the West, which is not rain.
 - **Drops on the lens** in a storm. Only if the frames ask for it.

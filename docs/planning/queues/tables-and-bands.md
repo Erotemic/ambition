@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** items 5 to 7, in that order (2026-12-25, the session of agent 5).
+**In hand:** item 7, plants in the wind (2026-12-25, the session of agent 5).
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -13,8 +13,8 @@ player can join. The world goes on around them.
 
 **Now (source, 2026-12-23):** a player sits at a card table in the world, with
 one claim on one seat, and the world goes on. Poker takes coins, two local
-players can share a table, and War is at the Hobford inn. Two peers agree on
-both. War is drawn on the poker table's scene (`TableGame`). At the Hobford inn
+players can share a table, War is at the Hobford inn, and rummy is at the Wet Whistle. Two peers agree on
+each. War is drawn on the poker table's scene (`TableGame`). At the Hobford inn
 a player can take an instrument while the band plays: the musician gives it up,
 and a second local player can double it. The Wet Whistle in Dry
 Dock has the same, for its trio (`bands.ron`). The track is drawn only in a build
@@ -22,14 +22,12 @@ with the 2.5D view; another build offers no instrument.
 
 ## Items
 
-5. **Rummy in the world.** The launcher has it (`bevy_rummy_core`,
-   `house_rummy`). A table in the world is open, as War has one at the inn.
 6. **A human session online at a hosted table.** A guest of a hosted world
-   plays poker and War at the host's tables
-   (`card_tables_in_a_hosted_world`).
+   plays poker, War and rummy at the host's tables
+   (`card_tables_in_a_hosted_world`). Gated: it needs two people and two machines.
 7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). The look, the
-   sound and the weather of the clock are built. Open: step 9, the later things (residents
-   go in, a guest sees the host's weather, plants move in the wind).
+   sound and the weather of the clock are built. Of step 9, Gherkin goes in and a guest has the
+   host's hour. Open: plants move in the wind.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

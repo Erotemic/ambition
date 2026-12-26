@@ -199,6 +199,19 @@ title: frontier_prospector
         -> Is there a game with no money in it?
             Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
             <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
+        -> Do they play anything slower? <<if condition("rummy.open", "wet_whistle")>>
+            <<if verdict("world.flag_set", "rummy.wet_whistle.winner.player") == "satisfied">>
+                Elias: Rummy. You know that. Fia wrote your score down and underlined it.
+            <<elseif verdict("world.flag_set", "rummy.wet_whistle.lost") == "satisfied">>
+                Elias: Rummy. They still have your score sheet. It's holding up the short table leg.
+            <<else>>
+                Elias: Rummy, first to sixty. No money. Fia keeps the score, in pencil, so she can argue with it.
+            <<endif>>
+            -> Deal me in.
+                Elias: Take the end chair. The other one leans.
+                <<command "rummy.sit" "@initiator" "wet_whistle">>
+            -> Maybe later.
+                Elias: They'll be at it till closing. It isn't a fast game.
         -> Do you play anything yourself? <<if condition("fifty_two.open", "npc_frontier_prospector")>>
             <<if verdict("world.flag_set", "fifty_two.npc_frontier_prospector.won") == "satisfied">>
                 Elias: You know what I play. Again?

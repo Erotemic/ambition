@@ -70,6 +70,24 @@ fn war(sim: &Platformer2dSimHarness) -> Option<&WarGame> {
     games_everywhere::<WarGames>(sim.world()).into_iter().find_map(|games| games.0.get("hobford_inn")).map(|game| &**game)
 }
 
+/// The hour is the light, the weather and the timetables: a guest who comes in
+/// the morning of its own game stands in the host's evening.
+#[test]
+fn a_guest_has_the_hosts_hour() {
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+    let mut ends = linked();
+    let cycle = *ends[0].world().resource::<DayCycle>();
+    let evening = DayClock { day: 3, ..DayClock::at_hour(&cycle, 19.0) };
+    *ends[0].world_mut().resource_mut::<DayClock>() = evening;
+    assert_ne!(ends[1].world().resource::<DayClock>().day, 3, "control: the guest has its own day");
+    for _ in 0..90 {
+        frame(&mut ends, ControlFrame::default(), ControlFrame::default());
+    }
+    let [host, guest] = ends.each_ref().map(|end| *end.world().resource::<DayClock>());
+    assert_eq!((host.day, guest.day), (3, 3));
+    assert!((host.seconds - guest.seconds).abs() <= 2.5, "{host:?} and {guest:?}");
+}
+
 /// Bob, a guest, plays a hand at the host's table from his own machine. What
 /// he is shown there is what the host's table did.
 #[test]
@@ -138,6 +156,60 @@ fn a_guest_turns_a_card_up_in_the_hosts_war() {
     assert_eq!((real.war.battles(), shown.war.battles(), counts(real)), (1, 1, counts(shown)));
     assert_ne!(real.war, shown.war, "the guest was sent the order of the piles");
     assert!(!shown.shown.is_empty());
+}
+
+/// Bob plays rummy at the host's table. His machine has his own hand, and the
+/// backs of the others.
+#[test]
+fn a_guest_plays_rummy_and_is_sent_no_other_hand() {
+    use ambition_tables::rummy::{Card, RummyGame, RummyGames, RummyTables};
+    let game = |sim: &Platformer2dSimHarness| -> Option<RummyGame> {
+        games_everywhere::<RummyGames>(sim.world()).into_iter().find_map(|games| games.0.get("wet_whistle")).map(|game| (**game).clone())
+    };
+    let mut ends = linked();
+    let def = ends[0].world().resource::<RummyTables>().get("wet_whistle").unwrap().clone();
+    for seat in [ALICE, BOB] {
+        let body = body_of(&mut ends[0], seat);
+        ambition_tables::rummy::sit_down(ends[0].world_mut(), body, &def).unwrap();
+    }
+    let (mut compared, mut bobs_steps) = (0, 0);
+    let mut asked = [None; 2];
+    for _ in 0..2_000 {
+        // Each player reads the table on its own machine.
+        let mut turn = |sim: &mut Platformer2dSimHarness, player: PlayerSlot| {
+            let body = body_of(sim, player);
+            let seat = sim.world().get::<AtActivity>(body).map(|claim| usize::from(claim.seat));
+            let ask = seat.zip(game(sim)).and_then(|(seat, game)| {
+                let now = game.shown.last().map(|shown| shown.serial);
+                let asked = &mut asked[usize::from(player.0)];
+                let ask = crate::tables_in_the_world::a_turn_of_rummy(&game.rummy, seat).filter(|_| *asked != now)?;
+                *asked = now;
+                Some(ask)
+            });
+            ask.map_or_else(ControlFrame::default, |ask| pressing(ask.press(), true))
+        };
+        let (alices, bobs) = (turn(&mut ends[0], ALICE), turn(&mut ends[1], BOB));
+        frame(&mut ends, alices, bobs);
+        let [host, guest] = &mut ends;
+        let bob = body_of(guest, BOB);
+        let (Some(real), Some(seen)) = (game(host), game(guest)) else { continue };
+        let Some(chair) = guest.world().get::<AtActivity>(bob).map(|claim| usize::from(claim.seat)) else { continue };
+        for step in &seen.shown {
+            let Some(same) = real.shown.iter().find(|same| same.serial == step.serial) else { continue };
+            let open = matches!(step.game.phase(), ambition_tables::rummy::Phase::Shown { .. } | ambition_tables::rummy::Phase::Over { .. });
+            for seat in 0..real.chairs.len() {
+                let hidden = step.game.hand(seat).iter().all(|card| *card == Card::from_index(0).unwrap());
+                if seat == chair || open {
+                    assert_eq!(step.game.hand(seat), same.game.hand(seat), "step {}", step.serial);
+                } else {
+                    assert!(hidden, "Bob was sent the hand of seat {seat}");
+                }
+            }
+            compared += 1;
+        }
+        bobs_steps = bobs_steps.max(seen.shown.iter().filter(|step| matches!(step.news, ambition_tables::rummy::RummyNews::Threw(seat) if seat == chair)).count());
+    }
+    assert!(compared > 0 && bobs_steps > 0, "{compared} steps agreed, and Bob threw {bobs_steps} cards");
 }
 
 /// Alice and Bob each play War, in two rooms.

@@ -1882,6 +1882,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "rummy.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives"
+        },
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the rummy tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/rummy.rs",
+      "summary": "sit a player down to rummy; `activity.ended rummy.<table>` answers won, lost or left, and `rummy.<table>.winner` who won"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "set_piece.blink",
       "kind": "command",
       "outcomes": [],
@@ -3274,6 +3295,19 @@
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
+      "id": "rummy.open",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the rummy tables data"
+        }
+      ],
+      "published_at": "game/ambition_tables/src/rummy.rs",
+      "summary": "true where a player can sit down to rummy: the table's room is live, and a hand there has no player"
+    },
+    {
       "id": "story.now",
       "kind": "condition",
       "params": [
@@ -3534,6 +3568,7 @@
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
     "game/ambition_tables/src/fifty_two.rs": "2dee62a91b60a4de",
     "game/ambition_tables/src/poker.rs": "9f079b305d26abfa",
+    "game/ambition_tables/src/rummy.rs": "da7ce0c12fe20233",
     "game/ambition_tables/src/war.rs": "356dc9bf89a79e28"
   }
 }

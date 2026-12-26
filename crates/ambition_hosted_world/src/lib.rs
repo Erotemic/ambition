@@ -254,6 +254,16 @@ pub struct GuestInput {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostTick(pub u64);
 
+/// The host's day and the whole seconds into it, beside its [`HostTick`]. The
+/// hour, the light and the weather follow from the clock, so a guest that has
+/// the host's clock has the host's sky. Whole seconds: the guest's own clock
+/// runs between them.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostDay {
+    pub day: u32,
+    pub seconds: u32,
+}
+
 /// From the host to its guests: the world's decision on a held world-value
 /// write (HP1), named by the writer's `SimId`, the entry and its request
 /// number, which the guest's run of the same writer shares. A guest settles
@@ -333,6 +343,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<RoomNamed>()
             .replicate::<PlanRow>()
             .replicate::<HostTick>()
+            .replicate::<HostDay>()
             .replicate::<BodyContinuation>()
             .replicate::<possession_rows::SeatPossessionRow>()
             .replicate::<admission::SeatAdmission>()
@@ -346,7 +357,7 @@ impl Plugin for HostedWorldPlugin {
             HostedRole::Host => {
                 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
                 app.add_visibility_filter::<RoomOf>().add_visibility_filter::<ForSeat>();
-                app.world_mut().spawn((HostTick::default(), Replicated));
+                app.world_mut().spawn((HostTick::default(), HostDay::default(), Replicated));
                 app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>()
                     .init_resource::<room_rollback::GuestInputs>()
                     .init_resource::<room_rollback::RoomRollbackStats>()
@@ -393,6 +404,7 @@ impl Plugin for HostedWorldPlugin {
                         name_body_rooms,
                         place_guests,
                         write_host_tick,
+                        write_host_day,
                         continuation::write_body_continuations,
                         possession_rows::write_seat_possessions,
                         admission::write_seat_admissions,
@@ -450,7 +462,7 @@ impl Plugin for HostedWorldPlugin {
                     (take_assigned_seat, take_input_margins, follow_own_crossing, view_own_seat).chain().after(ClientSystems::Receive),
                 );
                 app.init_resource::<ambition_platformer2d_runtime::world_values::ImportedWorldWriteDecisions>();
-                app.add_systems(PreUpdate, take_world_write_decisions.after(ClientSystems::Receive));
+                app.add_systems(PreUpdate, (take_world_write_decisions, follow_the_hosts_day).after(ClientSystems::Receive));
                 app.add_systems(
                     PreUpdate,
                     (
@@ -1356,6 +1368,30 @@ fn write_host_tick(tick: Option<Res<ambition_time::SimTick>>, mut clocks: Query<
     };
     for mut clock in &mut clocks {
         clock.set_if_neq(HostTick(tick.0));
+    }
+}
+
+/// Put the host's day on the same entity, once a second.
+fn write_host_day(clock: Option<Res<ambition_time::DayClock>>, mut days: Query<&mut HostDay>) {
+    let Some(clock) = clock else { return };
+    for mut day in &mut days {
+        day.set_if_neq(HostDay { day: clock.day, seconds: clock.seconds as u32 });
+    }
+}
+
+/// How far a guest's clock may be from the host's last whole second.
+const DAY_DRIFT_S: f32 = 2.0;
+
+/// On a guest: take the host's day when the guest's own clock is not near it.
+fn follow_the_hosts_day(days: Query<&HostDay>, clock: Option<ResMut<ambition_time::DayClock>>) {
+    let (Some(host), Some(mut clock)) = (days.iter().next(), clock) else { return };
+    // The host's clock has not begun.
+    if host.day == 0 {
+        return;
+    }
+    let seconds = host.seconds as f32;
+    if clock.day != host.day || (clock.seconds - seconds).abs() > DAY_DRIFT_S {
+        *clock = ambition_time::DayClock { day: host.day, seconds };
     }
 }
 

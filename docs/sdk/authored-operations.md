@@ -629,6 +629,14 @@ a resident who knows a fact tells it to another
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
 
+### `rummy.sit <who> <table>`
+
+sit a player down to rummy; `activity.ended rummy.<table>` answers won, lost or left, and `rummy.<table>.winner` who won
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
+- `<table>` (Name): the table's id in the rummy tables data
+
 ### `set_piece.blink <name> <period> <seconds>`
 
 turn the room's props of a name on and off, as stage lights flash
@@ -1201,6 +1209,12 @@ read the resident's authored knowledge or witnessed harm
 
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
+
+### `rummy.open <table>`
+
+true where a player can sit down to rummy: the table's room is live, and a hand there has no player
+
+- `<table>` (Name): the table's id in the rummy tables data
 
 ### `story.now <milestone>`
 

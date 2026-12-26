@@ -1,6 +1,6 @@
 //! The table in the world, as the players of this machine see it.
 //!
-//! The simulation runs the table (`ambition_tables::poker` and `::war`).
+//! The simulation runs the table (`ambition_tables::poker`, `::war` and `::rummy`).
 //! While a player of this machine has a chair there, this module opens the plugin's
 //! presentation with a view for each such player, in that player's part of
 //! the screen, and shows what the table did up to the last confirmed tick: a
@@ -19,11 +19,12 @@ use ambition_platformer2d::time::SimTick;
 use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRoomOf};
 use ambition_tables::claim::{local_players, seat_of, AtActivity, GuestPlayer};
 use ambition_tables::poker::{Ask, PokerGame, PokerGames, PokerTables, Sitter, TableBeat};
+use ambition_tables::rummy::{points, Card, Layout, Phase, RummyAsk, RummyGame, RummyGames, RummyMove, RummyNews, RummyShown, Win};
 use ambition_tables::war::{WarEvent, WarGame, WarGames, TURN_UP};
 use bevy::prelude::*;
 use bevy_cards::core::{Seat, SeatConfig};
 use bevy_cards::view::{Beat, PileBeat};
-use bevy_cards::{Director, TableCommand, CardSession, CardSessionSpec, ViewSpec, SeatKind, SeatSpec, TableViewer, ViewArea};
+use bevy_cards::{Director, HandAsk, HandPlay, HandsNews, HandsView, SeatHand, TableCommand, CardSession, CardSessionSpec, ViewSpec, SeatKind, SeatSpec, TableViewer, ViewArea};
 
 use crate::skin::{PendingTable, Room};
 use crate::tables::{character, seat_of_a_character, DEFAULT_AVATAR};
@@ -51,6 +52,7 @@ pub(crate) struct Shown {
 enum Game {
     Poker,
     War,
+    Rummy,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -86,6 +88,7 @@ fn at_the_table(
     seated: &Query<(&AtActivity, &DrivingParticipant)>,
     poker: &LiveRoomOf<PokerGames>,
     war: &LiveRoomOf<WarGames>,
+    rummy: &LiveRoomOf<RummyGames>,
 ) -> Option<Showing> {
     let mut found: Option<Showing> = None;
     for (slot, driver) in players {
@@ -105,6 +108,10 @@ fn at_the_table(
             "war" => {
                 let Some(game) = war.in_room(room).and_then(|games| games.0.get(table)) else { continue };
                 (Game::War, game.holders.iter().map(|holder| holder.character.clone()).collect())
+            }
+            "rummy" => {
+                let Some(game) = rummy.in_room(room).and_then(|games| games.0.get(table)) else { continue };
+                (Game::Rummy, game.chairs.iter().map(|chair| chair.character.clone()).collect())
             }
             _ => continue,
         };
@@ -207,6 +214,120 @@ pub(crate) fn war_beats(game: &WarGame, session: &CardSession, watched: &mut Sho
     beats.into_iter().map(Beat::Pile).collect()
 }
 
+/// The table that shows `game`, with a view for each seat of `watched`.
+pub(crate) fn rummy_table(game: &RummyGame, watched: &[Seat], catalog: &CharacterCatalog) -> CardSessionSpec {
+    let seats = game.chairs.iter().enumerate().map(|(seat, chair)| {
+        let kind = if watched.contains(&seat) { SeatKind::Human } else { SeatKind::Computer(bevy_cards::core::Personality::loose()) };
+        seat_of_a_character(&chair.character, catalog, kind, 0)
+    });
+    let mut spec = CardSessionSpec::hands(seats.collect(), 1);
+    spec.viewers.truncate(1);
+    spec.rules = crate::rules::rummy(&game.rummy);
+    spec
+}
+
+/// The table that shows `game` to the players of this machine.
+fn rummy_spec(game: &RummyGame, showing: &Showing, catalog: &CharacterCatalog, surface: &ParticipantSurface) -> CardSessionSpec {
+    let seats: Vec<Seat> = showing.players.iter().map(|(_, seat)| *seat).collect();
+    let mut spec = rummy_table(game, &seats, catalog);
+    spec.viewers = showing
+        .players
+        .iter()
+        .map(|&(slot, seat)| ViewSpec { seat: Some(seat), area: area_of(slot, surface), input: bevy_cards::TableInputSource::off(), ..default() })
+        .collect();
+    spec
+}
+
+/// The steps of the game up to the tick `settled`, each as the whole table.
+/// A table that opens in the middle of a game begins with its last step.
+pub(crate) fn rummy_beats(game: &RummyGame, session: &CardSession, watched: &mut Shown, seats: &[Seat], settled: u64) -> Vec<Beat> {
+    let names: Vec<&str> = session.spec.seats.iter().map(|seat| seat.name.as_str()).collect();
+    let mut fresh: Vec<&RummyShown> =
+        game.shown.iter().filter(|shown| shown.serial >= watched.next).take_while(|shown| shown.tick <= settled).collect();
+    let Some(last) = fresh.last() else { return Vec::new() };
+    if watched.next == 0 {
+        fresh = vec![*last];
+    }
+    watched.next = fresh.last().map_or(0, |shown| shown.serial + 1);
+    fresh.into_iter().map(|shown| Beat::Hands(Box::new(rummy_view(shown, &names, seats, game.again)))).collect()
+}
+
+/// The table after a step, as the players in `seats` see it.
+fn rummy_view(shown: &RummyShown, names: &[&str], seats: &[Seat], again: bool) -> HandsView {
+    let game = &shown.game;
+    let players = game.players();
+    let hands: Vec<SeatHand> = (0..players).map(|seat| held(game.hand(seat))).collect();
+    let ask = match game.phase() {
+        Phase::Draw { player } => Some((player, HandAsk::Draw)),
+        Phase::Throw { player, .. } => {
+            let asks = |lay_down| {
+                let mine = hands[player].cards.iter().flatten();
+                mine.map(|card| game.check(player, RummyMove::Throw { card: *card, lay_down }).is_ok()).collect()
+            };
+            Some((player, HandAsk::Throw { may: asks(false), lay_down: asks(true) }))
+        }
+        // Any player can ask for the next deal; the first one here has the button.
+        Phase::Shown { .. } => seats.first().map(|seat| (*seat, HandAsk::GoOn("Next deal".to_owned()))),
+        Phase::Over { .. } => seats.first().filter(|_| again).map(|seat| (*seat, HandAsk::GoOn("Play again".to_owned()))),
+    };
+    let (winner, over) = match game.phase() {
+        Phase::Shown { winner } => (Some(winner), false),
+        Phase::Over { winner } => (Some(winner), true),
+        _ => (None, false),
+    };
+    let mut hints = vec![String::new(); players];
+    for &seat in seats.iter().filter(|seat| **seat < players) {
+        hints[seat] = format!("Loose: {}. Lay down at {} or less", Layout::best(game.hand(seat)).loose_points(), game.most_to_lay_down());
+    }
+    // One player is "you". Two on one screen are not.
+    let who = |seat: Seat| if seats == [seat] { "You win".to_owned() } else { format!("{} wins", names[seat]) };
+    let result = match (winner.filter(|_| over), shown.win) {
+        (Some(winner), _) => Some(format!("{} the game with {} points!", who(winner), game.scores()[winner])),
+        (None, Some(Win { winner, points, clean })) => {
+            let plural = if points == 1 { "point" } else { "points" };
+            Some(format!("{} {points} {plural}{}", who(winner), if clean { ", with no loose card!" } else { "" }))
+        }
+        _ => None,
+    };
+    HandsView {
+        hands,
+        stock: game.stock(),
+        thrown: game.thrown().to_vec(),
+        open: winner.is_some(),
+        tallies: game.scores().iter().map(|score| format!("{score} of {}", game.target())).collect(),
+        to_move: game.to_move(),
+        ask: ask.filter(|(seat, _)| seats.contains(seat)),
+        hints,
+        result,
+        winner,
+        news: match shown.news {
+            RummyNews::Dealt => HandsNews::Dealt,
+            RummyNews::Drew(seat) => HandsNews::Drew(seat),
+            RummyNews::Threw(seat) => HandsNews::Threw(seat),
+            RummyNews::LaidDown(seat) => HandsNews::LaidDown(seat),
+            RummyNews::Won(seat) => HandsNews::Won(seat),
+        },
+    }
+}
+
+/// A hand in the order that its player holds it: the melds, and then the
+/// loose cards, with the dearest last.
+fn held(hand: &[Card]) -> SeatHand {
+    let mut layout = Layout::best(hand);
+    layout.loose.sort_by_key(|card| points(*card));
+    SeatHand { cards: layout.cards().map(Some).collect(), groups: layout.melds.iter().map(Vec::len).collect() }
+}
+
+/// What a play at the table asks of the game.
+pub(crate) fn rummy_ask(play: HandPlay) -> RummyAsk {
+    match play {
+        HandPlay::Draw => RummyAsk::Move(RummyMove::DrawStock),
+        HandPlay::TakeThrown => RummyAsk::Move(RummyMove::TakeThrown),
+        HandPlay::Throw { card, lay_down } => RummyAsk::Move(RummyMove::Throw { card, lay_down }),
+        HandPlay::GoOn => RummyAsk::GoOn,
+    }
+}
+
 /// The part of the window that `slot`'s own view has.
 fn area_of(slot: PlayerSlot, surface: &ParticipantSurface) -> ViewArea {
     let display = surface.display_rect();
@@ -220,7 +341,7 @@ fn area_of(slot: PlayerSlot, surface: &ParticipantSurface) -> ViewArea {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn watch_the_table(
     mut commands: Commands,
-    (games, wars, tables, devices): (LiveRoomOf<PokerGames>, LiveRoomOf<WarGames>, Option<Res<PokerTables>>, Option<Res<SeatActiveDevices>>),
+    (games, wars, rummies, tables, devices): (LiveRoomOf<PokerGames>, LiveRoomOf<WarGames>, LiveRoomOf<RummyGames>, Option<Res<PokerTables>>, Option<Res<SeatActiveDevices>>),
     (local, guest, seated): (Option<Res<LocalPlayers>>, Option<Res<GuestPlayer>>, Query<(&AtActivity, &DrivingParticipant)>),
     (tick, confirmed): (Option<Res<SimTick>>, Option<Res<ConfirmedFrameBoundary>>),
     catalog: Res<CharacterCatalog>,
@@ -234,7 +355,8 @@ pub(crate) fn watch_the_table(
 ) {
     let poker_at = |showing: &Showing| games.in_room(showing.room)?.0.get(&showing.table);
     let war_at = |showing: &Showing| wars.in_room(showing.room)?.0.get(&showing.table);
-    let now = at_the_table(local_players(local.as_deref(), guest.as_deref()), &seated, &games, &wars);
+    let rummy_at = |showing: &Showing| rummies.in_room(showing.room)?.0.get(&showing.table);
+    let now = at_the_table(local_players(local.as_deref(), guest.as_deref()), &seated, &games, &wars, &rummies);
     if watched.showing != now {
         if watched.showing.is_some() {
             pending.0 = None;
@@ -243,6 +365,10 @@ pub(crate) fn watch_the_table(
         if let Some((showing, game)) = now.as_ref().filter(|showing| showing.game == Game::War).and_then(|showing| Some((showing, war_at(showing)?))) {
             watched.shown = Shown::from_serial(game.shown.first().map_or(0, |shown| shown.serial));
             *pending = PendingTable(Some(war_spec(game, showing, &catalog, &surface)), Room::Inn);
+        }
+        if let Some((showing, game)) = now.as_ref().filter(|showing| showing.game == Game::Rummy).and_then(|showing| Some((showing, rummy_at(showing)?))) {
+            watched.shown = Shown::default();
+            *pending = PendingTable(Some(rummy_spec(game, showing, &catalog, &surface)), Room::Saloon);
         }
         let game = now.as_ref().filter(|showing| showing.game == Game::Poker).and_then(poker_at);
         if let (Some(showing), Some(game)) = (&now, game) {
@@ -266,6 +392,12 @@ pub(crate) fn watch_the_table(
             let Some(game) = war_at(&showing) else { return };
             let beats = war_beats(game, &session, &mut watched.shown, settled);
             director.queue.extend(beats);
+            1.0
+        }
+        Game::Rummy => {
+            let Some(game) = rummy_at(&showing) else { return };
+            let seats: Vec<Seat> = showing.players.iter().map(|(_, seat)| *seat).collect();
+            director.queue.extend(rummy_beats(game, &session, &mut watched.shown, &seats, settled));
             1.0
         }
         Game::Poker => {
@@ -316,7 +448,7 @@ pub(crate) fn press_at_the_table(
             presses.press(*slot, press);
         }
     };
-    let war = watched.showing.as_ref().is_some_and(|showing| showing.game == Game::War);
+    let poker = watched.showing.as_ref().is_some_and(|showing| showing.game == Game::Poker);
     for order in orders.read() {
         match *order {
             // Only at the turn that the player has been shown.
@@ -324,8 +456,9 @@ pub(crate) fn press_at_the_table(
             TableCommand::Leave { seat } => to(Some(seat), ActivityPress::LEAVE),
             TableCommand::Close => to(None, ActivityPress::LEAVE),
             TableCommand::TurnUp { seat } => to(Some(seat), TURN_UP),
-            // The simulation paces War.
-            TableCommand::Skip | TableCommand::SetSpeed(_) if war => {}
+            TableCommand::Hand { seat, play } => to(Some(seat), rummy_ask(play).press()),
+            // The simulation paces the others.
+            TableCommand::Skip | TableCommand::SetSpeed(_) if !poker => {}
             TableCommand::Skip => to(None, Ask::Skip.press()),
             TableCommand::SetSpeed(speed) => to(None, Ask::Pace((speed * 4.0).round().max(1.0) as u32).press()),
             _ => {}

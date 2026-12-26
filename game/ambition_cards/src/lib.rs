@@ -222,7 +222,8 @@ fn open_the_game(
             skin::PendingTable(Some(table), skin::Room::Inn)
         }
         CardGame::Rummy => {
-            let (rummy, table) = house_rummy::HouseRummy::new(tables::demo_table(seed, avatar, &catalog), seed);
+            let rummy = house_rummy::HouseRummy::new(avatar.id, seed);
+            let table = rummy.table(&catalog);
             commands.insert_resource(rummy);
             skin::PendingTable(Some(table), skin::Room::Saloon)
         }

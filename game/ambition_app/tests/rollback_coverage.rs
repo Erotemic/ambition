@@ -1082,12 +1082,20 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // The tables of the world are simulation (`ambition_tables`), and their
     // state is registered. What `ambition_cards` holds is their picture.
     (
+        "ambition_time::weather::Climates",
+        "when it rains in each climate, from the pack's `day` (`data/ambition_rules.ron`), as `DayCycle` is: the weather is a function of the clock, which is registered.",
+    ),
+    (
         "ambition_tables::poker::PokerTables",
         "the authored poker tables (`assets/data/poker.ron`), loaded once at app build and never written.",
     ),
     (
         "ambition_tables::war::WarTables",
         "the authored War tables (`assets/data/war.ron`), loaded once at app build and never written.",
+    ),
+    (
+        "ambition_tables::rummy::RummyTables",
+        "the authored rummy tables (`assets/data/rummy.ron`), loaded once at app build and never written.",
     ),
     (
         "ambition_tables::band::Bands",

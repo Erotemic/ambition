@@ -203,10 +203,24 @@ players together, and `war.<table>.winner` has `player` or a character id.
 
 ## Rummy
 
-The launcher has rummy (rules in `crates/bevy_rummy_core`, game in
-`ambition_cards::house_rummy`). The world has no table of it. Two to four
-players draw and throw cards, and lay down a hand with few loose points. The
-house players see only `Rummy::seen_by` their own seat.
+Rummy is a third table of the same kind (`ambition_tables::rummy`, rules in
+`crates/bevy_rummy_core`, picture in `ambition_cards::in_world`; the launcher's
+game is `ambition_cards::house_rummy`). Two to four players draw and throw
+cards, and lay down a hand with few loose points. The house players see only
+`Rummy::seen_by` their own seat.
+
+Its tables are in `game/ambition_tables/assets/data/rummy.ron`. Elias offers the
+one at the Wet Whistle ("Do they play anything slower?"), with Fia, Galwah and
+the Card Shark, to 60 points and with no stakes. `rummy.sit <who> <table>` gives
+a player a hand, and a second player takes the hand of a house player.
+`rummy.open <table>` asks whether one is free. `activity.ended rummy.<table>`
+answers `won`, `lost` or `left`, and `rummy.<table>.winner` has `player` or a
+character id. One player alone can think for ever; while another waits, the
+house makes a move after a minute.
+
+The game remembers its last steps, each as the whole table (`RummyShown`), so
+a view shows a step when it is final. The row for a hosted guest has the backs of every
+hand (`RummyRow`), and the guest's own hand goes to that guest alone (`OwnHands`).
 
 The table is `TableGame::Hands` (`bevy_cards::hands`). The host runs the game.
 After each step it sends the whole table as a `HandsView`, and the table moves

@@ -412,7 +412,8 @@ flight between planets, and the maintainer can put another in its place.
   in `comet.ldtk`, from `generators/comet/make_specs.py`.
 - **The story** is in `dialogue/sandbox/comet.yarn` and the quest is
   `comet_dinner`. Carl tells of a house on a comet. Its owner wants three
-  guests: one from the Western, one from Eureka and one from the little moon.
+  guests: one from the Western, one from Capital (the Patent Clerk) and one from the
+  little moon.
   They come when all three have said yes.
 - **The thanks for it is the Warp Drive,** so the first voyage is flown without
   one.

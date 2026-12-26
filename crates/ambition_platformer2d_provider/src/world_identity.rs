@@ -1,6 +1,18 @@
 //! Canonical identity sections for a prepared world and its session rules.
 
 use ambition_platformer2d_runtime::{ContentDiagnostic, PreparedContentBuilder, PreparedPlatformerSource};
+use ambition_platformer2d_world::rooms::RoomSpec;
+use bevy::tasks::{ComputeTaskPool, ParallelSlice, TaskPool};
+
+/// The canonical RON of `rooms`, in their order. The rooms are written on the
+/// compute pool: they are most of the text that a session start hashes. The
+/// bytes are those of one writer (`rooms_are_written_as_one_list`).
+fn canonical_rooms(rooms: &[&RoomSpec]) -> Result<String, ron::Error> {
+    let parts = rooms.par_splat_map(ComputeTaskPool::get_or_init(TaskPool::default), None, |_, rooms| {
+        rooms.iter().map(ron::ser::to_string).collect::<Result<Vec<_>, _>>().map(|rooms| rooms.join(","))
+    });
+    Ok(format!("[{}]", parts.into_iter().collect::<Result<Vec<_>, _>>()?.join(",")))
+}
 
 pub(crate) fn add_world_fingerprint_sections(
     builder: &mut PreparedContentBuilder,
@@ -20,7 +32,7 @@ pub(crate) fn add_world_fingerprint_sections(
     }
     let mut rooms: Vec<_> = source.room_set().rooms().iter().collect();
     rooms.sort_by(|a, b| a.id.cmp(&b.id));
-    let rooms = ron::ser::to_string(&rooms).map_err(|error| {
+    let rooms = canonical_rooms(&rooms).map_err(|error| {
         ContentDiagnostic::new(
             "world.rooms",
             format!("canonical room serialization failed: {error}"),
@@ -128,4 +140,22 @@ pub(crate) fn add_world_fingerprint_sections(
         .add_section("world.runtime-index", runtime_index.into_bytes())
         .map_err(|error| ContentDiagnostic::new("world.runtime-index", error.to_string()))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use ambition_platformer2d_core::{Vec2, World};
+    use ambition_platformer2d_world::rooms::RoomSpec;
+
+    /// Peers compare the fingerprint of these bytes.
+    #[test]
+    fn rooms_are_written_as_one_list() {
+        let rooms: Vec<_> = (0..100)
+            .map(|n| RoomSpec::new(format!("room \"{n}\""), World::new("w", Vec2::splat(n as f32 * 0.1), Vec2::ZERO, Vec::new())))
+            .collect();
+        for count in [0, 1, 100] {
+            let rooms: Vec<_> = rooms[..count].iter().collect();
+            assert_eq!(super::canonical_rooms(&rooms).unwrap(), ron::ser::to_string(&rooms).unwrap());
+        }
+    }
 }

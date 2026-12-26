@@ -2,7 +2,7 @@ title: comet_hermit
 ---
 // The Man Who Lives on a Comet: the first voyage of the Interplanetary Society.
 // Carl tells of it in `eureka.yarn`. The three guests are asked in their own
-// nodes: Elias (`frontier.yarn`), the Patent Clerk (`eureka.yarn`) and the
+// nodes: Elias (`frontier.yarn`), the Patent Clerk (`business.yarn`) and the
 // Green Alien Mechanic (`hall.yarn`). Quest: `comet_dinner`.
 <<present_speaker "npc_weird_hermit">>
 <<if verdict("world.flag_set", "comet_dinner_over") == "satisfied">>

@@ -42,16 +42,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import shutil
-import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent.parent
-CAPTURE = REPO / "target" / "debug" / "capture_scene"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import capture_film  # noqa: E402
+
 
 # A channel differing by more than this is a differing pixel.
 DIFFERS = 12
@@ -87,21 +84,14 @@ TIERS = ("potato", "low", "medium", "high")
 WARMUP = 90
 
 
-def run_side(case: Case, tier: str, side: str, folder: Path, renderer: str) -> tuple[int, Path]:
-    shot = folder / f"{side}.png"
-    cmd = [
-        str(CAPTURE), case.room, f"{case.focus[0]},{case.focus[1]}", str(shot), "640x360",
+def film(case: Case, tier: str, side: str, folder: Path, renderer: str) -> int:
+    options = [
         "--player-at", f"{case.player[0]},{case.player[1]}@30",
         "--warmup", str(WARMUP), "--tick-per-frame",
         "--seam", f"{case.portal}:{side}",
-        "--renderer", renderer,
     ]
-    if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
-        cmd = ["xvfb-run", "-a", *cmd]
-    env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier)
-    with open(folder / f"{side}.log", "w") as log:
-        code = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=900).returncode
-    return code, shot
+    return capture_film.film(case.room, case.focus, folder / f"{side}.png", (640, 360), options,
+                             log=folder / f"{side}.log", tier=tier, renderer=renderer, timeout=900)
 
 
 def compare(folder: Path) -> dict:
@@ -145,12 +135,12 @@ def compare(folder: Path) -> dict:
     }
 
 
-def run_case(case: Case, tier: str, out: Path, renderer: str) -> dict:
-    folder = out / f"{case.name}_{tier}_{renderer}"
-    folder.mkdir(parents=True, exist_ok=True)
-    result = {"case": case.name, "what": case.what, "tier": tier, "renderer": renderer, "folder": str(folder)}
+def run_case(case: Case, tier: str, out: Path, args: argparse.Namespace) -> dict:
+    folder = out / f"{case.name}_{tier}_{args.renderer}"
+    capture_film.fresh(folder)
+    result = {"case": case.name, "what": case.what, "tier": tier, "renderer": args.renderer, "folder": str(folder)}
     for side in ("window", "far"):
-        code, _ = run_side(case, tier, side, folder, renderer)
+        code = film(case, tier, side, folder, args.renderer)
         if code != 0:
             return {**result, "ok": False, "why": f"capture_scene {side} exited {code} ({folder / side}.log)"}
     measured = compare(folder)
@@ -160,30 +150,12 @@ def run_case(case: Case, tier: str, out: Path, renderer: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--tiers", default=",".join(TIERS))
-    parser.add_argument("--cases", default=",".join(c.name for c in CASES))
-    parser.add_argument("--out", default=str(REPO / "target" / "portal-window-seams"))
-    parser.add_argument("--jobs", type=int, default=3, help="cases run at once; each runs two renders")
-    parser.add_argument("--build", action="store_true", help="build capture_scene first")
-    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
-                        help="the gameplay view both shots are filmed in")
+    capture_film.arguments(parser, name="portal-window-seams", cases=CASES, tiers=TIERS, jobs=3)
     args = parser.parse_args()
-    if args.build:
-        built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
-        if built.returncode != 0:
-            return built.returncode
-    if not CAPTURE.exists():
-        print(f"{CAPTURE} is missing: cargo build -p ambition_app_tools --features game --bin capture_scene", file=sys.stderr)
-        return 2
-    wanted = set(args.cases.split(","))
-    cases = [c for c in CASES if c.name in wanted]
-    tiers = args.tiers.split(",")
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    jobs = [(case, tier) for case in cases for tier in tiers]
-    with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, 6))) as pool:
-        results = list(pool.map(lambda job: run_case(job[0], job[1], out, args.renderer), jobs))
-    (out / "report.json").write_text(json.dumps(results, indent=2))
+    code = capture_film.ready(args)
+    if code != 0:
+        return code
+    results = capture_film.run(args, CASES, lambda case, tier, out: run_case(case, tier, out, args), most_jobs=6)
     failed = 0
     for r in results:
         mark = "ok  " if r["ok"] else "FAIL"
@@ -191,7 +163,7 @@ def main() -> int:
         print(f"{mark} {r['case']:>8} {r['tier']:<6} {r['renderer']:<7} {r['what']}: {detail}")
         failed += not r["ok"]
     print(f"{len(results) - failed}/{len(results)} windows seamless; limit {MAX_DIFFERING * 100:.1f}% of pixels "
-          f"differing by more than {DIFFERS}. Report: {out / 'report.json'}")
+          f"differing by more than {DIFFERS}. Report: {Path(args.out) / 'report.json'}")
     return 1 if failed else 0
 
 

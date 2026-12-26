@@ -25,7 +25,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T15 | medium | medium | 80% | Hold a seen body one time |
 | T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
-| T33 | small | small | 85% | One set of shared helpers for tools |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
 
@@ -316,15 +315,3 @@ sessions of one process. The kept text has readers only in the extension and rel
 that digest in the section, and make the total from the digests of the sections. ⛔ A
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
-
-## T33. One set of shared helpers for tools
-
-- `tools/ambition_ldtk_tools`: `repair.py` has its own `load_project` and `write_project`, and
-  the commands define `find_entity_def`, `find_level`, `find_layer_def` and `find_tileset`
-  again. Import the ones of `ldtk/query.py`. ⛔ Some `find_*` stop the program and others
-  return `None`: keep both, with two names. (`alloc_uid` and the other copies of the load and
-  write are shared now.)
-- `scripts/checks/check_portal_carry.py`, `check_portal_seam_over_time.py`,
-  `check_limb_through_portal.py`, `check_portal_window_seams.py`: each has its own driver for
-  `capture_scene`, 60 to 80 lines. One `scripts/lib/capture_film.py`. The window check also
-  keeps old frames between runs; the seam check says why that is wrong.

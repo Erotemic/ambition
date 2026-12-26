@@ -20,7 +20,7 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
 | T12 | medium | medium | 85% | One value for an evade |
-| T13 | medium | medium | 80% | Split the player damage function |
+| T13 | medium | medium | 80% | One damage road for players and creatures |
 | T14 | medium | medium | 80% | One record for each boss of a room |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
@@ -166,21 +166,17 @@ the change. The blink fields (`blink_hold_active`, `blink_hold_timer`, `blink_ai
 `blink_release_pending`, `blink_pending_dir`) have the same fault and are cleared by
 hand in five places; do them after this. Both change the rollback schema.
 
-## T13. Split the player damage function
+## T13. One damage road for players and creatures
 
 `crates/ambition_damage/src/lib.rs` (`handle_player_damage_events`).
 
-**Now:** 30 parameters. Creatures have a second road (`apply_actor_hit` in
-`actor_hit.rs`) that shares only `resolve_body_hit`, so a new rule must be written in
-both.
+**Now:** creatures have a second road (`apply_actor_hit` in `actor_hit.rs`) that shares
+only `resolve_body_hit`, so a new rule must be written in both. The parameters of the
+player road are grouped (`StruckPlayer`, `Striker`, `PlayerHitRules`, `PlayerHitWriters`).
 
-**Steps** (step 1, one reaction for both arms, is done):
-
-2. Group the rest: the victim, the effects writers, the policy of the room.
-3. Then look at one road for both kinds of body ("one body, one path"). Write down the
-   differences first: the window for repeated hits, the mortality rules,
-   `TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a
-   refactor.
+**What is left:** look at one road for both kinds of body ("one body, one path"). Write
+down the differences first: the window for repeated hits, the mortality rules,
+`TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a refactor.
 
 ## T14. One record for each boss of a room
 

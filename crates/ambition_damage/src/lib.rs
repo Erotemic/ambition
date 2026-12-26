@@ -545,66 +545,120 @@ pub struct BodyDeathWriters<'w, 's> {
     pub reactions: Option<MessageWriter<'w, BodyReactionApplied>>,
 }
 
+/// The player body that a hit struck, and what stands between it and the hit.
+pub(crate) struct StruckPlayer<'a, 'b> {
+    pub entity: Entity,
+    pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    /// No other room is live. The sim clock is one clock for the whole world,
+    /// so while another room stays, this body's respawn does not snap that
+    /// room's bullet time (OW1; the decision is in the open-world plan).
+    pub in_the_only_room: bool,
+    /// True when this body carries `RulesetOwnsDeath`: a match, not the world,
+    /// decides what a zero-health fighter means.
+    pub ruleset_owns_death: bool,
+    /// The bank that this body's own sounds come from.
+    pub sounds: Option<&'a ambition_sfx::PresentationSourceId>,
+    pub clusters: &'a mut ae::BodyClustersMut<'b>,
+    pub safety: &'a mut PlayerSafetyState,
+    pub health: Option<&'a mut BodyHealth>,
+    /// The worn equipment: an armor row can absorb the hit before it reaches HP.
+    pub armor: Option<&'a mut WornEquipment>,
+    pub wallet_shield: Option<WalletArmor<'a>>,
+    pub tuning: ae::MovementTuning,
+    /// The frame down direction, resolved by the environment.
+    pub gravity_dir: ae::Vec2,
+    /// God mode's undying power: the hit is accepted and does nothing
+    /// (`BodyHitResolution::Protected`). The blast zone still takes the body.
+    pub undying: bool,
+    /// The held locomotion (local frame), for DI (CM2).
+    pub di_input_local: ae::Vec2,
+    pub combat: &'a mut BodyCombat,
+    pub motion_model: &'a mut ae::MotionModel,
+    /// The published maneuver facts (ADR 0024): dodge-roll i-frames gate at
+    /// consume time from the semantic projection, not the policy's timer.
+    pub facts: &'a ae::BodyMotionFacts,
+    /// Another authority owns where this body is (`PoseOwnedExternally`), so a
+    /// knockback stages its launch and writes no velocity.
+    pub pose_held: bool,
+    /// The use of the move this body is playing, for the reaction to interrupt.
+    pub playing_move: Option<u32>,
+}
+
+/// What the system that holds the queries knows of the body that struck.
+#[derive(Clone, Copy)]
+pub(crate) struct Striker<'a> {
+    /// The bank that the strike's sound comes from.
+    pub sounds: Option<&'a ambition_sfx::PresentationSourceId>,
+    pub heavy: bool,
+}
+
+/// The rules of the room and the match for a hit on a player.
+#[derive(Clone, Copy)]
+pub(crate) struct PlayerHitRules {
+    pub feel: FeelTuning,
+    pub difficulty_multiplier: f32,
+    /// The room's line between light and heavy hits (its game's rule).
+    pub strike_weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
+}
+
+/// Where a hit on a player is told: its sounds, its effects and its facts.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PlayerHitWriters<'w, 's> {
+    sfx: SfxWriter<'w>,
+    vfx: VfxWriter<'w>,
+    debris: MessageWriter<'w, DebrisBurstMessage>,
+    death: BodyDeathWriters<'w, 's>,
+    clock_resets: MessageWriter<'w, ClockResetRequest>,
+    banners: MessageWriter<'w, GameplayBannerRequested>,
+    wallet_shield_spent: MessageWriter<'w, WalletShieldSpent>,
+}
+
 /// Resolve this frame's hits against one body. Returns true when the body was
 /// Class-B remapped (`docs/concepts/movement-collision.md`) — a death respawn or a
 /// hazard safe-respawn both teleport it. Knockback does not: it writes velocity,
 /// which is Class-A's business. The caller owns the entity id, so the caller
 /// records into `ClassBRemapLog`.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_player_damage_events(
-    player_entity: Entity,
-    // True when this body carries `RulesetOwnsDeath` — a match, not the world,
-    // decides what a zero-health fighter means.
-    ruleset_owns_death: bool,
-    // A13: the attacker's bank and this body's own, resolved by the caller which
-    // holds the queries.
-    attacker_source: Option<&ambition_sfx::PresentationSourceId>,
-    victim_source: Option<&ambition_sfx::PresentationSourceId>,
-    // Whether the striker hits heavy, resolved by the caller which holds the
-    // queries — the same shape `attacker_source` above already uses.
-    heavy_attacker: bool,
-    // The room's line between light and heavy hits (its game's rule).
-    strike_weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
-    sfx: &mut SfxWriter,
-    // Bound to the live room of the struck body.
-    vfx: &mut VfxForRoom<'_, '_>,
-    debris: &mut MessageWriter<DebrisBurstMessage>,
-    death_writers: &mut BodyDeathWriters<'_, '_>,
-    clusters: &mut ae::BodyClustersMut<'_>,
-    // `None` while another live room stays: the sim clock is one clock for
-    // the whole world, and one body's respawn does not snap another room's
-    // bullet time (OW1; the decision is in the open-world plan).
-    clock_resets: Option<&mut MessageWriter<ClockResetRequest>>,
-    safety: &mut PlayerSafetyState,
-    banner_requests: &mut MessageWriter<GameplayBannerRequested>,
-    mut player_health: Option<&mut BodyHealth>,
-    // A3: the player's worn equipment, so an armor row can absorb this hit before
-    // it reaches HP. `None` for a player wearing nothing.
-    armor: Option<&mut WornEquipment>,
-    wallet_shield: Option<WalletArmor<'_>>,
-    wallet_shield_spent: &mut MessageWriter<WalletShieldSpent>,
     damage_events: &[FeatureHitEvent],
-    tuning: ae::MovementTuning,
-    // The body's frame down direction, resolved by the environment.
-    gravity_dir: ae::Vec2,
-    feel: FeelTuning,
-    difficulty_multiplier: f32,
-    // God mode's undying power: the hit is accepted and does nothing
-    // (`BodyHitResolution::Protected`). The blast zone still takes the body.
-    undying: bool,
-    // The controlled body's held locomotion (local frame) for DI (CM2).
-    di_input_local: ae::Vec2,
-    combat: &mut BodyCombat,
-    motion_model: &mut ae::MotionModel,
-    // The published maneuver facts (ADR 0024): dodge-roll i-frames gate at
-    // consume time from the semantic projection, not the policy's timer.
-    facts: &ae::BodyMotionFacts,
-    // Does another authority own where this body is (`PoseOwnedExternally`)?
-    // Then a knockback stages its launch and writes no velocity.
-    pose_held: bool,
-    // The use of the move this body is playing, for the reaction to interrupt.
-    playing_move: Option<u32>,
+    victim: StruckPlayer<'_, '_>,
+    striker: Striker<'_>,
+    rules: PlayerHitRules,
+    writers: &mut PlayerHitWriters<'_, '_>,
 ) -> bool {
+    let StruckPlayer {
+        entity: player_entity,
+        room,
+        in_the_only_room,
+        ruleset_owns_death,
+        sounds: victim_source,
+        clusters,
+        safety,
+        health: mut player_health,
+        armor,
+        wallet_shield,
+        tuning,
+        gravity_dir,
+        undying,
+        di_input_local,
+        combat,
+        motion_model,
+        facts,
+        pose_held,
+        playing_move,
+    } = victim;
+    let Striker { sounds: attacker_source, heavy: heavy_attacker } = striker;
+    let PlayerHitRules { feel, difficulty_multiplier, strike_weight } = rules;
+    let PlayerHitWriters {
+        sfx,
+        vfx,
+        debris,
+        death: death_writers,
+        clock_resets,
+        banners: banner_requests,
+        wallet_shield_spent,
+    } = writers;
+    let vfx = &mut vfx.for_room(room);
+    let clock_resets = in_the_only_room.then_some(clock_resets);
     let Some(damage) = damage_events.first().cloned() else {
         return false;
     };
@@ -1409,12 +1463,9 @@ pub fn retract_room_pending_player_hits(
 pub struct PlayerHitResolutionSet;
 
 pub fn apply_player_hit_events(
-    (mut class_b, mut debris_writer, mut wallet_shield_spent, body_sources, heavy_attackers, rooms, replay, powers, attacker_gear): (
+    (mut class_b, body_sources, heavy_attackers, rooms, replay, powers, attacker_gear): (
         Option<ResMut<ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>>,
-        MessageWriter<DebrisBurstMessage>,
-        MessageWriter<WalletShieldSpent>,
-        // A13: whose cues each body emits. Bundled here for the same reason the
-        // writers are — this system is at Bevy's param ceiling.
+        // A13: whose cues each body emits.
         Query<&ambition_sfx::BodyPresentationSource>,
         // Which bodies hit HEAVY. Filter-only, so it reads no components and
         // conflicts with nothing; bundled for the same ceiling reason.
@@ -1454,17 +1505,13 @@ pub fn apply_player_hit_events(
     // systems here with no edge between them were already unordered; this makes
     // that visible rather than true.
     sim_state: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<RoomTransitionCooldown>,
-    mut clock_resets: MessageWriter<ClockResetRequest>,
-    mut banner_requests: MessageWriter<GameplayBannerRequested>,
     // The rollback-registered FIFO `stage_player_victim_hit_events` filled at
     // the END of the previous frame's Combat phase — NOT a `MessageReader`:
     // this system runs before Combat, so the victim stream is consumed one
     // frame after it is produced, and cross-frame combat truth must be
     // snapshot state (see `PendingPlayerHitEvents`).
     mut pending_hits: ResMut<ambition_combat::events::PendingPlayerHitEvents>,
-    mut death_writers: BodyDeathWriters,
-    mut sfx_writer: SfxWriter,
-    mut vfx_writer: VfxWriter,
+    mut writers: PlayerHitWriters,
     // The struck body's rules supply reaction and feel.
     room_rules: ambition_combat::rules::CombatTuningOf,
     drivers: Query<&ambition_characters::control::DrivingParticipant>,
@@ -1623,40 +1670,34 @@ pub fn apply_player_hit_events(
             .and_then(|event| event.attacker)
             .is_some_and(|attacker| heavy_attackers.contains(attacker));
         let remapped = handle_player_damage_events(
-            player_entity,
-            ruleset_owns_death,
-            attacker_source.as_ref(),
-            victim_source.as_ref(),
-            heavy_attacker,
-            combat_rules.strike_weight,
-            &mut sfx_writer,
-            &mut vfx_writer.for_room(player_room.map(|stamp| stamp.0)),
-            &mut debris_writer,
-            &mut death_writers,
-            &mut clusters,
-            // Only while this is the one live room.
-            rooms.sole().is_some().then_some(&mut clock_resets),
-            &mut safety,
-            &mut banner_requests,
-            player_health.map(|h| h.into_inner()),
-            worn.map(|w| w.into_inner()),
-            wallet
-                .map(|wallet| wallet.into_inner())
-                .zip(wallet_shield)
-                .map(|(wallet, shield)| WalletArmor::new(wallet, shield)),
-            &mut wallet_shield_spent,
             &target_events,
-            tuning,
-            victim_gravity_dir,
-            feel,
-            difficulty_multiplier,
-            undying,
-            di_input_local,
-            &mut combat,
-            &mut motion_model,
-            facts,
-            pose_held,
-            playing.map(|playback| playback.instance),
+            StruckPlayer {
+                entity: player_entity,
+                room: player_room.map(|stamp| stamp.0),
+                in_the_only_room: rooms.sole().is_some(),
+                ruleset_owns_death,
+                sounds: victim_source.as_ref(),
+                clusters: &mut clusters,
+                safety: &mut safety,
+                health: player_health.map(|h| h.into_inner()),
+                armor: worn.map(|w| w.into_inner()),
+                wallet_shield: wallet
+                    .map(|wallet| wallet.into_inner())
+                    .zip(wallet_shield)
+                    .map(|(wallet, shield)| WalletArmor::new(wallet, shield)),
+                tuning,
+                gravity_dir: victim_gravity_dir,
+                undying,
+                di_input_local,
+                combat: &mut combat,
+                motion_model: &mut motion_model,
+                facts,
+                pose_held,
+                playing_move: playing.map(|playback| playback.instance),
+            },
+            Striker { sounds: attacker_source.as_ref(), heavy: heavy_attacker },
+            PlayerHitRules { feel, difficulty_multiplier, strike_weight: combat_rules.strike_weight },
+            &mut writers,
         );
         // The hit-grab that struck this body took hold of it the tick the hit
         // was staged, so the hold, not the hit, decides where it goes (AC3).

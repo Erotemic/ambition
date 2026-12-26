@@ -90,13 +90,7 @@ fn queue_story<P: Port<Value = StoryTick>>(
     if time.sim_dt() <= 0.0 {
         return;
     }
-    let selectors: std::collections::BTreeSet<_> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|entry| entry.descriptor.trigger.port == P::KEY)
-        .map(|entry| entry.descriptor.trigger.selector.to_string())
-        .collect();
+    let selectors = admitted.0.bound_on(&P::KEY);
     let mut roots: Vec<_> = roots.iter().collect();
     roots.sort_by_key(|(_, room, _)| **room);
     for (root, room, scene_hold) in roots {

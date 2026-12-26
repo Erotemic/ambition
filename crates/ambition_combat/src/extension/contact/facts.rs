@@ -183,14 +183,7 @@ pub fn queue_body_contacts(world: &mut World, mut context: Local<Option<Context>
         return;
     }
     let context = context.get_or_insert_with(|| SystemState::new(world));
-    let bound: BTreeSet<&str> = world
-        .resource::<AdmittedExtensions>()
-        .0
-        .entries
-        .iter()
-        .filter(|entry| entry.descriptor.trigger.port == BodyContactPort::KEY)
-        .map(|entry| entry.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = world.resource::<AdmittedExtensions>().0.bound_on(&BodyContactPort::KEY);
     if bound.is_empty() {
         return;
     }

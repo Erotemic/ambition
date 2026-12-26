@@ -360,20 +360,14 @@ fn wielders_bound_to(
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
 ) -> Vec<(Entity, String, ambition_characters::actor::control::ActorControlFrame, Wielder)> {
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == *port)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(port);
     if bound.is_empty() {
         return Vec::new();
     }
     let driven = driven.entities();
     let mut using: Vec<_> = wielders
         .iter()
-        .filter(|(_, _, held, ..)| bound.contains(&held.id()))
+        .filter(|(_, _, held, ..)| bound.contains(held.id()))
         .collect();
     using.sort_by(|a, b| {
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))

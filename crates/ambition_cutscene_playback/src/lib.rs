@@ -1447,8 +1447,11 @@ impl Plugin for CutsceneSchedulePlugin {
                 // A role cast late (`FirstOf`, `HeldBy`) is bound once found,
                 // before the beats that name it are read.
                 bind_late_roles.run_if(a_cutscene_plays).run_if(a_late_role_is_unbound),
-                answer_cutscene_wait.run_if(a_cutscene_plays),
+                // An answer to a command moves the scene to its next beat, and
+                // that beat's condition is asked in the same tick: a `Branch`
+                // with no answer goes the other way.
                 attempt::try_cutscene_attempts.run_if(a_cutscene_plays),
+                answer_cutscene_wait.run_if(a_cutscene_plays),
                 tick_active_cutscene.run_if(a_cutscene_plays),
                 // After the tick, so the tick a cutscene ends releases its room.
                 project_cutscene_hold.run_if(a_cutscene_hold_is_owed),

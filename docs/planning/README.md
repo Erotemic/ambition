@@ -60,7 +60,7 @@ links to.
 ### Sub-indexes
 
 - [`consolidation/README.md`](consolidation/README.md) — architecture
-  consolidation census, plan, metrics and ledger.
+  consolidation census, plan and metrics.
 - [`architecture-warts/README.md`](architecture-warts/README.md) — local
   semantic defects to re-measure.
 - [`triage/README.md`](triage/README.md) — diagnosed findings that are not
@@ -73,7 +73,6 @@ links to.
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
 - [`review-coverage.md`](review-coverage.md) — which code no reviewer has opened.
-- [`engine/structure-review.md`](engine/structure-review.md) — better structures for existing code, one item for each piece of work.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
@@ -559,15 +558,12 @@ is not part of it. Three classes of check are easy to forget:
 - a link to a heading. A heading rename breaks it, and only
   `scripts/checks/check_planning_anchors_resolve.py` sees that.
 
-Sentence-continuation and adjacent-heading checks are optional prose audits,
-not mandatory gates. Run the checker directly, or enable both pytest corpus
-checks when reviewing substantial Markdown edits:
+The adjacent-heading check is an optional prose audit, not a mandatory gate.
+Enable it when reviewing substantial Markdown edits:
 
 ```sh
-python3 scripts/checks/check_severed_sentences.py
 AMBITION_PLANNING_PROSE_LINT=1 python3 -m pytest -q \
-  scripts/tests/test_planning_markdown_structure.py \
-  scripts/tests/test_no_severed_sentences.py
+  scripts/tests/test_planning_markdown_structure.py
 ```
 
 ## Authority order

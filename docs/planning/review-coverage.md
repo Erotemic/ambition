@@ -36,3 +36,6 @@ not counted.
 **Where to look first:** `material_cast` in `ambition_platformer2d_core` and the rigged
 actors in `ambition_render`: they ship, and they are hard. Then what is left of Mary-O and
 `ambition_sprite_sheet`. The tools can wait: a fault there costs an agent time, not a player.
+
+**Measured, and not worth a change** (2026-12-26): the hash of the world at a session start
+costs 65 ms, and a scan of the session roster at most 0.24 ms in a debug build.

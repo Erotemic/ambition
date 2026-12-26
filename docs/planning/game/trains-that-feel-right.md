@@ -64,7 +64,8 @@ picture.
 **Built 2026-12-26.** The passenger coaches and the Number 9's three loading cars show
 their closed sides. The side of a car fades when a player goes into that car, and comes
 back when the player leaves. It is the `cover` of a prop sheet, so any thing with an
-inside can have one (`assets/data/prop_sheets/README.md`).
+inside can have one (`assets/data/prop_sheets/README.md`). At night the lamps of a closed car
+shine through its windows (`lamps`).
 
 ## Not in this plan
 

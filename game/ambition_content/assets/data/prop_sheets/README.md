@@ -31,6 +31,11 @@ the outside:
 
 - The outside is seen until a player goes in. Then it fades, for that one thing only.
   It comes back when no player is in it.
+- `lamps` in the cover lists the lights inside, as `light` states one. They shine at night
+  while the thing is closed (a lit window, a fire behind a door) and light the inside when
+  it is open.
+- A home on the ground: `history_longhouse` in `history.ron`. The fire in it needs a hole
+  in the roof for its smoke, in both pictures.
 - An actor in the closed thing is hidden behind the outside. A body beside the thing or
   on its roof is in front of it.
 - `inside` is the space a body stands in: the top left and the bottom right, as parts of

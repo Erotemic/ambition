@@ -232,6 +232,8 @@ pub fn sync_actor_nameplates(
     bosses: Option<Res<ambition_sim_view::BossRenderIndex>>,
     ui_fonts: Option<Res<UiFonts>>,
     doors: Query<(Entity, &DoorNameplateSource, Option<&Visibility>)>,
+    // Who is in a closed car: a name over it would tell.
+    unseen: Query<(Entity, &super::primitives::FeatureVisual), With<super::covers::BehindCover>>,
     mut plates: Query<(
         Entity,
         &ActorNameplateVisual,
@@ -259,6 +261,7 @@ pub fn sync_actor_nameplates(
             && !source.label.trim().is_empty();
         (live.of(entity), source, shown)
     }).collect();
+    let unseen: HashSet<_> = unseen.iter().map(|(entity, visual)| (live.of(entity), visual.id.as_str())).collect();
     // Keep hidden plates only while their sources stay in the room.
     let mut source_ids = HashSet::new();
     if let Some(index) = nameplate_index.as_deref() {
@@ -283,7 +286,7 @@ pub fn sync_actor_nameplates(
         let focus_world = view_state.target_world;
         let mut candidates = Vec::new();
         if let Some(index) = nameplate_index.as_deref() {
-            collect_actor_candidates(&settings, rank_policy, index, bosses.as_deref(), view_room, focus_world, &mut candidates);
+            collect_actor_candidates(&settings, rank_policy, index, bosses.as_deref(), &unseen, view_room, focus_world, &mut candidates);
         }
         collect_door_candidates(&settings, view_room, focus_world, &doors, &mut candidates);
 
@@ -372,13 +375,14 @@ fn collect_actor_candidates<'a>(
     rank_policy: ResolvedNameplateRankPolicy,
     index: &'a NameplateIndex,
     bosses: Option<&ambition_sim_view::BossRenderIndex>,
+    unseen: &HashSet<(Option<LiveRoomInstance>, &str)>,
     view_room: LiveRoomInstance,
     focus_world: ae::Vec2,
     candidates: &mut Vec<NameplateCandidate<'a>>,
 ) {
     for (id, fact) in index.iter() {
         // A body in another live room is not in this view's room.
-        if fact.room != Some(view_room) {
+        if fact.room != Some(view_room) || unseen.contains(&(fact.room, id)) {
             continue;
         }
         // The health bar of a fought boss names it; a plate would lie on its face.

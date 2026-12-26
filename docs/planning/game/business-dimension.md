@@ -146,6 +146,7 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_connie_sultan`, `npc_business_reed_commend`, `npc_business_phil_d_back`, `npc_business_cy_kull` | Connie Sultan, Reed Commend, Phil D. Back, Cy Kull | the Loop | They consult for each other, in that order. |
 | `npc_paul_diracula` | Paul Diracula | the insurer's kiosk | His claim: a needle on a pivot came down on a circle, which the insurer's model calls impossible. |
 | `npc_business_ward_count` | Ward Count | the Write-Off | He sells used words. He knows that the Patent Troll has filed for "affirmative". |
+| `npc_business_sue_poena` | Sue Poena | the Patent Office | A lawyer. Her summons is literal: `business_patents.summons`, three waves of bismuth in the ring of the court. |
 | `something_bad` | Something Bad | the Write-Off, the Paper Trail | A foot in a hood. Ward Count says that something bad is afoot, and he is right. |
 | `the_footnote` | The Footnote | plaza | A foot, and a scholar. He fights whoever says that no one reads the small print. |
 
@@ -161,6 +162,7 @@ log: the story wants the player to find the sign, not to be sent to it.
 | Scout takes the lead to Zorlack in the Shadow Dojo | `ninja_leader__lead` sets `business_vacancy_filled`. He leaves the dojo, the clan calls Scout its leader, and he is in the warehouse. He still spars in the Bamboo Pass on his day off. |
 | Scout holds the loading dock (`business_loading_dock`) | A shutter stands in its way in until he has the post. The fight is `business_supplies.takeover`: three waves of hostile takeovers. |
 | Zorlack gets his letter from Slop Solutions | `business_zorlack_supplies__offer` sets `business_zorlack_promoted`. He is in the office over the atrium, and Janet and Moira speak of him. |
+| The epilogue: a hostile takeover of Surprise Supplies, for Janet | `business_zorlack_slop__merger` sets `business_merged`. Janet is by the stair of the works. |
 
 The flag that opens the vacancy is the rank of the ninja village, because it is
 the milestone of Pirates and Ninjas that is in the game now. Change `VACANCY`

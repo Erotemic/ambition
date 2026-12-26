@@ -4,6 +4,7 @@
     // the front of the castle (the room's door is put over its doorway), the
     // sign at the road, and the thorns at its foot. All are decoration.
     "castle_godwin_entrance": (),
+    "castle_godwin_torch_flame": (),
     "castle_godwin_sign": (),
     // The dressing of Castle Godwin's rooms
     // (`targets/props/castle_godwin_dressing.py`), all decoration: the guard
@@ -41,6 +42,8 @@
     "castle_drain_breach": (),
     // The castle kitchens (Evil).
     "castle_kitchens_room": (),
+    "castle_kitchens_fire": (),
+    "castle_kitchens_steam": (),
     "castle_kitchen_pantry": (),
     "castle_kitchen_sacks": (),
     "castle_kitchen_porter_desk": (),
@@ -54,6 +57,7 @@
     "castle_workshop_vice": (),
     "castle_workshop_toaster": (),
     "castle_workshop_boiler": (),
+    "castle_workshop_boiler_steam": (),
     "castle_workshop_blueprints": (),
     "castle_workshop_kettle": (),
     "castle_workshop_control": (),

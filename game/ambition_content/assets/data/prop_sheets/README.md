@@ -17,3 +17,25 @@ scenery card with it bends from its foot in the 2.5D view. `light` is for a lamp
 intensity, color)`, with `at` a part of the prop's box. It goes out when the prop breaks or is
 hidden. An edit here is drawn at the next
 start or content reload, with no Rust build.
+
+## A thing with an inside
+
+`cover` is for a thing that a body can go into: a railway car, a hut, a tent. The
+row's own sheet is the view from inside, with the near wall cut away. The cover is
+the outside:
+
+```ron
+"frontier_box_car_1": (cover: Some((sheet: "frontier_box_car_1_outside", inside: ((0.0247, 0.1040), (0.8728, 0.5520))))),
+"frontier_box_car_1_outside": (),
+```
+
+- The outside is seen until a player goes in. Then it fades, for that one thing only.
+  It comes back when no player is in it.
+- An actor in the closed thing is hidden behind the outside. A body beside the thing or
+  on its roof is in front of it.
+- `inside` is the space a body stands in: the top left and the bottom right, as parts of
+  the frame. The bottom is the floor. Leave out a ladder or a bridge at the end.
+- Draw both pictures with the same frame. The outside needs only the parts that change:
+  the wheels, the roof and the bridge show through from the row's own sheet.
+- It works for a room prop and for a moving platform that draws the sheet. A room needs
+  no change.

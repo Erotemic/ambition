@@ -2,6 +2,7 @@
 {
     // The Pirate Cove (PvN).
     "cove_cave": (backdrop: true),
+    "cove_cave_moon_path": (backdrop: true),
     "cove_skyship_pennant": (),
     "cove_stair_passage": (),
     "cove_docks_tunnel": (),

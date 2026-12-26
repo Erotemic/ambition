@@ -7906,6 +7906,12 @@ Moira: One hall? You could have eleven. I could have them here tomorrow.
 -> Would they be good?
     Moira: They'd be *here*.
 ===
+title: hall_npc_business_sue_poena
+---
+Sue: This hall is a public record. So are you, now.
+-> Am I in trouble?
+    Sue: Everyone is. Most of them haven't been served yet.
+===
 title: hall_npc_business_justin_case
 ---
 Justin: I'm required to tell you that I'm standing on a trapdoor.

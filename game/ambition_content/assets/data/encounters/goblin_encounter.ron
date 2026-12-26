@@ -395,4 +395,28 @@
             ],
         ),
     ],
+    // The court of the Patent Office (`business_patent_office`; floor y=1024):
+    // Sue Poena reads a summons, and what it summons comes.
+    "business_patents.summons": [
+        (
+            label: "the summons",
+            mobs: [
+                (kind: "combatant", character: Some("bismuth_elemental"), spawn: (1540.0, 984.5), size: (48.0, 77.0), delay: 0.0),
+            ],
+        ),
+        (
+            label: "the counterclaim",
+            mobs: [
+                (kind: "combatant", character: Some("serious_bismuth"), spawn: (1480.0, 987.0), size: (48.0, 72.0), delay: 0.0),
+                (kind: "combatant", character: Some("serious_bismuth"), spawn: (1800.0, 987.0), size: (48.0, 72.0), delay: 0.8),
+            ],
+        ),
+        (
+            label: "the closing argument",
+            mobs: [
+                (kind: "combatant", character: Some("bismuth_elemental"), spawn: (1560.0, 984.5), size: (48.0, 77.0), delay: 0.0),
+                (kind: "combatant", character: Some("serious_bismuth"), spawn: (1820.0, 987.0), size: (48.0, 72.0), delay: 1.2),
+            ],
+        ),
+    ],
 }

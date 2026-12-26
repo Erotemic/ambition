@@ -1367,6 +1367,7 @@ pub(super) fn realize_card_bodies(
             &Transform, Option<&SeatedInVessel>,
             Option<&MovingPlatformVisual>, Has<PropVisual>,
             (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>), Option<&ambition_sim_view::OrderBlock>,
+            Has<super::covers::BehindCover>,
         ),
         (Without<CardBody>, Without<CardPart>),
     >,
@@ -1412,7 +1413,7 @@ pub(super) fn realize_card_bodies(
         if !drawable {
             continue;
         }
-        let Ok((root, seated, platform, prop, visibility, order)) = roots.get(of.0) else {
+        let Ok((root, seated, platform, prop, visibility, order, _)) = roots.get(of.0) else {
             continue;
         };
         if !root_shows(visibility) {
@@ -1524,6 +1525,15 @@ pub(super) fn realize_card_bodies(
             });
         }
     }
+    // A body of many parts takes more than its step, and the last ones came
+    // through the wall it is behind.
+    for (owner, of, _, sample) in &owners {
+        if roots.get(of.0).is_ok_and(|(.., covered)| covered) {
+            if let Some(depth) = placements.get_mut(&owner) {
+                depth.order_scale *= (CARD_BODY_STEP * 0.9 / rig_paint_span(sample)).min(1.0);
+            }
+        }
+    }
     if let Some(depths) = root_depths.as_deref_mut() {
         for (entity, ..) in &sprite_bodies {
             if let Some(depth) = placements.get(&entity) {
@@ -1535,7 +1545,7 @@ pub(super) fn realize_card_bodies(
     for (owner, of, presentation, sample) in &owners {
         shown.clear();
         let placement = (|| {
-            let (root, _, _, prop, visibility, _) = roots.get(of.0).ok()?;
+            let (root, _, _, prop, visibility, _, _) = roots.get(of.0).ok()?;
             if !root_shows(visibility) {
                 return None;
             }
@@ -1930,7 +1940,7 @@ pub(super) fn realize_card_scenery(
             &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
-            Has<DashAfterimage>, Option<&super::world::FixturePlane>,
+            Has<DashAfterimage>, Option<&super::world::FixturePlane>, Has<super::covers::PictureCover>,
         ),
         (
             With<WorldSprite>,
@@ -1963,7 +1973,7 @@ pub(super) fn realize_card_scenery(
     by_source.reconcile(&mut commands, |source| scenery.contains(*source));
     let footprints = outputs.card_footprints();
     reported.0 = reported.0.saturating_add(1);
-    for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, fixture) in &scenery {
+    for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, fixture, cover) in &scenery {
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
         // A card drawn from a plane sprite: the scenery has no prepared frame
         // (RV3's remainder), reported once per name once the room settles.
@@ -2001,7 +2011,7 @@ pub(super) fn realize_card_scenery(
                 sprite_span_place(&global.compute_transform(), frame.size.x, [start.plane, end.plane]),
                 CardPaintDepth((start.paint.0 + end.paint.0) * 0.5),
             )
-        } else if afterimage {
+        } else if afterimage || cover {
             let place = global.compute_transform();
             let z = place.translation.z;
             let room = source_room(entity, &rooms, &parents);

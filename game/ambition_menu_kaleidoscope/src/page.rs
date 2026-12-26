@@ -481,7 +481,7 @@ pub(super) fn fit_icons(images: Option<Res<Assets<Image>>>, mut icons: Query<(Re
             continue;
         }
         let Some(size) = images.get(&icon.0).map(|image| image.size_f32()) else { continue };
-        let fitted = UiLayout::solid().size(size).pack();
+        let fitted = UiLayout::solid().size((Ab(size.x), Ab(size.y))).pack();
         if *layout != fitted {
             *layout = fitted;
         }
@@ -525,7 +525,7 @@ fn spawn_icon(
                 Name::new("item icon"),
                 IconPicture(image),
                 KaleidoscopeFade { base_alpha },
-                UiLayout::solid().size(Vec2::ONE).pack(),
+                UiLayout::solid().size((Ab(1.0), Ab(1.0))).pack(),
                 // Sit just in front of the cell background / selection accent, behind the
                 // top text band so any overlaid hint stays readable.
                 plane_depth(DEPTH_ICON, active),

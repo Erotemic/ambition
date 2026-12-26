@@ -1,0 +1,30 @@
+(
+    characters: {
+        // Garrett's mother, an enormous sauropod: sweet, loud and proud of a
+        // son whose work she has never understood. She does not fight.
+        "npc_jean": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Jean",
+            cast: (importance: Secondary, roles: {"story": ["family"]}),
+            manifest: "sprites/full/jean_spritesheet.ron",
+            tier: Giant,
+            body_kind: Wide,
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            // The one number of her size: 0.70 makes the drawn body 370 units
+            // (7.6 m), so an ordinary room shows her face. Full Stack is 1.25.
+            posed_body: Some(WorldPerPixel(0.70)),
+            locomotion: Some((run_speed: 60.0, move_style: WalkHeavy)),
+            max_health: Some(40),
+            mass: Some(10.0),
+            tags: ["story", "family", "dinosaur", "sauropod", "quadruped"],
+            barks: (
+                idle: ["Is anyone hungry?", "Mind the tail, love."],
+                hall: ["I'd have dusted if I'd known."],
+                on_hit: ["Oi! Manners."],
+            ),
+            hall_dialogue_id: Some("hall_npc_jean"),
+        ),
+    },
+)

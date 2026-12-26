@@ -7988,3 +7988,13 @@ Hostile Takeover: Sign here.
 -> What does it say?
     Hostile Takeover: It says you signed.
 ===
+title: hall_npc_jean
+---
+Jean: Hello, love! Come round the front, I can't see you down there.
+-> You're Garrett's mother?
+    Jean: I am! He builds things. Ever so clever. I ask him what they do and he tells me, and then I ask him if he's eating.
+-> You're a dinosaur.
+    Jean: And he's a finch. He got his father's nose.
+-> Do you two talk much?
+    Jean: I send him cards. He's never said a word about them, so I expect he's busy. I've done him one with a boat on it.
+===

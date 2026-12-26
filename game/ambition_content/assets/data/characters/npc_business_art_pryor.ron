@@ -1,6 +1,6 @@
 (
     characters: {
-        // The examiner of the Patent Office.
+        // The examiner of the branch of the Patent Office in Eureka.
         "npc_business_art_pryor": (
             display_name: "Art Pryor",
             manifest: "sprites/full/business_art_pryor_spritesheet.ron",

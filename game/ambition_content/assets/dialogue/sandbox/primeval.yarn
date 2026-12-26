@@ -5,7 +5,7 @@ title: primeval_context
 // the trail. One node per resident, named `primeval_<resident>`.
 //
 // Everyday talk only (Jon, 2026-10-29: "we are world building not quest
-// building"): no flags, no errands.
+// building"): no flags, no errands. Jean (`primeval_jean`) is the exception.
 //
 // Never played. No placement names this node; it declares the zone.
 ===
@@ -101,4 +101,116 @@ Ranger Dlamini: (into the radio) Station to Ridge, the walker's left the station
     Ranger Dlamini: One boot, a monocle, an umbrella. All from the same walker. We never found the rest of him. He sent a postcard from the mountain, so I think he's fine.
 -> I'll be on my way.
     Ranger Dlamini: Check in at the ridge. Brandvold needs to know which part of the trail you're on.
+===
+
+title: primeval_jean
+---
+// Garrett's mother (Jon, 2026-12-26): she is sad when Garrett is brought up,
+// and glad of Scout, who is her grandchild. Alice tells her of his death, so
+// before Alice knows, Jean does not. She never says what is in the pot.
+<<present_speaker "npc_jean">>
+<<command "actor.release" "@talker">>
+<<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "knows.npc_alice.dennis") == "satisfied">>
+    <<if verdict("world.flag_set", "jean_met_scout") == "satisfied">>
+        <<portrait_clip "speaking">>
+        Jean: There you are. Come in, come in.
+        <<jump primeval_jean__ask>>
+    <<else>>
+        <<jump primeval_jean__meets>>
+    <<endif>>
+<<endif>>
+<<portrait_clip "speaking">>
+Jean: Come in, come in! You found the little door. That was my Garrett's. He measured it himself, and then he measured it again.
+-> Garrett built me.
+    <<command "actor.pose" "@talker" "talk_tender" "loop">>
+    <<portrait_clip "tender_speaking">>
+    Jean: He never said! No, he wouldn't.
+    Jean: So I'm a grandmother.
+-> Garrett is your son?
+    Jean: He is. A finch! I sat on that egg for a month and I was so careful. He came out cross and he wanted a pencil.
+-> Who is the card for?
+    Jean: Garrett. I send him one every month. He's never once said he got them.
+    Jean: Well, he's busy. You put a boat on it and you hope.
+-> I should go.
+    Jean: Mind the chickens.
+<<command "actor.release" "@talker">>
+===
+
+title: primeval_jean__meets
+---
+<<present_speaker "npc_jean">>
+<<command "world.set_flag" "jean_met_scout" true>>
+<<portrait_clip "speaking">>
+Jean: It's open! Use the little one, love, the big one sticks.
+<<command "actor.pose" "@talker" "tender" "loop">>
+<<portrait_clip "tender">>
+Jean: Oh.
+<<portrait_clip "tender_speaking">>
+Jean: You're Scout. Alice said you'd be small.
+-> Garrett built me.
+    <<command "actor.pose" "@talker" "talk_sad" "loop">>
+    <<portrait_clip "sad_speaking">>
+    Jean: I know he did.
+-> I'm sorry about Garrett.
+    <<command "actor.pose" "@talker" "forlorn" "loop">>
+    <<portrait_clip "sad">>
+    Jean: Alice and Bob came all this way to tell me.
+    <<portrait_clip "sad_speaking">>
+    Jean: I'd posted him a card that morning.
+-> ‹say nothing›
+    <<command "actor.pose" "@talker" "forlorn" "loop">>
+    <<portrait_clip "sad">>
+    Jean: That was his door.
+<<command "actor.pose" "@talker" "talk_tender" "loop">>
+<<portrait_clip "tender_speaking">>
+Jean: Come here where I can see you.
+Jean: Well. Look at you. I'm somebody's grandmother.
+<<command "actor.pose" "@talker" "affection" "loop">>
+<<portrait_clip "fond">>
+Jean: I've made you a sandwich.
+<<jump primeval_jean__ask>>
+===
+
+title: primeval_jean__ask
+---
+<<present_speaker "npc_jean">>
+<<command "actor.release" "@talker">>
+-> What was he like?
+    <<command "actor.pose" "@talker" "talk_sad" "loop">>
+    <<portrait_clip "sad_speaking">>
+    Jean: Quiet. He'd be up on that shelf with his lamp on till all hours. I'd say bed, and he'd say nearly.
+    Jean: I never understood one thing he made. I told everybody about all of it.
+    <<command "actor.pose" "@talker" "forlorn" "loop">>
+    <<portrait_clip "sad">>
+    Jean: I still look up there to see if the lamp's on.
+    <<jump primeval_jean__ask>>
+-> Who is the card for?
+    <<command "actor.pose" "@talker" "forlorn" "loop">>
+    <<portrait_clip "sad">>
+    Jean: I do his every month. I'd got the boat finished before I remembered.
+    <<command "actor.pose" "@talker" "talk_tender" "loop">>
+    <<portrait_clip "tender_speaking">>
+    Jean: Do you like boats?
+    -> I like boats.
+        <<portrait_clip "fond">>
+        Jean: Then it's yours, when it's dry.
+    -> I haven't seen one.
+        <<portrait_clip "fond">>
+        Jean: That's one. When it's dry, you have it.
+    <<jump primeval_jean__ask>>
+-> I'm a robot. I don't eat sandwiches.
+    <<portrait_clip "speaking">>
+    Jean: It's only peanut butter. I cut the crusts off.
+    <<jump primeval_jean__ask>>
+-> What's in the pot?
+    <<portrait_clip "speaking">>
+    Jean: It's not ready.
+    <<jump primeval_jean__ask>>
+-> I should go.
+    <<command "actor.pose" "@talker" "tender" "loop">>
+    <<portrait_clip "tender">>
+    Jean: All right, love.
+    <<portrait_clip "tender_speaking">>
+    Jean: That little door doesn't lock. It never did.
+<<command "actor.release" "@talker">>
 ===

@@ -1358,6 +1358,14 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the domains whose session part is declared (`declare_session`), filled while the App is built so a domain with several installing plugins is declared once. Nothing writes it after the build and no system reads it; it holds no game state",
     ),
     (
+        "ambition_platformer2d_shared_tangle::in_tick_messages::WatchedChannels",
+        "a list of functions filled while the App is built: the head and tail marks of each watched channel. The two marker systems take it out, call each function and put it back in the same system run, so it is the same before and after. The windows that the marks write are their own resources. It holds no game state; rewinding it would change nothing",
+    ),
+    (
+        "ambition_durable_sections::SectionWorkInstalled",
+        "a unit marker inserted while the App is built, so the sets of the save sections are configured once. Nothing writes it after the build and no system reads it; it holds no game state",
+    ),
+    (
         "ambition_platformer2d_runtime::external_effects::ExternalEffectFamilies",
         "a list of functions filled while the App is built: one step per quarantined effect family and phase (open, journal, release, discard). Each pass takes a family's step out of the list, runs it on the world and puts it back in the same system run, so the list is the same before and after every pass. The journals the steps write are their own resources. It holds no game state; rewinding it would change nothing",
     ),

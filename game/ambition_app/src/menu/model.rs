@@ -220,6 +220,8 @@ pub struct ItemCells {
     pub groups: Vec<ItemGroup>,
     /// The open group, whose page `cells` is.
     pub open: Option<usize>,
+    /// The items with a switch that is on now ([`Self::with_switches`]).
+    pub on: Vec<Item>,
 }
 
 /// A box of the equipment page that opens into a page of its own.
@@ -234,17 +236,9 @@ pub struct ItemGroup {
 }
 
 impl ItemGroup {
-    /// The first item of the group that is equipped.
-    pub fn equipped(&self, equipped: &EquippedItems) -> Option<Item> {
-        self.items.iter().copied().find(|item| equipped.contains(*item))
-    }
-
-    /// The names of all that is equipped in the group, in its order: one for
-    /// items that replace each other, more for items that work together.
-    fn equipped_names(&self, items: &ItemCatalog, equipped: &EquippedItems) -> Option<String> {
-        let names: Vec<_> =
-            self.items.iter().filter(|item| equipped.contains(**item)).filter_map(|item| items.display_name(*item)).collect();
-        (!names.is_empty()).then(|| names.join(", "))
+    /// The items of the group in effect: equipped, or owned and switched on.
+    fn in_effect<'a>(&'a self, owned: &'a Inventory<'_>, equipped: &'a EquippedItems, on: &'a [Item]) -> impl Iterator<Item = Item> + 'a {
+        self.items.iter().copied().filter(|item| equipped.contains(*item) || (on.contains(item) && owned.has(*item)))
     }
 
     fn owned(&self, owned: &Inventory<'_>) -> bool {
@@ -253,6 +247,13 @@ impl ItemGroup {
 }
 
 impl ItemCells {
+    /// These cells with the state of each switch (the lamp, the metal
+    /// detector), as the player's settings have it.
+    pub fn with_switches(mut self, items: &ItemCatalog, settings: Option<&UserSettings>) -> Self {
+        self.on = items.items().filter(|item| items.toggle_state(*item, settings) == Some(ToggleState::On)).collect();
+        self
+    }
+
     /// These cells with the group `open` opened, or the top page for `None`
     /// and for a group the grid does not have.
     pub fn opened(mut self, open: Option<usize>) -> Self {
@@ -305,12 +306,14 @@ impl ItemCells {
                     })
                     .collect(),
                 open: None,
+                on: Vec::new(),
             },
             None => Self {
                 columns: DEFAULT_COLUMNS,
                 cells: catalog.items().filter(|item| is_equipment(catalog, *item)).map(Some).collect(),
                 groups: Vec::new(),
                 open: None,
+                on: Vec::new(),
             },
         }
     }
@@ -678,6 +681,43 @@ pub enum MenuPageAction {
     CloseSystemEntry,
 }
 
+/// The state of an item that the player keeps and does not choose between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StandingState {
+    /// A switch, on or off.
+    On,
+    Off,
+    /// An ability with no slot: its button works, or it is not found yet.
+    Unlocked,
+    Locked,
+}
+
+impl StandingState {
+    fn label(self) -> &'static str {
+        match self {
+            Self::On => "ON",
+            Self::Off => "OFF",
+            Self::Unlocked => "UNLOCKED",
+            Self::Locked => "LOCKED",
+        }
+    }
+}
+
+/// `item`'s state, if it is one that the player keeps: a thing with a switch,
+/// or an ability that takes no slot from another.
+pub fn standing_state(owned: &Inventory<'_>, items: &ItemCatalog, on: &[Item], item: Item) -> Option<StandingState> {
+    let has_switch = items.toggle_state(item, None).is_some();
+    if !has_switch && !items.always_works(item) {
+        return None;
+    }
+    Some(match (owned.has(item), has_switch) {
+        (false, _) => StandingState::Locked,
+        (true, false) => StandingState::Unlocked,
+        (true, true) if on.contains(&item) => StandingState::On,
+        (true, true) => StandingState::Off,
+    })
+}
+
 /// A short, cell-sized verb hint for an item, mirroring the demo's
 /// `item_slot_detail` (e.g. "equip" / "use" / "key item"). Deliberately NOT the
 /// full description — the description lives in the detail panel.
@@ -690,8 +730,6 @@ fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItem
         None
     } else if items.equips(item) {
         Some("equip")
-    } else if items.toggle_state(item, None).is_some() {
-        Some("toggle")
     } else {
         Some("use")
     }
@@ -747,9 +785,13 @@ pub fn items_spec(
                     InventoryItemNode::unowned(index, title)
                 };
                 // The box shows what is chosen in it, or its own name.
-                let chosen = box_.equipped(equipped);
-                node = node.detail(box_.equipped_names(items, equipped).unwrap_or_else(|| box_.title.clone()));
-                if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
+                let chosen = box_.in_effect(owned, equipped, &cells.on).next();
+                let names: Vec<_> = box_.in_effect(owned, equipped, &cells.on).filter_map(|item| items.display_name(item)).collect();
+                // A box of many things that are on at once has its own name and
+                // picture; what is on is read inside it.
+                let many = box_.items.iter().any(|item| standing_state(owned, items, &cells.on, *item).is_some());
+                node = node.detail(if many || names.is_empty() { box_.title.clone() } else { names.join(", ") });
+                if let Some(icon) = chosen.filter(|_| !many).and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
                     node = node.icon(icon);
                 }
                 return node.action(MenuPageAction::OpenItemGroup(index, group));
@@ -778,7 +820,12 @@ pub fn items_spec(
             if let Some(hint) = cell_hint(owned, items, equipped, item) {
                 node = node.detail(hint);
             }
-            node = node.equipped(equipped.contains(item));
+            // A thing the player keeps shows its state and not a verb: in the
+            // accent when it is on, grey when it is off or not found yet.
+            node = match standing_state(owned, items, &cells.on, item) {
+                Some(state) => node.state(state.label(), matches!(state, StandingState::On | StandingState::Unlocked)),
+                None => node.equipped(equipped.contains(item)),
+            };
             // Render the item's sprite in the cell when it has one; the catalog
             // returns `None` for items with no authored art, which keeps the text
             // label (the lib falls back to text when `icon` is `None`). The item's
@@ -869,7 +916,7 @@ pub fn items_detail_slot_text(
 ) -> Vec<(u32, String)> {
     let index = focus.item_index();
     let lines = match (cells.group(index), cells.item(index)) {
-        (Some((_, group)), _) => group_lines(items, equipped, group, layout),
+        (Some((_, group)), _) => group_lines(items, owned, equipped, &cells.on, group, layout),
         (None, Some(item)) => detail_lines(owned, items, equipped, settings, item, layout),
         (None, None) => Vec::new(),
     };
@@ -884,11 +931,21 @@ pub fn items_detail_slot_text(
 
 /// The detail panel of a group's box: its title, what it is for and what is
 /// chosen in it.
-fn group_lines(items: &ItemCatalog, equipped: &EquippedItems, group: &ItemGroup, layout: InventoryLayout) -> Vec<String> {
+fn group_lines(
+    items: &ItemCatalog,
+    owned: &Inventory<'_>,
+    equipped: &EquippedItems,
+    on: &[Item],
+    group: &ItemGroup,
+    layout: InventoryLayout,
+) -> Vec<String> {
     let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     let mut lines = wrap_text(&group.title, wrap_cols);
     lines.extend(wrap_text(&group.description, wrap_cols));
-    lines.extend(group.equipped_names(items, equipped).into_iter().flat_map(|names| wrap_text(&names, wrap_cols)));
+    let names: Vec<_> = group.in_effect(owned, equipped, on).filter_map(|item| items.display_name(item)).collect();
+    if !names.is_empty() {
+        lines.extend(wrap_text(&names.join(", "), wrap_cols));
+    }
     let status = wrap_text(&line("menu.items.activate_to_choose"), wrap_cols);
     lines.truncate((ITEMS_DETAIL_BODY_LINES as usize).saturating_sub(status.len()));
     lines.extend(status);
@@ -912,8 +969,11 @@ fn detail_lines(
     let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     lines.extend(wrap_text(items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT), wrap_cols));
     lines.extend(wrap_text(items.description(item).unwrap_or(""), wrap_cols));
+    let always_works = standing_state(owned, items, &[], item) == Some(StandingState::Unlocked);
     let status = if !owned.has(item) {
         line("menu.items.not_owned")
+    } else if always_works {
+        line("menu.items.always_works")
     } else if let Some(state) = items.toggle_state(item, settings) {
         line(match state {
             ToggleState::On => "menu.items.activate_to_disable",

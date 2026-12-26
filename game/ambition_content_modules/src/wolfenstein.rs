@@ -56,10 +56,11 @@ use ambition_boss_special_port::{
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
-    HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort,
-    RidingKnockback, Spot,
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
+    HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox,
+    RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::conduct_kit::{ease, ease_out, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -700,51 +701,6 @@ pub fn module() -> ModuleDescriptor {
             run: EntryCode::Native(conduct),
         }],
     }
-}
-
-fn ease_out(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    1.0 - (1.0 - t) * (1.0 - t)
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
-}
-
-/// A volume riding his body, from an unflipped art box turned to `side`.
-fn riding(
-    inv: &mut Invocation<'_>,
-    (centre, half): (Vec2, Vec2),
-    side: f32,
-    damage: i32,
-    knockback: f32,
-    life: f32,
-    name: &str,
-) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
-    })
 }
 
 /// Lightning from the ceiling at `x` down to `land`, and the sparks where it

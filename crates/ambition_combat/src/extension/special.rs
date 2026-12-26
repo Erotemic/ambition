@@ -74,18 +74,12 @@ pub fn queue_fighter_specials(
     mut invocations: ResMut<ExtensionInvocations>,
     bodies: Query<&ae::BodyKinematics>,
 ) {
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == FighterSpecialPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&FighterSpecialPort::KEY);
     for message in messages.read() {
         let ActionRequest::Special { spec: SpecialActionSpec::Special(key), params } = &message.request else {
             continue;
         };
-        if !bound.contains(&key.as_str()) {
+        if !bound.contains(key.as_str()) {
             continue;
         }
         let Ok(kin) = bodies.get(message.actor) else {

@@ -30,9 +30,10 @@
 
 use ambition_boss_special_port::{BossConduct, BossConductPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose};
 use ambition_combat_port::{
-    BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, RidingHitbox,
-    RidingHitboxPort, RidingKnockback, SlowBodies, SlowBodiesPort,
+    BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, RidingHitboxPort, SlowBodies,
+    SlowBodiesPort,
 };
+use crate::conduct_kit::{ease, play, burst, shake, riding};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -191,7 +192,6 @@ const SHAKE_SQUEEZE: f32 = 3.0;
 const SHAKE_THROW: f32 = 6.0;
 
 const BALLOON_RED: [f32; 4] = [0.84, 0.12, 0.16, 1.0];
-const STUFFING: [f32; 4] = [0.96, 0.94, 0.86, 1.0];
 
 /// Every cue his body makes. ⛔ A cue the bank does not hold plays NOTHING
 /// and says nothing: these name cues `sfx.bank.txt` ships. His own voice is
@@ -420,46 +420,6 @@ pub fn module() -> ModuleDescriptor {
             run: EntryCode::Native(conduct),
         }],
     }
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
-}
-
-/// A volume riding his body, from an unflipped art box turned to `side`.
-fn riding(
-    inv: &mut Invocation<'_>,
-    (centre, half): (Vec2, Vec2),
-    side: f32,
-    damage: i32,
-    knockback: f32,
-    life: f32,
-    name: &str,
-) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
-    })
 }
 
 /// A thing that flies on its own: a glob of honey he spits, or his balloon.

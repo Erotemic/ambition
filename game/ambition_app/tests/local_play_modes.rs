@@ -304,7 +304,7 @@ fn two_players_talk_at_once_each_in_its_own_box() {
     let at = app.world().get::<BodyKinematics>(sheep).unwrap().pos;
     put_body_at(&mut app, one, at);
     for _ in 0..10 { app.update(); }
-    tap(&mut app, pads[0], GamepadButton::RightTrigger);
+    tap(&mut app, pads[0], GamepadButton::North);
     for _ in 0..10 { app.update(); }
     let world = app.world_mut();
     let live = world.resource::<ambition_platformer2d::conversation::ActiveConversation>().conversations().count();
@@ -350,7 +350,7 @@ fn player_two_dialogue_at_choices(mut app: App, pads: Vec<Entity>, together: boo
     let at = app.world().get::<BodyKinematics>(bob).unwrap().pos;
     put_body_at(&mut app, two, at);
     for _ in 0..10 { app.update(); }
-    tap(&mut app, pads[1], GamepadButton::RightTrigger);
+    tap(&mut app, pads[1], GamepadButton::North);
     assert_eq!(app.world().resource::<DialogState>().input_owner(), Some(InputOwner::Participant(ParticipantId(1))));
     for _ in 0..80 {
         if app.world().resource::<DialogState>().options().len() >= 2 { break; }
@@ -1021,7 +1021,7 @@ fn rendered_pad_combat(enabled: bool) {
             let mut hits = app.world().resource::<Messages<HitEvent>>().get_cursor_current();
             let mut emitted = false;
             let mut hit_victim = false;
-            let button = if projectile { GamepadButton::North } else { GamepadButton::West };
+            let button = if projectile { GamepadButton::RightTrigger2 } else { GamepadButton::West };
             pad_button(&mut app, pads[source_seat], button, 1.0);
             for frame in 0..60 {
                 if frame == 2 { pad_button(&mut app, pads[source_seat], button, 0.0); }

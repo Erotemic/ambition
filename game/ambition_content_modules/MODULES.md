@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`beam`](src/beam.rs) | Focus Beam: Attack while holding the beam fires a short line of damage along the aim, snapped to the body's horizontal or vertical axis. |
+| [`conduct_kit`](src/conduct_kit.rs) | What several boss modules do with a tick: ease a value, glide to a point, play a cue, throw particles, shake the view and carry a volume. |
 | [`contextual_blink`](src/contextual_blink.rs) | Contextual Blink: a press of the Blink slot puts the body behind the nearest foe in reach, on the foe's footing and facing it. |
 | [`cues`](src/cues.rs) | The particle cues that bosses name (`ambition.feedback.cue`). |
 | [`danger`](src/danger.rs) | One picture of danger for Wolfenstein, for his head and for the techniques bosses share: where a move is about to hit, as the engine's attack light, from the volumes it hits with. |
@@ -41,7 +42,7 @@
 | [`wielded`](src/wielded.rs) | What the wielded abilities share: the descriptor of a stateless entry on the `wielded_use` trigger, and the payment rule. |
 | [`wolfenstein`](src/wolfenstein.rs) | Wolfenstein's conductor: it walks the monster and performs his moves. |
 
-_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_35 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

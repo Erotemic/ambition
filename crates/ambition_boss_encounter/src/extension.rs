@@ -571,18 +571,7 @@ pub fn queue_boss_special_casts(
         ambition_platformer2d_core::RoomGeometry,
     >,
 ) {
-    let keys: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == BossSpecialCast::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .fold(Vec::new(), |mut keys, key| {
-            if !keys.contains(&key) {
-                keys.push(key);
-            }
-            keys
-        });
+    let keys = admitted.0.bound_on(&BossSpecialCast::KEY);
     // (actor, key, move use, the use's action interval when it sustains)
     let mut presses: Vec<(Entity, &str, Option<u32>, Option<f32>)> = Vec::new();
     for msg in messages.read() {
@@ -631,24 +620,24 @@ pub fn queue_boss_special_casts(
         });
         // The boss's OWN live room (OW1 cut 7n), never a sole room.
         let room_size = rooms.of(entity).map(|g| [g.0.size.x, g.0.size.y]);
-        for key in &keys {
+        for key in keys.iter() {
             let press = presses
                 .iter()
-                .find(|(actor, pressed, ..)| *actor == entity && pressed == key);
+                .find(|(actor, pressed, ..)| *actor == entity && *pressed == key);
             invocations.trigger_over::<BossSpecialCast>(
                 &TECHNIQUE_EXECUTION,
                 key.to_string(),
                 entity,
                 press.and_then(|p| p.2),
                 // The port's IDLE: the key is neither pressed nor telegraphed.
-                press.is_none() && telegraphed != Some(*key),
+                press.is_none() && telegraphed != Some(key),
                 // A sustained cast spends its move's action interval (ACT2):
                 // a held boss's rain waits, a dilated one's slows.
                 press.and_then(|p| p.3),
                 BossCaster {
                     pressed: press.is_some(),
-                    telegraphing: telegraphed == Some(*key),
-                    telegraph_progress: if telegraphed == Some(*key) { telegraph_progress } else { 0.0 },
+                    telegraphing: telegraphed == Some(key),
+                    telegraph_progress: if telegraphed == Some(key) { telegraph_progress } else { 0.0 },
                     alive: health.alive(),
                     position: [pos.x, pos.y],
                     facing: boss.kin.facing.signum(),

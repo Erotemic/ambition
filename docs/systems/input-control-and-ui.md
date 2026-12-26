@@ -59,9 +59,11 @@ released) and no verb, so a new verb changes neither rollback, the peer format
 nor a recording. The player brain (`tick_player_brain_from_control`) is where
 the platformer's buttons become body intent.
 
-The standard gamepad uses LT for Shield, RB for Interact, and RT for Dash
-(the shared Burst slot). Left stick press opens the map, right stick press opens
-the inventory, and View/Select is Reset. The defaults are in
+The standard gamepad uses A for Jump, X for Attack, Y for Interact, B for Dash
+(the shared Burst slot), LB for Utility, LT for Shield, RB for Blink, and RT for
+Projectile. The right stick throws tilts, and aims while Blink or Projectile is
+held; a setting changes it to strong attacks. Left stick press does nothing,
+right stick press opens the inventory, and View/Select is Reset. The defaults are in
 `opinions/ambition_input_opinions/src/defaults.rs`. The run or stance modifier
 has no default pad button. If a pad button is bound to it, each press toggles
 the modifier. Keyboard and touch modifier controls use hold.
@@ -203,7 +205,7 @@ Back opens the menu only when gameplay owns input or no interface claims it.
 A gate, dialogue, or cutscene keeps its own Back policy. A dialogue that
 forbids cancel ignores Back. Back inside the menu returns from a System page
 before it closes the menu. A Back control shared with gameplay, such as the
-default pad's Blink button, retains its gameplay action when no interface is
+default pad's Dash button, retains its gameplay action when no interface is
 open.
 
 The open menu captures input above in-session interfaces and below developer

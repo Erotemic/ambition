@@ -50,9 +50,10 @@ use ambition_boss_special_port::{
     SummonSide,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldRay, HeldRayPort, Lightning,
-    LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
+    BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura,
+    LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::conduct_kit::{ease, play, burst, shake};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -532,23 +533,6 @@ pub fn module() -> ModuleDescriptor {
             run: EntryCode::Native(conduct),
         }],
     }
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
 }
 
 /// A line of `look` from `from` to `to`, held `hold` seconds; asked again

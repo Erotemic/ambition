@@ -18,6 +18,7 @@ use bevy::prelude::Entity;
 use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_characters::actor::ActorFaction;
+use ambition_characters::brain::smash::CrowdingSignal;
 use ambition_combat::crowd::CrowdKind;
 
 /// One body's contribution to the crowd picture.
@@ -37,22 +38,20 @@ pub(crate) struct ObservedBody<'a> {
 #[derive(Default)]
 pub(crate) struct CrowdObservation {
     dead: BTreeSet<Entity>,
-    /// One crowd per live room (OW1 cut 5d). Two instances of one room hold
-    /// the same actor ids, so an id is a key only inside its own room, and a
-    /// body in another room does not crowd this one.
-    rooms: BTreeMap<Option<LiveRoomInstance>, RoomCrowd>,
+    /// One crowd per live room (OW1 cut 5d): a body in another room does not
+    /// crowd this one.
+    rooms: BTreeMap<Option<LiveRoomInstance>, Vec<CrowdMember>>,
 }
 
-/// One live room's crowd, keyed by actor id.
-#[derive(Default)]
-struct RoomCrowd {
-    requests: Vec<(String, ae::Vec2, CrowdKind)>,
-    entity_to_id: BTreeMap<Entity, String>,
-    /// The fighter each request came from, so the derived facts are keyed
-    /// by the body that reads them.
-    entity_by_id: BTreeMap<String, Entity>,
-    faction_by_id: BTreeMap<String, ActorFaction>,
-    target_entity_by_id: BTreeMap<String, Entity>,
+/// One fighter of a room's crowd.
+struct CrowdMember {
+    /// The stable key of the member's order ([`CrowdObservation::finish`]).
+    id: String,
+    entity: Entity,
+    pos: ae::Vec2,
+    kind: CrowdKind,
+    faction: Option<ActorFaction>,
+    foe: Option<Entity>,
 }
 
 impl CrowdObservation {
@@ -62,18 +61,14 @@ impl CrowdObservation {
 
     /// Add a living fighter to its room's crowd.
     pub(crate) fn note_fighter(&mut self, entity: Entity, body: ObservedBody<'_>) {
-        let crowd = self.rooms.entry(body.room).or_default();
-        crowd.entity_to_id.insert(entity, body.id.to_string());
-        crowd
-            .requests
-            .push((body.id.to_string(), body.pos, body.kind));
-        crowd.entity_by_id.insert(body.id.to_string(), entity);
-        if let Some(faction) = body.faction {
-            crowd.faction_by_id.insert(body.id.to_string(), faction);
-        }
-        if let Some(foe) = body.foe {
-            crowd.target_entity_by_id.insert(body.id.to_string(), foe);
-        }
+        self.rooms.entry(body.room).or_default().push(CrowdMember {
+            id: body.id.to_string(),
+            entity,
+            pos: body.pos,
+            kind: body.kind,
+            faction: body.faction,
+            foe: body.foe,
+        });
     }
 
     /// Derive the facts the decision half reads.
@@ -82,52 +77,74 @@ impl CrowdObservation {
             dead: self.dead,
             ..CrowdFacts::default()
         };
-        for crowd in self.rooms.into_values() {
-            crowd.derive_into(&mut facts);
+        for mut crowd in self.rooms.into_values() {
+            // CANONICAL ORDER, and it is not cosmetic. The crowd is built by
+            // iterating a Bevy Query, whose order is not stable and is outright
+            // reshuffled by GGRS entity recreation on rollback. Both derivations
+            // below break ties over it — `nearest_neighbors` keeps the
+            // first-found nearest among equidistant peers, and the crowding sum is
+            // float addition, which is not associative — so an unstable order is a
+            // desync, not a wobble. The actor id is the stable semantic key.
+            crowd.sort_by(|a, b| a.id.cmp(&b.id));
+            facts.neighbor_by_entity.extend(nearest_neighbors(&crowd));
+            facts.crowding_by_entity.extend(crowding(&crowd));
         }
         facts
     }
 }
 
-impl RoomCrowd {
-    /// Derive one room's neighbours and crowding, keyed by the body.
-    fn derive_into(mut self, facts: &mut CrowdFacts) {
-        // Resolve each fighter's target ENTITY to the target's id, dropping foes
-        // that are not crowd actors of this room. The anti-clump rule reads this
-        // so a body you are fighting counts as an opponent to close on, never a
-        // neighbour to flee.
-        let opponent_id_by_id: BTreeMap<String, String> = self
-            .target_entity_by_id
-            .iter()
-            .filter_map(|(id, foe)| {
-                self.entity_to_id
-                    .get(foe)
-                    .map(|foe_id| (id.clone(), foe_id.clone()))
-            })
-            .collect();
-        // CANONICAL ORDER, and it is not cosmetic. This slice is built by
-        // iterating a Bevy Query, whose order is not stable and is outright
-        // reshuffled by GGRS entity recreation on rollback. Both derivations
-        // below break ties over it — `compute_nearest_neighbors` keeps the
-        // first-found nearest among equidistant peers, and the crowding sum is
-        // float addition, which is not associative — so an unstable slice is a
-        // desync, not a wobble. The actor id is the stable semantic key.
-        self.requests.sort_by(|a, b| a.0.cmp(&b.0));
-        let neighbor_by_id = super::compute_nearest_neighbors(&self.requests);
-        let crowding_by_id =
-            super::compute_crowding_by_id(&self.requests, &self.faction_by_id, &opponent_id_by_id);
-        let body = |id: &String| self.entity_by_id.get(id).copied();
-        facts.neighbor_by_entity.extend(
-            neighbor_by_id
-                .into_iter()
-                .filter_map(|(id, pos)| Some((body(&id)?, pos))),
-        );
-        facts.crowding_by_entity.extend(
-            crowding_by_id
-                .into_iter()
-                .filter_map(|(id, signal)| Some((body(&id)?, signal))),
-        );
-    }
+/// The place of each member's nearest neighbour of its own kind (O(N²), N ≤ a
+/// few): a "personal space" signal, so two flyers close to each other can push
+/// apart even when their slot anchors are far apart. A member with no peer of
+/// its kind has none.
+fn nearest_neighbors(crowd: &[CrowdMember]) -> impl Iterator<Item = (Entity, ae::Vec2)> + '_ {
+    crowd.iter().filter_map(|a| {
+        let mut nearest: Option<(f32, ae::Vec2)> = None;
+        for b in crowd.iter().filter(|b| b.entity != a.entity && b.kind == a.kind) {
+            let d = (a.pos - b.pos).length_squared();
+            if nearest.is_none_or(|(best, _)| d < best) {
+                nearest = Some((d, b.pos));
+            }
+        }
+        nearest.map(|(_, pos)| (a.entity, pos))
+    })
+}
+
+/// Each member's personal-space pressure, which brains like Smash read so that
+/// clustered actors push apart. A flyer uses a wider radius and counts only
+/// other flyers (so sharks do not stack).
+fn crowding(crowd: &[CrowdMember]) -> impl Iterator<Item = (Entity, CrowdingSignal)> + '_ {
+    const CROWDING_RADIUS_PX: f32 = 80.0;
+    const AERIAL_CROWDING_RADIUS_PX: f32 = 220.0;
+    crowd.iter().filter_map(|a| {
+        let aerial = a.kind == CrowdKind::Aerial;
+        let radius = if aerial { AERIAL_CROWDING_RADIUS_PX } else { CROWDING_RADIUS_PX };
+        let mut count: u8 = 0;
+        let mut centroid = ae::Vec2::ZERO;
+        for b in crowd.iter().filter(|b| b.entity != a.entity) {
+            // Anti-clump is for ALLIES spreading out — an OPPONENT is to fight, not a
+            // neighbor to avoid. Counting one freezes hostiles who should close (the
+            // duel). A body is an opponent if it's a different faction OR it's the one
+            // this fighter is actively targeting (its grudge foe in a same-faction
+            // duel) — either way, don't anti-clump away from it.
+            if a.faction != b.faction || a.foe == Some(b.entity) || (aerial && b.kind != CrowdKind::Aerial) {
+                continue;
+            }
+            if a.pos.distance_squared(b.pos) <= radius * radius {
+                count = count.saturating_add(1);
+                centroid += b.pos;
+            }
+        }
+        (count > 0).then(|| {
+            centroid /= count as f32;
+            let signal = CrowdingSignal {
+                same_faction_count: count,
+                away_dir: (a.pos - centroid).normalize_or_zero(),
+                pressure: CrowdingSignal::compute_pressure(count),
+            };
+            (a.entity, signal)
+        })
+    })
 }
 
 /// The derived crowd picture one tick's decisions read.
@@ -138,7 +155,7 @@ impl RoomCrowd {
 pub(crate) struct CrowdFacts {
     dead: BTreeSet<Entity>,
     neighbor_by_entity: BTreeMap<Entity, ae::Vec2>,
-    crowding_by_entity: BTreeMap<Entity, ambition_characters::brain::smash::CrowdingSignal>,
+    crowding_by_entity: BTreeMap<Entity, CrowdingSignal>,
 }
 
 impl CrowdFacts {
@@ -152,7 +169,7 @@ impl CrowdFacts {
     pub(crate) fn crowding(
         &self,
         body: Entity,
-    ) -> Option<ambition_characters::brain::smash::CrowdingSignal> {
+    ) -> Option<CrowdingSignal> {
         self.crowding_by_entity.get(&body).copied()
     }
 
@@ -259,5 +276,60 @@ mod tests {
                 "'{id}' has a different nearest neighbour depending on query order"
             );
         }
+    }
+
+    /// The facts of a crowd in one room: `(x, kind, faction, foe)` for each
+    /// member, whose entity is its index and one more.
+    fn facts_of(crowd: &[(f32, CrowdKind, ActorFaction, Option<u32>)]) -> CrowdFacts {
+        let mut o = CrowdObservation::default();
+        let ids: Vec<String> = (0..crowd.len()).map(|i| format!("member_{i}")).collect();
+        for (i, (x, kind, faction, foe)) in crowd.iter().enumerate() {
+            let seen = ObservedBody { kind: *kind, faction: Some(*faction), foe: foe.map(entity), ..body(&ids[i], *x) };
+            o.note_fighter(entity(i as u32 + 1), seen);
+        }
+        o.finish()
+    }
+
+    #[test]
+    fn nearest_neighbor_is_same_kind_and_closest() {
+        let enemy = ActorFaction::Enemy;
+        let facts = facts_of(&[
+            (0.0, CrowdKind::Ground, enemy, None),
+            (10.0, CrowdKind::Ground, enemy, None),
+            (100.0, CrowdKind::Ground, enemy, None),
+            (1.0, CrowdKind::Aerial, enemy, None), // closer but the wrong kind
+        ]);
+        assert_eq!(facts.neighbor_index().get(&entity(1)), Some(&ae::Vec2::new(10.0, 0.0)));
+        assert!(!facts.neighbor_index().contains_key(&entity(4)), "the one flyer has no peer");
+    }
+
+    #[test]
+    fn crowding_pushes_clustered_ground_actors_apart() {
+        let enemy = ActorFaction::Enemy;
+        let facts = facts_of(&[(0.0, CrowdKind::Ground, enemy, None), (20.0, CrowdKind::Ground, enemy, None)]);
+        let (a, b) = (facts.crowding(entity(1)).unwrap(), facts.crowding(entity(2)).unwrap());
+        assert_eq!(a.same_faction_count, 1);
+        assert!(a.away_dir.x < 0.0 && b.away_dir.x > 0.0, "{:?} {:?}", a.away_dir, b.away_dir);
+        let far = facts_of(&[(0.0, CrowdKind::Ground, enemy, None), (500.0, CrowdKind::Ground, enemy, None)]);
+        assert!(far.crowding(entity(1)).is_none(), "outside the radius");
+    }
+
+    /// The duel stall: an opponent that counted as a crowd would freeze both
+    /// fighters. An opponent is of a different faction, or is the one this
+    /// fighter targets (a grudge between two of one faction).
+    #[test]
+    fn an_opponent_does_not_crowd() {
+        let ground = CrowdKind::Ground;
+        let hostile = facts_of(&[(0.0, ground, ActorFaction::Enemy, None), (20.0, ground, ActorFaction::Boss, None)]);
+        assert!(hostile.crowding(entity(1)).is_none() && hostile.crowding(entity(2)).is_none());
+        let grudge = facts_of(&[(0.0, ground, ActorFaction::Npc, Some(2)), (20.0, ground, ActorFaction::Npc, Some(1))]);
+        assert!(grudge.crowding(entity(1)).is_none() && grudge.crowding(entity(2)).is_none());
+    }
+
+    #[test]
+    fn aerial_actors_crowd_at_a_wider_radius_than_ground() {
+        let at_150 = |kind| facts_of(&[(0.0, kind, ActorFaction::Enemy, None), (150.0, kind, ActorFaction::Enemy, None)]);
+        assert!(at_150(CrowdKind::Aerial).crowding(entity(1)).is_some());
+        assert!(at_150(CrowdKind::Ground).crowding(entity(1)).is_none());
     }
 }

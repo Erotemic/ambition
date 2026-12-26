@@ -130,20 +130,14 @@ pub fn queue_status_ticks(
     if time.sim_dt() <= 0.0 {
         return;
     }
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|entry| entry.descriptor.trigger.port == StatusTickPort::KEY)
-        .map(|entry| entry.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&StatusTickPort::KEY);
     if bound.is_empty() {
         return;
     }
     let mut holders: Vec<_> = bodies.iter().collect();
     holders.sort_by(|a, b| a.3.cmp(&b.3).then(a.0.cmp(&b.0)));
     for (body, statuses, kin, _) in holders {
-        for kind in statuses.0.iter().filter(|kind| bound.contains(&kind.as_str())) {
+        for kind in statuses.0.iter().filter(|kind| bound.contains(kind.as_str())) {
             invocations.trigger::<StatusTickPort>(
                 &TECHNIQUE_EXECUTION,
                 kind.clone(),

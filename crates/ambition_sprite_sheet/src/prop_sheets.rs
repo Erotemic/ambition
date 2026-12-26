@@ -159,20 +159,22 @@ pub struct PropSheetSource {
 /// Prop sheet declarations shared by asset loading and presentation.
 /// A registered kind can wait for its image without becoming an unknown kind.
 ///
-/// The second list is the kind prefixes that another presenter draws
-/// ([`PropSheets::present_elsewhere`]); the map is the kinds each world
-/// provider stated from its pack ([`PropSheets::state`]).
 #[derive(Resource, Clone, Debug, Default)]
-pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
+pub struct PropSheets {
+    /// By prop kind. A row that a world provider stated from its pack names
+    /// the provider ([`PropSheets::state`]).
+    rows: BTreeMap<String, PropSheetSource>,
+    /// The kind prefixes that another presenter draws
+    /// ([`PropSheets::present_elsewhere`]).
+    elsewhere: Vec<String>,
+}
 
 impl PropSheets {
     /// The control drawn into the sheet of the first of these prop kinds that
     /// has one. The caller gives the kinds of the props that stand where the
     /// switch is (`PropSpec::holds`), for its picture and for its sound.
     pub fn control_among<'k>(&self, kinds: impl IntoIterator<Item = &'k str>) -> Option<&IntegratedControl> {
-        kinds.into_iter().find_map(|wanted| {
-            self.iter().find(|(kind, _)| *kind == wanted)?.1.integrated_control.as_ref()
-        })
+        kinds.into_iter().find_map(|kind| self.rows.get(kind)?.integrated_control.as_ref())
     }
 
     /// The full-quality sheet and draw parameters for a placed prop.
@@ -183,7 +185,7 @@ impl PropSheets {
         draw: ambition_entity_catalog::prop_appearance::PropDraw,
         size: bevy::math::Vec2,
     ) -> Option<PropContactFrame<'a>> {
-        let (_, source) = self.0.iter().find(|(known, _)| known == kind)?;
+        let source = self.rows.get(kind)?;
         if source.repeat_width.is_some() {
             return None;
         }
@@ -206,15 +208,15 @@ impl PropSheets {
     pub fn register(&mut self, kind: impl Into<String>, source: PropSheetSource) {
         let kind = kind.into();
         assert!(
-            self.0.iter().all(|(known, _)| *known != kind),
+            !self.rows.contains_key(&kind),
             "the prop kind `{kind}` has two sheets registered; a kind has one look"
         );
-        self.0.push((kind, source));
+        self.rows.insert(kind, source);
     }
 
     /// True when content declares a sheet for this kind.
     pub fn contains(&self, kind: &str) -> bool {
-        self.0.iter().any(|(known, _)| known == kind)
+        self.rows.contains_key(kind)
     }
 
     /// Give each prop whose kind starts with `prefix` to another presenter.
@@ -224,69 +226,66 @@ impl PropSheets {
     /// draws it.
     pub fn present_elsewhere(&mut self, prefix: impl Into<String>) {
         let prefix = prefix.into();
-        if !self.1.contains(&prefix) {
-            self.1.push(prefix);
+        if !self.elsewhere.contains(&prefix) {
+            self.elsewhere.push(prefix);
         }
     }
 
     /// True when another presenter draws the props of this kind.
     pub fn is_presented_elsewhere(&self, kind: &str) -> bool {
-        self.1.iter().any(|prefix| kind.starts_with(prefix.as_str()))
+        self.elsewhere.iter().any(|prefix| kind.starts_with(prefix.as_str()))
     }
 
     /// True when the sheet of this kind is drawn behind the room's blocks.
     pub fn is_backdrop(&self, kind: &str) -> bool {
-        self.0.iter().any(|(known, source)| known == kind && source.backdrop)
+        self.rows.get(kind).is_some_and(|source| source.backdrop)
     }
 
     /// Which bodies the sheet of this kind is drawn over.
     pub fn over(&self, kind: &str) -> PropOver {
-        self.0.iter().find(|(known, _)| known == kind).map_or(PropOver::Nothing, |(_, source)| source.over)
+        self.rows.get(kind).map_or(PropOver::Nothing, |source| source.over)
     }
 
     /// The width of one repeat of this kind's art in room units.
     pub fn repeat_width(&self, kind: &str) -> Option<f32> {
-        self.0.iter()
-            .find(|(known, _)| known == kind)
-            .and_then(|(_, source)| source.repeat_width)
+        self.rows
+            .get(kind)
+            .and_then(|source| source.repeat_width)
             .filter(|width| width.is_finite() && *width >= 1.0)
     }
 
     /// The lamp of a prop of `kind` ([`AuthoredPropSheet::light`]).
     pub fn light(&self, kind: &str) -> Option<PropLight> {
-        self.0.iter().find(|(known, _)| known == kind).and_then(|(_, source)| source.light)
+        self.rows.get(kind).and_then(|source| source.light)
     }
 
     /// How far a prop of `kind` leans in a full wind, as a part of its height.
     pub fn sways(&self, kind: &str) -> f32 {
-        self.0.iter().find(|(known, _)| known == kind).map_or(0.0, |(_, source)| source.sways)
+        self.rows.get(kind).map_or(0.0, |source| source.sways)
     }
 
+    /// Each kind and its sheet, in the order of the kinds.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &PropSheetSource)> {
-        self.0.iter().map(|(kind, source)| (kind.as_str(), source))
+        self.rows.iter().map(|(kind, source)| (kind.as_str(), source))
     }
 
     /// State `world_provider`'s pack rows: they replace the rows it stated
     /// before, and a kind it no longer states is withdrawn. Returns the
-    /// withdrawn kinds, whose sheets the caller forgets. The sheets remember
-    /// which kinds are `world_provider`'s, so the provider keeps no list of
-    /// its own. A kind another provider registered is refused, and nothing
+    /// withdrawn kinds, whose sheets the caller forgets. A row names its provider, so the provider
+    /// keeps no list of its own. A kind another provider registered is refused, and nothing
     /// changes: a reload must not take another provider's look.
     pub fn state(&mut self, world_provider: &str, rows: &PropSheetRows) -> Result<Vec<String>, String> {
-        let previous = self.2.get(world_provider).cloned().unwrap_or_default();
-        let taken: Vec<&String> = rows
-            .keys()
-            .filter(|kind| self.0.iter().any(|(known, _)| known == *kind) && !previous.contains(kind))
-            .collect();
+        let own = |source: &PropSheetSource| source.world_provider.as_deref() == Some(world_provider);
+        let taken: Vec<&String> =
+            rows.keys().filter(|kind| self.rows.get(*kind).is_some_and(|source| !own(source))).collect();
         if !taken.is_empty() {
             return Err(format!("prop sheet kind(s) {taken:?} belong to another provider"));
         }
-        self.0.retain(|(kind, _)| !previous.contains(kind));
-        self.0.extend(rows.iter().map(|(kind, row)| {
-            (kind.clone(), sprite_folder_row(world_provider, kind, row))
-        }));
-        self.2.insert(world_provider.to_string(), rows.keys().cloned().collect());
-        Ok(previous.into_iter().filter(|kind| !rows.contains_key(kind)).collect())
+        let withdrawn =
+            self.rows.iter().filter(|(kind, source)| own(source) && !rows.contains_key(*kind)).map(|(kind, _)| kind.clone()).collect();
+        self.rows.retain(|_, source| !own(source));
+        self.rows.extend(rows.iter().map(|(kind, row)| (kind.clone(), sprite_folder_row(world_provider, kind, row))));
+        Ok(withdrawn)
     }
 }
 
@@ -345,8 +344,8 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
 /// Register prop sheets from a content plugin's `build`.
 pub trait PropSheetsAppExt {
     fn register_prop_sheet(&mut self, kind: impl Into<String>, source: PropSheetSource) -> &mut Self;
-    /// Register each row of a pack's `prop_sheets`, and return the kinds, for
-    /// a reload to restate ([`PropSheets::restate`]).
+    /// Register each row of a pack's `prop_sheets` as `world_provider`'s, for a
+    /// reload to state again ([`PropSheets::state`]).
     fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> &mut Self;
 }
 
@@ -362,12 +361,6 @@ impl PropSheetsAppExt for App {
         for (kind, row) in rows {
             self.register_prop_sheet(kind.clone(), sprite_folder_row(world_provider, kind, row));
         }
-        self.world_mut()
-            .get_resource_or_init::<PropSheets>()
-            .2
-            .entry(world_provider.to_string())
-            .or_default()
-            .extend(rows.keys().cloned());
         self
     }
 }

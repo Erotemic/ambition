@@ -459,6 +459,11 @@ pub fn toggle_player_trail_emission_from_actions(
 pub struct SeatSourceEdges {
     edges: ambition_persistence::settings::GameplayEdgeState,
     modifier: PadModifierLatch,
+    /// The verb buttons pressed while a menu or a conversation owned the seat,
+    /// and not let go since: each press belongs to that surface to its end. A
+    /// button held from before the surface opened is not here, so a run goes on
+    /// after a pause.
+    surface_presses: u32,
     /// No valid sample since the last invalid one.
     resync: bool,
 }
@@ -544,8 +549,10 @@ impl SeatSourceEdges {
         valid: bool,
     ) {
         if valid {
-            self.edges = read_gameplay_control_frame_with_settings(actions, filters, self.edges).1;
+            let (frame, next) = read_gameplay_control_frame_with_settings(actions, filters, self.edges);
+            self.edges = next;
             self.resync = false;
+            self.surface_presses = (self.surface_presses | frame.buttons.pressed) & frame.buttons.held;
         } else {
             self.resync = true;
         }
@@ -569,8 +576,16 @@ impl SeatSourceEdges {
         } else {
             self.edges
         };
-        let (frame, next) = read_gameplay_control_frame_with_settings(actions, filters, from);
+        let (mut frame, next) = read_gameplay_control_frame_with_settings(actions, filters, from);
         self.edges = next;
+        if self.surface_presses != 0 {
+            // Its release is the surface's too: a blink goes off on the release.
+            let still_held = self.surface_presses & frame.buttons.held;
+            frame.buttons.pressed &= !self.surface_presses;
+            frame.buttons.held &= !self.surface_presses;
+            frame.buttons.released &= !self.surface_presses;
+            self.surface_presses = still_held;
+        }
         frame
     }
 }
@@ -1867,6 +1882,36 @@ mod focus_gate_tests {
         );
     }
 
+    /// The press that leaves a conversation is the conversation's until it is
+    /// let go: one physical button is Back there and Blink in play, and a held
+    /// or released Blink would blink. A button held from before stays held.
+    #[test]
+    fn a_press_made_in_a_menu_does_not_go_on_into_play() {
+        use ambition_input::verbs::{BLINK, SHIELD};
+        let filters = ambition_input::ControlFilters::from_settings(&Default::default());
+        let mut edges = super::SeatSourceEdges::default();
+        let mut actions = ActionState::<InputAction>::default();
+
+        actions.press(&SHIELD);
+        assert!(edges.read(&actions, filters, true).held(ControlButton::SHIELD));
+        // The surface opens, and Blink's button goes down in it.
+        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        actions.press(&BLINK);
+        edges.observe(&actions, filters, true);
+        // It closes with the button still down.
+        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        let frame = edges.read(&actions, filters, true);
+        assert!(!frame.held(ControlButton::BLINK) && !frame.pressed(ControlButton::BLINK));
+        assert!(frame.held(ControlButton::SHIELD), "a button held from before the surface goes on");
+        actions.release(&BLINK);
+        let frame = edges.read(&actions, filters, true);
+        assert!(!frame.released(ControlButton::BLINK), "the release is the surface's too");
+        // The next press is the player's own.
+        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        actions.press(&BLINK);
+        assert!(edges.read(&actions, filters, true).pressed(ControlButton::BLINK));
+    }
+
     // Its first claimant is a conversation.
     #[cfg(feature = "dialogue")]
     #[test]
@@ -1937,6 +1982,11 @@ mod focus_gate_tests {
                 .held(ControlButton::JUMP),
             "baseline: a seat that owns gameplay drives its body"
         );
+        // The jump is held from now on, not pressed again on each frame.
+        let mut devices = app.world_mut().query::<&mut ActionState<InputAction>>();
+        for mut actions in devices.iter_mut(app.world_mut()) {
+            actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        }
 
         // 1. A conversation this seat is in suppresses its input — through a
         //    declared claim, and with no router matching `GameMode` any more.

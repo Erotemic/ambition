@@ -14,6 +14,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ambition_ldtk_tools.ldtk.ids import alloc_uid
+from ambition_ldtk_tools.ldtk.io import load_project
 from ambition_ldtk_tools.edit.camera import autocover_camera
 from ambition_ldtk_tools.edit.entity_layer_rules import DEFAULT_LDTK, ensure_entities_layer_def, ensure_entities_layer_instance, write_project
 
@@ -44,10 +46,6 @@ ENTITY_LAYERS = {
 }
 
 
-def load_project(path: Path) -> dict:
-    return json.loads(path.read_text())
-
-
 def load_spec(path: Path) -> dict:
     text = path.read_text()
     if path.suffix.lower() == ".json":
@@ -67,12 +65,6 @@ def find_entity_def(project: dict, ident: str) -> dict:
         if ent.get("identifier") == ident:
             return ent
     raise SystemExit(f"entity def {ident!r} not found")
-
-
-def alloc_uid(project: dict) -> int:
-    next_uid = int(project.get("nextUid", 1))
-    project["nextUid"] = next_uid + 1
-    return next_uid
 
 
 def layer_by_id(level: dict, ident: str) -> dict:

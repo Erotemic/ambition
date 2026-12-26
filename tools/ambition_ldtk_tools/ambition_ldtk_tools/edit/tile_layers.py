@@ -56,6 +56,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 # Reuse the iid allocator that already lives in area_authoring so
 # every layer instance picks up a non-colliding `<Identifier>-NNNN`
 # iid that bumps the project's `nextUid`.
+from ambition_ldtk_tools.ldtk.ids import alloc_uid
 from ambition_ldtk_tools.area_authoring import allocate_iid  # noqa: E402
 
 
@@ -74,12 +75,6 @@ def find_layer_def(project: dict, identifier: str) -> dict | None:
         if layer.get("identifier") == identifier:
             return layer
     return None
-
-
-def alloc_uid(project: dict) -> int:
-    next_uid = int(project.get("nextUid", 1))
-    project["nextUid"] = next_uid + 1
-    return next_uid
 
 
 def build_tiles_layer_def(

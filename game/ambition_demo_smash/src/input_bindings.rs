@@ -1,6 +1,6 @@
 //! Smash's controls. Shared menu conventions remain unchanged.
 use ambition_platformer2d::input::verbs;
-use ambition_platformer2d::input::{bind, GameControls, InputAction, InputProfile, OverrideControl};
+use ambition_platformer2d::input::{bind, GameControls, InputProfile, OverrideControl};
 use bevy::prelude::{GamepadButton as Pad, KeyCode};
 
 /// The one game with a Special: its fighters have neutral and directional
@@ -22,10 +22,8 @@ pub fn controls() -> GameControls {
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger),   verbs::SHIELD),
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger2),  verbs::SHIELD),
         bind(gameplay, OverrideControl::Button(Pad::RightTrigger),  verbs::SHORT_HOP),
+        bind(gameplay, OverrideControl::Button(Pad::RightTrigger2), verbs::BURST),
         bind(gameplay, OverrideControl::Button(Pad::RightThumb),    verbs::STRONG_ATTACK),
-        // Held, the D-pad walks, as Shift does on the keys. Smash has no map to
-        // open here.
-        bind(gameplay, OverrideControl::Button(Pad::LeftThumb),     InputAction::ShiftLayer),
         bind(gameplay, OverrideControl::Key(KeyCode::KeyB),        verbs::STRONG_ATTACK),
     ])
 }

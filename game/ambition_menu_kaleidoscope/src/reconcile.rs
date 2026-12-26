@@ -15,7 +15,7 @@ use bevy::ecs::system::SystemParam;
 
 use super::page::{
     active_depth, control_disabled, control_focus_key, control_icon_tint, control_plane_depth,
-    control_visual_state, icon_material, layered_panel_depth, plane_depth, rect_layout, solid_material, spawn_node,
+    control_visual_state, icon_material, IconPicture, layered_panel_depth, plane_depth, rect_layout, solid_material, spawn_node,
     text_depth, text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
 };
 use super::*;
@@ -376,10 +376,10 @@ fn patch_node<Action>(
                 if old_icon.as_ref() != Some(icon) || old_selected != selected {
                     let tint = control_icon_tint(&out.config.look, disabled || *dimmed, *selected);
                     let image = out.asset_server.load::<Image>(icon.clone());
-                    write_material(out.materials, live, icon_plane, icon_material(image, tint));
-                    out.commands.entity(icon_plane).insert(KaleidoscopeFade {
+                    write_material(out.materials, live, icon_plane, icon_material(image.clone(), tint));
+                    out.commands.entity(icon_plane).insert((IconPicture(image), KaleidoscopeFade {
                         base_alpha: tint.alpha(),
-                    });
+                    }));
                 }
             }
             if let (Some(thumb_plane), Some(thumb)) = (parts.thumb, thumb) {

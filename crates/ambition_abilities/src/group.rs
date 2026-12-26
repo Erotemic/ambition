@@ -108,10 +108,7 @@ pub fn queue_group_thinks(
     mut bindings: Local<BTreeMap<String, Vec<String>>>,
 ) {
     if admitted.is_changed() || catalog.is_changed() {
-        let tags: BTreeSet<&str> = admitted.0.entries.iter()
-            .filter(|entry| entry.descriptor.trigger.port == GroupThinkPort::KEY)
-            .map(|entry| entry.descriptor.trigger.selector.as_ref())
-            .collect();
+        let tags = admitted.0.bound_on(&GroupThinkPort::KEY);
         bindings.clear();
         for (id, entry) in catalog.iter() {
             let matching: BTreeSet<_> = entry.tags.iter().filter(|tag| tags.contains(tag.as_str())).collect();

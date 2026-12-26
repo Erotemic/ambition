@@ -201,13 +201,7 @@ pub fn queue_module_entity_ticks(
     touchers_table.0.clear();
     let shared_dt = world_time.sim_dt();
     let scale_of = freeze.for_bodies();
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == ModuleEntityTickPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&ModuleEntityTickPort::KEY);
     let mut living = Vec::new();
     for (entity, mut module_entity, id) in &mut entities {
         let dt = shared_dt * scale_of(entity);
@@ -220,7 +214,7 @@ pub fn queue_module_entity_ticks(
             commands.entity(entity).despawn();
             continue;
         }
-        if bound.contains(&module_entity.kind.as_str()) {
+        if bound.contains(module_entity.kind.as_str()) {
             living.push((module_entity.pos, module_entity.remaining_s, id.cloned(), entity));
         }
     }

@@ -54,6 +54,7 @@ import struct
 import sys
 from pathlib import Path
 
+from ambition_ldtk_tools.ldtk.ids import alloc_uid
 from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
@@ -90,12 +91,6 @@ def resolve_rel_path(ldtk_path: Path, png_path: Path) -> str:
     png_abs = png_path.resolve()
     rel = Path(__import__("os").path.relpath(png_abs, ldtk_dir))
     return str(rel).replace("\\", "/")
-
-
-def alloc_uid(project: dict) -> int:
-    next_uid = int(project.get("nextUid", 1))
-    project["nextUid"] = next_uid + 1
-    return next_uid
 
 
 def build_tileset_def(

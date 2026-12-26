@@ -521,6 +521,36 @@ fn close_discovery(
     );
 }
 
+/// End a preparation that failed at `work`: the work after it is skipped, and
+/// the transaction stays as `Failed`, for a visible host to offer a retry and
+/// for a headless one to retire. Every failure of
+/// [`begin_room_transition_load_system`] ends here, so no failed load stays open.
+fn fail_preparation(
+    state: &mut RoomTransitionLoadState,
+    loads: &mut LoadCoordinator,
+    events: &mut MessageWriter<LoadEvent>,
+    mut active: ActiveRoomTransitionLoad,
+    work: &str,
+    player_message: &str,
+    detail: String,
+) {
+    let load_id = active.barrier.load_id.clone();
+    fail_work(loads, events, &load_id, work, player_message, detail.clone());
+    for later in [TARGET_LOOKUP_WORK, ARRIVAL_VALIDATION_WORK, CONSTRUCTION_PREFLIGHT_WORK]
+        .into_iter()
+        .skip_while(|step| *step != work)
+        .skip(1)
+    {
+        set_work_state(loads, events, &load_id, later, LoadWorkState::Skipped);
+    }
+    set_room_transition_work_state(loads, events, &load_id, active.asset_work_id.clone(), LoadWorkState::Skipped);
+    close_discovery(loads, events, &active.barrier);
+    bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
+    active.phase = RoomTransitionLoadPhase::Failed;
+    active.failure = Some(detail);
+    state.active = Some(active);
+}
+
 /// The source room is still intact at every caller, so visible hosts can offer retry/cancel and
 /// headless hosts can retire the failed transaction.
 pub fn fail_room_transition_commit_precondition(
@@ -1197,35 +1227,15 @@ pub fn begin_room_transition_load_system(
                 "transition from '{}' cannot enter: {refusal}",
                 active.source_room_id,
             );
-            fail_work(
+            fail_preparation(
+                &mut state,
                 &mut loads,
                 &mut load_events,
-                &load_id,
+                active,
                 TARGET_LOOKUP_WORK,
                 "The destination room is unavailable.",
-                detail.clone(),
+                detail,
             );
-            for work in [ARRIVAL_VALIDATION_WORK, CONSTRUCTION_PREFLIGHT_WORK] {
-                set_work_state(
-                    &mut loads,
-                    &mut load_events,
-                    &load_id,
-                    work,
-                    LoadWorkState::Skipped,
-                );
-            }
-            set_room_transition_work_state(
-                &mut loads,
-                &mut load_events,
-                &load_id,
-                asset_work_id.clone(),
-                LoadWorkState::Skipped,
-            );
-            close_discovery(&mut loads, &mut load_events, &barrier);
-            active.phase = RoomTransitionLoadPhase::Failed;
-            active.failure = Some(detail.clone());
-            bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
-            state.active = Some(active);
             return;
             }
         };
@@ -1253,33 +1263,15 @@ pub fn begin_room_transition_load_system(
                 target_spec.id,
                 intent.arrival(),
             );
-            fail_work(
+            fail_preparation(
+                &mut state,
                 &mut loads,
                 &mut load_events,
-                &load_id,
+                active,
                 ARRIVAL_VALIDATION_WORK,
                 "The destination arrival is invalid.",
-                detail.clone(),
+                detail,
             );
-            set_work_state(
-                &mut loads,
-                &mut load_events,
-                &load_id,
-                CONSTRUCTION_PREFLIGHT_WORK,
-                LoadWorkState::Skipped,
-            );
-            set_room_transition_work_state(
-                &mut loads,
-                &mut load_events,
-                &load_id,
-                asset_work_id.clone(),
-                LoadWorkState::Skipped,
-            );
-            close_discovery(&mut loads, &mut load_events, &barrier);
-            active.phase = RoomTransitionLoadPhase::Failed;
-            active.failure = Some(detail.clone());
-            bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
-            state.active = Some(active);
             return;
         }
         set_work_state(
@@ -1296,26 +1288,15 @@ pub fn begin_room_transition_load_system(
             )
         else {
             let detail = "room transition has no active session construction scope".to_string();
-            fail_work(
+            fail_preparation(
+                &mut state,
                 &mut loads,
                 &mut load_events,
-                &load_id,
+                active,
                 CONSTRUCTION_PREFLIGHT_WORK,
                 "The destination room could not be prepared.",
-                detail.clone(),
+                detail,
             );
-            set_room_transition_work_state(
-                &mut loads,
-                &mut load_events,
-                &load_id,
-                asset_work_id.clone(),
-                LoadWorkState::Skipped,
-            );
-            close_discovery(&mut loads, &mut load_events, &barrier);
-            active.phase = RoomTransitionLoadPhase::Failed;
-            active.failure = Some(detail.clone());
-            bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
-            state.active = Some(active);
             return;
         };
         // AMBITION_REVIEW(determinism): same as `commit_duration` — wall clock
@@ -1333,15 +1314,15 @@ pub fn begin_room_transition_load_system(
             Ok(inputs) => inputs,
             Err(error) => {
                 let detail = error.to_string();
-                fail_work(&mut loads, &mut load_events, &load_id, CONSTRUCTION_PREFLIGHT_WORK,
-                    "The destination room could not be prepared.", detail.clone());
-                set_room_transition_work_state(&mut loads, &mut load_events, &load_id,
-                    asset_work_id.clone(), LoadWorkState::Skipped);
-                close_discovery(&mut loads, &mut load_events, &barrier);
-                active.phase = RoomTransitionLoadPhase::Failed;
-                active.failure = Some(detail.clone());
-                bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
-                state.active = Some(active);
+                fail_preparation(
+                    &mut state,
+                    &mut loads,
+                    &mut load_events,
+                    active,
+                    CONSTRUCTION_PREFLIGHT_WORK,
+                    "The destination room could not be prepared.",
+                    detail,
+                );
                 return;
             }
         };
@@ -1451,26 +1432,15 @@ pub fn begin_room_transition_load_system(
             Ok(plan) => plan,
             Err(error) => {
                 let detail = error.to_string();
-                fail_work(
+                fail_preparation(
+                    &mut state,
                     &mut loads,
                     &mut load_events,
-                    &load_id,
+                    active,
                     CONSTRUCTION_PREFLIGHT_WORK,
                     "The destination room could not be prepared.",
-                    detail.clone(),
+                    detail,
                 );
-                set_room_transition_work_state(
-                    &mut loads,
-                    &mut load_events,
-                    &load_id,
-                    asset_work_id.clone(),
-                    LoadWorkState::Skipped,
-                );
-                close_discovery(&mut loads, &mut load_events, &barrier);
-                active.phase = RoomTransitionLoadPhase::Failed;
-                active.failure = Some(detail.clone());
-                bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
-                state.active = Some(active);
                 return;
             }
         };

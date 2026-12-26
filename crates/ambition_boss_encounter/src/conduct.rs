@@ -93,20 +93,14 @@ pub fn queue_boss_conducts(
     if time.sim_dt() <= 0.0 {
         return;
     }
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == BossConductPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&BossConductPort::KEY);
     if bound.is_empty() {
         return;
     }
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
     for (boss, config, attack, kin, health, encounter, target, side, driven, aggression) in &bosses {
         // A yielded boss is out of its fight: nothing conducts it.
-        if !bound.contains(&config.behavior.id.as_str()) || crate::has_yielded(aggression) {
+        if !bound.contains(config.behavior.id.as_str()) || crate::has_yielded(aggression) {
             continue;
         }
         // The boss it wakes after, by placement id, in its own live room: its

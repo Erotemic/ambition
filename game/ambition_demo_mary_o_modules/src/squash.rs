@@ -16,9 +16,9 @@ use ambition_combat_port::{
     BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, ContactBody, ContactBounce,
     ContactBouncePort, Cue, CuePort,
 };
-use ambition_extension_sdk::{
-    phases::BODY_CONTACT, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BODY_CONTACT, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 use crate::rules::StompRulesPort;
@@ -29,33 +29,24 @@ pub const AI_SLOP_BRAIN_KEY: &str = "mary_o_ai_slop";
 
 fn entry(selector: &'static str) -> EntryDescriptor {
     EntryDescriptor {
-        replies: Vec::new(),
-        key: selector.into(),
-        phase: BODY_CONTACT,
-        trigger: TriggerBinding { port: BodyContactPort::KEY, selector: selector.into() },
         // The band and the bounce are her pack's (`stomp`), the snake's too,
         // so a bounce off either enemy feels the same.
         reads: vec![StompRulesPort::KEY],
-        writes: Vec::new(),
         requests: vec![ContactBouncePort::KEY, CuePort::KEY, BodyDefeatPort::KEY],
-        after: Vec::new(),
         limits: Limits { max_requests: 3 },
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(squash),
+        ..EntryDescriptor::new(
+            selector,
+            BODY_CONTACT,
+            TriggerBinding { port: BodyContactPort::KEY, selector: selector.into() },
+            squash,
+        )
     }
 }
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "squash"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![entry(AI_SLOP_BRAIN_KEY), entry(crate::laden_swallow::BRAIN_KEY)],
+        ..native_module!(crate::PROVIDER, "squash")
     }
 }
 

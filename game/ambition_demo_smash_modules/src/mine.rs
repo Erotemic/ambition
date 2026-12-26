@@ -19,9 +19,9 @@ use ambition_combat_port::{
     Blast, BlastPort, EndOwnedEntity, EndOwnedEntityPort, FighterSpecial, FighterSpecialPort, ModuleItemSpawn,
     OwnedEntitiesPort, OwnedEntity, SpawnModuleItemPort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The effect key a move authors for a mine press. The Smash crate installs
@@ -37,27 +37,18 @@ pub const MINE_LIFETIME_S: f32 = 3600.0;
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "mine"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: PLACE_MINE.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_MINE.into() },
             reads: vec![OwnedEntitiesPort::KEY],
-            writes: Vec::new(),
             requests: vec![SpawnModuleItemPort::KEY, BlastPort::KEY, EndOwnedEntityPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 2 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(press),
+            ..EntryDescriptor::new(
+                PLACE_MINE,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_MINE.into() },
+                press,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "mine")
     }
 }
 
@@ -74,7 +65,7 @@ pub enum Press {
 /// number is the move's, which admission checked
 /// (`check_place_mine_params`), so a missing one is a fault.
 pub fn press_of(special: &FighterSpecial, owned: &[OwnedEntity]) -> Result<Press, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     if let Some(mine) = owned.iter().find(|entity| entity.kind == MINE) {
         if mine.age_s < number("arm_s")? {
             return Ok(Press::Nothing);

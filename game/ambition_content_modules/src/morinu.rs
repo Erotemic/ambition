@@ -44,9 +44,9 @@ use ambition_combat_port::{
     HoldCourse, HoldCoursePort, Place, SpeechBubble, SpeechBubblePort, StatusTickPort,
 };
 use crate::cues::{self, cue};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use bevy_math::Vec2;
 
@@ -191,21 +191,10 @@ impl Visit {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "morinu"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Visit::schema()],
         entries: [("visit", VISIT, visit as fn(&mut Invocation<'_>) -> Result<(), Fault>), ("great_seal", GREAT_SEAL, great_seal)]
             .into_iter()
             .map(|(key, hold, run)| EntryDescriptor {
-                replies: Vec::new(),
-            key: key.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: StatusTickPort::KEY, selector: hold.into() },
             reads: vec![FoesPort::KEY],
             writes: vec![Visit::KEY],
             requests: vec![
@@ -219,12 +208,16 @@ pub fn module() -> ModuleDescriptor {
                 DismissPort::KEY,
                 EffectPort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 16 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(run),
+                ..EntryDescriptor::new(
+                    key,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: StatusTickPort::KEY, selector: hold.into() },
+                    run,
+                )
         })
             .collect(),
+        ..native_module!(crate::PROVIDER, "morinu")
     }
 }
 

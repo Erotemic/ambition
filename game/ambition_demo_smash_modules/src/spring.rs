@@ -15,10 +15,10 @@ use ambition_combat_port::{
     Effect, EffectPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial, FighterSpecialPort, LaunchToucher,
     LaunchToucherPort, ModuleEntitySpawn, ModuleEntityTick, ModuleEntityTickPort, Place, SpawnModuleEntityPort,
 };
-use ambition_extension_sdk::{
+use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
-    record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor, ModuleKey,
-    Port, SchemaKey, TriggerBinding, API_VERSION,
+    record, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor,
+    Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors to drop a plate. The Smash crate installs
@@ -46,54 +46,39 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "spring"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Plate::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: PLACE_SPRING.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_SPRING.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![SpawnModuleEntityPort::KEY, EffectPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(drop_plate),
+                ..EntryDescriptor::new(
+                    PLACE_SPRING,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: PLACE_SPRING.into() },
+                    drop_plate,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: PLATE.into(),
-                phase: MODULE_ENTITY_TICK,
-                trigger: TriggerBinding { port: ModuleEntityTickPort::KEY, selector: PLATE.into() },
-                reads: Vec::new(),
                 writes: vec![Plate::KEY],
                 requests: vec![LaunchToucherPort::KEY, EffectPort::KEY, EndModuleEntityPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 3 },
                 // A plate on the floor is never idle.
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(plate),
+                ..EntryDescriptor::new(
+                    PLATE,
+                    MODULE_ENTITY_TICK,
+                    TriggerBinding { port: ModuleEntityTickPort::KEY, selector: PLATE.into() },
+                    plate,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "spring")
     }
-}
-
-fn number(params: impl Fn(&'static str) -> Option<f32>, path: &'static str) -> Result<f32, Fault> {
-    params(path).ok_or(Fault::Module(path.into()))
 }
 
 /// The plate a drop asks for: where it lands (body-local, mirrored by the
 /// fighter's facing), its size and its lifetime. Its params go with it.
 pub fn plate_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
-    let n = |path| number(|p| special.number(p), path);
+    let n = |path| special.need(path);
     let offset = [n("offset[0]")? * special.facing, n("offset[1]")?];
     Ok(ModuleEntitySpawn {
         kind: PLATE.into(),
@@ -124,7 +109,7 @@ fn drop_plate(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 /// identity order) when it is armed, and take it away when its uses run out.
 fn plate(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let tick: ModuleEntityTick = inv.trigger::<ModuleEntityTickPort>()?.clone();
-    let n = |path| number(|p| tick.number(p), path);
+    let n = |path| tick.need(path);
     let dt = inv.dt();
     let mut plate = Plate::load(inv)?;
     if !plate.landed {

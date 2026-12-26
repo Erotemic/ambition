@@ -15,10 +15,9 @@ use ambition_combat_port::{
     Blast, BlastPort, CreditPort, EndModuleEntity, EndModuleEntityPort, FighterSpecial, FighterSpecialPort, ItemState,
     ItemStatePort, ModuleEntityTick, ModuleEntityTickPort, ModuleItemSpawn, SpawnModuleItemPort,
 };
-use ambition_extension_sdk::{
+use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
-    record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor,
-    ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+    record, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a bomb drop. The Smash crate installs
@@ -41,42 +40,32 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "bomb"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Fuse::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: DROP_BOMB.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: DROP_BOMB.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![SpawnModuleItemPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(drop_bomb),
+                ..EntryDescriptor::new(
+                    DROP_BOMB,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: DROP_BOMB.into() },
+                    drop_bomb,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: BOMB.into(),
-                phase: MODULE_ENTITY_TICK,
-                trigger: TriggerBinding { port: ModuleEntityTickPort::KEY, selector: BOMB.into() },
                 reads: vec![ItemStatePort::KEY, CreditPort::KEY],
                 writes: vec![Fuse::KEY],
                 requests: vec![BlastPort::KEY, EndModuleEntityPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(burn),
+                ..EntryDescriptor::new(
+                    BOMB,
+                    MODULE_ENTITY_TICK,
+                    TriggerBinding { port: ModuleEntityTickPort::KEY, selector: BOMB.into() },
+                    burn,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "bomb")
     }
 }
 
@@ -85,7 +74,7 @@ pub fn module() -> ModuleDescriptor {
 /// number is the move's, which admission checked (`check_drop_bomb_params`),
 /// so a missing one is a fault.
 pub fn drop_of(special: &FighterSpecial) -> Result<ModuleItemSpawn, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let item = special.text("item_id").ok_or(Fault::Module("item_id".into()))?.to_owned();
     let at = [
         special.position[0] + number("offset[0]")? * special.facing,
@@ -111,7 +100,7 @@ pub fn advance(
     item: ItemState,
     credit: u64,
 ) -> Result<(Option<f32>, Option<Blast>), Fault> {
-    let number = |path: &'static str| tick.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| tick.need(path);
     let burned_s = burned_s + dt;
     // Only a loose bomb goes off on impact: a hand is not a surface.
     let struck_hard = item.in_world && item.impact_speed >= number("impact_speed")?;

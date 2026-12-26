@@ -9,9 +9,9 @@
 //! that it hydrates, so a missing one is a fault and not a fill of nothing.
 
 use ambition_combat_port::{FighterSpecial, FighterSpecialPort, RefillResource, RefillResourcePort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The effect key a move authors for a fill. The Smash crate installs this
@@ -23,33 +23,23 @@ pub const LIMIT: &str = "smash.limit";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "limit"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: FILL_METER.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: FILL_METER.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![RefillResourcePort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(fill),
+            ..EntryDescriptor::new(
+                FILL_METER,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: FighterSpecialPort::KEY, selector: FILL_METER.into() },
+                fill,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "limit")
     }
 }
 
 /// The refill a move's params ask for.
 pub fn refill_of(special: &FighterSpecial) -> Result<RefillResource, Fault> {
-    let amount = special.number("amount").ok_or(Fault::Module("amount".into()))?;
+    let amount = special.need("amount")?;
     Ok(RefillResource { resource: LIMIT.into(), amount })
 }
 

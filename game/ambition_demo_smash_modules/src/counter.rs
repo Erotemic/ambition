@@ -19,10 +19,9 @@ use ambition_combat_port::{
     AnswerParry, AnswerParryPort, FighterSpecial, FighterSpecialPort, Parried, ParriedPort, ParryWindow,
     ParryWindowPort,
 };
-use ambition_extension_sdk::{
-    phases::{HIT_REACTION, TECHNIQUE_EXECUTION},
-    CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor, ModuleKey,
-    Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::{HIT_REACTION, TECHNIQUE_EXECUTION}, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor,
+    Port, TriggerBinding,
 };
 
 /// The effect key a stance authors. The Smash crate installs this module for
@@ -31,42 +30,29 @@ pub const COUNTER: &str = "smash.counter";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "counter"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: COUNTER.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: COUNTER.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![ParryWindowPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(stance),
+                ..EntryDescriptor::new(
+                    COUNTER,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: COUNTER.into() },
+                    stance,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: ANSWER.into(),
-                phase: HIT_REACTION,
-                trigger: TriggerBinding { port: ParriedPort::KEY, selector: COUNTER.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![AnswerParryPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(answer),
+                ..EntryDescriptor::new(
+                    ANSWER,
+                    HIT_REACTION,
+                    TriggerBinding { port: ParriedPort::KEY, selector: COUNTER.into() },
+                    answer,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "counter")
     }
 }
 
@@ -115,7 +101,7 @@ fn answer(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 /// The window a stance's params ask for. A stance that does not say whether
 /// it absorbs does not.
 pub fn window_of(special: &FighterSpecial) -> Result<ParryWindow, Fault> {
-    let window_s = special.number("window_s").ok_or(Fault::Module("window_s".into()))?;
+    let window_s = special.need("window_s")?;
     Ok(ParryWindow { window_s, absorbs_projectiles: special.flag("absorbs_projectiles").unwrap_or(false) })
 }
 

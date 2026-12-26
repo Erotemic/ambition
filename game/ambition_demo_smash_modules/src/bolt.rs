@@ -24,10 +24,9 @@ use ambition_combat_port::{
     MoveModuleEntity, MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpecialParam,
     ToucherCreditsPort,
 };
-use ambition_extension_sdk::{
+use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
-    record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor,
-    ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+    record, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a bolt. The Smash crate installs this
@@ -59,33 +58,19 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "bolt"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Flight::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: STEERED_BOLT.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: STEERED_BOLT.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![SpawnModuleEntityPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(fire),
+                ..EntryDescriptor::new(
+                    STEERED_BOLT,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: STEERED_BOLT.into() },
+                    fire,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: BOLT.into(),
-                phase: MODULE_ENTITY_TICK,
-                trigger: TriggerBinding { port: ModuleEntityTickPort::KEY, selector: BOLT.into() },
                 reads: vec![SpawnerBodyPort::KEY, ToucherCreditsPort::KEY, CreditPort::KEY],
                 writes: vec![Flight::KEY],
                 requests: vec![
@@ -95,12 +80,16 @@ pub fn module() -> ModuleDescriptor {
                     LaunchToucherPort::KEY,
                     EndModuleEntityPort::KEY,
                 ],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(fly),
+                ..EntryDescriptor::new(
+                    BOLT,
+                    MODULE_ENTITY_TICK,
+                    TriggerBinding { port: ModuleEntityTickPort::KEY, selector: BOLT.into() },
+                    fly,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "bolt")
     }
 }
 
@@ -110,7 +99,7 @@ pub fn module() -> ModuleDescriptor {
 /// admission checked (`check_steered_bolt_params`), so a missing one is a
 /// fault.
 pub fn bolt_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let radius = number("radius")?;
     let mut params = special.params.clone();
     params.push((FACING.into(), SpecialParam::Number(special.facing)));
@@ -149,7 +138,7 @@ pub fn advance(
     touchers: &[u64],
     own_credit: u64,
 ) -> Result<Tick, Fault> {
-    let number = |path: &'static str| tick.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| tick.need(path);
     let mut flight = flight.clone();
     if !flight.launched {
         // It leaves forward, and the first trail mark is due at once, so the

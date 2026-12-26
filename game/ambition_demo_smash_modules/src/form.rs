@@ -11,9 +11,9 @@
 //! into nothing.
 
 use ambition_combat_port::{ChangeForm, ChangeFormPort, FighterSpecial, FighterSpecialPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The effect key a move authors for a change of form. The Smash crate
@@ -22,27 +22,17 @@ pub const CHANGE_FORM: &str = "smash.change_form";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "form"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: CHANGE_FORM.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: CHANGE_FORM.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![ChangeFormPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(change),
+            ..EntryDescriptor::new(
+                CHANGE_FORM,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: FighterSpecialPort::KEY, selector: CHANGE_FORM.into() },
+                change,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "form")
     }
 }
 

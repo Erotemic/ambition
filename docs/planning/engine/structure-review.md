@@ -20,7 +20,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
 | T27 | medium | small | 80% | One statement of a melee attack |
-| T28 | medium | small | 80% | One constructor for a native module |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
@@ -331,18 +330,6 @@ character file cannot name them.
 **Better:** the row holds `MeleeActionSpec`, `MoveStyleSpec` and `SpecialActionSpec`, which
 can already be read from RON. Keep the four short ranged names. ⛔ The authored text must
 not change: read the catalog with `unwrap_variant_newtypes`, and check that shape first.
-
-## T28. One constructor for a native module
-
-`game/*_modules/src`: 47 `ModuleDescriptor` and 58 `EntryDescriptor` literals.
-
-**Now:** 47 times the same `api` and `code` lines, 56 times `replies: Vec::new()`, 45 times
-`IdlePolicy::Invoke`, and 17 times the same closure to read a number. A new field is an edit
-in 49 files.
-
-**Better:** `Entry::new(..)` with defaults, a small macro for the two `env!` calls, and
-`need(path) -> Result<f32, Fault>` on the parameters. The values stay equal, so no digest
-or wire form changes.
 
 ## T33. One set of shared helpers for tools
 

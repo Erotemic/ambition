@@ -16,9 +16,9 @@ use ambition_combat_port::motion::Place;
 use ambition_combat_port::riding::{Burst, BurstPort};
 use ambition_combat_port::wielded::{BodySound, BodySoundPort};
 use ambition_combat_port::{BodyContact, BodyContactPort, BodyDefeat, BodyDefeatPort, ContactBounce, ContactBouncePort};
-use ambition_extension_sdk::{
-    phases::BODY_CONTACT, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BODY_CONTACT, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 use crate::rules::{BadnikRulesPort, ContactTouchersPort, ToucherFacts};
@@ -46,31 +46,22 @@ pub const MAX_SQUASH_BURSTS: u32 = 9;
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "badnik"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: BADNIK_KINDS
             .iter()
             .map(|kind| EntryDescriptor {
-                replies: Vec::new(),
-                key: (*kind).into(),
-                phase: BODY_CONTACT,
-                trigger: TriggerBinding { port: BodyContactPort::KEY, selector: (*kind).into() },
                 reads: vec![BadnikRulesPort::KEY, ContactTouchersPort::KEY],
-                writes: Vec::new(),
                 requests: vec![ContactBouncePort::KEY, BurstPort::KEY, BodySoundPort::KEY, BodyDefeatPort::KEY],
-                after: Vec::new(),
                 // A bounce, the sound, the defeat, and the pack's bursts.
                 limits: Limits { max_requests: MAX_SQUASH_BURSTS + 3 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(squash),
+                ..EntryDescriptor::new(
+                    *kind,
+                    BODY_CONTACT,
+                    TriggerBinding { port: BodyContactPort::KEY, selector: (*kind).into() },
+                    squash,
+                )
             })
             .collect(),
+        ..native_module!(crate::PROVIDER, "badnik")
     }
 }
 

@@ -11,9 +11,9 @@
 //! and not a song that reaches nobody.
 
 use ambition_combat_port::{FighterSpecial, FighterSpecialPort, SleepArea, SleepAreaPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The effect key a move authors for the song. The Smash crate installs this
@@ -23,34 +23,24 @@ pub const SLEEP: &str = "smash.sleep";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "sing"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: SLEEP.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: SLEEP.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![SleepAreaPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(sing),
+            ..EntryDescriptor::new(
+                SLEEP,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: FighterSpecialPort::KEY, selector: SLEEP.into() },
+                sing,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "sing")
     }
 }
 
 /// The pulse a song's params ask for: centred on the singer, so its facing
 /// does not matter.
 pub fn pulse_of(special: &FighterSpecial) -> Result<SleepArea, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     Ok(SleepArea {
         forward: [0.0, 0.0],
         half_extent: [number("half_extents[0]")?, number("half_extents[1]")?],

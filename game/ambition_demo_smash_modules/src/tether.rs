@@ -29,9 +29,9 @@ use ambition_combat_port::{
     HoldStatusPort, LedgeAheadPort, LetGoOfRope, LetGoOfRopePort, OnGroundPort, SetVelocity, SetVelocityPort,
     StatusTickPort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a tether. The Smash crate installs this
@@ -72,10 +72,6 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     let entry = |key: &'static str, trigger, selector: &'static str, reads, run| EntryDescriptor {
-        replies: Vec::new(),
-        key: key.into(),
-        phase: TECHNIQUE_EXECUTION,
-        trigger: TriggerBinding { port: trigger, selector: selector.into() },
         reads,
         writes: vec![Reel::KEY],
         requests: vec![
@@ -85,19 +81,15 @@ pub fn module() -> ModuleDescriptor {
             HangOnRopePort::KEY,
             LetGoOfRopePort::KEY,
         ],
-        after: Vec::new(),
         limits: Limits { max_requests: 4 },
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(run),
+        ..EntryDescriptor::new(
+            key,
+            TECHNIQUE_EXECUTION,
+            TriggerBinding { port: trigger, selector: selector.into() },
+            run,
+        )
     };
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "tether"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Reel::schema()],
         entries: vec![
             entry(
@@ -109,6 +101,7 @@ pub fn module() -> ModuleDescriptor {
             ),
             entry(REEL, StatusTickPort::KEY, TETHERED, vec![LedgeAheadPort::KEY], reel),
         ],
+        ..native_module!(crate::PROVIDER, "tether")
     }
 }
 
@@ -117,7 +110,7 @@ pub fn module() -> ModuleDescriptor {
 /// number is the move's, which admission checked, so a missing one is a
 /// fault.
 pub fn bite(special: &FighterSpecial, on_ground: bool, ahead: Option<([f32; 2], f32)>) -> Result<Option<Reel>, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let reach = number("reach")?;
     if on_ground {
         return Ok(None);

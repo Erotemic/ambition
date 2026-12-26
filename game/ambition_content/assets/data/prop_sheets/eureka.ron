@@ -30,6 +30,7 @@
     "eureka_lab_coil_west": (),
     "eureka_lab_coil_east": (),
     "eureka_lab_discharge": (),
+    "eureka_boiler_fire": (),
     "eureka_lab_van_de_graaff": (),
     "eureka_lab_crate": (),
     "eureka_lab_workbench": (),
@@ -43,8 +44,10 @@
     "eureka_range_rocket": (),
     "eureka_range_bunker": (),
     "eureka_range_tower": (),
+    "eureka_range_windsock": (),
     "eureka_range_field": (),
     // The tether's ground station, and its car (a platform look).
     "eureka_tether_hall": (),
+    "eureka_tether_trace": (),
     "eureka_tether_car": (),
 }

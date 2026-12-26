@@ -5,12 +5,14 @@
     // The clerk's page is the pickup of the port's problem: drawn a little
     // larger than its box, as a pickup is.
     "port_harbour_house": (),
+    "port_harbour_bunting": (),
     "port_freight_booth": (),
     "port_plaza_hoist": (),
     "port_plaza_cargo_sling": (),
     "port_lamp_post": (),
     "port_gantry_crane": (),
     "port_waterfront_west": (),
+    "port_waterfront_laundry": (),
     "port_waterfront_middle": (),
     "port_tavern_front": (),
     "port_chandler_stall": (),
@@ -28,6 +30,8 @@
     "port_tavern_step": (),
     "port_warehouse": (),
     "port_brig": (),
+    "port_brig_flag": (),
+    "port_brig_pennants": (),
     "port_cove_entrance": (),
     "port_dock_clutter": (),
     "port_swim_landing": (),

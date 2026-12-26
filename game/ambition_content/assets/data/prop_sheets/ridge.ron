@@ -3,6 +3,7 @@
     // The ridge road's sinkhole, and the fossil beds under it (Jungle).
     "ridge_sinkhole": (),
     "ridge_seep_lookout": (),
+    "ridge_seep_pennant": (),
     // The Searchlight Ridge over the moor (Evil).
     "ridge_west": (),
     "ridge_east": (),

@@ -5,5 +5,6 @@
     "forest_lantern_backdrop": (sheet: Some("history_paper_lantern"), backdrop: true),
     "forest_bamboo_backdrop": (sheet: Some("pass_bamboo"), backdrop: true),
     "forest_kiln_camp": (),
+    "forest_kiln_smoke": (),
     "forest_fallen_cedar": (),
 }

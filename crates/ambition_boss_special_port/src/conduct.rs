@@ -43,7 +43,7 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 ///   `awake` says the encounter has left `Dormant`: a boss whose encounter
 ///   has a wake radius sleeps, and its conductor stages its sleep, until a
 ///   player comes that near. `predecessor` is the boss this one wakes after
-///   (`RoomSpec::boss_successions`), in the same live room: where its body
+///   (`BossSpawnSpec::wakes_after`), in the same live room: where its body
 ///   is, how big it is, the side it faces, and whether it lives. A successor
 ///   sleeps until that placement is cleared, and rises from that body; the
 ///   predecessor's `hall` is where a successor kept apart from it comes in.

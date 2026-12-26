@@ -1292,11 +1292,34 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     // Do not derive the id from the level identifier: a save key would then
     // change when the level is renamed.
     let id = crate::fields::boss_placement_id(entity);
+    let mut spec = ambition_platformer2d_world::rooms::BossSpawnSpec::from(brain);
+    // A boss that rises when another falls (the Inugami out of Wolfenstein)
+    // carries a `wakes_after` entity-ref to that BossSpawn. The area resolves
+    // the iid to the predecessor's placement id.
+    spec.wakes_after = field_entity_ref(entity, "wakes_after");
+    // A boss that is in its room only while a world flag says so (the car of a
+    // game show, in the closet of the door that hid it, once it is won).
+    if let Some(text) = field_text(entity, "present_when") {
+        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
+            .map_err(|error| format!("BossSpawn `present_when`: {error}"))?;
+        spec.present_when = Some(condition);
+    }
+    // A boss that sleeps until a world flag says so: its reveal plays first.
+    if let Some(text) = field_text(entity, "wakes_when") {
+        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
+            .map_err(|error| format!("BossSpawn `wakes_when`: {error}"))?;
+        spec.wakes_when = Some(condition);
+    }
+    // A boss that arrives during a scene, behind the playable plane.
+    spec.arrives_in = spawn_plane(entity, "arrives_in", "BossSpawn", &id)?;
+    // A body it fights beside and conducts (a member of its encounter): not
+    // a mount, nothing carries or steers it.
+    spec.fights_beside = field_entity_ref(entity, "fights_beside");
     let mut emission = RoomEmission::boss_spawn(ambition_platformer2d_world::rooms::Authored::new(
         id.clone(),
         name,
         aabb,
-        brain,
+        spec,
     ));
     // ADR 0020 (G4): a boss authored as a mount rider (GNU-ton on his
     // `giant_gnu`) carries a `mounted_on` EntityRef, as a rider `EnemySpawn` does
@@ -1304,34 +1327,6 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     // The planned `ambition.mount` relation installs the `RidingOn`/`MountSlot`
     // link from this `(rider, mount)` pair, matching the mount's `FeatureId`
     // (== its `iid`).
-    // A boss that rises when another falls (the Inugami out of Wolfenstein)
-    // carries a `wakes_after` entity-ref to that BossSpawn. The area resolves
-    // the iid to the predecessor's placement id.
-    if let Some(predecessor) = field_entity_ref(entity, "wakes_after") {
-        emission.boss_successions.push((id.clone(), predecessor));
-    }
-    // A boss that is in its room only while a world flag says so (the car of a
-    // game show, in the closet of the door that hid it, once it is won).
-    if let Some(text) = field_text(entity, "present_when") {
-        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
-            .map_err(|error| format!("BossSpawn `present_when`: {error}"))?;
-        emission.boss_presence.push((id.clone(), condition));
-    }
-    // A boss that sleeps until a world flag says so: its reveal plays first.
-    if let Some(text) = field_text(entity, "wakes_when") {
-        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
-            .map_err(|error| format!("BossSpawn `wakes_when`: {error}"))?;
-        emission.boss_wakes.push((id.clone(), condition));
-    }
-    // A boss that arrives during a scene, behind the playable plane.
-    if spawn_plane(entity, "arrives_in", "BossSpawn", &id)? == ambition_platformer2d_world::rooms::SpawnPlane::Behind {
-        emission.bosses_arriving_behind.push(id.clone());
-    }
-    // A body it fights beside and conducts (a member of its encounter): not
-    // a mount, nothing carries or steers it.
-    if let Some(partner) = field_entity_ref(entity, "fights_beside") {
-        emission.boss_partners.push((id.clone(), partner));
-    }
     if let Some(mount_id) = field_entity_ref(entity, "mounted_on") {
         emission.mount_links.push((id, mount_id));
     }

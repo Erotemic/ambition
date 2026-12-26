@@ -21,7 +21,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
-| T14 | medium | medium | 80% | One record for each boss of a room |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -177,31 +176,6 @@ player road are grouped (`StruckPlayer`, `Striker`, `PlayerHitRules`, `PlayerHit
 **What is left:** look at one road for both kinds of body ("one body, one path"). Write
 down the differences first: the window for repeated hits, the mortality rules,
 `TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a refactor.
-
-## T14. One record for each boss of a room
-
-`crates/ambition_platformer2d_world/src/rooms/room_graph.rs` (`RoomSpec`),
-`crates/ambition_platformer2d_ldtk/src/conversion/`.
-
-**Now:** beside `boss_spawns` there are `boss_successions`, `boss_partners`,
-`boss_presence`, `boss_wakes` and `bosses_arriving_behind`, each keyed by the id of the
-boss. One function writes them from one map entity, and each reader scans for the id.
-
-**Better:** `boss_spawns: Vec<Authored<BossSpawnSpec>>`:
-
-```rust
-pub struct BossSpawnSpec {
-    pub brain: BossBrain,
-    pub present_when: Option<PresenceCondition>,
-    pub wakes_after: Option<String>,
-    pub wakes_when: Option<PresenceCondition>,
-    pub fights_beside: Option<String>,
-    pub plane: SpawnPlane,
-}
-```
-
-`EnemySpawnSpec` in the same crate already does this. Prepared room artifacts must be
-made again. No rollback row changes.
 
 ## T20. Gather the session roster one time
 

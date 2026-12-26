@@ -103,11 +103,9 @@ pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::Sy
             let Some(condition) = record.present_when.as_ref().filter(|condition| read_changed(condition)) else { continue };
             if present(condition) { arriving_records.push(record.clone()) } else { leaving.push(record.id.0.clone()) }
         }
-        for (boss, condition) in &spec.boss_presence {
-            if !read_changed(condition) {
-                continue;
-            }
-            if present(condition) { arriving_bosses.push(boss.clone()) } else { leaving.push(boss.clone()) }
+        for boss in &spec.boss_spawns {
+            let Some(condition) = boss.payload.present_when.as_ref().filter(|condition| read_changed(condition)) else { continue };
+            if present(condition) { arriving_bosses.push(boss.id.clone()) } else { leaving.push(boss.id.clone()) }
         }
         retire(world, room, &leaving);
         arriving_records.retain(|record| !is_live(world, room, &record.id.0));
@@ -122,7 +120,15 @@ pub fn answer_live_presence(world: &mut World, state: &mut bevy::ecs::system::Sy
             .iter()
             .filter(|record| record.arrives_in == ambition_platformer2d_world::rooms::SpawnPlane::Behind)
             .map(|record| record.id.0.clone())
-            .chain(arriving_bosses.iter().filter(|boss| spec.bosses_arriving_behind.contains(boss)).cloned())
+            .chain(
+                arriving_bosses
+                    .iter()
+                    .filter(|boss| {
+                        spec.boss_spec(boss)
+                            .is_some_and(|boss| boss.arrives_in == ambition_platformer2d_world::rooms::SpawnPlane::Behind)
+                    })
+                    .cloned(),
+            )
             .collect();
         if let Err(why) = build(world, root, &spec, arriving_records, &arriving_bosses) {
             error!("room `{}`: a placement whose `present_when` came true could not be built: {why}", spec.id);
@@ -141,7 +147,7 @@ fn conditions(spec: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Itera
     spec.placements
         .iter()
         .filter_map(|record| record.present_when.as_ref())
-        .chain(spec.boss_presence.iter().map(|(_, condition)| condition))
+        .chain(spec.boss_spawns.iter().filter_map(|boss| boss.payload.present_when.as_ref()))
 }
 
 /// The bodies of placement `id` in `room`: its root and every body minted

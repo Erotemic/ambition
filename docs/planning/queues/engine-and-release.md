@@ -66,7 +66,7 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 11 items are left, each one piece of work. T21 waits for
+   ([structure review](../engine/structure-review.md)): 10 items are left, each one piece of work. T21 waits for
    Jon's answer. T2, T22 and T24 can make the start faster; measure them first. T3, T4, T5, T12 and T14 to T16 change
    rollback or authored rows: one at a time, with their own test.
 

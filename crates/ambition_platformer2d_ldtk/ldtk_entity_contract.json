@@ -1358,7 +1358,7 @@
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_prize_1",
-          "note": "the boss is in its room only while this is true, answered from the save when the room is prepared, as an NpcSpawn's is (RoomSpec::boss_presence). Absent is always."
+          "note": "the boss is in its room only while this is true, answered from the save when the room is prepared, as an NpcSpawn's is (BossSpawnSpec::present_when). Absent is always."
         },
         {
           "name": "wakes_when",
@@ -1368,7 +1368,7 @@
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_won",
-          "note": "the boss sleeps until this is true, read from the save each tick (RoomSpec::boss_wakes): its reveal plays out first. It replaces the encounter's wake radius. Absent wakes it with its room."
+          "note": "the boss sleeps until this is true, read from the save each tick (BossSpawnSpec::wakes_when): its reveal plays out first. It replaces the encounter's wake radius. Absent wakes it with its room."
         },
         {
           "name": "arrives_in",
@@ -1379,7 +1379,7 @@
           ],
           "on_invalid": "refused",
           "sample": "Behind",
-          "note": "the depth plane the boss arrives in when its present_when comes true while the room is live (RoomSpec::bosses_arriving_behind). Behind: behind the playable plane until a scene brings it forward (actor.plane). Absent or blank is Playable."
+          "note": "the depth plane the boss arrives in when its present_when comes true while the room is live (BossSpawnSpec::arrives_in). Behind: behind the playable plane until a scene brings it forward (actor.plane). Absent or blank is Playable."
         }
       ]
     },

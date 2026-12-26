@@ -349,7 +349,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
 }
 
 /// The body a boss conducts besides its own: the one it fights beside (its
-/// room's `fights_beside`, `RoomSpec::boss_partners`: a member of its fight,
+/// room's `fights_beside`, `BossSpawnSpec::fights_beside`: a member of its fight,
 /// which nothing carries or steers), else the mount it rides. GNU-ton
 /// conducts the giant he fights beside; a rider-boss conducts its mount.
 #[derive(bevy::ecs::system::SystemParam)]
@@ -373,7 +373,7 @@ impl ConductedHosts<'_, '_> {
     /// The body `boss` fights beside, in its live room.
     pub fn partner_of(&self, boss: Entity) -> Option<Entity> {
         let (_, config, room) = self.bosses.get(boss).ok()?;
-        let partner = self.specs.as_ref()?.spec_of(boss)?.boss_partner_of(&config.id)?;
+        let partner = self.specs.as_ref()?.spec_of(boss)?.boss_spec(&config.id)?.fights_beside.as_deref()?;
         let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
         self.bodies.iter().find(|(_, id, at)| **id == wanted && *at == room).map(|(body, ..)| body)
     }
@@ -390,7 +390,7 @@ impl ConductedHosts<'_, '_> {
 pub fn conducted_host(world: &World, boss: Entity) -> Option<(Entity, bool)> {
     let partner = (|| {
         let config = world.get::<BossConfig>(boss)?;
-        let partner = ambition_platformer2d_world::rooms::live_room_spec_of(world, boss)?.boss_partner_of(&config.id)?;
+        let partner = ambition_platformer2d_world::rooms::live_room_spec_of(world, boss)?.boss_spec(&config.id)?.fights_beside.as_deref()?;
         let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
         let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(boss).copied();
         let mut bodies = world.try_query::<(

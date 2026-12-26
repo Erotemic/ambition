@@ -223,7 +223,7 @@ def prepare(prepared: dict, products: dict, *, worlds=(), rooms=(), characters=(
             for cid in (scope.get("encounters") or {}).get(trigger["id"], []):
                 requested_characters[cid].add(f"room:{rid}/encounter:{trigger['id']}")
         for spawn in spec.get("boss_spawns", []):
-            brain = spawn["payload"]
+            brain = spawn["payload"]["brain"]
             bid = (brain.get("Custom") or brain.get("PhaseScript", {}).get("script_id")) if isinstance(brain, dict) else None
             if bid:
                 filename = (scope.get("bosses") or {}).get(bid)

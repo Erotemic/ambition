@@ -103,7 +103,7 @@ fn every_boss_of_the_shipped_rooms_has_a_copy_in_the_hall() {
     let mut in_hall = BTreeSet::new();
     for room in rooms.rooms().iter() {
         for boss in &room.boss_spawns {
-            let BossBrain::PhaseScript { script_id } = &boss.payload else {
+            let BossBrain::PhaseScript { script_id } = &boss.payload.brain else {
                 panic!("{} in {} has no phase script, so this check cannot name its copy in the hall", boss.id, room.id);
             };
             placed.insert(script_id.clone());

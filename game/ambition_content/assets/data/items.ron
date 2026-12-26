@@ -288,6 +288,7 @@
         // The robot's own air jump. Owning it opens the verb; there is no
         // slot to fill.
         wears: Some((id: "air_jump")),
+        icon: Some("sprites/full/props/inventory_air_jump.png"),
         starting: 1,
         // A story start withholds this verb until the bag holds the item
         // (start_profiles.ron; god mode's All Abilities lifts it).
@@ -368,6 +369,7 @@
                 (param: "damage_taken", op: Mul(0.6)),
             ],
         )),
+        icon: Some("sprites/full/props/inventory_aura.png"),
         starting: 1,
     ),
     (

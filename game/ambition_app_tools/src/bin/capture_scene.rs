@@ -117,6 +117,8 @@ struct SceneCaptureConfig {
     /// Open the primary seat's menu on this page at this sim tick
     /// (`--open-menu PAGE[@TICK]`); `--press` then turns it.
     open_menu: Option<(ambition_app::menu::model::MenuPage, u64)>,
+    /// `--flat-menu`: the flat menu and not the cube.
+    flat_menu: bool,
     /// World flags to record, each on its sim tick (`--flag NAME[@TICK]`), so
     /// a state the world gets from a flag (a room's look, a gate) can be
     /// photographed, and a change of it can be filmed.
@@ -577,6 +579,9 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         .add_systems(Last, write_art_snapshot);
     if config.open_menu.is_some() {
         app.add_systems(Update, open_the_menu);
+        if config.flat_menu {
+            app.insert_resource(ambition_platformer2d::menu::backend::InventoryUiBackend::Grid);
+        }
     }
     if config.split.is_some() {
         app.add_systems(Update, join_a_second_player);
@@ -2131,6 +2136,7 @@ impl SceneCaptureConfig {
         let mut renderer_at = Vec::new();
         let mut quality_at = Vec::new();
         let mut open_menu = None;
+        let mut flat_menu = false;
         let mut flags: Vec<(String, u64)> = Vec::new();
         let mut save_flags: Vec<String> = Vec::new();
         let mut milestone = None;
@@ -2314,6 +2320,10 @@ impl SceneCaptureConfig {
                 }
                 "--interact-on-arrival" => {
                     interact_on_arrival = true;
+                    1
+                }
+                "--flat-menu" => {
+                    flat_menu = true;
                     1
                 }
                 "--open-menu" => {
@@ -3019,6 +3029,7 @@ impl SceneCaptureConfig {
                 interact_on_arrival: false,
                 interact_at: Vec::new(),
                 open_menu: None,
+                flat_menu: false,
                 flags: Vec::new(),
                 save_flags: Vec::new(),
                 milestone: None,
@@ -3154,6 +3165,7 @@ impl SceneCaptureConfig {
             interact_on_arrival,
             interact_at,
             open_menu,
+            flat_menu,
             flags,
             save_flags,
             milestone,

@@ -1571,6 +1571,8 @@ pub(crate) fn menu_confirm_label(
         MenuPageAction::Use(_, item) if items.toggle_state(item, None).is_some() => {
             Some(crate::menu::model::line("menu.items.toggle"))
         }
+        // There is nothing to do with it here: its button works.
+        MenuPageAction::Use(_, item) if items.always_works(item) => None,
         MenuPageAction::Use(..) => Some(
             crate::app::host_pack::host_text()
                 .line("menu.items.use")

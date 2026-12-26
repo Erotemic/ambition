@@ -1026,6 +1026,7 @@ fn the_costume_box_opens_into_a_page_of_costumes() {
 /// is on, off, unlocked or locked.
 #[test]
 fn what_the_player_keeps_shares_a_box_and_shows_its_state() {
+    use ambition_platformer2d::items::test_item;
     let catalog = ambition_platformer2d::items::test_item_catalog();
     let mut bag = OwnedItems::default();
     for id in ["lantern", "metaldetector", "flight"] {

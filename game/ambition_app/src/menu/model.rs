@@ -707,9 +707,7 @@ impl StandingState {
 /// or an ability that takes no slot from another.
 pub fn standing_state(owned: &Inventory<'_>, items: &ItemCatalog, on: &[Item], item: Item) -> Option<StandingState> {
     let has_switch = items.toggle_state(item, None).is_some();
-    let takes_no_slot = items.category(item) == Some(ItemCategory::Ability)
-        && items.wears(item).is_some_and(|worn| worn.exclusive_slot.is_none());
-    if !has_switch && !takes_no_slot {
+    if !has_switch && !items.always_works(item) {
         return None;
     }
     Some(match (owned.has(item), has_switch) {
@@ -918,7 +916,7 @@ pub fn items_detail_slot_text(
 ) -> Vec<(u32, String)> {
     let index = focus.item_index();
     let lines = match (cells.group(index), cells.item(index)) {
-        (Some((_, group)), _) => group_lines(items, equipped, group, layout),
+        (Some((_, group)), _) => group_lines(items, owned, equipped, &cells.on, group, layout),
         (None, Some(item)) => detail_lines(owned, items, equipped, settings, item, layout),
         (None, None) => Vec::new(),
     };
@@ -933,11 +931,21 @@ pub fn items_detail_slot_text(
 
 /// The detail panel of a group's box: its title, what it is for and what is
 /// chosen in it.
-fn group_lines(items: &ItemCatalog, equipped: &EquippedItems, group: &ItemGroup, layout: InventoryLayout) -> Vec<String> {
+fn group_lines(
+    items: &ItemCatalog,
+    owned: &Inventory<'_>,
+    equipped: &EquippedItems,
+    on: &[Item],
+    group: &ItemGroup,
+    layout: InventoryLayout,
+) -> Vec<String> {
     let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     let mut lines = wrap_text(&group.title, wrap_cols);
     lines.extend(wrap_text(&group.description, wrap_cols));
-    lines.extend(group.equipped_names(items, equipped).into_iter().flat_map(|names| wrap_text(&names, wrap_cols)));
+    let names: Vec<_> = group.in_effect(owned, equipped, on).filter_map(|item| items.display_name(item)).collect();
+    if !names.is_empty() {
+        lines.extend(wrap_text(&names.join(", "), wrap_cols));
+    }
     let status = wrap_text(&line("menu.items.activate_to_choose"), wrap_cols);
     lines.truncate((ITEMS_DETAIL_BODY_LINES as usize).saturating_sub(status.len()));
     lines.extend(status);

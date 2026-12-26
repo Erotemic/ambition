@@ -1980,6 +1980,11 @@ mod focus_gate_tests {
                 .held(ControlButton::JUMP),
             "baseline: a seat that owns gameplay drives its body"
         );
+        // The jump is held from now on, not pressed again on each frame.
+        let mut devices = app.world_mut().query::<&mut ActionState<InputAction>>();
+        for mut actions in devices.iter_mut(app.world_mut()) {
+            actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        }
 
         // 1. A conversation this seat is in suppresses its input — through a
         //    declared claim, and with no router matching `GameMode` any more.

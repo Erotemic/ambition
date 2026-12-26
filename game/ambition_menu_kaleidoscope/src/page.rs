@@ -289,6 +289,27 @@ fn spawn_text(
     entity.id()
 }
 
+/// The text of a control, with the colour it has while the control is not lit.
+#[derive(Component)]
+pub(super) struct ControlText(Srgba);
+
+/// The text on a lit control: the light text cannot be read on its bright plane.
+const LIT_TEXT_COLOR: Srgba = Srgba::rgb(0.05, 0.05, 0.08);
+
+/// Write a control's text dark while the control is lit.
+pub(super) fn sync_control_text_color(
+    controls: Query<&MenuVisualState>,
+    mut texts: Query<(&ChildOf, &ControlText, &mut Text3dStyling)>,
+) {
+    for (parent, text, mut styling) in &mut texts {
+        let lit = controls.get(parent.parent()).is_ok_and(|state| state.focused || state.selected || state.hovered);
+        let color = if lit { LIT_TEXT_COLOR } else { text.0 };
+        if styling.color != color {
+            styling.color = color;
+        }
+    }
+}
+
 /// Copy each [`MenuDynamicTextContent`] the host has changed into its entity's
 /// `Text3d`, so a host can rewrite a dynamic line in place (no rebuild). Only
 /// changed contents are touched (cheap, idempotent).
@@ -436,6 +457,11 @@ where
             ));
         }
     });
+    for (text, color) in [(parts.label, CONTROL_LABEL_COLOR), (parts.detail, CONTROL_DETAIL_COLOR)] {
+        if let Some(text) = text {
+            entity.commands().entity(text).insert(ControlText(color));
+        }
+    }
     (entity.id(), parts)
 }
 

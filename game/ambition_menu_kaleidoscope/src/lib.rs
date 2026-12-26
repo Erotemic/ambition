@@ -467,7 +467,7 @@ where
             );
             app.add_systems(
                 Update,
-                (sync_control_focus_visuals, sync_selection_corner_visuals)
+                (sync_control_focus_visuals, sync_selection_corner_visuals, page::sync_control_text_color)
                     .in_set(KaleidoscopeFocusVisuals),
             );
             // Feature C: draggable scrollbar. Keep each scrollbar track's screen

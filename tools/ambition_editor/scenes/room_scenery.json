@@ -1245,6 +1245,24 @@
    ]
   },
   {
+   "room": "frontier_night_mail",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_mesa_mining_route_study",
+   "fit": {
+    "floor": 1408
+   },
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
+  },
+  {
    "room": "frontier_rustler_head",
    "carry_on": {"west-rim": {"left": 1}, "horizon-5": {"left": 1}},
    "world": "frontier.ldtk",

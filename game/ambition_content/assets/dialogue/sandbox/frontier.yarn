@@ -1040,6 +1040,22 @@ title: frontier_laundress
     Ida: Yes. There is a blue shirt in that basket. It was blue when it got here, and by goodness it will be blue when it leaves.
 -> ‹go›
 ===
+title: capital_night_mail
+---
+<<present_speaker "npc_capital_dispatcher">>
+Nell: Three bandits. They get on where she slows for the cut, and they shake every envelope and keep what jingles. The rest goes over the side.
+Nell: So half the letters in this city are in the sagebrush. A shepherd out there knows who's getting married before the bride does.
+-> I'll ride her tonight.
+    <<command "world.set_flag" "west_mail_with_galwah" false>>
+    <<command "world.set_flag" "west_mail_agreed" true>>
+    Nell: She leaves at dusk. Start at the back and work forward. If you come off, you'll land by Copper Flats, and nobody will think less of you. I'll be asleep.
+-> I'll take Galwah along. <<if verdict("world.flag_set", "west_supper_over") == "satisfied" && (verdict("world.flag_set", "west_research_asked") != "satisfied" || verdict("world.flag_set", "west_research_told") == "satisfied")>>
+    <<command "world.set_flag" "west_mail_with_galwah" true>>
+    <<command "world.set_flag" "west_mail_agreed" true>>
+    Nell: Him? He walks about on roofs already. This one moves, so tell him to tie his boots.
+-> Not tonight.
+    Nell: There's one every night. That's the trouble with it.
+===
 title: capital_dispatcher
 ---
 <<present_speaker "npc_capital_dispatcher">>
@@ -1047,7 +1063,25 @@ title: capital_dispatcher
     Nell: That's the nine-forty, and she's late. I'm not at work. I can just hear her from here.
     <<stop>>
 <<endif>>
-Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
+<<if verdict("world.flag_set", "west_mail_won") == "satisfied" && verdict("world.flag_set", "west_mail_paid") != "satisfied">>
+    <<command "world.set_flag" "west_mail_paid" true>>
+    <<command "wallet.pay" "@initiator" 60>>
+    <<play_sfx "world.coin.large">>
+    Nell: Eleven sacks. I counted them twice, because I've never got to eleven before. Sixty coins, from the railway, and I made them put it in an envelope that jingles.
+    <<if verdict("world.flag_set", "west_supper_over") == "satisfied">>
+        Nell: There's one in there for Oiler, by the way. It's been going round for a month. It's a bill.
+    <<endif>>
+<<elseif verdict("world.flag_set", "west_mail_fell") == "satisfied" && verdict("world.flag_set", "west_mail_won") != "satisfied">>
+    <<command "world.set_flag" "west_mail_fell" false>>
+    Nell: I heard you got off early. The fireman said you waved.
+<<elseif verdict("world.flag_set", "west_mail_held_out") == "satisfied" && verdict("world.flag_set", "west_mail_won") != "satisfied">>
+    <<command "world.set_flag" "west_mail_held_out" false>>
+    Nell: Ten sacks out of eleven. That's the best night this month. They'll be back for the other ten.
+<<else>>
+    Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
+<<endif>>
+-> The notice about the night mail? <<if verdict("world.flag_set", "west_mail_won") != "satisfied">>
+    <<jump capital_night_mail>>
 -> Where does the raised walk go?
     Nell: Terrace Market. Same place as the street, but you'll miss the handcarts. Take the steps beside the platforms.
 -> Does this train go to Halfway Siding? <<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>

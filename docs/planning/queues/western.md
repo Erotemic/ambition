@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** the fight on the moving train in the story (2026-12-25, session yardrat-agent-1).
+**In hand:** the trip for help (2026-12-25, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -139,6 +139,12 @@ resident lives, `KinematicPath` and the train code.
   stuff goes whole, and a joined thing loses one part. Then Fia brings out a
   part of a gate's controller. They tell Oiler at the table, and he starts on a
   replacement. The site stays, and the outcrop works for anybody who finds it.
+- **The night mail is a job** (2026-12-25, `generators/frontier/night_mail.py`, scenes
+  `west_mail_*`). Nell at the terminus sends Scout to clear three bandits off a
+  moving train, alone, or with Galwah once there has been supper at home
+  (`actor.follow`). A win pays 60 coins (`wallet.pay`). A fall ends at Copper
+  Flats, and she sends Scout again. A companion does not climb ladders: the route
+  finder has no leg for one (`navigation/graph.rs`).
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -218,16 +224,3 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-- **Put the fight on the moving train in the story** (agent 3's fight). Copy
-  the cars, the outlaws and the strip under the train from
-  `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`
-  scenes from `cutscenes/sandbox.ron`. The scenes set one flag for each ending:
-  `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
-  at 140 px/s: a body in the air does not keep the speed of its car, and Scout
-  has 270 px/s there. Keep the gaps at 72 px.
-- **Give an outing a companion.** `actor.follow <who> player goes_on_its_way`
-  is enough: the companion fights for Scout, leaves when it is hurt badly, and
-  mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
-  does this on the freight in `scout_and_a_companion_on_the_freight.rs`.
-  A companion does not climb ladders: the route finder has no leg for one
-  (`navigation/graph.rs`). In the capital it needs the stairs or the lift.

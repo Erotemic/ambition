@@ -1217,6 +1217,93 @@
         ],
         seen_flag: Some("west_galwah_went_to_write"),
     ),
+    // The night mail (`generators/frontier/night_mail.py`), a job from Nell at
+    // the terminus. It ends in one of three ways: the outlaws are beaten, Scout
+    // holds out to the terminus, or Scout falls and the train goes on. She
+    // sends Scout again until it is won.
+    (
+        id: "west_mail_leaves",
+        starts_in: ["frontier_capital_terminus"],
+        starts_when: Some("world.flag_set west_mail_agreed and not conversation.has npc_capital_dispatcher"),
+        roles: [("scout", Character("player_robot_v3"))],
+        beats: [
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
+            SetFlag(id: "west_mail_agreed", on: false),
+            SetFlag(id: "west_mail_held_out", on: false),
+            SetFlag(id: "west_mail_fell", on: false),
+            Command(line: "world.wait_until evening"),
+            Branch(condition: "world.flag_set west_mail_with_galwah", then: [
+                Attempt(line: "actor.stage_offscreen npc_galwah frontier_night_mail mail_galwah", seconds_at_most: 1.0),
+            ]),
+            SetFlag(id: "west_mail_running", on: true),
+            Command(line: "world.travel_players frontier_night_mail spawn"),
+        ],
+    ),
+    (
+        id: "west_mail_on_the_roofs",
+        starts_in: ["frontier_night_mail"],
+        starts_when: Some("world.flag_set west_mail_running"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            Branch(condition: "actor.count_is npc_galwah 1", then: [
+                Command(line: "actor.follow npc_galwah player goes_on_its_way"),
+                Banner(text: "GALWAH: Three of them. Mind the gaps. They're further than they look from the platform.", seconds: 3.5),
+            ], otherwise: [
+                Banner(text: "Clear the train before it reaches the terminus.", seconds: 3.0),
+            ]),
+            WaitFor(condition: "actor.count_is one_armed_bandit 0 and actor.count_is multi_armed_bandit 0", seconds_at_most: 42.0),
+            // A room that nobody is in has no outlaws either.
+            Branch(condition: "actor.listener_in frontier_night_mail", then: [
+                Branch(condition: "actor.count_is one_armed_bandit 0 and actor.count_is multi_armed_bandit 0", then: [
+                    SetFlag(id: "west_mail_won", on: true),
+                    Banner(text: "THE MAIL IS SAFE", seconds: 2.0),
+                    Branch(condition: "actor.count_is npc_galwah 1", then: [
+                        Banner(text: "GALWAH: They've opened four sacks and sorted the lot. By size of envelope. I've met clerks who were worse.", seconds: 4.0),
+                    ]),
+                ], otherwise: [
+                    SetFlag(id: "west_mail_held_out", on: true),
+                    Banner(text: "THE TERMINUS. THEY JUMP OFF WITH ONE SACK.", seconds: 2.5),
+                ]),
+                Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
+                SetFlag(id: "west_mail_running", on: false),
+                SetFlag(id: "west_mail_home", on: true),
+                Attempt(line: "actor.stop_following npc_galwah", seconds_at_most: 0.5),
+                Command(line: "world.wait_until morning"),
+                Command(line: "world.travel_players frontier_capital_terminus spawn"),
+            ]),
+        ],
+    ),
+    (
+        id: "west_mail_goes_on",
+        starts_in: ["frontier_belt"],
+        starts_when: Some("world.flag_set west_mail_running"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "west_mail_running", on: false),
+            SetFlag(id: "west_mail_fell", on: true),
+            SetFlag(id: "west_mail_home", on: true),
+            Banner(text: "THE MAIL GOES ON WITHOUT YOU. COPPER FLATS IS A SHORT WALK FROM THE TERMINUS.", seconds: 4.0),
+        ],
+    ),
+    (
+        // Galwah goes back to his notices.
+        id: "west_mail_galwah_goes_home",
+        starts_in: ["frontier_capital_terminus", "frontier_belt"],
+        starts_when: Some("world.flag_set west_mail_home and not world.flag_set west_mail_running"),
+        roles: [("scout", Character("player_robot_v3"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "west_mail_home", on: false),
+            Branch(condition: "world.flag_set west_mail_with_galwah", then: [
+                SetFlag(id: "west_mail_with_galwah", on: false),
+                Attempt(line: "actor.stop_following npc_galwah", seconds_at_most: 0.5),
+                Attempt(line: "actor.stage_offscreen npc_galwah frontier_capital_market market_galwah", seconds_at_most: 1.0),
+                Attempt(line: "actor.travel_to npc_galwah frontier_capital_market market_galwah keeps_to_its_tasks -", seconds_at_most: 1.0),
+            ]),
+        ],
+    ),
     (
         // Mae is out of patience (`npc_lives.ron`): she comes round the bar and
         // puts Scout in the street. It is once for a bill. Scout can go straight

@@ -50,6 +50,7 @@ mod window_cameras_share_one_main_texture;
 mod the_art_dimension;
 mod the_history_dimension;
 mod leaving_a_ladder;
+mod the_night_mail;
 mod the_noodly_temple;
 mod the_primeval_trail;
 mod the_session_owns_its_generation;

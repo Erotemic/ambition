@@ -684,6 +684,14 @@ rotate a room prop about its center
 - `<angle>` (Number): the clockwise angle from the authored pose, in degrees
 - `<seconds>` (Number): how long it takes, in seconds of the room
 
+### `wallet.pay <who> <coins>`
+
+put coins in a body's purse
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that is paid, such as `@initiator`
+- `<coins>` (Number): how many coins, a whole number of at least 1
+
 ### `war.sit <who> <table>`
 
 sit a player down to a game of War; `activity.ended war.<table>` answers won, lost or left, and `war.<table>.winner` who won

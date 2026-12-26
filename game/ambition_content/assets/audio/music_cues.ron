@@ -689,6 +689,7 @@
         (room_id: "frontier_sprocket_row", cue_id: "halfway_siding", state: "sprocket"),
         (room_id: "frontier_lie_down_inn", cue_id: "halfway_siding", state: "lie_down"),
         (room_id: "frontier_siding_trestle", cue_id: "halfway_siding", state: "trestle"),
+        (room_id: "frontier_night_mail", cue_id: "the_rustler", state: "boxcars"),
         (room_id: "frontier_freight_tail", cue_id: "the_rustler", state: "boxcars"),
         (room_id: "frontier_freight_cars", cue_id: "the_rustler", state: "boxcars"),
         (room_id: "frontier_rustler_head", cue_id: "the_rustler", state: "rustler"),

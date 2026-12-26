@@ -1,0 +1,477 @@
+title: voyage_context
+---
+// The Voyage of the Beagle (`docs/planning/game/voyage-of-the-beagle.md`):
+// Charlie Beagle and Cam Canary hire Admiral Badely's ship to film parrots.
+// Quest: `beagle_voyage`. The scenes are in `data/cutscenes/voyage.ron`.
+//
+// The joke is one tale, told four times. Keep the words the same, because the
+// parrots use only words that the Admiral said:
+//   1. `voyage_roo_ship__tale`: the tale as he tells it.
+//   2. `voyage_film_*`: the parrots mix up its words.
+//   3. The scene `beagle_boarders`: he hears "I swung across on a Commodore"
+//      and says that it was so. A real Commodore has heard it too.
+//   4. The scene `beagle_film`: the version in the film.
+// Iron Mary's "That never happened" is the last thing that the parrots learn.
+//
+// Never played. No placement names this node; it declares the zone.
+===
+
+title: voyage_charlie_docks
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Charlie: It's on! It's on the television in the Drowned Compass. I can't watch. Is anybody watching?
+    -> Is it about parrots?
+        Charlie: There are parrots in it. (He counts on his fingers.) Two. Three, if you count the one that sits on Cam.
+    -> Are you happy with it?
+        Charlie: I went in to complain about the edit. Then I asked them to play it again. Then I asked them to play it AGAIN!
+        Charlie: (Everybody on the pier looks round.) Sorry.
+    -> Goodbye, Charlie.
+<<elseif verdict("world.flag_set", "beagle_signed_on") == "satisfied">>
+    Charlie: Go aboard, go aboard! I'm right behind you. I'm counting the lens caps.
+<<else>>
+    Charlie: (in a low voice) Here, on the busy dock, a stranger comes near. It has seen the camera. It does not ru—
+    Charlie: OH! Hello! You TALK!
+    <<jump voyage_charlie_docks__ask>>
+<<endif>>
+===
+
+title: voyage_charlie_docks__ask
+---
+Charlie: Charlie Beagle, naturalist. I'm making a film for QED-TV, and I need a scout. Somebody who can climb.
+-> What is the film about?
+    Charlie: Stochastic parrots! They listen to you, and then they say whatever word they think comes next. Nobody has filmed one in the wild.
+    Charlie: Imagine if we got TWO!
+    <<jump voyage_charlie_docks__ask>>
+-> Whose ship is that?
+    Charlie: Admiral Badely's. We have a contract. Page one says parrots. Page two says he may stop on the way for "errands".
+    Charlie: I didn't ask what errands. I think about it at night.
+    <<jump voyage_charlie_docks__ask>>
+-> I can climb. Sign me on.
+    <<command "world.set_flag" "beagle_signed_on" true>>
+    Charlie: WONDERFUL! (A gull falls off a post.) Sorry. Sign here, and here, and that one is about the fire.
+    -> What fire?
+        Charlie: The ship is on fire. I did ask. The Admiral said "Thank you".
+    -> Signed.
+        Charlie: Up the gangway, then. Mind the rail. It's warm.
+-> Not today.
+    Charlie: No. Quite right. I'd say no as well, if I hadn't already paid.
+===
+
+title: voyage_cam_docks
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Cam: You're in it. Left side of the frame, most of the time. You hold still well.
+    -> Did Charlie cry?
+        Cam: Twice. Once at the lobster.
+    -> What are you filming next?
+        Cam: Somebody rang about a duck. (Cam winds a cable round one elbow.) They said it was a simple job.
+<<elseif verdict("world.flag_set", "beagle_signed_on") == "satisfied">>
+    Cam: You signed the fire page. Good. See you up there.
+<<else>>
+    Cam: Cam Canary. I'd shake your hand, but this weighs eleven kilos.
+    -> What's the film?
+        Cam: On paper, parrots. (Down the pier, a pirate loses an argument with a barrel. Cam films it.) I packed extra tape.
+    -> Is Charlie all right?
+        Cam: Seasick twice, and we're still tied up. He's the best I've worked with. Don't tell him, he'll shout.
+    -> What does a scout do?
+        Cam: Finds me somewhere to stand that isn't moving. And if anything goes wrong, stay in the frame.
+<<endif>>
+===
+
+title: voyage_roo_ship
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Admiral: Have ye seen it? I'm in it! I'm in nearly all of it!
+    -> Is that how it happened?
+        Admiral: Word for word. I'd only forgotten that it started with the egg.
+    -> The parrots changed your story.
+        Admiral: Changed it? Those birds were THERE.
+    -> Can I see the egg?
+        Admiral: (He opens a cupboard, and shuts it again.) Not in warm weather.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Admiral: He fell in the sea! Ye saw it! I've been telling people for years!
+    -> I was the one who knocked him in.
+        Admiral: Aye, and who was alone at the wheel?
+        Admiral: ...I was. It's all true. (He sits down on the barrel.) It's all TRUE.
+    -> You had never met him before today.
+        Admiral: No. That's how good I am at it.
+    -> Charlie wants to finish the film.
+        Admiral: Tell the lad I've an ending for him. It's the same as the start, only louder.
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Admiral: The plank's down. That's his ship, and he's on it. Off ye go! I'd come with ye, but I'm alone at the wheel.
+    -> Your crew is right there.
+        Admiral: They've the flu.
+        <<present_speaker "npc_pirate_heavy_broadside_bess">>
+        Broadside Bess: (She coughs once, for the Admiral.)
+    -> Did you boil him?
+        Admiral: I never met the man before today! (He thinks about it.) I might've boiled him. It was a busy winter.
+    -> There may be a chest in his hold.
+        Admiral: Is there! Well. Ye've read the contract. Page two. Errands.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Admiral: Prawns first! Talk after!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Admiral: Did it get me good side? There's a bit about the egg that I could do again.
+    -> That was plenty.
+        Admiral: Aye, leave 'em wanting more. I'll do it again when ye're back.
+    -> Where are the parrots?
+        Admiral: Down the ladder and up the island. Noisy beggars. They've not one idea in their heads that isn't mine.
+<<elseif verdict("world.flag_set", "beagle_signed_on") == "satisfied">>
+    Admiral: Is it on? Is that the bit that sees me?
+    -> It's on. Go ahead, Admiral.
+        <<jump voyage_roo_ship__tale>>
+    -> Give Cam a minute.
+        Admiral: Take two. (He moves his hat a finger to the left, and then back.)
+<<else>>
+    Admiral: If ye're here about the parrots, see the dog on the dock. If ye're here about a debt, I'm a different admiral.
+<<endif>>
+===
+
+title: voyage_roo_ship__tale
+---
+<<present_speaker "npc_carmen_canary">>
+Cam: Rolling.
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: (in a low voice) The master of the ship. He has agreed to say a few words on the habits of the parr—
+<<present_speaker "npc_pirate_admiral">>
+Admiral: It was the winter of the big fog!
+-> What happened?
+    Admiral: I'm telling ye what happened. Hush.
+-> Is this about parrots?
+    Admiral: There's a bird in it somewhere. Hush.
+<<present_speaker "npc_pirate_admiral">>
+Admiral: The crew had the flu, so I was alone at the wheel. And out of the fog comes a Navy frigate with forty guns!
+<<present_speaker "npc_pirate_heavy_broadside_bess">>
+Broadside Bess: ...with forty guns! (She has said it along with him, and done the guns on her fingers.)
+<<present_speaker "npc_pirate_admiral">>
+Admiral: And on her deck, a Commodore, eating a boiled egg.
+Admiral: "Surrender your ship," says he. "Surrender your egg," says I!
+-> You wanted his egg?
+    Admiral: I'd had no breakfast. I was alone at the wheel.
+-> How many guns?
+    Admiral: Forty. (He looks at the camera.) Fifty.
+    <<present_speaker "npc_pirate_heavy_broadside_bess">>
+    Broadside Bess: Ooh. That's new.
+-> Go on.
+<<present_speaker "npc_pirate_admiral">>
+Admiral: So I put me sword in me teeth, and I swung across on a rope. He fell in the sea. I kept the egg.
+Admiral: I have it still!
+<<present_speaker "npc_pirate_heavy_iron_mary">>
+Iron Mary: That never happened.
+<<present_speaker "npc_pirate_admiral">>
+Admiral: She had the flu.
+<<command "world.set_flag" "beagle_tale_told" true>>
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: That was very... there weren't any PARROTS in it.
+<<present_speaker "stochastic_parrot">>
+Parrot: Egg.
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: They're LISTENING! Down the ladder, quick! There's a roost, a pool and an old wreck. Film all three!
+===
+
+title: voyage_charlie_ship
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Charlie: I've sent it to QED-TV. The horse rang me himself. He asked who does the Admiral's hair.
+    -> Will they show it?
+        Charlie: Tonight! It'll be on in the Drowned Compass. I'm going to stand OUTSIDE!
+    -> Good work, Charlie.
+        Charlie: I was behind a barrel for most of it. But thank you. THANK you!
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    <<jump voyage_charlie_ship__wrap>>
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Charlie: Prawns! With POTS on! I wrote it all down. (He turns the notebook round, and round again.) Some of it's writing.
+    -> What about the parrots?
+        Charlie: Yes. Parrots. That's what we came for. (He looks over at the other ship.) What do you suppose a lobster EATS?
+    -> Come over the plank with me.
+        Charlie: I'd love to. I'd fall off. I'll stay here and describe you.
+    -> Stay behind the barrel.
+        Charlie: I've been very happy with the barrel.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Charlie: (in a low voice) The beagle makes itself small behind a barrel. The prawns have not seen hi— THEY'VE SEEN ME!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Charlie: Three places! The roost is at the top. They wash in the pool. And they've moved into the old wreck, all by themselves!
+    -> Aren't you coming?
+        Charlie: I frighten them. I frighten most things. I don't MEAN to!
+        <<present_speaker "stochastic_parrot">>
+        Parrot: MEAN to!
+        <<present_speaker "npc_charley_beagle_svg">>
+        Charlie: You see?
+    -> What do I do when I find one?
+        Charlie: Point the camera and let it talk. Don't teach it anything.
+    -> Back soon.
+<<else>>
+    Charlie: I've asked the Admiral for thirty seconds on parrots. He's gone to fetch a barrel to stand on.
+    -> Does he know about parrots?
+        Charlie: He said, "Do I know about parrots!" And then he laughed for some time. I took it as a yes.
+    -> The ship is on fire.
+        Charlie: I know. I've put the sandwiches at the other end.
+<<endif>>
+===
+
+title: voyage_charlie_ship__wrap
+---
+Charlie: That's the light gone. Cam, we've an hour of tape. How much of it is parrots?
+<<present_speaker "npc_carmen_canary">>
+Cam: Three minutes.
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: What's the REST?
+<<present_speaker "npc_carmen_canary">>
+Cam: Him.
+<<present_speaker "npc_pirate_admiral">>
+Admiral: (He is telling a barrel about the fog.)
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: I promised them a film about birds.
+-> The birds are telling his story.
+    Charlie: He says it, and they say it back wrong, and then HE says it wrong! It goes ROUND! I've never seen that in anything!
+-> You have a pirate film.
+    Charlie: I have a... (He reads his notebook from the front.) A large male. A display. A rival. A fight over an egg.
+    Charlie: It IS a nature film!
+-> Ask him to do it again, with parrots.
+    Charlie: Cam asked. He did the egg again. It's longer now.
+    Charlie: ...It's better now. Isn't it? It's BETTER!
+<<present_speaker "npc_carmen_canary">>
+Cam: I marked the tape at the fog. I thought we might start there.
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: You KNEW?
+<<present_speaker "npc_carmen_canary">>
+Cam: I packed extra tape.
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: Then that's a wrap. THAT'S A WRAP!
+<<present_speaker "stochastic_parrot">>
+Parrot: THAT'S AN EGG!
+<<command "world.set_flag" "beagle_wrapped" true>>
+<<present_speaker "npc_charley_beagle_svg">>
+Charlie: It'll be on the television in the Drowned Compass. Sit near the door, in case it's awful.
+===
+
+title: voyage_cam_ship
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Cam: All cut. The lobster wrote to ask for his left side. I'd already used it.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Cam: Go and see Charlie. He's looking for the parrots in it.
+    -> What did you get?
+        Cam: Both captains, both ships, and one of them falling past the lens. (Cam pats the camera.) I'd have paid for that.
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Cam: I got them coming over the rail with the sun behind them. Don't tell Charlie I enjoyed it.
+    -> What kind of film is this?
+        Cam: Ask me after the next ship.
+    -> Do you need anything from over there?
+        Cam: The captain, from the front. If he starts on his name, let him finish. He was hurt last time.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Cam: You're in my light. No, stay there. Now hit one.
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Cam: Nice scene. I'm leaving it running.
+    -> It had nothing to do with parrots.
+        Cam: No.
+    -> How do I film a parrot?
+        Cam: Take the small camera. Point it at the beak. The red light's on already. I don't turn it off.
+<<else>>
+    Cam: He's been holding that pose since I opened the case. Go and talk to him before he cramps.
+<<endif>>
+===
+
+title: voyage_bess
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Broadside Bess: I've seen it four times! Lark's asked me to stop saying it along with him.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Broadside Bess: Did ye hear him? "Swung across on the Commodore!" He never used to have that bit. I LOVE that bit.
+    -> The parrots made it up.
+        Broadside Bess: Did they! (She looks up at the mast.) Can we keep 'em?
+    -> It never happened.
+        Broadside Bess: Ye sound like Mary.
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Broadside Bess: HA! I put one in his own pot!
+    -> Is Thermidor really a Commodore?
+        Broadside Bess: He's as much a Commodore as ours is an Admiral.
+    -> Are you coming across?
+        Broadside Bess: I'm to stand here and have the flu. Shout if it gets good.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Broadside Bess: PRAWNS! Get yer back against mine!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Broadside Bess: That's the best he's done it since Easter! He never blinked once!
+    -> How many times have you heard it?
+        Broadside Bess: Every Friday. Twice, if there's guests. It was ten guns when I signed on.
+    -> Is there really an egg?
+        Broadside Bess: There's AN egg. I've seen it. I couldn't swear it's THE egg.
+<<else>>
+    Broadside Bess: AHOY! Has he done the egg? Tell me I've not missed the egg!
+    -> What egg?
+        Broadside Bess: Oh, no. I'm not spoiling it. Watch his hands when the guns come in.
+    -> Not yet.
+        Broadside Bess: (She turns a bucket over, and sits on it, at the front.)
+<<endif>>
+===
+
+title: voyage_mary
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Iron Mary: I had one line in that film. They gave it to the parrot.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Iron Mary: (She is picking up pots.) Good metal, these.
+    -> What will you do with them?
+        Iron Mary: Rail.
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Iron Mary: Four new holes in me rail. That plank's sound, I laid it meself. Don't bounce.
+    -> Who boiled the Commodore?
+        Iron Mary: Three times, he said. After the first, I'd have asked what the pot was for.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Iron Mary: Not against the rail! I've just mended the rail!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Iron Mary: That never happened.
+    -> What did happen?
+        Iron Mary: Couldn't tell ye. I had the flu.
+<<else>>
+    Iron Mary: Hold this. (It is a plank, and it is hot.) Ta.
+    -> Should that be on fire?
+        Iron Mary: That bit, aye. This bit, no. Give it here.
+<<endif>>
+===
+
+title: voyage_annet
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Salt Annet: He asked me was the egg always at the front. I said aye. Ye should have seen his face, wee skipper.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Salt Annet: Wind's going round. Tell the wee dog to finish up while he can hold his pencil.
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Salt Annet: He'll not leave till somebody goes over and listens to him.
+    -> Do you know him?
+        Salt Annet: Thermidor? He had a soup stall. Good soup. He'd cry when ye asked what was in it.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Salt Annet: Duck, wee skipper.
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Salt Annet: That was a ferry.
+    -> The frigate was a ferry?
+        Salt Annet: Her skipper leaned over to ask us the way. The Admiral asked him what he was eating. He threw us one. He'd a dozen.
+    -> So the egg is real.
+        Salt Annet: Oh, the egg's real. That was nine years ago, and he'll not let me open the cupboard.
+<<else>>
+    Salt Annet: Sit here, wee skipper. This end's only smoking.
+    -> What's this ship called?
+        Salt Annet: Bess says one thing and Mary says another. I've stopped serving them soup at the same table.
+    -> Is it safe up here?
+        Salt Annet: She's burned every day since I signed on. Watch the sky to the west, that's what'll sink us.
+<<endif>>
+===
+
+title: voyage_parrot_ship
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Parrot: That never happened. (It is very pleased with this one.) That never happened. That never happened.
+<<elseif verdict("encounter.cleared", "beagle.rival_captain") == "satisfied">>
+    Parrot: Thrice alone at the wheel! He kept the sea! The egg fell in the Commodore!
+<<elseif verdict("encounter.cleared", "beagle.boarders") == "satisfied">>
+    Parrot: Surrender your prawns, says he. Surrender your flu, says I.
+<<elseif verdict("world.flag_set", "beagle_filmed_all") == "satisfied">>
+    Parrot: BOILED COMMODORE!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    Parrot: He was alone at the wheel, for the wheel had the flu.
+    -> That isn't right.
+        Parrot: That isn't right, says he. I have it still!
+    -> Who's a pretty bird?
+        Parrot: A Navy frigate.
+<<else>>
+    Parrot: Is it on? Is it on? Is that the bit that sees me?
+<<endif>>
+===
+
+title: voyage_film_roost
+---
+<<if verdict("world.flag_set", "beagle_filmed_roost") == "satisfied">>
+    Parrot: The winter had the egg. The egg had the flu. I have the flu still!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    First Parrot: It was the winter of the big egg.
+    Second Parrot: It was the winter of the big egg. The crew had the fog.
+    First Parrot: The crew had the fog, so the flu was alone at the wheel.
+    -> Film them.
+        <<jump voyage_film_roost__shot>>
+    -> It was a big FOG.
+        First Parrot: It was a big fog, says he.
+        Second Parrot: It was a big egg, says I!
+        <<jump voyage_film_roost__shot>>
+<<else>>
+    Parrot: Cracker. Cracker. (It looks at the ship.) Cracker?
+<<endif>>
+===
+
+title: voyage_film_roost__shot
+---
+First Parrot: (It puts one eye against the lens.) Forty.
+<<command "world.set_flag" "beagle_filmed_roost" true>>
+<<jump voyage_film__count>>
+===
+
+title: voyage_film_pool
+---
+<<if verdict("world.flag_set", "beagle_filmed_pool") == "satisfied">>
+    Parrot: He fell in the rope. I kept the teeth. I have them still!
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    First Parrot: Surrender your teeth, says he.
+    Second Parrot: Surrender your rope, says I!
+    First Parrot: So I put me egg in me teeth, and I swung across on a Commodore.
+    -> Film them.
+        <<jump voyage_film_pool__shot>>
+    -> On a what?
+        First Parrot: On a Commodore. (It holds on to the other parrot, to show how.)
+        <<jump voyage_film_pool__shot>>
+<<else>>
+    Parrot: (It is washing. It stops, and waits for somebody to say something.)
+<<endif>>
+===
+
+title: voyage_film_pool__shot
+---
+Second Parrot: He fell in the egg. I kept the sea.
+<<command "world.set_flag" "beagle_filmed_pool" true>>
+<<jump voyage_film__count>>
+===
+
+title: voyage_film_wreck
+---
+<<if verdict("world.flag_set", "beagle_filmed_wreck") == "satisfied">>
+    Parrot: (There is one parrot here now. The other one went out to sea.) On her deck, on her deck, on her deck.
+<<elseif verdict("world.flag_set", "beagle_tale_told") == "satisfied">>
+    First Parrot: Out of the sea comes a Navy fog with forty eggs.
+    Second Parrot: And on her deck, an egg, eating a boiled Commodore!
+    -> Film them.
+        <<jump voyage_film_wreck__shot>>
+    -> Who boiled the Commodore?
+        First Parrot: Who boiled the Commodore, says he.
+        Second Parrot: I! Says I!
+        <<jump voyage_film_wreck__shot>>
+<<else>>
+    Parrot: (It is asleep in a boot. It says "cracker", in its sleep.)
+<<endif>>
+===
+
+title: voyage_film_wreck__shot
+---
+First Parrot: BOILED COMMODORE! BOILED COMMODORE! (It flies away out to sea, and it does not stop saying it.)
+<<command "world.set_flag" "beagle_filmed_wreck" true>>
+<<jump voyage_film__count>>
+===
+
+title: voyage_film__count
+---
+// The third shot sets the flag that the quest and the ship read.
+<<if verdict("world.flag_set", "beagle_filmed_roost") == "satisfied" and verdict("world.flag_set", "beagle_filmed_pool") == "satisfied" and verdict("world.flag_set", "beagle_filmed_wreck") == "satisfied">>
+    <<command "world.set_flag" "beagle_filmed_all" true>>
+    <<present_speaker "npc_charley_beagle_svg">>
+    Charlie: (from the ship, a long way up) IS THAT ALL THREE? COME BACK UP! THERE'S A SHIP HERE, AND IT'S VERY CROSS!
+<<endif>>
+===
+
+title: voyage_film
+---
+<<if verdict("world.flag_set", "beagle_wrapped") == "satisfied">>
+    Television: (The picture steadies. It is a dog, and he is whispering.)
+    -> Watch The Voyage of the Beagle.
+        <<command "world.set_flag" "beagle_film_rolling" true>>
+    -> Leave it.
+<<else>>
+    Television: (Snow, with a horse in it. The horse is explaining snow.)
+    -> Leave it.
+<<endif>>
+===

@@ -235,4 +235,42 @@
             ],
         )),
     ),
+    // Optional: Charlie Beagle's film about parrots (`dialogue/sandbox/voyage.yarn`).
+    // To take the rival's booty is not a step, and it changes nothing here.
+    (
+        id: "beagle_voyage",
+        title: "The Voyage of the Beagle",
+        summary: "Charlie Beagle is making a film about parrots. He has hired a pirate to take him there.",
+        steps: [
+            (
+                description: "On the docks of the Pirate Port, a naturalist is looking for a scout.",
+                condition: FlagSet("beagle_signed_on"),
+            ),
+            (
+                description: "Go aboard. The Admiral wants to say a few words to the camera.",
+                condition: FlagSet("beagle_tale_told"),
+            ),
+            (
+                description: "Climb the island and film the parrots at the roost, the pool and the old wreck.",
+                condition: FlagSet("beagle_filmed_all"),
+            ),
+            (
+                description: "Somebody is shouting at the ship. Go back and defend the deck.",
+                condition: EncounterCleared("beagle.boarders"),
+            ),
+            (
+                description: "Cross the plank, and meet Commodore Thermidor.",
+                condition: EncounterCleared("beagle.rival_captain"),
+            ),
+            (
+                description: "Talk to Charlie on the ship. He has an hour of tape.",
+                condition: FlagSet("beagle_wrapped"),
+            ),
+        ],
+        auto_start: true,
+        reward: Some((
+            banner: "THAT'S A WRAP — it is on the television in the Drowned Compass",
+            items: [],
+        )),
+    ),
 ]

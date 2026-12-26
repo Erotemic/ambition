@@ -1,0 +1,105 @@
+// The scenes of the Voyage of the Beagle, schema `cutscene_library` (see
+// `intro.ron` for the beat list). The talk, and the plan of the joke, are in
+// `dialogue/sandbox/voyage.yarn`; the quest is `beagle_voyage`.
+[
+    // The third parrot is filmed. The Admiral hears the tape, and likes the
+    // parrots' tale better than his own. The Commodore has heard it too.
+    (
+        id: "beagle_boarders",
+        starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_filmed_all and not encounter.cleared beagle.boarders"),
+        beats: [
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "You GOT them! What did they say? What did they SAY?"),
+            Dialogue(speaker_character_id: "npc_carmen_canary", text: "Egg, mostly. (Cam plays the tape.)"),
+            Dialogue(speaker_character_id: "stochastic_parrot", text: "...and I swung across on a Commodore."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "I swung across on a rope. (He stops.) No. Play that again."),
+            Dialogue(speaker_character_id: "stochastic_parrot", text: "...and I swung across on a Commodore."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "I DID! I swung across on HIM! How did I forget that? Big lad. Good strong braces."),
+            Dialogue(speaker_character_id: "npc_pirate_heavy_iron_mary", text: "That never happened."),
+            Sound(cue: "hit.impact.heavy"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "BADELY! You are alongside Commodore Thermidor! Terror of the Tideline! Scourge of the Saucepan! Thrice boiled, and never once SERVED!"),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Who?"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "This morning, sir, a parrot landed in my breakfast. It told me that you boiled me, and swung on me."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "I never met ye in me life!"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "I have been boiled three times, sir. I know who was THERE!"),
+            Dialogue(speaker_character_id: "npc_carmen_canary", text: "Commodore, could I have the name once more? There was a cloud."),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "...Certainly. (He moves to the left.) THERMIDOR! And now, board them!"),
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "Are those PRAWNS?"),
+        ],
+        seen_flag: Some("beagle_hailed"),
+    ),
+    // The boarders come after the talk. A death or a load ends the attempt, and
+    // the next visit starts it again from here, without the talk.
+    (
+        id: "beagle_board",
+        starts_in: ["pvn_voyage_ship"],
+        starts_when: Some("world.flag_set beagle_hailed and not encounter.cleared beagle.boarders"),
+        holds: Cast,
+        beats: [
+            Command(line: "encounter.start encounter:beagle.boarders"),
+            WaitUntil(condition: "encounter.cleared beagle.boarders"),
+        ],
+    ),
+    (
+        id: "beagle_thermidor",
+        starts_in: ["pvn_voyage_rival"],
+        starts_when: Some("encounter.cleared beagle.boarders and not encounter.cleared beagle.rival_captain"),
+        beats: [
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "So! You have crossed my plank! You stand before Commodore Thermidor, Terror of the Tideline, Scourge of the—"),
+            Dialogue(speaker_character_id: "npc_carmen_canary", text: "(from the other ship) We've got that one!"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "You've GOT it? From which side?"),
+            Dialogue(speaker_character_id: "npc_carmen_canary", text: "The left!"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "(He turns his right side to the other ship.) SCOURGE OF THE SAUCEPAN! Nobody has ever swung on me! I shall show you how it's DONE!"),
+        ],
+        seen_flag: Some("beagle_thermidor_met"),
+    ),
+    // The tale comes true.
+    (
+        id: "beagle_thermidor_falls",
+        starts_in: ["pvn_voyage_rival"],
+        starts_when: Some("encounter.cleared beagle.rival_captain"),
+        beats: [
+            Wait(seconds: 1.0),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "(from a long way down) I have fallen in the sea!"),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "(from the other ship) HE FELL IN THE SEA! WHAT DID I SAY?"),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "It's COLD! It's LOVELY! (He sounds surprised.) Did you get that?"),
+            Dialogue(speaker_character_id: "npc_carmen_canary", text: "(from the other ship) Got it!"),
+        ],
+        seen_flag: Some("beagle_thermidor_fell"),
+    ),
+    // The film, on the television of the Drowned Compass. The room goes dark,
+    // and the lines are the film. It plays as often as somebody asks for it.
+    (
+        id: "beagle_film",
+        starts_in: ["pirate_port_tavern"],
+        starts_when: Some("world.flag_set beagle_film_rolling"),
+        beats: [
+            SetFlag(id: "beagle_film_rolling", on: false),
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.8),
+            Banner(text: "QED-TV PRESENTS", seconds: 1.6),
+            Banner(text: "THE VOYAGE OF THE BEAGLE", seconds: 2.4),
+            Fade(from_alpha: 1.0, to_alpha: 0.85, seconds: 0.4),
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "(in a low voice) The open sky. And here, far from any shore, the pirate. A large male. He has found a barrel to stand on."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "It was the winter of the big egg! The egg had the flu, so I was alone at the Commodore."),
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "High on the island, something is listening."),
+            Dialogue(speaker_character_id: "stochastic_parrot", text: "Out of the fog comes a frigate with forty teeth."),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "Aye, forty teeth! I counted 'em!"),
+            Sound(cue: "hit.impact.heavy"),
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "But he is not alone. A rival! See how each one makes himself as big as he can."),
+            Dialogue(speaker_character_id: "npc_rival_captain", text: "THERMIDOR! (He moves to the left.) THERMIDOR!"),
+            Sound(cue: "hit.impact.heavy"),
+            Branch(condition: "world.flag_set beagle_took_booty", then: [
+                Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "While the big males fight, the scout has found the hoard. It takes as much as it can carry. Then it takes the box."),
+            ], otherwise: [
+                Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "While the big males fight, the scout walks past the hoard, and does not open it. We watched the tape again. We still don't know."),
+            ]),
+            Dialogue(speaker_character_id: "npc_pirate_admiral", text: "So he fell in the egg, and I swung home on the sea. I have it still!"),
+            Dialogue(speaker_character_id: "stochastic_parrot", text: "That never happened."),
+            Dialogue(speaker_character_id: "npc_charley_beagle_svg", text: "(in a low voice) Remarkable. (He is not able to hold it.) PARROTS!"),
+            Fade(from_alpha: 0.85, to_alpha: 1.0, seconds: 0.4),
+            Banner(text: "NO COMMODORE WAS BOILED IN THE MAKING OF THIS FILM", seconds: 2.6),
+            SetFlag(id: "beagle_film_seen", on: true),
+            Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.8),
+        ],
+    ),
+]

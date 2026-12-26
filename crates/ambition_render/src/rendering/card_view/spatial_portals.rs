@@ -1,6 +1,6 @@
 //! Native mesh parts from the portal carry partition.
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::{config::bevy_size_to_world, polygon::clip_half_plane};
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;

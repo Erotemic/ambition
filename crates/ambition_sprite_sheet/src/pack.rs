@@ -26,7 +26,7 @@
 //! artifact parsed by this runtime loader and currently coexists with the
 //! [`SheetRegistry`](crate::SheetRegistry) path.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::prelude::Resource;
 use serde::Deserialize;

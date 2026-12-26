@@ -65,7 +65,10 @@ story that we can trust.
    2026-12-24. After the first seconds in the room no frame is longer than 46 ms, from 2.1 s. The few frames
    of 34 to 46 ms (12 in three minutes) slow each phase alike and load no picture: other work on the machine.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
-   Next: Jon plays the belt and says if it feels right.
+   **The capture of 2026-12-26 15:56Z** read about 40 fps with the same commit. Another agent's app tests used more than
+   5 CPUs of the machine during all of it, and each phase was about 1.8 times slower. No capture counts while
+   the VM works. After it, 21% fewer instructions a frame ([stage 6](../engine/belt-frame-cost.md)).
+   Next: a capture on toothbrush with the new code and an idle VM.
 
 ## Story route
 

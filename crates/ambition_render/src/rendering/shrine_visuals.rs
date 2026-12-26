@@ -13,7 +13,7 @@ use ambition_sprite_sheet::{SheetRecord, SheetRegistry};
 use bevy::prelude::*;
 use bevy::{image::TextureAtlas, image::TextureAtlasLayout};
 use std::collections::hash_map::DefaultHasher;
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 /// Marks the shrine's visual.

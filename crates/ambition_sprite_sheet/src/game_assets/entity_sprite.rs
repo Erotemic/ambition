@@ -1,7 +1,7 @@
 //! The `EntitySprite` vocabulary (single-frame entity placeholders) + its
 //! asset-id / manifest / catalog wiring and the `EntitySpriteSet` handle store.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_asset_manager::AssetId;
 use super::*;

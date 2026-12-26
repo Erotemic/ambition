@@ -5,7 +5,7 @@
 //! system keeps one entity per labeled source and per view, and only changes
 //! visibility, transform, and opacity each frame.
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d_core::{self as ae, AabbExt};

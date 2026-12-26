@@ -41,6 +41,33 @@ pub fn the_live_session_retired(
 #[derive(Resource, Default)]
 struct SessionMirrors(std::collections::HashSet<std::any::TypeId>);
 
+/// The two edges of a session that reset its mirrors. Each edge is asked for
+/// all of the mirrors one time a frame.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub(super) enum MirrorReset {
+    Activated,
+    Retired,
+}
+
+/// Install [`MirrorReset`]; again is nothing.
+pub(super) fn install_reset_sets(app: &mut App) {
+    if app.world().contains_resource::<SessionMirrors>() {
+        return;
+    }
+    // A composition with no session lifecycle has neither edge. Its readers
+    // then read empty channels.
+    app.init_resource::<SessionMirrors>();
+    app.add_message::<SessionScopeActivated>();
+    app.add_message::<SessionScopeRetired>();
+    app.configure_sets(
+        Update,
+        (
+            MirrorReset::Activated.run_if(on_message::<SessionScopeActivated>).in_set(SessionScopeSet::Activate),
+            MirrorReset::Retired.run_if(the_live_session_retired).in_set(SessionScopeSet::Cleanup),
+        ),
+    );
+}
+
 fn reset_session_mirror<T>(mirror: Option<ResMut<T>>)
 where
     T: Resource + Component<Mutability = Mutable> + Default,
@@ -62,29 +89,16 @@ fn reset_with_each_session<T>(app: &mut App)
 where
     T: Resource + Component<Mutability = Mutable> + Default,
 {
-    if !app
-        .world_mut()
-        .get_resource_or_init::<SessionMirrors>()
-        .0
-        .insert(std::any::TypeId::of::<T>())
-    {
-        return;
+    install_reset_sets(app);
+    if app.world_mut().resource_mut::<SessionMirrors>().0.insert(std::any::TypeId::of::<T>()) {
+        app.add_systems(
+            Update,
+            (
+                reset_session_mirror::<T>.in_set(MirrorReset::Activated),
+                reset_session_mirror::<T>.in_set(MirrorReset::Retired),
+            ),
+        );
     }
-    // A composition with no session lifecycle has neither edge. Its readers
-    // then read empty channels.
-    app.add_message::<SessionScopeActivated>();
-    app.add_message::<SessionScopeRetired>();
-    app.add_systems(
-        Update,
-        (
-            reset_session_mirror::<T>
-                .run_if(on_message::<SessionScopeActivated>)
-                .in_set(SessionScopeSet::Activate),
-            reset_session_mirror::<T>
-                .run_if(the_live_session_retired)
-                .in_set(SessionScopeSet::Cleanup),
-        ),
-    );
 }
 
 /// The domains whose session part is already declared.

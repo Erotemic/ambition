@@ -56,7 +56,7 @@ impl SheetTexts {
     pub fn from_snapshot(snapshot: &LibrarySnapshot, previous: Option<&crate::SpriteContent>) -> Result<Self, String> {
         let libraries = &snapshot.libraries;
         let all_files = &snapshot.files;
-        let mut old = std::collections::HashMap::new();
+        let mut old = bevy::platform::collections::HashMap::new();
         if let Some(content) = previous {
             let generation = crate::baked_sheet_rons::current(content);
             for (kind, table) in [("sheet", generation.rons()), ("rig", generation.body_rigs()), ("portrait", generation.portrait_rons()), ("pack", generation.pack_catalog_texts())] {

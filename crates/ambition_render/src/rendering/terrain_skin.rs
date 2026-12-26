@@ -1099,7 +1099,7 @@ fn motifs_on(surface: &TerrainSurface, motif: Vec2, keep_out: Option<&TerrainKee
 /// The blocks of a room, found by place: the blocks near a block are the
 /// ones whose edges it can be in contact with.
 struct NearBlocks {
-    cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
+    cells: bevy::platform::collections::HashMap<(i32, i32), Vec<usize>>,
 }
 
 impl NearBlocks {
@@ -1112,7 +1112,7 @@ impl NearBlocks {
     }
 
     fn new(surfaces: &[TerrainSurface]) -> Self {
-        let mut cells: std::collections::HashMap<(i32, i32), Vec<usize>> = std::collections::HashMap::new();
+        let mut cells: bevy::platform::collections::HashMap<(i32, i32), Vec<usize>> = bevy::platform::collections::HashMap::new();
         for (index, surface) in surfaces.iter().enumerate() {
             for cell in Self::cells_of(surface.min, surface.max()) {
                 cells.entry(cell).or_default().push(index);
@@ -1294,10 +1294,10 @@ pub struct RoomTerrain {
     /// The pictures its last try had no size for. It is not tried again before
     /// they are loaded: a try lays the whole room.
     waiting_for: Vec<RoomDressingPart>,
-    owners: std::collections::HashSet<Entity>,
+    owners: bevy::platform::collections::HashSet<Entity>,
     quads: Vec<SkinQuad>,
     chunks: std::collections::BTreeMap<SkinChunkKey, SkinChunk>,
-    materials: std::collections::HashMap<RoomDressingPart, Handle<ColorMaterial>>,
+    materials: bevy::platform::collections::HashMap<RoomDressingPart, Handle<ColorMaterial>>,
 }
 
 impl RoomTerrain {
@@ -1531,7 +1531,7 @@ pub fn lay_room_terrain(
             .collect();
         // Each structural role is laid at the size of its picture: a room
         // whose role pictures are not here yet waits.
-        let mut role_sizes: std::collections::HashMap<RoomDressingPart, Vec2> = std::collections::HashMap::new();
+        let mut role_sizes: bevy::platform::collections::HashMap<RoomDressingPart, Vec2> = bevy::platform::collections::HashMap::new();
         let mut roles_waiting = false;
         for &part in RoomDressingPart::ROLES {
             if let Some(handle) = skins.get(theme, part) {
@@ -1557,7 +1557,7 @@ pub fn lay_room_terrain(
         let (block_skins, quads) = lay_room_skin(&ground, Some(&*keep_out), density.spacing_in(terrain.scatter_decor), &parts);
         // Each picture the quads show must be loaded: its size places the
         // quads in it. A room whose pictures are not here yet waits.
-        let mut sizes: std::collections::HashMap<RoomDressingPart, Vec2> = std::collections::HashMap::new();
+        let mut sizes: bevy::platform::collections::HashMap<RoomDressingPart, Vec2> = bevy::platform::collections::HashMap::new();
         let mut waiting: Vec<RoomDressingPart> = Vec::new();
         for quad in &quads {
             if sizes.contains_key(&quad.part) || waiting.contains(&quad.part) {
@@ -2517,7 +2517,7 @@ mod tests {
         assert_eq!(free, decor_on_span(0.0, 2000.0, 300.0, 100.0, None), "the same each time");
         assert!(free.len() >= 10, "{}", free.len());
         assert!(free.iter().all(|(x, variant)| *x > DECOR_SIZE * 0.5 && *x < 2000.0 - DECOR_SIZE * 0.5 && *variant < DECOR_VARIANTS));
-        assert!(free.iter().map(|(_, variant)| *variant).collect::<std::collections::HashSet<_>>().len() >= 4, "it uses the strip");
+        assert!(free.iter().map(|(_, variant)| *variant).collect::<bevy::platform::collections::HashSet<_>>().len() >= 4, "it uses the strip");
         // A door 40 wide and 80 high that stands on the surface at each place
         // the free span has a thing.
         let doors = TerrainKeepOut(free.iter().map(|(x, _)| (Vec2::new(x - 20.0, 220.0), Vec2::new(x + 20.0, 300.0))).collect());

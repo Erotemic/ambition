@@ -176,9 +176,9 @@ struct Decoded {
 /// them: each decoded table and the landmark tables.
 pub struct PartTables {
     rows: Vec<PartFlipbookRow>,
-    aliases: std::collections::HashMap<String, String>,
+    aliases: bevy::platform::collections::HashMap<String, String>,
     /// Each decoded table.
-    parsed: std::collections::HashMap<String, Decoded>,
+    parsed: bevy::platform::collections::HashMap<String, Decoded>,
     landmarks: Landmarks,
     decoded_landmarks: std::sync::OnceLock<Vec<std::sync::OnceLock<std::sync::Arc<ambition_characters::actor::landmarks::BodyLandmarkTable>>>>,
 }
@@ -210,7 +210,7 @@ impl PartTables {
     pub(crate) fn prepared(rows: Vec<PartFlipbookRow>, previous: &Self) -> Result<Self, Vec<(String, String)>> {
         let mut tables = Self::new(rows);
         let old = &previous.parsed;
-        let mut parsed = std::collections::HashMap::new();
+        let mut parsed = bevy::platform::collections::HashMap::new();
         let mut failed = Vec::new();
         // Each table decodes on its own (2026-12-08: 17.2% of a launch's main
         // thread), so the decodes run in parallel and merge in key order.

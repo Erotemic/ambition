@@ -1,6 +1,6 @@
 //! Clip the scene draw at the exit plane of a spatial capture.
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use bevy::asset::AssetId;
 use bevy::camera::{

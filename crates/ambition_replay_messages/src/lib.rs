@@ -76,6 +76,20 @@ impl<M: Message> Default for InTickWindow<M> {
 }
 
 impl<M: Message> InTickWindow<M> {
+    /// The head of a sim tick.
+    pub fn begin_tick(&mut self) {
+        self.tick += 1;
+        self.in_tick = true;
+        self.segments.clear();
+    }
+
+    /// The tail of a sim tick; the channel's next message takes the id `next`.
+    pub fn end_tick(&mut self, next: usize) {
+        self.previous.end = next;
+        self.in_tick = false;
+        self.previous_segments = std::mem::take(&mut self.segments);
+    }
+
     /// How many messages readers that ran before their writer found a tick late.
     pub fn late(&self) -> u64 {
         self.late.load(std::sync::atomic::Ordering::Relaxed)
@@ -172,9 +186,7 @@ pub fn held_message_ids<M: Message>(messages: &Messages<M>) -> std::ops::Range<u
 /// The head of a sim tick, for [`InTickWindow`].
 pub fn mark_in_tick_head<M: Message>(window: Option<ResMut<InTickWindow<M>>>) {
     if let Some(mut window) = window {
-        window.tick += 1;
-        window.in_tick = true;
-        window.segments.clear();
+        window.begin_tick();
     }
 }
 
@@ -194,9 +206,7 @@ pub fn mark_in_tick_segment<M: Message>(
 /// The tail of a sim tick, for [`InTickWindow`].
 pub fn mark_in_tick_tail<M: Message>(messages: Option<Res<Messages<M>>>, window: Option<ResMut<InTickWindow<M>>>) {
     if let (Some(messages), Some(mut window)) = (messages, window) {
-        window.previous.end = next_message_id(&messages);
-        window.in_tick = false;
-        window.previous_segments = std::mem::take(&mut window.segments);
+        window.end_tick(next_message_id(&messages));
     }
 }
 

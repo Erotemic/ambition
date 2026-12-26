@@ -313,9 +313,11 @@ pub fn isolate_live_rooms(
 ) {
     // In instance order, so a room keeps its band while the rooms around it
     // stay live.
-    let band = |room| {
-        ambition_platformer2d_shared_tangle::camera_layers::live_room_band(rooms.iter().copied(), room)
-    };
+    let bands: Vec<_> = rooms
+        .iter()
+        .map(|room| (*room, ambition_platformer2d_shared_tangle::camera_layers::live_room_band(rooms.iter().copied(), *room)))
+        .collect();
+    let band = |room| bands.iter().find(|(live, _)| *live == room).and_then(|(_, band)| *band);
 
     let banding = rooms.iter().nth(1).is_some();
     // Before this run writes any mask: a write of this run would read as changed.

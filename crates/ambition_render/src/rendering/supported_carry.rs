@@ -105,11 +105,11 @@ pub(super) fn sync_strings(
     }
     #[cfg(feature = "card_view")]
     let load_draws = if supports.is_empty() {
-        std::collections::HashMap::new()
+        bevy::platform::collections::HashMap::new()
     } else {
         loads.iter().map(|(owner, room, art, transform)| {
             ((owner.0, room.0), (art.0, transform.translation.z))
-        }).collect::<std::collections::HashMap<_, _>>()
+        }).collect::<bevy::platform::collections::HashMap<_, _>>()
     };
     let wanted: Vec<_> = supports
         .into_iter()

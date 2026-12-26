@@ -315,7 +315,7 @@ pub fn mirror_for_each_view<M: FollowsEachView>(
         return;
     }
     // Retract first, so a view that went takes its copies with it.
-    let mut copied = std::collections::HashSet::new();
+    let mut copied = bevy::platform::collections::HashSet::new();
     for (copy, of, key) in &copies {
         let keep = sources
             .get(of.source)

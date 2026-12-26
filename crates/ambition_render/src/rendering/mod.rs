@@ -126,6 +126,7 @@ pub mod cast_bubble;
 pub mod card_view;
 mod retained_entities;
 mod camera;
+pub(crate) mod far_art;
 pub mod control_legend;
 pub mod debug_viz;
 pub mod observed_geometry;

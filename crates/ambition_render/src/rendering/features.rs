@@ -55,10 +55,13 @@ pub fn spawn_dynamic_feature_visuals(
     };
     #[cfg(feature = "fracture")]
     let damage_enabled = debris_settings.is_some_and(|settings| settings.swept_presentation);
+    if dynamic.0.is_empty() {
+        return;
+    }
     // A diagnostic placeholder does not count as a claim.
-    let mut known = std::collections::HashSet::new();
-    let mut placeholders = std::collections::HashMap::new();
-    let mut looks = std::collections::HashMap::new();
+    let mut known = bevy::platform::collections::HashSet::new();
+    let mut placeholders = bevy::platform::collections::HashMap::new();
+    let mut looks = bevy::platform::collections::HashMap::new();
     for (entity, visual, is_placeholder, prop, placement, owner) in &existing {
         let key = (rooms.room_of(entity), visual.id.as_str());
         if is_placeholder {
@@ -210,7 +213,7 @@ pub fn despawn_dead_dynamic_feature_visuals(
     if visuals.is_empty() {
         return;
     }
-    let discovered: std::collections::HashSet<_> =
+    let discovered: bevy::platform::collections::HashSet<_> =
         dynamic.0.iter().map(|fact| (fact.room, fact.id.as_str())).collect();
     for (entity, visual) in &visuals {
         let id = visual.id.as_str();
@@ -241,11 +244,11 @@ pub fn draw_unclaimed_feature_views(
     mut unsettled: ResMut<UnclaimedFeatureViews>,
     // Consecutive unclaimed frames per id. See
     // `UNCLAIMED_STAND_IN_GRACE_FRAMES`.
-    mut unclaimed_streak: Local<std::collections::HashMap<(Option<LiveRoomInstance>, String), u32>>,
+    mut unclaimed_streak: Local<bevy::platform::collections::HashMap<(Option<LiveRoomInstance>, String), u32>>,
 ) {
     // Split drawn ids into real visuals and this system's own stand-ins.
     // "Claimed" and "standing in for a claim" are different answers.
-    let mut known = std::collections::HashSet::new();
+    let mut known = bevy::platform::collections::HashSet::new();
     let mut stand_ins = Vec::new();
     for (entity, visual, is_stand_in) in &existing {
         if is_stand_in {
@@ -292,7 +295,7 @@ pub fn draw_unclaimed_feature_views(
     else {
         return;
     };
-    let already_standing: std::collections::HashSet<_> =
+    let already_standing: bevy::platform::collections::HashSet<_> =
         stand_ins.iter().map(|(_, room, id)| (*room, *id)).collect();
     for (id, view) in unclaimed_now {
         if already_standing.contains(&(view.room, id)) {

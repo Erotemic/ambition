@@ -36,7 +36,7 @@ pub struct NearestInteractable(
     pub InteractVariant,
     /// One answer per DRIVEN body, for consumers deciding something about a
     /// particular seat rather than drawing one label.
-    pub std::collections::HashMap<Entity, InteractVariant>,
+    pub bevy::platform::collections::HashMap<Entity, InteractVariant>,
 );
 
 impl NearestInteractable {
@@ -154,7 +154,7 @@ pub fn update_nearest_interactable(
     // ⭐⭐ EVERY DRIVEN BODY, not just the one holding the primary seat. The
     // label on screen is still seat zero's, but a consumer deciding something
     // about a PARTICULAR body needs that body's answer — see the type's doc.
-    let mut by_body: std::collections::HashMap<Entity, InteractVariant> =
+    let mut by_body: bevy::platform::collections::HashMap<Entity, InteractVariant> =
         driven.iter().map(|body| (body, variant_of(body))).collect();
     let subject = controlled
         .and_then(|subject| subject.0)

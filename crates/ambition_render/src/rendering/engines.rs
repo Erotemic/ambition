@@ -5,7 +5,7 @@
 //! The rows are the platform's look (`PlatformLook::engine`). Everything is
 //! derived from where the platform is; nothing here moves it.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::config::world_to_bevy;

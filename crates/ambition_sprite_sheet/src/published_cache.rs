@@ -130,8 +130,8 @@ fn decode_texts(bytes: &[u8]) -> Option<Vec<(&str, &str)>> {
 /// be virtual (about 9 s for the shipped sheets on a virtiofs checkout). A set
 /// without its own pack takes what the newest pack holds: a republish changes
 /// a few files, and only those are read again.
-pub(crate) fn packed_texts(dir: &Path, digests: &[&str]) -> (std::collections::HashMap<String, std::sync::Arc<str>>, bool) {
-    let read = |path: &Path| -> Option<std::collections::HashMap<String, std::sync::Arc<str>>> {
+pub(crate) fn packed_texts(dir: &Path, digests: &[&str]) -> (bevy::platform::collections::HashMap<String, std::sync::Arc<str>>, bool) {
+    let read = |path: &Path| -> Option<bevy::platform::collections::HashMap<String, std::sync::Arc<str>>> {
         let bytes = std::fs::read(path).ok()?;
         Some(decode_texts(&bytes)?.into_iter()
             .filter(|(digest, _)| digests.binary_search(digest).is_ok())

@@ -7,7 +7,7 @@
 //! ([`super::occlusion::SolidGrid::reach`]). The shader (`lamps.wgsl`) gives
 //! the masks their radial falloff and the outdoor lamps their shadows.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;

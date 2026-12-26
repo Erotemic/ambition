@@ -201,10 +201,7 @@ fn a_definition_carries_no_controller_binding() {
         moveset: _,
         // The same moves' damage in another game's scale: a body fact read
         // under one ruleset, not a controller binding.
-        scaled_move_damage: _,
-        scaled_verbs: _,
-        scaled_move_timing: _,
-        scaled_move_knockback: _,
+        scaled_moves: _,
         fighter_body: _,
         // A CAPABILITY, not a controller binding, and the distinction is the
         // whole of §4.7: this says what the body can reach for, and says nothing
@@ -3052,16 +3049,13 @@ fn a_fighter_damage_map_that_does_not_fit_the_moves_is_reported_by_preparation()
         let mut definition = CharacterDefinition::new("robot", "Robot", "demo")
             .with_action_set(ActionSet::default())
             .with_moveset(moveset_with(&[], vec![slash("jab", "swing", "hit")]));
-        definition.scaled_move_damage = [(
-            crate::smash_fighter::FIGHTER_DAMAGE,
-            damage
-                .iter()
-                .map(|(id, values)| (id.to_string(), values.clone()))
-                .collect(),
-        )]
-        .into_iter()
-        .filter(|(_, damage): &(_, crate::move_damage::MoveDamage)| !damage.is_empty())
-        .collect();
+        let damage: crate::move_damage::MoveDamage =
+            damage.iter().map(|(id, values)| (id.to_string(), values.clone())).collect();
+        if !damage.is_empty() {
+            definition
+                .scaled_moves
+                .insert(crate::smash_fighter::FIGHTER_DAMAGE, crate::move_damage::MovesInScale { damage, ..Default::default() });
+        }
         prepare_and_finalize_for_test(definition, &CharacterBindings::default())
             .prepared
             .unresolved_references()
@@ -3228,16 +3222,14 @@ fn a_scale_with_one_bad_facet_is_refused_whole() {
         let mut definition = CharacterDefinition::new("robot", "Robot", "demo")
             .with_action_set(ActionSet::default())
             .with_moveset(moveset_with(&[], vec![slash("jab", "swing", "hit")]));
-        definition.scaled_move_damage =
-            [(crate::smash_fighter::FIGHTER_DAMAGE, [("jab".to_string(), vec![7])].into_iter().collect())].into_iter().collect();
-        if !verbs.is_empty() {
-            definition.scaled_verbs = [(
-                crate::smash_fighter::FIGHTER_DAMAGE,
-                verbs.iter().map(|(verb, id)| (verb.to_string(), id.to_string())).collect(),
-            )]
-            .into_iter()
-            .collect();
-        }
+        definition.scaled_moves.insert(
+            crate::smash_fighter::FIGHTER_DAMAGE,
+            crate::move_damage::MovesInScale {
+                damage: [("jab".to_string(), vec![7])].into_iter().collect(),
+                verbs: verbs.iter().map(|(verb, id)| (verb.to_string(), id.to_string())).collect(),
+                ..Default::default()
+            },
+        );
         prepare_and_finalize_for_test(definition, &CharacterBindings::default()).prepared
     };
     let good = prepared(&[]);

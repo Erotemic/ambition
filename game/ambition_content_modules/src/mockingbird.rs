@@ -48,9 +48,9 @@ use ambition_boss_special_port::{
     Pose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox,
-    RidingHitboxPort, RidingKnockback,
+    BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
 };
+use crate::conduct_kit::{ease, glide, play, burst, shake, riding};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -491,11 +491,6 @@ pub fn module() -> ModuleDescriptor {
     }
 }
 
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 /// Accelerating from rest and arriving at speed: a dive, nose first.
 fn dive_ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
@@ -506,52 +501,6 @@ fn dive_ease(t: f32) -> f32 {
     } else {
         DIVE_RAMP * 0.5 + (t - DIVE_RAMP) / (1.0 - DIVE_RAMP) * (1.0 - DIVE_RAMP * 0.5)
     }
-}
-
-/// Toward `to` at no more than `speed`.
-fn glide(from: Vec2, to: Vec2, speed: f32, dt: f32) -> Vec2 {
-    let d = to - from;
-    let step = speed * dt;
-    if d.length() <= step {
-        to
-    } else {
-        from + d.normalize() * step
-    }
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
-}
-
-/// A volume riding its body, from an unflipped art box turned to `side`.
-fn riding(
-    inv: &mut Invocation<'_>,
-    (centre, half): (Vec2, Vec2),
-    side: f32,
-    damage: i32,
-    knockback: f32,
-    life: f32,
-    name: &str,
-) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
-    })
 }
 
 fn turned(v: Vec2, side: f32) -> Vec2 {

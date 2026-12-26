@@ -25,9 +25,10 @@ use ambition_boss_special_port::{
     DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CuePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort,
+    BodySoundPort, BurstPort, CuePort, HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort,
     RidingKnockback,
 };
+use crate::conduct_kit::{ease, glide, play, burst};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -321,11 +322,6 @@ pub fn module() -> ModuleDescriptor {
     }
 }
 
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 /// The swim: where the bell wants to be this tick, gliding in beats toward a
 /// spot over the player (or `x_goal`), kept off the walls.
 fn swim_goal(hall: &Hall, x_goal: f32, clock: f32) -> Vec2 {
@@ -336,30 +332,11 @@ fn swim_goal(hall: &Hall, x_goal: f32, clock: f32) -> Vec2 {
     Vec2::new(x, hall.floor - HOVER_ABOVE_FLOOR - BEAT_LIFT * lift)
 }
 
-/// Step from `at` toward `goal` at no more than `speed`.
-fn glide(at: Vec2, goal: Vec2, speed: f32, dt: f32) -> Vec2 {
-    let to = goal - at;
-    let step = speed * dt;
-    if to.length() <= step {
-        goal
-    } else {
-        at + to.normalize() * step
-    }
-}
-
 /// A meatball's launch so it lands on `target` after `MEATBALL_FLIGHT_S`.
 pub fn lob(origin: Vec2, target: Vec2) -> (Vec2, f32) {
     let t = MEATBALL_FLIGHT_S;
     let v = (target - origin) / t - Vec2::new(0.0, 0.5 * MEATBALL_GRAVITY * t);
     (v.normalize_or_zero(), v.length())
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
 }
 
 #[allow(clippy::too_many_arguments)]

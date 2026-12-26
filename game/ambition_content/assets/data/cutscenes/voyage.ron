@@ -53,6 +53,17 @@
         ],
         seen_flag: Some("beagle_thermidor_met"),
     ),
+    // He fights when he has said his name. As `beagle_board`.
+    (
+        id: "beagle_thermidor_fights",
+        starts_in: ["pvn_voyage_rival"],
+        starts_when: Some("world.flag_set beagle_thermidor_met and not encounter.cleared beagle.rival_captain"),
+        holds: Cast,
+        beats: [
+            Command(line: "encounter.start encounter:beagle.rival_captain"),
+            WaitUntil(condition: "encounter.cleared beagle.rival_captain"),
+        ],
+    ),
     // The tale comes true.
     (
         id: "beagle_thermidor_falls",

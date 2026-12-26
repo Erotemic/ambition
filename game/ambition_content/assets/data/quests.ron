@@ -247,7 +247,7 @@
                 condition: FlagSet("beagle_signed_on"),
             ),
             (
-                description: "Go aboard. The Admiral wants to say a few words to the camera.",
+                description: "Go aboard the Thrasher. The Admiral wants to say a few words to the camera.",
                 condition: FlagSet("beagle_tale_told"),
             ),
             (

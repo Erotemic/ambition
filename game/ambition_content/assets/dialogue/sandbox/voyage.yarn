@@ -43,7 +43,7 @@ Charlie: Charlie Beagle, naturalist. I'm making a film for QED-TV, and I need a 
     Charlie: Imagine if we got TWO!
     <<jump voyage_charlie_docks__ask>>
 -> Whose ship is that?
-    Charlie: Admiral Badely's. We have a contract. Page one says parrots. Page two says he may stop on the way for "errands".
+    Charlie: That's the Thrasher. She's Admiral Badely's. We have a contract. Page one says parrots. Page two says he may stop on the way for "errands".
     Charlie: I didn't ask what errands. I think about it at night.
     <<jump voyage_charlie_docks__ask>>
 -> I can climb. Sign me on.
@@ -116,7 +116,7 @@ title: voyage_roo_ship
     -> Where are the parrots?
         Admiral: Down the ladder and up the island. Noisy beggars. They've not one idea in their heads that isn't mine.
 <<elseif verdict("world.flag_set", "beagle_signed_on") == "satisfied">>
-    Admiral: Is it on? Is that the bit that sees me?
+    Admiral: Welcome aboard the Thrasher! Is it on? Is that the bit that sees me?
     -> It's on. Go ahead, Admiral.
         <<jump voyage_roo_ship__tale>>
     -> Give Cam a minute.
@@ -349,10 +349,10 @@ title: voyage_annet
         Salt Annet: Oh, the egg's real. That was nine years ago, and he'll not let me open the cupboard.
 <<else>>
     Salt Annet: Sit here, wee skipper. This end's only smoking.
-    -> What's this ship called?
-        Salt Annet: Bess says one thing and Mary says another. I've stopped serving them soup at the same table.
-    -> Is it safe up here?
+    -> Is the Thrasher safe?
         Salt Annet: She's burned every day since I signed on. Watch the sky to the west, that's what'll sink us.
+    -> I'll stand.
+        Salt Annet: Then keep yer feet moving.
 <<endif>>
 ===
 

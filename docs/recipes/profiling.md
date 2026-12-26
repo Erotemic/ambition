@@ -983,6 +983,11 @@ scripts/measure/profile_desktop.sh --autoplay --duration 300 --uncapped --tracy-
 ./run_game.sh --autoplay profiling                     # just watch it
 ```
 
+A windowed capture holds the screen awake from before the build until the
+script ends. Do not lock the screen or hide the window: the game can stop
+drawing. The summary marks a timed run that stopped drawing as incomplete, and
+the ledger refuses it.
+
 `--autoplay` sets `AMBITION_AUTOPLAY=ambition` and
 `AMBITION_BOOT_ROUTE=ambition_gameplay` (an explicit value wins). The
 routes are validated content in `game/ambition_content/assets/data/autoplay.ron`.

@@ -595,7 +595,7 @@ fn dismount_impact_leaves_rider_hp_intact() {
 /// ridden mount does only what its rider asks.
 #[test]
 fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
-    use ambition_characters::actor::control::ActorControlFrame;
+    use ambition_characters::actor::control::{ActorControlFrame, BodyVerb};
     use ambition_characters::control::ActorControl;
 
     let mut app = build_app();
@@ -607,17 +607,14 @@ fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
             Mountable::at(ae::Vec2::new(0.0, -40.0)),
             MountSlot { rider: None },
             ActorControl(ActorControlFrame {
-                melee_pressed: true,
-                special_pressed: true,
-                burst_pressed: true,
                 fire: Some(ambition_characters::actor::control::ActorFireRequest::world_space(ae::Vec2::new(-1.0, 0.0))),
-                ..ActorControlFrame::neutral()
+                ..ActorControlFrame::pressing(&[BodyVerb::Melee, BodyVerb::Special, BodyVerb::Burst])
             }),
         ))
         .id();
 
     let mut rider_frame = ActorControlFrame::neutral();
-    rider_frame.jump_pressed = true;
+    rider_frame.set_jump_pressed(true);
     rider_frame.velocity_target = ae::WorldVec2::new(120.0, -30.0);
     rider_frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
     rider_frame.facing = -1.0;
@@ -648,10 +645,10 @@ fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
         "but the mount does NOT inherit the rider's fire intent — the rider fires",
     );
     assert!(
-        !mount_frame.melee_pressed && !mount_frame.special_pressed && !mount_frame.burst_pressed,
+        !mount_frame.melee_pressed() && !mount_frame.special_pressed() && !mount_frame.burst_pressed(),
         "the mount's own brain still pressed while ridden: {mount_frame:?}",
     );
-    assert!(mount_frame.jump_pressed, "the rider's jump edge does not reach the mount it steers");
+    assert!(mount_frame.jump_pressed(), "the rider's jump edge does not reach the mount it steers");
 }
 
 /// A mount does not carry its rider into solid: each axis of the pair's travel
@@ -1236,7 +1233,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         r.velocity_target,
     );
     assert!(
-        l.melee_pressed && r.melee_pressed,
+        l.melee_pressed() && r.melee_pressed(),
         "both hands fire a melee_pressed strike edge at the Active onset",
     );
     assert!(
@@ -1254,7 +1251,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
     app.update();
     let l = app.world().get::<ActorControl>(hand_l).unwrap().0;
     assert!(
-        !l.melee_pressed,
+        !l.melee_pressed(),
         "no active strike → no strike edge on the idle limb",
     );
     assert!(
@@ -1486,7 +1483,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         r.velocity_target,
     );
     assert!(
-        l.melee_pressed && r.melee_pressed,
+        l.melee_pressed() && r.melee_pressed(),
         "both hands fire the strike edge at the possessed slam's Active onset",
     );
 
@@ -1506,7 +1503,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     );
     let l = app.world().get::<ActorControl>(hand_l).unwrap().0;
     assert!(
-        !l.melee_pressed,
+        !l.melee_pressed(),
         "idle hands carry no strike edge after the move ends",
     );
 }

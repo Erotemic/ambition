@@ -81,8 +81,8 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
                         StateMachineCfg::Fighter { state, .. }))
                         if matches!(state.sustained_recovery, Some(SustainedRecovery::Released { .. }))),
                         "edge {edge}, short lease {shorten_lease}: recovery ended before stage contact");
-                    assert!(!(control.melee_pressed || control.special_pressed
-                        || control.jump_pressed || control.burst_pressed));
+                    assert!(!(control.melee_pressed() || control.special_pressed()
+                        || control.jump_pressed() || control.burst_pressed()));
                 }
             }
             if shortened && !over_stage && !on_ground {
@@ -93,7 +93,7 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
             }
             if grounded && matches!(world.get::<Brain>(cpu), Some(Brain::StateMachine(
                 StateMachineCfg::Fighter { state, .. })) if state.sustained_recovery.is_none())
-                && (control.locomotion.x.abs() > f32::EPSILON || control.melee_pressed || control.special_pressed) {
+                && (control.locomotion.x.abs() > f32::EPSILON || control.melee_pressed() || control.special_pressed()) {
                 resumed = true;
                 break;
             }

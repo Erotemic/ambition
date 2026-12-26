@@ -38,8 +38,8 @@ fn shield_attack_puts_the_portal_gun_down_like_any_item() {
     app.insert_resource(slots);
     // ...and the same press on the brain-resolved frame the body acts on.
     let mut control = ActorControl::default();
-    control.0.melee_pressed = true;
-    control.0.shield_held = true;
+    control.0.set_melee_pressed(true);
+    control.0.set_shield_held(true);
 
     let gun = ambition_characters::brain::held_item_by_id("portal_gun").expect("the portal gun is a held item");
     let body = app

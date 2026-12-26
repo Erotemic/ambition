@@ -84,10 +84,10 @@ impl DriveFollower for NavFollower {
             if input.axis.abs() > 0.05 {
                 out.facing = input.axis.signum();
             }
-            out.jump_pressed = input.jump_pressed;
-            out.jump_held = input.jump_held;
-            out.fly_toggle_pressed = input.fly_toggle;
-            out.burst_pressed = input.dash_pressed;
+            out.set_jump_pressed(input.jump_pressed);
+            out.set_jump_held(input.jump_held);
+            out.set_fly_toggle_pressed(input.fly_toggle);
+            out.set_burst_pressed(input.dash_pressed);
         }
         step.followed
     }

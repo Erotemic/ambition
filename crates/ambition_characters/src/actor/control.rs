@@ -14,7 +14,7 @@
 //! - integration code reads only the frame, not the brain implementation.
 
 use ambition_platformer2d_core::{
-    AccelerationFrame, AttackStrengthHint, GameplayFramePolicy, InputState, LocalAxes, Vec2,
+    AccelerationFrame, ActionEdges, ActionKey, AttackStrengthHint, GameplayFramePolicy, InputState, LocalAxes, MovementAction, Vec2,
     WorldVec2,
 };
 
@@ -157,6 +157,43 @@ impl ActorFireRequest {
     }
 }
 
+/// What a controller can ask of a body with a button, beside where to go and
+/// where to aim. What a verb does is the body's answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BodyVerb {
+    Jump,
+    /// The shared dodge-or-dash press.
+    Burst,
+    Blink,
+    FlyToggle,
+    FastFall,
+    Melee,
+    Special,
+    Projectile,
+    Shield,
+    Grab,
+    Interact,
+    Taunt,
+    Pogo,
+    /// Qualifies another verb. The engine gives it no meaning.
+    Modifier,
+}
+
+impl BodyVerb {
+    /// Each verb, in index order.
+    pub const ALL: [Self; 14] = [
+        Self::Jump, Self::Burst, Self::Blink, Self::FlyToggle, Self::FastFall, Self::Melee, Self::Special,
+        Self::Projectile, Self::Shield, Self::Grab, Self::Interact, Self::Taunt, Self::Pogo, Self::Modifier,
+    ];
+}
+
+impl ActionKey for BodyVerb {
+    const COUNT: usize = Self::ALL.len();
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
 /// Per-tick movement + action intent from an actor brain. The same
 /// role the player's input ControlFrame plays for the player
 /// character: a flat struct of "what would you like to happen this
@@ -235,14 +272,6 @@ pub struct ActorControlFrame {
     /// Ordinary bodies use reference right/left; crawlers use route direction.
     /// Zero leaves facing to the movement policy.
     pub facing: f32,
-    /// Brain wants to begin a melee attack windup this tick. The
-    /// simulation half handles cooldown gating; the brain just
-    /// signals intent.
-    pub melee_pressed: bool,
-    /// Sustain: the melee/attack button is currently held.
-    pub melee_held: bool,
-    /// Falling edge: the melee/attack button was released this tick.
-    pub melee_released: bool,
     /// Device-independent strength hint for the sim-side gesture interpreter —
     /// see [`AttackStrengthHint`]. Brains/replays/RL may set this directly;
     /// characters never own its timing thresholds.
@@ -274,45 +303,87 @@ pub struct ActorControlFrame {
     /// attack and a held walk can point the same way and still mean different
     /// things. `false` for every brain that aims with its movement.
     pub attack_axis_from_aim_stick: bool,
+    pub blink_quick_dir: WorldVec2,
+    /// WORLD-space precision-blink steer vector, resolved at the brain seam
+    /// through the AIM frame mode (screen-directed by default). Decoupled from
+    /// [`Self::blink_quick_dir`] so the two blink forms can use different frame
+    /// policies on the same stick. `ZERO` → no precision steer this tick.
+    pub blink_aim_step: WorldVec2,
+    /// Aim direction for charged ranged attacks in the controlled actor's local
+    /// frame. `(0,0)` = use actor facing; non-zero = explicit twin-stick / mouse
+    /// aim after crossing the input seam.
+    pub aim: LocalAxes,
+    /// The press, hold and release of each verb this tick, as [`BodyVerb`]
+    /// names them. Read and write one through its accessor
+    /// ([`Self::melee_pressed`], [`Self::set_melee_pressed`]).
+    pub verbs: ActionEdges<BodyVerb>,
+}
+
+/// The accessors of the verbs' edges: a read and a write for each edge that a
+/// controller can express.
+macro_rules! verb_edges {
+    ($($(#[$doc:meta])* $get:ident, $set:ident: $verb:ident, $edge:ident, $set_edge:ident;)*) => {
+        impl ActorControlFrame {
+            $($(#[$doc])*
+            pub fn $get(&self) -> bool {
+                self.verbs.$edge(BodyVerb::$verb)
+            }
+
+            pub fn $set(&mut self, on: bool) {
+                self.verbs.$set_edge(BodyVerb::$verb, on);
+            })*
+        }
+    };
+}
+
+verb_edges! {
+    /// Brain wants to begin a melee attack windup this tick. The
+    /// simulation half handles cooldown gating; the brain just
+    /// signals intent.
+    melee_pressed, set_melee_pressed: Melee, pressed, set_pressed;
+    /// Sustain: the melee/attack button is currently held.
+    melee_held, set_melee_held: Melee, held, set_held;
+    /// Falling edge: the melee/attack button was released this tick.
+    melee_released, set_melee_released: Melee, released, set_released;
     /// Rising edge: brain wants to jump this tick.
-    pub jump_pressed: bool,
+    jump_pressed, set_jump_pressed: Jump, pressed, set_pressed;
     /// Sustain: jump button is currently held. Used by variable-
     /// height jump integration to keep applying upward force while
     /// the button is held during the rising phase.
-    pub jump_held: bool,
+    jump_held, set_jump_held: Jump, held, set_held;
     /// Falling edge: jump button was released this tick. Some
     /// integrations cap upward velocity on release to make short
     /// taps feel responsive.
-    pub jump_released: bool,
+    jump_released, set_jump_released: Jump, released, set_released;
     /// Rising edge on the SHARED burst press — brain wants its dodge-or-dash
     /// this tick. WHICH of the two it gets is the body's answer
     /// (`resolve_burst_maneuver`), not the brain's; the simulation half handles
     /// cooldowns and direction selection.
-    pub burst_pressed: bool,
+    burst_pressed, set_burst_pressed: Burst, pressed, set_pressed;
     /// Rising edge: brain wants to interact with whatever is nearby
     /// (doors, NPCs, switches). E / F / RB on player binding; AI
     /// brains may toggle this for scripted door-opens or NPC chats.
-    pub interact_pressed: bool,
+    interact_pressed, set_interact_pressed: Interact, pressed, set_pressed;
     /// Sustain: shield / parry button is held. Brains that want a
     /// bubble shield up keep this true; release triggers shield-
     /// down behavior in the integration.
-    pub shield_held: bool,
+    shield_held, set_shield_held: Shield, held, set_held;
     /// Rising edge: this body wants to CAPTURE somebody this tick.
     ///
-    /// the human's Grab button and a CPU's decision write this SAME field.
+    /// the human's Grab button and a CPU's decision write this SAME verb.
     /// There is deliberately no `cpu_wants_grab` beside it — the whole point of
     /// the semantic control surface is that a brain asks for a grab the way a
     /// person does, and everything downstream reads one answer.
-    pub grab_pressed: bool,
+    grab_pressed, set_grab_pressed: Grab, pressed, set_pressed;
     /// Rising edge: this body wants to TAUNT this tick. The human's Taunt
     /// button and a brain's decision write this SAME field, for the reason
     /// stated above.
-    pub taunt_pressed: bool,
+    taunt_pressed, set_taunt_pressed: Taunt, pressed, set_pressed;
     /// Rising edge: brain wants to use its special / signature move.
     /// What this resolves to is per-entity (ActionSet), so the same
     /// `special_pressed=true` from a player brain and a possessed
     /// goblin yield different concrete effects.
-    pub special_pressed: bool,
+    special_pressed, set_special_pressed: Special, pressed, set_pressed;
     /// SUSTAIN: the special button is down. The twin of [`Self::melee_held`],
     /// and it exists for the mechanic the edge cannot express — a chargeable
     /// neutral special freezes its timeline while this is true and fires on the
@@ -321,16 +392,16 @@ pub struct ActorControlFrame {
     /// A brain that charges holds this the way a person does; one that taps
     /// leaves it false and gets the minimum payoff, which is the same rule the
     /// smash charge already plays by.
-    pub special_held: bool,
+    special_held, set_special_held: Special, held, set_held;
     /// Rising edge: brain wants to trigger a pogo bounce this tick.
     /// Today only the human player binds a verb here (the dedicated
     /// pogo input + attack+down combo); AI brains leave it false.
     /// Promoted onto the frame so the sandbox's player polarity flip
     /// can drop its raw `ControlFrame` dependency.
-    pub pogo_pressed: bool,
+    pogo_pressed, set_pogo_pressed: Pogo, pressed, set_pressed;
     /// Rising edge: brain wants to enter / refresh fast-fall this
     /// tick (player-side dedicated input; AI brains ignore today).
-    pub fast_fall_pressed: bool,
+    fast_fall_pressed, set_fast_fall_pressed: FastFall, pressed, set_pressed;
     /// Rising edge on the MODE-SWITCH verb — [`ControlSlot::Utility`]'s device
     /// edge on this frame.
     ///
@@ -343,38 +414,28 @@ pub struct ActorControlFrame {
     /// on-screen control is named by the body rather than by the engine.
     ///
     /// [`ControlSlot::Utility`]: ambition_entity_catalog::action_scheme::ControlSlot::Utility
-    pub fly_toggle_pressed: bool,
+    fly_toggle_pressed, set_fly_toggle_pressed: FlyToggle, pressed, set_pressed;
     /// Rising edge: brain wants to start charging a projectile (player-
     /// side fireball/hadouken; the integration owns the charge state
     /// machine). When the charge releases, `fire = Some(...)` carries
     /// the resolved direction.
-    pub projectile_pressed: bool,
+    projectile_pressed, set_projectile_pressed: Projectile, pressed, set_pressed;
     /// Sustain: charge button held this tick. Mirror of the player's
     /// projectile-held input; integration uses it to grow the charge
     /// preview.
-    pub projectile_held: bool,
+    projectile_held, set_projectile_held: Projectile, held, set_held;
     /// Falling edge: charge button released — the integration spawns
     /// the projectile. `fire` carries the launch direction.
-    pub projectile_released: bool,
+    projectile_released, set_projectile_released: Projectile, released, set_released;
     /// Rising edge: brain wants to initiate a blink/teleport
     /// (player-side signature ability; today translated from raw
     /// `blink_pressed`).
-    pub blink_pressed: bool,
+    blink_pressed, set_blink_pressed: Blink, pressed, set_pressed;
     /// Sustain: blink-aim input held — the player's precision-blink
     /// path uses this during aiming.
-    pub blink_held: bool,
+    blink_held, set_blink_held: Blink, held, set_held;
     /// Falling edge: blink released — commit the blink target.
-    pub blink_released: bool,
-    pub blink_quick_dir: WorldVec2,
-    /// WORLD-space precision-blink steer vector, resolved at the brain seam
-    /// through the AIM frame mode (screen-directed by default). Decoupled from
-    /// [`Self::blink_quick_dir`] so the two blink forms can use different frame
-    /// policies on the same stick. `ZERO` → no precision steer this tick.
-    pub blink_aim_step: WorldVec2,
-    /// Aim direction for charged ranged attacks in the controlled actor's local
-    /// frame. `(0,0)` = use actor facing; non-zero = explicit twin-stick / mouse
-    /// aim after crossing the input seam.
-    pub aim: LocalAxes,
+    blink_released, set_blink_released: Blink, released, set_released;
     /// Sustain: the modifier slot is held this tick.
     ///
     /// The engine attaches NO meaning to it. It is carried here — in the
@@ -384,11 +445,11 @@ pub struct ActorControlFrame {
     /// Because it rides `ActorControlFrame`, any controller can express it: a
     /// human holding the button, an AI brain deciding to sustain, a replay, a
     /// learned policy. A rule that reads this runs identically for every body.
-    pub modifier_held: bool,
+    modifier_held, set_modifier_held: Modifier, held, set_held;
     /// Rising edge of the same slot whose sustain is [`Self::modifier_held`], so a
     /// body's rules can bind a momentary action to the press while the hold drives
     /// a sustained technique.
-    pub modifier_pressed: bool,
+    modifier_pressed, set_modifier_pressed: Modifier, pressed, set_pressed;
 }
 
 impl ActorControlFrame {
@@ -400,6 +461,15 @@ impl ActorControlFrame {
         Self::default()
     }
 
+    /// A neutral frame with the press of each of `verbs`.
+    pub fn pressing(verbs: &[BodyVerb]) -> Self {
+        let mut frame = Self::neutral();
+        for &verb in verbs {
+            frame.verbs.set_pressed(verb, true);
+        }
+        frame
+    }
+
     /// What a body inside a vehicle still asks for: to go somewhere, and to
     /// get out. Every action of its own is left out.
     pub fn travel_only(&self) -> Self {
@@ -408,7 +478,7 @@ impl ActorControlFrame {
             undamped_locomotion: self.undamped_locomotion,
             velocity_target: self.velocity_target,
             facing: self.facing,
-            interact_pressed: self.interact_pressed,
+            verbs: self.verbs.only(&[BodyVerb::Interact]),
             ..Self::neutral()
         }
     }
@@ -429,20 +499,13 @@ impl ActorControlFrame {
     /// all ways of GOING somewhere, and a player steering under the stage must
     /// not end the beat by steering.
     ///
-    /// ⚠ SHIELD IS A HOLD, NOT A PRESS. This frame carries `shield_held` and no
-    /// shield edge, so a shield cannot contribute a press here. That is a
-    /// vocabulary gap rather than a policy decision — whoever adds
-    /// `shield_pressed` should add it to this list in the same change.
+    /// ⚠ SHIELD IS A HOLD, NOT A PRESS: a guard that is up does not end the beat.
     ///
     /// ⚠ AND `modifier_pressed` IS NOT AN ACTION. It qualifies another verb; on
     /// its own the body did nothing.
     pub fn action_press_that_is_not_movement(&self) -> bool {
-        self.melee_pressed
-            || self.special_pressed
-            || self.projectile_pressed
-            || self.grab_pressed
-            || self.taunt_pressed
-            || self.interact_pressed
+        use BodyVerb::*;
+        self.verbs.any_pressed(&[Melee, Special, Projectile, Grab, Taunt, Interact])
     }
 
     /// What the PLAYER is HOLDING, as opposed to what this body is ALLOWED to
@@ -509,47 +572,15 @@ impl ActorControlFrame {
     /// presentation concern, so both are left at their defaults.
     pub fn to_input_state(&self) -> InputState {
         InputState {
-            movement: ambition_platformer2d_core::ActionEdges::EMPTY
-                .with(
-                    ambition_platformer2d_core::MovementAction::Jump,
-                    ambition_platformer2d_core::Edge {
-                        pressed: self.jump_pressed,
-                        held: self.jump_held,
-                        released: self.jump_released,
-                    },
-                )
-                .with(
-                    ambition_platformer2d_core::MovementAction::Burst,
-                    ambition_platformer2d_core::Edge {
-                        pressed: self.burst_pressed,
-                        held: false,
-                        released: false,
-                    },
-                )
-                .with(
-                    ambition_platformer2d_core::MovementAction::Blink,
-                    ambition_platformer2d_core::Edge {
-                        pressed: self.blink_pressed,
-                        held: self.blink_held,
-                        released: self.blink_released,
-                    },
-                )
-                .with(
-                    ambition_platformer2d_core::MovementAction::FlyToggle,
-                    ambition_platformer2d_core::Edge {
-                        pressed: self.fly_toggle_pressed,
-                        held: false,
-                        released: false,
-                    },
-                )
-                .with(
-                    ambition_platformer2d_core::MovementAction::FastFall,
-                    ambition_platformer2d_core::Edge {
-                        pressed: self.fast_fall_pressed,
-                        held: false,
-                        released: false,
-                    },
-                ),
+            movement: [
+                (MovementAction::Jump, BodyVerb::Jump),
+                (MovementAction::Burst, BodyVerb::Burst),
+                (MovementAction::Blink, BodyVerb::Blink),
+                (MovementAction::FlyToggle, BodyVerb::FlyToggle),
+                (MovementAction::FastFall, BodyVerb::FastFall),
+            ]
+            .into_iter()
+            .fold(ActionEdges::EMPTY, |edges, (action, verb)| edges.with(action, self.verbs.get(verb))),
             axes: self.locomotion,
             // What the player was HOLDING before a rooted move took it away.
             // `None` on every undamped road, which is every body not inside a
@@ -557,11 +588,11 @@ impl ActorControlFrame {
             undamped_axes: self.undamped_locomotion,
             blink_quick_dir: self.blink_quick_dir,
             blink_aim_step: self.blink_aim_step,
-            attack_pressed: self.melee_pressed,
-            pogo_pressed: self.pogo_pressed,
-            interact_pressed: self.interact_pressed,
+            attack_pressed: self.melee_pressed(),
+            pogo_pressed: self.pogo_pressed(),
+            interact_pressed: self.interact_pressed(),
             reset_pressed: false,
-            shield_held: self.shield_held,
+            shield_held: self.shield_held(),
             holds_floor_edge: self.holds_floor_edge,
             // The move playing sets it (`body::move_ledge_catch`); control does not.
             ledge_catch: ambition_platformer2d_core::LedgeCatchGate::Rules,
@@ -573,12 +604,8 @@ impl ActorControlFrame {
     /// button would be a control-scheme choice, and mashing the "wrong" one
     /// would look broken. A chord counts as one press.
     pub fn mashed(&self) -> bool {
-        self.melee_pressed
-            || self.jump_pressed
-            || self.burst_pressed
-            || self.special_pressed
-            || self.grab_pressed
-            || self.projectile_pressed
+        use BodyVerb::*;
+        self.verbs.any_pressed(&[Melee, Jump, Burst, Special, Grab, Projectile])
     }
 
     /// True iff any action verb (melee / pogo / fire / jump / burst /
@@ -586,59 +613,23 @@ impl ActorControlFrame {
     /// for debug HUD ("brain is asking for something"), perf
     /// counters, and trace recording predicates.
     pub fn wants_any_action(&self) -> bool {
-        self.melee_pressed
-            || self.melee_held
-            || self.melee_released
+        use BodyVerb::*;
+        // Pogo is a melee swing (the air-down variant), so a frame with a pogo
+        // press alone asks for an action.
+        self.verbs.any_pressed(&[Melee, Pogo, Jump, Burst, Interact, Special, Grab, Taunt])
+            || [Melee, Jump, Shield, Special].into_iter().any(|verb| self.verbs.held(verb))
+            || self.verbs.released(Melee)
             || self.melee_strength_hint != AttackStrengthHint::Auto
-            // The dedicated pogo button is a melee-swing trigger (the air-down
-            // variant), so a pogo-only frame genuinely wants an action — omitting it
-            // made any `resolve()`/processing gated on this drop the pogo swing.
-            || self.pogo_pressed
             || self.fire.is_some()
-            || self.jump_pressed
-            || self.jump_held
-            || self.burst_pressed
-            || self.interact_pressed
-            || self.shield_held
-            || self.special_pressed
-            || self.special_held
-            || self.grab_pressed
-            || self.taunt_pressed
     }
 
-    /// Clear all rising- and falling-edge flags without touching sustains. Used
-    /// by integrations that consume the frame in multiple stages, and by any
-    /// brain that CARRIES a frame between decisions — an edge is a thing that
-    /// happened once, and a frame cloned forward re-fires every edge on it.
-    ///
-    /// A helper that omits fields while claiming completeness is worse than no
-    /// helper: the fighter's own tick had open-coded three of these and was
-    /// RIGHT to distrust it. The rule for anything added to this frame is the
-    /// one this doc now states — an edge belongs here, a sustain does not.
-    ///
-    /// Sustains deliberately untouched: `jump_held`, `melee_held`,
-    /// `shield_held`, `special_held`, `projectile_held`, `blink_held`,
-    /// `modifier_held`, and every continuous vector (`locomotion`, `attack_axis`, aim/steer).
+    /// Clear every press and release, and keep what is held and the vectors.
+    /// For a consumer that reads the frame in stages, and for a brain that
+    /// carries a frame from one decision to the next: an edge occurs one time.
     pub fn clear_edges(&mut self) {
-        self.jump_pressed = false;
-        self.jump_released = false;
-        self.burst_pressed = false;
-        self.interact_pressed = false;
-        self.special_pressed = false;
-        self.melee_pressed = false;
-        self.melee_released = false;
+        self.verbs = self.verbs.held_only();
         self.melee_strength_hint = AttackStrengthHint::Auto;
         self.fire = None;
-        self.pogo_pressed = false;
-        self.fast_fall_pressed = false;
-        self.fly_toggle_pressed = false;
-        self.projectile_pressed = false;
-        self.projectile_released = false;
-        self.blink_pressed = false;
-        self.blink_released = false;
-        self.modifier_pressed = false;
-        self.grab_pressed = false;
-        self.taunt_pressed = false;
     }
 }
 
@@ -659,11 +650,11 @@ mod tests {
 
         let mut frame = ActorControlFrame::neutral();
         frame.locomotion = LocalAxes::new(0.6, -0.2);
-        frame.jump_pressed = true;
-        frame.burst_pressed = true;
-        frame.melee_pressed = true;
+        frame.set_jump_pressed(true);
+        frame.set_burst_pressed(true);
+        frame.set_melee_pressed(true);
         frame.melee_strength_hint = AttackStrengthHint::Smash;
-        frame.shield_held = true;
+        frame.set_shield_held(true);
         let input = frame.to_input_state();
         assert_eq!(input.axes.x, 0.6, "locomotion.x → local x");
         assert_eq!(input.axes.y, -0.2, "locomotion.y → local y");
@@ -683,7 +674,7 @@ mod tests {
         let mut frame = ActorControlFrame::neutral();
         // Local `y` points toward the FEET, so a full-magnitude descend is +1.
         frame.locomotion = LocalAxes::new(0.0, 1.0);
-        frame.jump_pressed = true;
+        frame.set_jump_pressed(true);
         let input = frame.to_input_state();
         assert_eq!(
             input.axes.y, 1.0,
@@ -700,7 +691,7 @@ mod tests {
         descend_only.locomotion = LocalAxes::new(0.0, 1.0);
         assert!(!descend_only.to_input_state().jump_pressed());
         let mut jump_only = ActorControlFrame::neutral();
-        jump_only.jump_pressed = true;
+        jump_only.set_jump_pressed(true);
         assert_eq!(jump_only.to_input_state().axes.y, 0.0);
     }
 
@@ -710,19 +701,26 @@ mod tests {
         assert_eq!(frame.locomotion, LocalAxes::ZERO);
         assert_eq!(frame.velocity_target, WorldVec2::ZERO);
         assert_eq!(frame.facing, 0.0);
-        assert!(!frame.melee_pressed);
-        assert!(!frame.melee_held);
-        assert!(!frame.melee_released);
+        assert!(!frame.melee_pressed());
+        assert!(!frame.melee_held());
+        assert!(!frame.melee_released());
         assert_eq!(frame.melee_strength_hint, AttackStrengthHint::Auto);
         assert!(frame.fire.is_none());
         assert_eq!(frame.attack_axis, LocalAxes::ZERO);
-        assert!(!frame.jump_pressed);
-        assert!(!frame.jump_held);
-        assert!(!frame.jump_released);
-        assert!(!frame.burst_pressed);
-        assert!(!frame.interact_pressed);
-        assert!(!frame.shield_held);
-        assert!(!frame.special_pressed);
+        assert!(!frame.jump_pressed());
+        assert!(!frame.jump_held());
+        assert!(!frame.jump_released());
+        assert!(!frame.burst_pressed());
+        assert!(!frame.interact_pressed());
+        assert!(!frame.shield_held());
+        assert!(!frame.special_pressed());
+    }
+
+    #[test]
+    fn each_verb_has_its_place_in_the_list() {
+        for (index, verb) in BodyVerb::ALL.into_iter().enumerate() {
+            assert_eq!(verb.index(), index, "{verb:?}");
+        }
     }
 
     #[test]
@@ -747,25 +745,25 @@ mod tests {
         a.attack_axis = LocalAxes::new(1.0, 0.0);
         assert_ne!(baseline, a);
         let mut b = baseline;
-        b.jump_pressed = true;
+        b.set_jump_pressed(true);
         assert_ne!(baseline, b);
         let mut c = baseline;
-        c.burst_pressed = true;
+        c.set_burst_pressed(true);
         assert_ne!(baseline, c);
         let mut d = baseline;
-        d.interact_pressed = true;
+        d.set_interact_pressed(true);
         assert_ne!(baseline, d);
         let mut e = baseline;
-        e.shield_held = true;
+        e.set_shield_held(true);
         assert_ne!(baseline, e);
         let mut f = baseline;
-        f.special_pressed = true;
+        f.set_special_pressed(true);
         assert_ne!(baseline, f);
         let mut g = baseline;
-        g.jump_held = true;
+        g.set_jump_held(true);
         assert_ne!(baseline, g, "jump_held should be in PartialEq");
         let mut h = baseline;
-        h.jump_released = true;
+        h.set_jump_released(true);
         assert_ne!(baseline, h, "jump_released should be in PartialEq");
         let mut i = baseline;
         i.melee_strength_hint = AttackStrengthHint::Smash;
@@ -775,29 +773,29 @@ mod tests {
     #[test]
     fn clear_edges_zeros_per_tick_edges_keeps_sustains() {
         let mut frame = ActorControlFrame::neutral();
-        frame.jump_pressed = true;
-        frame.jump_held = true;
-        frame.jump_released = true;
-        frame.burst_pressed = true;
-        frame.interact_pressed = true;
-        frame.special_pressed = true;
-        frame.melee_pressed = true;
-        frame.shield_held = true;
+        frame.set_jump_pressed(true);
+        frame.set_jump_held(true);
+        frame.set_jump_released(true);
+        frame.set_burst_pressed(true);
+        frame.set_interact_pressed(true);
+        frame.set_special_pressed(true);
+        frame.set_melee_pressed(true);
+        frame.set_shield_held(true);
         frame.fire = Some(ActorFireRequest::world_space(Vec2::new(1.0, 0.0)));
         // Also set a sustain that should NOT clear: jump_held + shield_held.
         frame.clear_edges();
-        assert!(!frame.jump_pressed);
-        assert!(!frame.jump_released);
-        assert!(!frame.burst_pressed);
-        assert!(!frame.interact_pressed);
-        assert!(!frame.special_pressed);
-        assert!(!frame.melee_pressed);
-        assert!(!frame.melee_held);
-        assert!(!frame.melee_released);
+        assert!(!frame.jump_pressed());
+        assert!(!frame.jump_released());
+        assert!(!frame.burst_pressed());
+        assert!(!frame.interact_pressed());
+        assert!(!frame.special_pressed());
+        assert!(!frame.melee_pressed());
+        assert!(!frame.melee_held());
+        assert!(!frame.melee_released());
         assert!(frame.fire.is_none());
         // Sustains preserved.
-        assert!(frame.jump_held);
-        assert!(frame.shield_held);
+        assert!(frame.jump_held());
+        assert!(frame.shield_held());
     }
 
     #[test]
@@ -816,7 +814,7 @@ mod tests {
     #[test]
     fn wants_any_action_reports_true_when_any_verb_is_set() {
         let mut frame = ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         assert!(frame.wants_any_action());
         let mut frame = ActorControlFrame::neutral();
         frame.melee_strength_hint = AttackStrengthHint::Smash;
@@ -825,39 +823,39 @@ mod tests {
             "an explicit strength hint should count"
         );
         let mut frame = ActorControlFrame::neutral();
-        frame.jump_pressed = true;
+        frame.set_jump_pressed(true);
         assert!(frame.wants_any_action(), "jump_pressed should count");
         let mut frame = ActorControlFrame::neutral();
-        frame.jump_held = true;
+        frame.set_jump_held(true);
         assert!(frame.wants_any_action());
         let mut frame = ActorControlFrame::neutral();
         frame.fire = Some(ActorFireRequest::world_space(Vec2::new(1.0, 0.0)));
         assert!(frame.wants_any_action());
         let mut frame = ActorControlFrame::neutral();
-        frame.burst_pressed = true;
+        frame.set_burst_pressed(true);
         assert!(frame.wants_any_action(), "burst_pressed should count");
         let mut frame = ActorControlFrame::neutral();
-        frame.interact_pressed = true;
+        frame.set_interact_pressed(true);
         assert!(frame.wants_any_action(), "interact_pressed should count");
         let mut frame = ActorControlFrame::neutral();
-        frame.shield_held = true;
+        frame.set_shield_held(true);
         assert!(frame.wants_any_action());
         let mut frame = ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         assert!(frame.wants_any_action());
     }
 
     #[test]
     fn clear_edges_consumes_attack_edges_but_keeps_the_level() {
         let mut frame = ActorControlFrame::neutral();
-        frame.melee_pressed = true;
-        frame.melee_held = true;
-        frame.melee_released = true;
+        frame.set_melee_pressed(true);
+        frame.set_melee_held(true);
+        frame.set_melee_released(true);
         frame.melee_strength_hint = AttackStrengthHint::Smash;
         frame.clear_edges();
-        assert!(!frame.melee_pressed);
-        assert!(frame.melee_held);
-        assert!(!frame.melee_released);
+        assert!(!frame.melee_pressed());
+        assert!(frame.melee_held());
+        assert!(!frame.melee_released());
         assert_eq!(frame.melee_strength_hint, AttackStrengthHint::Auto);
     }
 
@@ -869,13 +867,7 @@ mod tests {
         let frame = ActorControlFrame::neutral();
         let unchanged = ActorControlFrame {
             attack_axis: frame.attack_axis,
-            jump_pressed: frame.jump_pressed,
-            jump_held: frame.jump_held,
-            jump_released: frame.jump_released,
-            burst_pressed: frame.burst_pressed,
-            interact_pressed: frame.interact_pressed,
-            shield_held: frame.shield_held,
-            special_pressed: frame.special_pressed,
+            verbs: frame.verbs,
             ..Default::default()
         };
         assert_eq!(frame, unchanged);

@@ -70,8 +70,8 @@ fn boss_pattern_brain_emits_neutral_in_non_attacking_phase() {
         ..Default::default()
     };
     let mut out = crate::actor::control::ActorControlFrame::default();
-    out.melee_pressed = true; // pre-poison
-    out.special_pressed = true;
+    out.set_melee_pressed(true); // pre-poison
+    out.set_special_pressed(true);
 
     tick_boss_pattern(
         &cfg,
@@ -81,8 +81,8 @@ fn boss_pattern_brain_emits_neutral_in_non_attacking_phase() {
         &mut attack_intent,
     );
 
-    assert!(!out.melee_pressed, "dormant phase must not emit melee");
-    assert!(!out.special_pressed, "dormant phase must not emit special");
+    assert!(!out.melee_pressed(), "dormant phase must not emit melee");
+    assert!(!out.special_pressed(), "dormant phase must not emit special");
     assert!(attack_intent.active_profile.is_none());
     assert!(attack_intent.telegraph_profile.is_none());
 }
@@ -234,8 +234,8 @@ fn boss_pattern_telegraph_step_updates_telegraph_profile_state() {
         Some(BossAttackProfile::Strike("floor_slam".to_string()))
     );
     assert!(attack_intent.active_profile.is_none());
-    assert!(!out.melee_pressed, "telegraph must not emit melee");
-    assert!(!out.special_pressed, "telegraph must not emit special");
+    assert!(!out.melee_pressed(), "telegraph must not emit melee");
+    assert!(!out.special_pressed(), "telegraph must not emit special");
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn boss_pattern_strike_step_emits_profile_intent_only() {
         "should be in Strike step after walking past 0.5s telegraph",
     );
     assert!(
-        !out.melee_pressed && !out.special_pressed,
+        !out.melee_pressed() && !out.special_pressed(),
         "boss attacks enter the moveset through BossAttackIntent, not generic button edges",
     );
 }
@@ -296,7 +296,7 @@ fn debris_rain_strike_emits_profile_intent_only() {
         Some(BossAttackProfile::Special("apple_rain".into())),
     );
     assert!(
-        !out.melee_pressed && !out.special_pressed,
+        !out.melee_pressed() && !out.special_pressed(),
         "content-technique specials also enter through BossAttackIntent",
     );
 }
@@ -328,7 +328,7 @@ fn boss_pattern_cycle_requests_sustains_then_rests_off_the_observed_move() {
         .clone()
         .expect("a rested cycle boss requests its next attack as a telegraph edge");
     assert!(attack_intent.active_profile.is_none());
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 
     // The trigger started the move; the brain now observes it winding up and
     // sustains the request (so the trigger never reads abandonment).
@@ -907,8 +907,8 @@ fn peaceful_brain_does_not_emit_attack_intent() {
             &mut attack_intent,
         );
     }
-    assert!(!out.melee_pressed);
-    assert!(!out.special_pressed);
+    assert!(!out.melee_pressed());
+    assert!(!out.special_pressed());
     assert_eq!(attack_intent, BossAttackIntent::default());
 }
 
@@ -1591,7 +1591,7 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
         ..Default::default()
     });
     let mut uni_frame = crate::actor::control::ActorControlFrame::neutral();
-    uni_frame.melee_pressed = true; // pre-poison — the tick starts from a neutral frame
+    uni_frame.set_melee_pressed(true); // pre-poison — the tick starts from a neutral frame
     // `tick_simple_state_machine` declines the boss arm, so the parity here is
     // between the direct call and the state-machine-shaped entry,
     // `tick_boss_pattern_via_state_machine`.
@@ -1617,8 +1617,8 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
     assert_eq!(uni_frame.velocity_target, direct_frame.velocity_target);
     assert_eq!(uni_frame.locomotion, direct_frame.locomotion);
     assert_eq!(uni_frame.facing, direct_frame.facing);
-    assert_eq!(uni_frame.melee_pressed, direct_frame.melee_pressed);
-    assert_eq!(uni_frame.special_pressed, direct_frame.special_pressed);
+    assert_eq!(uni_frame.melee_pressed(), direct_frame.melee_pressed());
+    assert_eq!(uni_frame.special_pressed(), direct_frame.special_pressed());
 
     // Boss-specific intent parity — cached in the pattern state because the
     // universal `Brain::tick` output remains a boss-agnostic control frame.

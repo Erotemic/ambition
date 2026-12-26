@@ -46,7 +46,7 @@ pub mod shockwave {
         mut sfx: ambition_sfx::BodySfxWriter,
     ) {
         for (entity, control, held, kin, resolved_frame, mut mana) in &mut wielders {
-            if !control.0.melee_pressed || control.0.shield_held {
+            if !control.0.melee_pressed() || control.0.shield_held() {
                 continue;
             }
             if held.spec.id != SHOCKWAVE_ID {
@@ -159,7 +159,7 @@ pub mod beam {
                 continue;
             };
             let c = control.0;
-            if !c.melee_pressed || c.shield_held {
+            if !c.melee_pressed() || c.shield_held() {
                 continue;
             }
             if held.spec.id != BEAM_ID {
@@ -266,7 +266,7 @@ use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart}
                 continue;
             };
             let c = control.0;
-            if !c.melee_pressed || c.shield_held {
+            if !c.melee_pressed() || c.shield_held() {
                 continue;
             }
             if held.spec.id != VOLLEY_ID {
@@ -417,7 +417,7 @@ use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart}
                 continue;
             };
             let c = control.0;
-            if !c.melee_pressed || c.shield_held {
+            if !c.melee_pressed() || c.shield_held() {
                 continue;
             }
             if held.spec.id != METEOR_ID {
@@ -560,7 +560,7 @@ use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart}
             mut deployer_counter,
         ) in &mut wielders
         {
-            if !control.0.melee_pressed || control.0.shield_held {
+            if !control.0.melee_pressed() || control.0.shield_held() {
                 continue;
             }
             if held.spec.id != SENTRY_ID {
@@ -884,7 +884,7 @@ pub mod vortex {
                 continue;
             };
             let c = control.0;
-            if !c.melee_pressed || c.shield_held {
+            if !c.melee_pressed() || c.shield_held() {
                 continue;
             }
             if held.spec.id != VORTEX_ID {

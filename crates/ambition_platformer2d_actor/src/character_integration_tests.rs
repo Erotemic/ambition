@@ -559,8 +559,8 @@ fn press_attack(app: &mut App, body: Entity) {
         .world_mut()
         .get_mut::<ActorControl>(body)
         .expect("the fighter carries the control seam");
-    control.0.melee_pressed = true;
-    control.0.melee_held = true;
+    control.0.set_melee_pressed(true);
+    control.0.set_melee_held(true);
 }
 
 fn release_attack(app: &mut App, body: Entity) {
@@ -568,8 +568,8 @@ fn release_attack(app: &mut App, body: Entity) {
         .world_mut()
         .get_mut::<ActorControl>(body)
         .expect("the fighter carries the control seam");
-    control.0.melee_pressed = false;
-    control.0.melee_held = false;
+    control.0.set_melee_pressed(false);
+    control.0.set_melee_held(false);
 }
 
 fn health(app: &App, body: Entity) -> i32 {

@@ -1957,7 +1957,7 @@ mod tests {
             .expect("a melee kit builds a moveset"),
         );
         let mut frame = ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         let body = app
             .world_mut()
             .spawn((
@@ -1986,7 +1986,7 @@ mod tests {
                 .get::<ActorControl>(body)
                 .unwrap()
                 .0
-                .melee_pressed
+                .melee_pressed()
         };
         assert!(shows_attack(&app), "striker kit advertises Attack");
         assert!(fires_melee(&app), "striker kit keeps the melee verb");
@@ -2008,7 +2008,7 @@ mod tests {
             .get_mut::<ActorControl>(body)
             .unwrap()
             .0
-            .melee_pressed = true;
+            .set_melee_pressed(true);
         app.update();
 
         // The SAME tick as the swap: the button DROPS Attack AND the gate STRIPS

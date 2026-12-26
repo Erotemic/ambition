@@ -51,7 +51,7 @@ fn interacting_at_the_shrine_heals_to_full() {
         .get_mut::<ActorControl>(player)
         .unwrap()
         .0
-        .interact_pressed = true;
+        .set_interact_pressed(true);
     app.update();
 
     let health = *app.world().get::<BodyHealth>(player).unwrap();
@@ -104,7 +104,7 @@ fn no_heal_without_interact_or_when_not_touching() {
         .get_mut::<ActorControl>(player)
         .unwrap()
         .0
-        .interact_pressed = true;
+        .set_interact_pressed(true);
     app.update();
     assert_eq!(
         app.world().get::<BodyHealth>(player).unwrap().current(),
@@ -161,7 +161,7 @@ fn two_driven_bodies_resting_at_a_shrine_both_heal_and_write_one_checkpoint() {
             .get_mut::<ActorControl>(body)
             .unwrap()
             .0
-            .interact_pressed = true;
+            .set_interact_pressed(true);
         body
     };
     let a = seated(&mut app, 0, "seat_a");
@@ -285,7 +285,7 @@ fn the_checkpoint_records_where_the_resting_body_stood() {
         .get_mut::<ActorControl>(vessel)
         .unwrap()
         .0
-        .interact_pressed = true;
+        .set_interact_pressed(true);
     app.world_mut().spawn(HealShrine {
         pos: Vec2::new(700.0, 100.0),
         half_extent: Vec2::new(22.0, 40.0),
@@ -385,7 +385,7 @@ fn resting_revives_only_the_bodies_whose_policy_says_until_rest() {
         .get_mut::<ActorControl>(player)
         .unwrap()
         .0
-        .interact_pressed = true;
+        .set_interact_pressed(true);
     app.update();
 
     let save = app
@@ -477,7 +477,7 @@ fn a_body_rests_only_at_a_shrine_in_its_own_live_room() {
                 InRoomInstance(room),
             ))
             .id();
-        app.world_mut().get_mut::<ActorControl>(body).unwrap().0.interact_pressed = true;
+        app.world_mut().get_mut::<ActorControl>(body).unwrap().0.set_interact_pressed(true);
         body
     };
     let alice = seated(&mut app, 0, first);
@@ -527,7 +527,7 @@ fn a_body_in_sideways_gravity_rests_at_the_shrine_its_own_box_touches() {
             facing: 1.0,
         };
         let mut control = ActorControl::default();
-        control.0.interact_pressed = true;
+        control.0.set_interact_pressed(true);
         let player = app
             .world_mut()
             .spawn((

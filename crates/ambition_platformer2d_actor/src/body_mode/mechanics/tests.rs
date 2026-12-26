@@ -328,7 +328,7 @@ fn jump_press_from_morph_ball_transitions_to_standing() {
         let mut kin = app.world_mut().get_mut::<BodyKinematics>(player).unwrap();
         kin.canonical_size = Vec2::new(14.0, 14.0);
     }
-    set_control(&mut app, player, |c| c.jump_pressed = true);
+    set_control(&mut app, player, |c| c.set_jump_pressed(true));
     app.update();
     let mode = app.world().get::<BodyModeState>(player).unwrap().body_mode;
     assert_eq!(
@@ -377,7 +377,7 @@ fn dash_press_from_climbing_transitions_to_standing() {
         let mut body_mode = app.world_mut().get_mut::<BodyModeState>(player).unwrap();
         body_mode.body_mode = ae::BodyMode::Climbing;
     }
-    set_control(&mut app, player, |c| c.burst_pressed = true);
+    set_control(&mut app, player, |c| c.set_burst_pressed(true));
     app.update();
     let mode = app.world().get::<BodyModeState>(player).unwrap().body_mode;
     assert_eq!(
@@ -398,7 +398,7 @@ fn jump_press_from_climbing_keeps_climbing_mode() {
         body_mode.body_mode = ae::BodyMode::Climbing;
     }
     set_control(&mut app, player, |c| {
-        c.jump_pressed = true;
+        c.set_jump_pressed(true);
         c.locomotion = ambition_platformer2d_core::LocalAxes::new(0.0, -1.0); // up
     });
     app.update();
@@ -421,7 +421,7 @@ fn down_jump_from_climbing_falls_off_ladder() {
         body_mode.body_mode = ae::BodyMode::Climbing;
     }
     set_control(&mut app, player, |c| {
-        c.jump_pressed = true;
+        c.set_jump_pressed(true);
         c.locomotion = ambition_platformer2d_core::LocalAxes::new(0.0, 1.0); // down
     });
     app.update();
@@ -629,7 +629,7 @@ fn a_body_curls_into_the_ball_its_row_states() {
         assert_eq!(app.world().get::<BodyModeState>(player).unwrap().body_mode, ae::BodyMode::MorphBall, "down {down}");
         assert_eq!(app.world().get::<BodyKinematics>(player).unwrap().canonical_size, Vec2::new(10.0, 10.0), "the row's ball, down {down}");
         assert!((feet(&app) - planted).length() < 0.001, "feet planted entering, down {down}");
-        set_control(&mut app, player, |c| c.jump_pressed = true);
+        set_control(&mut app, player, |c| c.set_jump_pressed(true));
         app.update();
         assert_eq!(app.world().get::<BodyModeState>(player).unwrap().body_mode, ae::BodyMode::Standing, "down {down}");
         assert_eq!(app.world().get::<BodyKinematics>(player).unwrap().canonical_size, Vec2::new(30.0, 48.0), "down {down}");

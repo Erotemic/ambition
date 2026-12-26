@@ -1036,9 +1036,7 @@ pub fn steer_mount_from_rider(
             undamped_locomotion: rider_frame.undamped_locomotion,
             velocity_target: rider_frame.velocity_target,
             facing: rider_frame.facing,
-            jump_pressed: rider_frame.jump_pressed,
-            jump_held: rider_frame.jump_held,
-            jump_released: rider_frame.jump_released,
+            verbs: rider_frame.verbs.only(&[ambition_characters::actor::control::BodyVerb::Jump]),
             ..ambition_characters::actor::control::ActorControlFrame::neutral()
         };
         if let Some(cabin) = cabin.filter(|cabin| cabin.speed > 0.0) {
@@ -1715,7 +1713,7 @@ pub fn commandeer_mounts(
     let alive = |health: Option<&ambition_characters::actor::BodyHealth>| health.is_none_or(|h| h.alive());
     let mut pressing: Vec<_> = pilots
         .iter()
-        .filter(|(_, control, _, health, _)| control.0.interact_pressed && alive(*health))
+        .filter(|(_, control, _, health, _)| control.0.interact_pressed() && alive(*health))
         .filter_map(|pilot| selected.of(pilot.0).map(|press| (pilot, press)))
         .collect();
     pressing.sort_by(|(a, _), (b, _)| match (a.4, b.4) {
@@ -1918,7 +1916,7 @@ pub fn apply_dismount_requests(
         let mut slot = mounts.get_mut(mount).ok().map(|(slot, role)| {
             // Only a jump can use the mount's impulse. Keep the rider's air jumps.
             if request.reason == DismountReason::RiderBailed
-                && control.is_some_and(|c| c.0.jump_pressed)
+                && control.is_some_and(|c| c.0.jump_pressed())
             {
                 if let Some(speed) = role.and_then(|m| m.jump_off_speed) {
                     let down = motion.map_or(ae::Vec2::Y, |frame| frame.basis().down);
@@ -3192,7 +3190,7 @@ mod dismount_claim_tests {
             who
         }
         fn press(app: &mut App, who: Entity, pressed: bool) {
-            app.world_mut().get_mut::<ActorControl>(who).unwrap().0.interact_pressed = pressed;
+            app.world_mut().get_mut::<ActorControl>(who).unwrap().0.set_interact_pressed(pressed);
         }
         fn riding(app: &App, who: Entity) -> Option<Entity> {
             app.world().get::<RidingOn>(who).map(|riding| riding.mount)
@@ -3473,7 +3471,7 @@ mod board_law_tests {
             // The press names the shark whatever the selection said: the cut
             // and the write ask the law again.
             app.world_mut().resource_mut::<MountPresses>().0 = vec![(robot, MountPress::Board(shark))];
-            app.world_mut().get_mut::<ambition_characters::control::ActorControl>(robot).unwrap().0.interact_pressed = true;
+            app.world_mut().get_mut::<ambition_characters::control::ActorControl>(robot).unwrap().0.set_interact_pressed(true);
             app.world_mut().run_system_once(commandeer_mounts).unwrap();
             assert_eq!(riding(&app, robot), same_room.then_some(shark), "same room: {same_room}");
             if !same_room {
@@ -3700,7 +3698,7 @@ mod footprint_tests {
             let (rider, mount) = pair(&mut app, TURNED_HALF, sideways(), true);
             app.world_mut().get_mut::<Mountable>(mount).unwrap().jump_off_speed = Some(300.0);
             let mut input = ActorControlFrame::neutral();
-            input.jump_pressed = jump;
+            input.set_jump_pressed(jump);
             app.world_mut().entity_mut(rider).insert((ActorControl(input), sideways()));
             app.world_mut().get_mut::<ae::BodyKinematics>(rider).unwrap().vel.y = 50.0;
             app.world_mut().write_message(DismountRequested { rider, reason, answering: None });

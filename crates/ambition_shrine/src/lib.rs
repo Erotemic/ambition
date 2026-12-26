@@ -81,7 +81,7 @@ pub fn heal_save_shrine_system(
         let Ok((control, kin, mut health, mut bank, driver, plane)) = bodies.get_mut(subject) else {
             continue;
         };
-        if !control.0.interact_pressed {
+        if !control.0.interact_pressed() {
             continue;
         }
         // Inside a vehicle, the press is for getting out.

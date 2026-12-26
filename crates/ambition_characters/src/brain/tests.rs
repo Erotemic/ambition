@@ -376,9 +376,9 @@ fn brain_tick_dispatches_through_enum() {
     // A StandStill brain should produce a neutral frame.
     let mut b = Brain::StateMachine(StateMachineCfg::StandStill);
     let mut out = crate::actor::control::ActorControlFrame::neutral();
-    out.melee_pressed = true; // pre-poisoned
+    out.set_melee_pressed(true); // pre-poisoned
     tick_simple(&mut b, &BrainSnapshot::idle(), &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 
@@ -467,8 +467,8 @@ fn melee_brute_brain_resolves_through_action_set() {
     let mut frame_b = crate::actor::control::ActorControlFrame::neutral();
     tick_simple(&mut brain_a, &snap, &mut frame_a);
     tick_simple(&mut brain_b, &snap, &mut frame_b);
-    assert!(frame_a.melee_pressed);
-    assert!(frame_b.melee_pressed);
+    assert!(frame_a.melee_pressed());
+    assert!(frame_b.melee_pressed());
 
     let goblin_kit = ActionSet {
         melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),

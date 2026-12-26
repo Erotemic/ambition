@@ -263,7 +263,7 @@ pub fn tick_smash(
         // point. The attack verbs emit_inputs wrote (melee / ranged / special) are
         // dimension-agnostic and stay.
         out.locomotion = ae::LocalAxes::ZERO;
-        out.jump_pressed = false;
+        out.set_jump_pressed(false);
         out.velocity_target = if state.regroup_timer > 0.0 {
             // Regrouping in the air: peel AWAY and UP to a high, far perch — the
             // "gain high ground while resetting" the design calls for. Frame-agnostic
@@ -299,8 +299,8 @@ pub fn tick_smash(
                     // taps press→release across frames; the AI compresses that to a
                     // single frame by emitting BOTH edges, so the body actually
                     // teleports instead of arming-then-cancelling.
-                    out.blink_pressed = true;
-                    out.blink_released = true;
+                    out.set_blink_pressed(true);
+                    out.set_blink_released(true);
                     out.blink_quick_dir = ae::WorldVec2(away);
                     out.locomotion = ae::LocalAxes::ZERO;
                     out.velocity_target = ae::WorldVec2::ZERO;
@@ -316,7 +316,7 @@ pub fn tick_smash(
         // `emit_inputs` owns what that means on a frame.
         if state.shield_hold_timer > 0.0
             && (!cfg.shield_requires_ground || obs.self_on_ground)
-            && !out.blink_pressed
+            && !out.blink_pressed()
         {
             // Reactive defense LAYERS a commitment onto an already chosen action; it does not
             // replace it.
@@ -339,13 +339,13 @@ pub fn tick_smash(
             decide_flight(&obs, cfg, state)
         };
         if want_air != obs.self_aerial {
-            out.fly_toggle_pressed = true;
+            out.set_fly_toggle_pressed(true);
         }
     }
     // Stale-fight bookkeeping: any committed attack (this tick's swing/shot, or a
     // swing still in progress) resets the offense-drought clock, so `force_offense`
     // only ever triggers during a real lull — never mid-trade.
-    if out.melee_pressed || out.fire.is_some() || obs.self_attacking {
+    if out.melee_pressed() || out.fire.is_some() || obs.self_attacking {
         state.time_since_offense = 0.0;
     }
 }

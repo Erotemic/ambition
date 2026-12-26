@@ -585,10 +585,10 @@ pub fn sustain_bubble_shield(
             continue;
         }
         if playback.get(entity).is_ok_and(|playing| playing.spec.id == *key) {
-            control.0.shield_held = true;
+            control.0.set_shield_held(true);
             continue;
         }
-        if !control.0.special_pressed {
+        if !control.0.special_pressed() {
             continue;
         }
         // ⛔⛔ A RAW SPECIAL EDGE IS NOT A BUBBLE-SHIELD PRESS, and reading it as
@@ -630,7 +630,7 @@ pub fn sustain_bubble_shield(
             }
         };
         if means_the_bubble {
-            control.0.shield_held = true;
+            control.0.set_shield_held(true);
         }
     }
 }

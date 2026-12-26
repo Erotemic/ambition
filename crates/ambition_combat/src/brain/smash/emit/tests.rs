@@ -61,7 +61,7 @@ fn melee_attack_sets_melee_pressed_and_attack_axis() {
         &obs_at(40.0),
         &mut frame,
     );
-    assert!(frame.melee_pressed);
+    assert!(frame.melee_pressed());
     assert_eq!(frame.attack_axis, ae::LocalAxes::new(1.0, 0.0));
     assert!(frame.facing > 0.0);
 }
@@ -89,7 +89,7 @@ fn ranged_attack_sets_fire_with_dir() {
 fn jump_emits_jump_pressed_edge() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     emit_inputs(SpecificAction::Jump, &obs_at(200.0), &mut frame);
-    assert!(frame.jump_pressed);
+    assert!(frame.jump_pressed());
 }
 
 #[test]
@@ -112,13 +112,13 @@ fn idle_zeros_locomotion_but_keeps_facing() {
 fn a_chosen_shield_presses_the_guard_and_stops_moving() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     assert!(
-        !frame.shield_held,
+        !frame.shield_held(),
         "a neutral frame already guards, so this test cannot tell whether \
          `emit_inputs` did anything"
     );
     emit_inputs(SpecificAction::Shield, &obs_at(120.0), &mut frame);
     assert!(
-        frame.shield_held,
+        frame.shield_held(),
         "a brain that chose to shield emitted no guard — the action is a no-op \
          again and any brain-side work above it is invisible"
     );
@@ -141,12 +141,12 @@ fn a_chosen_dodge_is_still_reserved_and_says_so() {
         &mut frame,
     );
     assert!(
-        !frame.shield_held,
+        !frame.shield_held(),
         "a dodge raised a GUARD — the two arms were merged again, and they are \
          different verbs with different bodies of rules"
     );
     assert!(
-        !frame.burst_pressed,
+        !frame.burst_pressed(),
         "a dodge emitted a dash. That is not a shortcut, it is the P5.38 defect: \
          `apply_dodge` claims the dash buffer first, so this would produce a \
          burst the brain believes is a dodge and the body resolves as a dash"

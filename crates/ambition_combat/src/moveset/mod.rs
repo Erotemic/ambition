@@ -1843,7 +1843,7 @@ pub fn advance_move_playback(
         // hit's hold gives the player as much more time as it gives the riff.
         if let Some(beats) = pb.spec.clone().beats.as_ref() {
             let pressed = aim_sticks.get(owner).is_ok_and(|(control, _)| {
-                control.0.special_pressed || control.0.melee_pressed
+                control.0.special_pressed() || control.0.melee_pressed()
             });
             if let Some((effect, cue)) = pressed.then(|| riff::press(beats, t, &mut pb.beats_played, &mut pb.beats_judged)).flatten() {
                 for kind in std::iter::once(effect).chain(cue) {
@@ -2289,7 +2289,7 @@ pub fn stow_a_stored_charge_on_guard(
     )>,
 ) {
     for (owner, mut playback, control) in &mut charging {
-        if !control.0.shield_held {
+        if !control.0.shield_held() {
             continue;
         }
         let stowable = playback
@@ -2370,9 +2370,9 @@ pub fn resolve_attack_gestures(
             frame.attack_axis,
             facing,
             ground.map(|g| g.on_ground).unwrap_or(true),
-            frame.melee_pressed,
-            frame.melee_held,
-            frame.melee_released,
+            frame.melee_pressed(),
+            frame.melee_held(),
+            frame.melee_released(),
             frame.melee_strength_hint,
         );
         // AN ATTACK PRESSED IN THE JUMP SQUAT IS AN AERIAL. The body has
@@ -2472,10 +2472,10 @@ pub fn buffer_combat_action_presses(
             // buffering exists.
             resolved.pressed = Some(intent);
         }
-        if frame.grab_pressed {
+        if frame.grab_pressed() {
             buffer.grab = window;
         }
-        if frame.pogo_pressed {
+        if frame.pogo_pressed() {
             buffer.pogo = window;
         }
         // THE SPECIAL SLOT, resolved at the press and replayed verbatim.
@@ -2488,7 +2488,7 @@ pub fn buffer_combat_action_presses(
         // buffered press must be replayed verbatim rather than reinterpreted
         // from the live stick later" — and the attack slot beside it had obeyed
         // it since M1.
-        if frame.special_pressed && !in_a_riff {
+        if frame.special_pressed() && !in_a_riff {
             buffer.special = window;
             state.buffered_special = Some(
                 ambition_characters::actor::attack_gesture::SpecialGestureIntent {
@@ -2512,7 +2512,7 @@ pub fn buffer_combat_action_presses(
         // not buffered: a buffer answers "did a press happen recently", and a
         // charge asks "is the finger still down", which only the current frame
         // can say.
-        resolved.special_held = frame.special_held;
+        resolved.special_held = frame.special_held();
     }
 }
 
@@ -3795,11 +3795,11 @@ pub fn trigger_moveset_moves(
             || capture_can_throw
             || gesture.pressed.is_some()
             || gesture.special.is_some()
-            || frame.grab_pressed
+            || frame.grab_pressed()
             || buffer.grab > 0.0
-            || frame.pogo_pressed
+            || frame.pogo_pressed()
             || buffer.pogo > 0.0
-            || frame.taunt_pressed
+            || frame.taunt_pressed()
             || frame.fire.is_some()
         {
             candidates.push(entity);
@@ -3830,8 +3830,8 @@ pub fn trigger_moveset_moves(
             continue;
         };
         let frame = &control.0;
-        let grab_pressed = frame.grab_pressed || action_buffer.grab > 0.0;
-        let pogo_pressed = frame.pogo_pressed || action_buffer.pogo > 0.0;
+        let grab_pressed = frame.grab_pressed() || action_buffer.grab > 0.0;
+        let pogo_pressed = frame.pogo_pressed() || action_buffer.pogo > 0.0;
         let special_intent = gesture.special;
         let combat_rules = room_rules.of(entity);
         // The body's weapon shots in flight. Each candidate asks its OWN
@@ -4017,7 +4017,7 @@ pub fn trigger_moveset_moves(
         //
         // Holding the shield is also what the genre asks of a player: you grab
         // OUT OF a guard you are holding, not out of one you just dropped.
-        let shield_grab = frame.shield_held && gesture.pressed.is_some();
+        let shield_grab = frame.shield_held() && gesture.pressed.is_some();
         // THE SPECIAL PRESS, live or replayed, WITH ITS MEANING. ⛔ the bare
         // `action_buffer.special > 0.0` this replaces said only THAT a press was
         // waiting, never what it was — see `SpecialGestureIntent`.
@@ -4220,7 +4220,7 @@ pub fn trigger_moveset_moves(
             );
             // Slash recoil can stop a run before the move starts.
             let step_events = steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)));
-            let attack_from_run = frame.melee_pressed && step_events.is_some_and(|events| events.attack_from_run);
+            let attack_from_run = frame.melee_pressed() && step_events.is_some_and(|events| events.attack_from_run);
             // ACT3: the kernel took this press as the way out of a knockdown or
             // a ledge hang. That move is the one the press starts, admitted
             // here as any move.
@@ -4284,7 +4284,7 @@ pub fn trigger_moveset_moves(
                 running_attack,
             );
             (spec, verb_names, ProposedVerb::Attack)
-        } else if frame.taunt_pressed {
+        } else if frame.taunt_pressed() {
             // LAST in the chain on purpose: a taunt loses to every verb that
             // does something, so a press that overlaps a real action is that
             // action rather than a mood.
@@ -4329,9 +4329,9 @@ pub fn trigger_moveset_moves(
             //
             // Zero content sites spell `"dash"` today; the word survives only here, in
             // `cancel_class_names` and in `ambition_entity_catalog`'s own tests.
-            let loco = if frame.jump_pressed {
+            let loco = if frame.jump_pressed() {
                 Some("jump")
-            } else if frame.burst_pressed {
+            } else if frame.burst_pressed() {
                 Some("dash")
             } else {
                 None

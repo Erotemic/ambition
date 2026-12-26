@@ -377,7 +377,7 @@ fn wielders_bound_to(
         .map(|(entity, control, held, kin, frame, bank, id, counts, cooldown, model)| {
             let c = control.0;
             let wielder = wielder_of(
-                c.melee_pressed && !c.shield_held,
+                c.melee_pressed() && !c.shield_held(),
                 driven.contains(&entity),
                 &c,
                 kin,
@@ -571,7 +571,7 @@ pub fn queue_wielded_alternates(
     )>,
 ) {
     for (entity, item, control, wielder) in wielders_bound_to(&WieldedAlternatePort::KEY, &admitted, &driven, &wielders) {
-        let idle = !control.blink_pressed;
+        let idle = !control.blink_pressed();
         invocations.trigger::<WieldedAlternatePort>(&WIELDED_USE, item, entity, None, idle, wielder);
     }
 }

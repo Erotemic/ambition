@@ -14,9 +14,9 @@ fn neutral_input_yields_neutral_frame() {
     let mut s = BrainSnapshot::idle();
     s.actor_facing = 1.0;
     let mut out = crate::actor::control::ActorControlFrame::default();
-    out.melee_pressed = true; // pre-poisoned
+    out.set_melee_pressed(true); // pre-poisoned
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
     assert_eq!(out.facing, 0.0, "neutral input does not request a turn");
 }
@@ -28,12 +28,12 @@ fn tick_player_brain_without_snapshot_input_falls_back_to_neutral() {
     s.actor_facing = -1.0;
     s.player_input = None;
     let mut out = crate::actor::control::ActorControlFrame::default();
-    out.melee_pressed = true; // pre-poisoned
+    out.set_melee_pressed(true); // pre-poisoned
     out.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(1.0, 0.0),
     ));
     tick_player_brain(PlayerSlot(0), &s, &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     assert!(out.fire.is_none());
     assert_eq!(out.facing, 0.0);
 }
@@ -49,7 +49,7 @@ fn attack_pressed_routes_to_melee_intent() {
     s.actor_facing = 1.0;
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     // Up-tilt: attack_axis carries the input direction.
     assert_eq!(out.attack_axis, ae::LocalAxes::new(0.0, -1.0));
 }
@@ -63,7 +63,7 @@ fn strong_attack_hint_routes_without_device_specific_state() {
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     assert_eq!(
         out.melee_strength_hint,
         ambition_platformer2d_core::AttackStrengthHint::Smash
@@ -79,9 +79,9 @@ fn attack_level_and_release_route_to_melee_intent() {
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(!out.melee_pressed);
-    assert!(out.melee_held);
-    assert!(out.melee_released);
+    assert!(!out.melee_pressed());
+    assert!(out.melee_held());
+    assert!(out.melee_released());
 }
 
 #[test]
@@ -139,9 +139,9 @@ fn jump_edges_pass_through() {
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(out.jump_pressed);
-    assert!(out.jump_held);
-    assert!(!out.jump_released);
+    assert!(out.jump_pressed());
+    assert!(out.jump_held());
+    assert!(!out.jump_released());
 }
 
 #[test]
@@ -272,10 +272,10 @@ fn shield_and_special_pass_through() {
     let s = BrainSnapshot::idle();
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&input, &s, &mut out);
-    assert!(out.shield_held);
-    assert!(out.special_pressed);
-    assert!(out.burst_pressed);
-    assert!(out.interact_pressed);
+    assert!(out.shield_held());
+    assert!(out.special_pressed());
+    assert!(out.burst_pressed());
+    assert!(out.interact_pressed());
 }
 
 #[test]
@@ -285,15 +285,15 @@ fn blink_and_special_are_separate_actions() {
     let special_only = input_with(|c| c.set_pressed(ControlButton::SPECIAL, true));
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&special_only, &s, &mut out);
-    assert!(out.special_pressed, "Special slot fires special");
-    assert!(!out.blink_pressed, "Special slot does not fire blink");
+    assert!(out.special_pressed(), "Special slot fires special");
+    assert!(!out.blink_pressed(), "Special slot does not fire blink");
 
     let blink_only = input_with(|c| c.set_pressed(ControlButton::BLINK, true));
     let mut out = crate::actor::control::ActorControlFrame::default();
     tick_player_brain_from_control(&blink_only, &s, &mut out);
-    assert!(out.blink_pressed, "Blink slot fires blink");
+    assert!(out.blink_pressed(), "Blink slot fires blink");
     assert!(
-        !out.special_pressed,
+        !out.special_pressed(),
         "Blink slot no longer fires special (alias retired)"
     );
 }

@@ -814,7 +814,7 @@ fn check_transform_pair(normal: &str, empowered: &str) {
             .world_mut()
             .get_mut::<ambition_platformer2d::characters::control::ActorControl>(entity)
             .unwrap();
-        control.0.fly_toggle_pressed = true;
+        control.0.set_fly_toggle_pressed(true);
         let mut frame = control.0.clone();
         let mut edges = ResolvedTechniqueEdges::default();
         let unroutable = resolve_control_slots(&scheme, &mut frame, &mut edges, false);
@@ -823,7 +823,7 @@ fn check_transform_pair(normal: &str, empowered: &str) {
             "the declared Utility technique must have a wired path, got {unroutable:?}"
         );
         assert!(
-            !frame.fly_toggle_pressed,
+            !frame.fly_toggle_pressed(),
             "the resolver consumes Utility, so generic flight never sees the press"
         );
         app.world_mut()

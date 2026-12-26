@@ -48,7 +48,7 @@ fn force_a_grab_in_range(
             continue;
         }
         if let Ok((_, _, mut control, _)) = bodies.get_mut(entity) {
-            control.0.grab_pressed = true;
+            control.0.set_grab_pressed(true);
             forced.0 += 1;
         }
         return;
@@ -350,7 +350,7 @@ pub fn run_with(args: CaptureProbeArgs, build: fn() -> bevy::prelude::App) {
         )>();
         let pressing: Vec<bevy::prelude::Entity> = controls
             .iter(world)
-            .filter(|(_, control)| control.0.grab_pressed)
+            .filter(|(_, control)| control.0.grab_pressed())
             .map(|(entity, _)| entity)
             .collect();
         grab_presses += pressing.len() as u32;

@@ -96,8 +96,8 @@ pub(super) fn recovery_input(
                     input.facing = -heading;
                 } else if landing.is_some() && offset * heading < 0.0 && ahead <= half_width {
                     // Leave the vehicle on course while there is still floor below.
-                    input.jump_pressed = jump_off;
-                    input.burst_pressed = !jump_off;
+                    input.set_jump_pressed(jump_off);
+                    input.set_burst_pressed(!jump_off);
                 }
                 if let Some(instance) = accepted {
                     state.sustained_recovery = Some(Guiding { instance, floor: Some(ledge.floor) });
@@ -209,14 +209,14 @@ impl ControlledFlight {
             let room = edge(up.x, line.min.x, line.max.x, rider.x) + edge(up.y, line.min.y, line.max.y, rider.y);
             // Release without a jump. A climb cannot follow a descending leg.
             if room <= self.rider_bounds.half_size().dot(up.abs()) * 2.0 {
-                input.burst_pressed = true;
+                input.set_burst_pressed(true);
                 return (input, preferred);
             }
             if let Some(floor) = view.floor_below() {
                 let inset = floor.half_size().dot(self.flight.side.abs())
                     - (floor.center() - rider).dot(self.flight.side).abs();
                 if inset >= self.rider_bounds.half_size().dot(self.flight.side.abs()) {
-                    input.burst_pressed = true;
+                    input.set_burst_pressed(true);
                     return (input, Some(floor));
                 }
             }
@@ -602,10 +602,10 @@ mod tests {
         for heading in [-1.0, 1.0] {
             let outside = drive(heading * 125.0, heading);
             assert_eq!(outside.locomotion.x, -heading);
-            assert!(!outside.jump_pressed);
-            assert!(!drive(-heading * 85.0, heading).jump_pressed);
+            assert!(!outside.jump_pressed());
+            assert!(!drive(-heading * 85.0, heading).jump_pressed());
             let exit = drive(heading * 85.0, heading);
-            assert!(exit.jump_pressed);
+            assert!(exit.jump_pressed());
             assert_eq!(exit.locomotion.x, 0.0);
         }
     }

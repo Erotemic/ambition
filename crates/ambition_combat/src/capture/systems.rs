@@ -803,7 +803,7 @@ pub fn tick_capture_holds(
         // when the same press would start a free attack.
         if let Ok((control, buffer, playback)) = captors.get_mut(held.captor) {
             if let Some(mut control) = control {
-                control.0.melee_pressed = false;
+                control.0.set_melee_pressed(false);
             }
             if let Some(mut buffer) = buffer {
                 buffer.attack = 0.0;
@@ -1540,7 +1540,7 @@ mod tests {
             .get_mut::<ambition_characters::control::ActorControl>(victim)
             .expect("the captive carries a control frame")
             .0
-            .melee_pressed = true;
+            .set_melee_pressed(true);
         app.update();
         let while_held = app
             .world()
@@ -2147,10 +2147,10 @@ mod tests {
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
         frame.facing = -1.0;
         frame.locomotion = -ae::LocalAxes::X;
-        frame.jump_pressed = true;
-        frame.special_pressed = true;
-        frame.shield_held = true;
-        frame.melee_pressed = true;
+        frame.set_jump_pressed(true);
+        frame.set_special_pressed(true);
+        frame.set_shield_held(true);
+        frame.set_melee_pressed(true);
         frame.attack_axis = -ae::LocalAxes::X;
         app.world_mut()
             .entity_mut(captor)
@@ -2172,9 +2172,9 @@ mod tests {
             .0;
         assert_eq!(held.facing, 0.0, "a back throw turned the captor");
         assert_eq!(held.locomotion, ae::LocalAxes::ZERO, "a captor walked away");
-        assert!(!held.jump_pressed && !held.special_pressed && !held.shield_held);
+        assert!(!held.jump_pressed() && !held.special_pressed() && !held.shield_held());
         assert!(
-            held.melee_pressed && held.attack_axis == -ae::LocalAxes::X,
+            held.melee_pressed() && held.attack_axis == -ae::LocalAxes::X,
             "the attack press was stripped, so this captor can hold a body and \
              never pummel or throw it"
         );
@@ -2193,10 +2193,10 @@ mod tests {
         let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
         frame.locomotion = ae::LocalAxes::X;
-        frame.jump_pressed = true;
-        frame.special_pressed = true;
-        frame.shield_held = true;
-        frame.grab_pressed = true;
+        frame.set_jump_pressed(true);
+        frame.set_special_pressed(true);
+        frame.set_shield_held(true);
+        frame.set_grab_pressed(true);
         app.world_mut()
             .entity_mut(captor)
             .insert(ambition_characters::control::ActorControl(frame));
@@ -2222,11 +2222,11 @@ mod tests {
             "a carrying captor could not walk, which is the whole move"
         );
         assert!(
-            !held.jump_pressed,
+            !held.jump_pressed(),
             "a carrying captor jumped — carrying is a WALK to the ledge, not a leap"
         );
         assert!(
-            !held.special_pressed && !held.shield_held && !held.grab_pressed,
+            !held.special_pressed() && !held.shield_held() && !held.grab_pressed(),
             "a carry handed back more than locomotion"
         );
 
@@ -2507,7 +2507,7 @@ mod tests {
                         .get_mut::<ambition_characters::control::ActorControl>(victim)
                         .unwrap()
                         .0
-                        .melee_pressed = true;
+                        .set_melee_pressed(true);
                 }
                 app.update();
                 ticks += 1;
@@ -2807,7 +2807,7 @@ mod tests {
             damage: 8, knockback: 100.0, knockback_growth: 0.0, launch_dir: (1.0, -1.0),
         });
         let mut press = ambition_characters::actor::control::ActorControlFrame::neutral();
-        press.melee_pressed = true;
+        press.set_melee_pressed(true);
         app.world_mut().entity_mut(captor).insert((
             MovePlayback::new(spec, 1.0),
             ActorControl(press),
@@ -2820,7 +2820,7 @@ mod tests {
         let world = app.world();
         assert!(world.get::<CapturedBy>(victim).is_none());
         assert!(world.get::<MovePlayback>(captor).is_none());
-        assert!(!world.get::<ActorControl>(captor).unwrap().0.melee_pressed);
+        assert!(!world.get::<ActorControl>(captor).unwrap().0.melee_pressed());
         assert_eq!(world.get::<ae::BodyActionBuffer>(captor).unwrap().attack, 0.0);
     }
 
@@ -3597,24 +3597,24 @@ pub fn restrict_captor_control(
             frame.locomotion = ae::LocalAxes::ZERO;
             frame.velocity_target = ae::WorldVec2(ae::Vec2::ZERO);
         }
-        frame.jump_pressed = false;
-        frame.jump_held = false;
-        frame.jump_released = false;
-        frame.burst_pressed = false;
-        frame.blink_pressed = false;
-        frame.blink_held = false;
-        frame.blink_released = false;
-        frame.special_pressed = false;
-        frame.shield_held = false;
+        frame.set_jump_pressed(false);
+        frame.set_jump_held(false);
+        frame.set_jump_released(false);
+        frame.set_burst_pressed(false);
+        frame.set_blink_pressed(false);
+        frame.set_blink_held(false);
+        frame.set_blink_released(false);
+        frame.set_special_pressed(false);
+        frame.set_shield_held(false);
         frame.fire = None;
-        frame.projectile_pressed = false;
-        frame.projectile_held = false;
-        frame.projectile_released = false;
-        frame.fly_toggle_pressed = false;
-        frame.fast_fall_pressed = false;
-        frame.interact_pressed = false;
+        frame.set_projectile_pressed(false);
+        frame.set_projectile_held(false);
+        frame.set_projectile_released(false);
+        frame.set_fly_toggle_pressed(false);
+        frame.set_fast_fall_pressed(false);
+        frame.set_interact_pressed(false);
         //  a second grab while already holding somebody is not a thing.
-        frame.grab_pressed = false;
+        frame.set_grab_pressed(false);
         //  PRESERVED: `melee_pressed`, `melee_held`, `melee_released` and
         // `attack_axis`. Those four ARE the capture-context vocabulary — strip
         // them and a captor can hold a body and do nothing to it forever.

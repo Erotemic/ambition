@@ -66,9 +66,9 @@ fn player_brain_seam_translates_control_frame_to_actor_control() {
         .expect("player entity should have ActorControl");
     // axis_x → desired_vel.x, jump_pressed → jump_pressed, etc.
     assert_eq!(control.0.locomotion.x, 1.0);
-    assert!(control.0.jump_pressed);
-    assert!(control.0.melee_pressed);
-    assert!(control.0.shield_held);
+    assert!(control.0.jump_pressed());
+    assert!(control.0.melee_pressed());
+    assert!(control.0.shield_held());
     assert_eq!(control.0.facing, 0.0, "airborne steering is left to the movement policy");
 }
 
@@ -148,7 +148,7 @@ fn a_possessed_actor_is_driven_by_the_controlled_brain_producer() {
          body and possession moves nothing"
     );
     assert!(
-        control.jump_pressed,
+        control.jump_pressed(),
         "the possessed body did not receive the participant's jump edge"
     );
     assert_eq!(
@@ -227,7 +227,7 @@ fn a_scripted_sequence_silences_a_possessed_body() {
         "a scripted sequence must silence the body it is driving, whichever \
          population that body belongs to"
     );
-    assert!(!control.jump_pressed, "the jump edge survived the blanking");
+    assert!(!control.jump_pressed(), "the jump edge survived the blanking");
 }
 
 /// ⭐⭐ EVERY DRIVEN BODY REGENERATES, not just the possessed subject.

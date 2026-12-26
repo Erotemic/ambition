@@ -65,7 +65,7 @@ fn two_participants_route_a_room_granted_attack_through_the_same_gate() {
                 .get::<ActorControl>(body)
                 .unwrap()
                 .0
-                .melee_pressed,
+                .melee_pressed(),
             "the technique also leaked into the raw melee path"
         );
     }

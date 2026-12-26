@@ -221,8 +221,8 @@ pub fn lower_steers(
             control.0.locomotion =
                 if run > 1e-3 { (local / run).clamp_length_max(1.0) } else { ae::LocalAxes::ZERO };
         }
-        control.0.melee_pressed = false;
-        control.0.melee_held = false;
+        control.0.set_melee_pressed(false);
+        control.0.set_melee_held(false);
         control.0.fire = None;
     }
 }

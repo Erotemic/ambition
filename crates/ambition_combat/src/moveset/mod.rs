@@ -4317,7 +4317,8 @@ pub fn trigger_moveset_moves(
             (None, &[], ProposedVerb::Unbuffered)
         };
 
-        if let Some(mut pb) = playback {
+        // The move that starts, and the name of its impulse in the causal log.
+        let (spec, impulse_label) = if let Some(mut pb) = playback {
             // CM4, locomotion escapes: a `jump`/`dash` edge inside a permitting
             // cancel window ENDS the move (early recovery-cancel); the verb
             // itself runs through the normal locomotion path this same tick.
@@ -4438,270 +4439,156 @@ pub fn trigger_moveset_moves(
                 continue;
             };
 
-            // ⛔ READ BEFORE `spec` MOVES INTO THE START, and only when the
-            // bank belongs to THIS move: a body carries one bank, and handing it
-            // to any chargeable move would let a stored power ball come out of a
-            // forward smash.
-            //
-            // ⛔⛔ AND "THIS MOVE" IS THE ONE THAT ACTUALLY STARTS, which is why
-            // this now reads AFTER the variant is chosen. Read before it, a
-            // charge banked against the priced move would be handed to its
-            // cheaper stand-in — a fighter who could not afford the Limit
-            // cashing the Limit's charge into the ordinary move.
-            let banked_for_this_move = banked
-                .get(entity)
-                .ok()
-                .filter(|stored| stored.move_id == spec.id)
-                .map(|stored| stored.held_s);
             // Tear down exactly as natural completion does — LITERALLY the same
             // function now, rather than the same lines retyped — then replace the
             // playback, since insert overwrites. Only the volume half: removing
             // the component here and re-inserting it below would be two writes
             // where one will do.
             despawn_live_boxes(&mut commands, &mut pb);
-            // ⭐⭐ THE ACCEPTED SPECIAL-TURN, and this is its ONE commit point on
-            // this road. Proposed where the special was resolved; applied here,
-            // where the move is certain to start. ⛔ BEFORE the start impulse:
-            // the turn reverses the drift the fighter ARRIVED with, and running
-            // it afterwards would reverse the move's own impulse too.
-            // The accepted attack or special sets the facing before its impulse.
-            if special_turn || attack_turn {
-                kin.facing = -kin.facing;
-            }
-            // ⭐⭐ THE ACCEPTED DOUBLE-JUMP CANCEL, and this is its commit point
-            // for the same reason the turn above is: the move is certain to
-            // start here and was only proposed where it was resolved.
-            //
-            // ⛔⛔ AND THE AXIS IS THE BODY'S OWN RISE, NOT WORLD Y. Under
-            // rotated gravity a fighter's up IS world X, and `vel.y` would shed
-            // its lateral drift instead. ⛔ It sheds at most what the jump put
-            // in and at most what is actually there, so a launch the fighter is
-            // riding survives whatever it throws.
-            if cancel_air_jump_rise > 0.0 {
-                let down = body_frame.down;
-                let rise = -kin.vel.dot(down);
-                let shed = rise.min(cancel_air_jump_rise).max(0.0);
-                kin.vel += shed * down;
-            }
-            // ⛔⛔ THE DRIFT HALF IS NOT HERE ANY MORE, and that is the
-            // recogniser. It used to reverse on EVERY back-special, which is the
-            // B-reverse final state applied unconditionally — so one gesture
-            // could not choose between turnaround-B, B-reverse and wavebounce.
-            // A flick during the window this move just opened is what buys it:
-            // see `apply_special_turn_flicks`.
-            // The move is SHAPED toward the drawn side: its lunge, and below
-            // its volumes. For a mirrored body that is its facing.
-            let side = ae::mirror_side(kin.facing, unmirrored);
-            if let Some(local) = spec.start_impulse.and_then(|(ix, iy)| {
-                authored_move_velocity(kin.material, ae::Vec2::new(ix * side, iy), &spec.id)
-            }) {
-                let world_impulse = body_frame.to_world(local);
-                let before = kin.vel;
-                kin.vel += world_impulse;
-                #[cfg(feature = "causal")]
-                record_impulse_authorship(
-                    log.as_deref_mut(),
-                    &identities,
-                    step_tick.as_deref(),
-                    entity,
-                    "move_start_impulse_cancel",
-                    &spec.id,
-                    before,
-                    kin.vel,
-                    world_impulse,
-                );
-                let _ = before;
-            }
-            arm_brain_swing_pacing(&mut brain_paced, entity, proposer);
-            // ACT1 step 4: the accepted move, not the press, ends a tumble
-            // whose helpless window has passed.
-            if let Ok(mut model) = motion_models.get_mut(entity) {
-                model.act_out_of_tumble();
-                if grounded && keeps_the_floor(proposer, gesture.pressed) {
-                    model.cancel_jump_squat();
-                }
-            }
-            start_move(StartingMove {
-                commands: &mut commands,
-                entity,
-                // ⭐ THE NEXT NUMBER ON THIS BODY. A self-cancel puts a fresh
-                // playback of the SAME move here, and only the occurrence tells
-                // an observer they are two.
-                //
-                // ⚠ READ FROM THE BODY, NOT FROM `pb.instance + 1`. The two
-                // agree today. They stop agreeing the moment any other road
-                // starts a move, and then the body's counter is the one that is
-                // right — so there is one source and this is not it.
-                occurrence: MoveOccurrence::next(occurrences.get(entity).ok()),
-                enters_at_s: if enters_at_strike.contains(entity) { spec.strike_start_s() } else { 0.0 },
-                spec,
-                facing: side,
-                aim: control.0.fire,
-                aimed_stick: press_aimed_stick,
-                started_by,
-                attack_intent,
-                // The SAME stance the selector used — see
-                // `MovePlayback::started_grounded`.
-                started_grounded: grounded,
-                proposer,
-                action_buffer: &mut action_buffer,
-                shield: guards.get_mut(entity).ok(),
-                oos_policy,
-                jump: jumps.get_mut(entity).ok(),
-                meter: meters.get_mut(entity).ok(),
-                weapon: refire.as_deref_mut(),
+            (spec, "move_start_impulse_cancel")
+        } else {
+            let charges_left = jumps.get(entity).ok().map(|jump| jump.recovery_charges);
+            // Read beside the recovery budget and for the same reason: both are
+            // affordances, and both are asked while the move is still refusable.
+            let bank = meters.get(entity).ok();
+            let refire_ready_against = refire.as_deref();
+            let admission = MoveAdmission {
+                locked: false,
+                recovery_charges: charges_left,
+                body_is_held,
+                ceiling_grip,
+                overhead_anchor_distance,
+                refire: refire_ready_against,
                 body_ranged,
-                gesture_window: (special_turn_ticks > 0)
-                    .then(|| {
-                        gesture_state
-                            .as_deref_mut()
-                            .map(|g| (g, special_turn_ticks, press_lateral_sign))
-                    })
-                    .flatten(),
-                // ⛔ ONLY WHEN THE BANK IS FOR THIS MOVE. A body carries one
-                // bank; handing it to any chargeable move would let a stored
-                // power ball come out of a forward smash.
-                banked_charge: banked_for_this_move,
-            });
-            continue;
-        }
-
-        let charges_left = jumps.get(entity).ok().map(|jump| jump.recovery_charges);
-        // Read beside the recovery budget and for the same reason: both are
-        // affordances, and both are asked while the move is still refusable.
-        let bank = meters.get(entity).ok();
-        let refire_ready_against = refire.as_deref();
-        let admission = MoveAdmission {
-            locked: false,
-            recovery_charges: charges_left,
-            body_is_held,
-            ceiling_grip,
-            overhead_anchor_distance,
-            refire: refire_ready_against,
-            body_ranged,
-            live_shots,
-            bank,
-            out_of_shield: None,
+                live_shots,
+                bank,
+                out_of_shield: None,
+            };
+            let Some(spec) = spec.and_then(|spec| admission.offer(&spec, &moveset.0).cloned()) else {
+                continue;
+            };
+            (spec, "move_start_impulse")
         };
-        if let Some(spec) = spec.and_then(|spec| admission.offer(&spec, &moveset.0).cloned())
-        {
-            // ⭐⭐ THE ACCEPTED SPECIAL-TURN, and this is its ONE commit point on
-            // this road. Proposed where the special was resolved; applied here,
-            // where the move is certain to start. ⛔ BEFORE the start impulse:
-            // the turn reverses the drift the fighter ARRIVED with, and running
-            // it afterwards would reverse the move's own impulse too.
-            // The accepted attack or special sets the facing before its impulse.
-            if special_turn || attack_turn {
-                kin.facing = -kin.facing;
-            }
-            // ⭐⭐ THE ACCEPTED DOUBLE-JUMP CANCEL, and this is its commit point
-            // for the same reason the turn above is: the move is certain to
-            // start here and was only proposed where it was resolved.
-            //
-            // ⛔⛔ AND THE AXIS IS THE BODY'S OWN RISE, NOT WORLD Y. Under
-            // rotated gravity a fighter's up IS world X, and `vel.y` would shed
-            // its lateral drift instead. ⛔ It sheds at most what the jump put
-            // in and at most what is actually there, so a launch the fighter is
-            // riding survives whatever it throws.
-            if cancel_air_jump_rise > 0.0 {
-                let down = body_frame.down;
-                let rise = -kin.vel.dot(down);
-                let shed = rise.min(cancel_air_jump_rise).max(0.0);
-                kin.vel += shed * down;
-            }
-            // ⛔⛔ THE DRIFT HALF IS NOT HERE ANY MORE, and that is the
-            // recogniser. It used to reverse on EVERY back-special, which is the
-            // B-reverse final state applied unconditionally — so one gesture
-            // could not choose between turnaround-B, B-reverse and wavebounce.
-            // A flick during the window this move just opened is what buys it:
-            // see `apply_special_turn_flicks`.
-            // Self-motion: a body-local impulse mirrored by facing and rotated
-            // into the owner's gravity frame (a jab's lunge stays "forward"
-            // under any gravity). Identity when the move authors none.
-            // The move is SHAPED toward the drawn side: its lunge, and below
-            // its volumes. For a mirrored body that is its facing.
-            let side = ae::mirror_side(kin.facing, unmirrored);
-            if let Some(local) = spec.start_impulse.and_then(|(ix, iy)| {
-                authored_move_velocity(kin.material, ae::Vec2::new(ix * side, iy), &spec.id)
-            }) {
-                let world_impulse = body_frame.to_world(local);
-                let before = kin.vel;
-                kin.vel += world_impulse;
-                #[cfg(feature = "causal")]
-                record_impulse_authorship(
-                    log.as_deref_mut(),
-                    &identities,
-                    step_tick.as_deref(),
-                    entity,
-                    "move_start_impulse",
-                    &spec.id,
-                    before,
-                    kin.vel,
-                    world_impulse,
-                );
-                let _ = before;
-            }
-            // ⛔ READ BEFORE `spec` MOVES INTO THE START, and only when the
-            // bank belongs to THIS move: a body carries one bank, and handing it
-            // to any chargeable move would let a stored power ball come out of a
-            // forward smash.
-            let banked_for_this_move = banked
-                .get(entity)
-                .ok()
-                .filter(|stored| stored.move_id == spec.id)
-                .map(|stored| stored.held_s);
-            arm_brain_swing_pacing(&mut brain_paced, entity, proposer);
-            // ACT1 step 4: the accepted move, not the press, ends a tumble
-            // whose helpless window has passed.
-            if let Ok(mut model) = motion_models.get_mut(entity) {
-                model.act_out_of_tumble();
-                if grounded && keeps_the_floor(proposer, gesture.pressed) {
-                    model.cancel_jump_squat();
-                }
-            }
-            start_move(StartingMove {
-                commands: &mut commands,
-                entity,
-                // ⛔⛔ NOTHING WAS PLAYING, AND THAT DOES NOT MAKE THIS THE
-                // BODY'S FIRST MOVE. This said *"this body's first use in the
-                // chain"* and passed `None`, which started the count again at
-                // zero. `end_move` removes the playback, so every idle tick
-                // reached this road — and the move before it had number 0 too.
-                //
-                // ⇒ The body's counter does not care whether a playback was
-                // present. That is why it is on the body.
-                occurrence: MoveOccurrence::next(occurrences.get(entity).ok()),
-                enters_at_s: if enters_at_strike.contains(entity) { spec.strike_start_s() } else { 0.0 },
-                spec,
-                facing: side,
-                aim: control.0.fire,
-                aimed_stick: press_aimed_stick,
-                started_by,
-                attack_intent,
-                // The SAME stance the selector used — see
-                // `MovePlayback::started_grounded`.
-                started_grounded: grounded,
-                proposer,
-                action_buffer: &mut action_buffer,
-                shield: guards.get_mut(entity).ok(),
-                oos_policy,
-                jump: jumps.get_mut(entity).ok(),
-                meter: meters.get_mut(entity).ok(),
-                weapon: refire.as_deref_mut(),
-                body_ranged,
-                gesture_window: (special_turn_ticks > 0)
-                    .then(|| {
-                        gesture_state
-                            .as_deref_mut()
-                            .map(|g| (g, special_turn_ticks, press_lateral_sign))
-                    })
-                    .flatten(),
-                // ⛔ ONLY WHEN THE BANK IS FOR THIS MOVE. A body carries one
-                // bank; handing it to any chargeable move would let a stored
-                // power ball come out of a forward smash.
-                banked_charge: banked_for_this_move,
-            });
+
+        // One road from here for each move that is certain to start.
+        // ⛔ READ BEFORE `spec` MOVES INTO THE START, and only when the
+        // bank belongs to THIS move: a body carries one bank, and handing it
+        // to any chargeable move would let a stored power ball come out of a
+        // forward smash.
+        //
+        // ⛔⛔ AND "THIS MOVE" IS THE ONE THAT ACTUALLY STARTS, which is why
+        // this now reads AFTER the variant is chosen. Read before it, a
+        // charge banked against the priced move would be handed to its
+        // cheaper stand-in — a fighter who could not afford the Limit
+        // cashing the Limit's charge into the ordinary move.
+        let banked_for_this_move = banked
+            .get(entity)
+            .ok()
+            .filter(|stored| stored.move_id == spec.id)
+            .map(|stored| stored.held_s);
+        // ⭐⭐ THE ACCEPTED SPECIAL-TURN, and this is its ONE commit point. Proposed where the special was resolved; applied here,
+        // where the move is certain to start. ⛔ BEFORE the start impulse:
+        // the turn reverses the drift the fighter ARRIVED with, and running
+        // it afterwards would reverse the move's own impulse too.
+        // The accepted attack or special sets the facing before its impulse.
+        if special_turn || attack_turn {
+            kin.facing = -kin.facing;
         }
+        // ⭐⭐ THE ACCEPTED DOUBLE-JUMP CANCEL, and this is its commit point
+        // for the same reason the turn above is: the move is certain to
+        // start here and was only proposed where it was resolved.
+        //
+        // ⛔⛔ AND THE AXIS IS THE BODY'S OWN RISE, NOT WORLD Y. Under
+        // rotated gravity a fighter's up IS world X, and `vel.y` would shed
+        // its lateral drift instead. ⛔ It sheds at most what the jump put
+        // in and at most what is actually there, so a launch the fighter is
+        // riding survives whatever it throws.
+        if cancel_air_jump_rise > 0.0 {
+            let down = body_frame.down;
+            let rise = -kin.vel.dot(down);
+            let shed = rise.min(cancel_air_jump_rise).max(0.0);
+            kin.vel += shed * down;
+        }
+        // ⛔⛔ THE DRIFT HALF IS NOT HERE ANY MORE, and that is the
+        // recogniser. It used to reverse on EVERY back-special, which is the
+        // B-reverse final state applied unconditionally — so one gesture
+        // could not choose between turnaround-B, B-reverse and wavebounce.
+        // A flick during the window this move just opened is what buys it:
+        // see `apply_special_turn_flicks`.
+        // Self-motion: a body-local impulse mirrored by facing and rotated
+        // into the owner's gravity frame (a jab's lunge stays "forward"
+        // under any gravity). Identity when the move authors none.
+        // The move is SHAPED toward the drawn side: its lunge, and below
+        // its volumes. For a mirrored body that is its facing.
+        let side = ae::mirror_side(kin.facing, unmirrored);
+        if let Some(local) = spec.start_impulse.and_then(|(ix, iy)| {
+            authored_move_velocity(kin.material, ae::Vec2::new(ix * side, iy), &spec.id)
+        }) {
+            let world_impulse = body_frame.to_world(local);
+            let before = kin.vel;
+            kin.vel += world_impulse;
+            #[cfg(feature = "causal")]
+            record_impulse_authorship(
+                log.as_deref_mut(),
+                &identities,
+                step_tick.as_deref(),
+                entity,
+                impulse_label,
+                &spec.id,
+                before,
+                kin.vel,
+                world_impulse,
+            );
+            let _ = (before, impulse_label);
+        }
+        arm_brain_swing_pacing(&mut brain_paced, entity, proposer);
+        // ACT1 step 4: the accepted move, not the press, ends a tumble
+        // whose helpless window has passed.
+        if let Ok(mut model) = motion_models.get_mut(entity) {
+            model.act_out_of_tumble();
+            if grounded && keeps_the_floor(proposer, gesture.pressed) {
+                model.cancel_jump_squat();
+            }
+        }
+        start_move(StartingMove {
+            commands: &mut commands,
+            entity,
+            // ⭐ THE NEXT NUMBER ON THIS BODY, whether or not a playback was
+            // present. A self-cancel puts a fresh playback of the SAME move
+            // here, and only the occurrence tells an observer they are two.
+            // The body's counter is the one source: `end_move` removes a
+            // playback, so a playback cannot carry the count.
+            occurrence: MoveOccurrence::next(occurrences.get(entity).ok()),
+            enters_at_s: if enters_at_strike.contains(entity) { spec.strike_start_s() } else { 0.0 },
+            spec,
+            facing: side,
+            aim: control.0.fire,
+            aimed_stick: press_aimed_stick,
+            started_by,
+            attack_intent,
+            // The SAME stance the selector used — see
+            // `MovePlayback::started_grounded`.
+            started_grounded: grounded,
+            proposer,
+            action_buffer: &mut action_buffer,
+            shield: guards.get_mut(entity).ok(),
+            oos_policy,
+            jump: jumps.get_mut(entity).ok(),
+            meter: meters.get_mut(entity).ok(),
+            weapon: refire.as_deref_mut(),
+            body_ranged,
+            gesture_window: (special_turn_ticks > 0)
+                .then(|| {
+                    gesture_state
+                        .as_deref_mut()
+                        .map(|g| (g, special_turn_ticks, press_lateral_sign))
+                })
+                .flatten(),
+            // ⛔ ONLY WHEN THE BANK IS FOR THIS MOVE. A body carries one
+            // bank; handing it to any chargeable move would let a stored
+            // power ball come out of a forward smash.
+            banked_charge: banked_for_this_move,
+        });
     }
 }
 

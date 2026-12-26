@@ -47,12 +47,14 @@ Charlie: Charlie Beagle, naturalist. I'm making a film for QED-TV, and I need a 
     Charlie: I didn't ask what errands. I think about it at night.
     <<jump voyage_charlie_docks__ask>>
 -> I can climb. Sign me on.
-    <<command "world.set_flag" "beagle_signed_on" true>>
+    // The two leave the pier when the flag is set, so it comes after the talk.
     Charlie: WONDERFUL! (A gull falls off a post.) Sorry. Sign here, and here, and that one is about the fire.
     -> What fire?
         Charlie: The ship is on fire. I did ask. The Admiral said "Thank you".
+        <<command "world.set_flag" "beagle_signed_on" true>>
     -> Signed.
         Charlie: Up the gangway, then. Mind the rail. It's warm.
+        <<command "world.set_flag" "beagle_signed_on" true>>
 -> Not today.
     Charlie: No. Quite right. I'd say no as well, if I hadn't already paid.
 ===
@@ -239,9 +241,9 @@ Cam: I packed extra tape.
 Charlie: Then that's a wrap. THAT'S A WRAP!
 <<present_speaker "stochastic_parrot">>
 Parrot: THAT'S AN EGG!
-<<command "world.set_flag" "beagle_wrapped" true>>
 <<present_speaker "npc_charley_beagle_svg">>
 Charlie: It'll be on the television in the Drowned Compass. Sit near the door, in case it's awful.
+<<command "world.set_flag" "beagle_wrapped" true>>
 ===
 
 title: voyage_cam_ship

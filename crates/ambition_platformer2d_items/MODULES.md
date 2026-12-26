@@ -27,7 +27,7 @@
 | [`starting_bag`](src/starting_bag.rs) | The bag that a session begins with. |
 | [`unlocks`](src/unlocks.rs) | Verbs that a player's body has only while the bag holds an item ([`ambition_items::ItemMeta::unlocks`]). |
 | [`view_rows`](src/view_rows.rs) | The pickups', chests' and world items' rows in the core's feature read models: the feature view index, the dynamic feature facts and the world items view. |
-| [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
+| [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" — and the command that pays a body for work ([`pay`]). |
 | [`wells`](src/wells.rs) | A prop that takes what a hand lets go into it (`item_wells` rows): all of the thing, or one part of it. |
 
 _23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._

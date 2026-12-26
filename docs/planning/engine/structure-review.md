@@ -14,23 +14,16 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 
 | ID | Gain | Work | Confidence | Item |
 |---|---|---|---|---|
-| T1 | large | small | 95% | Start an accepted move in one function |
 | T2 | large | medium | 90% | Read each part table one time at launch |
 | T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T6 | medium | small | 95% | Find a prop sheet by its kind, not by a scan |
 | T7 | medium | small | 90% | Put the numbers of the `Cycle` pattern in `Cycle` |
-| T8 | medium | small | 90% | One kit for the boss modules |
-| T9 | medium | small | 90% | One failure exit for a room load |
-| T10 | medium | small | 88% | Share the sheet record |
 | T23 | medium | small | 88% | Let the map cells go after the rooms are built |
-| T25 | medium | small | 90% | Judge the cast one time |
 | T26 | medium | small | 82% | One optional value for the live part of a boss move |
 | T27 | medium | small | 80% | One statement of a melee attack |
 | T28 | medium | small | 80% | One constructor for a native module |
-| T11 | medium | small | 85% | Ask the dispatch which keys a port binds |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
@@ -39,32 +32,10 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T29 | small | small | 80% | Read the way home from the effect of the move |
 | T30 | small | small | 85% | One map for each set with one key |
-| T31 | medium | small | 96% | Do each sweep of a check one time |
-| T32 | medium | small | 85% | Take the exact counts out of the ruling page |
 | T33 | small | small | 85% | One set of shared helpers for tools |
-| T17 | small | small | 92% | Do no work for a closed map |
 | T18 | small | small | 80% | One row for each member of a crowd |
-| T19 | small | small | 80% | One name for a boss's minion |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
-
-## T1. Start an accepted move in one function
-
-`crates/ambition_combat/src/moveset/mod.rs`, about 4460-4575 (a cancel into a move) and
-4590-4705 (a fresh move).
-
-**Now:** the two roads have about 100 equal lines: the turn, the double-jump cancel, the
-start impulse and its trace, the pacing of the brain, the end of a tumble, the banked
-charge and all 20 fields of `StartingMove`. They differ in three things: the cancel
-road calls `despawn_live_boxes` first, the admission differs, and the trace label is
-`move_start_impulse_cancel` or `move_start_impulse`.
-
-**Better:** one `begin_accepted_move(spec, label, ..)` that both roads call after
-their own admission. ⛔ Keep the order: turn, cancel of the rise, impulse. Read the
-banked charge after the variant is chosen, as both roads do now.
-
-**Risk:** low. No state, save or wire format changes. The moveset tests cover both
-roads.
 
 ## T2. Read each part table one time at launch
 
@@ -176,20 +147,6 @@ it is seen for the first time.
 mentions to rename. The rollback bytes can stay as they are: both use the tags 0 to 3
 in this order.
 
-## T6. Find a prop sheet by its kind, not by a scan
-
-`crates/ambition_sprite_sheet/src/prop_sheets.rs` (`PropSheets`).
-
-**Now:** a list of 4,453 rows. `register` scans it for each row, so a launch makes
-about 9.9 million string comparisons to find a double that the content compiler
-already refuses. Each prop that is spawned scans it five times. The third field
-repeats `world_provider`, which each row has.
-
-**Better:** `rows: BTreeMap<String, PropSheetSource>` and the list of prefixes. `state`
-keeps the rows whose `world_provider` is not the provider. The fields are private, so
-all changes are in this file. `iter` then goes in name order; its two readers do not use
-the order.
-
 ## T7. Put the numbers of the `Cycle` pattern in `Cycle`
 
 `crates/ambition_boss_encounter/src/pattern/profile.rs` (`BossBehaviorProfile`),
@@ -203,57 +160,6 @@ still author the four. Many have numbers that look true and change nothing.
 profile, four leave `BossPatternCfg`, and about 80 lines leave `boss_profiles.ron`.
 Keep `Cycle`: no shipped boss uses it, but that is not a reason to remove it. Raise the
 version of the boss profile schema, and move the floor from `assembly.rs`.
-
-## T8. One kit for the boss modules
-
-`game/ambition_content_modules/src`: `fsm`, `hunny`, `inugami`, `mockingbird`,
-`supreme_leader`, `trex`, `wolfenstein`, and `play` in `gnu2`.
-
-**Now:** `ease` is there 7 times, `play` 8, `burst` 7, `shake` 6 and `riding` 6. The
-first four are equal, line for line.
-
-**Better:** `conduct_kit.rs`, as `strike.rs` already is for strikes. Move `ease`,
-`ease_out`, `play`, `burst` and `shake`. Look at `riding` after that: its parameters
-differ, so make it one struct with defaults or leave it.
-
-## T9. One failure exit for a room load
-
-`crates/ambition_platformer2d_runtime/src/room_transition/loading.rs`
-(`begin_room_transition_load_system`).
-
-**Now:** five places write the same 20 to 30 lines: fail the work, skip the asset work,
-close the discovery, set `Failed`, keep the detail, log it, store the state. A step that
-one place misses leaves a load that never ends.
-
-**Better:** move the preparation to a function that returns
-`Result<Prepared, LoadFailure { work, message, detail, skipped }>`. The system has one
-`Err` arm.
-
-## T10. Share the sheet record
-
-`crates/ambition_sprite_sheet/src/character/sheets/mod.rs`
-(`CharacterSheetSpec::record`).
-
-**Now:** the record is held by value: each row name, each rectangle and a map of
-anchors for each rectangle. A fighter has 920 to 1,880 frames, and one character has
-8,214. Each spawn and each sprite effect copies all of it. A limb that shows at a second
-portal copies it on each frame (`limb_twin.rs`, `animator.clone_from`).
-
-**Better:** `record: Arc<SheetRecord>`. The fields beside it are already shared. Reads
-do not change, and the compiler finds each write.
-
-## T11. Ask the dispatch which keys a port binds
-
-**Now:** the same scan of `admitted.entries` for the selectors of one port is written
-about twelve times: `ambition_combat/src/extension/` (`think`, `special`, `status`,
-`reaction` two times, `contact/facts`), `ambition_abilities/src/` (`extension`,
-`group`, `module_entity`), `ambition_boss_encounter/src/` (`conduct`, `extension`),
-`story_script.rs` and `observer_delivery.rs`. Most run on each tick and make a new list.
-
-**Better:** the index is there already:
-`admitted.dispatch().selectors_of(&PHASE, &Port::KEY)`, which `technique_module_routes`
-uses. Change the other sites to it. ⛔ It takes the phase too, so look at each site for
-the phase that it means.
 
 ## T12. One value for an evade
 
@@ -360,12 +266,6 @@ one place for both roads, and no such parameter on `step_body`. `movement.rs` de
 the 14 parameters two times for a trait with one implementation: remove the trait if
 nothing else needs it.
 
-## T17. Do no work for a closed map
-
-`crates/ambition_menu/src/map/ui.rs` (`sync_map_menu`). Each frame of play it scans the
-rooms, collects those of the world, counts the visited ones and formats a text. Only
-then does it ask if a map is open. Put that question first, after the two visibilities.
-
 ## T18. One row for each member of a crowd
 
 `crates/ambition_platformer2d_actor/src/body/actors/crowd_observation.rs`,
@@ -373,14 +273,6 @@ then does it ask if a map is open. Put that question first, after the two visibi
 key hold the fields of one fighter, with five copies of the id for each fighter on each
 tick. Use one `Vec<CrowdMember>` sorted by id one time, and answer by entity. ⛔ Keep
 the sort: the order decides ties.
-
-## T19. One name for a boss's minion
-
-`crates/ambition_boss_special_port/src/lib.rs`. `BossSummon`, `BossDismissSummon`,
-`BossPlaceSummon`, `BossPerform` and `BossSizeSummon` each have `label` and `serial`.
-To get an id, one makes the next, which makes a `BossSummon` with empty fields. Add
-`MinionName { label, serial }` with `id`, and let the five call it. Keep the fields of
-the port records, because scripts write them.
 
 ## T20. Gather the session roster one time
 
@@ -473,28 +365,6 @@ that digest in the section, and make the total from the digests of the sections.
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
 
-## T25. Judge the cast one time
-
-`crates/ambition_characters/src/actor/character_catalog/registry.rs`.
-
-**Now:** `from_prepared` says "no second validation: the compiler already refused
-everything". Then `register` runs `validator::validate` on the same rows, and `assemble` runs
-it on the joined cast. The hub registers five casts, and each registration assembles all of
-them again, so the 1,059 characters of Ambition are judged about six times and copied about
-ten times at each launch. The whole cast is also written as RON text, for one equality test.
-
-**Steps, all in this file:**
-
-1. Delete `CharacterCatalogFragment::validate`: the fields are private, and both
-   constructors already establish it.
-2. Delete `source_ron` and compare `catalog`.
-3. In `assemble`, ask only what a join can break: one display name with two owners.
-4. Later, and only if a measurement asks for it: assemble one time, at the preparation
-   barrier.
-
-`BossCatalogFragment` has the same pair. ⛔ Keep its check of a birth kit, which comes after
-construction.
-
 ## T26. One optional value for the live part of a boss move
 
 `game/ambition_content_modules/src`: seven conductors and `gnu_ton/conductor.rs`.
@@ -506,7 +376,6 @@ write the test for a new part by hand, and four use `entered_from`.
 **Better:** `record_value! { pub struct LivePart; .. }` beside `BossMovePhase`, one
 `part: Option<LivePart>` in each record, and one `follow(&mut part, live, dt) -> bool`. The
 SDK has both parts already. Each schema revision goes up by one; the records are not saved.
-Do this with T8.
 
 ## T27. One statement of a melee attack
 
@@ -551,43 +420,8 @@ for the teleport, the ride and the tether.
 - `demo_smash/src/sing.rs` and `paralysis.rs`: the rule "press buttons to get out" is
   written four times and its list of buttons three times. One `ActorControlFrame::mashed`
   and one system for the four timers.
-- `ambition_app/src/app/setup_systems.rs`: `setup_host_presentation_system` is written two
-  times, and one line differs. Put the `cfg` on that line.
 - `extension_rhai/src/declare.rs` (`initial_of`): a converter that the SDK has already
   (`value_from_script`), and the two differ for whole numbers.
-
-## T31. Do each sweep of a check one time
-
-`scripts/checks/check_host_produced_sim_consumed_requests.py`,
-`check_narrative_writers_have_a_ledger.py`.
-
-**Now (measured on the VM):** the first takes 33 s and the second 17 s.
-`consumers_and_producers` has a cache, but `main` calls it with no argument and two others
-with `REPO`: the cache sees two keys, and the 8 s sweep runs two times.
-`schedules_by_system` has no cache and runs four times. The second check reads the whole tree
-one time for each of 13 names.
-
-**Better:** pass `REPO` in `main`, put `functools.cache` on `schedules_by_system`, and make
-one map from each name to its declarations. **Gain:** about 11 s and 9 s, in the
-maintenance lane and again in the tests that use these functions.
-
-**Larger, after that:** about 15 maintenance jobs are separate processes that each read and
-strip all the Rust sources (4 to 6 s each). One process that runs them in a row would use the
-cache of sources that is there. Also, about 13 checks run as a job and again as a test that
-calls `main` on the real tree: one of the two is enough.
-
-## T32. Take the exact counts out of the ruling page
-
-`docs/planning/maintainer-decisions.md` (`ingress-census`), `ruling_marker_drift` in
-`check_host_produced_sim_consumed_requests.py`.
-
-**Now:** the check fails when a count in the ruling differs from the tree. On 2026-12-26 it
-exits 1 for four counts that only grew (for example 108 message writers are now 123), and it
-finds no real crossing that is not judged. A check that is red for growth hides a real fault.
-
-**Better:** the tables of judged crossings already hold the two numbers that the ruling is
-about. Remove the marker and `ruling_marker_drift`. `FLOORS` still catches an empty scan.
-This changes a page of rulings, so change only the marker and keep Jon's words.
 
 ## T33. One set of shared helpers for tools
 

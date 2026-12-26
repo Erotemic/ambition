@@ -77,6 +77,7 @@
 mod asset_cache;
 mod backdrop;
 mod drawings;
+mod flat_material;
 mod gameplay;
 mod labels;
 pub mod orbit;
@@ -91,6 +92,7 @@ mod world_mesh;
 
 pub use world_mesh::{install_card_mesh_material, CardMaterialSource};
 pub use backdrop::SpatialBackdrop;
+pub use flat_material::FlatCardMaterial;
 #[cfg(feature = "portal_render")]
 pub use portal_windows::SpatialPortalCamera;
 pub(crate) use gameplay::PlaneCameraForCard;
@@ -343,7 +345,7 @@ pub struct CardBody {
 /// One drawn part of a [`CardBody`].
 #[derive(Component, Debug, Default)]
 pub struct CardPart {
-    tinted_material: Option<Handle<StandardMaterial>>,
+    tinted_material: Option<Handle<FlatCardMaterial>>,
 }
 
 /// A card drawing one held or wielded item.
@@ -542,6 +544,7 @@ impl Plugin for CardViewPlugin {
         bevy_card_orbit::install(app);
         paint_order::install(app);
         world_mesh::install(app);
+        flat_material::install(app);
         scenery_material::install(app);
         #[cfg(feature = "portal_render")]
         {
@@ -785,8 +788,8 @@ fn body_paint_z(seated: bool, rank: usize) -> f32 {
 pub struct CardMeshes {
     meshes: HashMap<QuadKey, RecentAsset<Mesh>>,
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
-    materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<StandardMaterial>>,
-    tiled_materials: HashMap<Entity, RecentAsset<StandardMaterial>>,
+    materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<FlatCardMaterial>>,
+    tiled_materials: HashMap<Entity, RecentAsset<FlatCardMaterial>>,
     frames: u8,
 }
 
@@ -1116,8 +1119,8 @@ impl CardMeshes {
         &mut self,
         texture: &Handle<Image>,
         color: [u8; 4],
-        materials: &mut Assets<StandardMaterial>,
-    ) -> Handle<StandardMaterial> {
+        materials: &mut Assets<FlatCardMaterial>,
+    ) -> Handle<FlatCardMaterial> {
         self.materials.entry((texture.id(), color)).or_insert_with(|| {
             let color = Color::srgba_u8(color[0], color[1], color[2], color[3]);
             let texture = (*texture != Handle::default()).then(|| texture.clone());
@@ -1130,8 +1133,8 @@ impl CardMeshes {
         source: Entity,
         panel: &super::parallax::ParallaxPanel,
         image_size: Vec2,
-        materials: &mut Assets<StandardMaterial>,
-    ) -> Handle<StandardMaterial> {
+        materials: &mut Assets<FlatCardMaterial>,
+    ) -> Handle<FlatCardMaterial> {
         let Some(rect) = panel.rect else {
             return self.textured_material(&panel.image, panel.color.to_srgba().to_u8_array(), materials);
         };
@@ -1158,25 +1161,22 @@ impl CardMeshes {
     }
 }
 
-fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> StandardMaterial {
-    StandardMaterial {
+fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMaterial {
+    FlatCardMaterial {
         base_color: color,
         base_color_texture: texture,
-        unlit: true,
-        cull_mode: None,
-        double_sided: true,
+        uv_transform: bevy::math::Affine2::IDENTITY,
         alpha_mode: AlphaMode::Blend,
-        ..default()
     }
 }
 
 /// Update a material owned by one card.
 fn retain_sprite_material(
-    handle: Option<&Handle<StandardMaterial>>,
+    handle: Option<&Handle<FlatCardMaterial>>,
     image: &Handle<Image>,
     color: Color,
-    materials: &mut Assets<StandardMaterial>,
-) -> Handle<StandardMaterial> {
+    materials: &mut Assets<FlatCardMaterial>,
+) -> Handle<FlatCardMaterial> {
     let texture = (*image != Handle::default()).then_some(image);
     // A hidden card holds the shared fallback. Give it a private material
     // when it returns so its texture alpha can blend.
@@ -1194,7 +1194,7 @@ fn retain_sprite_material(
 }
 
 enum PartMaterial {
-    Shared(Handle<StandardMaterial>),
+    Shared(Handle<FlatCardMaterial>),
     Tinted { image: Handle<Image>, color: Color },
 }
 
@@ -1202,8 +1202,8 @@ impl CardPart {
     fn material(
         &mut self,
         draw: &PartMaterial,
-        materials: &mut Assets<StandardMaterial>,
-    ) -> Handle<StandardMaterial> {
+        materials: &mut Assets<FlatCardMaterial>,
+    ) -> Handle<FlatCardMaterial> {
         match draw {
             PartMaterial::Shared(material) => {
                 self.tinted_material = None;
@@ -1223,7 +1223,7 @@ impl CardPart {
 type CardQuery<'w, 's> = Query<
     'w,
     's,
-    (&'static mut CardPart, &'static mut Mesh3d, &'static mut MeshMaterial3d<StandardMaterial>,
+    (&'static mut CardPart, &'static mut Mesh3d, &'static mut MeshMaterial3d<FlatCardMaterial>,
         &'static mut Transform, &'static mut CardPaintDepth, &'static mut Visibility),
     Without<CardBody>,
 >;
@@ -1237,7 +1237,7 @@ struct PartCardDraw {
 
 fn hide_card(
     mut mesh: Mut<Mesh3d>,
-    mut material: Mut<MeshMaterial3d<StandardMaterial>>,
+    mut material: Mut<MeshMaterial3d<FlatCardMaterial>>,
     mut visibility: Mut<Visibility>,
 ) {
     visibility.set_if_neq(Visibility::Hidden);
@@ -1267,7 +1267,7 @@ fn show_cards(
     owner: Entity,
     source: Entity,
     layer: &RenderLayers,
-    materials: &mut Assets<StandardMaterial>,
+    materials: &mut Assets<FlatCardMaterial>,
     shown: &[PartCardDraw],
 ) {
     for (index, PartCardDraw { mesh, material, place, paint }) in shown.iter().enumerate() {
@@ -1373,7 +1373,7 @@ pub(super) fn realize_card_bodies(
     mut cards: CardQuery,
     images: Option<Res<Assets<Image>>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
     mut cache: ResMut<CardMeshes>,
     // Where held art goes, and sprite bodies. Optional: an app with rigged
     // bodies alone runs without it.
@@ -1653,12 +1653,12 @@ fn realize_card_held_art(
     >,
     depths: Res<CardRootDepths>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
+        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
         With<CardHeldArt>,
     >,
     images: Option<Res<Assets<Image>>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     mut cache: ResMut<CardMeshes>,
     mut by_art: Local<RetainedEntities<Entity>>,
@@ -1738,9 +1738,9 @@ fn sprite_card(
     frame: &BakedFrame,
     page_size: Vec2,
     meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
+    materials: &mut Assets<FlatCardMaterial>,
     cache: &mut CardMeshes,
-) -> (Handle<Mesh>, Handle<StandardMaterial>) {
+) -> (Handle<Mesh>, Handle<FlatCardMaterial>) {
     let quad = TextureQuad::baked(frame, page_size);
     let mesh = cache.sprite_mesh(quad, &sprite.image_mode, meshes);
     let color = sprite.color.to_srgba().to_u8_array();
@@ -1800,12 +1800,12 @@ pub(super) fn realize_card_sprite_bodies(
     ), SpriteBodyFilter>,
     depths: Res<CardRootDepths>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
+        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform, &mut CardPaintDepth, &mut Visibility),
         (With<CardSpriteBody>, Without<Sprite>, Without<MainCamera>),
     >,
     images: Option<Res<Assets<Image>>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     mut cache: ResMut<CardMeshes>,
     mut by_body: Local<RetainedEntities<Entity>>,
@@ -1940,13 +1940,13 @@ pub(super) fn realize_card_scenery(
     rooms: LiveRooms,
     parents: Query<&ChildOf>,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform,
+        (&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform,
             &mut GlobalTransform, &mut CardPaintDepth, &mut Visibility, &mut InheritedVisibility),
         (With<CardScenery>, Without<Sprite>, Without<MainCamera>),
     >,
     images: Option<Res<Assets<Image>>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     mut cache: ResMut<CardMeshes>,
     mut by_source: Local<RetainedEntities<Entity>>,
@@ -2090,7 +2090,7 @@ mod tests {
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
             .init_asset::<Image>()
             .init_asset::<Mesh>()
-            .init_asset::<StandardMaterial>()
+            .init_asset::<FlatCardMaterial>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
@@ -2122,7 +2122,7 @@ mod tests {
         )).id();
         let assets_of = |world: &mut World, source| {
             world.query_filtered::<(
-                Entity, &CardScope, &Mesh3d, &MeshMaterial3d<StandardMaterial>,
+                Entity, &CardScope, &Mesh3d, &MeshMaterial3d<FlatCardMaterial>,
             ), With<CardScenery>>().iter(world)
                 .find_map(|(card, scope, mesh, material)| {
                     (*scope == CardScope::Source(source))
@@ -2143,7 +2143,7 @@ mod tests {
         let world = app.world_mut();
         assert_eq!(world.get::<Visibility>(old_card), Some(&Visibility::Hidden));
         assert!(!world.resource::<Assets<Mesh>>().contains(old_mesh));
-        assert!(!world.resource::<Assets<StandardMaterial>>().contains(old_material));
+        assert!(!world.resource::<Assets<FlatCardMaterial>>().contains(old_material));
         assert!(!world.resource::<Assets<Image>>().contains(image_id));
         assert_eq!(assets_of(world, live), active);
 
@@ -2153,7 +2153,7 @@ mod tests {
         let world = app.world();
         assert!(world.get::<CardScenery>(active.0).is_none());
         assert!(!world.resource::<Assets<Mesh>>().contains(active.1));
-        assert!(!world.resource::<Assets<StandardMaterial>>().contains(active.2));
+        assert!(!world.resource::<Assets<FlatCardMaterial>>().contains(active.2));
         assert!(world.get::<Sprite>(live).is_some());
     }
 
@@ -2203,7 +2203,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<Assets<TextureAtlasLayout>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
@@ -2319,7 +2319,7 @@ mod tests {
             .init_resource::<CardViewSettings>()
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<Assets<TextureAtlasLayout>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
@@ -2359,7 +2359,7 @@ mod tests {
         )).id();
         let card = |world: &mut World| {
             let (entity, mesh, material, visible) = world.query_filtered::<
-                (Entity, &Mesh3d, &MeshMaterial3d<StandardMaterial>, &Visibility), With<CardSpriteBody>,
+                (Entity, &Mesh3d, &MeshMaterial3d<FlatCardMaterial>, &Visibility), With<CardSpriteBody>,
             >().single(world).unwrap();
             assert_ne!(*visible, Visibility::Hidden);
             (entity, mesh.0.clone(), material.0.clone())
@@ -2376,7 +2376,7 @@ mod tests {
         assert_eq!(prepared.raster.color.alpha(), 0.5);
         assert_eq!(world.get::<Anchor>(player), Some(&prepared.anchor));
         let before = card(world);
-        let material = world.resource::<Assets<StandardMaterial>>().get(&before.2).unwrap();
+        let material = world.resource::<Assets<FlatCardMaterial>>().get(&before.2).unwrap();
         assert_eq!(material.base_color_texture.as_ref(), Some(&sheet.pages[1].texture));
         world.entity_mut(player).remove::<(Sprite, Anchor)>();
         app.update();
@@ -2400,7 +2400,7 @@ mod tests {
             .init_resource::<PresentedFeaturePoses>()
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .add_systems(Update, (
@@ -2451,7 +2451,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<Assets<TextureAtlasLayout>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
@@ -2552,7 +2552,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<Assets<TextureAtlasLayout>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
@@ -2635,7 +2635,7 @@ mod tests {
             }).unwrap()
         };
         let mesh = app.world().get::<Mesh3d>(card_of_scenery).unwrap().0.clone();
-        let material = app.world().get::<MeshMaterial3d<StandardMaterial>>(card_of_scenery).unwrap().0.clone();
+        let material = app.world().get::<MeshMaterial3d<FlatCardMaterial>>(card_of_scenery).unwrap().0.clone();
         let size = Vec2::new(32.0, 40.0);
         let color = Color::srgba(0.5, 0.8, 1.0, 0.6);
         let mut prop_sprite = app.world_mut().get_mut::<Sprite>(scenery).unwrap();
@@ -2644,8 +2644,8 @@ mod tests {
         app.update();
         assert_eq!(app.world().get::<Mesh3d>(card_of_scenery).unwrap().0, mesh);
         assert_eq!(app.world().get::<Transform>(card_of_scenery).unwrap().scale.truncate(), size);
-        assert_eq!(app.world().get::<MeshMaterial3d<StandardMaterial>>(card_of_scenery).unwrap().0, material);
-        assert_eq!(app.world().resource::<Assets<StandardMaterial>>().get(&material).unwrap().base_color, color);
+        assert_eq!(app.world().get::<MeshMaterial3d<FlatCardMaterial>>(card_of_scenery).unwrap().0, material);
+        assert_eq!(app.world().resource::<Assets<FlatCardMaterial>>().get(&material).unwrap().base_color, color);
         app.world_mut().entity_mut(card_of_scenery).despawn();
         app.update();
         assert_eq!(shown(&mut app), found, "the card returns while its source exists");
@@ -2660,16 +2660,16 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .add_systems(Update, realize_card_scenery);
 
         let world = app.world_mut();
-        let fallback = Handle::<StandardMaterial>::default();
+        let fallback = Handle::<FlatCardMaterial>::default();
         let fallback_color = Color::srgb(1.0, 0.0, 0.5);
-        world.resource_mut::<Assets<StandardMaterial>>()
-            .insert(&fallback, StandardMaterial { base_color: fallback_color, ..default() })
+        world.resource_mut::<Assets<FlatCardMaterial>>()
+            .insert(&fallback, sprite_material(None, fallback_color))
             .unwrap();
         let image = world.resource_mut::<Assets<Image>>().add(Image::default());
         let tint = Color::srgba(0.8, 0.92, 1.0, 0.018);
@@ -2685,16 +2685,15 @@ mod tests {
         app.world_mut().entity_mut(source).insert(InheritedVisibility::HIDDEN);
         app.update();
         assert_eq!(app.world().get::<Visibility>(card), Some(&Visibility::Hidden));
-        assert_eq!(app.world().get::<MeshMaterial3d<StandardMaterial>>(card).unwrap().0, fallback);
+        assert_eq!(app.world().get::<MeshMaterial3d<FlatCardMaterial>>(card).unwrap().0, fallback);
 
         app.world_mut().entity_mut(source).insert(InheritedVisibility::VISIBLE);
         app.update();
         assert_eq!(app.world().get::<Visibility>(card), Some(&Visibility::Inherited));
-        let handle = &app.world().get::<MeshMaterial3d<StandardMaterial>>(card).unwrap().0;
-        let materials = app.world().resource::<Assets<StandardMaterial>>();
+        let handle = &app.world().get::<MeshMaterial3d<FlatCardMaterial>>(card).unwrap().0;
+        let materials = app.world().resource::<Assets<FlatCardMaterial>>();
         let shown = materials.get(handle).unwrap();
         assert_eq!(shown.alpha_mode, AlphaMode::Blend);
-        assert!(shown.unlit);
         assert_eq!(shown.base_color, tint);
         assert_eq!(shown.base_color_texture.as_ref(), Some(&image));
         let fallback = materials.get(&fallback).unwrap();
@@ -2716,7 +2715,7 @@ mod tests {
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<SkinnedMeshInverseBindposes>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .add_systems(Startup, |mut commands: Commands| {
@@ -2793,7 +2792,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .insert_resource(PlatformLooks::of(HashMap::from([("cart".into(), PlatformLook {
@@ -2826,10 +2825,10 @@ mod tests {
 
         let draw_of = |app: &mut App, source| {
             let world = app.world_mut();
-            let mut cards = world.query_filtered::<(Entity, &CardScope, &Transform, &CardPaintDepth, &MeshMaterial3d<StandardMaterial>), With<CardScenery>>();
+            let mut cards = world.query_filtered::<(Entity, &CardScope, &Transform, &CardPaintDepth, &MeshMaterial3d<FlatCardMaterial>), With<CardScenery>>();
             let (card, _, place, paint, material) = cards.iter(world)
                 .find(|(_, scope, ..)| **scope == CardScope::Source(source)).unwrap();
-            let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
+            let material = world.resource::<Assets<FlatCardMaterial>>().get(&material.0).unwrap();
             assert_eq!(material.alpha_mode, AlphaMode::Blend);
             (card, place.translation, paint.0, material.base_color_texture.clone().unwrap())
         };

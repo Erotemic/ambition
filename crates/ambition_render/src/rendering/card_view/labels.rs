@@ -9,7 +9,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::{
     Assets, Camera, ChildOf, Color, ColorToPacked, Commands, Component, DetectChanges, DetectChangesMut,
     Entity, GlobalTransform, Image, InheritedVisibility, Local, Mesh, Mesh3d, MeshMaterial3d, Query,
-    Ref, Res, ResMut, Sprite, StandardMaterial, Text2d, TextColor, Transform, Vec2, Vec3, Visibility,
+    Ref, Res, ResMut, Sprite, Text2d, TextColor, Transform, Vec2, Vec3, Visibility,
     With, Without,
 };
 use bevy::sprite::Anchor;
@@ -17,7 +17,7 @@ use bevy::text::{ComputedTextBlock, PositionedGlyph, TextBounds, TextLayoutInfo}
 
 use super::gameplay::PlaneCameraForCard;
 use super::paint_order::CardPaintDepth;
-use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardViewCamera, RetainedEntities, TextureQuad};
+use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardViewCamera, FlatCardMaterial, RetainedEntities, TextureQuad};
 use crate::rendering::primitives::WorldText;
 
 /// Request text layout from the plane camera that supplies the card output's
@@ -99,7 +99,7 @@ pub(super) fn realize_card_labels(
     mut cards: Query<
         (
             &mut Mesh3d,
-            &mut MeshMaterial3d<StandardMaterial>,
+            &mut MeshMaterial3d<FlatCardMaterial>,
             &mut Transform,
             &mut GlobalTransform,
             &mut CardPaintDepth,
@@ -108,7 +108,7 @@ pub(super) fn realize_card_labels(
     >,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<FlatCardMaterial>>,
     mut cache: ResMut<CardMeshes>,
     depths: Res<CardRootDepths>,
     rooms: LiveRooms,
@@ -246,11 +246,12 @@ mod tests {
     use bevy::camera::{visibility::RenderLayers, RenderTargetInfo};
     use bevy::prelude::{
         App, Assets, Camera, Color, ColorToPacked, Entity, Font, FontSize, Image, IntoScheduleConfigs, Mesh,
-        MeshMaterial3d, MinimalPlugins, PostUpdate, StandardMaterial, Text2d, TextColor,
+        MeshMaterial3d, MinimalPlugins, PostUpdate, Text2d, TextColor,
         TextFont, TextSpan, UVec2, Visibility, World,
     };
     use bevy::text::{detect_text_needs_rerender, TextLayoutInfo, TextPlugin};
 
+    use super::super::FlatCardMaterial;
     use super::{
         prepare_label_layout, realize_card_labels, CardLabel, CardMeshes, CardRootDepths, CardScope,
         CardViewCamera, PlaneCameraForCard, WorldText,
@@ -263,7 +264,7 @@ mod tests {
         app.add_plugins((MinimalPlugins, AssetPlugin::default(), TextPlugin))
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
             .add_systems(
@@ -307,8 +308,8 @@ mod tests {
         assert!(app.world().get::<TextLayoutInfo>(away).unwrap().glyphs.is_empty());
 
         let card_with = |world: &mut World, color| {
-            let mut cards = world.query_filtered::<(Entity, &MeshMaterial3d<StandardMaterial>), bevy::prelude::With<CardLabel>>();
-            let materials = world.resource::<Assets<StandardMaterial>>();
+            let mut cards = world.query_filtered::<(Entity, &MeshMaterial3d<FlatCardMaterial>), bevy::prelude::With<CardLabel>>();
+            let materials = world.resource::<Assets<FlatCardMaterial>>();
             cards.iter(world)
                 .find(|(_, material)| materials.get(&material.0).unwrap().base_color.to_srgba().to_u8_array() == color)
                 .map(|(card, _)| card)

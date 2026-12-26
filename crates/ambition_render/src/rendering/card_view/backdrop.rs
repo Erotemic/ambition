@@ -6,7 +6,7 @@ use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
-    physical_paint, CardViewMode, CardViewSettings, TextureQuad, PLAY_PLANE_Z,
+    physical_paint, CardViewMode, CardViewSettings, FlatCardMaterial, TextureQuad, PLAY_PLANE_Z,
 };
 use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
@@ -134,9 +134,9 @@ pub(super) fn realize(
     ), Without<SpatialBackdrop>>,
     images: Res<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<FlatCardMaterial>>,
     mut cache: ResMut<CardMeshes>,
-    mut cards: Query<(&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform,
+    mut cards: Query<(&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform,
         &mut GlobalTransform, &mut CardScope, &mut CardPaintDepth, &mut Visibility),
         (With<SpatialBackdrop>, Without<Camera2d>)>,
     mut by_source: Local<RetainedEntities<Entity>>,

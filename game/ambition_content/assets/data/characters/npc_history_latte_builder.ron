@@ -8,8 +8,7 @@
             manifest: "sprites/full/history_latte_builder_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 157 cm.
-            standing_height: Some(60.8),
+            height_cm: Some(157.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

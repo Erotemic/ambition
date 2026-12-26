@@ -9,7 +9,7 @@
             manifest: "sprites/full/wanda_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(63.0),
+            height_cm: Some(163.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "wanda_magic",

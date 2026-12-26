@@ -8,7 +8,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 178 cm, and the cap.
-            standing_height: Some(70.0),
+            height_cm: Some(181.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "civic_robot_tool_shove",

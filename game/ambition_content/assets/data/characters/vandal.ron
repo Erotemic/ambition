@@ -9,7 +9,7 @@
             manifest: "sprites/full/vandal_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(60.0),
+            height_cm: Some(155.0),
             composition: None,
             default_action_set: "vandal_daub",
             locomotion: Some((run_speed: 230.0, move_style: Walk)),

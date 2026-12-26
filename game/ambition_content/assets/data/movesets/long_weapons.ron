@@ -16,7 +16,7 @@
                         (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: []),
                         (start_s: 0.225, end_s: 0.60, tag: Armor, volumes: []),
                         (start_s: 0.45, end_s: 0.60, tag: Active, volumes: [(
-                            shape: Rect(offset: (72.0, -4.0), half_extents: (30.0, 10.0)),
+                            shape: Rect(offset: (72.0, 4.8), half_extents: (30.0, 18.8)),
                             damage: 2, knockback: 150.0, launch_dir: Some((1.0, -0.2)),
                             depicted_by_owner: true,
                         )]),
@@ -44,7 +44,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
                         (start_s: 0.30, end_s: 0.42, tag: Active, volumes: [(
-                            shape: Rect(offset: (44.0, -17.0), half_extents: (24.0, 10.0)),
+                            shape: Rect(offset: (44.0, -2.3), half_extents: (24.0, 24.7)),
                             damage: 1, knockback: 120.0, launch_dir: Some((1.0, -0.2)),
                             depicted_by_owner: true,
                         )]),

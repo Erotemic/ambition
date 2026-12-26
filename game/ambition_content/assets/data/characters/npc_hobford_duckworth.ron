@@ -7,7 +7,7 @@
             manifest: "sprites/full/hobford_duckworth_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(58.8),
+            height_cm: Some(152.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

@@ -6,7 +6,7 @@
             manifest: "sprites/full/mine_sampler_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(63.0),
+            height_cm: Some(163.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

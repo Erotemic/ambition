@@ -9,8 +9,7 @@
             manifest: "sprites/full/noether_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 160 cm.
-            standing_height: Some(61.9),
+            height_cm: Some(160.0),
             composition: None,
             default_brain: "stand_still",
             //  2026-08-16: she authors a sixteen-move smash repertoire
@@ -21,7 +20,7 @@
             // brain stays `stand_still`: what she does in the Hall is a policy,
             // not a capability, and her own bark is already the reply of somebody
             // who can be hit back.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`emmy_noether_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("emmy_noether_strike_fx"),
             // THE BODY: the hall walk, and the humanoid four. A mathematician with a

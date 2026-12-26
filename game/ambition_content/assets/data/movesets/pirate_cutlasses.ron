@@ -20,7 +20,7 @@
                             launch_dir: Some((0.85, -0.40)),
                         )]),
                         (start_s: 0.48, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (37.6, -23.8), half_extents: (7.5, 16.3)),
+                            shape: Rect(offset: (37.6, -8.8), half_extents: (7.5, 31.3)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 160.0, knockback_growth: Some(0.0),
                             launch_dir: Some((0.85, -0.40)),

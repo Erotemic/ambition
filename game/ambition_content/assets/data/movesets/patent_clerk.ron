@@ -130,8 +130,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 0.0),
-                                                half_extents: (22.0, 18.0),
+                                                offset: (35.1, 0.0),
+                                                half_extents: (27.6, 22.6),
                                             ),
                                             damage: 5,
                                             knockback: 60.0,
@@ -161,8 +161,8 @@
                                     at_s: 0.08,
                                     kind: Vfx(
                                         effect: "stamp_at_rest",
-                                        at: (28.0, 0.0),
-                                        scale: 0.55,
+                                        at: (35.1, 0.0),
+                                        scale: 0.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -220,8 +220,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (34.0, -4.0),
-                                                half_extents: (24.0, 16.0),
+                                                offset: (42.6, -1.3),
+                                                half_extents: (30.1, 23.8),
                                             ),
                                             damage: 7,
                                             knockback: 82.0,
@@ -251,8 +251,8 @@
                                     at_s: 0.12,
                                     kind: Vfx(
                                         effect: "stamp_moving",
-                                        at: (34.0, -4.0),
-                                        scale: 0.8,
+                                        at: (42.6, -5.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -309,8 +309,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (8.0, -30.0),
-                                                half_extents: (22.0, 26.0),
+                                                offset: (10.0, -37.6),
+                                                half_extents: (27.6, 32.6),
                                             ),
                                             damage: 6,
                                             knockback: 77.0,
@@ -340,8 +340,8 @@
                                     at_s: 0.1,
                                     kind: Vfx(
                                         effect: "proper_time_tick",
-                                        at: (8.0, -30.0),
-                                        scale: 0.8,
+                                        at: (10.0, -37.6),
+                                        scale: 1.00,
                                         sfx: Some("vfx.patent_clerk.proper_time_tick.loop"),
                                     ),
                                 ),
@@ -398,8 +398,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 14.0),
-                                                half_extents: (24.0, 10.0),
+                                                offset: (35.1, 17.6),
+                                                half_extents: (30.1, 12.5),
                                             ),
                                             damage: 5,
                                             knockback: 70.0,
@@ -429,8 +429,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "simultaneity_slice",
-                                        at: (28.0, 14.0),
-                                        scale: 0.8,
+                                        at: (35.1, 17.6),
+                                        scale: 1.00,
                                         sfx: Some("vfx.patent_clerk.simultaneity_slice.loop"),
                                     ),
                                 ),
@@ -484,8 +484,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (42.0, -4.0),
-                                                half_extents: (30.0, 24.0),
+                                                offset: (52.7, -5.0),
+                                                half_extents: (37.6, 30.1),
                                             ),
                                             damage: 19,
                                             knockback: 175.0,
@@ -515,8 +515,8 @@
                                     at_s: 0.06,
                                     kind: Vfx(
                                         effect: "stamp_mass",
-                                        at: (0.0, -8.0),
-                                        scale: 0.55,
+                                        at: (0.0, -10.0),
+                                        scale: 0.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -524,8 +524,8 @@
                                     at_s: 0.38,
                                     kind: Vfx(
                                         effect: "mass_energy_exchange",
-                                        at: (42.0, -4.0),
-                                        scale: 1.35,
+                                        at: (52.7, -5.0),
+                                        scale: 1.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -533,8 +533,8 @@
                                     at_s: 0.44,
                                     kind: Vfx(
                                         effect: "stamp_energy",
-                                        at: (42.0, -4.0),
-                                        scale: 0.55,
+                                        at: (52.7, -5.0),
+                                        scale: 0.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -588,8 +588,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (6.0, -36.0),
-                                                half_extents: (26.0, 32.0),
+                                                offset: (7.5, -45.1),
+                                                half_extents: (32.6, 40.1),
                                             ),
                                             damage: 17,
                                             knockback: 170.0,
@@ -619,8 +619,8 @@
                                     at_s: 0.34,
                                     kind: Vfx(
                                         effect: "light_cone",
-                                        at: (6.0, -36.0),
-                                        scale: 1.35,
+                                        at: (7.5, -45.1),
+                                        scale: 1.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -674,8 +674,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 16.0),
-                                                half_extents: (42.0, 13.0),
+                                                offset: (0.0, 20.1),
+                                                half_extents: (52.7, 16.3),
                                             ),
                                             damage: 15,
                                             knockback: 155.0,
@@ -705,8 +705,8 @@
                                     at_s: 0.32,
                                     kind: Vfx(
                                         effect: "clock_desync",
-                                        at: (0.0, 16.0),
-                                        scale: 0.8,
+                                        at: (0.0, 20.1),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -761,7 +761,7 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (28.0, 26.0),
+                                                half_extents: (35.1, 32.6),
                                             ),
                                             damage: 7,
                                             knockback: 75.0,
@@ -792,7 +792,7 @@
                                     kind: Vfx(
                                         effect: "relative_velocity_arrows",
                                         at: (0.0, 0.0),
-                                        scale: 0.8,
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -845,8 +845,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (32.0, -2.0),
-                                                half_extents: (26.0, 20.0),
+                                                offset: (40.1, -2.5),
+                                                half_extents: (32.6, 25.1),
                                             ),
                                             damage: 10,
                                             knockback: 105.0,
@@ -876,8 +876,8 @@
                                     at_s: 0.13,
                                     kind: Vfx(
                                         effect: "stamp_moving",
-                                        at: (32.0, -2.0),
-                                        scale: 0.8,
+                                        at: (40.1, -2.5),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -930,8 +930,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-34.0, 0.0),
-                                                half_extents: (26.0, 20.0),
+                                                offset: (-42.6, 0.0),
+                                                half_extents: (32.6, 25.1),
                                             ),
                                             damage: 12,
                                             knockback: 145.0,
@@ -961,8 +961,8 @@
                                     at_s: 0.15,
                                     kind: Vfx(
                                         effect: "stamp_at_rest",
-                                        at: (-34.0, 0.0),
-                                        scale: 0.8,
+                                        at: (-42.6, 0.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1015,8 +1015,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.0, -32.0),
-                                                half_extents: (22.0, 26.0),
+                                                offset: (2.5, -40.1),
+                                                half_extents: (27.6, 32.6),
                                             ),
                                             damage: 8,
                                             knockback: 95.0,
@@ -1046,8 +1046,8 @@
                                     at_s: 0.1,
                                     kind: Vfx(
                                         effect: "light_cone",
-                                        at: (2.0, -32.0),
-                                        scale: 0.8,
+                                        at: (2.5, -40.1),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1103,8 +1103,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (4.0, 30.0),
-                                                half_extents: (22.0, 22.0),
+                                                offset: (5.0, 37.6),
+                                                half_extents: (27.6, 27.6),
                                             ),
                                             damage: 13,
                                             knockback: 140.0,
@@ -1134,8 +1134,8 @@
                                     at_s: 0.16,
                                     kind: Vfx(
                                         effect: "mass_energy_exchange",
-                                        at: (4.0, 30.0),
-                                        scale: 0.8,
+                                        at: (5.0, 37.6),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1229,8 +1229,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (16.0, 20.0),
+                                                offset: (30.1, -2.5),
+                                                half_extents: (20.1, 25.1),
                                             ),
                                             damage: 9,
                                             knockback: 102.5,
@@ -1318,8 +1318,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (36.0, -6.0),
-                                                half_extents: (30.0, 20.0),
+                                                offset: (45.1, -5.1),
+                                                half_extents: (37.6, 27.5),
                                             ),
                                             damage: 11,
                                             knockback: 108.0,
@@ -1361,8 +1361,8 @@
                                     at_s: 0.22,
                                     kind: Vfx(
                                         effect: "light_cone",
-                                        at: (36.0, -6.0),
-                                        scale: 1.35,
+                                        at: (45.1, -7.5),
+                                        scale: 1.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -1430,8 +1430,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, 0.0),
-                                                half_extents: (26.0, 22.0),
+                                                offset: (37.6, 0.0),
+                                                half_extents: (32.6, 27.6),
                                             ),
                                             damage: 11,
                                             knockback: 112.0,
@@ -1485,7 +1485,7 @@
                                     kind: Vfx(
                                         effect: "reference_frame_grid",
                                         at: (0.0, 0.0),
-                                        scale: 1.35,
+                                        scale: 1.69,
                                         sfx: Some("vfx.patent_clerk.reference_frame_grid.loop"),
                                     ),
                                 ),
@@ -1493,8 +1493,8 @@
                                     at_s: 0.34,
                                     kind: Vfx(
                                         effect: "relative_velocity_arrows",
-                                        at: (30.0, 0.0),
-                                        scale: 0.8,
+                                        at: (37.6, 0.0),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1565,8 +1565,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 14.0),
-                                                half_extents: (20.0, 32.0),
+                                                offset: (0.0, 17.6),
+                                                half_extents: (25.1, 40.1),
                                             ),
                                             damage: 9,
                                             knockback: 92.0,
@@ -1612,7 +1612,7 @@
                                     kind: Vfx(
                                         effect: "elevator_frame",
                                         at: (0.0, 0.0),
-                                        scale: 1.35,
+                                        scale: 1.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -1620,8 +1620,8 @@
                                     at_s: 0.22,
                                     kind: Vfx(
                                         effect: "proper_time_tick",
-                                        at: (0.0, 10.0),
-                                        scale: 0.8,
+                                        at: (0.0, 12.5),
+                                        scale: 1.00,
                                         sfx: Some("vfx.patent_clerk.proper_time_tick.loop"),
                                     ),
                                 ),
@@ -1677,8 +1677,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 20.0),
-                                                half_extents: (44.0, 12.0),
+                                                offset: (0.0, 25.1),
+                                                half_extents: (55.2, 15.0),
                                             ),
                                             damage: 8,
                                             knockback: 86.0,
@@ -1730,8 +1730,8 @@
                                     at_s: 0.2,
                                     kind: Vfx(
                                         effect: "clock_sync",
-                                        at: (-30.0, 18.0),
-                                        scale: 0.8,
+                                        at: (-37.6, 22.6),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1739,8 +1739,8 @@
                                     at_s: 0.26,
                                     kind: Vfx(
                                         effect: "clock_desync",
-                                        at: (30.0, 18.0),
-                                        scale: 0.8,
+                                        at: (37.6, 22.6),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1748,8 +1748,8 @@
                                     at_s: 0.33,
                                     kind: Vfx(
                                         effect: "known_result_stamp",
-                                        at: (0.0, 4.0),
-                                        scale: 0.55,
+                                        at: (0.0, 5.0),
+                                        scale: 0.69,
                                         sfx: None,
                                     ),
                                 ),
@@ -1819,8 +1819,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 24.0),
-                                                half_extents: (22.0, 22.0),
+                                                offset: (0.0, 30.1),
+                                                half_extents: (27.6, 27.6),
                                             ),
                                             damage: 10,
                                             knockback: 98.0,
@@ -1857,8 +1857,8 @@
                                     at_s: 0.12,
                                     kind: Vfx(
                                         effect: "clock_sync",
-                                        at: (0.0, 20.0),
-                                        scale: 0.8,
+                                        at: (0.0, 25.1),
+                                        scale: 1.00,
                                         sfx: None,
                                     ),
                                 ),
@@ -1912,16 +1912,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                25.4,
-                                                21.2,
+                                                31.8,
+                                                26.6,
                                             ],
                                             "hold_offset": [
-                                                18.3,
-                                                4.2,
+                                                22.9,
+                                                5.3,
                                             ],
                                             "offset": [
-                                                16.9,
-                                                1.4,
+                                                21.2,
+                                                1.8,
                                             ],
                                         }),
                                     )),
@@ -1986,16 +1986,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                25.4,
-                                                21.2,
+                                                31.8,
+                                                26.6,
                                             ],
                                             "hold_offset": [
-                                                18.3,
-                                                4.2,
+                                                22.9,
+                                                5.3,
                                             ],
                                             "offset": [
-                                                16.9,
-                                                1.4,
+                                                21.2,
+                                                1.8,
                                             ],
                                         }),
                                     )),

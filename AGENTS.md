@@ -295,6 +295,14 @@ Details:
 * `docs/tools/generated-visual-tools.md`
 * `docs/tools/generated-audio-tools.md`
 
+**A still prop has nothing alive or moving in it.** No creature, eyes, face,
+fire, smoke, drip, running water, live screen or blinking lamp on a prop with
+one frame, not even as a joke. Use a real character, a looping target or an
+engine effect, or remove the idea. A prop that maps use many times also has no
+one-off detail (a sock out of a suitcase). Put these rules in each brief for an
+art agent, and examine the finished sheet against them. See the first rule in
+`tools/ambition_sprite2d_renderer/AGENTS.md`.
+
 **New sprite authoring:** default to reusable, independently transformed runtime
 parts and the existing part-first publication pipeline. Merely painting a whole
 frame procedurally is not part-based rendering. Authored flipbook sprites and

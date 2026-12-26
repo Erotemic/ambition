@@ -6,8 +6,7 @@
             manifest: "sprites/full/port_bolt_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 166 cm.
-            standing_height: Some(64.2),
+            height_cm: Some(166.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

@@ -9,7 +9,7 @@
             tier: MainHall,
             body_kind: Standard,
             // A small person in a tall hat: the hat is half of it.
-            standing_height: Some(86.0),
+            height_cm: Some(222.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

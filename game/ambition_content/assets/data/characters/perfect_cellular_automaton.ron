@@ -18,7 +18,7 @@
             // padding, not a claim about how tall anybody is. Widening the frame to
             // clear D129's 53 clipped frames shrank the body 67.8 -> 54.8 with no
             // art change, which is the whole reason this number is written down now.
-            standing_height: Some(67.8),
+            height_cm: Some(175.0),
             composition: None,
             default_action_set: "pca_life_cannon",
             // Its strikes draw its own sheet (`perfect_cellular_automaton_strike_fx`), not the stand-in wedge.

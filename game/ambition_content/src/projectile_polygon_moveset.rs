@@ -22,10 +22,10 @@ const PONYTAIL_THROWN_AT_S: f32 = 0.16;
 /// How far her line reaches, in world px.
 ///
 /// One number for two moves: her grab is a tether
-/// (`offset.0 + half_extents.0` = 86 + 64) and her up-B throws the same line
+/// (`offset.0 + half_extents.0` = 94 + 66) and her up-B throws the same line
 /// at a ledge. `the_tether_reaches_as_far_as_her_grab` keeps them equal,
 /// because the grab is authored as a box, not a distance.
-const THE_TETHERS_REACH: f32 = 150.0;
+const THE_TETHERS_REACH: f32 = 160.0;
 
 #[cfg(test)]
 mod tests {
@@ -118,7 +118,7 @@ mod tests {
         );
     }
 
-    /// Her grab's comment says 86 + 64 is the tether's reach. Check it: retuning
+    /// Her grab's comment says 94 + 66 is the tether's reach. Check it: retuning
     /// either move alone fails this.
     #[test]
     fn the_tether_reaches_as_far_as_her_grab() {

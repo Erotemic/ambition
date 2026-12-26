@@ -7,11 +7,10 @@
             manifest: "sprites/full/patent_clerk_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`patent_clerk_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("patent_clerk_strike_fx"),
             // THE BODY. "A high-mastery HEAVYWEIGHT controller" is his own description,

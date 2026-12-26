@@ -13,7 +13,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.33, end_s: 0.385, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (45.1, -11.3), half_extents: (18.8, 8.8)),
+                            shape: Rect(offset: (45.1, 0.6), half_extents: (18.8, 20.7)),
                             damage: 1, knockback: 117.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
                         )]),

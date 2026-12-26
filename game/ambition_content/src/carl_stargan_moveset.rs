@@ -12,10 +12,10 @@ use ambition_entity_catalog::{MoveSpec, MovesetContract, WindowTag};
 
 /// The far end of his reach, in world units from his centre — the leading
 /// edge of `billions_and_billions`.
-const FURTHEST_REACH: f32 = 96.0;
+const FURTHEST_REACH: f32 = 120.3;
 
 /// The near end — the jab, which barely leaves his sleeve.
-const NEAREST_REACH: f32 = 22.0;
+const NEAREST_REACH: f32 = 27.6;
 
 const STARSTUFF_ENDS_S: f32 = 1.14;
 

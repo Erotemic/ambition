@@ -175,8 +175,8 @@ mod tests {
     }
 
     /// The forgiving hurtbox is strictly inside the box that carries it, and the
-    /// top by much more than the sides: "under the head" on a body whose head is
-    /// most of its silhouette. The failure this guards is an authored volume
+    /// top by more than the sides: it takes the middle of the face, and not the
+    /// crown, of a body whose head is most of its silhouette. The failure this guards is an authored volume
     /// that quietly resolves to something as big as the collision box, which is
     /// what the unauthored fallback does.
     #[test]
@@ -214,11 +214,15 @@ mod tests {
             );
         }
         assert!(
-            half_extents.1 < body.y * 0.35,
-            "the hurtbox is {} tall against a body half-height of {} — 'under \
-             the main head' means the head is OUT of it",
+            half_extents.1 < body.y * 0.42,
+            "the hurtbox is {} tall against a body half-height of {}: the crown \
+             of his head must be out of it",
             half_extents.1 * 2.0,
             body.y * 0.5,
+        );
+        assert!(
+            offset.1 - half_extents.1 < 0.0,
+            "his face can be hit: the hurtbox must begin above the middle of his body",
         );
         assert!(
             offset.1 > 0.0,
@@ -271,7 +275,7 @@ mod tests {
     ///
     /// the bottom edge is deliberately NOT required to be inset: that is the
     /// shoe line, and lifting a collision box off the floor is how a character
-    /// starts hovering. "Under the main head" is likewise the HURTBOX's job
+    /// starts hovering. Leaving out the crown of the head is the HURTBOX's job
     /// (see above) — this box only has to clear the antenna.
     #[test]
     fn v3s_authored_body_box_is_inset_from_his_drawn_silhouette() {

@@ -7,8 +7,7 @@
             manifest: "sprites/full/carl_stargan_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 180 cm.
-            standing_height: Some(69.7),
+            height_cm: Some(180.0),
             composition: None,
             default_brain: "",
             //  2026-08-16: he authors a sixteen-move repertoire

@@ -46,7 +46,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.0667, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.0667, end_s: 0.1167, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (22.0, -7.0), half_extents: (19.0, 11.0)),
+                                shape: Rect(offset: (27.6, 0.8), half_extents: (23.8, 23.4)),
                                 damage: 1, knockback: 75.0, knockback_growth: Some(1.0),
                                 launch_dir: Some((1.00, -0.18)), vfx: Some("slash_arc"),
                             )]),
@@ -69,7 +69,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.0833, end_s: 0.15, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (29.0, -10.0), half_extents: (23.0, 14.0)),
+                                shape: Rect(offset: (36.4, -3.0), half_extents: (28.8, 27.1)),
                                 damage: 1, knockback: 128.0, knockback_growth: Some(1.46),
                                 launch_dir: Some((0.65, -0.91)), vfx: Some("slash_arc"),
                             )]),
@@ -89,7 +89,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.1, end_s: 0.1667, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (35.0, -9.0), half_extents: (29.0, 9.0)),
+                                shape: Rect(offset: (43.9, 0.8), half_extents: (36.4, 23.4)),
                                 damage: 2, knockback: 128.0, knockback_growth: Some(1.72),
                                 launch_dir: Some((1.00, -0.27)), vfx: Some("slash_arc"),
                             )]),
@@ -108,7 +108,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1167, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.1167, end_s: 0.2, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (12.0, -33.0), half_extents: (22.0, 26.0)),
+                                shape: Rect(offset: (15.0, -41.4), half_extents: (27.6, 32.6)),
                                 damage: 1, knockback: 123.0, knockback_growth: Some(1.62),
                                 launch_dir: Some((0.16, -1.00)), depicted_by_owner: true,
                             )]),
@@ -116,7 +116,7 @@
                         ],
                         events: [
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.third")),
-                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_crown", at: (12.0, -36.0), scale: 1.34, sfx: None, follows: true)),
+                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_crown", at: (15.0, -45.1), scale: 1.68, sfx: None, follows: true)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
@@ -128,7 +128,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.1, end_s: 0.1667, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (29.0, 20.0), half_extents: (26.0, 9.0)),
+                                shape: Rect(offset: (36.4, 25.1), half_extents: (32.6, 11.3)),
                                 damage: 1, knockback: 113.0, knockback_growth: Some(1.25),
                                 launch_dir: Some((0.46, -1.00)), vfx: Some("slash_arc"),
                             )]),
@@ -148,7 +148,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.1333, end_s: 0.25, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (31.0, -3.0), half_extents: (25.0, 15.0)),
+                                shape: Rect(offset: (38.9, 0.8), half_extents: (31.3, 23.4)),
                                 damage: 2, knockback: 149.0, knockback_growth: Some(1.58),
                                 launch_dir: Some((0.93, -0.64)), vfx: Some("slash_arc"),
                             )]),
@@ -168,7 +168,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.25, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.25, end_s: 0.3333, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (43.0, -3.0), half_extents: (34.0, 23.0)),
+                                shape: Rect(offset: (53.9, -3.8), half_extents: (42.6, 28.8)),
                                 damage: 3, knockback: 165.0, knockback_growth: Some(3.05),
                                 launch_dir: Some((1.00, -0.35)), depicted_by_owner: true,
                             )]),
@@ -177,7 +177,7 @@
                         events: [
                             (at_s: 0.0333, kind: Sfx(cue: "fighter.geppetto.reel")),
                             (at_s: 0.25, kind: Sfx(cue: "fighter.geppetto.finale")),
-                            (at_s: 0.25, kind: Vfx(effect: "geppetto_downbeat_ring", at: (55.0, -3.0), scale: 1.95, sfx: None)),
+                            (at_s: 0.25, kind: Vfx(effect: "geppetto_downbeat_ring", at: (69.0, -3.8), scale: 2.44, sfx: None)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1833, max_hold_s: 1.0)),
@@ -190,7 +190,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.2333, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.2333, end_s: 0.35, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (2.0, -38.0), half_extents: (32.0, 35.0)),
+                                shape: Rect(offset: (2.5, -47.6), half_extents: (40.1, 43.9)),
                                 damage: 3, knockback: 155.0, knockback_growth: Some(3.0),
                                 launch_dir: Some((0.08, -1.00)), depicted_by_owner: true,
                             )]),
@@ -199,7 +199,7 @@
                         events: [
                             (at_s: 0.0333, kind: Sfx(cue: "fighter.geppetto.hoist")),
                             (at_s: 0.2333, kind: Sfx(cue: "fighter.geppetto.finale")),
-                            (at_s: 0.2333, kind: Vfx(effect: "geppetto_crown", at: (2.0, -33.0), scale: 2.1, sfx: None, follows: true)),
+                            (at_s: 0.2333, kind: Vfx(effect: "geppetto_crown", at: (2.5, -41.4), scale: 2.63, sfx: None, follows: true)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1667, max_hold_s: 1.0)),
@@ -212,7 +212,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.35),
                             (start_s: 0.2, end_s: 0.3, tag: Active, motion_scale: 0.35, volumes: [(
-                                shape: Rect(offset: (0.0, 18.0), half_extents: (62.0, 14.0)),
+                                shape: Rect(offset: (0.0, 22.6), half_extents: (77.7, 17.6)),
                                 damage: 3, knockback: 154.0, knockback_growth: Some(2.67),
                                 launch_dir: Some((1.00, -0.22)), depicted_by_owner: true,
                             )]),
@@ -221,7 +221,7 @@
                         events: [
                             (at_s: 0.0333, kind: Sfx(cue: "fighter.geppetto.clock")),
                             (at_s: 0.2, kind: Sfx(cue: "fighter.geppetto.finale")),
-                            (at_s: 0.2, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 15.0), scale: 2.41, sfx: None)),
+                            (at_s: 0.2, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 18.8), scale: 3.02, sfx: None)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         charge_mult: 1.55, move_charge: Some((hold_at_s: 0.1333, max_hold_s: 1.0)),
@@ -234,7 +234,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.0833, end_s: 0.3, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (0.0, 0.0), half_extents: (35.0, 29.0)),
+                                shape: Rect(offset: (0.0, 0.0), half_extents: (43.9, 36.4)),
                                 damage: 2, knockback: 133.0, knockback_growth: Some(1.45),
                                 launch_dir: Some((1.00, -0.50)), depicted_by_owner: true,
                             )]),
@@ -242,7 +242,7 @@
                         ],
                         events: [
                             (at_s: 0.0833, kind: Sfx(cue: "fighter.geppetto.third")),
-                            (at_s: 0.0833, kind: Vfx(effect: "geppetto_orbit", at: (0.0, 0.0), scale: 1.59, sfx: None, follows: true)),
+                            (at_s: 0.0833, kind: Vfx(effect: "geppetto_orbit", at: (0.0, 0.0), scale: 1.99, sfx: None, follows: true)),
                         ],
                         gates: (stance: Airborne),
                         landing_lag_s: Some(0.1333), autocancel_after_s: Some(0.4667),
@@ -255,7 +255,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.1667, end_s: 0.2667, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (35.0, -8.0), half_extents: (27.0, 18.0)),
+                                shape: Rect(offset: (43.9, -10.0), half_extents: (33.9, 22.6)),
                                 damage: 2, knockback: 138.0, knockback_growth: Some(2.13),
                                 launch_dir: Some((1.00, -0.34)), vfx: Some("slash_arc"),
                             )]),
@@ -275,7 +275,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.1333, end_s: 0.2, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (-33.0, -6.0), half_extents: (27.0, 14.0)),
+                                shape: Rect(offset: (-41.4, -7.5), half_extents: (33.9, 17.6)),
                                 damage: 2, knockback: 158.0, knockback_growth: Some(2.55),
                                 launch_dir: Some((-1.00, -0.32)), vfx: Some("slash_arc"),
                             )]),
@@ -295,7 +295,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.1, end_s: 0.1833, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (3.0, -39.0), half_extents: (18.0, 26.0)),
+                                shape: Rect(offset: (3.8, -48.9), half_extents: (22.6, 32.6)),
                                 damage: 2, knockback: 129.0, knockback_growth: Some(1.89),
                                 launch_dir: Some((0.10, -1.00)), vfx: Some("slash_arc"),
                             )]),
@@ -315,7 +315,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.2167, tag: Startup, motion_scale: 0.9),
                             (start_s: 0.2167, end_s: 0.3167, tag: Active, motion_scale: 0.9, volumes: [(
-                                shape: Rect(offset: (6.0, 30.0), half_extents: (16.0, 25.0)),
+                                shape: Rect(offset: (7.5, 37.6), half_extents: (20.1, 31.3)),
                                 damage: 2, knockback: 181.0, knockback_growth: Some(2.1),
                                 launch_dir: Some((0.22, 1.00)), depicted_by_owner: true,
                             )]),
@@ -323,7 +323,7 @@
                         ],
                         events: [
                             (at_s: 0.2167, kind: Sfx(cue: "fighter.geppetto.pluck")),
-                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_curtain", at: (6.0, 32.0), scale: 1.19, sfx: None, follows: true)),
+                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_curtain", at: (7.5, 40.1), scale: 1.49, sfx: None, follows: true)),
                         ],
                         gates: (stance: Airborne),
                         landing_lag_s: Some(0.2333), autocancel_after_s: Some(0.6),
@@ -336,7 +336,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 0.9),
                             (start_s: 0.1667, end_s: 0.25, tag: Active, motion_scale: 0.9, volumes: [(
-                                shape: Rect(offset: (61.0, -5.0), half_extents: (47.0, 8.0)),
+                                shape: Rect(offset: (76.5, -6.3), half_extents: (58.9, 10.0)),
                                 damage: 1, knockback: 114.0, knockback_growth: Some(1.31),
                                 launch_dir: Some((-1.00, -0.64)), depicted_by_owner: true,
                             )]),
@@ -344,7 +344,7 @@
                         ],
                         events: [
                             (at_s: 0.1667, kind: Sfx(cue: "fighter.geppetto.reel")),
-                            (at_s: 0.1667, kind: Vfx(effect: "geppetto_thread", at: (62.0, -5.0), scale: 1.84, sfx: None, follows: true)),
+                            (at_s: 0.1667, kind: Vfx(effect: "geppetto_thread", at: (77.7, -6.3), scale: 2.31, sfx: None, follows: true)),
                         ],
                         gates: (stance: Airborne),
                         landing_lag_s: Some(0.2), autocancel_after_s: Some(0.5333),
@@ -361,14 +361,14 @@
                         ],
                         events: [
                             (at_s: 0.15, kind: Sfx(cue: "fighter.geppetto.root")),
-                            (at_s: 0.15, kind: Vfx(effect: "geppetto_snap", at: (43.0, 4.0), scale: 0.55, sfx: None)),
-                            (at_s: 0.15, kind: Effect((key: "smash.seeker", params: ({"speed": 274.0, "lifetime_s": 1.1, "turn_rate_deg": 48.0, "lock_range": 450.0, "damage": 1, "knockback": 0.34, "radius": 7.0, "hit_s": 0.05, "offset": [43.0, 4.0], "trail_vfx": "geppetto_note_0", "trail_every_s": 0.04})))),
+                            (at_s: 0.15, kind: Vfx(effect: "geppetto_snap", at: (53.9, 5.0), scale: 0.69, sfx: None)),
+                            (at_s: 0.15, kind: Effect((key: "smash.seeker", params: ({"speed": 274.0, "lifetime_s": 1.1, "turn_rate_deg": 48.0, "lock_range": 450.0, "damage": 1, "knockback": 0.34, "radius": 7.0, "hit_s": 0.05, "offset": [53.9, 5.0], "trail_vfx": "geppetto_note_0", "trail_every_s": 0.04})))),
                             (at_s: 0.2833, kind: Sfx(cue: "fighter.geppetto.third")),
-                            (at_s: 0.2833, kind: Vfx(effect: "geppetto_snap", at: (43.0, -9.0), scale: 0.55, sfx: None)),
-                            (at_s: 0.2833, kind: Effect((key: "smash.seeker", params: ({"speed": 337.0, "lifetime_s": 1.1, "turn_rate_deg": 75.0, "lock_range": 450.0, "damage": 1, "knockback": 0.46, "radius": 7.0, "hit_s": 0.05, "offset": [43.0, -9.0], "trail_vfx": "geppetto_note_1", "trail_every_s": 0.04})))),
+                            (at_s: 0.2833, kind: Vfx(effect: "geppetto_snap", at: (53.9, -11.3), scale: 0.69, sfx: None)),
+                            (at_s: 0.2833, kind: Effect((key: "smash.seeker", params: ({"speed": 337.0, "lifetime_s": 1.1, "turn_rate_deg": 75.0, "lock_range": 450.0, "damage": 1, "knockback": 0.46, "radius": 7.0, "hit_s": 0.05, "offset": [53.9, -11.3], "trail_vfx": "geppetto_note_1", "trail_every_s": 0.04})))),
                             (at_s: 0.4167, kind: Sfx(cue: "fighter.geppetto.fifth")),
-                            (at_s: 0.4167, kind: Vfx(effect: "geppetto_snap", at: (43.0, -22.0), scale: 0.55, sfx: None)),
-                            (at_s: 0.4167, kind: Effect((key: "smash.seeker", params: ({"speed": 410.0, "lifetime_s": 1.1, "turn_rate_deg": 92.0, "lock_range": 450.0, "damage": 1, "knockback": 0.85, "radius": 7.0, "hit_s": 0.05, "offset": [43.0, -22.0], "trail_vfx": "geppetto_note_2", "trail_every_s": 0.04})))),
+                            (at_s: 0.4167, kind: Vfx(effect: "geppetto_snap", at: (53.9, -27.6), scale: 0.69, sfx: None)),
+                            (at_s: 0.4167, kind: Effect((key: "smash.seeker", params: ({"speed": 410.0, "lifetime_s": 1.1, "turn_rate_deg": 92.0, "lock_range": 450.0, "damage": 1, "knockback": 0.85, "radius": 7.0, "hit_s": 0.05, "offset": [53.9, -27.6], "trail_vfx": "geppetto_note_2", "trail_every_s": 0.04})))),
                         ],
                         gates: (stops_at_ledge: true),
                     ),
@@ -381,7 +381,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.2167, tag: Startup, motion_scale: 0.18),
                             (start_s: 0.2167, end_s: 0.3, tag: Active, motion_scale: 0.18, volumes: [(
-                                shape: Rect(offset: (86.0, -6.0), half_extents: (73.0, 10.0)),
+                                shape: Rect(offset: (107.8, 2.1), half_extents: (91.5, 22.1)),
                                 damage: 1, knockback: 208.0, knockback_growth: Some(1.2),
                                 launch_dir: Some((-1.00, -0.29)), depicted_by_owner: true,
                             )]),
@@ -391,8 +391,8 @@
                         events: [
                             (at_s: 0.0167, kind: Sfx(cue: "fighter.geppetto.reel")),
                             (at_s: 0.2167, kind: Sfx(cue: "fighter.geppetto.pluck")),
-                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_thread", at: (86.0, -6.0), scale: 2.69, sfx: None, follows: true)),
-                            (at_s: 0.35, kind: Vfx(effect: "geppetto_snap", at: (27.0, -7.0), scale: 0.84, sfx: None)),
+                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_thread", at: (107.8, -7.5), scale: 3.37, sfx: None, follows: true)),
+                            (at_s: 0.35, kind: Vfx(effect: "geppetto_snap", at: (33.9, -8.8), scale: 1.05, sfx: None)),
                         ],
                         gates: (stops_at_ledge: true),
                     ),
@@ -405,7 +405,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.2167, tag: Startup, motion_scale: 0.0),
                             (start_s: 0.2167, end_s: 0.2833, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (43.0, 21.0), half_extents: (26.0, 12.0)),
+                                shape: Rect(offset: (53.9, 26.3), half_extents: (32.6, 15.0)),
                                 damage: 1, knockback: 111.0, knockback_growth: Some(1.25),
                                 launch_dir: Some((0.28, -1.00)), depicted_by_owner: true,
                             )]),
@@ -413,9 +413,9 @@
                         ],
                         events: [
                             (at_s: 0.2167, kind: Sfx(cue: "fighter.geppetto.clock")),
-                            (at_s: 0.2167, kind: Effect((key: "smash.place_spring", params: ({"offset": [56.0, 28.0], "half_extents": [24.0, 7.0], "launch": [0.0, -590.0], "lifetime_s": 1.28, "uses": 2, "arm_s": 0.22, "rearm_s": 0.62, "vfx": "geppetto_snap"})))),
-                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_music_box", at: (56.0, 28.0), scale: 3.57, sfx: None)),
-                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_snap", at: (46.0, 20.0), scale: 1.03, sfx: None)),
+                            (at_s: 0.2167, kind: Effect((key: "smash.place_spring", params: ({"offset": [70.2, 35.1], "half_extents": [30.1, 8.8], "launch": [0.0, -590.0], "lifetime_s": 1.28, "uses": 2, "arm_s": 0.22, "rearm_s": 0.62, "vfx": "geppetto_snap"})))),
+                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_music_box", at: (70.2, 35.1), scale: 4.48, sfx: None)),
+                            (at_s: 0.2167, kind: Vfx(effect: "geppetto_snap", at: (57.7, 25.1), scale: 1.29, sfx: None)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),
@@ -428,7 +428,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 0.42),
                             (start_s: 0.1667, end_s: 0.3167, tag: Active, motion_scale: 0.42, volumes: [(
-                                shape: Rect(offset: (2.0, 26.0), half_extents: (21.0, 22.0)),
+                                shape: Rect(offset: (2.5, 32.6), half_extents: (26.3, 27.6)),
                                 damage: 2, knockback: 161.0, knockback_growth: Some(1.9),
                                 launch_dir: Some((0.23, 1.00)), depicted_by_owner: true,
                             )]),
@@ -438,7 +438,7 @@
                             (at_s: 0.0167, kind: Impulse(local: (0.0, -38.0), mode: Set)),
                             (at_s: 0.1667, kind: Sfx(cue: "fighter.geppetto.pluck")),
                             (at_s: 0.1667, kind: Impulse(local: (65.0, 465.0), mode: Set)),
-                            (at_s: 0.1667, kind: Vfx(effect: "geppetto_curtain", at: (2.0, 25.0), scale: 1.77, sfx: None, follows: true)),
+                            (at_s: 0.1667, kind: Vfx(effect: "geppetto_curtain", at: (2.5, 31.3), scale: 2.22, sfx: None, follows: true)),
                             (at_s: 0.35, kind: Impulse(local: (-45.0, -153.0), mode: Set)),
                             (at_s: 0.35, kind: Sfx(cue: "fighter.geppetto.reel")),
                         ],
@@ -454,7 +454,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 1.0),
                             (start_s: 0.15, end_s: 0.25, tag: Active, motion_scale: 1.0, volumes: [(
-                                shape: Rect(offset: (4.0, -32.0), half_extents: (20.0, 25.0)),
+                                shape: Rect(offset: (5.0, -40.1), half_extents: (25.1, 31.3)),
                                 damage: 1, knockback: 131.0, knockback_growth: Some(1.53),
                                 launch_dir: Some((0.24, -1.00)), depicted_by_owner: true,
                             )]),
@@ -463,7 +463,7 @@
                         events: [
                             (at_s: 0.15, kind: Sfx(cue: "fighter.geppetto.hoist")),
                             (at_s: 0.15, kind: Effect((key: "smash.flyline", params: ({"rope_length": 520.0, "rise": 285.0, "lift_s": 0.44, "max_swing_deg": 31.0, "swing_accel": 4.7, "release_rise": 124.0, "sfx": "fighter.geppetto.pluck", "vfx": None})))),
-                            (at_s: 0.15, kind: Vfx(effect: "geppetto_lift_thread", at: (12.0, -66.0), scale: 1.9, sfx: None, follows: true)),
+                            (at_s: 0.15, kind: Vfx(effect: "geppetto_lift_thread", at: (15.0, -82.8), scale: 2.38, sfx: None, follows: true)),
                         ],
                         gates: (recovery: SpendAndFreefall),
                     ),
@@ -474,7 +474,7 @@
                         duration_s: 0.7167,
                         windows: [
                             (start_s: 0.0, end_s: 0.1667, tag: Startup, motion_scale: 1.0),
-                            (start_s: 0.1667, end_s: 0.2167, tag: Active, motion_scale: 0.1, sustain_effect: Some((key: "smash.capture_attempt", params: ({"tether": true, "offset": [71.5, -3.0], "half_extents": [57.5, 10.0], "hold_offset": [34.0, 1.0]})))),
+                            (start_s: 0.1667, end_s: 0.2167, tag: Active, motion_scale: 0.1, sustain_effect: Some((key: "smash.capture_attempt", params: ({"tether": true, "offset": [89.0, 3.9], "half_extents": [71.0, 20.2], "hold_offset": [42.6, 1.3]})))),
                             (start_s: 0.2167, end_s: 0.7167, tag: Recovery, motion_scale: 0.3),
                             (start_s: 0.2167, end_s: 0.7167, tag: Cancelable(into: ["capture_pummel", "capture_throw_forward", "capture_throw_back", "capture_throw_up", "capture_throw_down"], condition: Always), motion_scale: 1.0),
                         ],
@@ -490,7 +490,7 @@
                         duration_s: 0.8,
                         windows: [
                             (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 1.0),
-                            (start_s: 0.2, end_s: 0.25, tag: Active, motion_scale: 0.1, sustain_effect: Some((key: "smash.capture_attempt", params: ({"tether": true, "offset": [78.0, -3.0], "half_extents": [64.0, 10.0], "hold_offset": [34.0, 1.0]})))),
+                            (start_s: 0.2, end_s: 0.25, tag: Active, motion_scale: 0.1, sustain_effect: Some((key: "smash.capture_attempt", params: ({"tether": true, "offset": [88.8, 3.9], "half_extents": [71.2, 20.2], "hold_offset": [42.6, 1.3]})))),
                             (start_s: 0.25, end_s: 0.8, tag: Recovery, motion_scale: 0.3),
                             (start_s: 0.25, end_s: 0.8, tag: Cancelable(into: ["capture_pummel", "capture_throw_forward", "capture_throw_back", "capture_throw_up", "capture_throw_down"], condition: Always), motion_scale: 1.0),
                         ],
@@ -519,7 +519,7 @@
                         windows: [],
                         events: [
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.fifth")),
-                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
+                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (40.1, 1.3), scale: 1.27, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 132.0, "knockback_growth": 2.16, "launch_dir": [1.0, -0.33]})))),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
@@ -532,7 +532,7 @@
                         windows: [],
                         events: [
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.finale")),
-                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
+                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (40.1, 1.3), scale: 1.27, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 147.0, "knockback_growth": 2.57, "launch_dir": [-1.0, -0.53]})))),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
@@ -545,7 +545,7 @@
                         windows: [],
                         events: [
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.hoist")),
-                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
+                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (40.1, 1.3), scale: 1.27, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 1, "knockback": 123.0, "knockback_growth": 1.88, "launch_dir": [0.12, -1.0]})))),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
@@ -558,7 +558,7 @@
                         windows: [],
                         events: [
                             (at_s: 0.1167, kind: Sfx(cue: "fighter.geppetto.root")),
-                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (32.0, 1.0), scale: 1.01, sfx: None)),
+                            (at_s: 0.1167, kind: Vfx(effect: "geppetto_snap", at: (40.1, 1.3), scale: 1.27, sfx: None)),
                             (at_s: 0.1167, kind: Effect((key: "smash.capture_throw", params: ({"damage": 1, "knockback": 94.0, "knockback_growth": 1.42, "launch_dir": [0.46, -1.0]})))),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
@@ -575,7 +575,7 @@
                             (at_s: 0.1833, kind: Sfx(cue: "fighter.geppetto.fifth")),
                             (at_s: 0.3167, kind: Sfx(cue: "fighter.geppetto.third")),
                             (at_s: 0.45, kind: Sfx(cue: "fighter.geppetto.root")),
-                            (at_s: 0.45, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 26.0), scale: 1.56, sfx: None)),
+                            (at_s: 0.45, kind: Vfx(effect: "geppetto_downbeat_ring", at: (0.0, 32.6), scale: 1.96, sfx: None)),
                         ],
                         gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                     ),

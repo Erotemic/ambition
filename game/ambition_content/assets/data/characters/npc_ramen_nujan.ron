@@ -7,14 +7,13 @@
             manifest: "sprites/full/ramen_nujan_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 168 cm.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             default_brain: "stand_still",
             // He authors his own repertoire (`movesets/ramen_nujan.ron`): the
             // action set says only that this body can attack. In the hall he
             // stands still; that is his policy there, not what he is able to do.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`ramen_nujan_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("ramen_nujan_strike_fx"),
             // THE BODY: a little quicker than the hall walk, and the humanoid

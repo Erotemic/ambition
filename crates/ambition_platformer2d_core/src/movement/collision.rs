@@ -305,7 +305,10 @@ fn guide_at_rim(
     if free < 0.0 || center.abs() >= opening.half_length + radius {
         return None;
     }
-    let inset = free.max(0.0).next_down().max(0.0);
+    // The body must fit after its position is rounded, and a position far from
+    // the origin of the room has a coarse step.
+    let grain = 2.0 * f32::EPSILON * body.pos.abs().max(frame.origin.abs()).max_element();
+    let inset = (free - grain).max(0.0);
     let correction = tangent * (center.clamp(-inset, inset) - center);
     if correction == Vec2::ZERO {
         return None;
@@ -951,23 +954,24 @@ mod tests {
         use crate::frame::{MapConvention, PortalAperture, PortalFrame, thread::{MotionAdmission, PieceBudget, PortalLink, RimResponse}};
         let opening = |at| PortalAperture { frame: PortalFrame::fixed(at, -Vec2::Y), half_length: 12.0 };
         let room = |blocks| World::new("rim", Vec2::splat(400.0), Vec2::ZERO, blocks);
-        let move_body = |policy, width, world: World| {
+        let move_at = |at: Vec2, policy, width: f32, world: World| {
             let links = [PortalLink { rim: policy, ..PortalLink::new(
-                opening(Vec2::ZERO), opening(Vec2::new(200.0, 0.0)), 0, MapConvention::Rotation
+                opening(at), opening(at + Vec2::new(200.0, 0.0)), 0, MapConvention::Rotation
             ) }];
             let mut admission = Some(MotionAdmission { span: Default::default(), links: &links,
                 first: None, budget: PieceBudget::COMPOSED });
             let mut body = crate::BodyKinematics {
-                pos: Vec2::new(10.0, -10.0), canonical_size: Vec2::new(width, 8.0),
+                pos: at + Vec2::new(10.0, -10.0), canonical_size: Vec2::new(width, 8.0),
                 vel: Vec2::new(0.0, 200.0), ..Default::default()
             };
             let mut refusal = None;
             sweep_player_axis_clusters(&world, &mut body, &mut Default::default(),
                 &mut Default::default(), &Default::default(), &Default::default(), Axis::Y,
-                20.0, -6.0, false, Vec2::Y, &mut Vec::new(), &mut admission, &mut refusal, None);
+                20.0, at.y - 6.0, false, Vec2::Y, &mut Vec::new(), &mut admission, &mut refusal, None);
             assert!(refusal.is_none(), "{refusal:?}");
             body
         };
+        let move_body = |policy, width, world| move_at(Vec2::ZERO, policy, width, world);
         let body = move_body(RimResponse::GuideInward, 8.0, room(vec![]));
         assert!(body.pos.x <= 8.0 && body.pos.x > 7.9 && body.vel.y > 0.0, "{body:?}");
 
@@ -979,6 +983,16 @@ mod tests {
         ] {
             assert_eq!(body.pos.x, 10.0);
             assert_eq!(body.vel.y, 0.0);
+        }
+
+        // Far from the origin of the room a position has a coarse step. The
+        // body must be inside the opening after the rounding too.
+        for step in 0..200 {
+            let at = Vec2::new(620.0 + step as f32 * 0.137, 712.87);
+            let width = 5.0 + step as f32 * 0.0731;
+            let body = move_at(at, RimResponse::GuideInward, width, room(vec![]));
+            let reach = f64::from(body.pos.x) - f64::from(at.x) + f64::from(width) * 0.5;
+            assert!(reach <= 12.0 && body.vel.y > 0.0, "{at:?}, width {width}: {reach}");
         }
     }
 

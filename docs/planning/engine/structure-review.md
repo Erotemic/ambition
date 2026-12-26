@@ -18,7 +18,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
-| T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
@@ -107,36 +106,6 @@ and Modifier. Axes, aims and `fire` stay as fields.
 
 ⛔ Settle S82 first: it is a fault of the same kind of change. A verb that has a rule
 of its own must have one writer.
-
-## T12. One value for an evade
-
-`crates/ambition_platformer2d_core/src/movement/model.rs` (`AxisManeuverState`).
-
-**Now:** ten fields say which evade a body is in: `dodge_roll_timer`, `spot_dodging`,
-`dodge_roll_back`, `dodge_roll_push`, `dodge_roll_endlag_timer`, `air_dodge_timer`,
-`air_dodge_push`, `air_dodge_directional`, `air_dodge_up` and
-`air_dodge_endlag_timer`. A comment records a fault from this: an old `spot_dodging`
-drew a ledge grab as a spot dodge.
-
-**Better:**
-
-```rust
-pub enum Evade {
-    #[default] None,
-    Roll { left: f32, push: f32, back: bool }, Spot { left: f32 },
-    Air { left: f32, push: Vec2, up: f32, directional: bool },
-    GroundRecovery { left: f32 }, AirRecovery { left: f32 },
-}
-```
-
-`WallHold` in the same file is the pattern. `evade_invuln_timer` stays: it ends before
-the evade does.
-
-⛔ Look first: can a body be in the endlag of a roll and in an air dodge at one time?
-The fields permit it. If `available_dodge` permits it too, decide what is right before
-the change. The blink fields (`blink_hold_active`, `blink_hold_timer`, `blink_aiming`,
-`blink_release_pending`, `blink_pending_dir`) have the same fault and are cleared by
-hand in five places; do them after this. Both change the rollback schema.
 
 ## T13. One damage road for players and creatures
 

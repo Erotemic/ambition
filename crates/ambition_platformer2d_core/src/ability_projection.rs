@@ -148,10 +148,7 @@ pub fn project_body_abilities(
         }
         if !desired.blink {
             if let MotionModel::AxisSwept(axis) = &mut *model {
-                axis.state.blink_hold_active = false;
-                axis.state.blink_hold_timer = 0.0;
-                axis.state.blink_aiming = false;
-                axis.state.blink_release_pending = false;
+                axis.state.blink = None;
             }
         }
         if let Some(mut dash) = dash {

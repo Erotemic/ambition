@@ -17,7 +17,7 @@ crates/ambition_platformer2d_actor_spawn/src/body_seed/snapshot_impls.rs	4	f6a58
 crates/ambition_platformer2d_core/src/effects.rs	15	0832ef7bb3fc8433
 crates/ambition_platformer2d_core/src/frame/environmental_profile.rs	1	8cb767108eacb527
 crates/ambition_platformer2d_core/src/frame/material.rs	4	67dcb51a1f947910
-crates/ambition_platformer2d_core/src/motion_codec/axis/state.rs	7	7de8eface985a847
+crates/ambition_platformer2d_core/src/motion_codec/axis/state.rs	12	8983d0ef1f4b4dc6
 crates/ambition_platformer2d_core/src/motion_codec/axis.rs	17	b1b63edfba8d3ecf
 crates/ambition_platformer2d_core/src/motion_codec.rs	77	53c9b131db28504c
 crates/ambition_platformer2d_core/src/player_state.rs	5	90d235c47500296d

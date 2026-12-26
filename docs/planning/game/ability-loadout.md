@@ -305,7 +305,7 @@ tests (bounce, one-way landing, strike rules).
    standard short blink, which is today's directional blink (along the
    stick, or forward); holding past the threshold aims, and the release
    executes the aimed blink. **Built 2026-11-29:** a release is kept with
-   the stick's direction (`blink_release_pending`, `blink_pending_dir`), and
+   the stick's direction (`BlinkHold`), and
    the blink comes once the hold has had `blink_min_preparation` (0.05 s, in
    `platformer_defaults.ron`, tuned apart from the 0.1 s threshold). A new
    press does not restart an owed blink. Losing the ability ends it, and a

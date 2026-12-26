@@ -238,6 +238,138 @@ impl WallHold {
     }
 }
 
+/// A blink that a body prepares: one press, hold and release (Q179).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BlinkHold {
+    /// Seconds of preparation, in control time.
+    pub held_for: f32,
+    /// The stick at the last tick of the hold (world): where a short blink goes.
+    pub quick_dir: Vec2,
+    /// The precision cursor, from the body (world). `None` until the hold is
+    /// long enough to aim.
+    pub aim: Option<Vec2>,
+    /// The button was let go, and the blink it asks for is owed: a short blink
+    /// waits until the hold has run `blink_min_preparation`.
+    pub released: bool,
+}
+
+/// The evade that a body performs, or that it recovers from. A body has one at
+/// a time: a new one replaces it.
+///
+/// The clock of a variant is the authored MANEUVER, and says that the evade is
+/// still happening: it owns travel, animation and commitment. How long the body
+/// is safe is [`AxisManeuverState::evade_invuln_timer`], which a spammed evade
+/// shortens.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Evade {
+    #[default]
+    None,
+    /// A ground roll, along the floor.
+    Roll {
+        left: f32,
+        /// The signed speed along the body's side axis that the roll put in,
+        /// which its end takes back.
+        ///
+        /// ⛔⛔ VELOCITY IS SHARED. A roll that ended by zeroing `vel` erased
+        /// the KNOCKBACK of a body struck mid-roll:
+        /// `an_up_tilt_launches_much_further_at_a_high_percent` measured a
+        /// victim rising 4.5px at 0% and 0.0px at 1427%. A maneuver that ends
+        /// may only take back what it itself put in.
+        push: f32,
+        /// It runs away from the body's facing.
+        back: bool,
+    },
+    /// The evade in place, on the floor.
+    Spot { left: f32 },
+    /// The aerial evade, once for each trip through the air.
+    Air {
+        left: f32,
+        /// What the dodge put in (world px/s along its aim), which runs down to
+        /// nothing over the window: it travels and then stops, rather than
+        /// handing its speed to a body whose air friction is low.
+        push: bevy_math::Vec2,
+        aim: AirDodgeAim,
+    },
+    /// The end of a roll: the body can be hit, and cannot act. `back` lets the
+    /// picture of the roll's end know which roll it ends.
+    RollRecovery { left: f32, back: bool },
+    /// The end of a spot dodge.
+    SpotRecovery { left: f32 },
+    /// The end of an air dodge, in the air.
+    AirRecovery { left: f32, aim: AirDodgeAim },
+    /// A body that landed in an air dodge or its recovery: standing, planted,
+    /// unable to act.
+    LandingLag { left: f32 },
+}
+
+/// How an air dodge was aimed. The aimed one has its own window, recovery and
+/// landing lag.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AirDodgeAim {
+    Neutral,
+    /// `up` is how far UP it pointed, -1 (straight down) to 1 (straight up): a
+    /// dodge aimed up lands with more lag than one aimed down, as in Ultimate
+    /// (11 to 19 frames by angle).
+    Aimed { up: f32 },
+}
+
+impl AirDodgeAim {
+    pub fn is_directional(self) -> bool {
+        matches!(self, Self::Aimed { .. })
+    }
+}
+
+impl Evade {
+    /// This evade, or `None` when its clock has nothing on it: a game that
+    /// authors no recovery has none.
+    pub(crate) fn lasting(self) -> Self {
+        if self.left() > 0.0 { self } else { Self::None }
+    }
+
+    /// Seconds left on the clock of the evade or of its recovery.
+    pub fn left(self) -> f32 {
+        match self {
+            Self::None => 0.0,
+            Self::Roll { left, .. }
+            | Self::Spot { left }
+            | Self::Air { left, .. }
+            | Self::RollRecovery { left, .. }
+            | Self::SpotRecovery { left }
+            | Self::AirRecovery { left, .. }
+            | Self::LandingLag { left } => left,
+        }
+    }
+
+    pub fn is_rolling(self) -> bool {
+        matches!(self, Self::Roll { .. })
+    }
+
+    /// A roll or a spot dodge: the evade of a body on the floor.
+    pub fn is_on_the_floor(self) -> bool {
+        matches!(self, Self::Roll { .. } | Self::Spot { .. })
+    }
+
+    pub fn is_in_the_air(self) -> bool {
+        matches!(self, Self::Air { .. })
+    }
+
+    /// Whether the evade itself still runs. A recovery is what it OWES, not
+    /// part of it.
+    pub fn is_evading(self) -> bool {
+        self.is_on_the_floor() || self.is_in_the_air()
+    }
+
+    /// The recovery of a roll or of a spot dodge.
+    pub fn recovers_from_the_floor(self) -> bool {
+        matches!(self, Self::RollRecovery { .. } | Self::SpotRecovery { .. })
+    }
+
+    /// The recovery of an air dodge, in the air or as its landing lag.
+    pub fn recovers_from_the_air(self) -> bool {
+        matches!(self, Self::AirRecovery { .. } | Self::LandingLag { .. })
+    }
+}
+
 /// The axis-swept policy's PRIVATE persistent maneuver state. Lives INSIDE the
 /// model variant (ADR 0024): no other policy can read it, leaving axis movement
 /// cannot leak stale maneuver facts, and a same-variant parameter refresh
@@ -287,24 +419,18 @@ pub struct AxisManeuverState {
     /// jump and attack together is the short-hop aerial.
     pub jump_squat_attack: bool,
     pub dash_timer: f32,
-    pub blink_hold_active: bool,
-    pub blink_hold_timer: f32,
-    pub blink_aiming: bool,
-    pub blink_aim_offset: Vec2,
-    /// The blink button was let go, and the blink it asks for is owed: a
-    /// short blink waits until the hold has run `blink_min_preparation`.
-    pub blink_release_pending: bool,
-    /// The last aim during preparation. Release commits this direction.
-    pub blink_pending_dir: Vec2,
+    /// The blink that the body prepares, from the press to the travel.
+    pub blink: Option<BlinkHold>,
     pub blink_grace_timer: f32,
     /// Seconds that the move controls side speed on the ground and in a fall,
     /// or both axes in free flight.
     pub held_velocity_timer: f32,
-    pub dodge_roll_timer: f32,
+    /// The evade in progress, or its recovery.
+    pub evade: Evade,
     /// How much longer this evade is INTANGIBLE — the staled half of an evade,
     /// and the only half staling is allowed to touch.
     ///
-    /// ⭐⭐ SEPARATE FROM [`Self::dodge_roll_timer`] BECAUSE THEY ANSWER DIFFERENT
+    /// ⭐⭐ SEPARATE FROM [`Self::evade`] BECAUSE THEY ANSWER DIFFERENT
     /// QUESTIONS. The maneuver clock says "this roll is still happening" and owns
     /// travel, endlag, animation and commitment; this one says "and it is still
     /// safe". One field answering both made a spammed roll SHORTER instead of
@@ -313,22 +439,6 @@ pub struct AxisManeuverState {
     /// ⛔ ONE FIELD FOR ALL THREE EVADES: only one can run at a time, and three
     /// copies would drift apart the first time one was tuned.
     pub evade_invuln_timer: f32,
-    /// THE ROLL'S OWN PUSH — signed speed along the body's side axis, stamped
-    /// when a ground roll starts and shed when it ends.
-    ///
-    /// ⛔⛔ TRACKED SEPARATELY BECAUSE VELOCITY IS SHARED. A roll that ended by
-    /// zeroing `vel` erased the KNOCKBACK of a body struck mid-roll —
-    /// `an_up_tilt_launches_much_further_at_a_high_percent` measured a victim
-    /// rising 4.5px at 0% and 0.0px at 1427%. A maneuver that ends may only
-    /// take back what it itself put in, which means it has to remember it.
-    ///
-    /// `0.0` for the spot dodge, which covers no distance and has nothing to
-    /// shed.
-    pub dodge_roll_push: f32,
-    /// The ground roll in progress runs away from the body's facing: a back
-    /// roll. Kept through the endlag, after the push above is shed, so the
-    /// picture of the roll's end knows which roll it ends.
-    pub dodge_roll_back: bool,
     /// How many times this trip through the floor game has been PINNED by a
     /// weak hit — the jab lock's budget
     /// ([`crate::TraversalAbilityTuning::jab_lock_limit`]).
@@ -413,47 +523,6 @@ pub struct AxisManeuverState {
     /// body is hanging but still hittable, and [`Self::ledge_invuln_timer`] is
     /// HELD rather than spent.
     pub ledge_vulnerable_timer: f32,
-    /// The window on [`Self::dodge_roll_timer`] is a SPOT DODGE, not a roll.
-    ///
-    /// one timer, two verbs, and the flag is what tells them apart — the
-    /// i-frames are the same term the damage rule reads either way, so splitting
-    /// the TIMER would have made `evading()` a two-place question for no gain.
-    /// What differs is only what it is DRAWN as, and that is a presentation
-    /// fact.
-    pub spot_dodging: bool,
-    /// The AIR dodge's own clock — seconds of the committed aerial evade.
-    ///
-    /// not `dodge_roll_timer`, and the separation is the design. Both
-    /// grant i-frames, and reusing the roll's timer would have been the cheap
-    /// road; they are different maneuvers with different commitments, and a
-    /// body cannot animate, debug or tune them apart if the simulation cannot
-    /// tell them apart either. A ground roll travels along the floor and ends
-    /// standing; an air dodge spends the body's one aerial evade and ends in
-    /// endlag with gravity waiting.
-    pub air_dodge_timer: f32,
-    /// What the air dodge PUT IN (world px/s along its aim), which runs down to
-    /// nothing over the window: the dodge travels and then stops, rather than
-    /// handing its speed to a body whose air friction is low. Tracked apart
-    /// from `vel` for [`Self::dodge_roll_push`]'s reason: velocity is shared.
-    pub air_dodge_push: bevy_math::Vec2,
-    /// The air dodge in flight (or in its endlag) was AIMED: it takes the
-    /// directional window, endlag and landing lag.
-    pub air_dodge_directional: bool,
-    /// How far UP the aimed air dodge pointed, -1 (straight down) to 1
-    /// (straight up): landing out of a dodge aimed up costs more lag than one
-    /// aimed down, as in Ultimate (11 to 19 frames by angle).
-    pub air_dodge_up: f32,
-    /// Endlag after an air dodge: control is back, the evade is not.
-    pub air_dodge_endlag_timer: f32,
-    /// Endlag after a GROUND ROLL, the same shape as the air dodge's above and
-    /// for the same reason: the roll's invulnerability and its commitment are
-    /// different lengths, and a defender reads the gap between them.
-    ///
-    /// ⛔ Before this existed the roll simply stopped being invulnerable while
-    /// the body kept its roll speed — "a roll sends the character flying across
-    /// the stage" (Jon, 2026-08-24) — so it was both the fastest way to cross
-    /// the stage and a safe one.
-    pub dodge_roll_endlag_timer: f32,
     /// Tumble, the helpless part: launched with no control at all, scaled by
     /// how hard the launch was. See [`super::knockdown`].
     pub tumble_timer: f32,
@@ -550,18 +619,11 @@ impl Default for AxisManeuverState {
             buffer_burst: 0.0,
             buffer_blink: 0.0,
             dash_timer: 0.0,
-            blink_hold_active: false,
-            blink_hold_timer: 0.0,
-            blink_aiming: false,
-            blink_aim_offset: Vec2::new(BLINK_DISTANCE, 0.0),
-            blink_release_pending: false,
-            blink_pending_dir: Vec2::ZERO,
+            blink: None,
             blink_grace_timer: 0.0,
             held_velocity_timer: 0.0,
-            dodge_roll_timer: 0.0,
+            evade: Evade::None,
             evade_invuln_timer: 0.0,
-            dodge_roll_push: 0.0,
-            dodge_roll_back: false,
             jab_locks: 0,
             initial_dash_timer: 0.0,
             initial_dash_dir: 0.0,
@@ -571,13 +633,6 @@ impl Default for AxisManeuverState {
             air_jump_rise_owned: 0.0,
             ledge_invuln_timer: 0.0,
             ledge_vulnerable_timer: 0.0,
-            spot_dodging: false,
-            air_dodge_timer: 0.0,
-            air_dodge_push: bevy_math::Vec2::ZERO,
-            air_dodge_directional: false,
-            air_dodge_up: 0.0,
-            air_dodge_endlag_timer: 0.0,
-            dodge_roll_endlag_timer: 0.0,
             tumble_timer: 0.0,
             tumble_until_landing: false,
             tumble_untechable: false,

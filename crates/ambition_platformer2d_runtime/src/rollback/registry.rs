@@ -570,7 +570,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 619 -> 620: `RoundScopedEntity` rewinds with its entity (`scope.round`), and
 // TwinTrack's experiment keeps how far its light tagger's orbit is ahead
 // (`tag_orbit_lead`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 620;
+// 620 -> 621: The maneuver state holds one `evade` in place of ten dodge fields,
+// and one `blink` in place of six fields of its preparation.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 621;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

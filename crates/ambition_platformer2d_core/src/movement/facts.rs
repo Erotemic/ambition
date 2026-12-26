@@ -11,7 +11,7 @@
 
 use bevy_ecs::component::Component;
 
-use super::model::MotionModel;
+use super::model::{Evade, MotionModel};
 use crate::ledge_grab::LedgeGetupKind;
 use crate::Vec2;
 
@@ -433,41 +433,37 @@ impl BodyMotionFacts {
             air_jump_rise_owned: state.air_jump_rise_owned,
             wire_anchor: state.wire.map(|w| w.anchor),
             jump_squatting: state.jump_squat_timer > 0.0,
-            dodge_rolling: state.dodge_roll_timer > 0.0,
+            dodge_rolling: state.evade.is_on_the_floor(),
             dodge_roll_progress: {
                 let abilities = &axis.params.abilities;
                 let window = abilities.dodge_roll_time.max(0.0);
                 let total = window + abilities.dodge_roll_endlag.max(0.0);
-                let elapsed = if state.dodge_roll_timer > 0.0 {
-                    Some(window - state.dodge_roll_timer)
-                } else if state.dodge_roll_endlag_timer > 0.0 {
-                    Some(total - state.dodge_roll_endlag_timer)
-                } else {
-                    None
+                let elapsed = match state.evade {
+                    Evade::Roll { left, .. } => Some(window - left),
+                    Evade::RollRecovery { left, .. } => Some(total - left),
+                    _ => None,
                 };
-                elapsed
-                    .filter(|_| !state.spot_dodging && total > 0.0)
-                    .map(|elapsed| (elapsed / total).clamp(0.0, 1.0))
+                elapsed.filter(|_| total > 0.0).map(|elapsed| (elapsed / total).clamp(0.0, 1.0))
             },
-            dodge_roll_back: state.dodge_roll_back,
+            dodge_roll_back: matches!(
+                state.evade,
+                Evade::Roll { back: true, .. } | Evade::RollRecovery { back: true, .. }
+            ),
             // ⭐ THE SAFE HALF OF AN EVADE, WHICH IS SHORTER THAN THE MOVE WHEN
             // THE BODY HAS BEEN SPAMMING IT. `dodge_rolling` above is the move.
             evade_invulnerable: state.evade_invuln_timer > 0.0,
             // ⛔ HANGING IS NOT YET INTANGIBLE. The first frames of a ledge
             // catch are exposed on purpose — see `LEDGE_GRAB_VULNERABLE_TIME`.
             ledge_intangible: state.ledge_invuln_timer > 0.0 && state.ledge_vulnerable_timer <= 0.0,
-            spot_dodging: state.dodge_roll_timer > 0.0 && state.spot_dodging,
-            air_dodging: state.air_dodge_timer > 0.0,
-            air_dodge_endlag: state.air_dodge_endlag_timer > 0.0,
-            dodge_roll_endlag: state.dodge_roll_endlag_timer > 0.0,
-            // ⭐ COMMITTED WHILE THE EVADE HAS MORE THAN THE TAIL LEFT. One
-            // expression for all three evades: whichever timer is running is
-            // the one being measured, and `0.0` disables the rule so a game
-            // that declares nothing behaves exactly as it did.
+            spot_dodging: matches!(state.evade, Evade::Spot { .. }),
+            air_dodging: state.evade.is_in_the_air(),
+            air_dodge_endlag: state.evade.recovers_from_the_air(),
+            dodge_roll_endlag: state.evade.recovers_from_the_floor(),
+            // ⭐ COMMITTED WHILE THE EVADE HAS MORE THAN THE TAIL LEFT. `0.0`
+            // disables the rule, so a game that declares nothing has none.
             evade_committed: {
                 let tail = axis.params.abilities.evade_cancel_tail;
-                let remaining = state.dodge_roll_timer.max(state.air_dodge_timer);
-                tail > 0.0 && remaining > tail
+                tail > 0.0 && state.evade.is_evading() && state.evade.left() > tail
             },
             tumbling: state.tumble_until_landing,
             knocked_down: state.knockdown_timer > 0.0,
@@ -477,9 +473,9 @@ impl BodyMotionFacts {
                 .filter(|_| state.tumble_until_landing && state.tumble_timer > 0.0),
             prone_face_down: state.prone_face_down,
             getup: state.floor_recovery,
-            blink_telegraph: state.blink_aiming || state.blink_hold_active,
-            blink_aiming: state.blink_aiming,
-            blink_aim_offset: state.blink_aim_offset,
+            blink_telegraph: state.blink.is_some(),
+            blink_aiming: state.blink.is_some_and(|hold| hold.aim.is_some()),
+            blink_aim_offset: state.blink.and_then(|hold| hold.aim).unwrap_or(Vec2::ZERO),
             blink_grace: state.blink_grace_timer > 0.0,
             wall_clinging: state.wall_hold.is_held(),
             wall_climbing: state.wall_hold == crate::WallHold::Climbing,
@@ -507,7 +503,7 @@ mod tests {
             unreachable!();
         };
         axis.state.dash_timer = 0.1;
-        axis.state.blink_hold_active = true;
+        axis.state.blink = Some(crate::BlinkHold::default());
         axis.state.wall_hold = crate::WallHold::Clinging;
         let facts = BodyMotionFacts::from_model(&model, &Default::default());
         assert!(facts.dashing && facts.blink_telegraph && facts.wall_clinging);

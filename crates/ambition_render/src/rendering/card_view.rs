@@ -82,6 +82,7 @@ mod gameplay;
 mod labels;
 pub mod orbit;
 mod paint_order;
+mod painted_area;
 mod scenery_material;
 mod spatial_scenery;
 #[cfg(feature = "portal_render")]
@@ -540,6 +541,7 @@ impl Plugin for CardViewPlugin {
         app.add_systems(PreStartup, cluster_lights_on_the_cpu);
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
+        app.init_resource::<painted_area::PaintedAreas>();
         app.init_resource::<CardRootDepths>();
         bevy_card_orbit::install(app);
         paint_order::install(app);
@@ -584,6 +586,7 @@ impl Plugin for CardViewPlugin {
                 .before(bevy::camera::CameraUpdateSystems),
         );
         app.add_systems(Last, prune_card_cache.run_if(card_outputs_enabled));
+        app.add_systems(Last, painted_area::measure_backdrops.run_if(resource_exists::<Assets<Image>>));
         app.add_systems(
             PostUpdate,
             labels::prepare_label_layout

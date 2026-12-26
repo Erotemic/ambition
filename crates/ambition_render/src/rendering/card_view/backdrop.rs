@@ -5,6 +5,7 @@ use ambition_sim_view::PresentedForView;
 use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
+    painted_area::PaintedAreas,
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
     physical_paint, CardViewMode, CardViewSettings, FlatCardMaterial, TextureQuad, PLAY_PLANE_Z,
 };
@@ -135,7 +136,7 @@ pub(super) fn realize(
     images: Res<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<FlatCardMaterial>>,
-    mut cache: ResMut<CardMeshes>,
+    (mut cache, mut areas): (ResMut<CardMeshes>, ResMut<PaintedAreas>),
     mut cards: Query<(&mut Mesh3d, &mut MeshMaterial3d<FlatCardMaterial>, &mut Transform,
         &mut GlobalTransform, &mut CardScope, &mut CardPaintDepth, &mut Visibility),
         (With<SpatialBackdrop>, Without<Camera2d>)>,
@@ -222,7 +223,7 @@ pub(super) fn realize(
         } else {
             images.get(&panel.image).map(|image| image.size().as_vec2())
         };
-        let made = output.zip(image_size).and_then(|((output, lens), image_size)| {
+        let made = output.zip(image_size).filter(|_| !areas.is_blank(&panel.image)).and_then(|((output, lens), image_size)| {
             if let Some(layout) = layout {
                 let layout = if seen_through_a_portal(layer) { *layout } else { layout.moved(carried(&lens, output)) };
                 let depth = layout.depth() * settings.scenery_depth;
@@ -252,10 +253,12 @@ pub(super) fn realize(
         };
         let mut drawn = panel.clone();
         drawn.rect = texels;
-        let mesh = cache.quad(TextureQuad {
+        // A texel region slides over the card, and its clear part with it.
+        let trimmed = texels.is_none().then(|| areas.mesh(&panel.image, panel.flip_x, &mut meshes)).flatten();
+        let mesh = trimmed.unwrap_or_else(|| cache.quad(TextureQuad {
             rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE), page: Vec2::ONE,
             size: Vec2::ONE, anchor: Vec2::ZERO, flip: [panel.flip_x, false],
-        }, &mut meshes);
+        }, &mut meshes));
         let material = cache.parallax_material(source, &drawn, image_size, &mut materials);
         let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
         let scope = CardScope::Backdrop(source);

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -47,6 +48,16 @@ class SpriteSizes:
     def __init__(self, roster):
         self.characters = {c.id: c for c in roster.characters.values()}
         self.files = published_runtime_files()
+        self.packs = {c.pack.root: c.pack for c in self.characters.values()}
+
+    @lru_cache(maxsize=None)
+    def units_per_metre(self, root) -> float:
+        """The scale that the cast of a pack states, for each `height_cm`."""
+        for path in self.packs[root].sources_of("character_catalog"):
+            found = re.search(r"^\s*world_units_per_metre: Some\(([\d.]+)\)", path.read_text(encoding="utf-8"), re.M)
+            if found:
+                return float(found[1])
+        raise ValueError(f"{root}: a character states `height_cm`, and the cast states no `world_units_per_metre`")
 
     @lru_cache(maxsize=None)
     def record(self, character_id: str) -> dict:
@@ -108,6 +119,8 @@ class SpriteSizes:
                 return float(args[0]) * self.pose_pixels(args[1])[0] * self.scale(args[1]) / body_w
             raise ValueError(f"{character_id}: unknown body scale {posed!r}")
         height = character.get("standing_height")
+        if height is None and character.get("height_cm") is not None:
+            height = float(character["height_cm"]) * self.units_per_metre(character.pack.root) / 100
         if height is None and character.get("body_kind", "Standard") == "Standard":
             height = 48.0
         if height is not None:

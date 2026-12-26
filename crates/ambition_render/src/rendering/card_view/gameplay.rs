@@ -17,7 +17,7 @@ use crate::rendering::camera::coverage::ReplacedPlaneCamera;
 use crate::screen_effects::{ScreenEffectCamera, ScreenEffectSettings};
 
 #[derive(Component, PartialEq, Eq)]
-pub(super) enum CardScope {
+pub(crate) enum CardScope {
     Source(Entity),
     /// A card of a backdrop panel. The outputs that draw the panel in 2D draw
     /// the card. A capture does not cut it at its exit plane: the panel is

@@ -17,7 +17,7 @@ use ambition_vfx::{CueAt, ParticleCue};
 /// What each body did last tick, so an edge is one puff and not one a frame.
 #[derive(Default)]
 pub struct LocomotionDustMemory {
-    seen: std::collections::HashMap<Entity, (bool, bool)>,
+    seen: bevy::platform::collections::HashMap<Entity, (bool, bool)>,
     tick: Option<u64>,
 }
 
@@ -32,7 +32,7 @@ pub fn emit_locomotion_dust(
         return;
     }
     memory.tick = Some(tick.0);
-    let mut seen_now = std::collections::HashMap::with_capacity(memory.seen.len());
+    let mut seen_now = bevy::platform::collections::HashMap::with_capacity(memory.seen.len());
     for (entity, pose, facts) in &bodies {
         let now = (facts.initial_dashing, facts.turning_around);
         let was = memory.seen.get(&entity).copied().unwrap_or_default();

@@ -5,7 +5,8 @@ use ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use ambition_persistence::settings::VisualQualityBudget;
 use ambition_platformer2d_core::room_metadata::{BackdropLayers, RoomMetadata};
 use bevy::prelude::*;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use bevy::platform::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// A recipe refers to source art, not to another recipe. The base supplies

@@ -5,7 +5,7 @@
 //! it, one more slowly than the other. The actors, the effects outside and the
 //! UI are over all three, and the light of the hour falls on them.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::Image;

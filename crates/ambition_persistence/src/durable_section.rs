@@ -54,7 +54,7 @@ pub trait DurableSection: 'static {
     /// The version of `Value`'s shape this build writes, from 1. Raise it when
     /// the shape changes, and teach [`Self::upgrade`] to read the older text.
     const VERSION: u32 = 1;
-    type Value: Serialize + serde::de::DeserializeOwned + CanonicalEncoding + PartialEq + Send + Sync + 'static;
+    type Value: Serialize + serde::de::DeserializeOwned + CanonicalEncoding + Clone + PartialEq + Send + Sync + 'static;
 
     /// Read the text of a section written at an older `version` of this
     /// domain's shape. No upgrade is the default: the older section is
@@ -92,7 +92,7 @@ impl<A: CanonicalEncoding, B: CanonicalEncoding, C: CanonicalEncoding> Canonical
 /// field must be named, and every field's type must have it.
 ///
 /// ```
-/// #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
+/// #[derive(serde::Serialize, serde::Deserialize, Clone, PartialEq)]
 /// struct Tally { count: u32, names: Vec<String> }
 /// ambition_persistence::canonical_encoding!(Tally { count, names });
 /// ```
@@ -202,6 +202,28 @@ impl std::fmt::Display for SectionRefusal {
                 write!(f, "section `{key}`'s text does not read back to itself; its value must encode canonically")
             }
         }
+    }
+}
+
+/// The last text read for section `S`, and its value. A mirror asks for the
+/// value each tick and the text almost never changes, so the text is compared
+/// and not read again. It holds nothing that the save does not.
+pub struct SectionReader<S: DurableSection>(Option<(SavedSection, SectionRead<S::Value>)>);
+
+impl<S: DurableSection> Default for SectionReader<S> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<S: DurableSection> SectionReader<S> {
+    /// [`AmbitionGameSaveData::section`] of `save`.
+    pub fn read(&mut self, save: &AmbitionGameSaveData) -> &SectionRead<S::Value> {
+        let Some(saved) = save.sections.get(S::KEY) else { return &SectionRead::Missing };
+        if self.0.as_ref().is_none_or(|(text, _)| text != saved) {
+            self.0 = Some((saved.clone(), save.section::<S>()));
+        }
+        self.0.as_ref().map_or(&SectionRead::Missing, |(_, read)| read)
     }
 }
 
@@ -332,7 +354,7 @@ mod tests {
 
     /// The count's second shape: a struct; it reads version 1's bare number.
     struct CountV2;
-    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
     struct Tally {
         count: u32,
     }
@@ -347,6 +369,23 @@ mod tests {
                 _ => Err(format!("no shape {version}")),
             }
         }
+    }
+
+    /// The reader answers as the save does after each change, also a change back
+    /// (a rewind) and a removal.
+    #[test]
+    fn a_reader_follows_the_save() {
+        let count = SectionOwner::<Count>(std::marker::PhantomData);
+        let (mut data, mut reader) = (AmbitionGameSaveData::new(), SectionReader::<Count>::default());
+        assert_eq!(*reader.read(&data), SectionRead::Missing);
+        data.write_owned_section(&count, &7).unwrap();
+        let earlier = data.clone();
+        assert_eq!(*reader.read(&data), SectionRead::Read(7));
+        data.write_owned_section(&count, &8).unwrap();
+        assert_eq!(*reader.read(&data), SectionRead::Read(8));
+        assert_eq!(*reader.read(&earlier), SectionRead::Read(7));
+        data.discard_section(&count);
+        assert_eq!(*reader.read(&data), SectionRead::Missing);
     }
 
     /// A SECTION IS MISSING, READ OR UNREADABLE, AND AN UNREADABLE ONE SURVIVES.
@@ -399,7 +438,7 @@ mod tests {
     /// value writes and does not read is the witness.
     #[test]
     fn a_value_that_does_not_read_back_to_its_text_is_refused() {
-        #[derive(PartialEq, Serialize, Deserialize)]
+        #[derive(Clone, PartialEq, Serialize, Deserialize)]
         struct Lossy {
             #[serde(skip_deserializing)]
             seen: u32,

@@ -291,7 +291,7 @@ pub struct GroundItemRows;
 /// a row (`ambition_vfx::sever`).
 #[derive(bevy::prelude::Resource, Default, Debug)]
 pub struct SeverCutsView(
-    pub std::collections::HashMap<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, String), Vec<[ae::Vec2; 2]>>,
+    pub bevy::platform::collections::HashMap<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, String), Vec<[ae::Vec2; 2]>>,
 );
 
 impl SeverCutsView {

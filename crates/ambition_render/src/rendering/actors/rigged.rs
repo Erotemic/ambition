@@ -99,7 +99,7 @@
 //! crouch row squashes the root's quad about the line it holds still, as it
 //! squashes a baked quad (`stance_squash`).
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 use std::sync::Arc;
 pub(in crate::rendering) mod plane_raster;
 mod readiness;

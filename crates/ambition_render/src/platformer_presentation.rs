@@ -280,6 +280,7 @@ impl Plugin for SessionRoomVisualsPlugin {
         );
         // A room's spatial scenery: the 2D view's head-on projection of each
         // card, placed with the parallax panels against the same sights.
+        crate::rendering::far_art::install(app);
         crate::rendering::spatial_scenery::install_plane_view(app);
         app.add_systems(
             PostUpdate,

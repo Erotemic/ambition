@@ -396,7 +396,7 @@ impl PersistedCheckpoint {
 
 pub use crate::durable_section::{
     declare_durable_section, CanonicalEncoding, DurableSection, DurableSections, SavedSection, SectionOwner,
-    SectionRead, SectionRefusal, UnreadableSection,
+    SectionRead, SectionReader, SectionRefusal, UnreadableSection,
 };
 
 /// Top-level sandbox save. Versioned so a future schema change can

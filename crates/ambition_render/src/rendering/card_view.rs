@@ -97,8 +97,8 @@ pub(crate) use gameplay::PlaneCameraForCard;
 pub use gameplay::VisibleCardSources;
 
 use asset_cache::RecentAsset;
-use gameplay::CardScope;
-use std::collections::HashMap;
+pub(crate) use gameplay::CardScope;
+use bevy::platform::collections::HashMap;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;

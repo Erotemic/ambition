@@ -719,7 +719,7 @@ fn panel_left(centre_x: f32, available: f32, panel_w: f32, index: usize, count: 
 /// policy, unlike the character sheet table.
 #[derive(Resource, Default)]
 pub struct RetainedHudImages {
-    by_path: std::collections::HashMap<String, Handle<Image>>,
+    by_path: bevy::platform::collections::HashMap<String, Handle<Image>>,
     /// Requests answered from the cache, and requests that had to load.
     ///
     /// Cache hits are the signal for this cache: `loads` rising while `hits`

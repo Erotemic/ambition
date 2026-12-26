@@ -32,7 +32,7 @@ pub struct SheetGeneration {
     rons: Vec<(&'static str, Arc<str>)>,
     /// `(target, ron_text)` sorted by target.
     body_rigs: Vec<(&'static str, Arc<str>)>,
-    body_rig_aliases: std::collections::HashMap<String, String>,
+    body_rig_aliases: bevy::platform::collections::HashMap<String, String>,
     /// Aligned with `body_rigs`.
     admitted_rigs: Vec<RigCell>,
     part_tables: crate::baked_part_flipbooks::PartTables,
@@ -41,7 +41,7 @@ pub struct SheetGeneration {
     portraits: OnceLock<crate::portrait::PortraitSheetRegistry>,
     /// `(tier, json_text)` sorted by tier.
     pack_catalog_texts: Vec<(&'static str, Arc<str>)>,
-    pack_catalogs: OnceLock<std::collections::HashMap<&'static str, crate::SpritePackCatalog>>,
+    pack_catalogs: OnceLock<bevy::platform::collections::HashMap<&'static str, crate::SpritePackCatalog>>,
     fx_sheets: OnceLock<Vec<crate::fx::FxSheet>>,
     authored_effects: OnceLock<std::collections::BTreeMap<&'static str, crate::fx::AuthoredEffect>>,
     /// Keyed by file root ([`crate::index_baked_table`]); its map is the
@@ -49,7 +49,7 @@ pub struct SheetGeneration {
     registry: crate::SheetRegistry,
     /// The records of each sheet file, by file root: the next preparation
     /// takes a file whose text did not change from here.
-    parsed_files: std::collections::HashMap<String, Vec<crate::SheetRecord>>,
+    parsed_files: bevy::platform::collections::HashMap<String, Vec<crate::SheetRecord>>,
     digest: OnceLock<String>,
     /// Whether each body rig of this generation was parsed and prepared. The
     /// first table is not checked, so a later preparation checks again a rig
@@ -57,7 +57,7 @@ pub struct SheetGeneration {
     rigs_checked: bool,
     image_paths: std::collections::BTreeMap<String, String>,
     room_themes: crate::game_assets::RoomThemes,
-    effect_ids: OnceLock<std::collections::HashMap<ambition_vfx::FxId, &'static str>>,
+    effect_ids: OnceLock<bevy::platform::collections::HashMap<ambition_vfx::FxId, &'static str>>,
 }
 
 impl SheetGeneration {
@@ -178,7 +178,7 @@ impl SheetGeneration {
 
     /// The sprite pack catalogs, keyed by tier, parsed on the first ask. A
     /// tier that does not parse or validate is disabled.
-    pub fn pack_catalogs(&self) -> &std::collections::HashMap<&'static str, crate::SpritePackCatalog> {
+    pub fn pack_catalogs(&self) -> &bevy::platform::collections::HashMap<&'static str, crate::SpritePackCatalog> {
         self.pack_catalogs.get_or_init(|| crate::sprite_packs::catalogs_of(&self.pack_catalog_texts))
     }
 
@@ -306,11 +306,11 @@ pub struct PreparedSheetTable {
     /// Aligned with `texts.body_rigs`.
     admitted_rigs: Vec<RigCell>,
     registry: crate::SheetRegistry,
-    parsed_files: std::collections::HashMap<String, Vec<crate::SheetRecord>>,
+    parsed_files: bevy::platform::collections::HashMap<String, Vec<crate::SheetRecord>>,
     parsed_now: usize,
     part_tables: crate::baked_part_flipbooks::PartTables,
     portraits: crate::portrait::PortraitSheetRegistry,
-    pack_catalogs: std::collections::HashMap<&'static str, crate::SpritePackCatalog>,
+    pack_catalogs: bevy::platform::collections::HashMap<&'static str, crate::SpritePackCatalog>,
 }
 
 impl PreparedSheetTable {

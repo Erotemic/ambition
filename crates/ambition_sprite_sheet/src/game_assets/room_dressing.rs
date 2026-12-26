@@ -14,7 +14,7 @@
 //! A part is a texture and nothing else, so a room has its dressing with
 //! each shader off.
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 

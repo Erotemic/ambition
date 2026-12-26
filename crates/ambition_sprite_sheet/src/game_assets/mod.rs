@@ -4,7 +4,7 @@
 //! callers resolve through `GameAssets` rather than depending on source paths.
 
 use bevy::prelude::*;
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_asset_manager::AssetProfile;
 

@@ -3,7 +3,7 @@
 //! player's picture is its body) and by its feature id (an actor's picture is
 //! a visual of that id). Rebuilt each frame; empty when nothing is squashed.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::prelude::*;
 

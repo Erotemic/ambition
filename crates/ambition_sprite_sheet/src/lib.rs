@@ -27,7 +27,8 @@
     reason = "deserialize surface that mirrors the on-disk RON schema; not every field is queried at runtime yet"
 )]
 
-use std::collections::{BTreeSet, HashMap};
+use bevy::platform::collections::HashMap;
+use std::collections::BTreeSet;
 
 use bevy::prelude::*;
 use serde::Deserialize;
@@ -1189,7 +1190,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for SpriteSheetDoma
 /// Short references exist only when one library owns them.
 pub(crate) fn library_aliases<'a>(keys: impl Iterator<Item = &'a str>) -> HashMap<String, String> {
     let mut aliases = HashMap::new();
-    let mut ambiguous = std::collections::HashSet::new();
+    let mut ambiguous = bevy::platform::collections::HashSet::new();
     for key in keys {
         let Some((_, logical)) = key.strip_prefix("content://").and_then(|rest| rest.split_once('/')) else { continue };
         for alias in [logical, logical.rsplit('/').next().unwrap_or(logical)] {

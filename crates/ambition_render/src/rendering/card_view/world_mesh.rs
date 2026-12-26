@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PresentationOf};
@@ -58,6 +58,7 @@ pub(super) fn install(app: &mut App) {
     app.configure_sets(
         PostUpdate,
         CardWorldMeshSet
+            .after(super::super::far_art::FarArtSet)
             .after(TransformSystems::Propagate)
             .after(VisibilitySystems::VisibilityPropagate)
             .before(AssetEventSystems)

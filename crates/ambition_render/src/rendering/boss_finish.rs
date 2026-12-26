@@ -8,7 +8,7 @@
 //! the boss takes the colour out, and a ward on it keeps the boss's own. With
 //! screen shaders off only the bars and the slow motion are left.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::camera::{CameraUpdateSystems, RenderTarget};
 use bevy::prelude::*;

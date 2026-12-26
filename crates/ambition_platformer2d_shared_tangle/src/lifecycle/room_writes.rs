@@ -291,13 +291,8 @@ pub fn present_room_replay_views(world: &mut World, tick: Option<u64>) {
 /// writes onto it, and the horizon would never drop them.
 pub fn register_room_write_log<L: Resource + Component<Mutability = bevy::ecs::component::Mutable> + Default>(app: &mut App) {
     app.init_resource::<L>();
-    app.add_message::<super::SessionScopeActivated>();
-    app.add_systems(
-        Update,
-        forget_room_write_log::<L>
-            .in_set(super::SessionScopeSet::Activate)
-            .run_if(on_message::<super::SessionScopeActivated>),
-    );
+    super::session_mirror::install_reset_sets(app);
+    app.add_systems(Update, forget_room_write_log::<L>.in_set(super::session_mirror::MirrorReset::Activated));
 }
 
 fn forget_room_write_log<L: Resource + Component<Mutability = bevy::ecs::component::Mutable> + Default>(mut log: ResMut<L>) {

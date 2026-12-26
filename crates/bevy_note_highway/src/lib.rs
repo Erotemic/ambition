@@ -147,7 +147,15 @@ impl Plugin for NoteHighwayPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<HighwayStep>()
             .add_message::<HighwayEvent>()
-            .configure_sets(Update, (HighwaySystems::Play, HighwaySystems::Draw).chain())
+            .configure_sets(
+                Update,
+                (
+                    HighwaySystems::Play.run_if(any_with_component::<Highway>),
+                    // A track can be shown for a run that is not played here.
+                    HighwaySystems::Draw.run_if(any_with_component::<Highway>.or_else(any_with_component::<HighwayTrack>)),
+                )
+                    .chain(),
+            )
             .add_systems(Update, play.in_set(HighwaySystems::Play));
         scene::build(app);
     }

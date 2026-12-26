@@ -402,7 +402,7 @@ pub(super) fn realize_plane_scenery(
         (Option<&mut Sprite>, Option<&plane_haze::HazedDraw>, &mut Transform, &mut Visibility),
         (With<SceneryPlanePiece>, Without<SpatialSceneryCard>),
     >,
-    mut by_card: Local<std::collections::HashMap<Entity, RealizedCard>>,
+    mut by_card: Local<bevy::platform::collections::HashMap<Entity, RealizedCard>>,
 ) {
     // A host without a renderer (a headless test app) draws no card.
     let (Some(images), Some(layouts)) = (images, layouts) else { return };

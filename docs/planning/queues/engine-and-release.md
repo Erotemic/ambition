@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a capture on toothbrush.
+**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -58,9 +58,12 @@ story that we can trust.
    Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
    No route map is built inside a tick now: a map took 0.05 to 15 s in an optimized build, and the longest frame of
    the 22:36Z capture was one. An optimized tick of the belt is 2.5 ms on 4 CPUs of the VM (`hall_bench --cross 600`).
-   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows. In the 22:36Z capture no system that
-   runs once a frame and is still slow is ours to cut: the platform pictures take under 0.07 ms, and the scans of the
-   cards 0.1 to 0.2 ms each (Tracy times, of a 45 ms frame).
+   **Measured on toothbrush, 2026-12-26** (`desktop-railway-4cpu`, 4 CPUs, no Tracy, the unattended belt and back):
+   the work of a frame is 10.4 ms in the belt and 10.6 ms in the small room before it, from 14.1 against 10.3 on
+   2026-12-24. After the first seconds in the room no frame is longer than 46 ms, from 2.1 s. The few frames
+   of 34 to 46 ms (12 in three minutes) slow each phase alike and load no picture: other work on the machine.
+   The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
+   Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
    ([structure review](../engine/structure-review.md)): 33 items, each one piece of work. Start with
    T1, T6 and T8: small and safe. T22 and T2 can make the start of the game faster and smaller; measure them first.

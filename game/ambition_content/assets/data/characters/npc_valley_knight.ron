@@ -11,8 +11,7 @@
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 176 cm.
-            standing_height: Some(68.1),
+            height_cm: Some(176.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

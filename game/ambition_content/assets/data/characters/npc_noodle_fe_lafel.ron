@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_noodle_fe_lafel": (
+            display_name: "Fe Lafel",
+            hall_dialogue_id: Some("hall_npc_noodle_fe_lafel"),
+            // The Iron Cook of the Kitchen Arena. The room's script gives each their work (`rhai/kitchen_arena.rhai`).
+            manifest: "sprites/full/noodle_fe_lafel_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(186.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "noodle", "chef", "peaceful"],
+            barks: (
+                idle: ["Iron is patient. So is oil. One of them is hot.", "Everything can be fried. Some things only once."],
+                hall: ["Fe Lafel. The Fe is for iron. The Lafel is for lunch."],
+            ),
+        ),
+    },
+)

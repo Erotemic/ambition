@@ -11,7 +11,7 @@
             body_kind: Standard,
             // 168 cm on the character generator's scale (185 cm stands
             // 71.6); they are the quick one.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             default_action_set: "bare_hands",
             attack_vfx: Some("wren_strike_fx"),

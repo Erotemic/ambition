@@ -5,7 +5,7 @@
             hall_dialogue_id: Some("hall_npc_fantasy_knight"),
             tumbles: true,
             manifest: "sprites/full/valley_knight_spritesheet.ron",
-            tier: MainHall, body_kind: Standard, standing_height: Some(68.0),
+            tier: MainHall, body_kind: Standard, height_cm: Some(176.0),
             default_brain: "townsfolk_roam", default_action_set: "knight_sweep",
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("hobford_knight_defender"),

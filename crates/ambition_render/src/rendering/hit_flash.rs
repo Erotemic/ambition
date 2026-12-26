@@ -67,7 +67,7 @@ use bevy::{
         render_resource::PipelineCache,
         renderer::render_system,
         sync_world::MainEntity,
-        Render, RenderApp, RenderSystems,
+        Extract, ExtractSchedule, Render, RenderApp, RenderSystems,
     },
     sprite_render::RenderMaterial2dInstances,
 };
@@ -184,22 +184,72 @@ pub fn add_hit_flash_material_plugin(app: &mut App) {
         bevy::asset::embedded_asset!(app, "hit_flash.wgsl");
         app.add_plugins(bevy::sprite_render::Material2dPlugin::<HitFlashMaterial>::default());
         install_planar_mesh_2d::<HitFlashMaterial>(app);
+        app.add_systems(Startup, warm_the_flash_material);
         if let Some(render) = app.get_sub_app_mut(RenderApp) {
-            render.add_systems(
-                Render,
-                finish_plane_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
-            );
+            render
+                .init_resource::<FlashIsDrawn>()
+                .add_systems(ExtractSchedule, extract_drawn_flashes)
+                .add_systems(
+                    Render,
+                    finish_plane_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
+                );
         }
     }
 }
 
+/// The clear quad of [`warm_the_flash_material`].
+#[cfg(not(target_os = "android"))]
+#[derive(Component)]
+struct FlashWarmUp;
+
+/// Draw a clear quad of the flash material for the whole run, so that its
+/// pipelines compile in the background before the first flash. The first flash
+/// otherwise stops the frame until they are compiled
+/// ([`finish_flash_pipelines`]).
+#[cfg(not(target_os = "android"))]
+fn warm_the_flash_material(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<HitFlashMaterial>>,
+) {
+    commands.spawn((
+        PreparedPlanarMesh {
+            mesh: meshes.add(Rectangle::default()),
+            material: materials.add(HitFlashMaterial {
+                uv_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
+                control: Vec4::ZERO,
+                color_texture: Handle::default(),
+                tint: Vec4::ZERO,
+            }),
+        },
+        bevy::camera::visibility::NoFrustumCulling,
+        FlashWarmUp,
+        Name::new("Hit flash material warm-up"),
+    ));
+}
+
+/// Whether a body shows a flash in this frame. The warm-up quad is not one:
+/// no frame waits for it.
+#[cfg(not(target_os = "android"))]
+#[derive(Resource, Default)]
+pub(super) struct FlashIsDrawn(pub(super) bool);
+
+#[cfg(not(target_os = "android"))]
+fn extract_drawn_flashes(
+    flashes: Extract<Query<&InheritedVisibility, (With<PreparedPlanarMesh<HitFlashMaterial>>, Without<FlashWarmUp>)>>,
+    mut drawn: ResMut<FlashIsDrawn>,
+) {
+    drawn.0 = flashes.iter().any(|visible| visible.get());
+}
+
 #[cfg(not(target_os = "android"))]
 fn finish_plane_flash_pipelines(
+    drawn: Res<FlashIsDrawn>,
     instances: Res<RenderMaterial2dInstances<HitFlashMaterial>>,
     phases: Res<ViewSortedRenderPhases<Transparent2d>>,
     mut pipelines: ResMut<PipelineCache>,
 ) {
-    if !instances.is_empty() {
+    if drawn.0 {
         finish_flash_pipelines(&phases, &mut pipelines, |entity| instances.contains_key(&entity));
     }
 }
@@ -252,8 +302,10 @@ impl super::card_view::CardMaterialSource for HitFlashMaterial {
     ) -> bool {
         use super::card_view::CardBodyRepresentation::{RiggedFrame, RiggedParts, Sprite};
 
-        self.control.x > 0.001
-            && matches!((body, part), (Some(Sprite | RiggedFrame), None) | (Some(RiggedParts), Some(_)))
+        let warms_the_pipeline = body.is_none() && self.control.x == 0.0;
+        warms_the_pipeline
+            || self.control.x > 0.001
+                && matches!((body, part), (Some(Sprite | RiggedFrame), None) | (Some(RiggedParts), Some(_)))
     }
 }
 

@@ -107,7 +107,7 @@ fn the_band_talks_when_he_is_gone() {
     let world = sim.world_mut();
     let boss = world.query::<(Entity, &BossConfig)>().iter(world).next().unwrap().0;
     let tall = world.get::<BodyKinematics>(boss).unwrap().size().y;
-    assert!((tall - 73.5).abs() < 1.0, "he is 190 cm, which is 73.5 units: {tall}");
+    assert!((tall - 92.15).abs() < 1.0, "he is 190 cm, which is 92 units: {tall}");
     world.get_mut::<BodyHealth>(boss).unwrap().health.current = 1;
     // The fighters are still there while he makes his exit, and none is doubled.
     let clauses = |sim: &mut Platformer2dSimHarness| {

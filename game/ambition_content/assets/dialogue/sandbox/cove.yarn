@@ -8,6 +8,8 @@ Admiral: Ahoy, landstrider! Admiral R. Badely, at your service. If you're buying
     <<jump pirate_admiral__1>>
 -> Are you and the ninjas enemies?
     <<jump pirate_admiral__ninja>>
+-> Zorlack got a job in Capital. <<if verdict("world.flag_set", "business_vacancy_filled") == "satisfied">>
+    <<jump pirate_admiral__zorlack_left>>
 -> Can I ask you something personal?
     <<jump pirate_admiral__personal>>
 -> What's above the cove?
@@ -399,6 +401,19 @@ title: pirate_admiral__ninja
 ---
 Admiral: The old pirate wars were before my time. I know Zorlack well enough. Trouble is, he's being paid to keep me off a ship I'd very much like to board.
 Admiral: He tells me he's put in for jobs in the Business Dimension. If one of 'em takes him, I'll buy him a drink. Might actually get some work done around here.
+-> Ask another question.
+    <<jump pirate_admiral>>
+-> Carry on, Admiral.
+===
+
+title: pirate_admiral__zorlack_left
+---
+Admiral: Did he! Ha! Best news I've had all year. The one man who could keep me off a ship, and he's off counting paper clips!
+Admiral: Nobody left to stop us. Nobody at all.
+Admiral: (He looks at the empty shipping lane for a while.) ...Nobody at all.
+-> You could visit him.
+    Admiral: Through a gate? You know what those do to me. No, no. He'll be busy. Good for him.
+    Admiral: If you see him, tell him the raids have gone downhill. Don't say I said so.
 -> Ask another question.
     <<jump pirate_admiral>>
 -> Carry on, Admiral.

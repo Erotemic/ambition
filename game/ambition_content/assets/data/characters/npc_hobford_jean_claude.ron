@@ -7,10 +7,10 @@
             manifest: "sprites/full/ninja_shadow_duelist_blue_scarf_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(65.8),
+            height_cm: Some(170.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(4),

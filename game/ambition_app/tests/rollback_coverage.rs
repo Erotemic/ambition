@@ -1896,6 +1896,14 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "prepared-content value handed to the provider lifecycle",
     ),
     (
+        "::lifecycle::OpenPreparationRequests",
+        "the shell's preparation requests that no provider has answered; load machinery, empty while a session runs",
+    ),
+    (
+        "::world_preparation::AmbitionWorldBuild",
+        "the background build of Ambition's world before its session exists; removed when the world is installed",
+    ),
+    (
         "::world_preparation::AmbitionWorldRequest",
         "the host's request to prepare Ambition's world when its route is selected; removed when the world is prepared",
     ),

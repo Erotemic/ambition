@@ -367,4 +367,32 @@
             ],
         ),
     ],
+    // The loading dock of Surprise Supplies (`business_loading_dock`; floor
+    // y=640): hostile takeovers want the nine o'clock pallets. Zorlack asks
+    // Scout to hold it, and speaks of it when it is done (`business.yarn`).
+    "business_supplies.takeover": [
+        (
+            label: "the opening offer",
+            mobs: [
+                (kind: "combatant", character: Some("hostile_takeover"), spawn: (1050.0, 608.0), size: (56.0, 64.0), delay: 0.0),
+                (kind: "combatant", character: Some("hostile_takeover"), spawn: (1420.0, 608.0), size: (56.0, 64.0), delay: 0.6),
+            ],
+        ),
+        (
+            label: "the paperwork",
+            mobs: [
+                (kind: "combatant", character: Some("paper_tiger"), spawn: (1000.0, 608.0), size: (64.0, 64.0), delay: 0.0),
+                (kind: "combatant", character: Some("hostile_takeover"), spawn: (1330.0, 608.0), size: (56.0, 64.0), delay: 0.4),
+                (kind: "combatant", character: Some("paper_tiger"), spawn: (1480.0, 608.0), size: (64.0, 64.0), delay: 1.2),
+            ],
+        ),
+        (
+            label: "the counter-offer",
+            mobs: [
+                (kind: "combatant", character: Some("market_bull"), spawn: (1470.0, 604.0), size: (110.0, 72.0), delay: 0.0),
+                (kind: "combatant", character: Some("hostile_takeover"), spawn: (760.0, 608.0), size: (56.0, 64.0), delay: 0.8),
+                (kind: "combatant", character: Some("hostile_takeover"), spawn: (1100.0, 608.0), size: (56.0, 64.0), delay: 1.6),
+            ],
+        ),
+    ],
 }

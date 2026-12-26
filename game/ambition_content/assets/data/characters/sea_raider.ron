@@ -10,7 +10,7 @@
             manifest: "sprites/full/sea_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(60.0),
+            height_cm: Some(155.0),
             composition: None,
             default_action_set: "sea_raider_cut",
             locomotion: Some((run_speed: 240.0, move_style: Walk)),

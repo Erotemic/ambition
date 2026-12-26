@@ -148,6 +148,31 @@ pub(crate) fn clear_the_foes(app: &mut App) {
 /// still move on its own, so the walk goes again to where it stands now, up
 /// to three times, before the talk fails.
 pub(crate) fn talk(app: &mut App, character: &str, choice: &str) -> String {
+    open_talk(app, character);
+    let mut offered = None;
+    for _ in 0..20 {
+        if let Some(label) = first_choice(app) {
+            offered = Some(label);
+            break;
+        }
+        tap(app, KeyCode::Space);
+    }
+    assert_eq!(offered.as_deref(), Some(choice), "`{character}` did not offer `{choice}` first");
+    tap(app, KeyCode::Space);
+    for _ in 0..20 {
+        if !dialog_active(app) {
+            break;
+        }
+        tap(app, KeyCode::Space);
+    }
+    assert!(!dialog_active(app), "the talk with `{character}` did not end");
+    settle(app);
+    offered.unwrap()
+}
+
+/// Walk by keys to the resident `character` and press Interact: its talk is
+/// open after this. [`talk`] says how a dangerous room is handled.
+pub(crate) fn open_talk(app: &mut App, character: &str) {
     clear_the_foes(app);
     let mut opened = false;
     for _ in 0..3 {
@@ -169,25 +194,6 @@ pub(crate) fn talk(app: &mut App, character: &str, choice: &str) -> String {
         }
     }
     assert!(opened, "Interact beside `{character}` in `{}` did not open its talk", live_room(app));
-    let mut offered = None;
-    for _ in 0..20 {
-        if let Some(label) = first_choice(app) {
-            offered = Some(label);
-            break;
-        }
-        tap(app, KeyCode::Space);
-    }
-    assert_eq!(offered.as_deref(), Some(choice), "`{character}` did not offer `{choice}` first");
-    tap(app, KeyCode::Space);
-    for _ in 0..20 {
-        if !dialog_active(app) {
-            break;
-        }
-        tap(app, KeyCode::Space);
-    }
-    assert!(!dialog_active(app), "the talk with `{character}` did not end");
-    settle(app);
-    offered.unwrap()
 }
 
 /// Press through the lines until the talk offers choices; answers them.

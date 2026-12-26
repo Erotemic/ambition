@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_noodle_ti_ramisu": (
+            display_name: "Ti Ramisu",
+            hall_dialogue_id: Some("hall_npc_noodle_ti_ramisu"),
+            // The Titanium Cook of the Kitchen Arena. The room's script gives each their work (`rhai/kitchen_arena.rhai`).
+            manifest: "sprites/full/noodle_ti_ramisu_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "noodle", "chef", "peaceful"],
+            barks: (
+                idle: ["Layer. Rest. Layer. Rest. You are standing in my rest.", "Strong. Light. Dusted with cocoa."],
+                hall: ["Dessert is not the end of the meal. It is the part that people remember."],
+            ),
+        ),
+    },
+)

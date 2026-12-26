@@ -12,7 +12,7 @@
             manifest: "sprites/full/robber_baron_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(62.0),
+            height_cm: Some(160.0),
             composition: None,
             default_action_set: "robber_baron_coin",
             ranged_vfx: Some("coin"),

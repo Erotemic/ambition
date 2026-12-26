@@ -17,7 +17,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 182 cm on the character generator's scale (185 cm stands 71.6).
-            standing_height: Some(70.4),
+            height_cm: Some(182.0),
             composition: None,
             default_action_set: "bare_hands",
             attack_vfx: Some("geppetto_strike_fx"),

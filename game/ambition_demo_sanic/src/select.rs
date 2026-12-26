@@ -198,20 +198,23 @@ fn draw(
     assets: Option<Res<AssetServer>>,
     content: Option<Res<ambition_platformer2d::sprite_sheet::SpriteContent>>,
     font: Option<Res<ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
+    window: ambition_platformer2d::menu::render::bevy_ui::MenuWindow,
+    mut bodies: ambition_platformer2d::menu::render::bevy_ui::BevyUiMenuPageBodies<Action>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     use ambition_platformer2d::menu::{
         render::bevy_ui::{spawn_bevy_ui_menu_with_font, BevyUiMenuView},
-        MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
+        MenuColor, MenuControlKind, MenuFocusKey, MenuPageModel, MenuRect, MenuTextAlign,
     };
 
-    if on_select(&router) && !roots.is_empty() && !cursor.is_changed() {
+    let font_arrived = font.as_ref().is_some_and(|font| font.is_changed());
+    if on_select(&router) && !roots.is_empty() && !cursor.is_changed() && !font_arrived {
         return;
     }
-    for root in &roots {
-        commands.entity(root).despawn();
-    }
     let Some(active) = router.active.as_ref().filter(|_| on_select(&router)) else {
+        for root in &roots {
+            commands.entity(root).despawn();
+        }
         return;
     };
 
@@ -226,53 +229,51 @@ fn draw(
         MenuTextAlign::Center,
         MenuColor::WHITE,
     );
+    let row = |index: usize| MenuRect::new(23.0, 31.0 + 18.0 * index as f32, 54.0, 14.0);
     for (index, action) in ACTIONS.into_iter().enumerate() {
-        let (label, icon) = match action {
+        let (label, picture) = match action {
             Action::RunAs(runner) => {
                 let id = runner.character_id();
-                let icon = catalog
+                // The face, not the whole sheet: a sheet can have many frames.
+                let picture = catalog
                     .as_ref()
                     .and_then(|catalog| catalog.portrait_ref(id))
                     .and_then(|portrait| {
-                        ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(
-                            content.as_deref()?,
-                        )
-                        .image_path(&portrait.image)
-                        .map(str::to_owned)
+                        let sheets = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(content.as_deref()?);
+                        let face = sheets.portraits().resolve_face(&portrait.manifest, Some(&portrait.still_clip));
+                        Some((
+                            sheets.image_path(&portrait.image)?.to_owned(),
+                            face.map(|face| (face.x, face.y, face.w, face.h)),
+                        ))
                     });
                 let label = catalog
                     .as_ref()
                     .and_then(|catalog| catalog.display_name(id))
                     .unwrap_or(id);
-                (label.to_owned(), icon)
+                (label.to_owned(), picture)
             }
             Action::Back => (crate::text::line(&text, "select.back"), None),
         };
-        page.control_with_icon(
-            MenuRect::new(23.0, 31.0 + 18.0 * index as f32, 54.0, 14.0),
-            MenuControlKind::Action,
-            label,
-            None,
-            icon,
-            cursor.0 == index,
-            false,
-            Some(action),
-        );
+        let (image, crop) = picture.unzip();
+        page.picture_row(row(index), label, image, crop.flatten(), Some(action));
     }
     let view = BevyUiMenuView {
         menu: *menu,
         tabs: &[],
         active_tab: 0,
         page: &page,
-        focused: None,
+        surface: window.surface(),
+        focused: Some(MenuFocusKey::of(MenuControlKind::Action, row(cursor.0))),
         focused_tab: None,
     };
-    let root = spawn_bevy_ui_menu_with_font(
-        &mut commands,
-        &view,
-        assets.as_deref(),
-        font.as_deref().and_then(|font| font.0.as_ref()),
-    );
+    let font = font.as_deref().and_then(|font| font.0.as_ref());
+    if roots.iter().any(|root| bodies.update(&mut commands, root, &view, assets.as_deref(), font)) {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    let root = spawn_bevy_ui_menu_with_font(&mut commands, &view, assets.as_deref(), font);
     commands.entity(root).insert((
         SelectRoot,
         FrontendOwnedEntity::shell(active.activation_id, FrontendPresentationKind::LauncherRoot),

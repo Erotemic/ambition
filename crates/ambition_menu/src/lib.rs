@@ -155,6 +155,9 @@ pub enum MenuNode<Action> {
         label: String,
         detail: Option<String>,
         icon: Option<String>,
+        /// The part of the icon's image to draw, as x, y, width and height in
+        /// pixels. `None` draws the whole image. The cube draws the whole image.
+        icon_crop: Option<(u32, u32, u32, u32)>,
         selected: bool,
         important: bool,
         action: Option<Action>,
@@ -450,8 +453,34 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
             label: label.into(),
             detail,
             icon: icon.map(Into::into),
+            icon_crop: None,
             selected,
             important,
+            action,
+            dimmed: false,
+            thumb: None,
+        });
+    }
+
+    /// A row with a picture at its left and its label beside the picture.
+    /// `crop` is the picture's part of `image`, as in [`MenuNode::Control`].
+    pub fn picture_row(
+        &mut self,
+        rect: MenuRect,
+        label: impl Into<String>,
+        image: Option<String>,
+        crop: Option<(u32, u32, u32, u32)>,
+        action: Option<Action>,
+    ) {
+        self.nodes.push(MenuNode::Control {
+            rect,
+            kind: MenuControlKind::Action,
+            label: label.into(),
+            detail: None,
+            icon: image,
+            icon_crop: crop,
+            selected: false,
+            important: false,
             action,
             dimmed: false,
             thumb: None,
@@ -469,6 +498,7 @@ impl<PageId, Action> MenuPageModel<PageId, Action> {
             label: String::new(),
             detail: None,
             icon: None,
+            icon_crop: None,
             selected: false,
             important: false,
             action: None,
@@ -784,6 +814,21 @@ pub struct MenuFocusKey {
     pub row: i32,
     pub col: i32,
     pub order: i32,
+}
+
+impl MenuFocusKey {
+    /// The key of the control at `rect`. Each renderer and each host makes its
+    /// keys here, so a cursor key addresses the same control in all of them.
+    ///
+    /// A step zone (`OptionChoice`) can lie on the left edge of its row. Its
+    /// own `order` keeps the two apart.
+    pub fn of(kind: MenuControlKind, rect: MenuRect) -> Self {
+        Self {
+            row: (rect.y * 10.0).round() as i32,
+            col: (rect.x * 10.0).round() as i32,
+            order: (rect.y * 100.0 + rect.x).round() as i32 + i32::from(kind == MenuControlKind::OptionChoice),
+        }
+    }
 }
 
 /// ECS component attached to rendered controls.
@@ -1174,6 +1219,7 @@ impl<PageId, Action> ItemsOnlyPageSpec<PageId, Action> {
                 label,
                 detail,
                 icon: cell.icon,
+                icon_crop: None,
                 selected,
                 important,
                 action,

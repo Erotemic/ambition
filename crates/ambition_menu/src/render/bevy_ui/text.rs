@@ -17,7 +17,8 @@ pub(super) fn fit_menu_icons(
         if !loaded && !icon.is_changed() {
             continue;
         }
-        let Some(size) = images.get(&icon.image).map(|image| image.size_f32()) else { continue };
+        let size = icon.rect.map(|rect| rect.size()).or_else(|| images.get(&icon.image).map(|image| image.size_f32()));
+        let Some(size) = size else { continue };
         let shape = Some(size.x / size.y.max(1.0));
         if node.aspect_ratio != shape {
             node.aspect_ratio = shape;
@@ -25,42 +26,99 @@ pub(super) fn fit_menu_icons(
     }
 }
 
-/// The authored maximum size. The visible text can shrink to its layout box.
-#[derive(Component, Clone, Copy)]
+/// The authored maximum size, and the size that the text starts at. The
+/// visible text can shrink to its layout box.
+///
+/// [`fit_menu_text`] runs after Bevy's text system, so a size that it sets
+/// draws one frame later. `start` is thus the size that the fit settles at
+/// when the text is not too wide.
+#[derive(Component, Clone, Copy, PartialEq)]
 pub(super) struct MenuTextFit {
     maximum: TextMaximum,
     fit_height: bool,
+    pub(super) start: FontSize,
+    row: Option<RowCaption>,
 }
 
-#[derive(Clone, Copy)]
+/// A caption of a row, which has its label at the left and its value at the right.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum RowCaption {
+    /// Takes the width that the value leaves.
+    Label,
+    /// Takes the width that it needs, to [`VALUE_WIDTH`] of the row.
+    Value,
+}
+
+/// The most of a row's width that its value takes.
+pub(super) const VALUE_WIDTH: f32 = 0.65;
+/// A row's text shrinks to this part of its size at the least. Text that is
+/// still too wide is cut at its box: rows of one list keep near one size.
+const LEAST_ROW_TEXT: f32 = 0.75;
+
+#[derive(Clone, Copy, PartialEq)]
 enum TextMaximum {
     Target(FontSize),
     PageHeight(f32),
 }
 
+/// Bevy's default line height, as a factor of the font size.
+const LINE_HEIGHT: f32 = 1.2;
+/// Layout rounds a box to pixels, so a start size leaves this much free.
+const BOX_ROUNDING: f32 = 1.0;
+
 impl MenuTextFit {
-    pub(super) fn line(percent: f32) -> Self {
+    /// A line of page text, `percent` of the page height.
+    pub(super) fn line(percent: f32, surface: Vec2) -> Self {
         Self {
             maximum: TextMaximum::PageHeight(percent),
             fit_height: false,
+            start: FontSize::Px(menu_page_size(surface).y * percent / 100.0),
+            row: None,
         }
     }
-    pub(super) fn box_size(maximum: FontSize) -> Self {
+
+    /// The text of a control or a tab, in a box `height` logical pixels high.
+    pub(super) fn caption(text: &str, height: f32, surface: Vec2) -> Self {
+        let maximum = FontSize::Vh(CONTROL_TEXT_VH);
+        let lines = text.lines().count().max(1) as f32;
+        let room = ((height - BOX_ROUNDING) / LINE_HEIGHT / lines).floor().max(1.0);
         Self {
             maximum: TextMaximum::Target(maximum),
             fit_height: true,
+            start: if room < surface.y * CONTROL_TEXT_VH / 100.0 { FontSize::Px(room) } else { maximum },
+            row: None,
+        }
+    }
+
+    pub(super) fn in_row(self, row: RowCaption) -> Self {
+        Self { row: Some(row), ..self }
+    }
+
+    pub(super) fn text_font(&self, font: Option<&bevy::text::FontSource>) -> TextFont {
+        TextFont {
+            font: font.cloned().unwrap_or_default(),
+            font_size: self.start,
+            ..default()
         }
     }
 }
 
+/// True when a size that was shrunk for `old` can be too small for `new`.
+pub(super) fn text_got_shorter(old: &str, new: &str) -> bool {
+    new.chars().count() < old.chars().count()
+}
+
 pub(super) fn apply_dynamic_text(
     mut texts: Query<
-        (&crate::MenuDynamicTextContent, &mut Text),
+        (&crate::MenuDynamicTextContent, &MenuTextFit, &mut Text, &mut TextFont),
         Changed<crate::MenuDynamicTextContent>,
     >,
 ) {
-    for (content, mut text) in &mut texts {
+    for (content, fit, mut text, mut font) in &mut texts {
         if text.0 != content.0 {
+            if text_got_shorter(&text.0, &content.0) && font.font_size != fit.start {
+                font.font_size = fit.start;
+            }
             text.0.clone_from(&content.0);
         }
     }
@@ -82,10 +140,11 @@ pub(super) fn fit_menu_text(
         let Ok((node, page_parent)) = boxes.get(parent.parent()) else {
             continue;
         };
-        let page = match fit.maximum {
-            TextMaximum::PageHeight(_) => page_parent.and_then(|parent| boxes.get(parent.parent()).ok()),
-            TextMaximum::Target(_) => None,
-        };
+        // The page of a line, or the row of a value.
+        let is_value = fit.row == Some(RowCaption::Value);
+        let page = (is_value || matches!(fit.maximum, TextMaximum::PageHeight(_)))
+            .then(|| page_parent.and_then(|parent| boxes.get(parent.parent()).ok()))
+            .flatten();
         if !node.is_changed()
             && !page.as_ref().is_some_and(|(page, _)| page.is_changed())
             && !layout.is_changed()
@@ -95,6 +154,11 @@ pub(super) fn fit_menu_text(
         {
             continue;
         }
+        // A value's box follows its text, so the row gives the room.
+        let available = match &page {
+            Some((row, _)) if is_value => row.content_box().size().x * row.inverse_scale_factor() * VALUE_WIDTH,
+            _ => node.content_box().size().x * node.inverse_scale_factor(),
+        };
         let maximum_font = match fit.maximum {
             TextMaximum::Target(size) => size,
             TextMaximum::PageHeight(percent) => {
@@ -102,7 +166,6 @@ pub(super) fn fit_menu_text(
                 FontSize::Px(page.content_box().size().y * page.inverse_scale_factor() * percent / 100.0)
             }
         };
-        let available = node.content_box().size().x * node.inverse_scale_factor();
         let measured = layout.size.x;
         if available <= 0.0 { continue; }
         if measured <= 0.0 {
@@ -111,21 +174,29 @@ pub(super) fn fit_menu_text(
         }
         let maximum = maximum_font.eval(target.logical_size(), rem.0);
         let current = font.font_size.eval(target.logical_size(), rem.0);
-        let mut ratio = available / measured;
+        let mut tallest = f32::INFINITY;
         if fit.fit_height && layout.size.y > 0.0 {
             let height = node.content_box().size().y * node.inverse_scale_factor();
             if height <= 0.0 {
                 continue;
             }
-            ratio = ratio.min(height / layout.size.y);
+            tallest = current * height / layout.size.y;
         }
-        let fitted = current * ratio;
+        let least = if fit.row.is_some() { maximum.min(tallest) * LEAST_ROW_TEXT } else { 0.0 };
+        let fitted = (current * available / measured).max(least).min(tallest);
         let wanted = if fitted >= maximum {
             maximum_font
         } else {
             FontSize::Px(fitted.floor().max(1.0))
         };
-        if font.font_size != wanted {
+        // Layout rounds each box to pixels. Hold the size when the change is no
+        // more than that rounding: a visible step for it is a flicker.
+        let rounding = match fit.maximum {
+            TextMaximum::PageHeight(percent) => percent / 100.0,
+            TextMaximum::Target(_) => 0.0,
+        };
+        let change = wanted.eval(target.logical_size(), rem.0) - current;
+        if !(-rounding..=1.0).contains(&change) {
             font.font_size = wanted;
         }
     }
@@ -134,11 +205,13 @@ pub(super) fn fit_menu_text(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{MenuColor, MenuDynamicText, MenuDynamicTextContent, MenuPageModel, MenuTextAlign};
+    use crate::{MenuColor, MenuControlKind, MenuRect, MenuDynamicText, MenuDynamicTextContent, MenuPageModel, MenuTextAlign};
     use bevy::camera::{ComputedCameraValues, RenderTargetInfo};
 
-    #[test]
-    fn text_fits_its_menu_region_and_recovers_without_changing_another_menu() {
+    const SURFACE: Vec2 = Vec2::new(1280.0, 720.0);
+
+    /// Bevy's real layout and text systems on a 1280x720 target, with no GPU.
+    fn real_text_app() -> App {
         let mut app = App::new();
         app.add_plugins((
             MinimalPlugins,
@@ -168,6 +241,12 @@ mod tests {
                 ..default()
             },
         ));
+        app
+    }
+
+    #[test]
+    fn text_fits_its_menu_region_and_recovers_without_changing_another_menu() {
+        let mut app = real_text_app();
         let menus = [0, 1].map(|_| {
             app.world_mut()
                 .spawn(crate::MenuInteraction::<()>::default())
@@ -205,6 +284,7 @@ mod tests {
                     tabs: &tabs,
                     active_tab: 0,
                     page: &page,
+                    surface: Vec2::new(640.0, 720.0),
                     focused: None,
                     focused_tab: None,
                 },
@@ -372,5 +452,170 @@ mod tests {
             .unwrap()
             .translation;
         assert!((text_center.x - line_center.x).abs() < 1.0);
+    }
+
+    /// A page as the flat menus make it: a title, a row for each value, an
+    /// item cell and a footer.
+    fn cursor_page(values: &[(u8, &str)]) -> MenuPageModel<(), u8> {
+        let mut page = MenuPageModel::new((), "Paused", MenuColor::BLACK);
+        page.text(50.0, 14.0, 5.0, "Paused", MenuTextAlign::Center, MenuColor::WHITE);
+        for (index, (action, value)) in values.iter().enumerate() {
+            page.control(
+                row(index),
+                MenuControlKind::Action,
+                format!("Row {action}"),
+                Some((*value).into()),
+                false,
+                false,
+                Some(*action),
+            );
+        }
+        page.control(
+            MenuRect::new(12.0, 50.0, 30.0, 12.0),
+            MenuControlKind::Item,
+            "Contextual\nBlink",
+            Some("on".into()),
+            false,
+            false,
+            Some(99),
+        );
+        page.text(50.0, 90.0, 2.6, "Up / Down select", MenuTextAlign::Center, MenuColor::WHITE);
+        page
+    }
+
+    fn row(index: usize) -> MenuRect {
+        MenuRect::new(12.0, 22.0 + 7.4 * index as f32, 76.0, 6.0)
+    }
+
+    /// Show the page with the cursor on a row, as each host does: change the
+    /// live tree, or spawn one.
+    fn show(app: &mut App, page: &MenuPageModel<(), u8>, cursor: usize) {
+        use bevy::ecs::system::SystemState;
+        let world = app.world_mut();
+        let menu = world.query_filtered::<Entity, With<crate::MenuInteraction<u8>>>().iter(world).next();
+        let menu = menu.unwrap_or_else(|| world.spawn(crate::MenuInteraction::<u8>::default()).id());
+        let root = world.query_filtered::<Entity, With<BevyUiMenuRoot>>().iter(world).next();
+        let mut state = SystemState::<(Commands, BevyUiMenuPageBodies<u8>)>::new(world);
+        let (mut commands, mut bodies) = state.get_mut(world).unwrap();
+        let tabs = [BevyUiMenuTabSpec::new((), "Paused")];
+        let view = BevyUiMenuView {
+            menu,
+            tabs: &tabs,
+            active_tab: 0,
+            page,
+            surface: SURFACE,
+            focused: Some(crate::MenuFocusKey::of(MenuControlKind::Action, row(cursor))),
+            focused_tab: None,
+        };
+        if !root.is_some_and(|root| bodies.update(&mut commands, root, &view, None, None)) {
+            assert!(root.is_none(), "the live tree did not take the view");
+            spawn_bevy_ui_menu(&mut commands, &view);
+        }
+        state.apply(world);
+    }
+
+    /// Each text with its drawn size.
+    fn drawn(app: &mut App) -> Vec<(String, Vec2)> {
+        let mut texts: Vec<_> = app
+            .world_mut()
+            .query::<(&Text, &TextLayoutInfo)>()
+            .iter(app.world())
+            .map(|(text, layout)| (text.0.clone(), layout.size))
+            .collect();
+        texts.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.x.total_cmp(&b.1.x)));
+        assert!(texts.iter().all(|(_, size)| size.x > 0.0), "{texts:?}");
+        texts
+    }
+
+    const LONG: &str = "A long value that does not fit in its part of the row that it is in, at any size that is easy to read";
+
+    #[test]
+    fn a_new_menu_opens_at_the_size_it_keeps() {
+        let mut app = real_text_app();
+        show(&mut app, &cursor_page(&[(0, "80%"), (1, "On")]), 0);
+        app.update();
+        let first = drawn(&mut app);
+        for _ in 0..12 {
+            app.update();
+        }
+        assert_eq!(first, drawn(&mut app));
+    }
+
+    #[test]
+    fn a_cursor_move_changes_no_text_size() {
+        let mut app = real_text_app();
+        let page = cursor_page(&[(0, "80%"), (1, LONG)]);
+        show(&mut app, &page, 0);
+        for _ in 0..12 {
+            app.update();
+        }
+        let still = drawn(&mut app);
+        show(&mut app, &page, 1);
+        app.update();
+        assert_eq!(drawn(&mut app), still);
+    }
+
+    #[test]
+    fn a_list_that_scrolls_keeps_its_rows_and_their_sizes() {
+        let mut app = real_text_app();
+        let rows = |app: &mut App| {
+            let mut rows: Vec<_> = app
+                .world_mut()
+                .query::<(Entity, &AmbitionMenuControl<u8>, &MenuVisualState, &BackgroundColor, Has<BevyUiMenuFocused>)>()
+                .iter(app.world())
+                .filter(|(_, control, ..)| control.action != Some(99))
+                .map(|(entity, control, state, background, marked)| {
+                    assert_eq!(state.focused, marked);
+                    (control.focus.row, entity, control.action, background.0)
+                })
+                .collect();
+            rows.sort_by_key(|row| row.0);
+            rows
+        };
+        show(&mut app, &cursor_page(&[(0, LONG), (1, "Shift"), (2, "Space")]), 2);
+        for _ in 0..12 {
+            app.update();
+        }
+        let before = rows(&mut app);
+        show(&mut app, &cursor_page(&[(1, "Shift"), (2, "Space"), (3, "Tab")]), 1);
+        app.update();
+        let after = rows(&mut app);
+        assert_eq!(
+            before.iter().map(|row| row.1).collect::<Vec<_>>(),
+            after.iter().map(|row| row.1).collect::<Vec<_>>(),
+        );
+        assert_eq!(after.iter().map(|row| row.2).collect::<Vec<_>>(), [Some(1), Some(2), Some(3)]);
+        assert_eq!(after[1].3, before[2].3, "the cursor's colour moved with it in the same frame");
+        assert_ne!(after[2].3, before[2].3);
+        // The row whose old value was shrunk shows its new value at full size.
+        let first = drawn(&mut app);
+        for _ in 0..12 {
+            app.update();
+        }
+        assert_eq!(first, drawn(&mut app));
+    }
+
+    /// A value too long for its row keeps 75% of the size of the other rows
+    /// and is cut at its box. The label keeps its size and its place.
+    #[test]
+    fn a_long_value_stays_near_the_size_of_its_list() {
+        let mut app = real_text_app();
+        show(&mut app, &cursor_page(&[(0, "80%"), (1, &LONG.repeat(2))]), 0);
+        for _ in 0..12 {
+            app.update();
+        }
+        let mut texts = app.world_mut().query::<(&Text, &TextFont, &UiGlobalTransform, &ComputedNode, &ChildOf)>();
+        let mut read = |text: &str| {
+            let (_, font, at, node, parent) = texts.iter(app.world()).find(|(it, ..)| it.0 == text).unwrap();
+            let size = font.font_size.eval(SURFACE, 16.0);
+            (size, at.translation.x - node.size().x * 0.5, app.world().get::<ComputedNode>(parent.parent()).unwrap().size().x)
+        };
+        let (short, long) = (read("80%"), read(&LONG.repeat(2)));
+        assert!((short.0 - 20.0).abs() < 0.01 && long.0 == 15.0, "{short:?} {long:?}");
+        let row_width = menu_page_size(SURFACE).x * 0.76;
+        assert!(long.2 <= row_width * VALUE_WIDTH + 1.0, "{long:?}");
+        let labels = (read("Row 0"), read("Row 1"));
+        assert_eq!((labels.0.0, labels.0.1), (labels.1.0, labels.1.1));
+        assert!(labels.0.1 < short.1, "the label is at the left of its value");
     }
 }

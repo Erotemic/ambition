@@ -10,8 +10,7 @@
             manifest: "sprites/full/ninja_morinu_spritesheet.ron",
             tier: Basement,
             body_kind: Floating,
-            // 165 cm.
-            standing_height: Some(63.9),
+            height_cm: Some(165.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "peaceful",

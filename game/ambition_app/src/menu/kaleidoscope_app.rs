@@ -1422,7 +1422,7 @@ pub(crate) fn system_row_action_for(
     }
 }
 
-/// Return to the parent page. Focus the submenu entry when returning from one.
+/// Return to the parent page or to the top list, on the row of the closed page.
 pub(crate) fn close_system_entry(
     model: &SystemMenuModel,
     system_nav: &mut KaleidoscopeSystemNav,
@@ -1430,7 +1430,7 @@ pub(crate) fn close_system_entry(
 ) {
     let closed = system_nav.open_entry;
     system_nav.open_entry = closed.and_then(SystemMenuEntryId::parent);
-    let index = closed.filter(|_| system_nav.open_entry.is_some()).and_then(|id| {
+    let index = closed.and_then(|id| {
         system_rows_with_quality_prompt(model, system_nav.open_entry, None)
             .iter()
             .position(|row| *row == SystemRow::Entry(id))
@@ -1924,7 +1924,7 @@ fn cycle_dev_gravity(
 }
 
 /// Pause-gate the cube: toggle ONLY the cube's order-8 `Camera3d` (and ring
-/// visibility) with the fold. Every other camera — the order-0 main gameplay
+/// visibility) with the fold, and the scrim's camera with any cube. Every other camera — the order-0 main gameplay
 /// camera, the order-9 front HUD, portal/offscreen captures — keeps its own
 /// routing untouched, so the live world stays visible under the transparent cube
 /// overlay and comes back the instant the fold clears.
@@ -1938,10 +1938,12 @@ fn gate_kaleidoscope_menu(
     )>,
     mut cube_cameras: Query<
         (&ambition_platformer2d::menu::MenuSurface, &mut Camera),
-        With<ambition_menu_kaleidoscope::KaleidoscopePauseCamera>,
+        (With<ambition_menu_kaleidoscope::KaleidoscopePauseCamera>, Without<KaleidoscopeScrimCamera>),
     >,
+    mut scrim_cameras: Query<&mut Camera, With<KaleidoscopeScrimCamera>>,
     mut rings: Query<&mut Visibility, With<ambition_menu_kaleidoscope::MenuRing>>,
 ) {
+    let mut any_shown = false;
     for (menu, ui_state, mut open_state) in &mut menus {
         let show = KALEIDOSCOPE_MENU_BACKEND_ENABLED
             && backend.effective() == InventoryUiBackend::LunexKaleidoscope
@@ -1951,6 +1953,7 @@ fn gate_kaleidoscope_menu(
             open_state.target = target;
         }
         let shown = open_state.amount > 0.08;
+        any_shown |= shown;
         for (owner, mut camera) in &mut cube_cameras {
             if owner.0 == menu && camera.is_active != shown {
                 camera.is_active = shown;
@@ -1965,6 +1968,11 @@ fn gate_kaleidoscope_menu(
             if *visibility != want {
                 *visibility = want;
             }
+        }
+    }
+    for mut camera in &mut scrim_cameras {
+        if camera.is_active != any_shown {
+            camera.is_active = any_shown;
         }
     }
 }

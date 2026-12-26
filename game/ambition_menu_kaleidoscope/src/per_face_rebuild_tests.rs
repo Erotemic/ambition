@@ -393,6 +393,7 @@ fn a_greyed_out_cell_on_the_cube_draws_the_cursor_when_it_has_it() {
         label: "locked".into(),
         detail: None,
         icon: None,
+        icon_crop: None,
         selected: false,
         important: false,
         action: Some(Action::Open(Page::Map)),

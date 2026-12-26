@@ -8,8 +8,7 @@
             manifest: "sprites/full/business_dirk_quarterly_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.9),
+            height_cm: Some(183.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

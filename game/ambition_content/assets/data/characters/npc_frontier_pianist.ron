@@ -6,8 +6,7 @@
             manifest: "sprites/full/frontier_pianist_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 172 cm.
-            standing_height: Some(66.5),
+            height_cm: Some(172.0),
             composition: None,
             max_health: Some(4),
             default_brain: "keeps_to_its_tasks",

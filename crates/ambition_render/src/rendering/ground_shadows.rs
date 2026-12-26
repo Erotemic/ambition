@@ -298,7 +298,7 @@ mod tests {
             app.add_plugins((bevy::transform::TransformPlugin, bevy::camera::visibility::VisibilityPlugin))
                 .init_resource::<Assets<Mesh>>()
                 .init_resource::<Assets<bevy::mesh::skinning::SkinnedMeshInverseBindposes>>()
-                .init_resource::<Assets<StandardMaterial>>()
+                .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
                 .init_resource::<CardMeshes>()
                 .init_resource::<CardRootDepths>()
                 .add_systems(PostUpdate, realize_card_scenery

@@ -6,7 +6,7 @@
             manifest: "sprites/full/capital_tinsmith_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(71.2),
+            height_cm: Some(184.0),
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             max_health: Some(4),

@@ -8,9 +8,8 @@
             portrait: None,
             tier: MainHall,
             body_kind: Standard,
-            // 170 cm.
             // Scaled up a little beside Scout (Jon, 2026-12-15).
-            standing_height: Some(71.7),
+            height_cm: Some(185.0),
             composition: None,
             default_brain: "patrol_peaceful",
             //  2026-08-16: he authors a sixteen-move smash repertoire
@@ -20,7 +19,7 @@
             // reach a fighter. His brain stays `patrol_peaceful`: what he does in
             // the Hall is a policy, not a capability, and his own bark already
             // says "Maintenance mode: hostile!" when somebody starts it.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`oiler_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("oiler_strike_fx"),
             // THE BODY: the hall walk, and the humanoid four. A mechanic with a wrench

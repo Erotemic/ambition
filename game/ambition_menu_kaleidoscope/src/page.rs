@@ -146,6 +146,7 @@ pub(super) fn spawn_node<Action>(
             action,
             dimmed,
             thumb,
+            ..
         } => {
             let (root, parts) = spawn_control(
                 ui,
@@ -360,7 +361,7 @@ where
         AmbitionMenuControl {
             kind,
             action,
-            focus: control_focus_key(rect),
+            focus: MenuFocusKey::of(kind, rect),
         },
         KaleidoscopeControlStyle {
             kind,
@@ -867,14 +868,6 @@ pub(super) fn control_plane_depth(rect: MenuRect, kind: MenuControlKind, has_act
         DEPTH_EDGE_BUTTON
     } else {
         panel_depth(rect, has_action)
-    }
-}
-
-pub(super) fn control_focus_key(rect: MenuRect) -> MenuFocusKey {
-    MenuFocusKey {
-        row: (rect.y * 10.0).round() as i32,
-        col: (rect.x * 10.0).round() as i32,
-        order: (rect.y * 100.0 + rect.x).round() as i32,
     }
 }
 

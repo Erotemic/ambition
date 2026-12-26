@@ -10,7 +10,8 @@
             manifest: "sprites/full/horse_archer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(64.0),
+            // The rider on his horse, together.
+            height_cm: Some(235.0),
             composition: None,
             default_action_set: "horse_archer_shot",
             ranged_vfx: Some("arrow"),

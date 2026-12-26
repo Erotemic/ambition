@@ -22,7 +22,7 @@ use bevy::render::{Render, RenderApp};
 #[cfg(not(target_os = "android"))]
 use bevy::render::{
     render_phase::ViewSortedRenderPhases, render_resource::PipelineCache,
-    renderer::render_system, Extract, ExtractSchedule, RenderSystems,
+    renderer::render_system, RenderSystems,
 };
 #[cfg(not(target_os = "android"))]
 use bevy::{core_pipeline::core_3d::Transparent3d, pbr::RenderMaterialInstances};
@@ -30,7 +30,7 @@ use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, ColorMaterial, Material2d};
 use bevy::transform::TransformSystems;
 
-use super::{EARTH_BEHIND_SKIN, FLASH_STEP, TERRAIN_DEPTH, sprite_material};
+use super::{EARTH_BEHIND_SKIN, FLASH_STEP, FlatCardMaterial, TERRAIN_DEPTH, sprite_material};
 use super::{CardBodyRepresentation, CardDepth, CardRootDepths, CardScope, CardViewSettings, RetainedEntities};
 #[cfg(feature = "portal_render")]
 use super::{platform_card_depth, HeldArtOf, MovingPlatformVisual, PlatformLooks, WornGearVisual};
@@ -38,7 +38,7 @@ use super::paint_order::CardPaintDepth;
 #[cfg(not(target_os = "android"))]
 use crate::folded_mesh::AddedLightMaterial;
 #[cfg(not(target_os = "android"))]
-use crate::rendering::hit_flash::{finish_flash_pipelines, HitFlashMaterial};
+use crate::rendering::hit_flash::{finish_flash_pipelines, FlashIsDrawn, HitFlashMaterial};
 use crate::rendering::body_image::BodyPartSurface;
 use crate::rendering::planar_mesh::PreparedPlanarMesh;
 use crate::rendering::chain_skin::ChainEarth;
@@ -83,13 +83,10 @@ pub(super) fn install(app: &mut App) {
             install_card_mesh_material::<crate::rendering::actor_glow::ActorGlowMaterial>(app);
             install_card_mesh_material::<HitFlashMaterial>(app);
             if let Some(render) = app.get_sub_app_mut(RenderApp) {
-                render
-                    .init_resource::<CardFlashes>()
-                    .add_systems(ExtractSchedule, extract_card_flashes)
-                    .add_systems(
-                        Render,
-                        finish_card_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
-                    );
+                render.init_resource::<FlashIsDrawn>().add_systems(
+                    Render,
+                    finish_card_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
+                );
             }
         }
         #[cfg(feature = "portal_render")]
@@ -101,25 +98,13 @@ pub(super) fn install(app: &mut App) {
 }
 
 #[cfg(not(target_os = "android"))]
-#[derive(Resource, Default)]
-struct CardFlashes(bool);
-
-#[cfg(not(target_os = "android"))]
-fn extract_card_flashes(
-    cards: Extract<Query<(), With<MeshMaterial3d<CardMaterial<HitFlashMaterial>>>>>,
-    mut flashes: ResMut<CardFlashes>,
-) {
-    flashes.0 = !cards.is_empty();
-}
-
-#[cfg(not(target_os = "android"))]
 fn finish_card_flash_pipelines(
-    flashes: Res<CardFlashes>,
+    drawn: Res<FlashIsDrawn>,
     instances: Res<RenderMaterialInstances>,
     phases: Res<ViewSortedRenderPhases<Transparent3d>>,
     mut pipelines: ResMut<PipelineCache>,
 ) {
-    if flashes.0 {
+    if drawn.0 {
         let flash = std::any::TypeId::of::<CardMaterial<HitFlashMaterial>>();
         finish_flash_pipelines(&phases, &mut pipelines, |entity| {
             instances.instances.get(&entity).is_some_and(|instance| instance.asset_id.type_id() == flash)
@@ -383,10 +368,10 @@ fn realize_color_meshes(
         Without<CardWorldMesh>,
     >,
     colors: Option<Res<Assets<ColorMaterial>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
-    mut by_material: Local<HashMap<AssetId<ColorMaterial>, Handle<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
+    mut by_material: Local<HashMap<AssetId<ColorMaterial>, Handle<FlatCardMaterial>>>,
     mut used: Local<HashSet<AssetId<ColorMaterial>>>,
-    mut products: MeshProducts<StandardMaterial>,
+    mut products: MeshProducts<FlatCardMaterial>,
     settings: Option<Res<CardViewSettings>>,
     views: Query<(), With<ambition_sim_view::LocalView>>,
     rooms: LiveRooms,
@@ -416,7 +401,7 @@ fn realize_color_meshes(
             AlphaMode2d::Mask(cutoff) => AlphaMode::Mask(cutoff),
             AlphaMode2d::Blend => AlphaMode::Blend,
         };
-        let make = || StandardMaterial {
+        let make = || FlatCardMaterial {
             uv_transform: color.uv_transform,
             alpha_mode,
             ..sprite_material(color.texture.clone(), color.color)
@@ -610,7 +595,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<ColorMaterial>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardRootDepths>()
             .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
             .add_systems(Update, (

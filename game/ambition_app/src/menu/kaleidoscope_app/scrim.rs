@@ -42,6 +42,9 @@ pub(crate) fn spawn_kaleidoscope_scrim(
                     order,
                     // Clearing here would wipe the world the scrim exists to dim.
                     clear_color: ClearColorConfig::None,
+                    // A camera that draws nothing still costs a full-frame
+                    // pass; `gate_kaleidoscope_menu` turns it on with a cube.
+                    is_active: false,
                     // never a viewport. The absence is the feature: an
                     // unclipped camera is what makes this the DISPLAY rect rather
                     // than a gameplay pane.

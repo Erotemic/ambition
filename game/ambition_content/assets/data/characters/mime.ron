@@ -9,7 +9,7 @@
             manifest: "sprites/full/mime_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(60.0),
+            height_cm: Some(155.0),
             composition: None,
             default_action_set: "mime_shove",
             locomotion: Some((run_speed: 160.0, move_style: Walk)),

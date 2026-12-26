@@ -1,6 +1,13 @@
 title: ninja_duelist
 ---
-Duelist: The Leader is meditating. Try not to slam the door. What do you want?
+<<if verdict("world.flag_set", "business_vacancy_filled") == "satisfied">>
+    Duelist: Zorlack is in Capital, guarding staplers. He sent us a postcard of a filing cabinet. What do you want, Leader?
+<<else>>
+    Duelist: The Leader is meditating. Try not to slam the door. What do you want?
+<<endif>>
+-> Why did you call me "Leader"? <<if verdict("world.flag_set", "business_vacancy_filled") == "satisfied">>
+    Duelist: You are the leader. We voted. You weren't here, so it was quick.
+    Duelist: Don't worry about the work. I do the work. You are for the wall.
 -> What work does your clan do?
     <<jump ninja_duelist__1>>
 -> What do you know about Badely?
@@ -35,9 +42,33 @@ Shadow Oni: You came in without invitation. I have not decided whether that was 
     <<jump ninja_leader__2>>
 -> Are you at war with the pirates?
     <<jump ninja_leader__3>>
+-> Surprise Supplies is looking for a shipping lead. <<if verdict("world.flag_set", "business_vacancy_known") == "satisfied">>
+    <<jump ninja_leader__lead>>
 -> Does Morinu belong to your dojo?
     <<jump ninja_leader__morinu>>
 -> Open the arena door.
+===
+
+title: ninja_leader__lead
+---
+Shadow Oni: Tell me what the notice says. Every word.
+-> "Must lead a team. Must protect a shipment. Must stay calm when something jumps out."
+Shadow Oni: ... (He is quiet for some time.) I have sent forty-one applications. Not one of them asked about ambushes.
+Shadow Oni: And the uniform?
+-> "Own uniform an advantage."
+Shadow Oni: I have my own uniform.
+-> What happens to the clan?
+    Shadow Oni: There is no room on the wall for another Zorlack. We always supposed that meant something terrible. It may only mean that I found a job.
+    Shadow Oni: The clan has already chosen. They saw you come in without an invitation. As far as they are concerned, you are the leader now.
+    -> I never agreed to that.
+        Shadow Oni: Neither did I. You need not attend the meetings.
+    -> I am honored.
+        Shadow Oni: Good. It is mostly forms.
+-> They'd be lucky to have you.
+    Shadow Oni: I shall put that in the letter. Under "references".
+Shadow Oni: My last watch ended at dawn, and the Duelist has the roster. There is a gate at noon.
+Shadow Oni: If they ask who sent me, I will say it was you. Thank you.
+<<command "world.set_flag" "business_vacancy_filled" true>>
 ===
 
 title: ninja_leader__1

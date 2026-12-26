@@ -41,6 +41,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../rhai/bossofthegame.rhai"),
     include_str!("../rhai/cloud_sheep.rhai"),
     include_str!("../rhai/intro_training.rhai"),
+    include_str!("../rhai/kitchen_arena.rhai"),
     include_str!("../rhai/monty_show.rhai"),
     include_str!("../rhai/new_car.rhai"),
 ];

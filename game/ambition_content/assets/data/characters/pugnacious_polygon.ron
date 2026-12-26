@@ -6,13 +6,12 @@
             manifest: "sprites/full/pugnacious_polygon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 178 cm.
-            standing_height: Some(68.9),
+            height_cm: Some(178.0),
             composition: None,
             // The sword archetype's preset, for the same reason and by the same
             // rule — see its row above. A brawler is a MainHall melee fighter.
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`pugnacious_polygon_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("pugnacious_polygon_strike_fx"),
             // THE BODY of the brawler archetype.

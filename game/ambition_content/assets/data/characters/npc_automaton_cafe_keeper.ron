@@ -7,7 +7,7 @@
             tier: MainHall,
             body_kind: Standard,
             // A compact biped, about 130 cm tall.
-            standing_height: Some(54.0),
+            height_cm: Some(140.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "peaceful",

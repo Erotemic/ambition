@@ -9,7 +9,7 @@
             manifest: "sprites/full/hobford_cricket_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_adventurer_defender"),

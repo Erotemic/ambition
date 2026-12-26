@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_noodle_al_dente": (
+            display_name: "Al Dente",
+            hall_dialogue_id: Some("hall_npc_noodle_al_dente"),
+            // The Aluminium Cook of the Kitchen Arena. The room's script gives each their work (`rhai/kitchen_arena.rhai`).
+            manifest: "sprites/full/noodle_al_dente_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "noodle", "chef", "peaceful"],
+            barks: (
+                idle: ["Light. Bright. A little resistance in the middle. I mean the pasta.", "Another minute? Never another minute."],
+                hall: ["The gate has my name on it. I like to think it was named for me. It was not."],
+            ),
+        ),
+    },
+)

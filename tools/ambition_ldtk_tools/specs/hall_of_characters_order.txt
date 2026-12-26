@@ -263,6 +263,7 @@ npc_business_reed_commend
 npc_business_phil_d_back
 npc_business_cy_kull
 npc_business_ward_count
+npc_business_sue_poena
 hostile_takeover
 patent_troll
 the_footnote

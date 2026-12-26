@@ -7137,9 +7137,6 @@
                                 // during the startup a snap would catch the ledge Scout left.
                                 ledge_catch: Snap,
                                 ledge_catch_window: Some((0.14, 0.42)),
-                                recovery_route: Some(Teleport(
-                                    distance: 210.0,
-                                )),
                                 costs: [],
                                 when_refused: None,
                             ),

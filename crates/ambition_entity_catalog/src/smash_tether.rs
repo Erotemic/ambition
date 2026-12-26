@@ -87,6 +87,5 @@ pub fn author_tether_pull(mut spec: MoveSpec, at_s: f32, params: TetherPullParam
             params: ParamValue::from_typed(&params).expect("tether-pull params serialize"),
         }),
     });
-    spec.gates.recovery_route = Some(crate::AuthoredRecoveryRoute::Tether { reach: params.reach });
     spec
 }

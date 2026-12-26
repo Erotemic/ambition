@@ -27,7 +27,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T15 | medium | medium | 80% | Hold a seen body one time |
 | T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
-| T29 | small | small | 80% | Read the way home from the effect of the move |
 | T33 | small | small | 85% | One set of shared helpers for tools |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -344,14 +343,6 @@ in 49 files.
 **Better:** `Entry::new(..)` with defaults, a small macro for the two `env!` calls, and
 `need(path) -> Result<f32, Fault>` on the parameters. The values stay equal, so no digest
 or wire form changes.
-
-## T29. Read the way home from the effect of the move
-
-`crates/ambition_entity_catalog/src/lib.rs` (`recovery_route`, `frame_data`). Eight moves say
-`recovery_route: Some(Teleport(distance: 210.0))` beside an effect with the same distance.
-The builder that kept them equal is not used now, so a tuned distance leaves the computer
-player with the old one. `frame_data` already reads the flyline from its effect: do the same
-for the teleport, the ride and the tether.
 
 ## T33. One set of shared helpers for tools
 

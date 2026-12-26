@@ -55,6 +55,8 @@ NUMBER = r"-?\d+(?:\.\d+)?"
 #: A pair that is a place or a size on the body.
 PLACE = re.compile(rf'("?\b(?:offset|half_extents|anchor|hold_offset)"?: (?:Some\()?[(\[]\s*)({NUMBER})(,\s*)({NUMBER})')
 RADIUS = re.compile(rf"(\bradius: )({NUMBER})")
+#: How far a counter strikes back, and the gap that a teleport leaves behind a foe.
+REACH = re.compile(rf'(riposte_strike"(?:(?!\bkey:)[\s\S]){{0,2500}}?"reach": |"behind_gap": )({NUMBER})')
 EFFECT = re.compile(r"\bVfx\((?:[^()]|\([^()]*\))*\)")
 AT = re.compile(rf"(\bat: \()({NUMBER})(, *)({NUMBER})")
 SIZE = re.compile(rf"(\bscale: )({NUMBER})")
@@ -80,18 +82,65 @@ def grown(block: str, ratio: float) -> str:
     pair = lambda m: f"{m[1]}{by(m[2])}{m[3]}{by(m[4])}"
     one = lambda m: f"{m[1]}{by(m[2])}"
     effect = lambda m: SIZE.sub(lambda n: f"{n[1]}{by(n[2], 2)}", AT.sub(pair, m[0]))
-    return EFFECT.sub(effect, RADIUS.sub(one, PLACE.sub(pair, block)))
+    return EFFECT.sub(effect, RADIUS.sub(one, PLACE.sub(pair, REACH.sub(one, block))))
 
 
-def grow_moves(name: str, ratio: float) -> str:
+#: A move that is for what is over the body, or for the air. It can pass over Scout.
+OVERHEAD = re.compile(r"_up\b|_up_|^air_|_air\b|_air_|overhead|rafter|updraft|uppercut|_lift|_climb|_exit|strung_up|flick|birthday|public_key|pressure_release|"
+                      r"derrick|jack_stand|cell_birth|causal_cone|fixed_point|room_shift|pummel|throw|the_line")
+#: Scout is 48 units, and the top of what can be hurt is 38. A forward attack comes down to this, so it also hits him when he crouches.
+LOW = 20.0
+MOVE = re.compile(r'\n\s+id: "([a-z0-9_]+)"')
+RECT = re.compile(rf"(Rect\(\s*offset: \(\s*{NUMBER},\s*)({NUMBER})(,?\s*\),\s*half_extents: \(\s*{NUMBER},\s*)({NUMBER})")
+
+
+#: A grab, with its box: what a capture reaches.
+GRAB = re.compile(r'capture_attempt"[\s\S]*?\}\)')
+OFFSET = re.compile(rf'("offset": \[\s*{NUMBER},\s*)({NUMBER})')
+HALF = re.compile(rf'("half_extents": \[\s*{NUMBER},\s*)({NUMBER})')
+
+
+def reaches_down(block: str, height: float) -> tuple[str, list[str]]:
+    """The moves of a body `height` units high, with the lower edge of each
+    forward attack at `LOW`. The top of the attack does not change."""
+    starts = [(m.start(), m[1]) for m in MOVE.finditer(block)] + [(len(block), None)]
+    out, done = [block[:starts[0][0]]], []
+    for (start, move), (end, _next) in zip(starts, starts[1:]):
+        def lower(m: re.Match) -> str:
+            y, half = float(m[2]), float(m[4])
+            over = height / 2 - y - half - LOW
+            if over <= 4.0:
+                return m[0]
+            done.append(move)
+            return f"{m[1]}{y + over / 2:.1f}{m[3]}{half + over / 2:.1f}"
+
+        def lower_grab(m: re.Match) -> str:
+            offset, half = OFFSET.search(m[0]), HALF.search(m[0])
+            if not offset or not half:
+                return m[0]
+            over = height / 2 - float(offset[2]) - float(half[2]) - LOW
+            if over <= 4.0:
+                return m[0]
+            done.append(move)
+            text = OFFSET.sub(lambda n: f"{n[1]}{float(n[2]) + over / 2:.1f}", m[0])
+            return HALF.sub(lambda n: f"{n[1]}{float(n[2]) + over / 2:.1f}", text)
+
+        part = GRAB.sub(lower_grab, block[start:end]) if "_air" not in move else block[start:end]
+        # The windows hold what hits. An event can put a shape far from the body.
+        out.append(part if OVERHEAD.search(move) else RECT.sub(lower, part))
+    return "".join(out), sorted(set(done))
+
+
+def grow_moves(name: str, ratio: float, height: float) -> str:
     """Change the character's own move table. Returns what was done."""
     for path in sorted((DATA / "movesets").glob("*.ron")):
         text = path.read_text(encoding="utf-8")
         found = block_of(text, name)
         if found:
             start, end = found
-            path.write_text(text[:start] + grown(text[start:end], ratio) + text[end:], encoding="utf-8")
-            return f", and its moves in {path.name} x{ratio:.3f}"
+            moves, lowered = reaches_down(grown(text[start:end], ratio), height)
+            path.write_text(text[:start] + moves + text[end:], encoding="utf-8")
+            return f", and its moves in {path.name} x{ratio:.3f}, {len(lowered)} of them made to reach down to Scout"
     return ""
 
 
@@ -112,7 +161,7 @@ def main(names: list[str]) -> int:
         units = re.match(r"([\d.]+) units -> (\d+) cm", done)
         if units:
             scale = units_per_metre(DATA / CATALOG)
-            done += grow_moves(name, float(units[2]) * scale / 100 / float(units[1]))
+            done += grow_moves(name, float(units[2]) * scale / 100 / float(units[1]), float(units[2]) * scale / 100)
             for small, person in PERSON_SWINGS.items():
                 if f'default_action_set: "{small}"' in text:
                     path.write_text(text.replace(f'default_action_set: "{small}"', f'default_action_set: "{person}"'), encoding="utf-8")

@@ -9,8 +9,7 @@
             manifest: "sprites/full/history_potato_farmer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 156 cm.
-            standing_height: Some(60.4),
+            height_cm: Some(156.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

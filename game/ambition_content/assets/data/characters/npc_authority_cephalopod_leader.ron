@@ -6,8 +6,7 @@
             manifest: "sprites/full/authority_cephalopod_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 192 cm.
-            standing_height: Some(74.4),
+            height_cm: Some(192.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

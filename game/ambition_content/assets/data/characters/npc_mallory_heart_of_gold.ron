@@ -6,7 +6,7 @@
             tier: MainHall,
             body_kind: Standard,
             // Same 175 cm standing height as Mallory. Aura is authored VFX, not mass.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

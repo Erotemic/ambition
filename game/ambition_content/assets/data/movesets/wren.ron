@@ -31,14 +31,14 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.2667, tag: Startup, motion_scale: 0.3),
                                 (start_s: 0.2667, end_s: 0.35, tag: Active, motion_scale: 0.1, volumes: [
-                                    (shape: Rect(offset: (40.0, 0.0), half_extents: (32.0, 22.0)), damage: 9, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.38)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (50.1, 0.0), half_extents: (40.1, 27.6)), damage: 9, knockback: 164.0, knockback_growth: Some(3.1), launch_dir: Some((1.0, -0.38)), vfx: Some("slash_arc")),
                                 ]),
                                 (start_s: 0.35, end_s: 0.64, tag: Recovery, motion_scale: 0.3),
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.2667, kind: Sfx(cue: "swing.heavy")),
-                                (at_s: 0.2833, kind: Vfx(effect: "wren_bolts", at: (56.0, 4.0), scale: 0.55, sfx: None)),
+                                (at_s: 0.2833, kind: Vfx(effect: "wren_bolts", at: (70.2, 5.0), scale: 0.69, sfx: None)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.6,
@@ -53,21 +53,21 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.6),
                                 (start_s: 0.1333, end_s: 0.1833, tag: Active, motion_scale: 0.7, volumes: [
-                                    (shape: Rect(offset: (0.0, -4.0), half_extents: (42.0, 26.0)), damage: 1, knockback: 20.0, knockback_growth: Some(0.0), launch_dir: Some((0.2, -0.6)), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -5.0), half_extents: (52.6, 32.6)), damage: 1, knockback: 20.0, knockback_growth: Some(0.0), launch_dir: Some((0.2, -0.6)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.2833, tag: Active, motion_scale: 0.7, volumes: [
-                                    (shape: Rect(offset: (0.0, -4.0), half_extents: (42.0, 26.0)), damage: 1, knockback: 20.0, knockback_growth: Some(0.0), launch_dir: Some((0.2, -0.6)), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -5.0), half_extents: (52.6, 32.6)), damage: 1, knockback: 20.0, knockback_growth: Some(0.0), launch_dir: Some((0.2, -0.6)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.3333, end_s: 0.4167, tag: Active, motion_scale: 0.7, volumes: [
-                                    (shape: Rect(offset: (0.0, -4.0), half_extents: (42.0, 26.0)), damage: 5, knockback: 140.0, knockback_growth: Some(1.9), launch_dir: Some((0.8, -0.75)), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -5.0), half_extents: (52.6, 32.6)), damage: 5, knockback: 140.0, knockback_growth: Some(1.9), launch_dir: Some((0.8, -0.75)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.4167, end_s: 0.6, tag: Recovery, motion_scale: 0.6),
                             ],
                             events: [
-                                (at_s: 0.1333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -4.0), scale: 0.6, sfx: None)),
+                                (at_s: 0.1333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -5.0), scale: 0.75, sfx: None)),
                                 (at_s: 0.1333, kind: Sfx(cue: "swing.heavy")),
-                                (at_s: 0.2333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -4.0), scale: 0.6, sfx: None)),
-                                (at_s: 0.3333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -4.0), scale: 0.7, sfx: None)),
+                                (at_s: 0.2333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -5.0), scale: 0.75, sfx: None)),
+                                (at_s: 0.3333, kind: Vfx(effect: "wren_wrench_ring", at: (0.0, -5.0), scale: 0.88, sfx: None)),
                                 (at_s: 0.3333, kind: Sfx(cue: "swing.heavy")),
                             ],
                         ),
@@ -80,14 +80,14 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.1),
                                 (start_s: 0.2, end_s: 0.42, tag: Active, motion_scale: 1.0, volumes: [
-                                    (shape: Rect(offset: (26.0, -2.0), half_extents: (24.0, 18.0)), damage: 6, knockback: 126.0, knockback_growth: Some(1.8), launch_dir: Some((0.9, -0.55)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (32.6, -2.5), half_extents: (30.1, 22.6)), damage: 6, knockback: 126.0, knockback_growth: Some(1.8), launch_dir: Some((0.9, -0.55)), vfx: Some("slash_arc")),
                                 ]),
                                 (start_s: 0.42, end_s: 0.6, tag: Recovery, motion_scale: 0.35),
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.2, kind: Effect((key: "smash.homing_dash", params: ({"cone_degrees": 50.0, "duration_s": 0.2, "max_range": 280.0, "speed": 680.0})))),
-                                (at_s: 0.2, kind: Vfx(effect: "wren_feathers", at: (-14.0, 0.0), scale: 0.6, sfx: None)),
+                                (at_s: 0.2, kind: Vfx(effect: "wren_feathers", at: (-17.5, 0.0), scale: 0.75, sfx: None)),
                                 (at_s: 0.22, kind: Sfx(cue: "swing.heavy")),
                             ],
                             gates: (stops_at_ledge: true),
@@ -101,14 +101,14 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.3, tag: Startup, motion_scale: 0.1),
                                 (start_s: 0.3, end_s: 0.4, tag: Active, motion_scale: 0.0, volumes: [
-                                    (shape: Rect(offset: (0.0, 20.0), half_extents: (62.0, 13.0)), damage: 7, knockback: 146.0, knockback_growth: Some(2.1), launch_dir: Some((0.35, -1.0)), depicted_by_owner: true, hit_sfx: Some("world.rock.hit")),
+                                    (shape: Rect(offset: (0.0, 25.1), half_extents: (77.7, 16.3)), damage: 7, knockback: 146.0, knockback_growth: Some(2.1), launch_dir: Some((0.35, -1.0)), depicted_by_owner: true, hit_sfx: Some("world.rock.hit")),
                                 ]),
                                 (start_s: 0.4, end_s: 0.7, tag: Recovery, motion_scale: 0.2),
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
-                                (at_s: 0.3, kind: Vfx(effect: "wren_floor_crack", at: (0.0, 14.0), scale: 0.78, sfx: Some("world.rock.hit"))),
-                                (at_s: 0.3, kind: Vfx(effect: "wren_bolts", at: (26.0, 10.0), scale: 0.5, sfx: None)),
+                                (at_s: 0.3, kind: Vfx(effect: "wren_floor_crack", at: (0.0, 17.5), scale: 0.98, sfx: Some("world.rock.hit"))),
+                                (at_s: 0.3, kind: Vfx(effect: "wren_bolts", at: (32.6, 12.5), scale: 0.63, sfx: None)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -121,13 +121,13 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.3),
                                 (start_s: 0.1333, end_s: 0.26, tag: Active, motion_scale: 0.6, volumes: [
-                                    (shape: Rect(offset: (6.0, -28.0), half_extents: (20.0, 24.0)), damage: 5, knockback: 112.0, knockback_growth: Some(1.6), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (7.5, -35.1), half_extents: (25.1, 30.1)), damage: 5, knockback: 112.0, knockback_growth: Some(1.6), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc")),
                                 ]),
                                 (start_s: 0.26, end_s: 0.56, tag: Recovery, motion_scale: 0.85),
                             ],
                             events: [
                                 (at_s: 0.1333, kind: Impulse(local: (120.0, -830.0), mode: Set)),
-                                (at_s: 0.1333, kind: Vfx(effect: "wren_feathers", at: (0.0, 14.0), scale: 0.7, sfx: None)),
+                                (at_s: 0.1333, kind: Vfx(effect: "wren_feathers", at: (0.0, 17.5), scale: 0.88, sfx: None)),
                                 (at_s: 0.1333, kind: Sfx(cue: "swing.heavy")),
                             ],
                             gates: (recovery: SpendAndFreefall),
@@ -142,7 +142,7 @@
                                 (start_s: 0.0, end_s: 1.26, tag: Recovery, motion_scale: 0.0),
                             ],
                             events: [
-                                (at_s: 0.4, kind: Vfx(effect: "wren_bolts", at: (12.0, -40.0), scale: 0.4, sfx: None)),
+                                (at_s: 0.4, kind: Vfx(effect: "wren_bolts", at: (15.0, -50.1), scale: 0.50, sfx: None)),
                             ],
                             gates: (stance: Grounded),
                         ),

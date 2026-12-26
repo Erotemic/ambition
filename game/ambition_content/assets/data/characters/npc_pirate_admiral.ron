@@ -9,8 +9,7 @@
             manifest: "sprites/full/pirate_admiral_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 185 cm.
-            standing_height: Some(71.6),
+            height_cm: Some(185.0),
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "pirate_pistol",

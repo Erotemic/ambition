@@ -80,12 +80,12 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.05, tag: Startup),
                                 (start_s: 0.05, end_s: 0.0833, tag: Active, volumes: [
-                                    (shape: Rect(offset: (28.0, -2.0), half_extents: (18.0, 12.0)), damage: 3, knockback: 48.0, knockback_growth: Some(1.0), launch_dir: Some((1.0, -0.2)), vfx: Some("slash_poke")),
+                                    (shape: Rect(offset: (35.0, 3.7), half_extents: (22.5, 21.2)), damage: 3, knockback: 48.0, knockback_growth: Some(1.0), launch_dir: Some((1.0, -0.2)), vfx: Some("slash_poke")),
                                 ]),
                                 (start_s: 0.0833, end_s: 0.3, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.05, kind: Vfx(effect: "friction_tick", at: (34.0, -2.0), scale: 0.6)),
+                                (at_s: 0.05, kind: Vfx(effect: "friction_tick", at: (42.5, -2.5), scale: 0.75)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -102,14 +102,14 @@
                                 (start_s: 0.0, end_s: 0.1167, tag: Startup),
                                 (start_s: 0.1167, end_s: 0.1667, tag: Active, volumes: [
                                     // The tip first: where both reach, the tip decides.
-                                    (shape: Rect(offset: (78.0, -4.0), half_extents: (20.0, 8.0)), damage: 8, knockback: 96.0, knockback_growth: Some(1.95), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
-                                    (shape: Rect(offset: (34.0, -4.0), half_extents: (22.0, 10.0)), damage: 5, knockback: 66.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.25)), vfx: Some("slash_poke")),
+                                    (shape: Rect(offset: (97.6, 4.9), half_extents: (25.0, 19.9)), damage: 8, knockback: 96.0, knockback_growth: Some(1.95), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                    (shape: Rect(offset: (42.5, 3.7), half_extents: (27.5, 21.2)), damage: 5, knockback: 66.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.25)), vfx: Some("slash_poke")),
                                 ]),
                                 (start_s: 0.1667, end_s: 0.5, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.03, kind: Vfx(effect: "tolerance_brackets", at: (82.0, -4.0), scale: 0.6)),
-                                (at_s: 0.1167, kind: Vfx(effect: "slide_rule_extend", at: (40.0, -4.0), scale: 0.8)),
+                                (at_s: 0.03, kind: Vfx(effect: "tolerance_brackets", at: (102.6, -5.0), scale: 0.75)),
+                                (at_s: 0.1167, kind: Vfx(effect: "slide_rule_extend", at: (50.1, -5.0), scale: 1.00)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -125,12 +125,12 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1167, tag: Startup),
                                 (start_s: 0.1167, end_s: 0.2, tag: Active, volumes: [
-                                    (shape: Rect(offset: (6.0, -50.0), half_extents: (24.0, 22.0)), damage: 6, knockback: 84.0, knockback_growth: Some(1.7), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                    (shape: Rect(offset: (7.5, -62.6), half_extents: (30.0, 27.5)), damage: 6, knockback: 84.0, knockback_growth: Some(1.7), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
                                 ]),
                                 (start_s: 0.2, end_s: 0.4667, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (6.0, -48.0), scale: 0.9)),
+                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (7.5, -60.1), scale: 1.13)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -145,13 +145,13 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1, tag: Startup),
                                 (start_s: 0.1, end_s: 0.15, tag: Active, volumes: [
-                                    (shape: Rect(offset: (46.0, 18.0), half_extents: (30.0, 8.0)), damage: 4, knockback: 58.0, knockback_growth: Some(1.15), launch_dir: Some((0.35, -1.0)), depicted_by_owner: true),
+                                    (shape: Rect(offset: (57.6, 22.5), half_extents: (37.5, 10.0)), damage: 4, knockback: 58.0, knockback_growth: Some(1.15), launch_dir: Some((0.35, -1.0)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.15, end_s: 0.4667, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (18.0, 10.0), scale: 0.7)),
-                                (at_s: 0.1, kind: Vfx(effect: "oil_spray_floor", at: (62.0, 18.0), scale: 0.8)),
+                                (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (22.5, 12.5), scale: 0.88)),
+                                (at_s: 0.1, kind: Vfx(effect: "oil_spray_floor", at: (77.6, 22.5), scale: 1.00)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -166,13 +166,13 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup),
                                 (start_s: 0.1333, end_s: 0.2333, tag: Active, volumes: [
-                                    (shape: Rect(offset: (30.0, 6.0), half_extents: (24.0, 18.0)), damage: 8, knockback: 90.0, knockback_growth: Some(1.8), launch_dir: Some((0.8, -0.6)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                    (shape: Rect(offset: (37.5, 7.5), half_extents: (30.0, 22.5)), damage: 8, knockback: 90.0, knockback_growth: Some(1.8), launch_dir: Some((0.8, -0.6)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.6667, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.04, kind: Vfx(effect: "oil_slick", at: (0.0, 30.0), scale: 0.8)),
-                                (at_s: 0.1333, kind: Vfx(effect: "wrench_strike", at: (34.0, 4.0), scale: 0.9)),
+                                (at_s: 0.04, kind: Vfx(effect: "oil_slick", at: (0.0, 37.5), scale: 1.00)),
+                                (at_s: 0.1333, kind: Vfx(effect: "wrench_strike", at: (42.5, 5.0), scale: 1.13)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -193,20 +193,20 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.2333, tag: Startup),
                                 (start_s: 0.2333, end_s: 0.2667, tag: Active, volumes: [
-                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0))), depicted_by_owner: true),
+                                    (shape: Circle(offset: (100.1, -12.5), radius: 37.5), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (100.1, -12.5), carry: 0.0))), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.3, end_s: 0.3333, tag: Active, volumes: [
-                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0))), depicted_by_owner: true),
+                                    (shape: Circle(offset: (100.1, -12.5), radius: 37.5), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (100.1, -12.5), carry: 0.0))), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.3667, end_s: 0.4167, tag: Active, volumes: [
-                                    (shape: Circle(offset: (80.0, -10.0), radius: 32.0), damage: 10, knockback: 154.0, knockback_growth: Some(3.0), launch_dir: Some((1.0, -0.55)), hit_sfx: Some("player.robot.slash.impact.metal.gong"), depicted_by_owner: true),
+                                    (shape: Circle(offset: (100.1, -12.5), radius: 40.0), damage: 10, knockback: 154.0, knockback_growth: Some(3.0), launch_dir: Some((1.0, -0.55)), hit_sfx: Some("player.robot.slash.impact.metal.gong"), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.4167, end_s: 0.85, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.06, kind: Vfx(effect: "unit_circle_rotation", at: (80.0, -10.0))),
-                                (at_s: 0.2333, kind: Vfx(effect: "convergence_ticks", at: (80.0, -10.0), scale: 0.8)),
-                                (at_s: 0.3667, kind: Vfx(effect: "unit_circle_burst", at: (80.0, -10.0), scale: 1.1)),
+                                (at_s: 0.06, kind: Vfx(effect: "unit_circle_rotation", at: (100.1, -12.5))),
+                                (at_s: 0.2333, kind: Vfx(effect: "convergence_ticks", at: (100.1, -12.5), scale: 1.00)),
+                                (at_s: 0.3667, kind: Vfx(effect: "unit_circle_burst", at: (100.1, -12.5), scale: 1.38)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
@@ -223,19 +223,19 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1833, tag: Startup),
                                 (start_s: 0.1833, end_s: 0.2167, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0))), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -75.1), half_extents: (30.0, 45.1)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -77.6), carry: 0.0))), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.25, end_s: 0.2833, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0))), depicted_by_owner: true),
+                                    (shape: Rect(offset: (0.0, -75.1), half_extents: (30.0, 45.1)), damage: 2, knockback: 95.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -77.6), carry: 0.0))), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.3167, end_s: 0.3667, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (28.0, 38.0)), damage: 10, knockback: 146.0, knockback_growth: Some(2.95), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (0.0, -75.1), half_extents: (35.0, 47.6)), damage: 10, knockback: 146.0, knockback_growth: Some(2.95), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
                                 ]),
                                 (start_s: 0.3667, end_s: 0.7833, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.04, kind: Vfx(effect: "governor_spin", at: (0.0, -56.0), scale: 0.9)),
-                                (at_s: 0.3167, kind: Vfx(effect: "stabilizer_lock", at: (0.0, -60.0), scale: 0.9)),
+                                (at_s: 0.04, kind: Vfx(effect: "governor_spin", at: (0.0, -70.1), scale: 1.13)),
+                                (at_s: 0.3167, kind: Vfx(effect: "stabilizer_lock", at: (0.0, -75.1), scale: 1.13)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
@@ -254,20 +254,20 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1667, tag: Startup),
                                 (start_s: 0.1667, end_s: 0.2333, tag: Active, volumes: [
-                                    (shape: Rect(offset: (40.0, 18.0), half_extents: (30.0, 10.0)), damage: 12, knockback: 134.0, knockback_growth: Some(2.7), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
-                                    (shape: Rect(offset: (-36.0, 18.0), half_extents: (26.0, 10.0)), damage: 10, knockback: 122.0, knockback_growth: Some(2.45), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (50.1, 22.5), half_extents: (37.5, 12.5)), damage: 12, knockback: 134.0, knockback_growth: Some(2.7), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (-45.1, 22.5), half_extents: (32.5, 12.5)), damage: 10, knockback: 122.0, knockback_growth: Some(2.45), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.8, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (44.0, 22.0))),
-                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (-40.0, 22.0))),
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (55.1, 27.5))),
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (-50.1, 27.5))),
                                 (at_s: 0.2333, kind: Effect((
                                     key: "smash.place_spring",
                                     params: ({
                                         // Past his own front box, so he is not standing on it.
-                                        "offset": [64.0, 18.0],
-                                        "half_extents": [24.0, 6.0],
+                                        "offset": [80.1, 22.5],
+                                        "half_extents": [30.0, 7.5],
                                         // Up only: a plate's launch is world-fixed, and a
                                         // trip that always threw one way would favour one side.
                                         "launch": [0.0, -480.0],
@@ -296,15 +296,15 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1, tag: Startup),
                                 (start_s: 0.1, end_s: 0.2, tag: Active, volumes: [
-                                    (shape: Circle(offset: (0.0, -2.0), radius: 34.0), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.6)), vfx: Some("slash_arc")),
+                                    (shape: Circle(offset: (0.0, -2.5), radius: 42.5), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.6)), vfx: Some("slash_arc")),
                                 ]),
                                 (start_s: 0.2, end_s: 0.3667, tag: Active, volumes: [
-                                    (shape: Circle(offset: (0.0, -2.0), radius: 30.0), damage: 4, knockback: 60.0, knockback_growth: Some(1.2), launch_dir: Some((1.0, -0.5)), depicted_by_owner: true),
+                                    (shape: Circle(offset: (0.0, -2.5), radius: 37.5), damage: 4, knockback: 60.0, knockback_growth: Some(1.2), launch_dir: Some((1.0, -0.5)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.3667, end_s: 0.7, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1, kind: Vfx(effect: "bearing_ping", at: (0.0, -2.0), scale: 1.1)),
+                                (at_s: 0.1, kind: Vfx(effect: "bearing_ping", at: (0.0, -2.5), scale: 1.38)),
                             ],
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.1167),
@@ -320,12 +320,12 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1833, tag: Startup),
                                 (start_s: 0.1833, end_s: 0.2333, tag: Active, volumes: [
-                                    (shape: Rect(offset: (56.0, -6.0), half_extents: (42.0, 8.0)), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                    (shape: Rect(offset: (70.1, -7.5), half_extents: (52.6, 10.0)), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.7333, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1833, kind: Vfx(effect: "tangent_line", at: (56.0, -6.0))),
+                                (at_s: 0.1833, kind: Vfx(effect: "tangent_line", at: (70.1, -7.5))),
                             ],
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.2),
@@ -341,12 +341,12 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1167, tag: Startup),
                                 (start_s: 0.1167, end_s: 0.1667, tag: Active, volumes: [
-                                    (shape: Rect(offset: (-42.0, -4.0), half_extents: (24.0, 16.0)), damage: 11, knockback: 120.0, knockback_growth: Some(2.4), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (-52.6, -5.0), half_extents: (30.0, 20.0)), damage: 11, knockback: 120.0, knockback_growth: Some(2.4), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
                                 ]),
                                 (start_s: 0.1667, end_s: 0.6, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (-48.0, -4.0), scale: 1.2)),
+                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (-60.1, -5.0), scale: 1.50)),
                             ],
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.1333),
@@ -362,12 +362,12 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.0833, tag: Startup),
                                 (start_s: 0.0833, end_s: 0.15, tag: Active, volumes: [
-                                    (shape: Rect(offset: (2.0, -46.0), half_extents: (28.0, 14.0)), damage: 7, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.1, -1.0)), vfx: Some("slash_arc")),
+                                    (shape: Rect(offset: (2.5, -57.6), half_extents: (35.0, 17.5)), damage: 7, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.1, -1.0)), vfx: Some("slash_arc")),
                                 ]),
                                 (start_s: 0.15, end_s: 0.5667, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.0833, kind: Vfx(effect: "chalk_spiral", at: (0.0, -46.0))),
+                                (at_s: 0.0833, kind: Vfx(effect: "chalk_spiral", at: (0.0, -57.6))),
                             ],
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.1),
@@ -383,15 +383,15 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup),
                                 (start_s: 0.1333, end_s: 0.2, tag: Active, volumes: [
-                                    (shape: Rect(offset: (2.0, 46.0), half_extents: (14.0, 16.0)), damage: 10, knockback: 110.0, knockback_growth: Some(2.2), launch_dir: Some((0.0, 1.0)), hit_sfx: Some("player.robot.slash.impact.metal.chink"), vfx: Some("slash_fall")),
+                                    (shape: Rect(offset: (2.5, 57.6), half_extents: (17.5, 20.0)), damage: 10, knockback: 110.0, knockback_growth: Some(2.2), launch_dir: Some((0.0, 1.0)), hit_sfx: Some("player.robot.slash.impact.metal.chink"), vfx: Some("slash_fall")),
                                 ]),
                                 (start_s: 0.2, end_s: 0.2667, tag: Active, volumes: [
-                                    (shape: Rect(offset: (2.0, 46.0), half_extents: (14.0, 16.0)), damage: 6, knockback: 70.0, knockback_growth: Some(1.4), launch_dir: Some((0.6, -0.6)), vfx: Some("slash_fall")),
+                                    (shape: Rect(offset: (2.5, 57.6), half_extents: (17.5, 20.0)), damage: 6, knockback: 70.0, knockback_growth: Some(1.4), launch_dir: Some((0.6, -0.6)), vfx: Some("slash_fall")),
                                 ]),
                                 (start_s: 0.2667, end_s: 0.8, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1333, kind: Vfx(effect: "oil_drip", at: (2.0, 40.0))),
+                                (at_s: 0.1333, kind: Vfx(effect: "oil_drip", at: (2.5, 50.1))),
                             ],
                             gates: (stance: Airborne),
                             landing_lag_s: Some(0.2333),
@@ -416,8 +416,8 @@
                                 (start_s: 0.25, end_s: 0.6167, tag: Recovery, motion_scale: 0.3),
                             ],
                             events: [
-                                (at_s: 0.04, kind: Vfx(effect: "bearing_ping", at: (20.0, -14.0), scale: 0.5)),
-                                (at_s: 0.25, kind: Vfx(effect: "wrench_strike", at: (24.0, -14.0), scale: 0.7, sfx: Some("oiler.cog_toss.flick"))),
+                                (at_s: 0.04, kind: Vfx(effect: "bearing_ping", at: (25.0, -17.5), scale: 0.63)),
+                                (at_s: 0.25, kind: Vfx(effect: "wrench_strike", at: (30.0, -17.5), scale: 0.88, sfx: Some("oiler.cog_toss.flick"))),
                                 (at_s: 0.25, kind: Effect((
                                     key: "smash.seeker",
                                     params: ({
@@ -431,7 +431,7 @@
                                         "knockback": 0.9,
                                         "radius": 9.0,
                                         "hit_s": 0.06,
-                                        "offset": [24.0, -14.0],
+                                        "offset": [30.0, -17.5],
                                         "trail_vfx": "cog_spin",
                                         "trail_every_s": 0.08,
                                     }),
@@ -454,16 +454,16 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.4, tag: Startup, motion_scale: 0.0),
                                 (start_s: 0.4, end_s: 0.4667, tag: Active, volumes: [
-                                    (shape: Circle(offset: (124.0, -14.0), radius: 28.0), damage: 10, knockback: 126.0, knockback_growth: Some(2.5), launch_dir: Some((0.75, -0.65)), hit_sfx: Some("player.robot.slash.impact.metal.gong"), depicted_by_owner: true),
+                                    (shape: Circle(offset: (155.2, -17.5), radius: 35.0), damage: 10, knockback: 126.0, knockback_growth: Some(2.5), launch_dir: Some((0.75, -0.65)), hit_sfx: Some("player.robot.slash.impact.metal.gong"), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.4667, end_s: 0.9667, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "oiler.pressure_build.loop")),
-                                (at_s: 0.02, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.7)),
-                                (at_s: 0.1, kind: Vfx(effect: "tolerance_brackets", at: (124.0, -14.0))),
-                                (at_s: 0.36, kind: Vfx(effect: "pressure_vent", at: (24.0, -12.0), scale: 0.9)),
-                                (at_s: 0.4, kind: Vfx(effect: "steam_burst", at: (110.0, -14.0), scale: 1.4)),
+                                (at_s: 0.02, kind: Vfx(effect: "gauge_sweep", at: (0.0, -50.1), scale: 0.88)),
+                                (at_s: 0.1, kind: Vfx(effect: "tolerance_brackets", at: (155.2, -17.5))),
+                                (at_s: 0.36, kind: Vfx(effect: "pressure_vent", at: (30.0, -15.0), scale: 1.13)),
+                                (at_s: 0.4, kind: Vfx(effect: "steam_burst", at: (137.7, -17.5), scale: 1.75)),
                             ],
                             gates: (stops_at_ledge: true),
                             charge_mult: 1.5,
@@ -492,7 +492,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.22, tag: Startup),
                                 (start_s: 0.22, end_s: 0.36, tag: Active, volumes: [
-                                    (shape: Rect(offset: (0.0, 16.0), half_extents: (20.0, 36.0)), damage: 8, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.0, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.hit")),
+                                    (shape: Rect(offset: (0.0, 20.0), half_extents: (25.0, 45.1)), damage: 8, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.0, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.hit")),
                                 ]),
                                 (start_s: 0.36, end_s: 0.54, tag: Recovery),
                                 // The helpless tail: he can nudge where he lands and
@@ -501,11 +501,11 @@
                             ],
                             events: [
                                 (at_s: 0.22, kind: Impulse(local: (0.0, -780.0), mode: Set)),
-                                (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge", at: (0.0, 32.0), scale: 1.1)),
+                                (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge", at: (0.0, 40.0), scale: 1.38)),
                                 // The `.loop` cue is named: the derived cue would miss the bank.
-                                (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8, sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
-                                (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8)),
-                                (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8)),
+                                (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 105.1), scale: 3.50, sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
+                                (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 105.1), scale: 3.50)),
+                                (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 105.1), scale: 3.50)),
                                 (at_s: 0.88, kind: Vfx(effect: "oil_geyser_impact")),
                             ],
                             gates: (recovery: SpendAndFreefall),
@@ -548,12 +548,12 @@
                                 (start_s: 0.0, end_s: 0.15, tag: Startup),
                                 (start_s: 0.15, end_s: 0.1833, tag: Active, sustain_effect: Some((
                                     key: "smash.capture_attempt",
-                                    params: ({"half_extents": [26.0, 23.3], "hold_offset": [17.8, 4.1], "offset": [16.4, 1.4]}),
+                                    params: ({"half_extents": [32.5, 29.2], "hold_offset": [22.3, 5.1], "offset": [20.5, 1.8]}),
                                 ))),
                                 (start_s: 0.1833, end_s: 0.7333, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.15, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
+                                (at_s: 0.15, kind: Vfx(effect: "bearing_ping", scale: 0.56)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -566,12 +566,12 @@
                                 (start_s: 0.0, end_s: 0.1833, tag: Startup),
                                 (start_s: 0.1833, end_s: 0.2167, tag: Active, sustain_effect: Some((
                                     key: "smash.capture_attempt",
-                                    params: ({"half_extents": [26.0, 23.3], "hold_offset": [17.8, 4.1], "offset": [16.4, 1.4]}),
+                                    params: ({"half_extents": [32.5, 29.2], "hold_offset": [22.3, 5.1], "offset": [20.5, 1.8]}),
                                 ))),
                                 (start_s: 0.2167, end_s: 0.8, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1833, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
+                                (at_s: 0.1833, kind: Vfx(effect: "bearing_ping", scale: 0.56)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -584,7 +584,7 @@
                             windows: [],
                             events: [
                                 (at_s: 0.1, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 4})))),
-                                (at_s: 0.1, kind: Vfx(effect: "friction_tick", scale: 0.55)),
+                                (at_s: 0.1, kind: Vfx(effect: "friction_tick", scale: 0.69)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -598,7 +598,7 @@
                             windows: [],
                             events: [
                                 (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 114.0, "knockback_growth": 2.1, "launch_dir": [0.75, -0.65]})))),
-                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
+                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.44)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -609,19 +609,19 @@
                             duration_s: 0.5,
                             windows: [],
                             events: [
-                                (at_s: 0.033, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [31.0, 0.0], "roll_degrees": 0.0})))),
-                                (at_s: 0.066, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [27.0, 0.0], "roll_degrees": 6.0})))),
-                                (at_s: 0.1, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [26.0, -10.0], "roll_degrees": 16.0})))),
-                                (at_s: 0.133, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [24.0, -25.0], "roll_degrees": 34.0})))),
-                                (at_s: 0.166, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [18.0, -42.0], "roll_degrees": 54.0})))),
-                                (at_s: 0.2, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [6.0, -54.0], "roll_degrees": 78.0})))),
-                                (at_s: 0.233, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-14.0, -56.0], "roll_degrees": 104.0})))),
-                                (at_s: 0.25, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-26.0, -49.0], "roll_degrees": 121.0})))),
-                                (at_s: 0.266, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-38.0, -35.0], "roll_degrees": 145.0})))),
-                                (at_s: 0.283, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-46.0, -16.0], "roll_degrees": 164.0})))),
-                                (at_s: 0.3, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-48.0, 0.0], "roll_degrees": 180.0})))),
+                                (at_s: 0.033, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [38.8, 0.0], "roll_degrees": 0.0})))),
+                                (at_s: 0.066, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [33.8, 0.0], "roll_degrees": 6.0})))),
+                                (at_s: 0.1, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [32.5, -12.5], "roll_degrees": 16.0})))),
+                                (at_s: 0.133, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [30.0, -31.3], "roll_degrees": 34.0})))),
+                                (at_s: 0.166, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [22.5, -52.6], "roll_degrees": 54.0})))),
+                                (at_s: 0.2, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [7.5, -67.6], "roll_degrees": 78.0})))),
+                                (at_s: 0.233, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-17.5, -70.1], "roll_degrees": 104.0})))),
+                                (at_s: 0.25, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-32.5, -61.3], "roll_degrees": 121.0})))),
+                                (at_s: 0.266, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-47.6, -43.8], "roll_degrees": 145.0})))),
+                                (at_s: 0.283, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-57.6, -20.0], "roll_degrees": 164.0})))),
+                                (at_s: 0.3, kind: Effect((key: "smash.capture_carry", params: ({"hold_offset": [-60.1, 0.0], "roll_degrees": 180.0})))),
                                 (at_s: 0.32, kind: Effect((key: "smash.capture_throw", params: ({"damage": 9, "knockback": 123.12, "knockback_growth": 2.21, "launch_dir": [-1.0, -0.65]})))),
-                                (at_s: 0.32, kind: Vfx(effect: "oil_geyser_impact", by_form: {"officer": "floor_slam_crack", "officer_buff": "floor_slam_crack"}, at: (-48.0, 40.0), scale: 1.0, sfx: Some("player.hit"))),
+                                (at_s: 0.32, kind: Vfx(effect: "oil_geyser_impact", by_form: {"officer": "floor_slam_crack", "officer_buff": "floor_slam_crack"}, at: (-60.1, 50.1), scale: 1.25, sfx: Some("player.hit"))),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -633,7 +633,7 @@
                             windows: [],
                             events: [
                                 (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 118.56, "knockback_growth": 2.14, "launch_dir": [0.0, -1.0]})))),
-                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
+                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.44)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -645,7 +645,7 @@
                             windows: [],
                             events: [
                                 (at_s: 0.15, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 84.36, "knockback_growth": 1.68, "launch_dir": [0.3, -0.92]})))),
-                                (at_s: 0.15, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
+                                (at_s: 0.15, kind: Vfx(effect: "oil_geyser_impact", scale: 1.44)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
@@ -659,7 +659,7 @@
                                 (start_s: 0.0, end_s: 0.9, tag: Recovery, motion_scale: 0.0),
                             ],
                             events: [
-                                (at_s: 0.3, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.8)),
+                                (at_s: 0.3, kind: Vfx(effect: "gauge_sweep", at: (0.0, -50.1), scale: 1.00)),
                             ],
                             gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),

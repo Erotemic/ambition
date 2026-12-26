@@ -10,7 +10,7 @@
             manifest: "sprites/full/viking_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(62.0),
+            height_cm: Some(160.0),
             composition: None,
             default_action_set: "viking_raider_chop",
             locomotion: Some((run_speed: 170.0, move_style: Walk)),

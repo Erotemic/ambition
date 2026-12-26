@@ -7,7 +7,7 @@
             manifest: "sprites/full/capital_dispatcher_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(66.3),
+            height_cm: Some(171.0),
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             locomotion_preset: Some("hall_walk"),

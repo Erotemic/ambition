@@ -5,7 +5,7 @@
             manifest: "sprites/full/wizard_of_odds_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             attack_vfx: Some("spirit_strike_fx"),

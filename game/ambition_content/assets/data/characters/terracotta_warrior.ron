@@ -10,7 +10,7 @@
             manifest: "sprites/full/terracotta_warrior_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(72.0),
+            height_cm: Some(186.0),
             composition: None,
             default_action_set: "terracotta_chop",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),

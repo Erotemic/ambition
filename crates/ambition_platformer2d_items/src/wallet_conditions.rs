@@ -1,4 +1,5 @@
-//! Authored WALLET conditions — "can the player pay for this?"
+//! Authored WALLET conditions — "can the player pay for this?" — and the
+//! command that pays a body for work ([`pay`]).
 //!
 //! ⛔⛔ THIS RETIRES A SECOND AUTHORITY, and the fork had more authored callers
 //! than any condition the engine publishes. `can_afford(price)` was a bespoke
@@ -25,9 +26,9 @@
 
 use ambition_characters::actor::BodyWallet;
 use ambition_authored_logic::{
-    AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
+    AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
-use ambition_platformer2d_shared_tangle::markers::PrimaryPlayer;
+use ambition_platformer2d_shared_tangle::{markers::PrimaryPlayer, sim_id::SimId};
 use bevy::prelude::{With, World};
 
 /// The domain segment every condition in this file is published under.
@@ -120,7 +121,36 @@ pub fn can_afford_for(world: &World, payer: bevy::prelude::Entity, args: &[Autho
     })
 }
 
-/// Publishes the wallet domain's conditions.
+const WHO: ParamSpec = ParamSpec {
+    name: "who",
+    kind: ParamKind::Individual,
+    summary: "the body that is paid, such as `@initiator`",
+};
+const COINS: ParamSpec = ParamSpec {
+    name: "coins",
+    kind: ParamKind::Number,
+    summary: "how many coins, a whole number of at least 1",
+};
+
+/// `wallet.pay(who, coins)`: a reward, a wage or a bounty. The author keeps it
+/// to once with a flag.
+pub fn pay(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let (Some(who), Some(coins)) = (args[0].as_reference().cloned(), args[1].as_number()) else {
+        return CommandOutcome::refused("a body, and how many coins it is paid");
+    };
+    let coins = match ambition_items::shop::authored_price(coins) {
+        Ok(coins) if coins > 0 => coins,
+        _ => return CommandOutcome::refused(format!("`{coins}` is not a whole number of coins")),
+    };
+    let mut bodies = world.query::<(&SimId, &mut BodyWallet)>();
+    let Some((_, mut wallet)) = bodies.iter_mut(world).find(|(id, _)| **id == who) else {
+        return CommandOutcome::refused(format!("{} has no purse here", who.as_str()));
+    };
+    wallet.balance = wallet.balance.saturating_add(coins);
+    CommandOutcome::Done
+}
+
+/// Publishes the wallet domain's conditions and its command.
 ///
 /// One plugin for one registration line, matching the inventory's and the
 /// body's: composition adds it, and nothing else in the engine learns that the
@@ -129,7 +159,15 @@ pub struct WalletConditionsPlugin;
 
 impl bevy::prelude::Plugin for WalletConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use ambition_authored_logic::PublishCondition;
+        use ambition_authored_logic::{PublishCommand, PublishCondition};
+        app.publish_command(
+            CommandDescriptor {
+                id: CommandId::new(DOMAIN, "pay"),
+                summary: "put coins in a body's purse",
+                params: &[WHO, COINS],
+            },
+            pay,
+        );
         app.publish_subject_condition(can_afford_descriptor(), can_afford, can_afford_for);
     }
 }

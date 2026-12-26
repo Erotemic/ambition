@@ -180,3 +180,30 @@ fn a_player_with_the_plain_attack_beats_the_two_on_the_road() {
     }
     panic!("two guards outlast 40 s of plain attacks");
 }
+
+/// At the Iron Road gate the three guards are at peace. They are friends: the
+/// player who strikes one has all three to fight.
+#[test]
+fn who_strikes_a_guard_at_the_capital_gate_fights_all_three() {
+    let mut sim = fixed_60hz_room_sim("frontier_capital_civic");
+    sim.step_n(base(), 30);
+    let player = the_player(sim.world_mut());
+    let guards = the_guards(sim.world_mut());
+    let trooper = guards[1];
+    let near = |sim: &Platformer2dSimHarness| at(sim, trooper).x - at(sim, player).x < 44.0;
+    for _ in 0..60 * 12 {
+        if near(&sim) { break }
+        sim.step(walk(1.0));
+    }
+    assert!(near(&sim), "the player walks up to the trooper");
+    sim.step_n(base(), 60);
+    assert!(guards.iter().all(|guard| sim.world().get::<MovePlayback>(*guard).is_none()), "nobody minds a traveler");
+    let mut fought = [false; 3];
+    for tick in 0..60 * 12 {
+        sim.step(AgentAction { attack: tick < 90 && tick % 30 == 0, ..base() });
+        for (index, guard) in guards.iter().enumerate() {
+            fought[index] |= sim.world().get::<MovePlayback>(*guard).is_some();
+        }
+    }
+    assert_eq!(fought, [true; 3], "each guard of {GUARDS:?} strikes back");
+}

@@ -2064,6 +2064,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "wallet.pay",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that is paid, such as `@initiator`"
+        },
+        {
+          "kind": "Number",
+          "name": "coins",
+          "summary": "how many coins, a whole number of at least 1"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_items/src/wallet_conditions.rs",
+      "summary": "put coins in a body's purse"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "war.sit",
       "kind": "command",
       "outcomes": [],
@@ -3592,7 +3613,7 @@
     "crates/ambition_platformer2d_actor/src/body/watch.rs": "d2cdcac33896cfad",
     "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
     "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
-    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "05f9bb9a6c94175a",
+    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
     "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",

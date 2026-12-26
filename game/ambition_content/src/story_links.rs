@@ -23,6 +23,7 @@ const FACT_FAMILIES: &[&str] = &[
     "knows.",          // `body::knowledge::learned_flag`: what a resident has learned
     "poker.",          // `ambition_tables::poker`: how a card table ended
     "war.",            // `ambition_tables::war`: how a game of War ended
+    "rummy.",          // `ambition_tables::rummy`: how a game of rummy ended
     "fifty_two.",      // `ambition_tables::fifty_two`: how a game of 52 Pickup ended
     "song.",           // `ambition_tables::band`: how a band's song ended
     "calendar.",       // `day_cycle::weekday_flag`: the day of the week

@@ -153,6 +153,13 @@ Hypatia: Don't lean on the mount. It's loose.
 
 title: emmy_noether_cafe
 ---
+<<if verdict("world.flag_set", "west_fetch_emmy") == "satisfied" && verdict("world.flag_set", "west_emmy_agreed") != "satisfied">>
+    <<jump emmy_is_asked>>
+<<elseif verdict("world.flag_set", "west_emmy_agreed") == "satisfied" && verdict("world.flag_set", "west_fia_home") != "satisfied">>
+    <<jump emmy_looks>>
+<<elseif verdict("world.flag_set", "west_fia_home") == "satisfied">>
+    Emmy Ethereal: How is she? I had four pages from her this morning. The third one's signed by somebody else. I thought that was right.
+<<endif>>
 Emmy Ethereal: Sit wherever you like. Except there. Erdish has taken over that table.
 -> Can I get some coffee?
     Emmy Ethereal: In a minute. Kettle's still on.

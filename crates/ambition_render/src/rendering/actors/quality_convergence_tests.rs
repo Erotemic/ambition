@@ -720,7 +720,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         tuning: ambition_sprite_sheet::character::SheetTuning::new(1.0, 1),
         packed: false,
         resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
-        repeat_width: None, sways: 0.0,
+        repeat_width: None, sways: 0.0, light: None,
     });
     let room = ae::World::new("prop_probe", ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, vec![]);
     let spawn = |app: &mut App, kind: &str, assets: Option<&GameAssets>, declared: Option<&PropSheets>| {
@@ -791,7 +791,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
         tuning,
         packed: false,
         resident: false, backdrop: true, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
-        repeat_width: Some(100.0), sways: 0.0,
+        repeat_width: Some(100.0), sways: 0.0, light: None,
     });
     let room = ae::World::new("paper_probe", ae::Vec2::splat(400.0), ae::Vec2::ZERO, vec![]);
     for (index, (left, right)) in [(24.0, 80.0), (80.0, 124.0)].into_iter().enumerate() {

@@ -1111,6 +1111,7 @@ npc_robot_trek
 
 [Western Capital]
 npc_capital_dispatcher
+npc_capital_doctor
 npc_capital_vendor
 npc_capital_salvager
 npc_capital_grocer

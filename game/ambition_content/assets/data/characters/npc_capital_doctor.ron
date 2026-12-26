@@ -1,0 +1,21 @@
+(
+    characters: {
+        // A hound, the doctor of the capital of the West.
+        "npc_capital_doctor": (
+            display_name: "Dr. Willow Barker",
+            manifest: "sprites/full/capital_doctor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.6),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["healer"]}),
+            barks: (
+                idle: ["Who's next? Not you, you're only bored.", "Hold still. That's most of it."],
+                hall: ["Take two of these and chew them. It's bark.", "I'm told it's worse than my bite."],
+            ),
+        ),
+    },
+)

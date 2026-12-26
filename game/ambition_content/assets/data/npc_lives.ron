@@ -462,6 +462,8 @@
         ),
     },
     friend_groups: {
+        // Who strikes one gate guard fights the others.
+        "authority_gate_guards": ["npc_authority_soldier", "npc_authority_soldier_female", "npc_authority_patrol"],
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
             "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
@@ -1183,6 +1185,12 @@
             active_after_flag: Some("west_galwah_said_good_night"),
             // She is out at the site with Galwah.
             away_between: Some(("west_research_left", "west_research_told")),
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"bench": "fia_bench", "loft": "fia_loft"},
+        ),
+        "npc_fia_touched": (
+            domain: "workshop_day",
+            active_after_flag: Some("west_supper_again"),
             dormant_brain: Some("keeps_to_its_tasks"),
             places: {"bench": "fia_bench", "loft": "fia_loft"},
         ),

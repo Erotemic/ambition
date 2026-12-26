@@ -2060,7 +2060,7 @@ mod content_sdk_tests {
                 sources: vec![SourceDeclaration {
                     library: None, path: "cast.ron".into(),
                     schema: SchemaId::new("character_catalog"),
-                    version: SchemaVersion(1),
+                    version: SchemaVersion(2),
                 }],
             },
         )

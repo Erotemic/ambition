@@ -364,6 +364,7 @@
         (path: "data/characters/npc_busy_beaver.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_capital_bookseller.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_capital_clothier.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_capital_doctor.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_capital_dispatcher.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_capital_grocer.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_capital_landlady.ron", schema: "character_catalog", version: 2),

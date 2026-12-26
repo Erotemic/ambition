@@ -74,6 +74,24 @@ pub struct AuthoredPropSheet {
     /// plant (grass 0.05, a tree 0.01). It bends from its foot. 0 stands still.
     #[serde(default)]
     pub sways: f32,
+    /// The light that the prop gives at night and in a dark room. It goes out
+    /// when the prop breaks or is not shown.
+    #[serde(default)]
+    pub light: Option<PropLight>,
+}
+
+/// A lamp in a prop's picture.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct PropLight {
+    /// Where it is in the prop's box: `(0, 0)` is the top left, `(1, 1)` the
+    /// bottom right.
+    pub at: (f32, f32),
+    /// Room units.
+    pub radius: f32,
+    /// `0..=1`.
+    pub intensity: f32,
+    /// sRGB, `0..=1`.
+    pub color: [f32; 3],
 }
 
 fn one() -> f32 {
@@ -134,6 +152,8 @@ pub struct PropSheetSource {
     pub repeat_width: Option<f32>,
     /// How far it leans in the wind ([`AuthoredPropSheet::sways`]).
     pub sways: f32,
+    /// Its lamp ([`AuthoredPropSheet::light`]).
+    pub light: Option<PropLight>,
 }
 
 /// Prop sheet declarations shared by asset loading and presentation.
@@ -232,6 +252,11 @@ impl PropSheets {
             .filter(|width| width.is_finite() && *width >= 1.0)
     }
 
+    /// The lamp of a prop of `kind` ([`AuthoredPropSheet::light`]).
+    pub fn light(&self, kind: &str) -> Option<PropLight> {
+        self.0.iter().find(|(known, _)| known == kind).and_then(|(_, source)| source.light)
+    }
+
     /// How far a prop of `kind` leans in a full wind, as a part of its height.
     pub fn sways(&self, kind: &str) -> f32 {
         self.0.iter().find(|(known, _)| known == kind).map_or(0.0, |(_, source)| source.sways)
@@ -313,6 +338,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         over: row.over,
         repeat_width: row.repeat_width,
         sways: row.sways,
+        light: row.light,
     }
 }
 
@@ -359,6 +385,9 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
         }
         if !(row.scale.is_finite() && row.scale > 0.0) {
             problems.push(format!("`{kind}.scale` is {}; it is finite and more than 0", row.scale));
+        }
+        if row.light.is_some_and(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
+            problems.push(format!("`{kind}.light` has a radius over 0 and an intensity from 0 to 1"));
         }
         if !(0.0..=0.3).contains(&row.sways) {
             problems.push(format!("`{kind}.sways` is a part of the height from 0 to 0.3"));
@@ -661,7 +690,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0 };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -716,7 +745,7 @@ fn a_prop_kind_has_one_sheet() {
         packed: false,
         resident: false, backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
-        repeat_width: None, sways: 0.0,
+        repeat_width: None, sways: 0.0, light: None,
     };
     let mut sheets = PropSheets::default();
     sheets.register("a", source());

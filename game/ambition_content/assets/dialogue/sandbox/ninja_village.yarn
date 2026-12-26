@@ -91,6 +91,8 @@ Matsuda: A visitor. Good. Step up to the line, bow to the pass, and try not to f
     Matsuda: The day's bouts. Fifteen so far, all to the clan. The visitors' column has a nought in it. I keep it very tidy.
 -> Are the fights fair?
     Matsuda: One opponent at a time, and the match ends when I blow my whistle. Some of the younger students get carried away, so stay behind me if you are waiting.
+-> Isn't Zorlack in Capital now? <<if verdict("world.flag_set", "business_vacancy_filled") == "satisfied">>
+    Matsuda: On weekdays. He spars here on his day off. He books it as leave, and then he leaves me the form.
 -> Has anyone ever won?
     Matsuda: Daichi, once. The duelist slipped on a leaf. Daichi insists it was the Thousand Leaf Step. I wrote it down as a leaf.
     Matsuda: Ren has asked to see the bout record. I think she wants to find out which duelist she ought to challenge.

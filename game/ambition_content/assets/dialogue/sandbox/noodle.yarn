@@ -55,20 +55,146 @@ Weird Hermit: Stop. Do you have mints?
 -> Goodbye.
 ===
 
+// The Chairman of the Kitchen Arena (`noodle_village/make_specs.py`
+// `kitchen_arena`). He calls the rival; the room story
+// (`rhai/kitchen_arena.rhai`) runs the four rounds and stages the verdict. The
+// next talk with him pays the purse (`noodle_arena__verdict`).
 title: noodle_quison
 ---
 <<present_speaker "npc_quison">>
-Chairman Quison: Welcome, traveller, to my Kitchen Arena. Every week two cooks enter. One leaves with honour.
+<<if verdict("world.flag_set", "arena_on") == "satisfied">>
+    Chairman Quison: Why do you TALK? The noodles are cooking!
+    -> Back to work!
+    -> I give up.
+        Chairman Quison: ...Put the ladle down. Gently. We will say that you had a cold.
+        <<command "world.set_flag" "arena_quit" true>>
+    <<stop>>
+<<endif>>
+<<if verdict("world.flag_set", "arena_won") == "satisfied" || verdict("world.flag_set", "arena_lost") == "satisfied">>
+    <<jump noodle_arena__verdict>>
+<<endif>>
+Chairman Quison: Welcome, traveller, to my Kitchen Arena. Two cooks enter. Both leave. One leaves with honour.
+-> [shout]Allez cuisine![/shout] Let me compete.
+    <<jump noodle_arena__call>>
+-> How does a contest go?
+    Chairman Quison: Four rounds! First, the BOARD. Vegetables fly, and you cut them in the air. But never the noodles. A long noodle is a long life.
+    Chairman Quison: Second, the DOUGH. Strike it, keep it up, and never let it land. Third, the FIRE. You beat the bellows until my needle stands in the green.
+    Chairman Quison: Fourth, the SERVICE. One bowl to each judge, up on the gallery. A noodle goes soft while you think about it. So do not think.
 -> What is today's secret ingredient?
     Chairman Quison: The secret ingredient... is noodles.
     Chairman Quison: It was noodles last week as well. It will be noodles next week. Do not let that diminish the drama.
--> Who competes?
-    Chairman Quison: Marie Curry has won six times. The temple sends a monk every spring, and every spring he only boils them.
+-> Who are the cooks on the gallery?
+    Chairman Quison: My Metal Cooks! Fe Lafel, of iron. Al Dente, of aluminium. Au Gratin, of gold. Ti Ramisu, of titanium.
+    Chairman Quison: When you fight one, the other three judge you. They hate to agree. It keeps them honest.
 -> How do you judge a dish?
     Chairman Quison: With my whole heart, and then with a number.
     Chairman Quison: Last week a child gave MY udon a five. A five! I laughed until I wept. Then I went back to the kitchen, and I have not slept since.
--> Can I compete?
-    Chairman Quison: Show me you can cook first. Bring me something that has never met a noodle, and I will see what it becomes.
--> Allez cuisine!
-    Chairman Quison: Ha! Not yet. The racks are not dry.
+-> Tell me about your udon.
+    <<command "actor.pose" "@talker" "celebrate" "loop">>
+    Chairman Quison: [shout]MY UDON![/shout] The noodle, thick as a promise! The broth, clear as a bell! One slice of fish cake, for the view!
+    <<command "actor.release" "@talker">>
+    Chairman Quison: ...Five. Out of ten.
+-> I must go.
+    Chairman Quison: Then go. Come back hungry.
+===
+
+title: noodle_arena__call
+---
+<<present_speaker "npc_quison">>
+Chairman Quison: A challenger! Then choose. Whom do you call down?
+-> The Iron Cook, Fe Lafel.
+    Chairman Quison: Iron! He has one pan, and he has never washed it. Do not ask him about it.
+    <<command "world.set_flag" "arena_call_1" true>>
+-> The Aluminium Cook, Al Dente. <<if verdict("world.flag_set", "arena_beat_1") == "satisfied">>
+    Chairman Quison: Aluminium! He takes the pasta off the fire before you know that it is on.
+    <<command "world.set_flag" "arena_call_2" true>>
+-> The Golden Cook, Au Gratin. <<if verdict("world.flag_set", "arena_beat_2") == "satisfied">>
+    Chairman Quison: Gold! She once put a crust on a glass of water, and I gave it a nine.
+    <<command "world.set_flag" "arena_call_3" true>>
+-> The Titanium Cook, Ti Ramisu. <<if verdict("world.flag_set", "arena_beat_3") == "satisfied">>
+    Chairman Quison: Titanium! She works in layers. You will only see the top one.
+    <<command "world.set_flag" "arena_call_4" true>>
+-> You, Chairman Quison. <<if verdict("world.flag_set", "arena_beat_4") == "satisfied">>
+    Chairman Quison: [shout]ME?[/shout] ...Yes. YES! At last! Somebody hold my coat. Nobody? I shall cook in the coat!
+    <<command "world.set_flag" "arena_call_5" true>>
+-> Nobody. I am not hungry.
+    Chairman Quison: The most terrible words in Brothlehem.
+===
+
+// After a contest: `arena_won` or `arena_lost` is set until he has said this.
+title: noodle_arena__verdict
+---
+<<present_speaker "npc_quison">>
+<<if verdict("world.flag_set", "arena_won") == "satisfied">>
+    <<command "world.set_flag" "arena_won" false>>
+    <<if verdict("world.flag_set", "arena_beat_5") == "satisfied" && verdict("world.flag_set", "arena_champion") != "satisfied">>
+        <<command "world.set_flag" "arena_champion" true>>
+        Chairman Quison: MY broth! MY noodle! Beaten, by a robot who does not even EAT!
+        Chairman Quison: ...Give me the bowl.
+        Chairman Quison: ...
+        Chairman Quison: It is better than mine. It is BETTER than MINE! Do you know how long I have waited to eat something that is better than mine?
+        <<command "wallet.pay" "@initiator" 500>>
+        <<play_sfx "world.coin.large">>
+        Chairman Quison: Take the purse, champion. Take it, and sit down, and tell me EVERYTHING you did.
+        <<stop>>
+    <<endif>>
+    Chairman Quison: I could hear the noodles thank you! Your purse. Sixty coins, and they are still warm.
+    <<command "wallet.pay" "@initiator" 60>>
+    <<play_sfx "world.coin.large">>
+    <<if verdict("world.flag_set", "arena_beat_4") == "satisfied" && verdict("world.flag_set", "arena_beat_5") != "satisfied">>
+        Chairman Quison: Iron, aluminium, gold, titanium. All four! There is nobody left on the gallery to call. There is only... hm. Ask me again.
+    <<endif>>
+<<else>>
+    <<command "world.set_flag" "arena_lost" false>>
+    Chairman Quison: I will say it to anyone who asks. It was food.
+    Chairman Quison: Do not weep into the broth. It has enough salt. Go again!
+<<endif>>
+-> Again!
+    <<jump noodle_arena__call>>
+-> That is enough cooking for one day.
+    Chairman Quison: There is no such amount. But go.
+===
+
+title: noodle_fe_lafel
+---
+<<present_speaker "npc_noodle_fe_lafel">>
+Fe Lafel: Iron Cook. You want to eat, or you want to lose?
+-> How do I beat you?
+    Fe Lafel: At the board, wait for the top of the throw. It hangs there. Cut it there. I tell everyone. Nobody waits.
+-> I want to eat.
+    Fe Lafel: Good. It is hot. That was the warning.
+-> Neither.
+===
+
+title: noodle_al_dente
+---
+<<present_speaker "npc_noodle_al_dente">>
+Al Dente: Aluminium Cook. Forgive me if I do not stop. I never stop. I only finish early.
+-> How do I beat you?
+    Al Dente: The fire. Everyone beats the bellows until the needle runs away. Three blows, then listen, then one, then one.
+-> Is the gate named after you?
+    Al Dente: ...Do you think so? Did somebody say so?
+-> I will let you work.
+===
+
+title: noodle_au_gratin
+---
+<<present_speaker "npc_noodle_au_gratin">>
+Au Gratin: The Golden Cook, darling. Stand back from the grill. No, further. No. There.
+-> How do I beat you?
+    Au Gratin: The dough. Stay under it. You run to where it is, and it is not there any more. Run to where it will be bored of flying.
+-> Is that real gold?
+    Au Gratin: The coat is mustard. The crust is gold.
+-> I will stand further back.
+===
+
+title: noodle_ti_ramisu
+---
+<<present_speaker "npc_noodle_ti_ramisu">>
+Ti Ramisu: Titanium. Strong, light, cold in the middle. Yes?
+-> How do I beat you?
+    Ti Ramisu: The service. There are two stairs. Everyone goes up the one they came down. Take the bowl from the stove and go up the side of the judge who waits.
+-> What are you making?
+    Ti Ramisu: Something that needs six hours. The contest is two minutes long. So I started it yesterday.
+-> Nothing. Sorry.
 ===

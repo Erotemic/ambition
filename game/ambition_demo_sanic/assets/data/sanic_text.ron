@@ -17,8 +17,8 @@
     // The words on the signs in the acts.
     "sign.loop": "LOOP",
     "sign.finish": "FINISH",
-    // The game's row of a launcher.
-    "launcher.label": "Sanic",
+    // The game's row of a launcher. The ids and the files keep the name `sanic`.
+    "launcher.label": "Avecicicic",
     "launcher.description": "Three-act momentum course with loops and portals",
     "launcher.preparing": "Prepare the speedway",
     "select.title": "Choose a runner",

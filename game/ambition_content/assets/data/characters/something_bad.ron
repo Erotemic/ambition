@@ -1,0 +1,35 @@
+(
+    characters: {
+        // Something bad is afoot, and it is a foot. It waits in the dark in a
+        // hood, hops out, and stamps.
+        "something_bad": (
+            display_name: "Something Bad",
+            tumbles: true,
+            manifest: "sprites/full/something_bad_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            composition: None,
+            default_action_set: "something_bad_stamp",
+            locomotion: Some((run_speed: 165.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 320.0,
+                attack_range: 58.0,
+                patrol_effort: 0.3,
+                chase_effort: 1.0,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(6),
+            tags: ["enemy", "business", "foot", "heavy"],
+            barks: (
+                on_hit: ["Not the corn!", "That was my good side!"],
+                provoked: ["You've put a foot wrong.", "I'm coming. One step. That's all I have."],
+                idle: ["*a toe taps in the dark*", "*something creaks. It is a knee.*"],
+                hall: ["I used to have a partner. He was the right one."],
+            ),
+            hall_dialogue_id: Some("hall_something_bad"),
+        ),
+    },
+)

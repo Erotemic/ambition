@@ -15,10 +15,10 @@ use bevy::prelude::*;
 
 use ambition_platformer2d::menu::render::bevy_ui::{
     install_bevy_ui_menu_actions, install_bevy_ui_menu_tabs, BevyUiMenuInteractionSet,
-    BevyUiMenuPageBodies, BevyUiMenuRoot, BevyUiMenuTabSpec, BevyUiMenuView,
+    BevyUiMenuPageBodies, BevyUiMenuRoot, BevyUiMenuTabSpec, BevyUiMenuView, MenuWindow,
 };
 use ambition_platformer2d::menu::{
-    ActiveMenuPages, MenuActionActivated, MenuFocusKey, MenuNode, MenuRect, MenuTabActivated,
+    ActiveMenuPages, MenuActionActivated, MenuFocusKey, MenuNode, MenuTabActivated,
 };
 
 use crate::menu::effects::MenuBodySource;
@@ -78,7 +78,7 @@ pub(crate) struct GridMenuTabState {
     rendered_font: Option<bevy::text::FontSource>,
     /// True last frame (so we detect the rising edge of an open to seed the tab).
     was_open: bool,
-    /// The last-rendered view key; a change re-spawns the bevy_ui tree.
+    /// The last-rendered view key; a change updates the bevy_ui tree.
     last_key: Option<ViewKey>,
     /// Fix 4: which keyboard-focus zone the cursor is in. `Body` = focus is on the
     /// page controls (the normal case, driven by the shared `KaleidoscopeCursor`);
@@ -136,7 +136,7 @@ impl Default for GridMenuTabState {
     }
 }
 
-/// The republish-dirty key: re-render the flat tree only when one of these changes.
+/// The republish-dirty key: update the flat tree only when one of these changes.
 /// Keyed off the active tab, the drill state, the focus cursor (so the highlight
 /// follows), and the shared pages `version` (so a model rebuild — inventory/settings
 /// change — re-renders). Mirrors the cube's `last` republish key, flat.
@@ -261,18 +261,6 @@ fn page_tab_label(page: MenuPage) -> &'static str {
     }
 }
 
-/// Derive a control's stable [`MenuFocusKey`] from its rect, the SAME formula the
-/// engine renderer (`render::bevy_ui::focus_key_for`) and the cube use. Keeping this
-/// identical means the cursor key we pass as `view.focused` addresses exactly the
-/// tagged control the renderer drew — the cross-backend nav contract.
-fn focus_key_for(rect: MenuRect) -> MenuFocusKey {
-    MenuFocusKey {
-        row: (rect.y * 10.0).round() as i32,
-        col: (rect.x * 10.0).round() as i32,
-        order: (rect.y * 100.0 + rect.x).round() as i32,
-    }
-}
-
 /// The [`MenuFocusKey`] of the control the shared cursor sits on, for the active
 /// page. We match the cube cursor ([`MenuFocus`]) to a rendered control by walking
 /// the page's actionable nodes and asking [`focus_for_action`] which `MenuFocus`
@@ -298,6 +286,7 @@ fn cursor_focus_key(
     for node in &page.nodes {
         let MenuNode::Control {
             rect,
+            kind,
             action: Some(action),
             ..
         } = node
@@ -305,7 +294,7 @@ fn cursor_focus_key(
             continue;
         };
         if focus_for_action(*action, active_page, &rows) == cursor {
-            return Some(focus_key_for(*rect));
+            return Some(MenuFocusKey::of(*kind, *rect));
         }
     }
     None
@@ -628,6 +617,7 @@ pub(crate) fn grid_menu_republish_view(
     >,
     assets: Option<Res<AssetServer>>,
     menu_font: Option<Res<ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
+    window: MenuWindow,
     mut bodies: BevyUiMenuPageBodies<MenuPageAction>,
     mut commands: Commands,
 ) {
@@ -728,9 +718,6 @@ pub(crate) fn grid_menu_republish_view(
         if tab_state.last_key.as_ref() == Some(&key) && has_root && !state_changed {
             continue;
         }
-        let retain_map_body = active_page == MenuPage::Map
-            && tab_state.rendered_font.as_ref() == font
-            && tab_state.last_key.as_ref().is_some_and(|last| last.tab == key.tab && last.zone == key.zone);
         tab_state.last_key = Some(key.clone());
         tab_state.rendered_font = font.cloned();
         let built = build_inventory_pages_with_quality_prompt(
@@ -794,12 +781,12 @@ pub(crate) fn grid_menu_republish_view(
             tabs: &tabs,
             active_tab: active_tab_index(&pages),
             page: &page,
+            surface: regions.get(menu_entity).ok().and_then(|region| region.0)
+                .map_or_else(|| window.surface(), |rect| rect.size()),
             focused,
             focused_tab,
         };
-        if retain_map_body && root.is_some_and(|root| {
-            bodies.update(&mut commands, root, &view, assets.as_deref(), font)
-        }) {
+        if root.is_some_and(|root| bodies.update(&mut commands, root, &view, assets.as_deref(), font)) {
             continue;
         }
         for (entity, _) in roots.iter().filter(|(_, owner)| owner.0 == menu_entity) {

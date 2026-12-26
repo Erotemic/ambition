@@ -12,7 +12,7 @@ and modules.
 
 ## Items
 
-1. **Settle the static review** ([page](../static-code-review-2026-12-26.md)): 18
+1. **Settle the static review** ([page](../static-code-review-2026-12-26.md)): 19
    findings. Start with S73, S81 and S82. Confirm each one before the fix, and delete it from the page after.
 
 Then take a new fight from the owners' pages, or ask.

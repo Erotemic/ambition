@@ -16,6 +16,7 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 |---|---|---|---|---|
 | T1 | large | small | 95% | Start an accepted move in one function |
 | T2 | large | medium | 90% | Read each part table one time at launch |
+| T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
@@ -24,12 +25,14 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T8 | medium | small | 90% | One kit for the boss modules |
 | T9 | medium | small | 90% | One failure exit for a room load |
 | T10 | medium | small | 88% | Share the sheet record |
+| T23 | medium | small | 88% | Let the map cells go after the rooms are built |
 | T11 | medium | small | 85% | Ask the dispatch which keys a port binds |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
 | T15 | medium | medium | 80% | Hold a seen body one time |
 | T16 | medium | medium | 80% | One condition of a body for its step |
+| T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T17 | small | small | 92% | Do no work for a closed map |
 | T18 | small | small | 80% | One row for each member of a crowd |
 | T19 | small | small | 80% | One name for a boss's minion |
@@ -400,3 +403,63 @@ that is about 3,600 lines of code and prose. **Keep**
 and keep the consolidation plan: C03, C08 and C09 are open.
 
 AGENTS.md already says that a guard for a migration goes when the migration is complete.
+
+## T22. Do not load the Ambition maps a second time
+
+`crates/ambition_platformer2d_ldtk/src/bevy_runtime/` (`LdtkRuntimePlugin`), installed at
+one place: `install_ambition_game` in `game/ambition_content/src/provider.rs`.
+
+**Now:** at `Startup` the plugin loads each world file through `bevy_ecs_ldtk` and keeps
+it for the life of the process. This is beside the reader that makes the rooms. It then
+spawns the levels of each live room. The comment there says "Ambition's rooms are painted
+in LDtk". That is no longer true: its world files are about 63 MB of JSON with
+**no** `gridTiles` and **no** `autoLayerTiles` (counted 2026-12-26). The settings also
+switch off the background and the cell colours, so nothing that it spawns can be seen.
+Sanic and Mary-O have auto tiles, but they read their files by another road.
+
+The parse also runs when the player stays at the title or starts Sanic, and the direct
+start waits for it (`startup_loading.rs`, "world data").
+
+**Readers of what it spawns:** the developer overlay (`draw_ldtk_runtime_spine` in
+`gizmos.rs`), and a test that counts `LdtkWorldRoot`. The simulation reads none of it.
+
+**Steps:**
+
+1. Measure the start time and the memory with and without the install, on toothbrush
+   and on Android.
+2. Remove the install and the "world data" wait. Draw the zones of the overlay from the
+   room specs, which it has already.
+3. Delete `bevy_runtime/`, the spine index, its two simulation systems,
+   `editor_art_refs.rs` (only this loader needs it) and the dependency on
+   `bevy_ecs_ldtk`. Change the line in ADR 0021 that names the spine. ⛔
+   `LdtkRuntimeIndex` in `index.rs` is another type: the session reads it, so it stays.
+
+If Jon wants painted tiles in Ambition soon, do a smaller change: install the plugin only
+when a world file has a painted layer. The reload of maps does not use this plugin.
+
+## T23. Let the map cells go after the rooms are built
+
+`game/ambition_content/src/world_preparation.rs` (`ActiveLdtkProject`),
+`crates/ambition_platformer2d_ldtk/src/project.rs`.
+
+**Now:** the parsed project stays as a resource: about 14.9 million cells of 4 bytes, 59 MB.
+In a game build two systems read it one time each, the rooms of the map screen and the
+places of the gate rings, and neither reads a cell. A developer reload does need the
+cells.
+
+**Better:** in a build with no developer reload, clear the cells before the insert. Also
+drop `real_editor_values` from the struct: only tests name it.
+
+## T24. Hash the world one time, not at each session start
+
+`crates/ambition_platformer2d_provider/src/world_identity.rs`
+(`add_world_fingerprint_sections`), `content_identity.rs` (`finish`).
+
+**Now:** each start of a session copies all rooms to sort them, writes them all as one RON
+text, hashes the text two times, and keeps it. The world does not change between two
+sessions of one process. The kept text has readers only in the extension and reload roads.
+
+**Better:** make the digest where the world is built and keep it beside the `RoomSet`. Put
+that digest in the section, and make the total from the digests of the sections. ⛔ A
+reload must replace the digest with the rooms. The fingerprint changes one time, so raise
+`CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.

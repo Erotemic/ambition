@@ -11,7 +11,7 @@ page. The review of 2026-12-24 (S1 to S72) is settled and is in Git.
 **Not read:** test modules, most data tables, dialogue, maps, generated art and
 the submodules.
 
-**S81 to S90** come from a second pass of the same day: the commits up to `936d2ee117`,
+**S81 to S91** come from a second pass of the same day: the commits up to `936d2ee117`,
 and older code that no review had opened. [Review coverage](review-coverage.md) says
 what is still unread. The structure findings of that pass are in the
 [structure review](engine/structure-review.md).
@@ -36,6 +36,7 @@ what is still unread. The structure findings of that pass are in the
 | S88 | low | 85% | open | A squash in one live room is also drawn in a copy of that room |
 | S89 | low | 85% | open | Star contact throws along the screen, not along the side of the victim |
 | S90 | low | 85% | open | The live art reload loses the images of the first of two changes |
+| S91 | low | 95% | open | A scene, a switch and a dialogue ask their conditions of the whole world, not of their room |
 
 ## Findings
 
@@ -345,6 +346,26 @@ A refused table also clears them.
 **Confirm:** Two looks with one changed icon each, then one publication: both icons
 must be in the reload.
 
+### S91. A scene, a switch and a dialogue ask their conditions of the whole world
+
+Static only. Confidence 95% on the code, 40% that a player meets it now.
+`crates/ambition_cutscene_playback/src/lib.rs` (`trigger_cutscenes_on_conditions`,
+`answer_cutscene_wait`), `authored_switch_commands.rs`, `authored_room_commands.rs`,
+`crates/ambition_conversation/src/dialog/authored_conditions.rs`.
+
+`boss.cleared`, `boss.encounter_won`, `breakable.broken` and `fire.is_lit` have a form for
+one room, which `ConditionCatalog::ask_in` selects. Only `gated_lock_walls.rs` calls it.
+The others know their room and do not give it. With two live copies of a room,
+`breakable.broken` takes the first body with that id, so a scene in one copy can read the
+door of the other. In the trigger, `if !opens { break; }` also uses one answer for all
+rooms of a script.
+
+**Direction:** Let one `ask` take `Option<LiveRoomInstance>`, so that each caller must
+say. In the trigger, change `break` to `continue`.
+
+**Confirm:** Two live copies of the barn room: break the door in one and read the answer of
+the scene in the other.
+
 ## Leads
 
 Weak points that were not traced to the end.
@@ -372,3 +393,12 @@ Weak points that were not traced to the end.
   code uses the first one now.
 - 30%: A held room crossing that starts while a door fade still lifts copies the
   picture without the cover, so the black goes away at once.
+- 50%: `VisualRoots::of` (`posed_hand.rs`) scans every drawn body 3 to 5 times for each held
+  or worn item on each frame. One index for each frame would do.
+- 50%: The title screen writes `Node.left` of four layers on each frame, so the UI layout
+  runs on each frame. A `UiTransform` does not start a layout.
+- 40%: A breakable whose picture is absent stops the launch with a panic
+  (`world_preparation.rs`). ADR 0040 wants a warning for one bad object.
+- 45%: `actor.playing_move` is true for a driven body in any live room.
+- 35%: `PortalCameraContinuityHostView` is one resource for all views; with two local views
+  the last writer wins.

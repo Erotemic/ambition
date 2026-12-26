@@ -22,6 +22,12 @@ impl Plugin for DesktopPlatformPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Update, (fit_initial_window_to_monitor, hide_the_resting_cursor));
         app.add_systems(PostUpdate, log_window_size);
+        // An unfocused window runs at 60 frames a second at most. A run that
+        // plays itself is measured with the player in another window, so it
+        // keeps the pace of a focused one.
+        if ambition_platformer2d::scripted_input::autoplay_from_env().is_some() {
+            app.insert_resource(bevy::winit::WinitSettings::continuous());
+        }
     }
 }
 

@@ -14,7 +14,7 @@ use super::model::{MenuPage, MenuPageAction};
 
 mod presentation;
 pub use presentation::build_map_page;
-pub(crate) use presentation::MAP_FRAME;
+pub(crate) use presentation::{time_line, MAP_FRAME};
 
 /// The frame's width over its height on screen: the page is 3:2 (the cube's
 /// face, `MenuCubeGeometry::oot_like`), so a percent of width is 1.5 percent
@@ -70,8 +70,7 @@ pub(crate) struct MapPageSource<'w, 's> {
     // Optional: a menu in an app with no rooms (a menu test, a shell with no
     // session) still draws its other pages; the Map page then shows no map.
     room: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs<'w, 's>>,
-    clock: Option<Res<'w, ambition_platformer2d::time::DayClock>>,
-    cycle: Option<Res<'w, ambition_platformer2d::time::DayCycle>>,
+    day: super::day_time::DayTime<'w>,
 }
 
 impl MapPageSource<'_, '_> {
@@ -126,8 +125,7 @@ impl MapPageSource<'_, '_> {
     /// The game's day and time. None in a game with no days, and before its
     /// first day begins.
     pub(crate) fn time(&self) -> Option<MapTime> {
-        let (clock, cycle) = (self.clock.as_ref()?, self.cycle.as_ref()?);
-        (clock.day > 0).then(|| MapTime::at(clock.day, clock.hour(cycle)))
+        self.day.now().map(|(time, _)| time)
     }
 
     #[cfg(all(

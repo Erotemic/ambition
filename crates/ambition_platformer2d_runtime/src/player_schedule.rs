@@ -83,6 +83,19 @@ impl Plugin for PlayerSchedulePlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::SimClockHead)
                 .after(crate::sim_clock::world_time::SimDtMirrored),
         );
+        // A developer's jump of the time of day is a host intent, so each
+        // simulation of its tick makes the same jump.
+        app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<
+            ambition_time::ClockAdvanceRequest,
+        >::default());
+        app.add_systems(
+            sim,
+            crate::world_facts::apply_clock_advance_requests
+                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_time::ClockAdvanceRequest>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
+                .after(ambition_platformer2d_shared_tangle::host_intents::release_every_host_intent)
+                .before(Platformer2dSimulationPhase::CoreSimulation),
+        );
 
         // Consume clock requests after every producer in the frame. `WorldTime` is still
         // refreshed at the next frame head, while requests produced this frame are not

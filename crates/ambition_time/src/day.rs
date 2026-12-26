@@ -107,6 +107,17 @@ impl DayClock {
     }
 }
 
+/// Ask the day clock to go forward, from outside the simulation (a developer
+/// key, the developer menu). The simulation applies it: [`DayClock`] is
+/// rollback state, so a tool does not write it. The clock never goes back.
+#[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClockAdvanceRequest {
+    /// This many hours pass.
+    Hours(u8),
+    /// Time goes on to the start of the phase after this one.
+    NextPhase,
+}
+
 /// Turn the clock by this step's sim seconds. No [`DayCycle`]: no day.
 pub fn advance_day_clock(
     cycle: Option<Res<DayCycle>>,

@@ -99,7 +99,7 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
     model
 }
 
-pub(super) fn time_line(time: MapTime) -> String {
+pub(crate) fn time_line(time: MapTime) -> String {
     let clock = format!("{:02}:{:02}", time.hour, time.minute);
     crate::app::host_pack::host_text().fill("menu.map.time", &[("day", &time.day), ("time", &clock)])
 }

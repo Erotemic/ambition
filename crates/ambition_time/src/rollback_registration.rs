@@ -30,6 +30,11 @@ where
         OWNER,
         "message.clock_scale_request",
     );
+    // The host-intent ledger raises it again on each simulation of its tick.
+    registrar.clear_message_on_rollback::<crate::ClockAdvanceRequest>(
+        OWNER,
+        "message.clock_advance_request",
+    );
     // ⛔⛔ THESE FOUR WERE DECLARED BY THE RUNTIME, under `ENGINE`, while this
     // function already existed three lines up. The same crate's rollback state
     // was owned in TWO places — the split the federation exists to end, and the

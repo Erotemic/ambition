@@ -83,6 +83,10 @@ pub enum DevToggleId {
     // cycles down → left → up → right. The in-menu equivalent of the `\` hotkey, so
     // sideways/inverted gravity is testable on mobile (no keyboard).
     Gravity,
+    // The game's day clock (`DayClock`): an hour passes, or the day goes on to
+    // its next phase. Each row shows what it moves.
+    AdvanceHour,
+    AdvanceDayPhase,
 }
 
 impl DevToggleId {
@@ -91,12 +95,14 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 36] = [
+    pub const ALL: [Self; 38] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
         Self::DebugOverlay,
         Self::SlowMotion,
+        Self::AdvanceHour,
+        Self::AdvanceDayPhase,
         Self::GodMode,
         Self::GodBlink,
         Self::GodAbilities,
@@ -190,6 +196,8 @@ impl DevToggleId {
             Self::PortalEffect => "Portal FX",
             Self::PortalCamera => "Portal Camera",
             Self::Gravity => "Gravity",
+            Self::AdvanceHour => "Advance 1 Hour",
+            Self::AdvanceDayPhase => "Advance Time of Day",
         }
     }
 
@@ -243,6 +251,8 @@ impl DevToggleId {
                 "Cycle portal camera transit behavior: Pop / Continuous. Presentation-only."
             }
             Self::Gravity => "Cycle ambient gravity: Down / Left / Up / Right. Same as the \\ key.",
+            Self::AdvanceHour => "Pass one hour of the game's day. It never goes back.",
+            Self::AdvanceDayPhase => "Go on to the next morning, day, evening or night. It never goes back.",
         }
     }
 
@@ -265,6 +275,9 @@ impl DevToggleId {
                 | Self::PortalCamera
                 // Gravity cycles the ambient direction (down/left/up/right).
                 | Self::Gravity
+                // Steps, not states: each press moves the day clock forward.
+                | Self::AdvanceHour
+                | Self::AdvanceDayPhase
                 // The observers the geometry layer draws: all, or one.
                 | Self::ObservedGeometrySubject
                 | Self::ObservedGeometryProvider

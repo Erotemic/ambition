@@ -32,6 +32,12 @@ pub(crate) struct DevToggleRead<'a> {
     pub(crate) base_gravity: Option<&'a ambition_platformer2d::world::BaseGravity>,
     // The live room whose ambient the row shows and the cycle turns.
     pub(crate) gravity_room: Option<ambition_platformer2d::platformer::lifecycle::LiveRoomInstance>,
+    // The game's day and time, for the rows that move it. `None` in a game
+    // with no days.
+    pub(crate) day_time: Option<(
+        ambition_platformer2d::menu::map::browser::MapTime,
+        ambition_platformer2d::time::DayPhase,
+    )>,
 }
 
 pub(crate) struct DevToggleWrite<'a> {
@@ -49,6 +55,20 @@ pub(crate) struct DevToggleWrite<'a> {
     // (`BaseGravity` is rollback state). `None` in a fixture without the
     // gravity plugin, where the row is a no-op.
     pub(crate) gravity_requests: Option<&'a mut dyn AmbientGravitySink>,
+    // The day-clock rows ask through this. `None` in a fixture: a no-op.
+    pub(crate) clock: Option<&'a mut dyn ClockAdvanceSink>,
+}
+
+/// Where the day-clock rows send their request: the live session's clock in
+/// the game, a recorder in a fixture.
+pub(crate) trait ClockAdvanceSink {
+    fn ask(&mut self, request: ambition_platformer2d::time::ClockAdvanceRequest);
+}
+
+impl ClockAdvanceSink for crate::menu::day_time::ClockAdvance<'_, '_> {
+    fn ask(&mut self, request: ambition_platformer2d::time::ClockAdvanceRequest) {
+        crate::menu::day_time::ClockAdvance::ask(self, request);
+    }
 }
 
 /// Where the Gravity row sends its request: the host-intent ledger in the
@@ -162,6 +182,20 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
     values.push(DevSnapshot::cycle(
         D::Gravity,
         ctx.base_gravity.map_or("n/a", |g| g.direction_label(ctx.gravity_room)),
+    ));
+    // The day clock: the hour row shows the time, the phase row the phase.
+    values.push(DevSnapshot::cycle(
+        D::AdvanceHour,
+        ctx.day_time.map_or("n/a".into(), |(time, _)| crate::menu::map_page::time_line(time)),
+    ));
+    values.push(DevSnapshot::cycle(
+        D::AdvanceDayPhase,
+        ctx.day_time.map_or("n/a", |(_, phase)| match phase {
+            ambition_platformer2d::time::DayPhase::Morning => "Morning",
+            ambition_platformer2d::time::DayPhase::Day => "Day",
+            ambition_platformer2d::time::DayPhase::Evening => "Evening",
+            ambition_platformer2d::time::DayPhase::Night => "Night",
+        }),
     ));
     DevSnapshot { values }
 }
@@ -279,6 +313,16 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
             let _ = dir;
             if let Some(requests) = ctx.gravity_requests {
                 requests.request(ambition_platformer2d::world::AmbientGravityRequest::Cycle);
+            }
+        }
+        // Time only goes forward, so both directions step it on.
+        D::AdvanceHour | D::AdvanceDayPhase => {
+            if let Some(clock) = ctx.clock {
+                clock.ask(if id == D::AdvanceHour {
+                    ambition_platformer2d::time::ClockAdvanceRequest::Hours(1)
+                } else {
+                    ambition_platformer2d::time::ClockAdvanceRequest::NextPhase
+                });
             }
         }
     }

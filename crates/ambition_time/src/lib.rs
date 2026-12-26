@@ -19,7 +19,7 @@ pub mod time_control;
 /// The time of day: the world clock that turns through morning, day,
 /// evening and night.
 pub mod day;
-pub use day::{DayClock, DayCycle, DayPhase, advance_day_clock};
+pub use day::{ClockAdvanceRequest, DayClock, DayCycle, DayPhase, advance_day_clock};
 
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;

@@ -401,6 +401,46 @@ pub fn hours_until(hour: f32, cycle: &ambition_time::DayCycle, phase: ambition_t
     if hours < 1.0 / 60.0 { 24.0 } else { hours }
 }
 
+/// The hours from `hour` to the start of the phase that comes next.
+pub fn hours_until_next_phase(hour: f32, cycle: &ambition_time::DayCycle) -> f32 {
+    ambition_time::DayPhase::ALL
+        .into_iter()
+        .map(|phase| hours_until(hour, cycle, phase))
+        .fold(24.0, f32::min)
+}
+
+/// Apply each [`ambition_time::ClockAdvanceRequest`] of this tick, as a jump of
+/// the primary seat's room. A game with no day cycle ignores it. (sim)
+///
+/// While another room replays alone, that jump is not this replay's to make:
+/// [`ClockJumpsInRooms::present_for_replay`] hands it over.
+pub fn apply_clock_advance_requests(
+    world: &mut World,
+    asked: &mut bevy::ecs::system::SystemState<(
+        ambition_platformer2d_core::replay_messages::ReplayMessageReader<ambition_time::ClockAdvanceRequest>,
+        ambition_platformer2d_shared_tangle::body::PrimaryLiveRoom,
+    )>,
+) {
+    use ambition_time::{ClockAdvanceRequest, DayClock, DayCycle};
+    let (requests, room) = {
+        let Ok((mut reader, primary)) = asked.get_mut(world) else { return };
+        (reader.read().copied().collect::<Vec<_>>(), primary.get())
+    };
+    let replay = world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>();
+    if replay.is_some_and(|replay| !replay.allows(room)) {
+        return;
+    }
+    let Some(cycle) = world.get_resource::<DayCycle>().copied().filter(|cycle| cycle.day_length_s > 0.0) else { return };
+    for request in requests {
+        let clock = *world.resource::<DayClock>();
+        let hours = match request {
+            ClockAdvanceRequest::Hours(hours) => f32::from(hours),
+            ClockAdvanceRequest::NextPhase => hours_until_next_phase(clock.hour(&cycle), &cycle),
+        };
+        jump_clock(world, room, waited(clock, &cycle, hours), &cycle);
+    }
+}
+
 /// `clock` after `hours` pass under `cycle`.
 pub fn waited(clock: ambition_time::DayClock, cycle: &ambition_time::DayCycle, hours: f32) -> ambition_time::DayClock {
     let length = cycle.day_length_s.max(f32::EPSILON);
@@ -665,6 +705,16 @@ mod wait_tests {
         let [(written, seconds)] = world.resource::<ClockJumpsInRooms>().0[..] else { panic!("one jump") };
         assert_eq!((written.room, written.tick), (LiveRoomInstance::ACTIVATION, 7));
         assert!((seconds - 500.0).abs() < 0.1, "ten hours of a 1200 s day, not {seconds}");
+    }
+
+    #[test]
+    fn the_next_phase_is_the_one_after_this_one_also_at_its_start_and_past_midnight() {
+        let cycle = ambition_time::DayCycle {
+            day_length_s: 1200.0, morning_at: 6.0, day_at: 9.0, evening_at: 18.0, night_at: 21.0, start_hour: 8.0,
+        };
+        assert_eq!(hours_until_next_phase(8.0, &cycle), 1.0, "morning to day");
+        assert_eq!(hours_until_next_phase(18.0, &cycle), 3.0, "from the start of evening to night");
+        assert_eq!(hours_until_next_phase(22.0, &cycle), 8.0, "night to tomorrow's morning");
     }
 
     #[test]

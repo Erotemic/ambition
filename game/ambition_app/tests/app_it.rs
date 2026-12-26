@@ -189,6 +189,7 @@ mod a_conversation_waits_under_the_pause_menu;
 mod the_keyboard_moves_the_player_in_the_shipped_host;
 mod desync_canary;
 mod developer_edits_under_rollback;
+mod a_developer_advances_the_day;
 mod direct_and_shell_agree;
 mod dive_drill_reachability;
 mod a_room_is_built_from_its_generation;

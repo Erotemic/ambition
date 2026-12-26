@@ -95,6 +95,9 @@ impl Default for DeveloperHotkeyBindings {
             bind(A::ToggleLdtkAutoApply, C::key(KeyCode::F12)),
             // Beside the world reload it feeds: Shift+F11 edits the room on screen.
             bind(A::ToggleRoomEditor, C::shift(KeyCode::F11)),
+            // Beside slow motion: the other keys that change how time passes.
+            bind(A::AdvanceHour, C::shift(KeyCode::F2)),
+            bind(A::AdvanceDayPhase, C::shift(KeyCode::F3)),
         ])
     }
 }

@@ -322,6 +322,8 @@ fn developer_screen_surfaces_resource_backed_extra_toggles() {
         DevToggleId::PortalEffect,
         DevToggleId::PortalCamera,
         DevToggleId::Gravity,
+        DevToggleId::AdvanceHour,
+        DevToggleId::AdvanceDayPhase,
     ] {
         assert!(DevToggleId::ALL.contains(&id));
         assert!(id.is_cycle(), "{id:?} is a cycle");

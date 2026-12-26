@@ -39,6 +39,9 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T29 | small | small | 80% | Read the way home from the effect of the move |
 | T30 | small | small | 85% | One map for each set with one key |
+| T31 | medium | small | 96% | Do each sweep of a check one time |
+| T32 | medium | small | 85% | Take the exact counts out of the ruling page |
+| T33 | small | small | 85% | One set of shared helpers for tools |
 | T17 | small | small | 92% | Do no work for a closed map |
 | T18 | small | small | 80% | One row for each member of a crowd |
 | T19 | small | small | 80% | One name for a boss's minion |
@@ -552,3 +555,48 @@ for the teleport, the ride and the tether.
   times, and one line differs. Put the `cfg` on that line.
 - `extension_rhai/src/declare.rs` (`initial_of`): a converter that the SDK has already
   (`value_from_script`), and the two differ for whole numbers.
+
+## T31. Do each sweep of a check one time
+
+`scripts/checks/check_host_produced_sim_consumed_requests.py`,
+`check_narrative_writers_have_a_ledger.py`.
+
+**Now (measured on the VM):** the first takes 33 s and the second 17 s.
+`consumers_and_producers` has a cache, but `main` calls it with no argument and two others
+with `REPO`: the cache sees two keys, and the 8 s sweep runs two times.
+`schedules_by_system` has no cache and runs four times. The second check reads the whole tree
+one time for each of 13 names.
+
+**Better:** pass `REPO` in `main`, put `functools.cache` on `schedules_by_system`, and make
+one map from each name to its declarations. **Gain:** about 11 s and 9 s, in the
+maintenance lane and again in the tests that use these functions.
+
+**Larger, after that:** about 15 maintenance jobs are separate processes that each read and
+strip all the Rust sources (4 to 6 s each). One process that runs them in a row would use the
+cache of sources that is there. Also, about 13 checks run as a job and again as a test that
+calls `main` on the real tree: one of the two is enough.
+
+## T32. Take the exact counts out of the ruling page
+
+`docs/planning/maintainer-decisions.md` (`ingress-census`), `ruling_marker_drift` in
+`check_host_produced_sim_consumed_requests.py`.
+
+**Now:** the check fails when a count in the ruling differs from the tree. On 2026-12-26 it
+exits 1 for four counts that only grew (for example 108 message writers are now 123), and it
+finds no real crossing that is not judged. A check that is red for growth hides a real fault.
+
+**Better:** the tables of judged crossings already hold the two numbers that the ruling is
+about. Remove the marker and `ruling_marker_drift`. `FLOORS` still catches an empty scan.
+This changes a page of rulings, so change only the marker and keep Jon's words.
+
+## T33. One set of shared helpers for tools
+
+- `tools/ambition_ldtk_tools`: the package `ldtk/` has `alloc_uid`, `write_project`,
+  `load_project` and the `find_*` functions, and the commands define them again:
+  `alloc_uid` in five other files, `write_project` in three. Two of those three do not refresh
+  the derived editor fields, as the shared one says each command must. Import the shared
+  ones. ⛔ Some `find_*` stop the program and others return `None`: keep both, with two names.
+- `scripts/checks/check_portal_carry.py`, `check_portal_seam_over_time.py`,
+  `check_limb_through_portal.py`, `check_portal_window_seams.py`: each has its own driver for
+  `capture_scene`, 60 to 80 lines. One `scripts/lib/capture_film.py`. The window check also
+  keeps old frames between runs; the seam check says why that is wrong.

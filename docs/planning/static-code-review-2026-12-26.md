@@ -557,3 +557,9 @@ Weak points that were not traced to the end.
 - 40%: `ActorPhaseState::notify_external` drops a gate that arrives in `transition_lock`.
 - 35%: `project_combat_rules` writes `RoomCombatTuning` on each tick, so its change
   detection is always true.
+- 50%: `LdtkTransaction.write_if_changed` and `finish` do not compare the version of the
+  file, and `prepare`/`commit` do. A save in the LDtk editor in the same second is lost.
+- 50%: `edit/room_spec.py` paints an unknown IntGrid word as Solid, and a second run adds the
+  same entities again.
+- 45%: In the map editor, "Set fields" with a key deleted from the JSON does nothing and
+  does not say so.

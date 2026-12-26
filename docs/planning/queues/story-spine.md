@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** item 6, the recorded run (2026-12-25, the session of agent 5). Its tests pass.
+**In hand:** nothing. What is left needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -14,10 +14,10 @@ keep their cursors. A milestone is a declared fact that they share.
 
 ## Items
 
-6. **Close Act Zero.** Start after agent 5's item 3, on a checkout with the
-   generated art: a recorded run without it shows placeholders, and bodies and
-   attacks can have the wrong size. Make one continuous recorded run, correct
-   what the run shows, and close the list in [its owner](../game/act-zero.md).
+6. **Watch Act Zero.** The continuous run is recorded and what its frames
+   showed is corrected ([its owner](../game/act-zero.md)). Gated: a person
+   watches and hears it, and judges its feel. The film is not in git; make it with
+   `scripts/dev/act_zero_walk.sh`.
 
 ## Acceptance
 

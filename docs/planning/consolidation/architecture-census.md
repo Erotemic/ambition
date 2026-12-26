@@ -2,13 +2,11 @@
 
 This page is the current authority and lifetime map. It says, for each live fact,
 who owns it, how long it lives, and whether a second road can still write it.
-The stable machine entries are in [`consolidation-ledger.json`](consolidation-ledger.json).
 The campaigns that act on this map are in [`consolidation-plan.md`](consolidation-plan.md).
 
 Method: static source, manifest, planning and generated-inventory inspection. No
 compiler or runtime is used. The last column of each table is the row's evidence
-class; this page owns it, and the ledger's copy must match
-(`scripts/checks/check_consolidation_ledger_states_are_live.py`).
+class.
 
 ## Current authority map
 
@@ -121,14 +119,13 @@ These are representative writer/read classes. They are not a call-graph export.
 
 ## 2. Duplicate-truth families
 
-The split is derived from the ledger, not counted by hand:
+The split:
 **0 open, 20 resolved, 4 legitimate separation.**
 
 A resolved row is a receipt: the one owner now, and any standing rule. A
 `LEGITIMATE_SEPARATION` row says two similar-looking owners hold different facts.
-`scripts/checks/check_collapsed_authorities_stay_collapsed.py` keeps deleted second
-owners deleted, and `scripts/checks/check_separated_authorities_stay_separated.py` keeps
-the separations separate.
+`scripts/checks/check_separated_authorities_stay_separated.py` keeps the separations
+separate.
 
 | ID | Family | State | Current state | Consolidation direction | Evidence |
 | --- | --- | --- | --- | --- | --- |
@@ -300,7 +297,7 @@ history to protect. That is a capability distinction, not a fail-open bug.
 
 ⚠ `scripts/measure/architecture_census.py` now finds a seventh production domain,
 `ExtensionModuleCode` in `crates/ambition_platformer2d_runtime/src/extension_composition.rs`
-(behind the `wasm_modules` feature). It has no ledger row yet. Add one with its
+(behind the `wasm_modules` feature). It has no row on this page yet. Add one with its
 stage map. Do not add a second admission protocol.
 
 ## 7. Local identity and canonical deterministic identity
@@ -388,7 +385,7 @@ discriminators with a refusing shell side, not compatibility roads.
 
 Size is a navigation signal, not a merge or split rule. For the whole package
 graph run `python3 scripts/measure/architecture_census.py --crate-table`.
-The ledger records architectural claims. The size clues below were measured
+This page records architectural claims. The size clues below were measured
 on 2026-10-02.
 
 | ID | Crate | Static size/fanout clue | Boundary classification | Current responsibility | Review direction | Evidence |

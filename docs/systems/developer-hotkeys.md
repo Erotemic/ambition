@@ -13,7 +13,9 @@ the actions and names no key.
 | `F1` | Toggle debug overlay |
 | `Shift+F1` | Toggle combat overlay |
 | `F2` | Toggle developer slow motion |
+| `Shift+F2` | Advance the game's day clock by one hour |
 | `F3` | Toggle resource inspector |
+| `Shift+F3` | Advance the day clock to the next morning, day, evening or night |
 | `F4` | Toggle world inspector |
 | `F5` | Toggle overview camera |
 | `F6` | Toggle FPS overlay |
@@ -35,6 +37,19 @@ unmodified counterpart. File-writing diagnostics run outside rollback.
 
 Display mode and portal mapping convention are separate configuration choices;
 they have no developer shortcuts.
+
+## Time of day (`Shift+F2`, `Shift+F3`)
+
+The Developer menu page has the same two steps: **Advance 1 Hour** shows the
+day and time, and **Advance Time of Day** shows the phase. The clock only goes
+forward, as it does for a rest (`world.wait`), so NPC routines, trains, music
+and light follow it. The new time is saved with the game. The keys and the
+menu do nothing in a game with no day cycle, and are refused while another
+machine shares the session.
+
+The key or row writes a `ClockAdvanceRequest` host intent
+(`menu/day_time.rs`). The simulation applies it
+(`world_facts::apply_clock_advance_requests`), so a rewind keeps the jump.
 
 ## Combat view (`Shift+F1`)
 

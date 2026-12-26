@@ -8,7 +8,8 @@
 //! dialogue box itself (portrait, name, typed-out words: [`OverheardView`]),
 //! without a hold. A speaker can offer a way to join through Interact. Walk away and
 //! the scene stops; come back and it starts again. A scene heard to the end is
-//! not played again this session.
+//! not played again this session, unless it states `repeat_after`: idle talk
+//! that goes round while the player stays ([`next_scene`]).
 //!
 //! In a gallery (the Hall of Characters) the exhibits stand close on every
 //! shelf, so earshot alone started scenes all over the room: there a scene
@@ -49,12 +50,24 @@ pub struct OverheardScene {
     /// Each speaker has a Talk entry that continues this exchange.
     #[serde(default)]
     pub joinable: bool,
+    /// How quickly the lines follow each other: the time a typed-out line
+    /// stays up is divided by this. The typing speed is the player's setting.
+    #[serde(default = "default_pace")]
+    pub pace: f32,
+    /// Seconds after its end when the scene can play again. `None`: once in a
+    /// session.
+    #[serde(default)]
+    pub repeat_after: Option<f32>,
     /// The lines in order: `(speaker character id, words)`.
     pub lines: Vec<(String, String)>,
 }
 
 fn default_earshot() -> f32 {
     300.0
+}
+
+fn default_pace() -> f32 {
+    1.0
 }
 
 /// How near a speaker the player stands to be in front of it, in px: about a
@@ -81,8 +94,36 @@ pub struct OverheardScenes(pub Vec<OverheardScene>);
 #[derive(Resource, Debug, Default)]
 pub struct OverheardPlayback {
     session: Option<SessionScopeId>,
-    heard: std::collections::BTreeSet<String>,
+    /// Seconds of this session, the pause menu not included.
+    clock: f32,
+    /// Each scene heard to the end, and the `clock` of its last end.
+    heard: Heard,
     playing: Option<Playing>,
+}
+
+type Heard = std::collections::BTreeMap<String, f32>;
+
+/// The scene to start at `now`, of those that `can_play`: the first one not
+/// heard yet, or else the repeating one that ended the longest ago and has
+/// waited its `repeat_after`. Thus each scene is heard before one repeats.
+fn next_scene(
+    scenes: &[OverheardScene],
+    heard: &Heard,
+    now: f32,
+    can_play: impl Fn(&OverheardScene) -> bool,
+) -> Option<usize> {
+    let ready = |scene: &OverheardScene| match (heard.get(&scene.id), scene.repeat_after) {
+        (None, _) => Some(f32::NEG_INFINITY),
+        (Some(ended), Some(wait)) if now - ended >= wait => Some(*ended),
+        _ => None,
+    };
+    scenes
+        .iter()
+        .enumerate()
+        .filter_map(|(index, scene)| Some((index, ready(scene)?)))
+        .filter(|(index, _)| can_play(&scenes[*index]))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(index, _)| index)
 }
 
 #[derive(Debug)]
@@ -167,6 +208,7 @@ pub(crate) fn play_overheard_scenes(
     if playback.session != session {
         *playback = OverheardPlayback { session, ..default() };
     }
+    playback.clock += time.delta_secs();
     let shown = show_overheard_line(
         &time, &scenes, &mut playback, listener, &bodies, conversation.as_deref(), &cast, &settings, gallery,
         save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
@@ -243,17 +285,13 @@ fn show_overheard_line(
         }
     }
     if playback.playing.is_none() {
-        let next = scenes
-            .0
-            .iter()
-            .position(|scene| {
-                !playback.heard.contains(&scene.id)
-                    && !scene.lines.is_empty()
-                    && within(scene, scene.earshot)
-                    && (!gallery || scene.speakers.iter().any(|id| {
-                        speaker_at(id).is_some_and(|kin| stands_in_front(me.pos, kin.pos))
-                    }))
-            });
+        let next = next_scene(&scenes.0, &playback.heard, playback.clock, |scene| {
+            !scene.lines.is_empty()
+                && within(scene, scene.earshot)
+                && (!gallery || scene.speakers.iter().any(|id| {
+                    speaker_at(id).is_some_and(|kin| stands_in_front(me.pos, kin.pos))
+                }))
+        });
         if let Some(scene) = next {
             playback.playing = Some(Playing { scene, line: None, elapsed: 0.0, seconds: 0.0 });
         }
@@ -266,12 +304,12 @@ fn show_overheard_line(
     if new_line {
         let next = playing.line.map_or(0, |line| line + 1);
         let Some((_, words)) = scene.lines.get(next) else {
-            playback.heard.insert(scene.id.clone());
+            playback.heard.insert(scene.id.clone(), playback.clock);
             return None;
         };
         playing.line = Some(next);
         playing.elapsed = 0.0;
-        playing.seconds = reveal.duration(words) + reading_seconds(words);
+        playing.seconds = reveal.duration(words) + reading_seconds(words) / scene.pace;
     }
     let index = playing.line.expect("a line is shown");
     let (speaker, words) = &scene.lines[index];
@@ -280,7 +318,8 @@ fn show_overheard_line(
         .and_then(|cast| cast.get(speaker))
         .map(|character| character.display_name.clone())
         .unwrap_or_else(|| speaker.clone());
-    if let Some(mut history) = history.filter(|_| new_line) {
+    // A repeat is not new to the history, and would push other talk out of it.
+    if let Some(mut history) = history.filter(|_| new_line && !playback.heard.contains_key(&scene.id)) {
         history.scene_line(
             ambition_input::ParticipantId::PRIMARY.0,
             (time.elapsed().as_micros() as u64, room.map(|r| r.ordinal()), &scene.id, index),
@@ -343,9 +382,50 @@ mod tests {
         let file: OverheardFile = ron::from_str(include_str!("../assets/data/overheard.ron")).expect("overheard.ron parses");
         for scene in &file.scenes {
             assert!(!scene.lines.is_empty(), "`{}` has no lines", scene.id);
+            assert!(scene.pace > 0.0, "`{}` has a pace of {}", scene.id, scene.pace);
             for (speaker, _) in &scene.lines {
                 assert!(scene.speakers.contains(speaker), "`{}`: `{speaker}` speaks and is not a speaker", scene.id);
             }
         }
+    }
+
+    /// The talk in a room goes on: each scene is heard once, then those that
+    /// repeat go round in the order they were heard, each after its wait. A
+    /// scene with no `repeat_after` never plays again.
+    #[test]
+    fn repeating_scenes_go_round_after_each_is_heard() {
+        let scene = |id: &str, repeat_after| OverheardScene {
+            id: id.into(),
+            speakers: Vec::new(),
+            earshot: default_earshot(),
+            requires: Vec::new(),
+            unless: Vec::new(),
+            joinable: false,
+            pace: default_pace(),
+            repeat_after,
+            lines: Vec::new(),
+        };
+        let scenes = [scene("a", Some(60.0)), scene("once", None), scene("b", Some(60.0))];
+        let mut heard = Heard::new();
+        let mut order = Vec::new();
+        // Each scene is 10 s long, and one is asked for each second.
+        let mut now = 0.0;
+        while now < 200.0 {
+            if let Some(index) = next_scene(&scenes, &heard, now, |_| true) {
+                order.push((scenes[index].id.as_str(), now));
+                now += 10.0;
+                heard.insert(scenes[index].id.clone(), now);
+            } else {
+                now += 1.0;
+            }
+        }
+        assert_eq!(
+            order,
+            [("a", 0.0), ("once", 10.0), ("b", 20.0), ("a", 70.0), ("b", 90.0), ("a", 140.0), ("b", 160.0)]
+        );
+        // A visitor's scene that is not heard yet comes before a repeat.
+        heard.remove("b");
+        assert_eq!(next_scene(&scenes, &heard, 1000.0, |_| true), Some(2));
+        assert_eq!(next_scene(&scenes, &heard, 1000.0, |scene| scene.id == "a"), Some(0));
     }
 }

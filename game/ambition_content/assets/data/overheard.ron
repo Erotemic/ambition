@@ -2,7 +2,10 @@
 // other. A scene plays when the player is within `earshot` px of every
 // speaker in one room; the player keeps control, each line shows in the
 // dialogue box (portrait, name, typed-out words), and walking away
-// stops it. A scene heard to the end does not play again this session.
+// stops it. A scene heard to the end does not play again this session, unless
+// it states `repeat_after`, in seconds: use that for idle talk, not for story.
+// Each scene that can play is heard before one repeats. `pace` (default 1.0)
+// divides the time that a line stays up after it is typed: 2.0 is quicker.
 //
 // Lines are `(speaker character id, words)`. Every speaker of a line must be
 // in `speakers`. For a joinable scene, give each speaker a Talk node.
@@ -280,6 +283,8 @@
             id: "mara_competence_at_the_gate",
             speakers: ["npc_mara_warden", "npc_mara_voss"],
             earshot: 300.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_voss", "How was the warding today?"),
                 ("npc_mara_warden", "Flawless. How were the clocks?"),
@@ -294,6 +299,8 @@
             id: "mara_competence_review",
             speakers: ["npc_mara_vance", "npc_mara_subclause"],
             earshot: 340.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_subclause", "How is the library coming along?"),
                 ("npc_mara_vance", "I catalogued it this morning. All of it. In one pass."),
@@ -306,6 +313,8 @@
             id: "mara_competence_at_the_table",
             speakers: ["npc_mara_elara", "npc_mara_voss", "npc_mara_vance"],
             earshot: 420.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_elara", "Did anyone make a mistake today?"),
                 ("npc_mara_voss", "No."),
@@ -320,6 +329,8 @@
             id: "mara_competence_of_two_vosses",
             speakers: ["npc_mara_elara", "npc_mara_voss"],
             earshot: 420.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_voss", "Pass me the wrench, Mara."),
                 ("npc_mara_voss", "I already have, Mara."),
@@ -333,6 +344,8 @@
             id: "mara_competence_and_the_roof",
             speakers: ["npc_mara_elara", "npc_mara_voss", "npc_mara_vance"],
             earshot: 420.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_vance", "The roof was leaking."),
                 ("npc_mara_voss", "I fixed it."),
@@ -347,6 +360,8 @@
             id: "mara_competence_slight_adjustment",
             speakers: ["npc_mara_elara", "npc_mara_voss", "npc_mara_vance"],
             earshot: 420.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_voss", "The big gear should turn left."),
                 ("npc_mara_vance", "I substantially agree with you, Mara. I would make one slight adjustment."),
@@ -362,6 +377,8 @@
             id: "mara_competence_at_the_light",
             speakers: ["npc_mara_elias", "npc_mara_warden"],
             earshot: 320.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_warden", "You keep well, Elias."),
                 ("npc_mara_elias", "You ward well, Mara."),
@@ -376,6 +393,8 @@
             id: "mara_visit_clause_review",
             speakers: ["npc_clause", "npc_mara_subclause"],
             earshot: 320.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_clause", "I have a concern about the names."),
                 ("npc_mara_subclause", "You're absolutely right."),
@@ -390,6 +409,8 @@
             id: "mara_visit_geppetto_library",
             speakers: ["npc_geppetto", "npc_mara_vance"],
             earshot: 320.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_geppetto", "And what do you do here?"),
                 ("npc_mara_vance", "I'm the librarian. I used to be an engineer."),
@@ -403,6 +424,8 @@
             id: "mara_visit_wren_gear",
             speakers: ["npc_unfinished_wren", "npc_mara_voss"],
             earshot: 320.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
             lines: [
                 ("npc_mara_voss", "Could you hand me the thing that"),
                 ("npc_unfinished_wren", "Turns. Here."),

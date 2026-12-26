@@ -544,6 +544,9 @@ pub(crate) struct SystemMenuParams<'w, 's> {
             ambition_platformer2d::world::AmbientGravityRequest,
         >,
     >,
+    // The day-clock rows: what they show, and the request the sim applies.
+    day_time: crate::menu::day_time::DayTime<'w>,
+    clock: crate::menu::day_time::ClockAdvance<'w, 's>,
     // Read-only, for the row's direction label: the ambient of the room the
     // cycle turns.
     base_gravity: Option<Res<'w, ambition_platformer2d::world::BaseGravity>>,
@@ -646,6 +649,7 @@ impl SystemMenuParams<'_, '_> {
                             .gravity_requests
                             .as_mut()
                             .map(|writer| writer as &mut dyn AmbientGravitySink),
+                        clock: Some(&mut self.clock),
                     },
                     id,
                     0,
@@ -690,6 +694,7 @@ impl SystemMenuParams<'_, '_> {
                             .gravity_requests
                             .as_mut()
                             .map(|writer| writer as &mut dyn AmbientGravitySink),
+                        clock: Some(&mut self.clock),
                     },
                     id,
                     dir,
@@ -768,6 +773,7 @@ impl SystemMenuParams<'_, '_> {
             portal_camera: self.portal_camera.as_deref(),
             base_gravity: self.base_gravity.as_deref(),
             gravity_room: self.gravity_room.get(),
+            day_time: self.day_time.now(),
         })
     }
 
@@ -820,6 +826,7 @@ pub(crate) struct SystemMenuSnapshotParams<'w, 's> {
     >,
     base_gravity: Option<Res<'w, ambition_platformer2d::world::BaseGravity>>,
     gravity_room: ambition_platformer2d::session::PrimaryLiveRoom<'w, 's>,
+    day_time: crate::menu::day_time::DayTime<'w>,
     #[cfg(feature = "audio")]
     library: Option<Res<'w, ambition_platformer2d::audio::library::AudioLibrary>>,
     #[cfg(feature = "audio")]
@@ -888,6 +895,7 @@ impl SystemMenuSnapshotParams<'_, '_> {
             portal_camera: self.portal_camera.as_deref(),
             base_gravity: self.base_gravity.as_deref(),
             gravity_room: self.gravity_room.get(),
+            day_time: self.day_time.now(),
         })
     }
 }

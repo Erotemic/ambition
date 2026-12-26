@@ -485,6 +485,7 @@ message.challenge_requested	message-clear	ChallengeRequested	clear abandoned-fut
 message.checkpoint_committed	message-clear	CheckpointCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
 message.checkpoint_establish_requested	message-clear	CheckpointEstablishRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.clear_portals	message-clear	ClearPortals	clear abandoned-future message buffer in LoadWorld::Mapping
+message.clock_advance_request	message-clear	ClockAdvanceRequest	clear abandoned-future message buffer in LoadWorld::Mapping
 message.clock_reset_request	message-clear	ClockResetRequest	clear abandoned-future message buffer in LoadWorld::Mapping
 message.clock_scale_request	message-clear	ClockScaleRequest	clear abandoned-future message buffer in LoadWorld::Mapping
 message.collected_committed	message-clear	CollectedCommitted	clear abandoned-future message buffer in LoadWorld::Mapping

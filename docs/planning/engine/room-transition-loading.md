@@ -189,6 +189,83 @@ reintroduce a whole-session rebase for normal travel.
 Owners: [`netcode.md`](netcode.md) and
 [`peer-rollback.md`](../../systems/peer-rollback.md).
 
+### T5 — open a session in the room its save names
+
+**Status: PROPOSED.** Diagnosed 2026-12-25 from source. The defect was reported
+by Jon. It was not reproduced or measured here, and no code changed.
+
+**Symptom.** A launch with a save shows the sandbox hub for a moment, then
+loads the room of the checkpoint.
+
+**Cause.** The opening room is selected without the save.
+
+1. `ensure_ambition_world` (`game/ambition_content/src/world_preparation.rs`)
+   uses the start-room override or the authored entry room of `worlds.ron`.
+2. The first-room art, the music and `build_candidate` all read
+   `RoomSet::activation_spec`. Thus they prepare and publish the hub.
+3. On a simulation tick after activation, `restore_checkpoint_on_session_start`
+   (`crates/ambition_platformer2d_session/src/checkpoint.rs`) compares the
+   checkpoint with the live room. It then requests a room transition.
+4. `cover_first_room` lifts when a tick ran and the hub is drawn. It does not
+   ask if a resume is owed. The transition cover starts transparent and has a
+   default fade of 180 ms, so the hub can be visible between the two covers.
+
+`build_candidate` already reads the save of its experience for occurrences,
+custody, mints, fates and flags. It does not read the checkpoint.
+
+**Other effects, from source:**
+
+- The hub is prepared and simulated for no purpose before the correct room.
+- `track_room_visits` flags each live authored room. A resume can thus mark the
+  hub as visited in a save that never went there.
+- `complete_durable_restore` writes `ResetToCheckpoint` when the save has
+  occurrence, custody or mint rows. A reset that finds the lifecycle slot in use
+  stays owed. If the startup resume gets the slot first, the reset can rebuild
+  the same room again. Which one gets the slot first was not determined.
+- The checkpoint comparison does not read the start-room override. A checkpoint
+  in the save thus replaces a typed `--start-room`.
+
+**Proposed design.** Resolve one opening room for each session before the
+first-room art starts. The order is: explicit override, valid checkpoint,
+authored start. Art, music, construction and session contents read that value.
+
+- Keep the opening room out of the content identity.
+  `add_world_fingerprint_sections` hashes the active room now, so a direct
+  change of the activation room makes the identity depend on the save.
+  [ADR 0026](../../adr/0026-immutable-prepared-content-and-exact-session-identity.md)
+  owns that rule. Make the opening a separate value of the session.
+- The same-room branch of the startup resume can place the body under the cover.
+- Do not request the load-time reset when construction already used the save.
+  First make sure that no domain needs the consequences of that reset.
+- A candidate whose save changed is discarded and built again. Resolve its
+  opening again too, and prepare the art of the new room if it is different.
+- Peers must agree on the opening before they build the session.
+- A checkpoint room that the world does not contain gives a warning and the
+  authored start, as now.
+- The direct-entry road makes its session root before the save is loaded, and
+  has its own cover (`game/ambition_app/src/app/startup_loading.rs`). Correct
+  that road also.
+
+As a safeguard only, a first-room cover can wait while a startup resume is owed.
+This hides the symptom, but the hub is still loaded and simulated.
+
+**Acceptance:**
+
+- With a checkpoint in a different room, the authored start room is never live,
+  its art is not requested as the first room, and its visit flag is not written.
+- The body is at the checkpoint pose before the first reveal, and the launch
+  has one reveal and no room transition. Test a save with item rows and a save
+  without them.
+- An explicit start room wins over the checkpoint.
+- The content fingerprint is the same for two saves with different checkpoints.
+- No checkpoint, a missing room and a room resolved from its address each open
+  correctly.
+
+`a_save_with_a_checkpoint_and_an_occurrence_lands_both`
+(`game/ambition_app/tests/canonical_reconstitution.rs`) checks only the final
+room, so it does not find this defect. When this lands, update the startup rows
+of [checkpoint restoration](../../systems/checkpoint-restoration.md#requests).
+
 ## Invariants
 
 - a transition has one target plan and one readiness/authorization result;

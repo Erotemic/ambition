@@ -66,12 +66,10 @@ story that we can trust.
    of 34 to 46 ms (12 in three minutes) slow each phase alike and load no picture: other work on the machine.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
-7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 32 of 33 items are settled. The last one, T21, deletes
-   the checks of finished campaigns and waits for Jon's answer. Measured on the VM, 2026-12-26: the second load of
-   the maps cost 175 MB and 0.4 s, and is removed. The identity of the world costs a session start 65 ms (T24), and
-   a scan of the session roster at most 0.24 ms in a debug build (T20): neither is worth a change. The launch
-   decodes 3926 part tables in 600 ms on 4 CPUs.
+7. **Make the flat menus hold still** ([plan](../engine/flat-menu-polish.md)). The grid menu and the pause
+   menu of Mary-O, Sanic and Smash draw text at a wrong size for one frame, on every cursor move. The cause
+   is known from the code and has a test to write first. Steps 1 and 2 stop the jumping. The rest makes the
+   rows, the cursor and the scrolling the same in each menu.
 
 ## Story route
 

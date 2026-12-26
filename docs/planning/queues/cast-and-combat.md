@@ -15,6 +15,9 @@ and modules.
 1. **Fia's rotational techniques**
    ([combat quality](../game/character-combat-quality.md#fias-rotational-techniques)):
    a throw that releases behind her, and a timed redirect.
+2. **Settle the open findings of the static review**
+   ([static code review](../static-code-review.md)). Confirm each before you fix it. Start with S104:
+   a stunned body can still use most held items.
 
 Then take a new fight from the owners' pages, or ask.
 

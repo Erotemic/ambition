@@ -72,6 +72,7 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
+- [`static-code-review.md`](static-code-review.md) — open findings of the code reviews, each with a confidence.
 - [`review-coverage.md`](review-coverage.md) — which code no reviewer has opened.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.

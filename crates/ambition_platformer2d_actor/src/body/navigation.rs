@@ -10,8 +10,8 @@
 //! frame. [`RoomNavigation`] keeps it, built whole on first use, so it is the
 //! same on each peer and after each rewind, and no part of a snapshot.
 //!
-//! In a room wider than [`NavBand`] divides, a graph that takes long is built on
-//! another thread. When it can be used is a fact of the simulation, and not of
+//! In a room wider than [`NavBand`] divides, and in a busy room
+//! ([`BUSY_SURFACES`]), a graph that takes long is built on another thread. When it can be used is a fact of the simulation, and not of
 //! the machine: [`map_ticks`] ticks after the body first asked
 //! ([`AwaitedMaps`], which a rewind restores). A machine that is late waits.
 //!
@@ -39,9 +39,18 @@ const REFINEMENTS_PER_LEG: usize = 4;
 /// How long a body of a wide room waits for the graph of `key` (ticks). In the
 /// longest room (57,344 px) one thread of an optimized build needs 0.05 to 1.5 s
 /// for the graph of a band, 3.9 s for one flier, and 2 to 15 s for the whole room.
-pub fn map_ticks(key: &NavGraphKey) -> u64 {
-    if key.band_index().is_some() { 240 } else { 900 }
+/// The graph of a busy room that is not wide needs up to about a second.
+pub fn map_ticks(key: &NavGraphKey, wide_room: bool) -> u64 {
+    match (wide_room, key.band_index()) {
+        (false, _) => 90,
+        (true, Some(_)) => 240,
+        (true, None) => 900,
+    }
 }
+
+/// A room with more surfaces than this for a body has a graph that takes too
+/// long for one tick. The work grows with the pairs of surfaces.
+const BUSY_SURFACES: usize = 16;
 
 /// The graphs whose first question a body remembers.
 const MAPS_AWAITED: usize = 4;
@@ -67,11 +76,11 @@ pub struct AwaitedMaps(Vec<Question>);
 impl AwaitedMaps {
     /// Whether the graph of `key` can be used at `tick`. The first question is
     /// noted.
-    fn is_due(&mut self, key: NavGraphKey, tick: u64) -> bool {
+    fn is_due(&mut self, key: NavGraphKey, wide_room: bool, tick: u64) -> bool {
         self.0.retain(|question| tick <= question.last + QUESTION_KEPT);
         if let Some(question) = self.0.iter_mut().find(|question| question.key == key) {
             question.last = tick;
-            return tick >= question.first + map_ticks(&key);
+            return tick >= question.first + map_ticks(&key, wide_room);
         }
         if self.0.len() >= MAPS_AWAITED {
             let oldest = (0..self.0.len()).min_by_key(|&at| self.0[at].last).unwrap_or(0);
@@ -642,14 +651,15 @@ pub fn advise_navigation(
                 || (approach.is_some() && target_place.is_none())
                 || task_needs_graph)
         {
-            // A graph of a wide room takes long: it is due a fixed time after
-            // the first question, and until then the body waits.
-            if key.is_simulated() && NavBand::divides(world.size, frame.get().side()) {
+            // A graph of a wide or busy room takes long: it is due a fixed time
+            // after the first question, and until then the body waits.
+            let wide_room = NavBand::divides(world.size, frame.get().side());
+            if key.is_simulated() && (wide_room || map.surfaces.len() > BUSY_SURFACES) {
                 let due = match awaited.get_mut(entity) {
-                    Ok(mut maps) => maps.is_due(key, tick),
+                    Ok(mut maps) => maps.is_due(key, wide_room, tick),
                     Err(_) => {
                         let mut maps = AwaitedMaps::default();
-                        let due = maps.is_due(key, tick);
+                        let due = maps.is_due(key, wide_room, tick);
                         commands.entity(entity).insert(maps);
                         due
                     }
@@ -789,15 +799,15 @@ mod tests {
         let world = room();
         let key = |wider| walker(&world, wider);
         let mut maps = AwaitedMaps::default();
-        assert!(!maps.is_due(key(0.0), 10));
-        assert!(!maps.is_due(key(1.0), 50));
-        let due = 10 + map_ticks(&key(0.0));
-        assert!(!maps.is_due(key(0.0), due - 1));
-        assert!(maps.is_due(key(0.0), due));
-        assert!(!maps.is_due(key(1.0), due));
+        assert!(!maps.is_due(key(0.0), true, 10));
+        assert!(!maps.is_due(key(1.0), true, 50));
+        let due = 10 + map_ticks(&key(0.0), true);
+        assert!(!maps.is_due(key(0.0), true, due - 1));
+        assert!(maps.is_due(key(0.0), true, due));
+        assert!(!maps.is_due(key(1.0), true, due));
         assert_eq!(maps.live(due + QUESTION_KEPT).count(), 2);
         assert_eq!(maps.live(due + QUESTION_KEPT + 1).count(), 0);
-        assert!(!maps.is_due(key(0.0), due + QUESTION_KEPT + 1), "it was forgotten: the graph can be gone");
+        assert!(!maps.is_due(key(0.0), true, due + QUESTION_KEPT + 1), "it was forgotten: the graph can be gone");
     }
 
     /// Two bodies whose frames have one net acceleration and are not one

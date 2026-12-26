@@ -392,14 +392,14 @@ Open questions belong in
 
 ### The census numbers the 2026-09-19 ingress rulings were sized against
 
-These markers are transcription checks for the Q136 ruling.
-`scripts/measure/resources_crossing_the_rewind_boundary.py` checks `crossing-census`,
-and `scripts/checks/check_host_produced_sim_consumed_requests.py` checks
-`ingress-census`. Each script owns its own classification; when a number moves,
+This marker is a transcription check for the Q136 ruling.
+`scripts/measure/resources_crossing_the_rewind_boundary.py` checks `crossing-census`.
+The script owns its own classification; when a number moves,
 update the marker in the same change and name what moved in the commit message.
+`scripts/checks/check_host_produced_sim_consumed_requests.py` holds the judged
+ingress crossings in its own tables.
 
 <!-- crossing-census: both_side_resources=24 rollback_registered=3 adjudicated_harmless=20 session_edge_only=1 filed=0 unclassified=0 -->
-<!-- ingress-census: spent_resources=64 resource_crossings=1 written_messages=108 message_crossings=0 unlocated=81 unlocated_types=37 -->
 
 ## Maintenance rule
 

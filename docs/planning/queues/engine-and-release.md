@@ -66,10 +66,6 @@ story that we can trust.
    of 34 to 46 ms (12 in three minutes) slow each phase alike and load no picture: other work on the machine.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
-7. **Make the flat menus hold still** ([plan](../engine/flat-menu-polish.md)). The grid menu and the pause
-   menu of Mary-O, Sanic and Smash draw text at a wrong size for one frame, on every cursor move. The cause
-   is known from the code and has a test to write first. Steps 1 and 2 stop the jumping. The rest makes the
-   rows, the cursor and the scrolling the same in each menu.
 
 ## Story route
 

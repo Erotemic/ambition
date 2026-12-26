@@ -126,7 +126,7 @@ fn sanic_stays_above_the_floor_after_a_hosted_pit_death() {
     use ambition_platformer2d::session::sole_live_room_component;
     let mut app = shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
     settle(&mut app);
-    launch_labeled(&mut app, "Sanic");
+    launch_labeled(&mut app, "Avecicicic");
     for _ in 0..120 { app.update(); }
     let room = sole_live_room_component::<ae::RoomGeometry>(app.world()).unwrap().0.clone();
     for rolled in [false, true] {
@@ -657,7 +657,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     };
 
     // ── Sanic ──────────────────────────────────────────────────────────
-    launch_labeled(&mut app, "Sanic");
+    launch_labeled(&mut app, "Avecicicic");
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
@@ -806,7 +806,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
     assert_home(&mut app, "after ambition");
 
     // ── Sanic again: a FRESH session, not a resurrection ───────────────
-    launch_labeled(&mut app, "Sanic");
+    launch_labeled(&mut app, "Avecicicic");
     let scope = assert_in_game(
         &mut app,
         "sanic_gameplay",
@@ -1281,7 +1281,7 @@ fn two_hosts_with_different_route_histories() -> (App, App) {
 
     let mut veteran = shell_host_app();
     settle(&mut veteran);
-    for provider in ["Sanic", "Mary-O"] {
+    for provider in ["Avecicicic", "Mary-O"] {
         launch_labeled(&mut veteran, provider);
         settle(&mut veteran);
         veteran.world_mut().write_message(ShellCommand::QuitToHome);
@@ -1430,7 +1430,7 @@ fn two_local_histories_name_and_compute_the_same_world() {
     // The disagreement half: a different provider is named differently.
     let mut other_provider = shell_host_app();
     settle(&mut other_provider);
-    launch_labeled(&mut other_provider, "Sanic");
+    launch_labeled(&mut other_provider, "Avecicicic");
     settle(&mut other_provider);
     let sanic = canonical_identities(&mut other_provider);
     assert_ne!(
@@ -1603,7 +1603,7 @@ fn two_local_histories_agree_about_the_sharp_unchecksummed_rows() {
         );
         settle(&mut app);
         if veteran {
-            for provider in ["Sanic", "Mary-O"] {
+            for provider in ["Avecicicic", "Mary-O"] {
                 launch_labeled(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
@@ -2001,7 +2001,7 @@ fn the_peer_visible_surface_does_not_record_which_route_the_host_visited_first()
             shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
         settle(&mut app);
         if veteran {
-            for provider in ["Sanic", "Mary-O"] {
+            for provider in ["Avecicicic", "Mary-O"] {
                 launch_labeled(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
@@ -3299,9 +3299,9 @@ fn each_experience_begins_with_its_own_bag() {
     let mut wrong: Vec<String> = Vec::new();
     for walk in [
         &["Ambition"][..],
-        &["Sanic"][..],
-        &["Ambition", "Sanic"][..],
-        &["Sanic", "Ambition"][..],
+        &["Avecicicic"][..],
+        &["Ambition", "Avecicicic"][..],
+        &["Avecicicic", "Ambition"][..],
     ] {
         let mut app =
             shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
@@ -3309,7 +3309,7 @@ fn each_experience_begins_with_its_own_bag() {
         let mut scope = None;
         for (step, label) in walk.iter().enumerate() {
             // Sanic's row opens the choice of a speedster, which is no session.
-            let route = if *label == "Sanic" { ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into() } else { ambition_route(&app) };
+            let route = if *label == "Avecicicic" { ambition_demo_sanic::SANIC_GAMEPLAY_ROUTE.into() } else { ambition_route(&app) };
             app.world_mut().write_message(if step == 0 {
                 ShellCommand::GoTo(route)
             } else {
@@ -3490,7 +3490,7 @@ fn a_session_prepared_while_another_experience_plays_is_built_from_its_own_save(
     fn in_sanic(save: &AmbitionGameSaveData) -> (App, SessionScopeId, String) {
         let mut app = host(save);
         let ambition = owner(&app);
-        launch_labeled(&mut app, "Sanic");
+        launch_labeled(&mut app, "Avecicicic");
         let sanic = live_scope(&app).expect("Sanic is live");
         assert_ne!(owner(&app), ambition, "the premise: Sanic has the live save");
         assert!(
@@ -3824,7 +3824,7 @@ fn two_local_histories_compute_the_same_ggrs_component_checksums() {
             shell_host_app_hosted_by(ambition_platformer2d::runtime::SimulationHost::Rollback);
         settle(&mut app);
         if veteran {
-            for provider in ["Sanic", "Mary-O"] {
+            for provider in ["Avecicicic", "Mary-O"] {
                 launch_labeled(&mut app, provider);
                 settle(&mut app);
                 app.world_mut().write_message(ShellCommand::QuitToHome);
@@ -4112,7 +4112,7 @@ fn a_block_broken_in_one_session_is_whole_in_the_next() {
     quit(&mut app);
 
     // ── Sanic: a monitor ─────────────────────────────────────────────────
-    launch(&mut app, "Sanic");
+    launch(&mut app, "Avecicicic");
     let monitor = one_block(&app, |name| {
         name.starts_with(ambition_demo_sanic::monitors::MONITOR_PREFIX)
     });
@@ -4126,7 +4126,7 @@ fn a_block_broken_in_one_session_is_whole_in_the_next() {
         "premise: the spent monitor `{monitor}` is out of the first session's world"
     );
     quit(&mut app);
-    launch(&mut app, "Sanic");
+    launch(&mut app, "Avecicicic");
     assert!(
         !removed(&app).contains(&monitor),
         "the monitor `{monitor}` that the first Sanic session spent is spent in the \
@@ -4160,10 +4160,10 @@ fn each_game_of_the_launcher_names_its_own_look() {
             .map(|(_, theme)| *theme)
             .unwrap_or_else(|| panic!("the launcher offers no `{label}` row: {rows:?}"))
     };
-    assert_eq!(theme("Sanic"), ParallaxTheme::new("open_sky"), "{rows:?}");
+    assert_eq!(theme("Avecicicic"), ParallaxTheme::new("open_sky"), "{rows:?}");
     assert_eq!(theme("Mary-O"), ParallaxTheme::new("starlight"), "{rows:?}");
     assert_eq!(theme("Smash Siblings"), ParallaxTheme::new("eclipse"), "{rows:?}");
-    let games = ["Ambition", "Sanic", "Mary-O", "Smash Siblings"].map(theme);
+    let games = ["Ambition", "Avecicicic", "Mary-O", "Smash Siblings"].map(theme);
     for (i, a) in games.iter().enumerate() {
         for b in &games[i + 1..] {
             assert_ne!(a, b, "two games of the launcher show one look: {rows:?}");

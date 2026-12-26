@@ -126,3 +126,6 @@ pub(crate) mod kernel_lift_double_carry;
 
 /// Run when you tune the fighter brain: the duel measurement scripts run it.
 pub(crate) mod smash_cpus_damage_each_other;
+
+/// Run when you change Surprise Supplies, its loading dock, or Zorlack's talks.
+pub(crate) mod zorlacks_career;

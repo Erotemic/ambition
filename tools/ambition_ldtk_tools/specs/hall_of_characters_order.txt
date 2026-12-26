@@ -258,8 +258,15 @@ npc_business_art_pryor
 npc_iomal_underfoot
 npc_business_vig
 help_wanted_sign
+npc_business_connie_sultan
+npc_business_reed_commend
+npc_business_phil_d_back
+npc_business_cy_kull
+npc_business_ward_count
+hostile_takeover
 patent_troll
 the_footnote
+something_bad
 sasquatch
 hedge_fund
 moving_goalposts

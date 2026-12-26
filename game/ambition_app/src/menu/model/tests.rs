@@ -598,6 +598,27 @@ fn system_setting_label_tracks_settings_changes() {
     assert_ne!(off, on, "toggling the setting changes the row label");
 }
 
+/// A row's height comes from the list's room, so it is the same on a screen
+/// with two rows and on one that scrolls.
+#[test]
+fn each_system_screen_has_rows_of_one_height() {
+    let heights: Vec<f32> = [None, Some(SystemMenuEntryId::Audio), Some(SystemMenuEntryId::Video), Some(SystemMenuEntryId::Language)]
+        .into_iter()
+        .flat_map(|screen| build_system_page(&UserSettings::default(), &Default::default(), &Default::default(),
+            MenuFocus::System(0), 0, screen).nodes)
+        .filter_map(|node| match node {
+            MenuNode::Control { kind: MenuControlKind::OptionToggle, rect, label, .. } => {
+                // The step zones of a value row draw its arrows.
+                assert!(!(label.contains("Volume") && label.contains("< >")), "{label}");
+                Some(rect.h)
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(heights.len() > 12);
+    assert!(heights.iter().all(|height| *height == heights[0]), "{heights:?}");
+}
+
 #[test]
 fn map_and_quest_edge_buttons_are_focusable() {
     // Fix 1: a page with no cursor stops of its own (the Quest page) builds

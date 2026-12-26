@@ -1,0 +1,21 @@
+(
+    characters: {
+        // He consults for Connie Sultan, in the Loop.
+        "npc_business_cy_kull": (
+            display_name: "Cy Kull",
+            manifest: "sprites/full/business_cy_kull_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(170.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Here we go again."],
+                hall: ["I've been here before. So have you."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_cy_kull"),
+        ),
+    },
+)

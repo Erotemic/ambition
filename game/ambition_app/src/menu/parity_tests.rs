@@ -679,7 +679,7 @@ mod dispatch_parity {
         );
     }
     #[test]
-    fn video_opens_shaders_and_back_restores_the_video_row() {
+    fn video_opens_shaders_and_back_restores_each_row() {
         use crate::menu::kaleidoscope_app::KaleidoscopeCursor;
         use crate::menu::model::{system_rows, MenuFocus, SystemRow};
         use crate::menu::test_support::{active_pages_mut, menu_component};
@@ -701,7 +701,11 @@ mod dispatch_parity {
             };
             assert_eq!(video[index], SystemRow::Entry(SystemMenuEntryId::Shaders));
             activate(&mut app, backend, MenuPageAction::CloseSystemEntry);
-            assert!(menu_component::<KaleidoscopeSystemNav>(app.world()).open_entry.is_none());
+            assert!(menu_component::<KaleidoscopeSystemNav>(app.world()).open_entry.is_none());            let top = system_rows(&model, None);
+            let MenuFocus::System(index) = menu_component::<KaleidoscopeCursor>(app.world()).focus() else {
+                panic!("the cursor returns to the Video row");
+            };
+            assert_eq!(top[index], SystemRow::Entry(SystemMenuEntryId::Video));
         }
     }
 

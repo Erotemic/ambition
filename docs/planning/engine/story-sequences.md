@@ -274,7 +274,9 @@ Each piece it needed is general, so a later scene uses the same ones:
     state on the room root). A prop sheet's `over` says which bodies it is
     drawn over: `Nothing` (scenery), `BackdropBodies` (over the backdrop
     plane, under the playable cast: a stage door in front of its prize and
-    behind the player) or `Cast` (a curtain in front of everyone).
+    behind the player), `Actors` (over the room's actors, under the player: a
+    shop counter in front of its clerk) or `Cast` (a curtain in front of
+    everyone).
   - `actor.talk_to <character> <node>` opens a conversation between the
     nearest driven body and the character. `actor.talk_alongside` does too,
     and the world goes on around it: somebody can walk in meanwhile.

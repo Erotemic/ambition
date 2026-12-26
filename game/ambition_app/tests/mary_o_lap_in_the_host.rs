@@ -293,7 +293,7 @@ fn observe_from_inside_the_sim(
 /// sweeps with the same rule.
 #[test]
 fn every_component_in_a_hosted_level_is_registered_derived_or_waived() {
-    for label in ["Mary-O", "Sanic"] {
+    for label in ["Mary-O", "Avecicicic"] {
         let mut app = host_app();
         for _ in 0..8 {
             app.update();

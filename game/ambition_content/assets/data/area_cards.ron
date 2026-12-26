@@ -129,6 +129,8 @@
     (name: "Slop Solutions", subtitle: Some("Capital"), rooms: ["business_slop_campus"]),
     (name: "The Works", subtitle: Some("Slop Solutions"), rooms: ["business_slop_works"]),
     (name: "Exchange Street", subtitle: Some("Capital"), rooms: ["business_exchange_street"]),
+    (name: "The Trading Floor", subtitle: Some("Exchange Street"), rooms: ["business_trading_floor"]),
+    (name: "The Loop", subtitle: Some("Arm's Length Lane"), rooms: ["business_the_loop"]),
     (name: "The Patent Office", subtitle: Some("Exchange Street"), rooms: ["business_patent_office"]),
     (name: "The Perpetual Summit", subtitle: Some("Day 4,012"), rooms: ["business_perpetual_summit"]),
     (name: "The Write-Off", subtitle: Some("Under Capital"), rooms: ["business_write_off"]),

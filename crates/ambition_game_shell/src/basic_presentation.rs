@@ -11,7 +11,7 @@ use ambition_input::{
 };
 use ambition_menu::render::bevy_ui::{
     install_bevy_ui_menu_actions, BevyUiMenuInteractionSet, BevyUiMenuRoot, BevyUiMenuTabSpec,
-    BevyUiMenuView,
+    BevyUiMenuPageBodies, BevyUiMenuView, MenuWindow,
 };
 use ambition_menu::{
     AmbitionMenuControl, MenuActionActivated, MenuColor, MenuControlKind, MenuFocusKey,
@@ -385,7 +385,9 @@ fn render_basic_shell(
     sequence_roots: Query<Entity, With<BasicSequenceRoot>>,
     // Identity, not species: only THIS presentation's launcher tree. Other
     // `BevyUiMenuRoot` producers (a game's pause menu) coexist in the host.
-    launcher_roots: Query<Entity, (With<BevyUiMenuRoot>, With<BasicShellUiRoot>)>,
+    launcher_roots: Query<(Entity, &FrontendOwnedEntity), (With<BevyUiMenuRoot>, With<BasicShellUiRoot>)>,
+    window: MenuWindow,
+    mut bodies: BevyUiMenuPageBodies<BasicLauncherAction>,
     mut prior_key: Local<String>,
 ) {
     let catalog = registry.launch_entries();
@@ -400,7 +402,7 @@ fn render_basic_shell(
             settings.as_deref(),
         ),
     );
-    if *prior_key == frame_key {
+    if *prior_key == frame_key && !menu_font.as_ref().is_some_and(|font| font.is_changed()) {
         return;
     }
     *prior_key = frame_key;
@@ -408,17 +410,29 @@ fn render_basic_shell(
     for entity in &sequence_roots {
         commands.entity(entity).despawn();
     }
-    for entity in &launcher_roots {
-        commands.entity(entity).despawn();
+    let activation_id = router.active.as_ref().map(|active| active.activation_id);
+    // A tree belongs to one activation of the launcher.
+    let owned = activation_id.filter(|_| launcher.active)
+        .map(|id| FrontendOwnedEntity::shell(id, FrontendPresentationKind::LauncherRoot));
+    let mut live = None;
+    for (entity, owner) in &launcher_roots {
+        if owned.as_ref() == Some(owner) && live.is_none() {
+            live = Some(entity);
+        } else {
+            commands.entity(entity).despawn();
+        }
     }
 
-    let Some(activation_id) = router.active.as_ref().map(|active| active.activation_id) else {
+    let Some(activation_id) = activation_id else {
         return;
     };
 
     if launcher.active {
-        spawn_launcher_menu(
+        show_launcher_menu(
             &mut commands,
+            &mut bodies,
+            live,
+            window.surface(),
             *menu,
             &launcher,
             &catalog,
@@ -543,8 +557,22 @@ fn render_basic_shell(
         });
 }
 
-fn spawn_launcher_menu(
+/// The height of each of `count` rows that share `span` with `gap` between
+/// two of them, and no more than `most`.
+///
+/// `span / count` is not it: `count` rows of that height and their gaps are
+/// `span + gap * (count - 1)`, and the last rows go past the span.
+fn row_height_that_fits(span: f32, gap: f32, count: usize, most: f32) -> f32 {
+    ((span + gap) / count.max(1) as f32 - gap).min(most)
+}
+
+/// Show the launcher in its live tree, or in a new one.
+#[allow(clippy::too_many_arguments)]
+fn show_launcher_menu(
     commands: &mut Commands,
+    bodies: &mut BevyUiMenuPageBodies<BasicLauncherAction>,
+    live: Option<Entity>,
+    surface: Vec2,
     menu: Entity,
     launcher: &ShellLauncherState,
     catalog: &[ShellLaunchEntry],
@@ -635,7 +663,7 @@ fn spawn_launcher_menu(
         // under the footer.
         let rows_top = 21.0;
         let row_gap = 1.8;
-        let row_height = crate::pause_menu::row_height_that_fits(
+        let row_height = row_height_that_fits(
             90.0 - rows_top,
             row_gap,
             catalog.len() + exit_rows,
@@ -728,6 +756,12 @@ fn spawn_launcher_menu(
         BevyUiMenuTabSpec::new(BasicLauncherPage::Home, LauncherTab::Home.label()),
         BevyUiMenuTabSpec::new(BasicLauncherPage::Settings, LauncherTab::Settings.label()),
     ];
+    // The cursor is on the row that carries its index.
+    let focused = page.nodes.iter().find_map(|node| match node {
+        ambition_menu::MenuNode::Control { kind, rect, action: Some(BasicLauncherAction(index)), .. }
+            if *index == launcher.selected => Some(MenuFocusKey::of(*kind, *rect)),
+        _ => None,
+    });
     let view = BevyUiMenuView::<BasicLauncherPage, BasicLauncherAction> {
         menu,
         tabs: &tabs,
@@ -736,15 +770,18 @@ fn spawn_launcher_menu(
             LauncherTab::Settings => 1,
         },
         page: &page,
-        focused: None,
+        surface,
+        focused,
         focused_tab: None,
     };
-    let root = ambition_menu::render::bevy_ui::spawn_bevy_ui_menu_with_font(
-        commands,
-        &view,
-        asset_server,
-        menu_font.and_then(|font| font.0.as_ref()),
-    );
+    let font = menu_font.and_then(|font| font.0.as_ref());
+    if let Some(root) = live {
+        if bodies.update(commands, root, &view, asset_server, font) {
+            return;
+        }
+        commands.entity(root).despawn();
+    }
+    let root = ambition_menu::render::bevy_ui::spawn_bevy_ui_menu_with_font(commands, &view, asset_server, font);
     commands.entity(root).insert((
         BasicShellUiRoot,
         FrontendOwnedEntity::shell(activation_id, FrontendPresentationKind::LauncherRoot),
@@ -993,6 +1030,18 @@ pub(super) fn pointer_release(app: &mut App, entity: Entity) {
 #[cfg(test)]
 mod fade_tests {
     use super::card_alpha;
+
+    /// Rows of the height that fits, and their gaps, are in the span for
+    /// each count, and few rows keep the cap.
+    #[test]
+    fn rows_and_their_gaps_are_in_the_span() {
+        for count in 1..=12usize {
+            let height = super::row_height_that_fits(69.0, 1.8, count, 16.0);
+            let used = height * count as f32 + 1.8 * (count - 1) as f32;
+            assert!(height > 0.0 && used <= 69.0 + 1e-3, "{count} rows use {used}");
+        }
+        assert_eq!(super::row_height_that_fits(69.0, 1.8, 3, 16.0), 16.0);
+    }
 
     #[test]
     fn vanity_card_eases_in_holds_then_eases_out() {
@@ -1512,6 +1561,7 @@ mod pointer_hover_tests {
                 tabs: &tabs,
                 active_tab: 0,
                 page: &page,
+                surface: Vec2::new(1280.0, 720.0),
                 focused: None,
                 focused_tab: None,
             };

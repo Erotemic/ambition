@@ -896,7 +896,7 @@ fn add_detail_panel(model: &mut MenuPageModel<MenuPage, MenuPageAction>, layout:
             ITEMS_DETAIL_BODY_SLOT0 + line_idx,
             center,
             rect.y + rect.h * (0.22 + line_idx as f32 * 0.095),
-            if !layout.portrait { 1.55 } else { 2.2 },
+            if !layout.portrait { 2.0 } else { 2.2 },
             MenuTextAlign::Center,
             colour(menu_look().body),
         );
@@ -1310,6 +1310,8 @@ fn system_row_label(model: &SystemMenuModel, row: SystemRow) -> String {
         SystemRow::Setting(id) => match setting_entry(model, id) {
             Some(entry) => match entry.kind {
                 SettingsOptionKind::Action => entry.label,
+                // The row has a step zone at each side.
+                _ if is_value_setting_row(model, id) => format!("{}: {}", entry.label, entry.value_label),
                 _ => format!("{}: {}  < >", entry.label, entry.value_label),
             },
             None => "—".to_string(),
@@ -1458,10 +1460,7 @@ const SYSTEM_DESC_RECT: MenuRect = MenuRect {
 const SYSTEM_TITLE_SIZE: f32 = 4.2;
 /// Row label font (larger than the items grid's ~1.5; touch-readable).
 const SYSTEM_ROW_FONT: f32 = 2.3;
-/// Max touch-sized row height; the actual height clamps to this so a sparse
-/// category does not produce absurdly tall rows. Fix 2: bumped from 8.5 so the 6
-/// visible rows are noticeably taller (bigger touch targets + bigger Rh-relative
-/// font) while 6 rows + title + bottom panel still fit the face.
+/// The most that a row's height can be, on a short menu with few rows.
 const SYSTEM_ROW_MAX_H: f32 = 10.5;
 /// Description wrap width inside the wider bottom panel.
 const SYSTEM_DESC_WRAP_COLS: usize = 60;
@@ -1640,14 +1639,13 @@ pub fn build_system_page_with_quality_prompt(
         draw_layout_page(&mut model, page);
     }
 
-    // Lay the VISIBLE rows as one centered vertical column. The pitch is sized to
-    // fill the list rect for the visible row count (so a sparse window reads large),
-    // but each row height is capped at the touch maximum. `slot` is the row's
+    // Lay the VISIBLE rows as one centered vertical column. The pitch comes from
+    // the rows that the list has room for, not from the rows of this screen, so a
+    // row has one height on each screen and a short list sits at the top. `slot` is the row's
     // position WITHIN the window; `abs_idx` is its absolute index into the full row
     // list — the latter drives selection highlight + the dispatched action, so the
     // keyboard cursor (which navigates the full list) and the windowed render agree.
-    let count = window.len().max(1) as f32;
-    let step = SYSTEM_LIST_RECT.h / count;
+    let step = SYSTEM_LIST_RECT.h / visible.max(1) as f32;
     let row_h = (step * 0.82).min(SYSTEM_ROW_MAX_H);
     for (slot, (abs_idx, row)) in window.iter().enumerate() {
         let y = SYSTEM_LIST_RECT.y + slot as f32 * step;

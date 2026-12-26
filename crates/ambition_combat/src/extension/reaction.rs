@@ -229,12 +229,50 @@ pub fn queue_strikes(
     }
 }
 
-/// Press each answer a module asked for, on the body it named, with the part
+/// The answers of parries that this body presses at the head of the next tick
+/// ([`press_parry_answers`]). The hits of a tick are resolved after its
+/// specials, and a press is a message that a rewind clears, so a press written
+/// here would never be read. It is held as rollback state.
+#[derive(Component, Clone, Debug, Default, PartialEq)]
+pub struct PressedAnswers(Vec<(String, ParamValue)>);
+
+impl PressedAnswers {
+    pub fn checksum(&self) -> u64 {
+        use ambition_platformer2d_core::snapshot as wire;
+        let mut bytes = Vec::new();
+        for (key, params) in &self.0 {
+            wire::put_str(&mut bytes, key);
+            wire::put_str(&mut bytes, &format!("{params:?}"));
+        }
+        wire::checksum_bytes(&bytes)
+    }
+}
+
+/// Press the answers that the parries of the last tick gave. It runs where the
+/// other presses are made, before each reader of them.
+pub fn press_parry_answers(
+    mut commands: Commands,
+    bodies: Query<(Entity, &PressedAnswers)>,
+    mut actions: MessageWriter<ActorActionMessage>,
+) {
+    for (actor, answers) in &bodies {
+        for (key, params) in &answers.0 {
+            actions.write(ActorActionMessage { action_interval: None,
+                actor,
+                request: ActionRequest::Special { spec: SpecialActionSpec::Special(key.clone()), params: params.clone() },
+                move_instance: None,
+            });
+        }
+        commands.entity(actor).remove::<PressedAnswers>();
+    }
+}
+
+/// Hold each answer a module asked for, on the body it named, with the part
 /// of the stance's params it named.
 pub fn lower_parry_answers(
     mut outbox: ResMut<ExtensionOutbox>,
     table: Res<TickParries>,
-    mut actions: MessageWriter<ActorActionMessage>,
+    mut commands: Commands,
 ) {
     for submitted in outbox.drain::<AnswerParryPort>(&HIT_REACTION) {
         let answer = submitted.value;
@@ -261,11 +299,8 @@ pub fn lower_parry_answers(
                 }
             }
         };
-        actions.write(ActorActionMessage { action_interval: None,
-            actor: if answer.on_attacker { *attacker } else { *defender },
-            request: ActionRequest::Special { spec: SpecialActionSpec::Special(answer.key), params },
-            move_instance: None,
-        });
+        let Ok(mut body) = commands.get_entity(if answer.on_attacker { *attacker } else { *defender }) else { continue };
+        body.entry::<PressedAnswers>().or_default().and_modify(move |mut held| held.0.push((answer.key, params)));
     }
 }
 

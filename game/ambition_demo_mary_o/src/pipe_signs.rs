@@ -94,7 +94,7 @@ fn present_pipe_signs(
         // rooms are not hers, and whether one was stamped depended on whether
         // this set was awake when it was built (a boot is routing, a world
         // reload is not).
-        let warps = crate::warp_pipes_for_room(&spec.id);
+        let warps = crate::warp_pipes(spec);
         if warps.is_empty() {
             continue;
         }

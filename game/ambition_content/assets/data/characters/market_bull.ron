@@ -1,0 +1,34 @@
+(
+    characters: {
+        // The farm's bull, in business: he is on Exchange Street while the
+        // market is up. He paws the ground, puts his horns down and goes.
+        "market_bull": (
+            display_name: "Bull Market",
+            manifest: "sprites/full/bull_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            form_of: Some("bull"),
+            standing_height: Some(72.0),
+            default_action_set: "market_bull_charge",
+            locomotion: Some((run_speed: 190.0, move_style: WalkHeavy)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 420.0,
+                attack_range: 128.0,
+                patrol_effort: 0.25,
+                chase_effort: 0.8,
+                attack_cooldown_s: 1.1,
+                tactics: (notice_s: 0.45, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(8),
+            mass: Some(6.0),
+            tags: ["enemy", "business", "bull", "beast"],
+            barks: (
+                on_hit: ["*a correction*"],
+                provoked: ["*it only sees up*"],
+                idle: ["*a snort of confidence*", "*a hoof scrapes the floor of the price*"],
+                hall: ["*it charges at the plaque, sure that the plaque will rise*"],
+            ),
+        ),
+    },
+)

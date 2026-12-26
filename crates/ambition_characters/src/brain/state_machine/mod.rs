@@ -204,6 +204,25 @@ pub fn tick_simple_state_machine(
         *out = crate::actor::control::ActorControlFrame::neutral();
         return true;
     }
+    // A held fighter struggles at the pace of each other brain. Its attack
+    // press is a level (it asks on each tick that it is in reach), and each
+    // press shortens the hold, so its own arm would break a hold at once.
+    if snapshot.captured
+        && matches!(
+            sm,
+            StateMachineCfg::MeleeBrute { .. }
+                | StateMachineCfg::Skirmisher { .. }
+                | StateMachineCfg::Sniper { .. }
+                | StateMachineCfg::ChargeCrash { .. }
+                | StateMachineCfg::Aerial { .. }
+                | StateMachineCfg::Roam { .. }
+        )
+    {
+        *out = crate::actor::control::ActorControlFrame::neutral();
+        out.facing = snapshot.actor_facing;
+        out.set_melee_pressed(crate::control::struggling_this_tick(snapshot.captured_for, snapshot.dt));
+        return true;
+    }
     match sm {
         StateMachineCfg::StandStill => *out = sm.fixed_control().expect("fixed brain control"),
         StateMachineCfg::TurnToVisitors => tick_turn_to_visitors(snapshot, out),

@@ -47,6 +47,10 @@ from ambition_ldtk_tools.edit.set_field import find_ambition_layer  # noqa: E402
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 from ambition_ldtk_tools.ldtk.query import need_level
 
+#: The entities that are pictures. A body walks in front of them, so they are
+#: in the way of a placement only for a caller who names them (`--against`).
+PICTURES = ("SceneryCard", "Prop")
+
 
 def _rects_overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
     ax, ay, aw, ah = a
@@ -90,7 +94,8 @@ def main(argv=None) -> int:
         default=[],
         help=(
             "restrict the overlap check to specific entity identifiers "
-            "(repeatable). Default: check against ALL Ambition-layer entities."
+            "(repeatable). Default: every Ambition-layer entity but the "
+            f"pictures ({', '.join(PICTURES)})."
         ),
     )
     parser.add_argument(
@@ -136,7 +141,7 @@ def main(argv=None) -> int:
     for ent in layer.get("entityInstances", []):
         ident = ent.get("__identifier", "<unknown>")
         iid = ent.get("iid", "<no-iid>")
-        if args.against and ident not in args.against:
+        if (ident not in args.against) if args.against else (ident in PICTURES):
             continue
         if ident in args.ignore:
             continue

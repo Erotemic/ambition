@@ -6,14 +6,20 @@
             manifest: "sprites/full/quison_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(66.3),
+            height_cm: Some(201.0),
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             // The Noodle Dimension's kitchen-arena chairman (story bible:
             // "Quison belongs in the Noodle Dimension").
             tags: ["developed", "townsfolk", "noodle", "chef", "peaceful"],
             barks: (
-                idle: ["Allez cuisine!", "Today's secret ingredient... is noodles."],
+                idle: [
+                    "Allez cuisine!",
+                    "Today's secret ingredient... is noodles.",
+                    "Behold! MY UDON!",
+                    "To the kitchens!",
+                    "Five? FIVE?! Out of ten?! ...I will do better.",
+                ],
                 hall: ["Whose cuisine will reign supreme? Mine. It is always noodles."],
             ),
         ),

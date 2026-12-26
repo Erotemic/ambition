@@ -96,15 +96,18 @@ pub fn pieces(rock: &Rock) -> Vec<Rock> {
 fn leave_the_pieces(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<Reads>>>) {
     let state = state.get_or_insert_with(|| bevy::ecs::system::SystemState::new(world));
     let Ok((rooms, rocks)) = state.get(world) else { return };
-    let Some((space, _)) = rooms.iter().find(|(_, definition)| space_at(definition.id()).is_some()) else { return };
-    let mut broken: Vec<(Entity, Rock)> = Vec::new();
+    let spaces: Vec<LiveRoomInstance> =
+        rooms.iter().filter(|(_, definition)| space_at(definition.id()).is_some()).map(|(room, _)| *room).collect();
+    let mut broken: Vec<(LiveRoomInstance, Entity, Rock)> = Vec::new();
+    // Two live spaces have the same names.
     let mut names = std::collections::BTreeSet::new();
     for (entity, room, name, aabb, feature) in &rocks {
-        let Some(id) = name.0.strip_prefix(NAME).filter(|_| room.0 == *space) else { continue };
-        names.insert(id.to_string());
+        let Some(id) = name.0.strip_prefix(NAME).filter(|_| spaces.contains(&room.0)) else { continue };
+        names.insert((room.0, id.to_string()));
         let Some(appearance) = feature.appearance().filter(|_| feature.broken()) else { continue };
         let Some((shape, _)) = chart().shapes.iter().find(|(_, shape)| shape.art == appearance.look) else { continue };
         broken.push((
+            room.0,
             entity,
             Rock {
                 id: id.to_string(),
@@ -115,12 +118,12 @@ fn leave_the_pieces(world: &mut World, mut state: Local<Option<bevy::ecs::system
             },
         ));
     }
-    // In the order of their names, so that every peer makes the same pieces.
-    broken.sort_by(|a, b| a.1.id.cmp(&b.1.id));
-    for (entity, rock) in broken {
+    // In the order of their rooms and names, so that every peer makes the same pieces.
+    broken.sort_by(|a, b| (a.0, &a.2.id).cmp(&(b.0, &b.2.id)));
+    for (space, entity, rock) in broken {
         let pieces: Vec<_> = pieces(&rock)
             .into_iter()
-            .filter(|piece| !names.contains(&piece.id))
+            .filter(|piece| !names.contains(&(space, piece.id.clone())))
             .map(|piece| {
                 let name = format!("{NAME}{}", piece.id);
                 RuntimeBreakable { key: name.clone(), label: name, aabb: body_of(&piece), spec: BreakableSpec { respawn: HazardRespawn::Never, ..spec_of(&piece) }, initialization: () }

@@ -335,6 +335,8 @@ impl Plugin for PlayerSchedulePlugin {
             (
                 ambition_combat::action_emission::emit_brain_action_messages,
                 ambition_combat::action_emission::emit_player_projectile_tick_messages,
+                ambition_combat::extension::reaction::press_parry_answers
+                    .run_if(any_with_component::<ambition_combat::extension::reaction::PressedAnswers>),
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
@@ -342,7 +344,7 @@ impl Plugin for PlayerSchedulePlugin {
                 .before(Platformer2dSimulationPhase::PlayerSimulation),
         );
         // The count of the tick's actions, after the last of their writers (a
-        // move's timed event, a parry answer, a held gun's shot): the channel
+        // move's timed event, a held gun's shot): the channel
         // is cleared on a rewind, so a reader before a writer misses its
         // message (the in-tick contract, `in_tick_messages`).
         app.add_systems(

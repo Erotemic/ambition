@@ -374,47 +374,17 @@ fn pipe_tubes(room: &RoomSpec) -> Result<Vec<PipeTube>, String> {
     Ok(tubes)
 }
 
-/// Every authored area's warp tubes, keyed by the room that authors them.
+/// The warp tubes of a live room: empty for a room that has none. They are read
+/// from the room itself, so a pipe that an artist moves has its mouth where it
+/// is drawn.
 ///
-/// Nothing in the vocabulary, the validator or the entity docs said so, so a tube authored in
-/// another room was a green box that did nothing, and the only way to find out was to stand on it.
-/// `mary_o_1_3` shipped with two correct, completely inert tube pairs.
-///
-/// and the flat list made a LINK NAME globally unique by accident. Two
-/// rooms that both call their tube `descent` would have collided in a
-/// single-keyed table, which is a naming rule no author was ever told. A link
-/// is scoped to the room that authors it, exactly like the pairing check that
-/// validates it.
-///
-/// The pairing refusal above becomes a panic here, which is the same call `authored_room`
-/// already makes about this file — and it now covers every area rather than 1-1's four halves.
-fn tubes_by_room() -> &'static std::collections::BTreeMap<String, Vec<PipeTube>> {
-    static TUBES: std::sync::LazyLock<std::collections::BTreeMap<String, Vec<PipeTube>>> =
-        std::sync::LazyLock::new(|| {
-            authored_world()
-                .into_rooms()
-                .into_iter()
-                .map(|room| {
-                    let tubes = pipe_tubes(&room).unwrap_or_else(|why| panic!("{why}"));
-                    (room.id.clone(), tubes)
-                })
-                .collect()
-        });
-    &TUBES
-}
-
-/// The warp tubes `room_id` authors — empty for a room that draws none, and
-/// for the fixture course, which is a Rust-built probe room no world file holds.
-///
-/// an unknown id yields no tubes rather than a panic, and that is deliberate:
-/// this answers a question about the room a session is STANDING IN, and a room
-/// with no pipes and a room that is not in the file are the same answer to
-/// *"what can she press into here"*.
-pub fn tubes_for_room(room_id: &str) -> &'static [PipeTube] {
-    const NONE: &[PipeTube] = &[];
-    tubes_by_room()
-        .get(room_id)
-        .map_or(NONE, |tubes| tubes.as_slice())
+/// A link is scoped to its room, as the pairing check is. A broken link is
+/// refused at the load of the room (`try_finish_authored_room`).
+pub fn tubes_of(room: &RoomSpec) -> Vec<PipeTube> {
+    pipe_tubes(room).unwrap_or_else(|why| {
+        bevy::log::warn_once!("{why}");
+        Vec::new()
+    })
 }
 
 /// A pipe that goes to another level: the mouth you press into, and the room
@@ -426,7 +396,7 @@ pub struct WarpPipe {
 }
 
 /// The pipes of `room` that go to another level.
-fn warp_pipes(room: &RoomSpec) -> Vec<WarpPipe> {
+pub fn warp_pipes(room: &RoomSpec) -> Vec<WarpPipe> {
     pipe_halves_of(room)
         .into_iter()
         .filter(|(_, pipe)| pipe.role == MaryOPipeRole::Warp)
@@ -434,57 +404,34 @@ fn warp_pipes(room: &RoomSpec) -> Vec<WarpPipe> {
         .collect()
 }
 
-/// The pipes to another level that each authored area has, keyed by the room
-/// that authors them.
-///
 /// THE LOAD-TIME CHECK: the level a pipe names is in the file. A pipe to a
 /// level that is not there swallows her and the trip never arrives, so the
 /// spelling is refused here, with the pipe and the levels there are.
-fn warp_pipes_by_room() -> &'static std::collections::BTreeMap<String, Vec<WarpPipe>> {
-    static WARPS: std::sync::LazyLock<std::collections::BTreeMap<String, Vec<WarpPipe>>> =
-        std::sync::LazyLock::new(|| {
-            let world = authored_world();
-            let rooms = world.rooms();
-            let ids: Vec<&str> = rooms.iter().map(|room| room.id.as_str()).collect();
-            rooms
-                .iter()
-                .map(|room| {
-                    let warps = warp_pipes(room);
-                    for warp in &warps {
-                        assert!(
-                            ids.contains(&warp.room.as_str()),
-                            "the Warp pipe `{}` of `{}` goes to the level `{}`, which is not \
-                             in the file. The `link` of a Warp pipe is the id of a level: {ids:?}",
-                            warp.mouth.name,
-                            room.id,
-                            warp.room,
-                        );
-                    }
-                    (room.id.clone(), warps)
-                })
-                .collect()
-        });
-    &WARPS
-}
-
-/// The pipes of `room_id` that go to another level: empty for a room that has
-/// none, and for a room that is not in the file (see [`tubes_for_room`]).
-pub fn warp_pipes_for_room(room_id: &str) -> &'static [WarpPipe] {
-    const NONE: &[WarpPipe] = &[];
-    warp_pipes_by_room()
-        .get(room_id)
-        .map_or(NONE, |warps| warps.as_slice())
+fn check_warps(rooms: &[RoomSpec]) {
+    let ids: Vec<&str> = rooms.iter().map(|room| room.id.as_str()).collect();
+    for (room, warp) in rooms.iter().flat_map(|room| warp_pipes(room).into_iter().map(move |warp| (room, warp))) {
+        assert!(
+            ids.contains(&warp.room.as_str()),
+            "the Warp pipe `{}` of `{}` goes to the level `{}`, which is not \
+             in the file. The `link` of a Warp pipe is the id of a level: {ids:?}",
+            warp.mouth.name,
+            room.id,
+            warp.room,
+        );
+    }
 }
 
 /// The tube `room_id` authors with this link id.
-fn authored_tube(room_id: &str, link: &str) -> &'static PipeTube {
-    tubes_for_room(room_id)
+fn authored_tube(room_id: &str, link: &str) -> PipeTube {
+    let tubes = tubes_of(&authored_room(room_id));
+    tubes
         .iter()
         .find(|tube| tube.link == link)
+        .cloned()
         .unwrap_or_else(|| {
             panic!(
                 "room `{room_id}` authors a warp tube linked `{link}`; it has {:?}",
-                tubes_for_room(room_id)
+                tubes
                     .iter()
                     .map(|tube| tube.link.as_str())
                     .collect::<Vec<_>>()
@@ -603,8 +550,9 @@ pub fn authored_level(rules: &crate::rules::MaryORules, area: &str) -> RoomSpec 
 /// no world file contains, and a session running it carries it INSTEAD of the
 /// shipped levels.
 pub fn authored_levels(rules: &crate::rules::MaryORules) -> Vec<RoomSpec> {
-    authored_world()
-        .into_rooms()
+    let rooms = authored_world().into_rooms();
+    check_warps(&rooms);
+    rooms
         .into_iter()
         .map(|room| finish_authored_room(rules, room))
         .collect()
@@ -2019,17 +1967,17 @@ fn warp_through_secret_pipe(
     // frame after a session appears could fire a warp off a stale edge. An
     // empty slice enters nothing and clears the latch, which is the same
     // answer a pipeless room gives.
-    const NO_ROOM_NO_TUBES: &[PipeTube] = &[];
-    const NO_ROOM_NO_WARPS: &[WarpPipe] = &[];
 
     for (entity, kin, control, mut latch, first_player) in &mut bodies {
         let room = room_set.as_ref().and_then(|set| set.spec_of(entity));
-        let tubes = room.map_or(NO_ROOM_NO_TUBES, |spec| tubes_for_room(&spec.id));
-        // A pipe to another level ends this one, and the run is the first
-        // player's (`leave_through_a_warp_pipe`).
-        let warps = room.filter(|_| first_player).map_or(NO_ROOM_NO_WARPS, |spec| warp_pipes_for_room(&spec.id));
         let down = control.0.locomotion.y > DIR_DEADZONE;
         let up = control.0.locomotion.y < -DIR_DEADZONE;
+        // Only a press enters a pipe, so only a press reads the room for them.
+        let room = room.filter(|_| down || up);
+        let tubes = room.map(tubes_of).unwrap_or_default();
+        // A pipe to another level ends this one, and the run is the first
+        // player's (`leave_through_a_warp_pipe`).
+        let warps = room.filter(|_| first_player).map(warp_pipes).unwrap_or_default();
         let body = ae::Aabb::new(kin.pos, kin.size() * 0.5);
 
         // every AUTHORED tube IN THIS ROOM, not two hand-named ones. Each
@@ -2040,7 +1988,7 @@ fn warp_through_secret_pipe(
         //
         // A pipe to another level is entered by the same press at the same
         // mouth: it has no far pipe, so its transit ends in the pipe.
-        let transit = match tube_entered(body, down, up, tubes) {
+        let transit = match tube_entered(body, down, up, &tubes) {
             Some(tube) => Some(pipe::PipeTransit::begin(rules, 
                 kin.pos,
                 tube.entrance.centre(),
@@ -2112,8 +2060,8 @@ fn leave_through_a_warp_pipe(
             continue;
         };
         // The swallow ends in the pipe she went into.
-        let Some(warp) = warp_pipes_for_room(&spec.id)
-            .iter()
+        let Some(warp) = warp_pipes(spec)
+            .into_iter()
             .find(|warp| {
                 let (min, max) = (warp.mouth.aabb.min, warp.mouth.aabb.max);
                 transit.swallowed.cmpge(min).all() && transit.swallowed.cmple(max).all()
@@ -2271,6 +2219,10 @@ fn cycle_level_on_flag_tally(
             if let Some(taker) = taker {
                 departure.leave_with(ambition_platformer2d::session::Destination::NextRoom, taker);
             }
+        } else if departure.ended() == Some(ambition_platformer2d::session::TripEnd::Arrived) {
+            // The taker is in the next level. A player who stays here keeps
+            // the clock of the run.
+            *sequence = flag::FlagSequence::default();
         } else if !departure.is_leaving() {
             // The trip ended with no new room and no admitted replay.
             *sequence = flag::FlagSequence::default();
@@ -2961,46 +2913,13 @@ mod tests {
         );
     }
 
-    /// A room offers exactly the tubes ITS OWN blocks author.
-    ///
-    /// A flat list would let a body standing in 1-3 press into 1-1's tube and arrive at 1-1's
-    /// coordinates inside 1-3's geometry — a warp into stone rather than a warp that does nothing.
-    #[test]
-    fn each_room_offers_exactly_the_tubes_its_own_blocks_author() {
-        let mut offered_anywhere = 0;
-        for id in authored_area_ids() {
-            let authored_here = pipe_tubes(&authored_room(&id))
-                .expect("every authored area's pipes pair, or the room would not build");
-            let links = |tubes: &[PipeTube]| {
-                tubes
-                    .iter()
-                    .map(|tube| tube.link.clone())
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(
-                links(tubes_for_room(&id)),
-                links(&authored_here),
-                "room `{id}` is offered a tube list that is not its own drawing"
-            );
-            offered_anywhere += authored_here.len();
-        }
-        // not decoration: it is what stops this being a check that cannot
-        // fail. Both assertions above hold vacuously in a world where NO room
-        // authors a pipe, and the whole subject of this test is a pipe.
-        assert!(
-            offered_anywhere > tubes_for_room(LEVEL_1_1_ROOM_ID).len(),
-            "no level outside 1-1 authors a warp tube, so nothing here is a \
-             claim about room-scoped tubes at all"
-        );
-    }
-
     /// mouth, UP surfaces at the return mouth — and a generic press (Interact,
     /// which is neither direction, or the wrong direction) no longer warps you.
     #[test]
     fn the_pipe_only_answers_the_correct_directional_press() {
         use ambition_platformer2d::engine_core::AabbExt;
 
-        let tubes = tubes_for_room(LEVEL_1_1_ROOM_ID);
+        let tubes = &tubes_of(&authored_room(LEVEL_1_1_ROOM_ID));
         // A small body sitting exactly at a mouth. built from the AUTHORED
         // mouth rather than from a coordinate, so this asks the level where its
         // pipes are instead of restating it.

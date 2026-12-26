@@ -46,6 +46,7 @@ pub fn cut_of(special: &FighterSpecial) -> Result<BodyStrike, Fault> {
         knockback: number("knockback")?,
         lifetime_s: number("lifetime_s")?,
         hit_sound: special.text("hit_sfx").map(str::to_owned),
+        launch: special.number("launch_dir[0]").zip(special.number("launch_dir[1]")).map(<[f32; 2]>::from),
     })
 }
 
@@ -83,6 +84,8 @@ mod tests {
             ("reach", Number(30.0)),
             ("hit_sfx", Text("player.slash".to_string())),
         ];
+        let behind = [params.clone(), vec![("launch_dir[0]", Number(-1.0)), ("launch_dir[1]", Number(-0.4))]].concat();
+        assert_eq!(cut_of(&special(&behind)).unwrap().launch, Some([-1.0, -0.4]));
         assert_eq!(
             cut_of(&special(&params)).unwrap(),
             BodyStrike {
@@ -92,6 +95,7 @@ mod tests {
                 knockback: 1.4,
                 lifetime_s: 0.15,
                 hit_sound: Some("player.slash".to_string()),
+                launch: None,
             }
         );
         params.pop();

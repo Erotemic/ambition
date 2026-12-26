@@ -286,6 +286,9 @@ pub(crate) fn tall_body_size(sprite_content: &ambition_platformer2d::sprite_shee
 /// disappears, and the coins are the acknowledgement — the same trade the block
 /// payout makes, for the same reason.
 ///
+/// An item is hers only in her own live room: two live rooms have the same
+/// coordinates.
+///
 /// the ranking stays Mary-O's. The engine's exclusive-slot replacement is
 /// correct and general; *"a weaker form may not replace a stronger one"* is a
 /// statement about this game's progression.
@@ -294,12 +297,14 @@ pub fn refuse_a_weaker_form_pickup(
     items: Query<(Entity, &ambition_platformer2d::world_items::WorldItem)>,
     mut players: Query<
         (
+            Entity,
             &ae::BodyKinematics,
             Option<&WornEquipment>,
             Option<&mut ambition_platformer2d::characters::actor::BodyWallet>,
         ),
         With<PlayerEntity>,
     >,
+    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -309,12 +314,12 @@ pub fn refuse_a_weaker_form_pickup(
     let forms: &crate::forms::MaryOForms = &forms_row;
     // Each player body. An item that one player takes is gone for the next.
     let mut taken = Vec::new();
-    for (body, worn, mut wallet) in &mut players {
+    for (player, body, worn, mut wallet) in &mut players {
         use ae::AabbExt as _;
         let body_aabb = ae::Aabb::new(body.pos, body.size() * 0.5);
         let rank = worn_form_rank(forms, worn);
         for (entity, item) in &items {
-            if taken.contains(&entity) || !body_aabb.strict_intersects(item.aabb()) {
+            if taken.contains(&entity) || live.of(player) != live.of(entity) || !body_aabb.strict_intersects(item.aabb()) {
                 continue;
             }
             let ambition_platformer2d::world_items::WorldItemPayload::Equip(row) = &item.payload;

@@ -55,6 +55,11 @@ pub fn app_with(road: Road, modules: &[fn() -> ModuleDescriptor]) -> App {
             ExtensionSet::Phase(phases::HIT_REACTION).after(ExtensionSet::Phase(phases::TECHNIQUE_EXECUTION)),
         ),
     );
+    app.add_systems(
+        Update,
+        ambition_platformer2d::combat::extension::reaction::press_parry_answers
+            .before(ExtensionSet::Phase(phases::MODULE_ENTITY_TICK)),
+    );
     match road {
         Road::Linked => {
             for module in modules {

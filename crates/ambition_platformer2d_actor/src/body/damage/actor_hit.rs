@@ -336,10 +336,6 @@ pub(crate) fn apply_actor_hit(
             }
         };
         let shield_tuning = motion_model.shield_tuning();
-        // `Copy` reads taken before the guard borrows the velocity.
-        let victim_facing = em.kin.facing;
-        let victim_pos = em.kin.pos;
-        let victim_size = em.kin.size();
         // A body beaten at a floor takes no more than brings it there; the
         // blast zone is not a blow, and still ends it.
         // The higher of the scene's floor and the one the body's owner holds;
@@ -365,66 +361,38 @@ pub(crate) fn apply_actor_hit(
             }
             _ => taken,
         };
-        let resolution = if event.mode == ambition_combat::HitMode::Capture {
-            ambition_damage::resolve_capture_damage(Some(&mut *em.health), damage, mortality)
-        } else {
-            ambition_damage::resolve_body_hit(
-                reaction,
-                combat,
-                Some(&mut *em.health),
-                // No actor archetype wears equipment armor today; the resolver
-                // supports it generically, but nothing threads a `WornEquipment` here.
-                None,
+        let repeat_window_s = ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S;
+        let resolution = ambition_damage::strike::receive_strike(
+            event,
+            ambition_damage::strike::ReceivingBody {
+                combat: &mut *combat,
+                health: Some(&mut *em.health),
+                // No creature wears an armor row today.
+                armor: None,
                 wallet_shield,
-                ambition_damage::GuardUnderFire::offered_to(
-                    event.knockback.as_ref(),
-                    &mut *em.shield,
-                    shield_tuning,
-                    &mut em.kin.vel,
-                    victim_size,
-                ),
-                victim_facing,
-                victim_pos,
-                event.guard_position(event.volume.center(), gravity_dir),
+                shield: &mut *em.shield,
+                shield_tuning,
+                kinematics: &mut *em.kin,
                 gravity_dir,
-                damage,
-                1.0,
-                mortality,
-                ambition_damage::BodyHitFeel {
-                    hit_flash: 0.16,
-                    // SCALED BY THE MATCH'S RULE, so a game whose moves author
-                    // their own multi-hit cadence can say it has no blanket window
-                    // — see `CombatRules::hit_repeat_window_scale`. An
-                    // undeclared world multiplies by `1.0`.
-                    //
-                    // ⭐ AND NOT ARMED BY A MOVE'S OWN STRIKE. The window is a
-                    // repeat guard for hits with no ledger of their own (a body's
-                    // contact, a hazard). A move's volume keeps one per pulse
-                    // (`HitboxHits`, handed along contiguous windows), so a
-                    // second hit from it is a separate pulse its author wrote: a
-                    // drill, a flurry, a confirm into a string. A window armed
-                    // here would swallow every pulse closer than 0.2 s, and the
-                    // Lunge's flurry landed one hit in four. A window armed by
-                    // anything else still holds a move's strike off.
-                    // A body that takes blows standing has no repeat window: two
-                    // blows in one window both land.
-                    damage_invuln_time: if event.attacker_move_instance.is_some()
-                        || blows == ambition_combat::components::BlowResponse::Stands
-                    {
-                        0.0
-                    } else {
-                        ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
-                    },
-                    block_hit_flash: 0.16,
-                    block_invuln_floor: ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
-                        * feel.hit_repeat_window_scale,
-                    armor_hitstop_time: 0.070,
-                    block_hitlag_s: ambition_damage::block_hitlag(&feel, event.damage, event.properties.hitlag_scale, heavy_attacker),
-                },
                 evading,
-                the_world_kills,
-            )
-        };
+            },
+            ambition_damage::strike::StrikeTerms {
+                damage,
+                multiplier: 1.0,
+                mortality,
+                impact: event.volume.center(),
+                heavy_attacker,
+                window: if blows == ambition_combat::components::BlowResponse::Stands {
+                    ambition_damage::strike::RepeatWindow::None
+                } else {
+                    ambition_damage::strike::RepeatWindow::Unledgered { seconds: repeat_window_s }
+                },
+                hit_flash: 0.16,
+                block_hit_flash: 0.16,
+                block_window: repeat_window_s * feel.hit_repeat_window_scale,
+            },
+            &feel,
+        );
         let reception = writers.receptions.record(actor_entity, event, resolution);
         if resolution == ambition_damage::BodyHitResolution::Ignored {
             return false;

@@ -70,7 +70,7 @@ use ambition_time::time_control::{ClockRequester, ClockResetRequest};
 /// THIS body (blink length, i-frame window), not whether it lands. The player
 /// and actors pass different numbers; the rule is one.
 #[derive(Clone, Copy, Debug)]
-pub struct BodyHitFeel {
+pub(crate) struct BodyHitFeel {
     /// Damage-blink armed on a damaging hit.
     pub hit_flash: f32,
     /// Post-hit i-frame window armed on a damaging hit.
@@ -94,7 +94,7 @@ pub struct BodyHitFeel {
 /// Only where hitlag is per body: both bodies of a contact hold for the same
 /// time, so the attacker does not pay a freeze that the defender skips. Where a
 /// connect stops the world, a block does not stop it.
-pub fn block_hitlag(feel: &ambition_combat::feel::FeelTuning, damage: i32, hitlag_scale: f32, heavy: bool) -> f32 {
+pub(crate) fn block_hitlag(feel: &ambition_combat::feel::FeelTuning, damage: i32, hitlag_scale: f32, heavy: bool) -> f32 {
     if feel.world_freezes_on_hit {
         return 0.0;
     }
@@ -106,7 +106,7 @@ pub fn block_hitlag(feel: &ambition_combat::feel::FeelTuning, damage: i32, hitla
 /// one argument rather than three, because the three costs are one decision.
 /// A caller that could pass the state without the velocity would be a caller
 /// that could take the block and forget the shove.
-pub struct GuardUnderFire<'a> {
+pub(crate) struct GuardUnderFire<'a> {
     pub state: &'a mut ae::BodyShieldState,
     pub tuning: ae::ShieldTuning,
     /// The defender's own velocity. A block costs SPACE as well as integrity
@@ -209,6 +209,7 @@ pub struct BodyHitResolved {
 }
 
 pub mod ray_jump;
+pub mod strike;
 pub mod wounds;
 pub mod reception;
 pub mod extension;
@@ -287,7 +288,7 @@ impl HitMortality {
 
 /// The captor already won the defense check. Apply the authored amount
 /// once, without a second launch, hit pause, or protection timer.
-pub fn resolve_capture_damage(
+pub(crate) fn resolve_capture_damage(
     health: Option<&mut BodyHealth>,
     damage: i32,
     mortality: HitMortality,
@@ -311,7 +312,7 @@ pub fn resolve_capture_damage(
 ///   mortality is `Kill` empties the pool once it lands.
 /// - `health: None` (headless test bodies) resolves as damaged-but-undying.
 #[allow(clippy::too_many_arguments)]
-pub fn resolve_body_hit(
+pub(crate) fn resolve_body_hit(
     reaction: ae::hit_response::HitReaction,
     combat: &mut BodyCombat,
     mut health: Option<&mut BodyHealth>,
@@ -667,75 +668,34 @@ pub(crate) fn handle_player_damage_events(
         .as_ref()
         .map(|k| k.impact_pos)
         .unwrap_or_else(|| damage.volume.center());
-    // THE shared mechanics: shield block (the body's RESOLVED guard —
-    // `resolve_shield` is ability-gated and dash-blocked, invariant I3),
-    // difficulty-scaled damage, death flag, hit-flash + i-frame arming.
-    // Difficulty is player POLICY: easy halves incoming damage, hard doubles
-    // it, plus the fine-grained gameplay multiplier and assist factor.
-    // read BEFORE the guard borrows the velocity mutably: both live on
-    // `BodyKinematics`, and `pos`/`facing` are `Copy`.
-    let facing_now = clusters.kinematics.facing;
-    let pos_now = clusters.kinematics.pos;
-    let size_now = clusters.kinematics.size();
-    // The mercy window is against the NEXT attack. A drill or a flurry is one
-    // attack with several pulses its author wrote, so its own window does not
-    // hold off the rest of it (the actor road's rule, `actor_hit.rs`).
-    let strike_use = damage.strike_use();
-    if strike_use == Some(combat.damage_invuln_use) {
-        combat.damage_invuln_timer = 0.0;
-    }
-    let resolution = if damage.mode == ambition_combat::HitMode::Capture {
-        resolve_capture_damage(player_health.as_deref_mut(), damage.damage, player_mortality(undying))
-    } else {
-        resolve_body_hit(
-            damage.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction),
-            combat,
-            player_health.as_deref_mut(),
+    let resolution = strike::receive_strike(
+        &damage,
+        strike::ReceivingBody {
+            combat: &mut *combat,
+            health: player_health.as_deref_mut(),
             armor,
             wallet_shield,
-            GuardUnderFire::offered_to(
-                damage.knockback.as_ref(),
-                clusters.shield,
-                tuning.shield,
-                &mut clusters.kinematics.vel,
-                size_now,
-            ),
-            facing_now,
-            pos_now,
-            damage.guard_position(impact_pos, gravity_dir),
+            shield: &mut *clusters.shield,
+            shield_tuning: tuning.shield,
+            kinematics: &mut *clusters.kinematics,
             gravity_dir,
-            damage.damage,
-            difficulty_multiplier,
-            player_mortality(undying),
-            BodyHitFeel {
-                hit_flash: 0.20,
-                // SCALED BY THE MATCH'S RULE. This road's own window is Mario-style
-                // mercy invincibility, which is right for the game that authored it
-                // and wrong for a fighter — a platform fighter declares `0.0` and
-                // leaves repeat protection to the strike's own per-target dedup.
-                damage_invuln_time: feel.knockback_invulnerability_time * feel.hit_repeat_window_scale,
-                block_hit_flash: 0.0,
-                block_invuln_floor: 0.12,
-                armor_hitstop_time: 0.070,
-                block_hitlag_s: block_hitlag(&feel, damage.damage, damage.properties.hitlag_scale, heavy_attacker),
-            },
-            // The player's knockback i-frames are 0.75s — the longest window in the
-            // game, armed by the very launch that throws them off the stage.
-            facts.evading(),
-            damage.source.is_the_worlds_kill(),
-        )
-    };
-    // Worn armor and the wallet absorb a whole attack, so the window they open
-    // stands against the rest of its pulses too.
-    match resolution {
-        BodyHitResolution::Damaged { damage, .. } if damage > 0 => {
-            combat.damage_invuln_use = strike_use.unwrap_or(0);
-        }
-        BodyHitResolution::Armored | BodyHitResolution::WalletShielded { .. } => {
-            combat.damage_invuln_use = 0;
-        }
-        _ => {}
-    }
+            evading: facts.evading(),
+        },
+        strike::StrikeTerms {
+            damage: damage.damage,
+            // Difficulty is the player's: easy halves the damage, hard doubles
+            // it, with the fine multiplier and the assist factor.
+            multiplier: difficulty_multiplier,
+            mortality: player_mortality(undying),
+            impact: impact_pos,
+            heavy_attacker,
+            window: strike::RepeatWindow::Mercy { seconds: feel.knockback_invulnerability_time },
+            hit_flash: 0.20,
+            block_hit_flash: 0.0,
+            block_window: 0.12,
+        },
+        &feel,
+    );
     let reception = death_writers.receptions.record(player_entity, &damage, resolution);
     for ignored in damage_events.iter().skip(1) {
         death_writers.receptions.record(player_entity, ignored, BodyHitResolution::Ignored);

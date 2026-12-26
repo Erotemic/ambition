@@ -196,10 +196,12 @@ title: frontier_prospector
         -> Deal me in — 40g <<if condition_pair("poker.can_sit", "@initiator", "wet_whistle")>>
             Elias: Pull up a chair. I'll hold your coat.
             <<command "poker.sit" "@initiator" "wet_whistle">>
-        -> Is there a game with no money in it?
+        -> Is there a game with no money in it? <<if verdict("world.flag_set", "west_galwah_shot") == "satisfied">>
+            Elias: Not just now. He left his buttons here in a jar. I've put it up on the shelf, where nobody'll play with them.
+        -> Is there a game with no money in it? <<if verdict("world.flag_set", "west_galwah_shot") != "satisfied">>
             Elias: Fia and Galwah play for buttons, the two of them. Go easy on the buttons.
             <<command "poker.sit" "@initiator" "wet_whistle_friendly">>
-        -> Do they play anything slower? <<if condition("rummy.open", "wet_whistle")>>
+        -> Do they play anything slower? <<if condition("rummy.open", "wet_whistle") && verdict("world.flag_set", "west_galwah_shot") != "satisfied">>
             <<if verdict("world.flag_set", "rummy.wet_whistle.winner.player") == "satisfied">>
                 Elias: Rummy. You know that. Fia wrote your score down and underlined it.
             <<elseif verdict("world.flag_set", "rummy.wet_whistle.lost") == "satisfied">>

@@ -146,45 +146,123 @@ title: business_professor
 -> What is synergy?
     Gail: Two departments do the work of three and are paid as one. The difference is synergy.
     Gail: It's on the exam.
--> Who is in the armour at the back?
-    Gail: Mr. Zorlack. He asked for a class on personnel management. I gave him my old course materials, and he has been bringing me questions from his work back home.
-    Gail: I had to look up what a quarterdeck was.
 -> ‹go›
 ===
-title: business_zorlack
+
+// Sybil & Associates. Everybody on the staff is Sybil, and nobody says so
+// (story: characters/syble.md). They do not discuss clients.
+title: business_sybil_reception
 ---
-<<present_speaker "npc_ninja_shadow_oni_leader">>
-<<if verdict("world.flag_set", "business_zorlack_met") == "satisfied">>
-    Zorlack: Still no interview. I checked my mailbox before I came to class.
-<<elseif verdict("world.flag_set", "business_zorlack_met") == "not_satisfied">>
-    <<command "world.set_flag" "business_zorlack_met" true>>
-    Zorlack: You are not the recruiter. Good. I have rehearsed for the recruiter, and not for you.
+<<present_speaker "npc_sybil">>
+Receptionist: Good afternoon. Do you have an appointment?
+-> I'm just looking.
+    Receptionist: Then have a seat. The seats are free. Everything else is by the hour.
+-> What do you do here?
+    Receptionist: We send people. An audience, a queue, a reference, a cousin for a wedding.
+    Receptionist: You tell us how many, and what they should wear.
+-> Who are your clients?
+    Receptionist: I couldn't say. That's in the price.
+-> ‹go›
+===
+
+title: business_sybil_client
+---
+<<present_speaker "npc_sybil">>
+Visitor: I'm a satisfied client. I'm satisfied until half past five.
+-> What did you hire them for?
+    Visitor: I can't discuss it. I was very happy with it.
+-> And after half past five?
+    Visitor: I have a christening.
+-> ‹go›
+===
+
+title: business_sybil_stair
+---
+<<present_speaker "npc_sybil">>
+Guard: Offices are up the stair. The lift up there doesn't stop. Step on when the floor's level, and step off the same way.
+-> What if I miss my floor?
+    Guard: Stay on. It goes over the top and comes down again. People worry about the top. It's fine.
+-> Have we met?
+    Guard: At the desk, probably. Everybody comes past the desk.
+-> ‹go›
+===
+
+title: business_sybil_director
+---
+<<present_speaker "npc_sybil">>
+Director: Again, please. You laugh on the second line, you settle, and somebody at the back coughs.
+-> What's this for?
+    Director: A comedy. It opens on Thursday with forty seats sold. The house has three hundred.
+-> Is the play any good?
+    Director: The coughing is excellent.
+-> ‹go›
+===
+
+title: business_sybil_audience
+---
+<<present_speaker "npc_sybil">>
+Audience: I can't talk. I'm about to be delighted.
+===
+
+title: business_sybil_queue
+---
+<<present_speaker "npc_sybil">>
+Woman in the queue: I'm keeping this place for a client. He'll be here at four.
+-> What's the queue for?
+    Woman in the queue: Permits. The window opens at four as well.
+-> Can I go in front of you?
+    Woman in the queue: No. That's the one thing he paid for.
+-> ‹go›
+===
+
+title: business_sybil_mother
+---
+<<present_speaker "npc_sybil">>
+Mother: You're early, love. He isn't due until seven. Mind the gravy.
+-> Who's coming to dinner?
+    Mother: My son, on Sundays. He told us about his mother's cooking, and I've nearly got it.
+-> Is he really your son?
+    Mother: From seven until ten.
+-> ‹go›
+===
+
+title: business_sybil_brother
+---
+<<present_speaker "npc_sybil">>
+Brother: I'm the brother. I owe him money, and tonight I say sorry about it.
+-> Do you pay him back?
+    Brother: It's his money. He gave it to me on Tuesday, for the scene.
+-> ‹go›
+===
+
+title: business_sybil_owner
+---
+<<present_speaker "npc_sybil">>
+<<if verdict("world.flag_set", "business_sybil_met") == "satisfied">>
+    Sybil: Hello again. What can I get you, and how many?
+<<elseif verdict("world.flag_set", "business_sybil_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_sybil_met" true>>
+    Sybil: Most people write first. Come in, though. You've done the stairs.
 <<else>>
     <<stop>>
 <<endif>>
-<<jump business_zorlack__topics>>
+<<jump business_sybil_owner__topics>>
 ===
 
-title: business_zorlack__topics
+title: business_sybil_owner__topics
 ---
--> Why did you come to the college?
-    Zorlack: Synergy 101. Sixty-five thousand five hundred and thirty-five Zorlacks led the clan before me, and none of them took a class.
-    Zorlack: The wall at home has a place for each of us. Mine is the last one. Nobody has told me what comes after the wall.
-    Zorlack: I have a very good record as a clan leader. The careers office tells me I should put it on one page.
-    <<jump business_zorlack__topics>>
--> What jobs have you applied for?
-    Zorlack: Management. The last application asked for the number of people who report to me. I entered the whole clan. The form only accepted two digits.
-    <<jump business_zorlack__topics>>
--> What is your clan doing while you study?
-    Zorlack: We have been hired to guard a shipment. I have a good duelist who can organize the watches while I attend class. I go back when I am needed.
-    <<jump business_zorlack__topics>>
--> Why wear armour to the college?
-    Zorlack: The careers office asked the same. Their dress code says: bring your whole self, in a navy suit.
-    Zorlack: This armour belonged to my grandfather. I had it polished. I will purchase a suit if they insist.
-    Zorlack: I have not been given an interview.
-    <<jump business_zorlack__topics>>
--> How are the classes going?
-    Zorlack: We are studying the allocation of resources. I asked if we could use an actual watch roster for the exercise. The professor gave me a spreadsheet.
-    <<jump business_zorlack__topics>>
+-> Are you in charge?
+    Sybil: Sybil. I'm the one on the roof.
+    <<jump business_sybil_owner__topics>>
+-> Where do you find your staff?
+    Sybil: I've never had to advertise. They all come recommended.
+    <<jump business_sybil_owner__topics>>
+-> Do you ever turn a job down?
+    Sybil: If I can't promise it, I don't sell it. That's most of the ones I turn down.
+    Sybil: The rest I just didn't like.
+    <<jump business_sybil_owner__topics>>
+-> What's the microphone for?
+    Sybil: Ballads. After six, with the door shut.
+    <<jump business_sybil_owner__topics>>
 -> ‹go›
 ===

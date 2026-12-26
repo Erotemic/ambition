@@ -730,8 +730,17 @@ pub struct CharacterCatalogEntry {
     /// one, and the Hall of Characters drew comparable humanoids across a 2x
     /// range: the goblin taller than the robots, one goblin half the other
     /// .
+    ///
+    /// A row of a game that has a metric scale states [`Self::height_cm`]
+    /// instead, and [`CharacterCatalogData::resolve_heights`] writes this.
     #[serde(default)]
     pub standing_height: Option<f32>,
+    /// How tall this character is, in centimetres: the authored fact of a
+    /// person. The catalog's
+    /// [`CharacterCatalogData::world_units_per_metre`] turns it into
+    /// [`Self::standing_height`]. A row states one of the two.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height_cm: Option<f32>,
     /// The boxes of the body's ordinary smaller forms (crouch, crawl, slide,
     /// ball), each a share of its standing box or a box of its own. Absent:
     /// the engine's (`BodyForms::ENGINE`). A field the row leaves out is the
@@ -1462,6 +1471,10 @@ pub struct CharacterCatalogData {
     /// it, so two games may both author a `"striker"` without colliding.
     #[serde(default)]
     pub autonomous_profiles: BTreeMap<String, crate::brain::BrainProfile>,
+    /// The scale of this game: how many world px a metre is. One file of the
+    /// cast states it, and each `height_cm` is read with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_units_per_metre: Option<f32>,
     /// Named movement feels that rows share through `axis_tuning_preset`. One
     /// statement of a feel for all the forms of a character, so a form cannot
     /// jump differently from the others by a copy that drifted. Namespaced per
@@ -1512,6 +1525,7 @@ impl CharacterCatalogData {
         // Every field, so a new one is a compile error here until it merges.
         let Self {
             autonomous_profiles,
+            world_units_per_metre,
             axis_tuning_presets,
             locomotion_presets,
             brain_presets,
@@ -1522,6 +1536,13 @@ impl CharacterCatalogData {
             characters,
         } = other;
         let mut twice = Vec::new();
+        if world_units_per_metre.is_some() {
+            if self.world_units_per_metre.is_some() {
+                twice.push("world_units_per_metre".to_owned());
+            } else {
+                self.world_units_per_metre = world_units_per_metre;
+            }
+        }
         table("autonomous_profiles", &mut self.autonomous_profiles, autonomous_profiles, &mut twice);
         table("axis_tuning_presets", &mut self.axis_tuning_presets, axis_tuning_presets, &mut twice);
         table("locomotion_presets", &mut self.locomotion_presets, locomotion_presets, &mut twice);
@@ -1538,6 +1559,77 @@ impl CharacterCatalogData {
             }
         }
         twice
+    }
+
+    /// Turn each `height_cm` into a `standing_height`, once the whole cast is
+    /// together: a row is in one file and the scale in another. Returns the
+    /// characters whose height cannot be read, with the reason.
+    pub fn resolve_heights(&mut self) -> Vec<(String, String)> {
+        let scale = self.world_units_per_metre;
+        let mut refused = Vec::new();
+        for (id, row) in &mut self.characters {
+            let Some(cm) = row.height_cm else { continue };
+            let problem = match scale {
+                _ if !(cm.is_finite() && cm > 0.0) => Some(format!("`height_cm` is {cm}: a height is more than 0")),
+                None => Some("`height_cm` needs the `world_units_per_metre` of the catalog, and no file states it".to_owned()),
+                Some(scale) if !(scale.is_finite() && scale > 0.0) => Some(format!("`world_units_per_metre` is {scale}: a scale is more than 0")),
+                Some(scale) => {
+                    let height = cm * scale / 100.0;
+                    match row.standing_height {
+                        // The same value is this function's own, from an earlier read.
+                        Some(stated) if stated != height => Some("the row states `height_cm` and `standing_height`: state only `height_cm`".to_owned()),
+                        _ => {
+                            row.standing_height = Some(height);
+                            None
+                        }
+                    }
+                }
+            };
+            refused.extend(problem.map(|problem| (id.clone(), problem)));
+        }
+        refused
+    }
+}
+
+#[cfg(test)]
+mod height_tests {
+    use super::super::try_parse_catalog;
+    use super::*;
+
+    fn cast(scale: &str, row: &str) -> CharacterCatalogData {
+        try_parse_catalog(&format!(
+            r#"({scale} characters: {{ "p": (display_name: "P", manifest: "p.ron", tier: MainHall, body_kind: Standard, composition: None,
+                default_brain: "b", default_action_set: "a", tags: [], {row}) }})"#
+        ))
+        .expect("parses")
+    }
+
+    #[test]
+    fn a_height_in_centimetres_is_read_with_the_scale_of_the_game() {
+        let mut data = cast("world_units_per_metre: Some(50.0),", "height_cm: Some(170.0)");
+        assert!(data.resolve_heights().is_empty());
+        assert_eq!(data.characters["p"].standing_height, Some(85.0));
+        assert!(data.resolve_heights().is_empty(), "a second read changes nothing");
+        assert_eq!(data.characters["p"].standing_height, Some(85.0));
+    }
+
+    #[test]
+    fn the_scale_can_be_in_another_file_than_the_row() {
+        let mut data = cast("", "height_cm: Some(170.0)");
+        assert_eq!(data.clone().resolve_heights().len(), 1, "no file states the scale");
+        let shared = try_parse_catalog("(world_units_per_metre: Some(50.0))").expect("parses");
+        assert!(data.merge(shared.clone()).is_empty());
+        assert!(data.resolve_heights().is_empty());
+        assert_eq!(data.merge(shared), ["world_units_per_metre"], "one file states the scale");
+    }
+
+    #[test]
+    fn a_row_states_its_height_one_time() {
+        let mut data = cast("world_units_per_metre: Some(50.0),", "height_cm: Some(170.0), standing_height: Some(70.0)");
+        assert_eq!(data.resolve_heights().len(), 1);
+        let mut old = cast("world_units_per_metre: Some(50.0),", "standing_height: Some(70.0)");
+        assert!(old.resolve_heights().is_empty());
+        assert_eq!(old.characters["p"].standing_height, Some(70.0), "a height in world px stays as it is");
     }
 }
 

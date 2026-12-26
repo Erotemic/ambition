@@ -10,19 +10,29 @@
 // Current architecture: `docs/systems/actors-brains-and-character-content.md`.
 // Authoring workflow: `docs/recipes/adding-a-character.md`.
 //
-// HOW TALL A PERSON IS (Jon, 2026-10-12). The robot is a SHORT character: he
-// stands about 65% as tall as The Director. A `Standard` body with no
-// `standing_height` is the robot's 48. A person states their own, at the
-// scale where the robot's 48 is 124 cm: `standing_height` = cm x 48 / 124.
-// The Director's 190 cm is 73.5, Jeff Hinter's 178 cm is 68.9, Ramen Nujan's
-// 168 cm is 65. The row's comment gives the height meant, in centimetres. It
-// is a cartoon: the heights are for people to differ by, not a record.
+// HOW TALL A PERSON IS (Jon, 2026-12-25). A person's row states `height_cm`: the
+// height of the person in centimetres. `world_units_per_metre` below makes a
+// size in the game from it. The robot is a SHORT character: his body is 48
+// units, so he is 99 cm. His size is fixed. When people look too small or too
+// large, change the scale and not the rows. The Director is 190 cm, Jeff Hinter
+// 178 cm and Ramen Nujan 168 cm. It is a cartoon: the heights are for people to
+// differ by, not a record.
+//
+// A row with `standing_height` (world units) has the size of the old scale,
+// where 48 units were 124 cm. The rescaling campaign moves these rows
+// (`docs/planning/game/rescaling-campaign.md`). Do not write a new one for a
+// person.
 //
 // A row that states how its body moves (`locomotion` or `locomotion_preset`) is
 // a character this game builds. Its move table, if it has one, is its file under
 // `movesets/`; every other fact of the character is its row.
 
 (
+    // The scale of Ambition. A metre is this many world units, so the robot's
+    // 48 units are 99 cm. The sizes of doors and furniture are in
+    // `docs/authoring/level-design-guide.md`.
+    world_units_per_metre: Some(48.5),
+
     // Reusable autonomous-controller profiles, by name — the second of the
     // three authorities (D73 / the overnight campaign). Several characters name
     // one of these and keep their own bodies, which is what an enemy ARCHETYPE

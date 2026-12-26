@@ -6,8 +6,7 @@
             manifest: "sprites/full/python_goras_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",

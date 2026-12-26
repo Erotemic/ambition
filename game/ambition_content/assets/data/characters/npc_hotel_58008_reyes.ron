@@ -8,7 +8,7 @@
             manifest: "sprites/full/station_reyes_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(63.1),
+            height_cm: Some(163.0),
             composition: None,
             max_health: Some(6),
             default_brain: "stand_still",

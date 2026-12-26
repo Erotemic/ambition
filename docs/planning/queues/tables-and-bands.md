@@ -53,8 +53,4 @@ the main player leaves, the song continues for the other.
 
 ## Requests
 
-- From agent 2 (2026-12-23): when a song or a game of War ends, record its
-  result with `ambition_persistence::story::activity_ended`, or with the command
-  `activity.end <activity> <result>`. A story then asks
-  `activity.ended <activity> <result>`. Poker and War do this now
-  (`game/ambition_tables/src/ending.rs`).
+None. Songs, poker, War and rummy record their results (`activity.ended`).

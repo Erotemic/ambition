@@ -16,6 +16,7 @@ use ae::navigation::{NavNext, RouteWait};
 use ae::{AbilitySet, Aabb, BodyBaseSize, BodyClusterScratch, MotionFrame, Vec2, World};
 use ae::frame::BodyMaterial;
 
+use super::flight::FlightMap;
 use super::graph::BuildCost;
 use super::{GroundMap, NavFrame, NavGraph, NavMotion, RefinementWork};
 use crate::collision::{GeometryRevision, RoomCollision};
@@ -58,11 +59,16 @@ impl NavBand {
     /// One band along the floor (px).
     pub const LENGTH: f32 = 2560.0;
 
+    /// Whether a room of this size is wider than a band and its two neighbours.
+    pub fn divides(room: Vec2, side: Vec2) -> bool {
+        (room * side).length() > 3.0 * Self::LENGTH
+    }
+
     /// The band for a body at `feet` that wants to get to `goals`. `None`, the
     /// whole room, when the room is no wider than a band and its two
     /// neighbours, or when a goal is not in them.
     pub fn of(room: Vec2, side: Vec2, feet: Vec2, goals: impl IntoIterator<Item = Vec2>) -> Option<Self> {
-        if (room * side).length() <= 3.0 * Self::LENGTH {
+        if !Self::divides(room, side) {
             return None;
         }
         let band = Self((feet.dot(side) / Self::LENGTH).floor() as i32);
@@ -131,6 +137,18 @@ impl NavGraphKey {
     /// ([`geometry_stamp`]).
     pub fn room_stamp(&self) -> u64 {
         self.room
+    }
+
+    /// Whether the graph of this key moves a body through each of its links: the
+    /// one method that takes long.
+    pub fn is_simulated(&self) -> bool {
+        self.method == GraphMethod::Native
+    }
+
+    /// The part of a wide room that has links, by its number along the floor;
+    /// `None` is the whole room.
+    pub fn band_index(&self) -> Option<i32> {
+        self.band.map(|band| band.0)
     }
 
     /// What the body's [`NavMotion`] is a function of: this key without its
@@ -325,22 +343,43 @@ impl NavGraphCache {
         }
         self.builds += 1;
         let ground = self.ground(&key, world);
-        let span = key.band.map(NavBand::span);
-        // The air does not depend on the band.
-        let whole = key.in_band(None);
-        let air = self.graphs.iter().filter(|(known, _)| known.in_band(None) == whole)
-            .find_map(|(_, graph)| graph.as_ref()?.flight.clone());
-        let graph = ground.and_then(|ground| match key.method {
-            GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &key.probe_body(), key.frame, ground, span)),
-            GraphMethod::Native => self.motion(&key).and_then(|motion| {
-                NavGraph::build_on_ground(world, exits, &key.probe_body(), key.frame, motion, pool, None, ground, span, air)
-            }),
-            GraphMethod::Estimated => self.motion(&key).map(|motion| {
-                NavGraph::estimate_on_ground(world, exits, &key.probe_body(), key.frame, &motion.envelope, ground, span)
-            }),
-        });
+        let air = self.air(&key);
+        if key.method != GraphMethod::Ground {
+            self.motion(&key);
+        }
+        let motion = self.kept_motion(&key).flatten();
+        let graph = ground.and_then(|ground| build_graph(&key, world, exits, motion, ground, air, pool));
         self.insert(key, graph);
         self.graphs.iter().find(|(known, _)| *known == key).and_then(|(_, graph)| graph.as_ref())
+    }
+
+    /// The air of `key`'s room for its body, from a kept graph: it does not
+    /// depend on the band.
+    fn air(&self, key: &NavGraphKey) -> Option<Arc<FlightMap>> {
+        let whole = key.in_band(None);
+        self.graphs.iter().filter(|(known, _)| known.in_band(None) == whole)
+            .find_map(|(_, graph)| graph.as_ref()?.flight.clone())
+    }
+
+    /// All that a build of `key`'s graph on another thread needs.
+    pub fn order(&mut self, key: NavGraphKey, world: Arc<World>, exits: &[Aabb]) -> NavGraphOrder {
+        NavGraphOrder {
+            ground: self.ground(&key, &world),
+            motion: self.kept_motion(&key).map(|motion| motion.cloned()),
+            air: self.air(&key),
+            key,
+            world,
+            exits: exits.to_vec(),
+        }
+    }
+
+    /// Keep what an order built.
+    pub fn keep_built(&mut self, built: BuiltNavGraph) {
+        if let Some(motion) = built.measured {
+            self.keep_motion(&built.key, motion);
+        }
+        self.builds += 1;
+        self.insert(built.key, built.graph);
     }
 
     /// Validate selected realizations over the estimated graph for these inputs.
@@ -409,6 +448,55 @@ impl NavGraphCache {
     /// Each kept key and its graph.
     pub fn iter(&self) -> impl Iterator<Item = (&NavGraphKey, Option<&NavGraph>)> {
         self.graphs.iter().map(|(key, graph)| (key, graph.as_ref()))
+    }
+}
+
+/// A graph to build away from the cache ([`NavGraphCache::order`]).
+pub struct NavGraphOrder {
+    key: NavGraphKey,
+    world: Arc<World>,
+    exits: Vec<Aabb>,
+    ground: Option<Arc<GroundMap>>,
+    motion: Option<Option<NavMotion>>,
+    air: Option<Arc<FlightMap>>,
+}
+
+/// What a [`NavGraphOrder`] built, for [`NavGraphCache::keep_built`].
+pub struct BuiltNavGraph {
+    pub key: NavGraphKey,
+    graph: Option<NavGraph>,
+    /// The body's motion, when the build had to measure it.
+    measured: Option<Option<NavMotion>>,
+}
+
+impl NavGraphOrder {
+    /// Build it on this thread. The same graph as the cache builds.
+    pub fn build(self) -> BuiltNavGraph {
+        let known = self.motion.is_some();
+        let motion = self.motion.unwrap_or_else(|| NavMotion::measure(&self.key.probe_body(), self.key.frame));
+        let graph = self.ground.and_then(|ground| {
+            build_graph(&self.key, &self.world, &self.exits, motion.as_ref(), ground, self.air, None)
+        });
+        BuiltNavGraph { key: self.key, graph, measured: (!known).then_some(motion) }
+    }
+}
+
+/// The graph of `key`. `motion` is that of its body; `None` when it has none.
+fn build_graph(
+    key: &NavGraphKey,
+    world: &World,
+    exits: &[Aabb],
+    motion: Option<&NavMotion>,
+    ground: Arc<GroundMap>,
+    air: Option<Arc<FlightMap>>,
+    pool: Option<&bevy_tasks::TaskPool>,
+) -> Option<NavGraph> {
+    let span = key.band.map(NavBand::span);
+    let body = key.probe_body();
+    match key.method {
+        GraphMethod::Ground => Some(NavGraph::connect_ground(world, exits, &body, key.frame, ground, span)),
+        GraphMethod::Native => NavGraph::build_on_ground(world, exits, &body, key.frame, motion?, pool, None, ground, span, air),
+        GraphMethod::Estimated => Some(NavGraph::estimate_on_ground(world, exits, &body, key.frame, &motion?.envelope, ground, span)),
     }
 }
 

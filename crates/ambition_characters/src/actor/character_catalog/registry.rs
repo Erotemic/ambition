@@ -150,14 +150,15 @@ impl CharacterCatalogFragment {
         if provider_id.trim().is_empty() {
             return Err(CharacterCatalogAssemblyError::EmptyProviderId);
         }
-        let catalog = try_parse_catalog(catalog_ron).map_err(|message| {
+        let mut catalog = try_parse_catalog(catalog_ron).map_err(|message| {
             CharacterCatalogAssemblyError::MalformedFragment {
                 provider_id: provider_id.clone(),
                 source: source.clone(),
                 message,
             }
         })?;
-        let validation = validator::validate(&catalog);
+        let mut validation = validator::validate(&catalog);
+        validation.extend(catalog.resolve_heights().into_iter().map(|(id, problem)| format!("character `{id}`: {problem}")));
         if !validation.is_empty() {
             return Err(CharacterCatalogAssemblyError::InvalidFragment {
                 provider_id,
@@ -454,6 +455,8 @@ impl CharacterCatalogRegistry {
         let autonomous_profiles_for_registry = autonomous_profiles.clone();
         let catalog = CharacterCatalog::from_data(CharacterCatalogData {
             autonomous_profiles,
+            // Each provider has its own scale, and its heights are read by now.
+            world_units_per_metre: None,
             axis_tuning_presets,
             locomotion_presets,
             brain_presets,

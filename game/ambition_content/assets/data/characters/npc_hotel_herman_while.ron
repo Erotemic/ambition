@@ -5,7 +5,7 @@
             manifest: "sprites/full/hotel_herman_while_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(68.0),
+            height_cm: Some(176.0),
             composition: None,
             max_health: Some(6),
             default_brain: "stand_still",

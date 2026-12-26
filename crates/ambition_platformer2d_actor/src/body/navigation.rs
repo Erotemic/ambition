@@ -10,6 +10,11 @@
 //! frame. [`RoomNavigation`] keeps it, built whole on first use, so it is the
 //! same on each peer and after each rewind, and no part of a snapshot.
 //!
+//! In a room wider than [`NavBand`] divides, a graph that takes long is built on
+//! another thread. When it can be used is a fact of the simulation, and not of
+//! the machine: [`map_ticks`] ticks after the body first asked
+//! ([`AwaitedMaps`], which a rewind restores). A machine that is late waits.
+//!
 //! NOT SEEN: geometry that is not authored in the room (a gate, a breakable,
 //! a sandbox solid) and a platform that moves. A leg such a thing stops fails,
 //! and the brain plans again.
@@ -20,16 +25,81 @@ use ambition_platformer2d_core as ae;
 use ae::navigation::{ErrandSight, NavAdvice, NavNext, NavigationMethod, NavigationTask, RouteWait};
 use ae::Vec2;
 use ambition_characters::brain::ApproachDemand;
-use ambition_platformer2d_world::navigation::{GroundMap, NavBand, NavGraph, NavGraphCache, NavGraphKey, RefinementWork};
-use bevy::prelude::{Entity, Query, ResMut, Resource};
+use ambition_platformer2d_world::navigation::{BuiltNavGraph, GroundMap, NavBand, NavGraph, NavGraphCache, NavGraphKey, NavGraphOrder, RefinementWork};
+use bevy::prelude::{DetectChangesMut, Entity, Query, ResMut, Resource};
 
 /// How far beside its target a body stands, past its own width (px).
 const TARGET_ROOM: f32 = 12.0;
 /// A target this far above a surface, or less, stands over it (px).
 const TARGET_DEPTH: f32 = 160.0;
 /// The most graphs kept: rooms times body tunings that navigate in them.
-const GRAPHS_KEPT: usize = 16;
+const GRAPHS_KEPT: usize = 32;
 const REFINEMENTS_PER_LEG: usize = 4;
+
+/// How long a body of a wide room waits for the graph of `key` (ticks). In the
+/// longest room (57,344 px) one thread of an optimized build needs 0.05 to 1.5 s
+/// for the graph of a band, 3.9 s for one flier, and 2 to 15 s for the whole room.
+pub fn map_ticks(key: &NavGraphKey) -> u64 {
+    if key.band_index().is_some() { 240 } else { 900 }
+}
+
+/// The graphs whose first question a body remembers.
+const MAPS_AWAITED: usize = 4;
+
+/// The graphs a body of a wide room asked for last, and the tick of each first
+/// question.
+#[derive(bevy::prelude::Component, Clone, Debug, Default, PartialEq)]
+pub struct AwaitedMaps(Vec<(NavGraphKey, u64)>);
+
+impl AwaitedMaps {
+    /// Whether the graph of `key` can be used at `tick`. The first question is
+    /// noted.
+    fn is_due(&mut self, key: NavGraphKey, tick: u64) -> bool {
+        if let Some((_, asked)) = self.0.iter().find(|(known, _)| *known == key) {
+            return tick >= asked + map_ticks(&key);
+        }
+        if self.0.len() >= MAPS_AWAITED {
+            self.0.remove(0);
+        }
+        self.0.push((key, tick));
+        false
+    }
+
+    /// For the checksum of a rewind.
+    pub fn fingerprint(&self) -> u64 {
+        self.0.iter().fold(self.0.len() as u64, |sum, (key, asked)| {
+            ae::navigation::mix(sum ^ key.room_stamp() ^ (asked << 20) ^ key.band_index().map_or(u64::MAX, |band| band as u64))
+        })
+    }
+}
+
+/// The threads that build the graphs asked for ahead of their tick.
+struct MapBuilder {
+    orders: std::sync::mpsc::Sender<NavGraphOrder>,
+    built: std::sync::Mutex<std::sync::mpsc::Receiver<BuiltNavGraph>>,
+    pending: Vec<NavGraphKey>,
+}
+
+impl MapBuilder {
+    fn start() -> Option<Self> {
+        let (orders, work) = std::sync::mpsc::channel::<NavGraphOrder>();
+        let (done, built) = std::sync::mpsc::channel();
+        let work = std::sync::Arc::new(std::sync::Mutex::new(work));
+        // One of four CPUs: the game needs the others.
+        let threads = std::thread::available_parallelism().map_or(1, |cpus| (cpus.get() / 4).clamp(1, 4));
+        let started = (0..threads).filter(|_| {
+            let (work, done) = (work.clone(), done.clone());
+            std::thread::Builder::new().name("route-maps".into()).spawn(move || loop {
+                let order = work.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv();
+                let Ok(order) = order else { break };
+                if done.send(order.build()).is_err() {
+                    break;
+                }
+            }).is_ok()
+        }).count();
+        (started > 0).then_some(Self { orders, built: std::sync::Mutex::new(built), pending: Vec::new() })
+    }
+}
 
 /// This tick's advice, by body. Written again each tick, before the brains
 /// decide; a body with no entry has the default (no place, no answer).
@@ -65,6 +135,10 @@ pub struct RoomNavigation {
     stamps: ambition_platformer2d_world::navigation::GeometryStamps,
     questions: u64,
     refinement: RefinementWork,
+    /// Started on the first order.
+    builder: Option<MapBuilder>,
+    /// A copy of the last world an order was for, by its stamp.
+    ordered_world: Option<(u64, std::sync::Arc<ae::World>)>,
 }
 
 impl Default for RoomNavigation {
@@ -76,6 +150,8 @@ impl Default for RoomNavigation {
             stamps: Default::default(),
             questions: 0,
             refinement: RefinementWork::default(),
+            builder: None,
+            ordered_world: None,
         }
     }
 }
@@ -136,11 +212,70 @@ impl RoomNavigation {
         self.graphs.iter().filter_map(|(_, graph)| graph)
     }
 
+    /// Have the graph of `key` built on the builder's thread, unless it is kept
+    /// or ordered.
+    fn order_ahead(&mut self, world: &ae::World, exits: &[ae::Aabb], key: NavGraphKey) {
+        if self.graphs.get(&key).is_some() || self.builder.as_ref().is_some_and(|builder| builder.pending.contains(&key)) {
+            return;
+        }
+        if self.builder.is_none() {
+            self.builder = MapBuilder::start();
+        }
+        // With no thread, the graph is built when it is due.
+        if self.builder.is_none() {
+            return;
+        }
+        let stamp = key.room_stamp();
+        let world = match &self.ordered_world {
+            Some((known, world)) if *known == stamp => world.clone(),
+            _ => std::sync::Arc::new(world.clone()),
+        };
+        self.ordered_world = Some((stamp, world.clone()));
+        let order = self.graphs.order(key, world, exits);
+        if let Some(builder) = &mut self.builder {
+            if builder.orders.send(order).is_ok() {
+                builder.pending.push(key);
+            }
+        }
+    }
+
+    /// Keep the graphs the builder finished. With `due`, wait for that one if
+    /// it is ordered.
+    fn take_built(&mut self, due: Option<NavGraphKey>) {
+        let Some(builder) = &mut self.builder else { return };
+        let mut lost = false;
+        while !builder.pending.is_empty() {
+            let wait = due.is_some_and(|key| builder.pending.contains(&key));
+            let built = {
+                let from = builder.built.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                if wait { from.recv().map_err(|_| true) } else {
+                    from.try_recv().map_err(|error| error == std::sync::mpsc::TryRecvError::Disconnected)
+                }
+            };
+            match built {
+                Ok(built) => {
+                    builder.pending.retain(|key| *key != built.key);
+                    self.graphs.keep_built(built);
+                }
+                Err(disconnected) => {
+                    lost = disconnected;
+                    break;
+                }
+            }
+        }
+        if lost {
+            self.builder = None;
+        }
+    }
+
     /// The graph for a body of this tuning, in this room and this motion
     /// frame: kept, or built whole now. `None`: the body has no graph there.
     fn graph_of(&mut self, world: &ae::World, exits: &[ae::Aabb], key: NavGraphKey) -> Option<&NavGraph> {
         if !self.in_use.contains(&key) {
             self.in_use.push(key);
+        }
+        if self.graphs.get(&key).is_none() {
+            self.take_built(Some(key));
         }
         self.graphs.get_or_build_measured(key, world, exits,
             bevy::tasks::ComputeTaskPool::try_get().map(|pool| &**pool))
@@ -196,6 +331,9 @@ impl TaskPlace {
 /// OBSERVE: write this tick's [`NavAdvice`] for each body whose brain
 /// navigates.
 pub fn advise_navigation(
+    mut commands: bevy::prelude::Commands,
+    tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
+    mut awaited: Query<&mut AwaitedMaps>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -262,6 +400,8 @@ pub fn advise_navigation(
     cache.in_use.clear();
     cache.graphs.begin_demand();
     cache.by_body.clear();
+    cache.take_built(None);
+    let tick = tick.map_or(0, |tick| tick.0);
     let mut room_edges = std::collections::HashMap::new();
     for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded, journey)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
@@ -472,6 +612,40 @@ pub fn advise_navigation(
                 || (approach.is_some() && target_place.is_none())
                 || task_needs_graph)
         {
+            // A graph of a wide room takes long: it is due a fixed time after
+            // the first question, and until then the body waits.
+            if key.is_simulated() && NavBand::divides(world.size, frame.get().side()) {
+                let due = match awaited.get_mut(entity) {
+                    Ok(mut maps) => {
+                        // Written only for a new question.
+                        let due = maps.bypass_change_detection().is_due(key, tick);
+                        if !due {
+                            maps.set_changed();
+                        }
+                        due
+                    }
+                    Err(_) => {
+                        let mut maps = AwaitedMaps::default();
+                        let due = maps.is_due(key, tick);
+                        commands.entity(entity).insert(maps);
+                        due
+                    }
+                };
+                if !due {
+                    cache.order_ahead(world, exits, key);
+                    let (waypoints, waypoint_count) = waypoints.unwrap_or_default();
+                    advice.by_body.insert(entity, NavAdvice {
+                        errand: if task_needs_graph { ErrandSight::Waiting(RouteWait::Deferred) } else { errand },
+                        waypoints,
+                        waypoint_count,
+                        next: next.unwrap_or_else(|| waiting(RouteWait::Deferred).next),
+                        target_place,
+                        target_shares_surface,
+                        ..waiting(RouteWait::Deferred)
+                    });
+                    continue;
+                }
+            }
             cache.by_body.insert(entity, key);
             let mut refine = None;
             if let Some(graph) = cache.graph_of(world, exits, key) {
@@ -560,6 +734,44 @@ mod tests {
         let key = NavGraphKey::from_stamp(stamp, body.model.spec(), abilities, body.kinematics.canonical_size,
             body.kinematics.material, body.base_size, frame);
         read(cache.graph_of(world, &[], key))
+    }
+
+    /// The key of a walker that jumps, `wider` than its canonical size.
+    fn walker(world: &World, wider: f32) -> NavGraphKey {
+        let abilities = AbilitySet { move_horizontal: true, jump: true, ..AbilitySet::NONE };
+        let body = ae::BodyClusterScratch::new_with_abilities(Vec2::ZERO, abilities);
+        NavGraphKey::new(world, &[], body.model.spec(), abilities, body.kinematics.canonical_size + Vec2::new(wider, 0.0),
+            body.kinematics.material, body.base_size, MotionFrame::from_acceleration(Vec2::new(0.0, GRAVITY)).expect("a pull"))
+    }
+
+    /// A graph ordered ahead is the graph that the tick would build, and it is
+    /// built once.
+    #[test]
+    fn an_ordered_graph_is_the_one_built_at_once() {
+        let world = room();
+        let key = walker(&world, 0.0);
+        let mut at_once = RoomNavigation::default();
+        let built = format!("{:?}", at_once.graph_of(&world, &[], key).map(|graph| &graph.links));
+        let mut ahead = RoomNavigation::default();
+        ahead.order_ahead(&world, &[], key);
+        ahead.order_ahead(&world, &[], key);
+        assert_eq!(format!("{:?}", ahead.graph_of(&world, &[], key).map(|graph| &graph.links)), built);
+        assert_eq!(ahead.builds(), 1);
+    }
+
+    /// A body can use a graph a fixed time after its first question, whatever
+    /// it asks between, and a new graph has its own time.
+    #[test]
+    fn a_map_is_due_a_fixed_time_after_the_first_question() {
+        let world = room();
+        let key = |wider| walker(&world, wider);
+        let mut maps = AwaitedMaps::default();
+        assert!(!maps.is_due(key(0.0), 10));
+        assert!(!maps.is_due(key(1.0), 50));
+        let due = 10 + map_ticks(&key(0.0));
+        assert!(!maps.is_due(key(0.0), due - 1));
+        assert!(maps.is_due(key(0.0), due));
+        assert!(!maps.is_due(key(1.0), due));
     }
 
     /// Two bodies whose frames have one net acceleration and are not one

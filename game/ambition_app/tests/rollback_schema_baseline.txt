@@ -19,6 +19,7 @@ actor.attack_gesture_tuning	component-canonical	AttackGestureTuning	bevy_ggrs ca
 actor.attacker_move_instance	component-canonical	AttackerMoveInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.authored_brain_context	component-canonical	AuthoredBrainContext	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.authored_hurtboxes	component-clone	AuthoredHurtboxes	bevy_ggrs clone snapshot; not in the session checksum
+actor.awaited_route_maps	component-clone	AwaitedMaps	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.body_combat	component-canonical	BodyCombat	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.body_envelope	component-canonical	BodyEnvelope	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.body_melee	component-canonical	BodyMelee	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

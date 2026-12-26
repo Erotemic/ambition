@@ -55,6 +55,31 @@ def catalog_text(table: Path) -> str:
     return base[:end] + "    characters: {\n" + rows + "    },\n" + base[end:]
 
 
+HEIGHT = re.compile(r"^\s*(standing_height|height_cm): Some\(([\d.]+)\)", re.M)
+SCALE = re.compile(r"^\s*world_units_per_metre: Some\(([\d.]+)\)", re.M)
+
+
+def units_per_metre(table: Path) -> float | None:
+    """The scale that the cast of `table` states, or None."""
+    found = [float(m[1]) for path in files(table) for m in SCALE.finditer(path.read_text(encoding="utf-8"))]
+    return found[0] if found else None
+
+
+def height_in_units(row: str, scale: float | None) -> float | None:
+    """The height that the text of a catalog row states, in world units: from
+    its `height_cm` and the scale, or its `standing_height`. None if it states
+    none. As `CharacterCatalogData::resolve_heights` in the engine."""
+    stated = HEIGHT.search(row)
+    if stated is None:
+        return None
+    value = float(stated[2])
+    if stated[1] == "standing_height":
+        return value
+    if scale is None:
+        raise ValueError("a row states `height_cm`, and the catalog states no `world_units_per_metre`")
+    return value * scale / 100
+
+
 def prop_sheets_text(table: Path) -> str:
     """Every prop sheet as one map."""
     found = files(table)

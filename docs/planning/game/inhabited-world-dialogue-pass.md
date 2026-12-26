@@ -115,10 +115,10 @@ left open. Ordinary NPCs have local routines rather than universal knowledge
 of the shipment. The contents, destination, raid result, job outcome,
 and replacement cove boss remain undecided.
 
-The existing `business_zorlack_met` branch provides another opportunity to
-ask about the contract. No new facts or save flags track Zorlack's travels;
-his existing appearances are retained. Reconcile placement and scheduling
-when travel becomes an actual simulated event.
+Zorlack is not in the Business Dimension at the start (Jon, 2026-12-26): his
+college conversations and the `business_zorlack_met` branch are removed. A
+quest that gets him a job there is the time to write new ones. No facts or
+save flags track his travels.
 
 The Hall entries for these characters are updated for continuity. Existing
 quest commands, node IDs, gate-known flags, and clearance conditions remain.

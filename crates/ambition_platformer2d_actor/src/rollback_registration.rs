@@ -48,6 +48,13 @@ where
     // must resume the walk, and one before the request must not keep a beat
     // the resimulation has not started yet. The holds and the two poses are
     // derived from the beat, so the beat is the only row.
+    // When each route map a body asked for can be used: a rewind to before the
+    // first question must wait as long again.
+    registrar.rollback_component_clone_probed::<crate::body::navigation::AwaitedMaps>(
+        OWNER,
+        "actor.awaited_route_maps",
+        |maps| maps.fingerprint(),
+    );
     registrar.rollback_component_clone_probed::<crate::body::PetBeat>(
         OWNER,
         "actor.pet_beat",

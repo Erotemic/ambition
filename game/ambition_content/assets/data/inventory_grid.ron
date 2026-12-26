@@ -14,9 +14,9 @@
     columns: 4,
     cells: [
         Some("projectiles"), Some("stances"), Some("blinks"), Some("dashes"),
-        Some("powers"), Some("weapons"), Some("costumes"), Some("lantern"),
-        Some("healthcell"), Some("manacell"), Some("fieldcharge"), Some("metaldetector"),
-        Some("imaginationship"), Some("guards"), None, None,
+        Some("powers"), Some("guards"), Some("weapons"), Some("costumes"),
+        Some("gear"), Some("healthcell"), Some("manacell"), Some("fieldcharge"),
+        Some("imaginationship"), None, None, None,
     ],
     groups: {
         "projectiles": (
@@ -48,6 +48,14 @@
             description: "Powers that work together. Wear all of them.",
             icon: Some("sprites/full/props/inventory_powers.png"),
             items: ["doublejump", "flight", "aura"],
+        ),
+        // Things with a switch, which stay as the player leaves them. A new
+        // one goes here and not in a cell of its own.
+        "gear": (
+            title: "Gear",
+            description: "What Scout carries switched on or off. Each one stays as you leave it.",
+            icon: Some("sprites/full/props/inventory_lantern.png"),
+            items: ["lantern", "metaldetector"],
         ),
         "guards": (
             title: "Guard",

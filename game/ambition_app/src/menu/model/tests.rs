@@ -1022,6 +1022,35 @@ fn the_costume_box_opens_into_a_page_of_costumes() {
     assert_eq!(decide(catalog, test_item("piratecostume"), &owned, &equipped), MenuAction::NotOwned(test_item("piratecostume")));
 }
 
+/// Each thing with a switch is in one box, and its cell shows the switch.
+#[test]
+fn switches_share_a_box_and_show_their_state() {
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let mut bag = OwnedItems::default();
+    for id in ["lantern", "metaldetector"] {
+        bag.grant(catalog, test_item(id), 1);
+    }
+    let owned = Inventory::new(&bag, None);
+    let mut settings = UserSettings::default();
+    settings.choose_presentation_item("lantern", ToggleState::Off);
+    settings.choose_presentation_item("metaldetector", ToggleState::On);
+
+    let top = shipped_cells().with_switches(catalog, Some(&settings));
+    let boxes: Vec<_> = catalog
+        .items()
+        .filter(|item| catalog.toggle_state(*item, None).is_some())
+        .map(|item| top.groups.iter().position(|group| group.items.contains(&item)).expect("a switch has a box"))
+        .collect();
+    assert!(boxes.windows(2).all(|pair| pair[0] == pair[1]), "the switches are in more than one box");
+
+    let layout = InventoryLayout::default().for_cells(&top);
+    let page = shipped_cells().opened(Some(boxes[0])).with_switches(catalog, Some(&settings));
+    let nodes = items_spec(&owned, catalog, &page, &EquippedItems::default(), layout).cells;
+    let shown = |id| nodes[page.cell_of(test_item(id)).unwrap()].detail.clone();
+    assert_eq!(shown("lantern").as_deref(), Some("off"));
+    assert_eq!(shown("metaldetector").as_deref(), Some("on"));
+}
+
 /// Items that replace each other are one choice, so they share one box: the
 /// abilities of one exclusive slot, the held items and the costumes. No item
 /// the player can put on is left out of the page.

@@ -220,6 +220,8 @@ pub struct ItemCells {
     pub groups: Vec<ItemGroup>,
     /// The open group, whose page `cells` is.
     pub open: Option<usize>,
+    /// The items with a switch that is on now ([`Self::with_switches`]).
+    pub on: Vec<Item>,
 }
 
 /// A box of the equipment page that opens into a page of its own.
@@ -234,17 +236,9 @@ pub struct ItemGroup {
 }
 
 impl ItemGroup {
-    /// The first item of the group that is equipped.
-    pub fn equipped(&self, equipped: &EquippedItems) -> Option<Item> {
-        self.items.iter().copied().find(|item| equipped.contains(*item))
-    }
-
-    /// The names of all that is equipped in the group, in its order: one for
-    /// items that replace each other, more for items that work together.
-    fn equipped_names(&self, items: &ItemCatalog, equipped: &EquippedItems) -> Option<String> {
-        let names: Vec<_> =
-            self.items.iter().filter(|item| equipped.contains(**item)).filter_map(|item| items.display_name(*item)).collect();
-        (!names.is_empty()).then(|| names.join(", "))
+    /// The items of the group in effect: equipped, or owned and switched on.
+    fn in_effect<'a>(&'a self, owned: &'a Inventory<'_>, equipped: &'a EquippedItems, on: &'a [Item]) -> impl Iterator<Item = Item> + 'a {
+        self.items.iter().copied().filter(|item| equipped.contains(*item) || (on.contains(item) && owned.has(*item)))
     }
 
     fn owned(&self, owned: &Inventory<'_>) -> bool {
@@ -253,6 +247,13 @@ impl ItemGroup {
 }
 
 impl ItemCells {
+    /// These cells with the state of each switch (the lamp, the metal
+    /// detector), as the player's settings have it.
+    pub fn with_switches(mut self, items: &ItemCatalog, settings: Option<&UserSettings>) -> Self {
+        self.on = items.items().filter(|item| items.toggle_state(*item, settings) == Some(ToggleState::On)).collect();
+        self
+    }
+
     /// These cells with the group `open` opened, or the top page for `None`
     /// and for a group the grid does not have.
     pub fn opened(mut self, open: Option<usize>) -> Self {
@@ -305,12 +306,14 @@ impl ItemCells {
                     })
                     .collect(),
                 open: None,
+                on: Vec::new(),
             },
             None => Self {
                 columns: DEFAULT_COLUMNS,
                 cells: catalog.items().filter(|item| is_equipment(catalog, *item)).map(Some).collect(),
                 groups: Vec::new(),
                 open: None,
+                on: Vec::new(),
             },
         }
     }
@@ -685,13 +688,14 @@ pub enum MenuPageAction {
 /// One statement for each fact: an equipped cell has no hint, because the
 /// library writes "equipped" for it (`InventoryItemNode::equipped`), and an
 /// unowned cell has none, because the library writes "not owned".
-fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, item: Item) -> Option<&'static str> {
+fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, on: &[Item], item: Item) -> Option<&'static str> {
     if !owned.has(item) || equipped.contains(item) {
         None
     } else if items.equips(item) {
         Some("equip")
     } else if items.toggle_state(item, None).is_some() {
-        Some("toggle")
+        // A switch shows its state in its cell.
+        Some(if on.contains(&item) { "on" } else { "off" })
     } else {
         Some("use")
     }
@@ -747,8 +751,9 @@ pub fn items_spec(
                     InventoryItemNode::unowned(index, title)
                 };
                 // The box shows what is chosen in it, or its own name.
-                let chosen = box_.equipped(equipped);
-                node = node.detail(box_.equipped_names(items, equipped).unwrap_or_else(|| box_.title.clone()));
+                let chosen = box_.in_effect(owned, equipped, &cells.on).next();
+                let names: Vec<_> = box_.in_effect(owned, equipped, &cells.on).filter_map(|item| items.display_name(item)).collect();
+                node = node.detail(if names.is_empty() { box_.title.clone() } else { names.join(", ") });
                 if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
                     node = node.icon(icon);
                 }
@@ -775,7 +780,7 @@ pub fn items_spec(
                 InventoryItemNode::unowned(index, cell_label(name))
             };
             // The description is rendered once, in the detail panel.
-            if let Some(hint) = cell_hint(owned, items, equipped, item) {
+            if let Some(hint) = cell_hint(owned, items, equipped, &cells.on, item) {
                 node = node.detail(hint);
             }
             node = node.equipped(equipped.contains(item));

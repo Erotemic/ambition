@@ -467,14 +467,36 @@ fn spawn_scrollbar_thumb(
     .id()
 }
 
+/// The picture of an icon plane, which keeps the picture's shape.
+#[derive(Component, Clone)]
+pub(super) struct IconPicture(pub(super) Handle<Image>);
+
+/// Give each icon plane the shape of its picture, once the picture is loaded.
+/// Until then it is square, as almost each icon is.
+pub(super) fn fit_icons(images: Option<Res<Assets<Image>>>, mut icons: Query<(Ref<IconPicture>, &mut UiLayout)>) {
+    let Some(images) = images else { return };
+    let loaded = images.is_changed();
+    for (icon, mut layout) in &mut icons {
+        if !loaded && !icon.is_changed() {
+            continue;
+        }
+        let Some(size) = images.get(&icon.0).map(|image| image.size_f32()) else { continue };
+        let fitted = UiLayout::solid().size(size).pack();
+        if *layout != fitted {
+            *layout = fitted;
+        }
+    }
+}
+
 /// Render an item's icon as a textured plane inside a control cell.
 ///
 /// An unlit, `AlphaMode::Blend`, double-sided (`cull_mode: None`) `StandardMaterial`
 /// whose `base_color_texture` is the item sprite and whose `base_color` is the
 /// owned/selected tint — so the sprite respects the same focus styling a text cell
-/// would. The plane is centred and inset (`window` at 18..82%) so the cell bg and
-/// the selection corner-brackets frame the picture. `Pickable::IGNORE`: the parent
-/// control plane owns the click, the icon is pure decoration on top of it.
+/// would. The plane is centred in an inset window, so the cell bg and
+/// the selection corner-brackets frame the picture, and it keeps the picture's own
+/// shape there whatever shape the cell has ([`fit_icons`]). `Pickable::IGNORE`: the
+/// parent control plane owns the click, the icon is pure decoration on top of it.
 fn spawn_icon(
     ui: &mut ChildSpawnerCommands,
     materials: &mut Assets<StandardMaterial>,
@@ -483,25 +505,37 @@ fn spawn_icon(
     active: bool,
 ) -> Entity {
     let base_alpha = tint.alpha();
-    let material = materials.add(icon_material(image, tint));
+    let material = materials.add(icon_material(image.clone(), tint));
+    let mut icon = Entity::PLACEHOLDER;
     ui.spawn((
-        Name::new("item icon"),
-        KaleidoscopeFade { base_alpha },
+        Name::new("item icon window"),
         UiLayout::window()
-            .x(Rl(18.0))
-            .y(Rl(14.0))
-            .width(Rl(64.0))
-            .height(Rh(64.0))
+            .x(Rl(10.0))
+            .y(Rl(10.0))
+            .width(Rl(80.0))
+            .height(Rh(70.0))
             .anchor(Anchor::TOP_LEFT)
             .pack(),
-        // Sit just in front of the cell background / selection accent, behind the
-        // top text band so any overlaid hint stays readable.
         plane_depth(DEPTH_ICON, active),
-        UiMeshPlane3d,
-        MeshMaterial3d(material),
         Pickable::IGNORE,
     ))
-    .id()
+    .with_children(|window| {
+        icon = window
+            .spawn((
+                Name::new("item icon"),
+                IconPicture(image),
+                KaleidoscopeFade { base_alpha },
+                UiLayout::solid().size(Vec2::ONE).pack(),
+                // Sit just in front of the cell background / selection accent, behind the
+                // top text band so any overlaid hint stays readable.
+                plane_depth(DEPTH_ICON, active),
+                UiMeshPlane3d,
+                MeshMaterial3d(material),
+                Pickable::IGNORE,
+            ))
+            .id();
+    });
+    icon
 }
 
 fn spawn_selection_corners(

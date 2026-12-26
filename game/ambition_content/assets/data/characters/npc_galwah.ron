@@ -9,6 +9,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "galwah_pistol",
+            locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("galwah_defender"),
             max_health: Some(5),
             tags: ["hub", "peaceful"],

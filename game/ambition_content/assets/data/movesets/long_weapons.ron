@@ -1,0 +1,87 @@
+// Fighters whose weapon goes farther than the box of a shared kit. The picture
+// shows the weapon, so each strike is where the point of it is.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_viking_heavy_shieldmaiden",
+            contracts: (moveset: Some((
+                verbs: {"attack": "valkyrie_spear_jab"},
+                moves: [(
+                    id: "valkyrie_spear_jab",
+                    display_name: Some("Spear Jab"),
+                    clip: (clip: "spear_jab", fallbacks: ["idle"]),
+                    duration_s: 1.05,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: []),
+                        (start_s: 0.225, end_s: 0.60, tag: Armor, volumes: []),
+                        (start_s: 0.45, end_s: 0.60, tag: Active, volumes: [(
+                            shape: Rect(offset: (72.0, -4.0), half_extents: (30.0, 10.0)),
+                            damage: 2, knockback: 150.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 1.05, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        // A step of 18 px into the thrust.
+                        (at_s: 0.0, kind: Impulse(local: (40.0, 0.0), mode: Set)),
+                        (at_s: 0.0, kind: HoldVelocity(seconds: 0.45)),
+                        (at_s: 0.45, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.45, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                )],
+            ))),
+        ),
+        (
+            id: "npc_python_goras",
+            contracts: (moveset: Some((
+                verbs: {"attack": "goras_snake_strike"},
+                moves: [(
+                    id: "goras_snake_strike",
+                    display_name: Some("Snake Strike"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.72,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                        (start_s: 0.30, end_s: 0.42, tag: Active, volumes: [(
+                            shape: Rect(offset: (44.0, -17.0), half_extents: (24.0, 10.0)),
+                            damage: 1, knockback: 120.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.42, end_s: 0.72, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.30, kind: Sfx(cue: "swing.light"))],
+                )],
+            ))),
+        ),
+        (
+            id: "silver_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "silver_double_slam"},
+                moves: [(
+                    id: "silver_double_slam",
+                    display_name: Some("Double Slam"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.92, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.46, end_s: 1.10, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.92, end_s: 1.10, tag: Active, motion_scale: 0.0, volumes: [(
+                            // Both arms, from the shoulder down to the fists.
+                            shape: Rect(offset: (66.0, 18.0), half_extents: (22.0, 28.0)),
+                            damage: 3, knockback: 200.0, launch_dir: Some((1.0, -0.35)),
+                            depicted_by_owner: true,
+                            hit_sfx: Some("world.rock.hit"),
+                        )]),
+                        (start_s: 1.10, end_s: 2.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.92, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

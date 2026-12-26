@@ -10,6 +10,8 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(5),
             tags: ["humanoid", "mathematician", "philosopher", "snake_companion", "geometry_mage", "playable_candidate"],
             fallback_dialogue: [
                 "Observe the hypotenuse.",

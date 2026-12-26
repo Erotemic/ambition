@@ -47,5 +47,12 @@ The zones that join them: `docks_voyage_gangway` ↔ `voyage_ship_gangway`,
 ## Names that Jon has not chosen
 
 These are first versions, to change freely: the rival captain and crew, Cam's
-look and manner, and the tale itself. Roo's ship has no name in the design, so
-nobody in the game says one.
+clothes and manner, and the tale itself.
+
+## Names and looks that Jon chose (2026-12-26)
+
+- Cam is an anthropomorphic yellow canary.
+- Roo's ship is the Thrasher. The name is temporary. If the Mockingbird cannot
+  be used as a boss, the ship becomes the Mockingbird. Jon wants to keep the
+  Mockingbird as a boss, so do not use that name for the ship before he decides.
+  Keep the ship name out of ids, flags and file names.

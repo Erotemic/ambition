@@ -503,6 +503,16 @@ impl SweepSample {
         ((self.curr - live_pos).length_squared() <= 1.0).then_some(self)
     }
 
+    /// This sample, or `None` when the box round its whole path is more than a
+    /// pixel from `target`, so the path cannot touch it. Cheap: ask it before
+    /// [`Self::ending_at`] when most targets are far away.
+    pub fn passes_near(&self, target: crate::Aabb) -> Option<&Self> {
+        let reach = self.half.abs() + Vec2::ONE;
+        let (low, high) = (self.prev.min(self.curr) - reach, self.prev.max(self.curr) + reach);
+        let apart = low.x > target.max.x || high.x < target.min.x || low.y > target.max.y || high.y < target.min.y;
+        (!apart).then_some(self)
+    }
+
     /// Did the travelled path touch `target`? `prev → curr` swept with `half`,
     /// read as one fact; the endpoint overlap included.
     pub fn touches(&self, target: crate::Aabb) -> bool {

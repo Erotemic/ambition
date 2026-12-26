@@ -1958,6 +1958,8 @@ enter_memory_scope() {
 # without limit to present a frame. Hold the screen from BEFORE the build: an
 # inhibitor prevents the idle blank, but it cannot wake or unlock a screen.
 # `tail --pid` ends with this script, so no exit path can leak the inhibitor.
+# The holder is disowned: it outlives every bare `wait` here, so a `wait` that
+# included it would never return.
 keep_screen_awake() {
     [[ "$headless" == "no" ]] || return 0
     [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || return 0
@@ -1967,6 +1969,7 @@ keep_screen_awake() {
         gnome-session-inhibit --app-id ambition-profiler --reason "$reason" \
             --inhibit idle:suspend "${hold[@]}" </dev/null >/dev/null 2>&1 &
         holder=$!
+        disown "$holder"
         # 8 is the GNOME session manager's idle flag. Ask it, because a holder
         # process that is alive does not prove that the request was accepted.
         for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -1984,6 +1987,7 @@ keep_screen_awake() {
         systemd-inhibit --what=idle:sleep --who=ambition-profiler --why="$reason" \
             "${hold[@]}" </dev/null >/dev/null 2>&1 &
         holder=$!
+        disown "$holder"
         sleep 0.5
         if kill -0 "$holder" 2>/dev/null; then
             log "screen: asked logind to block idle; some desktops ignore this, so make sure that the screen stays on"

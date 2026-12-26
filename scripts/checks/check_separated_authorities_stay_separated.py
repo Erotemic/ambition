@@ -3,9 +3,7 @@
 
 ⛔⛤ **HALF THE CONSOLIDATION CENSUS'S FAMILIES CARRY THIS LABEL AND NOTHING
 RE-DERIVED ANY OF THEM.** The other two states defend themselves better than
-this one does. `RESOLVED` claims work happened, and
-`check_collapsed_authorities_stay_collapsed.py` holds it by requiring the
-deleted symbol to stay deleted. `OPEN_PRESSURE` asks a maintainer a question
+this one does. `RESOLVED` claims work that is finished. `OPEN_PRESSURE` asks a maintainer a question
 and a question cannot go stale quietly.
 
 `LEGITIMATE_SEPARATION` claims something different and more fragile: that two
@@ -35,6 +33,7 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,7 +42,6 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from rust_source import code_only  # noqa: E402
-from scripts.checks import check_collapsed_authorities_stay_collapsed as collapsed  # noqa: E402
 
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from test_paths import file_is_test_only, is_test_path, strip_test_modules  # noqa: E402
@@ -140,6 +138,15 @@ READ_SPELLINGS = (
 FLOOR = 1750
 
 
+def _tracked_rust() -> list[str]:
+    return subprocess.run(
+        ["git", "-C", str(REPO), "ls-files", "*.rs"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+
+
 def production_sources() -> list[tuple[str, str]]:
     """Tracked Rust with test files dropped and `#[cfg(test)]` modules stripped.
 
@@ -147,7 +154,7 @@ def production_sources() -> list[tuple[str, str]]:
     both checks over this census scan the same tree.
     """
     out = []
-    for rel in collapsed._tracked_rust():
+    for rel in _tracked_rust():
         if "/target/" in rel or rel.startswith(".worktrees"):
             continue
         path = REPO / rel

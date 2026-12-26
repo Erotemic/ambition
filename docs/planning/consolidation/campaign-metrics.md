@@ -20,18 +20,12 @@ full record, `--crate-table` for the package graph).
 | Large Rust modules (discovery only) | 191 | Tracked files with at least 1000 nonblank lines. A navigation filter, not a limit. |
 | Optional `Res`/`ResMut` occurrences | 745 | Source-text pattern over production files, test items and comments stripped. Discovery only. |
 | Optional `Res`/`ResMut` unique types | 200 | The type tails of the same pattern. |
-| Mechanical editor domains | 7 | Production `MechanicalDomain::of::<T>` sites. The ledger has rows for six; `ExtensionModuleCode` has none yet. |
+| Mechanical editor domains | 7 | Production `MechanicalDomain::of::<T>` sites. The census page has rows for six; `ExtensionModuleCode` has none yet. |
 | Explicit session/generation-owned App resources | 35 | Every `reset_with_each_session::<T>` and `absent_outside_a_session::<T>` declaration (2026-12-07, when the central `SessionScopedResources` bundle was dissolved into them). Before: every `ResMut` field of that bundle plus `SessionMechanics`. (46 until C03 moved the checkpoint coordinator and the two room memories onto the session root on 2026-10-07; 38 until the session clock and its return schedule moved, 36 until the door countdown moved, 35 until the switch queue moved, 34 until the encounter view moved, and 33 until the four checkpoint baselines moved, on 2026-10-08.) |
-| Duplicate-authority families | 0 open, 20 resolved, 4 separations | One `duplicate_authority_state` field per ledger item. The census page states the split. |
+| Duplicate-authority families | 0 open, 20 resolved, 4 separations | The census page states the split. |
 
 `architecture_census.py` counts the session-owned set from the installers'
 declarations.
-
-## Manual ledger metric tags
-
-The helper also prints the ledger's `metric_tags` counts (authority families,
-construction roads, publication roads, ordering edges, transitional rows). Those
-are counts of reviewed rows, not of the tree. Read them from the run.
 
 ## Generated navigation inventory
 
@@ -48,9 +42,7 @@ inventory counts only with counts from the same commit.
    2026-09-17 and 2026-09-18 (per-item `#[cfg(test)]` stripping, then comment
    stripping), so readings before those dates are not comparable for the
    optional-resource, derive and ordering-edge rows.
-4. For manual ledger metrics, update the existing stable IDs. Do not add a second
-   row for the same authority.
-5. Explain a change by its ownership outcome. A valid new capability can raise a
+4. Explain a change by its ownership outcome. A valid new capability can raise a
    count, and a consolidation can keep a count flat while it removes an
    independent truth.
 

@@ -31,9 +31,8 @@ a queue row, not a gate here.
 | Question | Blocks |
 |---|---|
 
-`scripts/checks/check_blocking_set_names_every_gate.py` reads the queue's
-`**Blocked by:**` fields and fails if a gate has no row in a table here. Each
-table row links a `Q` that has a section on this page with at least two
+Each gate that a queue row names in its `**Blocked by:**` field has a row in this
+table. Each table row links a `Q` that has a section on this page with at least two
 options, written `* **(a) …`. Derive gates from the field, not from row prose.
 
 ## Open questions

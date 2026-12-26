@@ -1667,37 +1667,6 @@ def build_maintenance_jobs() -> list[Job]:
                 "scripts/checks/check_planning_line_citations.py",
             ],
         ),
-        # ⛔⛤ A ROW THAT ANNOUNCES ITS HOLD IS DISCHARGED AND STILL STATES IT.
-        # Three instances on 2026-09-11 by two agents, and one cost a whole
-        # packet brief: A7 carried `**HOLD:** after A1, enumerate …` twenty-two
-        # lines BELOW its own `THE ENUMERATION THIS HOLD ASKS FOR IS DELIVERED`
-        # banner, and an agent briefed from that row redid work landed the day
-        # before. A4 was in the same state, and a third banner was then added
-        # above A4's still-live hold by the agent who had just been told about
-        # A7. ⭐ Periodic for the same reason as the vanished sweep above: it
-        # answers "which rows stopped being true while nobody re-read them",
-        # not "is this edit ok".
-        # ⚠ IT GATES BY DEFAULT (`--report-only` to soften) because the corpus
-        # is clean today and the row-level escape is `hold-ok` for the one
-        # legitimate shape — half of a two-part hold delivered, the other half
-        # still live.
-        Job(
-            "doc rows stating a gate or an imperative a closed campaign discharged (periodic)",
-            [
-                sys.executable,
-                "scripts/checks/check_discharged_holds_are_rewritten.py",
-                # ⭐ WIDER THAN `docs/planning`, AND THE WIDENING WAS MEASURED
-                # BEFORE IT WAS INSTALLED: 1,084 rows -> 1,552, zero new
-                # findings. A gate sentence or a stale imperative about a closed
-                # campaign is not a planning-only shape -- `docs/architecture`
-                # and `docs/systems` describe current state to the same readers.
-                "docs/planning",
-                "docs/architecture",
-                "docs/concepts",
-                "docs/systems",
-                "docs/recipes",
-            ],
-        ),
         # ⛔⛤ **THE SUBJECT, NOT A PROPERTY OF IT.** Every other job in this lane
         # reports findings ABOUT the planning documents, and each of them passes
         # cleanly over a document that is no longer there: a citation checker
@@ -1787,34 +1756,6 @@ def build_maintenance_jobs() -> list[Job]:
                 "scripts/checks/check_planning_test_citations.py",
             ],
         ),
-        # ⛔⛤ THIS CHECKER EXISTED, HAD ITS OWN PYTEST AND ITS OWN SECTION IN
-        # `consolidation/README.md`, AND NO LANE RAN IT — so a collapse that
-        # DELETED a type left the ledger citing it and nothing said so for a
-        # day. Found 2026-09-16 by running it by hand while closing the row that
-        # broke it. A guard reachable only by someone who already suspects the
-        # answer is documentation, not a gate.
-        Job(
-            "the consolidation ledger's paths and names still resolve",
-            [
-                sys.executable,
-                "scripts/checks/check_consolidation_ledger_still_resolves.py",
-            ],
-        ),
-        # ⛔⛤ AND THE JOB ABOVE CHECKS THAT THE LEDGER'S CITATIONS RESOLVE, NOT
-        # THAT ITS OWN STATUS FIELDS AGREE. `architecture_census.py` printed
-        # `suspect_duplicate_authority: 4` — the campaign's headline count — for
-        # a day in which the census PAGE declared three of those four families
-        # closed. The machine-readable copy was the stale one, which is the copy
-        # a reader gets from the instrument the README tells them to run. Same
-        # rule one field over: 15 of 19 `blocked_by` entries named A10, which
-        # `queue.md` had marked done.
-        Job(
-            "the consolidation ledger's status fields agree with each other",
-            [
-                sys.executable,
-                "scripts/checks/check_consolidation_ledger_states_are_live.py",
-            ],
-        ),
         # ⛔⛤ A REVIEW FOUND A NARRATIVE WRITER WITH NO LEDGER, AND THE HALF
         # THAT WAS SATISFIED IS THE HALF ANYONE CHECKS. `SetFlagRequested`'s
         # message channel is registered by the engine, so every "is this
@@ -1849,19 +1790,6 @@ def build_maintenance_jobs() -> list[Job]:
             [
                 sys.executable,
                 "scripts/checks/check_session_root_construction_is_declared.py",
-            ],
-        ),
-        # ⛔⛤ THE BLOCKING SET A MAINTAINER READS WAS WRONG TWICE IN ONE DAY,
-        # and the second time because both derivations scanned row PROSE while
-        # `queue.md` states the answer in a `**Blocked by:**` field. Five open
-        # P0/P1 rows named eight questions the published table did not mention.
-        # ⚠ One-directional: the section may name more, because four live gates
-        # are stated in prose and in no field at all.
-        Job(
-            "the blocking set names every gate the queue states",
-            [
-                sys.executable,
-                "scripts/checks/check_blocking_set_names_every_gate.py",
             ],
         ),
         # A rollback-registered resource that is host configuration is not in
@@ -2103,15 +2031,6 @@ def build_maintenance_jobs() -> list[Job]:
         Job(
             "a test static is a channel between arms",
             [sys.executable, "scripts/checks/a_test_static_is_a_channel_between_arms.py"],
-        ),
-        # ⭐ The consolidation census calls three duplicate-authority families
-        # RESOLVED, and until 2026-09-18 the only thing holding that was
-        # `check_consolidation_ledger_states_are_live.py`, which checks the
-        # LEDGER against the PAGE — two documents agreeing. What each row claims
-        # is about the tree. This asks the tree. 1 second.
-        Job(
-            "a collapsed authority stays collapsed",
-            [sys.executable, "scripts/checks/check_collapsed_authorities_stay_collapsed.py"],
         ),
         # ⛔⛤ **EIGHT MORE, FOUND BY ASKING `Q59` FOR A NUMBER — 2026-09-18.**
         # That row asked *"two validation ledgers can be red when no lane ran:

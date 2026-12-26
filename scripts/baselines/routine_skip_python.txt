@@ -16,7 +16,6 @@ pytest	scripts/tests/test_planning_citations_are_deterministic.py::test_the_vani
 pytest	scripts/tests/test_character_data_coverage.py::test_the_live_tree_sees_both_shapes_at_once	19
 pytest	scripts/tests/test_planning_citation_roles.py::test_the_role_lane_does_not_gate	18
 pytest	scripts/tests/test_planning_citation_roles.py::test_a_citation_into_a_test_region_is_reported	18
-pytest	scripts/tests/test_consolidation_ledger_still_resolves.py::test_the_real_ledger_resolves	18
 pytest	scripts/tests/test_planning_citation_roles.py::test_the_cite_test_marker_silences_one	17
 pytest	scripts/tests/test_host_configuration_has_no_session_writer.py::test_a_planted_writer_is_red[a_faction_table_writer]	16
 pytest	scripts/tests/test_narrative_writers_have_a_ledger.py::test_the_shipped_tree_pairs_every_writer	14

@@ -34,7 +34,6 @@ from test_paths import is_test_path, strip_test_modules  # noqa: E402
 
 from lib import rust_source
 from rust_source import rust_files  # noqa: E402
-LEDGER = REPO / "docs/planning/consolidation/consolidation-ledger.json"
 SOURCE_ROOTS = ("crates", "game", "tests", "tools")
 LARGE_MODULE_NONBLANK_LINES = 1000
 
@@ -387,31 +386,6 @@ def explicit_narrow_lifetime_resources() -> dict[str, Any]:
     return {"groups": found, "unique_types": all_types, "count": len(all_types)}
 
 
-def ledger_metrics() -> dict[str, Any]:
-    if not LEDGER.exists():
-        return {"available": False, "reason": f"missing {LEDGER.relative_to(REPO)}"}
-    data = json.loads(LEDGER.read_text(encoding="utf-8"))
-    items = data.get("items", [])
-    tags: collections.Counter[str] = collections.Counter()
-    categories: collections.Counter[str] = collections.Counter()
-    statuses: collections.Counter[str] = collections.Counter()
-    complexities: collections.Counter[str] = collections.Counter()
-    for item in items:
-        categories[item.get("category", "UNCLASSIFIED")] += 1
-        statuses[item.get("status", "UNCLASSIFIED")] += 1
-        complexities[item.get("complexity", "UNCLASSIFIED")] += 1
-        for tag in item.get("metric_tags", []):
-            tags[tag] += 1
-    return {
-        "available": True,
-        "items": len(items),
-        "metric_tags": dict(sorted(tags.items())),
-        "categories": dict(sorted(categories.items())),
-        "statuses": dict(sorted(statuses.items())),
-        "complexities": dict(sorted(complexities.items())),
-    }
-
-
 def agent_metrics() -> dict[str, Any]:
     path = REPO / ".agent/index/catalog.json"
     if not path.exists():
@@ -446,7 +420,6 @@ def report() -> dict[str, Any]:
             "resource_component_rule": "source-text derive pattern; heuristic",
             "public_api_rule": "source-text count of public item declarations plus pub use/pub mod declarations at crate roots; heuristic and not a resolved Rust API",
             "responsibility_clue_rule": "Cargo package.description when present; otherwise the first src/lib.rs crate-doc paragraph",
-            "ledger_metric_rule": "manual semantic census entries carry metric_tags; each tagged ledger item counts once for that metric",
         },
         "workspace": {
             "crates": len(rows),
@@ -460,7 +433,6 @@ def report() -> dict[str, Any]:
         "crates": [asdict(row) for row in rows],
         "source_patterns": source_pattern_metrics(),
         "explicit_narrow_lifetime_resources": explicit_narrow_lifetime_resources(),
-        "ledger": ledger_metrics(),
         "agent_inventory": agent_metrics(),
     }
 
@@ -482,11 +454,6 @@ def print_summary(data: dict[str, Any]) -> None:
     print(f"optional Res/ResMut unique types (heuristic): {patterns['optional_res_unique_types']}")
     print(f"mechanical editor domains found in production source: {len(patterns['mechanical_editor_domains'])}")
     print(f"explicit process resources with session/generation semantics: {narrow['count']}")
-    ledger = data["ledger"]
-    if ledger.get("available"):
-        print("manual ledger metric tags:")
-        for tag, count in ledger["metric_tags"].items():
-            print(f"  {tag}: {count}")
 
 
 def print_crate_table(data: dict[str, Any]) -> None:

@@ -27,7 +27,6 @@ use bevy_ecs::component::Component;
 
 use super::adhesive_crawler::{AdhesiveCrawlerMotion, CrawlerParams};
 use super::surface_momentum::{MomentumParams, SurfaceMotion};
-use super::tuning::BLINK_DISTANCE;
 use super::{AxisHorizontalLaw, AxisSweptParams};
 use crate::body_clusters::{BodyLedgeState, LEDGE_KNOCK_OFF_COOLDOWN};
 use crate::Vec2;

@@ -14,39 +14,11 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 
 | ID | Gain | Work | Confidence | Item |
 |---|---|---|---|---|
-| T2 | large | medium | 90% | Read each part table one time at launch |
 | T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
-
-## T2. Read each part table one time at launch
-
-`crates/ambition_sprite_sheet/src/baked_landmarks.rs` (`project_rows`, `project_into`),
-`baked_part_flipbooks.rs` (`PartTables::prepared`).
-
-**Now:** `prepared` decodes each table on all cores and drops the published value. Then
-`project_into` reads each full-size table again, on one thread, to make the landmark
-tables, and reads the wardrobe again for each character that wears from it. A
-development build has a parallel road with a cache. A packaged game (Android, Steam
-Deck, desktop) has the slow road. Commit `223a221707` measured 280 to 340 ms for 168
-tables on the VM.
-
-**Better:** make the landmarks in `decode_row`, where the table is in hand:
-
-1. Add `landmarks: Option<Vec<u8>>` and the base key to `Decoded`.
-2. A look takes the row of its base, and a worn character joins its wardrobe, after
-   the parallel pass, from the values that are still in memory.
-3. Delete `project`, `project_rows`, `project_changed`, `project_into` and the
-   `landmarks` kind of the published cache: about 150 lines, two roads for one rule.
-
-⛔ The digest is part of the content fingerprint. It is over `(key, bytes)` in key
-order, so equal bytes give an equal digest. The test
-`a_changed_table_gives_the_landmarks_of_a_whole_projection` covers this. The header of
-the module names a `build.rs` that does not exist: correct it.
-
-**Measure first:** the time of `PartTables::prepared` in a packaged build.
 
 ## T4. Give the actor control frame the typed edges
 

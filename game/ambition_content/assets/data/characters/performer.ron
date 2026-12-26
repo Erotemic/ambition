@@ -6,13 +6,12 @@
             manifest: "sprites/full/performer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 173 cm.
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             composition: None,
             // The sword archetype's preset, for the reason the Director's row
             // gives -- she is that archetype, carrying nothing.
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`performer_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("performer_strike_fx"),
             // THE BODY. Slower than the archetype, and this is the one number that is

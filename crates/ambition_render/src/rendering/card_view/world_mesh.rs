@@ -30,7 +30,7 @@ use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, ColorMaterial, Material2d};
 use bevy::transform::TransformSystems;
 
-use super::{EARTH_BEHIND_SKIN, FLASH_STEP, TERRAIN_DEPTH, sprite_material};
+use super::{EARTH_BEHIND_SKIN, FLASH_STEP, FlatCardMaterial, TERRAIN_DEPTH, sprite_material};
 use super::{CardBodyRepresentation, CardDepth, CardRootDepths, CardScope, CardViewSettings, RetainedEntities};
 #[cfg(feature = "portal_render")]
 use super::{platform_card_depth, HeldArtOf, MovingPlatformVisual, PlatformLooks, WornGearVisual};
@@ -368,10 +368,10 @@ fn realize_color_meshes(
         Without<CardWorldMesh>,
     >,
     colors: Option<Res<Assets<ColorMaterial>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
-    mut by_material: Local<HashMap<AssetId<ColorMaterial>, Handle<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<FlatCardMaterial>>>,
+    mut by_material: Local<HashMap<AssetId<ColorMaterial>, Handle<FlatCardMaterial>>>,
     mut used: Local<HashSet<AssetId<ColorMaterial>>>,
-    mut products: MeshProducts<StandardMaterial>,
+    mut products: MeshProducts<FlatCardMaterial>,
     settings: Option<Res<CardViewSettings>>,
     views: Query<(), With<ambition_sim_view::LocalView>>,
     rooms: LiveRooms,
@@ -401,7 +401,7 @@ fn realize_color_meshes(
             AlphaMode2d::Mask(cutoff) => AlphaMode::Mask(cutoff),
             AlphaMode2d::Blend => AlphaMode::Blend,
         };
-        let make = || StandardMaterial {
+        let make = || FlatCardMaterial {
             uv_transform: color.uv_transform,
             alpha_mode,
             ..sprite_material(color.texture.clone(), color.color)
@@ -595,7 +595,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<ColorMaterial>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
             .init_resource::<CardRootDepths>()
             .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
             .add_systems(Update, (

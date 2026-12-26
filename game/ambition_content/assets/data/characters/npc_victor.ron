@@ -5,8 +5,7 @@
             manifest: "sprites/full/victor_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 185 cm.
-            standing_height: Some(71.6),
+            height_cm: Some(185.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

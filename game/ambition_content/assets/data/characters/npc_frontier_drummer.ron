@@ -6,8 +6,7 @@
             manifest: "sprites/full/frontier_drummer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 158 cm.
-            standing_height: Some(61.1),
+            height_cm: Some(158.0),
             composition: None,
             max_health: Some(4),
             default_brain: "keeps_to_its_tasks",

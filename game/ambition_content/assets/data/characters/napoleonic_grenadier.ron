@@ -9,7 +9,7 @@
             manifest: "sprites/full/napoleonic_grenadier_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(64.0),
+            height_cm: Some(165.0),
             composition: None,
             default_action_set: "napoleonic_grenadier_thrust",
             locomotion: Some((run_speed: 140.0, move_style: Walk)),

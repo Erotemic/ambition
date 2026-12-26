@@ -9,7 +9,7 @@
             manifest: "sprites/full/brush_knight_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(84.0),
+            height_cm: Some(217.0),
             composition: None,
             default_action_set: "brush_knight_sweep",
             locomotion: Some((run_speed: 150.0, move_style: Walk)),

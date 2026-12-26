@@ -219,9 +219,12 @@ fn entry_arc(pair: &Pair, space: &RecoverySpace, dt: f32) -> (f32, f32) {
     } else {
         travel_s
     };
-    let fall = warm_speed * until_cap + 0.5 * gravity * until_cap * until_cap
-        + terminal.min(warm_speed + gravity * travel_s) * (travel_s - until_cap);
-    let mut travel = fall.min(space.fall_limit - y - 7.0);
+    let arrival = terminal.min(warm_speed + gravity * travel_s);
+    let fall = warm_speed * until_cap + 0.5 * gravity * until_cap * until_cap + arrival * (travel_s - until_cap);
+    // The step that crosses the entrance must end above the lower blast line,
+    // or the body falls out of the stage in the tick that would take it.
+    let room = (arrival * dt + 2.0).max(7.0);
+    let mut travel = fall.min(space.fall_limit - y - room);
     for &[left, top, right, _] in &space.solids {
         if left < x + half_x && right > x - half_x && top >= y + half_y - 4.0 {
             travel = travel.min(top - (y + half_y) - 3.0);
@@ -313,6 +316,26 @@ mod tests {
         let [x, y] = plan_exit(&pair, 0.0, 1.0, &space, false);
         assert_eq!(x, 300.0);
         assert!(y + 2.0 * space.half[1] < 400.0);
+    }
+
+    /// The step that crosses the entrance ends in the stage, at each speed of
+    /// falling and from each height over the lower blast line.
+    #[test]
+    fn a_low_entrance_leaves_room_for_one_step_of_the_fall() {
+        let dt = 1.0 / 60.0;
+        for terminal in [320.0, 600.0, 900.0] {
+            for above in [15.0, 60.0, 400.0] {
+                let space = RecoverySpace {
+                    half: [32.0, 41.0], size: [640.0, 640.0], spawn: [320.0, 100.0],
+                    fall_limit: 720.0, gravity: 1100.0, terminal_speed: terminal, match_seat: Some(0),
+                    solids: Vec::new(),
+                };
+                let pair = Pair { entrance: [620.0, 720.0 - above], opening_s: 0.42, ..Pair::default() };
+                let (entrance, _) = entry_arc(&pair, &space, dt);
+                let arrival = f32::min(terminal, 28.0 + 1100.0 * (0.42 + 0.085));
+                assert!(entrance + arrival * dt <= 720.0, "terminal {terminal}, {above} above: {entrance}");
+            }
+        }
     }
 
     #[test]

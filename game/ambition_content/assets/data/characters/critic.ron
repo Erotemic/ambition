@@ -8,7 +8,7 @@
             manifest: "sprites/full/critic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(60.0),
+            height_cm: Some(155.0),
             composition: None,
             default_action_set: "critic_tomato",
             locomotion: Some((run_speed: 110.0, move_style: Walk)),

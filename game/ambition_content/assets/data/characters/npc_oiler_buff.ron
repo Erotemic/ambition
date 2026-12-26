@@ -7,10 +7,10 @@
             manifest: "sprites/full/oiler_buff_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
-            standing_height: Some(88.0),
+            height_cm: Some(227.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // A brawler's blows: brass and steam punches (`oiler_buff_strike_fx`),
             // not the caster's chalk ribbons.
             attack_vfx: Some("oiler_buff_strike_fx"),

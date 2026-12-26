@@ -6,8 +6,7 @@
             manifest: "sprites/full/pointed_polygon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             //  this said `"combatant"`, which is not a brain preset and never
             // was — it is a TRAIT name (see the `traits:` list in any
@@ -22,7 +21,7 @@
             // parsed out of RON — only the pack validator says so, and when it
             // does it takes 44 tests down with it.
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`pointed_polygon_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("pointed_polygon_strike_fx"),
             // THE BODY of the sword archetype, which its easter eggs borrow.

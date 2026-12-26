@@ -41,9 +41,10 @@
             ranged_vfx: Some("hadouken"),
             ranged_execution: Some(ChargedProjectile),
             // Built on its sheet's authored body box, 48 tall, and hit on the
-            // torso, not on the head or the arms.
+            // torso and the middle of the face, not on the crown, the sides of the
+            // head or the arms.
             posed_body: Some(OwnHeight),
-            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.43, bottom: 0.01)),
+            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.20, bottom: 0.01)),
             // AF4b: the incarnation's OWN voice, which used to be authored a
             // second time in `player_robot_lineage.rs`. `barks.hall` only covers
             // a pedestal; this covers every other situation, so v0 is not mute

@@ -11,7 +11,7 @@
             manifest: "sprites/full/stagehand_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(56.0),
+            height_cm: Some(145.0),
             composition: None,
             default_action_set: "stagehand_sandbag",
             locomotion: Some((run_speed: 260.0, move_style: Walk)),

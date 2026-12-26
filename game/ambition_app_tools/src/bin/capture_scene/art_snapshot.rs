@@ -12,7 +12,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     use engine::platformer::lifecycle::{live_room_of, sole_live_room_entity, InRoomInstance, LiveRoomInstance};
     use engine::sprite_sheet::character::CharacterAnimator;
     use engine::render::rendering::actors::{BoundActorArt, BoundSpriteQuality, PlayerSpriteCharacter};
-    use engine::render::rendering::card_view::{CardViewCamera, SpatialBackdrop, SpatialPortalCamera};
+    use engine::render::rendering::card_view::{CardViewCamera, FlatCardMaterial, SpatialBackdrop, SpatialPortalCamera};
     use engine::render::rendering::{ParallaxLayerVisual, ParallaxPanel, SceneryLayout};
     use engine::render::rendering::cast_bubble::CastBubbleDisc;
     use engine::render::rendering::{IgnitionDraw, IgnitionProjection};
@@ -117,8 +117,8 @@ pub fn snapshot(world: &World) -> serde_json::Value {
             }));
         }
         if let (true, Some(place)) = (entity.contains::<SpatialBackdrop>(), entity.get::<Transform>()) {
-            let material = entity.get::<MeshMaterial3d<StandardMaterial>>().and_then(|handle| {
-                world.get_resource::<Assets<StandardMaterial>>()?.get(&handle.0)
+            let material = entity.get::<MeshMaterial3d<FlatCardMaterial>>().and_then(|handle| {
+                world.get_resource::<Assets<FlatCardMaterial>>()?.get(&handle.0)
             });
             backdrop_cards.push(json!({
                 "entity": format!("{:?}", entity.id()),

@@ -45,7 +45,7 @@
                         duration_s: 0.266667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.05, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.05, end_s: 0.083333, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (21.0, -9.0), half_extents: (13.0, 11.0)), damage: 2, knockback: 76.0, knockback_growth: Some(1.35), launch_dir: Some((1.0, -0.26)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.05, end_s: 0.083333, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (26.3, -2.2), half_extents: (16.3, 22.9)), damage: 2, knockback: 76.0, knockback_growth: Some(1.35), launch_dir: Some((1.0, -0.26)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.083333, end_s: 0.266667, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.016667, kind: Sfx(cue: "swing.light"))],
@@ -58,7 +58,7 @@
                         duration_s: 0.4,
                         windows: [
                                 (start_s: 0.0, end_s: 0.083333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (19.0, -11.0), half_extents: (15.0, 13.0)), damage: 3, knockback: 104.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.29)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (23.8, -4.7), half_extents: (18.8, 25.4)), damage: 3, knockback: 104.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.29)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.15, end_s: 0.4, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.05, kind: Sfx(cue: "swing.light"))],
@@ -71,7 +71,7 @@
                         duration_s: 0.383333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.083333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (7.0, -33.0), half_extents: (14.0, 17.0)), damage: 3, knockback: 104.0, knockback_growth: Some(1.95), launch_dir: Some((0.12, -1.0)), vfx: Some("slash_rise"))]),
+                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (8.8, -41.4), half_extents: (17.5, 21.3)), damage: 3, knockback: 104.0, knockback_growth: Some(1.95), launch_dir: Some((0.12, -1.0)), vfx: Some("slash_rise"))]),
                                 (start_s: 0.15, end_s: 0.383333, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.05, kind: Sfx(cue: "swing.light"))],
@@ -84,7 +84,7 @@
                         duration_s: 0.416667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.083333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (24.0, 21.0), half_extents: (16.0, 9.0)), damage: 3, knockback: 92.0, knockback_growth: Some(1.7), launch_dir: Some((0.58, -0.8)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.083333, end_s: 0.15, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (30.1, 26.3), half_extents: (20.1, 11.3)), damage: 3, knockback: 92.0, knockback_growth: Some(1.7), launch_dir: Some((0.58, -0.8)), vfx: Some("slash_arc"))]),
                                 (start_s: 0.15, end_s: 0.416667, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.05, kind: Sfx(cue: "swing.light"))],
@@ -97,7 +97,7 @@
                         duration_s: 0.55,
                         windows: [
                                 (start_s: 0.0, end_s: 0.116667, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.116667, end_s: 0.216667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (25.0, -7.0), half_extents: (17.0, 13.0)), damage: 4, knockback: 119.0, knockback_growth: Some(2.05), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.116667, end_s: 0.216667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (31.3, -2.2), half_extents: (21.3, 22.9)), damage: 4, knockback: 119.0, knockback_growth: Some(2.05), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.216667, end_s: 0.55, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.083333, kind: Sfx(cue: "swing.light"))],
@@ -111,7 +111,7 @@
                         duration_s: 0.733333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.2, end_s: 0.283333, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (28.0, -9.0), half_extents: (19.0, 16.0)), damage: 8, knockback: 156.0, knockback_growth: Some(2.85), launch_dir: Some((1.0, -0.29)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.2, end_s: 0.283333, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (35.1, -5.3), half_extents: (23.8, 26.1)), damage: 8, knockback: 156.0, knockback_growth: Some(2.85), launch_dir: Some((1.0, -0.29)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.283333, end_s: 0.733333, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.166667, kind: Sfx(cue: "swing.heavy"))],
@@ -126,7 +126,7 @@
                         duration_s: 0.666667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.183333, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.183333, end_s: 0.266667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (6.0, -36.0), half_extents: (18.0, 20.0)), damage: 7, knockback: 148.0, knockback_growth: Some(2.8), launch_dir: Some((0.09, -1.0)), vfx: Some("slash_rise"))]),
+                                (start_s: 0.183333, end_s: 0.266667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (7.5, -45.1), half_extents: (22.6, 25.1)), damage: 7, knockback: 148.0, knockback_growth: Some(2.8), launch_dir: Some((0.09, -1.0)), vfx: Some("slash_rise"))]),
                                 (start_s: 0.266667, end_s: 0.666667, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.15, kind: Sfx(cue: "swing.heavy"))],
@@ -141,7 +141,7 @@
                         duration_s: 0.716667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.166667, tag: Startup, motion_scale: 0.28),
-                                (start_s: 0.166667, end_s: 0.266667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (23.0, 13.0), half_extents: (16.0, 12.0)), damage: 7, knockback: 137.0, knockback_growth: Some(2.65), launch_dir: Some((1.0, -0.42)), vfx: Some("slash_arc")), (shape: Rect(offset: (-23.0, 13.0), half_extents: (16.0, 12.0)), damage: 7, knockback: 137.0, knockback_growth: Some(2.65), launch_dir: Some((1.0, -0.42)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.166667, end_s: 0.266667, tag: Active, motion_scale: 0.18, volumes: [(shape: Rect(offset: (28.8, 16.3), half_extents: (20.1, 15.0)), damage: 7, knockback: 137.0, knockback_growth: Some(2.65), launch_dir: Some((1.0, -0.42)), vfx: Some("slash_arc")), (shape: Rect(offset: (-28.8, 16.3), half_extents: (20.1, 15.0)), damage: 7, knockback: 137.0, knockback_growth: Some(2.65), launch_dir: Some((1.0, -0.42)), vfx: Some("slash_arc"))]),
                                 (start_s: 0.266667, end_s: 0.716667, tag: Recovery, motion_scale: 0.55),
                         ],
                         events: [(at_s: 0.133333, kind: Sfx(cue: "swing.heavy"))],
@@ -156,7 +156,7 @@
                         duration_s: 0.5,
                         windows: [
                                 (start_s: 0.0, end_s: 0.083333, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.083333, end_s: 0.2, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (24.0, -3.0), half_extents: (15.0, 13.0)), damage: 4, knockback: 98.0, knockback_growth: Some(1.75), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc")), (shape: Rect(offset: (-22.0, -3.0), half_extents: (15.0, 13.0)), damage: 4, knockback: 98.0, knockback_growth: Some(1.75), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.083333, end_s: 0.2, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (30.1, -3.8), half_extents: (18.8, 16.3)), damage: 4, knockback: 98.0, knockback_growth: Some(1.75), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc")), (shape: Rect(offset: (-27.6, -3.8), half_extents: (18.8, 16.3)), damage: 4, knockback: 98.0, knockback_growth: Some(1.75), launch_dir: Some((1.0, -0.4)), vfx: Some("slash_arc"))]),
                                 (start_s: 0.2, end_s: 0.5, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.05, kind: Sfx(cue: "swing.aerial"))],
@@ -170,7 +170,7 @@
                         duration_s: 0.533333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.116667, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.116667, end_s: 0.2, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (27.0, -10.0), half_extents: (17.0, 13.0)), damage: 5, knockback: 125.0, knockback_growth: Some(2.2), launch_dir: Some((1.0, -0.32)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.116667, end_s: 0.2, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (33.8, -12.5), half_extents: (21.3, 16.3)), damage: 5, knockback: 125.0, knockback_growth: Some(2.2), launch_dir: Some((1.0, -0.32)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.2, end_s: 0.533333, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.083333, kind: Sfx(cue: "swing.aerial"))],
@@ -184,7 +184,7 @@
                         duration_s: 0.516667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.1, end_s: 0.183333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (-25.0, -6.0), half_extents: (17.0, 13.0)), damage: 5, knockback: 128.0, knockback_growth: Some(2.28), launch_dir: Some((1.0, -0.27)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.1, end_s: 0.183333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (-31.3, -7.5), half_extents: (21.3, 16.3)), damage: 5, knockback: 128.0, knockback_growth: Some(2.28), launch_dir: Some((1.0, -0.27)), vfx: Some("slash_arc"))]),
                                 (start_s: 0.183333, end_s: 0.516667, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.066667, kind: Sfx(cue: "swing.aerial"))],
@@ -198,7 +198,7 @@
                         duration_s: 0.483333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.083333, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.083333, end_s: 0.166667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (5.0, -34.0), half_extents: (17.0, 17.0)), damage: 4, knockback: 108.0, knockback_growth: Some(1.95), launch_dir: Some((0.12, -1.0)), vfx: Some("slash_rise"))]),
+                                (start_s: 0.083333, end_s: 0.166667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (6.3, -42.6), half_extents: (21.3, 21.3)), damage: 4, knockback: 108.0, knockback_growth: Some(1.95), launch_dir: Some((0.12, -1.0)), vfx: Some("slash_rise"))]),
                                 (start_s: 0.166667, end_s: 0.483333, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.05, kind: Sfx(cue: "swing.aerial"))],
@@ -212,7 +212,7 @@
                         duration_s: 0.65,
                         windows: [
                                 (start_s: 0.0, end_s: 0.166667, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.166667, end_s: 0.266667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (5.0, 32.0), half_extents: (14.0, 15.0)), damage: 6, knockback: 130.0, knockback_growth: Some(2.2), launch_dir: Some((0.05, 1.0)), vfx: Some("slash_arc"))]),
+                                (start_s: 0.166667, end_s: 0.266667, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (6.3, 40.1), half_extents: (17.5, 18.8)), damage: 6, knockback: 130.0, knockback_growth: Some(2.2), launch_dir: Some((0.05, 1.0)), vfx: Some("slash_arc"))]),
                                 (start_s: 0.266667, end_s: 0.65, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.133333, kind: Sfx(cue: "swing.aerial"))],
@@ -226,7 +226,7 @@
                         duration_s: 0.6,
                         windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.15, end_s: 0.233333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (26.0, -10.0), half_extents: (17.0, 15.0)), damage: 4, knockback: 112.0, knockback_growth: Some(1.95), launch_dir: Some((1.0, -0.37)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.15, end_s: 0.233333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (32.6, -5.3), half_extents: (21.3, 26.0)), damage: 4, knockback: 112.0, knockback_growth: Some(1.95), launch_dir: Some((1.0, -0.37)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.233333, end_s: 0.6, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.116667, kind: Sfx(cue: "swing.light")), (at_s: 0.233333, kind: Impulse(local: (-95.0, 0.0), mode: Add))],
@@ -239,7 +239,7 @@
                         duration_s: 0.616667,
                         windows: [
                                 (start_s: 0.0, end_s: 0.133333, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.133333, end_s: 0.233333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (24.0, -6.0), half_extents: (16.0, 14.0)), damage: 4, knockback: 114.0, knockback_growth: Some(2.0), launch_dir: Some((1.0, -0.32)), vfx: Some("slash_poke"))]),
+                                (start_s: 0.133333, end_s: 0.233333, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (30.1, -2.1), half_extents: (20.1, 22.9)), damage: 4, knockback: 114.0, knockback_growth: Some(2.0), launch_dir: Some((1.0, -0.32)), vfx: Some("slash_poke"))]),
                                 (start_s: 0.233333, end_s: 0.616667, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.1, kind: Sfx(cue: "swing.light")), (at_s: 0.133333, kind: Impulse(local: (210.0, 0.0), mode: Add))],
@@ -252,7 +252,7 @@
                         duration_s: 0.8,
                         windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.15, end_s: 0.25, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (5.0, -31.0), half_extents: (15.0, 18.0)), damage: 3, knockback: 105.0, knockback_growth: Some(1.85), launch_dir: Some((0.08, -1.0)), vfx: Some("slash_rise"))]),
+                                (start_s: 0.15, end_s: 0.25, tag: Active, motion_scale: 0.82, volumes: [(shape: Rect(offset: (6.3, -38.9), half_extents: (18.8, 22.6)), damage: 3, knockback: 105.0, knockback_growth: Some(1.85), launch_dir: Some((0.08, -1.0)), vfx: Some("slash_rise"))]),
                                 (start_s: 0.25, end_s: 0.8, tag: Recovery, motion_scale: 0.8),
                         ],
                         events: [(at_s: 0.116667, kind: Sfx(cue: "swing.light")), (at_s: 0.15, kind: Impulse(local: (55.0, -780.0), mode: Set))],
@@ -278,7 +278,7 @@
                         duration_s: 0.533333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.4),
-                                (start_s: 0.1, end_s: 0.133333, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [13.0, 18.0], "hold_offset": [28.0, 0.0], "offset": [18.0, 1.0]})))),
+                                (start_s: 0.1, end_s: 0.133333, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.3, 22.6], "hold_offset": [35.1, 0.0], "offset": [22.6, 1.3]})))),
                                 (start_s: 0.133333, end_s: 0.533333, tag: Recovery, motion_scale: 0.6),
                         ],
                         events: [],
@@ -291,7 +291,7 @@
                         duration_s: 0.633333,
                         windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.15, end_s: 0.183333, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [13.0, 18.0], "hold_offset": [28.0, 0.0], "offset": [18.0, 1.0]})))),
+                                (start_s: 0.15, end_s: 0.183333, tag: Active, motion_scale: 0.25, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.3, 22.6], "hold_offset": [35.1, 0.0], "offset": [22.6, 1.3]})))),
                                 (start_s: 0.183333, end_s: 0.633333, tag: Recovery, motion_scale: 0.6),
                         ],
                         events: [],

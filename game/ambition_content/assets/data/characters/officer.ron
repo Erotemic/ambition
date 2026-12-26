@@ -7,8 +7,7 @@
             manifest: "sprites/full/officer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 180 cm.
-            standing_height: Some(69.7),
+            height_cm: Some(180.0),
             composition: None,
             // The brawler archetype's preset, for the reason the Pugnacious
             // Polygon's row gives: an unarmed MainHall melee fighter is still a

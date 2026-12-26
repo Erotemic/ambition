@@ -13,7 +13,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.35, end_s: 0.47, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (29.0, 4.5), half_extents: (8.0, 7.0)),
+                            shape: Rect(offset: (36.4, 5.7), half_extents: (10.0, 8.8)),
                             damage: 2, knockback: 147.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
                         )]),
@@ -40,7 +40,7 @@
                         windows: [
                             (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 0.0),
                             (start_s: 0.25, end_s: 0.33, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (24.5, -3.5), half_extents: (8.0, 7.0)),
+                                shape: Rect(offset: (30.7, 2.2), half_extents: (10.0, 15.4)),
                                 damage: 1, knockback: 112.0, knockback_growth: Some(0.0),
                                 launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
                             )]),
@@ -74,7 +74,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.60, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (25.0, -3.0), half_extents: (6.0, 8.0)),
+                            shape: Rect(offset: (31.3, 1.9), half_extents: (7.5, 15.7)),
                             damage: 2, knockback: 178.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.08)), depicted_by_owner: true,
                         )]),

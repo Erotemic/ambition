@@ -9,7 +9,7 @@
             manifest: "sprites/full/barrow_boy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             tags: ["intro", "moor", "peaceful"],

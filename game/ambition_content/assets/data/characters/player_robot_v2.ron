@@ -38,9 +38,10 @@
             ranged_vfx: Some("hadouken"),
             ranged_execution: Some(ChargedProjectile),
             // Built on its sheet's authored body box, 48 tall, and hit on the
-            // torso, not on the head or the arms.
+            // torso and the middle of the face, not on the crown, the sides of the
+            // head or the arms.
             posed_body: Some(OwnHeight),
-            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.43, bottom: 0.01)),
+            hurtbox_insets: Some((left: 0.09, right: 0.21, top: 0.20, bottom: 0.01)),
             derived_from: Some("robot"),
             authoring_description: "The player robot as it shipped before the SVG rig replaced it. Preserved as a CHARACTER rather than as history: Ambition wants old versions of yourself to be things you can meet, talk to, and fight, so this keeps its own id, its own sheet, and its own pedestal instead of living in a git object. `robot` is v0, the original. There is no v1 -- that is a joke, not a gap.",
             gameplay_description: "Mechanically the protagonist minus everything learned since: the same procedural body and the same generic swipe kit, with none of the current kit's blade presentation. The obvious use is a mirror fight -- a former build that moves the way you used to.",

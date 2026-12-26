@@ -6,10 +6,9 @@
             manifest: "sprites/full/void_pugnacious_polygon_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
-            // 178 cm.
-            standing_height: Some(68.9),
+            height_cm: Some(178.0),
             composition: None,
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             attack_vfx: Some("void_pugnacious_polygon_strike_fx"),
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
             abilities: Some([RunJump, AirJump, FastFall, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),

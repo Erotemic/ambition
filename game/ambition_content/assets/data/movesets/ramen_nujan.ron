@@ -94,8 +94,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (29.0, -13.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (36.4, -8.0),
+                                                half_extents: (20.4, 28.7),
                                             ),
                                             damage: 3,
                                             knockback: 34.0,
@@ -183,8 +183,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (31.0, -13.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (38.9, -8.0),
+                                                half_extents: (20.4, 28.7),
                                             ),
                                             damage: 3,
                                             knockback: 38.0,
@@ -272,8 +272,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (38.0, -13.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (47.6, -8.0),
+                                                half_extents: (20.4, 28.7),
                                             ),
                                             damage: 5,
                                             knockback: 74.0,
@@ -348,8 +348,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (20.0, -14.0),
-                                                half_extents: (20.0, 24.0),
+                                                offset: (25.1, -13.4),
+                                                half_extents: (25.1, 34.2),
                                             ),
                                             damage: 7,
                                             knockback: 72.0,
@@ -424,8 +424,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, -35.0),
-                                                half_extents: (21.0, 16.25),
+                                                offset: (0.0, -43.9),
+                                                half_extents: (26.3, 20.4),
                                             ),
                                             damage: 6,
                                             knockback: 162.3,
@@ -500,8 +500,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 24.0),
-                                                half_extents: (17.0, 16.25),
+                                                offset: (35.1, 30.1),
+                                                half_extents: (21.3, 20.4),
                                             ),
                                             damage: 5,
                                             knockback: 58.0,
@@ -576,8 +576,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (43.0, -12.0),
-                                                half_extents: (18.0, 18.0),
+                                                offset: (53.9, -8.4),
+                                                half_extents: (22.6, 29.2),
                                             ),
                                             damage: 17,
                                             knockback: 170.0,
@@ -652,8 +652,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-6.0, -46.0),
-                                                half_extents: (16.25, 20.0),
+                                                offset: (-7.5, -57.7),
+                                                half_extents: (20.4, 25.1),
                                             ),
                                             damage: 14,
                                             knockback: 160.0,
@@ -728,8 +728,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 22.0),
-                                                half_extents: (18.0, 16.25),
+                                                offset: (35.1, 27.6),
+                                                half_extents: (22.6, 20.4),
                                             ),
                                             damage: 13,
                                             knockback: 140.0,
@@ -804,8 +804,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, -5.0),
-                                                half_extents: (28.0, 16.25),
+                                                offset: (0.0, -6.3),
+                                                half_extents: (35.1, 20.4),
                                             ),
                                             damage: 6,
                                             knockback: 62.0,
@@ -879,8 +879,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (29.0, 5.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (36.4, 6.3),
+                                                half_extents: (20.4, 20.4),
                                             ),
                                             damage: 8,
                                             knockback: 88.0,
@@ -954,8 +954,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-34.0, 7.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (-42.6, 8.8),
+                                                half_extents: (20.4, 20.4),
                                             ),
                                             damage: 11,
                                             knockback: 132.0,
@@ -1029,8 +1029,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-6.0, -43.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (-7.5, -53.9),
+                                                half_extents: (20.4, 20.4),
                                             ),
                                             damage: 7,
                                             knockback: 80.0,
@@ -1104,8 +1104,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 28.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (0.0, 35.1),
+                                                half_extents: (20.4, 20.4),
                                             ),
                                             damage: 11,
                                             knockback: 128.0,
@@ -1222,8 +1222,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (36.0, -11.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (45.1, -6.7),
+                                                half_extents: (20.4, 27.5),
                                             ),
                                             damage: 7,
                                             knockback: 86.0,
@@ -1306,8 +1306,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (62.0, -11.0),
-                                                half_extents: (10.0, 12.0),
+                                                offset: (77.7, -4.0),
+                                                half_extents: (12.5, 24.8),
                                             ),
                                             damage: 10,
                                             knockback: 98.0,
@@ -1321,8 +1321,8 @@
                                         ),
                                         (
                                             shape: Rect(
-                                                offset: (38.0, -11.0),
-                                                half_extents: (15.0, 10.0),
+                                                offset: (47.6, -2.8),
+                                                half_extents: (18.8, 23.5),
                                             ),
                                             damage: 4,
                                             knockback: 46.0,
@@ -1387,12 +1387,12 @@
                             events: [
                                 // Stop the fall while the cab arrives.
                                 (at_s: 0.0, kind: Impulse(local: (160.0, 0.0), mode: Set)),
-                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-32.0, 28.0), scale: 0.85, sfx: None)),
+                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-40.1, 35.1), scale: 1.07, sfx: None)),
                                 (at_s: 0.12, kind: Sfx(cue: "ramen_nujan.taxi_horn")),
                                 (at_s: 0.12, kind: Effect((
                                     key: "smash.summon_ride",
                                     params: ({
-                                        "character_id": "london_taxicab", "half_extents": [57.0, 23.0],
+                                        "character_id": "london_taxicab", "half_extents": [71.5, 28.8],
                                         "seconds": 0.75, "reach": 262.0, "health": 22,
                                         "board_radius": 90.0, "board_deadline_s": 0.25,
                                         "depart_up": false,
@@ -1428,8 +1428,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 6.0),
-                                                half_extents: (16.25, 26.0),
+                                                offset: (0.0, 7.5),
+                                                half_extents: (20.4, 32.6),
                                             ),
                                             damage: 6,
                                             knockback: 78.0,
@@ -1510,8 +1510,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (32.0, -12.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (40.1, -7.3),
+                                                half_extents: (20.4, 28.1),
                                             ),
                                             damage: 5,
                                             knockback: 60.0,
@@ -1551,13 +1551,13 @@
                                                 {
                                                     "damage": 13,
                                                     "half_extents": [
-                                                        30.0,
-                                                        12.0,
+                                                        37.6,
+                                                        15.0,
                                                     ],
                                                     "hit_sfx": Some("player.slash"),
                                                     "knockback": 1.4,
                                                     "lifetime_s": 0.08,
-                                                    "reach": 48.0,
+                                                    "reach": 60.2,
                                                 },
                                             ],
                                             "window_s": 0.05,
@@ -1615,8 +1615,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 26.0),
-                                                half_extents: (16.25, 16.25),
+                                                offset: (0.0, 32.6),
+                                                half_extents: (20.4, 20.4),
                                             ),
                                             damage: 10,
                                             knockback: 98.0,
@@ -1700,16 +1700,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                32.5,
-                                                17.6,
+                                                40.7,
+                                                25.7,
                                             ],
                                             "hold_offset": [
-                                                27.1,
-                                                4.1,
+                                                34.0,
+                                                5.1,
                                             ],
                                             "offset": [
-                                                37.9,
-                                                -6.8,
+                                                47.5,
+                                                -4.9,
                                             ],
                                         }),
                                     )),
@@ -1776,16 +1776,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                32.5,
-                                                17.6,
+                                                40.7,
+                                                25.7,
                                             ],
                                             "hold_offset": [
-                                                27.1,
-                                                4.1,
+                                                34.0,
+                                                5.1,
                                             ],
                                             "offset": [
-                                                37.9,
-                                                -6.8,
+                                                47.5,
+                                                -4.9,
                                             ],
                                         }),
                                     )),

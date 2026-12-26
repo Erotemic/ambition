@@ -169,6 +169,11 @@ impl Rummy {
         self.phase
     }
 
+    /// Whether the hands lie open on the table.
+    pub fn is_open(&self) -> bool {
+        matches!(self.phase, Phase::Shown { .. } | Phase::Over { .. })
+    }
+
     /// The player whose move the game waits for.
     pub fn to_move(&self) -> Option<Player> {
         match self.phase {
@@ -311,7 +316,7 @@ impl Rummy {
     /// there is no seed. The hands are open once they are shown.
     pub fn seen_by(&self, viewer: Option<Player>) -> Self {
         let back = Card::from_index(0).expect("the deck has a first card");
-        let open = matches!(self.phase, Phase::Shown { .. } | Phase::Over { .. });
+        let open = self.is_open();
         let mut seen = self.clone();
         seen.seed = 0;
         seen.stock.fill(back);

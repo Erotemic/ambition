@@ -398,7 +398,7 @@ impl Weather {
         let mut street = ground.clone();
         for body in scene.bodies.iter().filter(|body| body.room == Some(rain.room) && body.visible && !body.submerged).take(16) {
             let half = body.size * 0.5;
-            street.add_line(body.pos - half, body.pos + Vec2::new(half.x, -half.y), Lands::Body);
+            street.add_body(body.pos - half, body.pos + half);
         }
 
         for cover in [&mut ground, &mut still, &mut roofs, &mut still_roofs, &mut street] {
@@ -484,10 +484,14 @@ impl Weather {
             }
             band(&mut self.roof, a, b, 9.0, [0.0, 0.0, 0.01], 0.30 * wet, 0.0);
             band(&mut self.roof, a, b, 1.6, shine, 0.5 * wet * (1.0 - 0.6 * night), 0.12 * wet);
-            match runs.last_mut() {
-                Some((from, to)) if (from.y - a.y).abs() < 0.5 && (b.y - a.y).abs() < 0.5 && (a.x - *to).abs() < 1.0 => *to = b.x,
-                _ if (a.y - b.y).abs() < 0.5 => runs.push((a, b.x)),
-                _ => {}
+            if (a.y - b.y).abs() >= 0.5 {
+                continue;
+            }
+            // The pieces come lane by lane: a ledge and the street under it
+            // take turns.
+            match runs.iter_mut().rev().find(|(from, to)| (from.y - a.y).abs() < 0.5 && (a.x - *to).abs() < 1.0) {
+                Some((_, to)) => *to = b.x,
+                None => runs.push((a, b.x)),
             }
         }
         const APART: f32 = 170.0;

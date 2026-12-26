@@ -14,6 +14,7 @@
 //! they never mount the renderer.
 
 mod body_trail;
+mod climb;
 pub mod cell_fields;
 pub mod deep_dream;
 mod fia_aura;
@@ -94,6 +95,7 @@ impl Plugin for AmbitionPresentationPlugin {
         power_field::install(app);
         shock::install(app);
         passing_moon::install(app);
+        climb::install(app);
         sky::install(app);
         warp_signs::install(app);
         // Idle barks fire on the pack's cadence (`boss_idle_bark`) while a

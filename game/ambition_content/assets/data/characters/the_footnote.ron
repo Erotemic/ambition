@@ -1,0 +1,27 @@
+(
+    characters: {
+        // A foot, and a scholar. He puts right what other people say, and he
+        // stamps when he is not cited.
+        "the_footnote": (
+            display_name: "The Footnote",
+            tumbles: true,
+            manifest: "sprites/full/the_footnote_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            default_brain: "stand_still",
+            default_action_set: "footnote_dagger",
+            provoked_profile: Some("footnote_pedant"),
+            locomotion: Some((run_speed: 150.0, move_style: WalkHeavy)),
+            tags: ["business", "foot", "scholar", "heavy"],
+            hall_dialogue_id: Some("hall_the_footnote"),
+            max_health: Some(9),
+            barks: (
+                idle: ["*Allegedly.", "*Citation needed.", "*See also: me.", "*Ibid."],
+                hall: ["*Not to scale."],
+                on_hit: ["*Ow.", "*Unsourced!"],
+                provoked: ["I stand corrected. You won't."],
+            ),
+        ),
+    },
+)

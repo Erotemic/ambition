@@ -172,6 +172,31 @@
             shares_sightings: false,
             tactics: (notice_s: 0.5, waits_its_turn: true),
         ),
+        // He keeps his toes out of reach and throws a dagger, and he stamps on
+        // whoever comes close.
+        "footnote_pedant": (
+            template: Skirmisher,
+            aggro_radius: 330.0,
+            attack_range: 170.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.9,
+            shares_sightings: false,
+            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
+            ranged_volley: Some((
+                windup_s: 0.52, firing_s: 0.0, recovery_s: 1.60,
+                aim: Level(height_tolerance_px: 36.0),
+            )),
+        ),
+        "sasquatch_seen": (
+            template: MeleeBrute,
+            aggro_radius: 360.0,
+            attack_range: 44.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.9,
+            attack_cooldown_s: 0.7,
+            shares_sightings: false,
+            tactics: (notice_s: 0.7),
+        ),
         "sphinx_defender": (
             template: MeleeBrute,
             aggro_radius: 360.0,
@@ -2008,6 +2033,19 @@
                     fire_sfx: Some("ability.lightning.release"),
                 )),
                 refire_s: 0.5, max_live: Some(1),
+            ))),
+        ),
+        // The mark of a second footnote, thrown between two toes.
+        "footnote_dagger": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 360.0,
+                damage: 2,
+                visual: Some("footnote_dagger"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 0.95, half_extent: (15.0, 5.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.50, y: 0.10), recoil: 0.0)),
             ))),
         ),
         // The stars are in the sash of every duelist. Who throws them is the

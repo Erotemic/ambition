@@ -81,14 +81,19 @@ impl Cover {
         self.add_roof(a, b, what, 0.0);
     }
 
+    /// Rain ends on the top of a body, and goes on under its feet.
+    pub fn add_body(&mut self, min: Vec2, max: Vec2) {
+        self.add_top(min, Vec2::new(max.x, min.y), Lands::Body, 0.0, max.y - min.y);
+    }
+
     /// [`Self::add_line`], for the top of a roof whose tiles go down for `face`.
     pub fn add_roof(&mut self, a: Vec2, b: Vec2, what: Lands, face: f32) {
+        let dry = if what == Lands::Ground { LEE } else { f32::INFINITY };
+        self.add_top(a, b, what, face, dry);
+    }
+
+    fn add_top(&mut self, a: Vec2, b: Vec2, what: Lands, face: f32, dry: f32) {
         let (from, to) = (self.along(a), self.along(b));
-        let dry = match what {
-            Lands::Ground => LEE,
-            Lands::Roof | Lands::Water => f32::INFINITY,
-            Lands::Body => 0.0,
-        };
         for lane in self.between(from, to) {
             let y = a.y + (b.y - a.y) * (lane as f32 + 0.5 - from) / (to - from);
             self.lanes[lane].push(Stop { top: y, bottom: y, dry_to: y + dry, what, face });
@@ -187,6 +192,11 @@ mod tests {
             assert!(cover.open_at(Vec2::new(wet, 180.0)), "{slant}");
             assert!(cover.open_at(Vec2::new(400.0, 90.0)), "over the ledge it rains");
             assert!(cover.open_at(Vec2::new(400.0, 320.0)), "far under the ledge it rains");
+            let mut street = Cover::over(FIELD, 8.0, slant);
+            street.add_line(Vec2::new(0.0, 390.0), Vec2::new(800.0, 390.0), Lands::Ground);
+            street.add_body(Vec2::new(380.0, 330.0), Vec2::new(420.0, 390.0));
+            street.settle();
+            assert_eq!(street.under(Vec2::new(400.0, 340.0)).map(|land| land.what), Some(Lands::Body), "it ends on a head");
             assert_eq!(cover.under(Vec2::new(400.0, 320.0)), Some(Landing { y: 390.0, what: Lands::Ground, face: 0.0 }));
         }
     }

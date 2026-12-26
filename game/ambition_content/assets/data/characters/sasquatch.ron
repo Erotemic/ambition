@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Everyone has seen his footprints. No one asks about the rest of him.
+        "sasquatch": (
+            display_name: "Sasquatch",
+            tumbles: true,
+            manifest: "sprites/full/sasquatch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(240.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("sasquatch_seen"),
+            locomotion: Some((run_speed: 170.0, move_style: WalkHeavy)),
+            tags: ["frontier", "cryptid", "humanoid", "heavy"],
+            hall_dialogue_id: Some("hall_sasquatch"),
+            max_health: Some(14),
+            barks: (
+                idle: ["Is that a camera?", "Up here. My face is up here.", "I also have a very nice singing voice."],
+                hall: ["They wanted a cast of my feet. Only my feet."],
+                on_hit: ["Hey! Not the coat!", "That one was in focus."],
+                provoked: ["You want a footprint? Here."],
+            ),
+        ),
+    },
+)

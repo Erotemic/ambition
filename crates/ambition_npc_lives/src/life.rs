@@ -207,6 +207,10 @@ fn raining(
     at: i64,
 ) -> bool {
     let (Some(climates), Ok(day)) = (climates, u32::try_from(at.div_euclid(24))) else { return false };
+    if !climates.0.contains_key(climate) {
+        bevy::log::warn_once!("a life plans for the rain of `{climate}`, which is no climate of this game");
+        return false;
+    }
     let clock = ambition_time::DayClock { day, ..ambition_time::DayClock::at_hour(cycle, at.rem_euclid(24) as f32 + 0.5) };
     climates.now(climate, &clock, cycle, |flag| save.is_some_and(|save| save.data().flag(flag))).rain > 0.0
 }

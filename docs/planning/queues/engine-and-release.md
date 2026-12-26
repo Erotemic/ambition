@@ -61,6 +61,9 @@ story that we can trust.
    Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows. In the 22:36Z capture no system that
    runs once a frame and is still slow is ours to cut: the platform pictures take under 0.07 ms, and the scans of the
    cards 0.1 to 0.2 ms each (Tracy times, of a 45 ms frame).
+7. **Improve the structure of existing code**
+   ([structure review](../engine/structure-review.md)): 33 items, each one piece of work. Start with
+   T1, T6 and T8: small and safe. T22 and T2 can make the start of the game faster and smaller; measure them first.
 
 ## Story route
 

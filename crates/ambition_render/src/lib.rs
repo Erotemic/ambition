@@ -19,8 +19,9 @@ pub mod dialog_ui;
 pub mod folded_mesh;
 pub mod fx;
 pub mod gameplay_surround;
-/// The in-world HUD overlay: health/mana bars, ability pips, banner text.
+/// The last picture of a view, held while its room changes.
 pub mod held_frame;
+/// The in-world HUD overlay: health/mana bars, ability pips, banner text.
 pub mod hud;
 pub mod lines;
 mod attack_marks;

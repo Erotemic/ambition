@@ -122,6 +122,12 @@ impl Planet {
         PLANETS.iter().find(|planet| planet.sky == address)
     }
 
+    /// The planet whose sky the room `spec` opens on.
+    pub fn over(spec: &RoomSpec) -> Option<&'static Planet> {
+        PLANETS.iter().filter(|planet| (planet.is_land)(&spec.id))
+            .find(|_| spec.loading_zones.iter().any(|zone| zone.id.starts_with(UP_ZONE)))
+    }
+
     pub fn index(&self) -> usize {
         PLANETS.iter().position(|planet| planet.sky == self.sky).expect("the planets are the ones listed")
     }
@@ -177,11 +183,13 @@ pub mod height {
 
 /// How much of the world a view shows, on the view's own scale, and how far
 /// it looks from the body toward the planet.
-struct SkyView {
-    zoom: f32,
-    lean: f32,
+pub struct SkyView {
+    pub zoom: f32,
+    pub lean: f32,
 }
-const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 500.0 };
+/// The view of the bottom of a sky. A room under it goes to this view before a
+/// body leaves it (`presentation/climb.rs`).
+pub const COUNTRY: SkyView = SkyView { zoom: 4.0, lean: 500.0 };
 const NEAR_SPACE: SkyView = SkyView { zoom: 11.0, lean: 1500.0 };
 const FAR_SPACE: SkyView = SkyView { zoom: 15.0, lean: 1900.0 };
 /// Among the rocks, and how far past the edge of a field that view begins.

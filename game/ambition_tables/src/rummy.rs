@@ -196,20 +196,24 @@ pub struct RummyRow {
 pub type OwnHands = Vec<(u64, Vec<Card>)>;
 
 impl RummyRow {
-    /// The game of a view that decides nothing, with the hands of `own`.
+    /// The game of a view that decides nothing, with the hands of `own`. The
+    /// hands come apart from the table: it stops before the first step whose
+    /// hand is not here yet, because a view shows each step once.
     pub fn game(&self, own: Option<(usize, &OwnHands)>) -> Option<RummyGame> {
         let shown: Vec<RummyShown> = self
             .shown
             .iter()
-            .map(|(serial, news, win, game)| {
+            .map_while(|(serial, news, win, game)| {
                 let mut game = game.clone();
                 if let Some((seat, hands)) = own {
-                    if let Some((_, hand)) = hands.iter().find(|(at, _)| at == serial) {
-                        game.show_hand(seat, hand);
+                    match hands.iter().find(|(at, _)| at == serial) {
+                        Some((_, hand)) => game.show_hand(seat, hand),
+                        None if game.is_open() => {}
+                        None => return None,
                     }
                 }
                 // The host sent only what is final.
-                RummyShown { serial: *serial, tick: 0, news: *news, win: *win, game }
+                Some(RummyShown { serial: *serial, tick: 0, news: *news, win: *win, game })
             })
             .collect();
         let last = shown.last()?;
@@ -582,5 +586,6 @@ mod tests {
         assert_eq!(own.rummy, game.rummy.seen_by(Some(1)));
         assert_eq!(own.shown.len(), game.shown.len());
         assert!(game.row(|_| false).game(None).is_none(), "nothing is final yet");
+        assert!(game.row(|_| true).game(Some((1, &OwnHands::new()))).is_none(), "its hand is still on the way");
     }
 }

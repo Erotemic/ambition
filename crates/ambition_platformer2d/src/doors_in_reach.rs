@@ -40,16 +40,13 @@ pub(crate) struct Goer {
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct Goers<'w, 's> {
     drivers: Query<'w, 's, (Entity, &'static BodyKinematics, Option<&'static SweepSample>), With<crate::characters::control::DrivingParticipant>>,
-    flights: Query<'w, 's, &'static crate::actor::BodyFlightState>,
-    rides: ambition_mount::ActiveRides<'w, 's>,
+    fliers: ambition_mount::Fliers<'w, 's>,
 }
 
 impl Goers<'_, '_> {
     pub(crate) fn iter(&self) -> impl Iterator<Item = (Entity, Goer)> + '_ {
         self.drivers.iter().map(|(body, kinematics, step)| {
-            let flies = [Some(body), self.rides.mount_of(body)].into_iter().flatten()
-                .any(|flier| self.flights.get(flier).is_ok_and(|flight| flight.fly_enabled));
-            (body, Goer { at: kinematics.pos, velocity: velocity_through_the_room(kinematics, step), flies })
+            (body, Goer { at: kinematics.pos, velocity: velocity_through_the_room(kinematics, step), flies: self.fliers.flies(body) })
         })
     }
 }

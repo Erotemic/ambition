@@ -1060,11 +1060,13 @@ fn lower_hit_marks(
 }
 
 /// Lower `ambition.world.launch_toucher`: the named toucher of the entity's
-/// tick leaves at the asked velocity, set and not added.
+/// tick leaves at the asked velocity, set and not added. A body in the air over
+/// a train keeps the train's motion, as in each launch.
 fn lower_toucher_launches(
     mut outbox: ResMut<ExtensionOutbox>,
     table: Res<crate::module_entity::ModuleEntityTouchers>,
     mut bodies: Query<&mut BodyKinematics>,
+    support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion,
 ) {
     for submitted in outbox.drain::<LaunchToucherPort>(&MODULE_ENTITY_TICK) {
         let launch = submitted.value;
@@ -1081,7 +1083,7 @@ fn lower_toucher_launches(
             continue;
         };
         match bodies.get_mut(toucher) {
-            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity),
+            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity) + support.in_velocity(toucher),
             Err(_) => warn!("extension entry {} asked {:?} to leave, which has no kinematics; refused", submitted.entry, toucher),
         }
     }

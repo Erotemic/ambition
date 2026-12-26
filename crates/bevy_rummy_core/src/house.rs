@@ -6,7 +6,7 @@ use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
-use crate::melds::{points, Layout};
+use crate::melds::{low, points, Layout};
 use crate::{Card, Phase, Player, Rummy, RummyMove};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -73,8 +73,7 @@ fn cost(hand: &[Card], thrown: Card) -> f32 {
     let rest: Vec<Card> = hand.iter().copied().filter(|card| *card != thrown).collect();
     let layout = Layout::best(&rest);
     let near = |a: Card, b: Card| {
-        let (low, high) = (a.rank.value().min(b.rank.value()), a.rank.value().max(b.rank.value()));
-        a.rank == b.rank || (a.suit == b.suit && high - low <= 2)
+        a.rank == b.rank || (a.suit == b.suit && low(a).abs_diff(low(b)) <= 2)
     };
     let mut hope = 0.0;
     for (i, &a) in layout.loose.iter().enumerate() {

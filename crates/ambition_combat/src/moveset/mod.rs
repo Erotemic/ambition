@@ -1727,11 +1727,14 @@ pub fn advance_move_playback(
                     let Some(authored) = authored_move_velocity(
                         kin.material, ae::Vec2::new(local.0 * pb.facing, local.1), &pb.spec.id,
                     ) else { continue };
-                    let current = body_frame.to_local(kin.vel);
+                    // In the air over a train the train's motion is no part of
+                    // what the move sets or adds to.
+                    let lent = body_frame.to_world(ae::Vec2::X) * flight.as_deref().map_or(0.0, |flight| flight.frame_run);
+                    let current = body_frame.to_local(kin.vel - lent);
                     let resolved = mode.apply_local(
                         (current.x, current.y), (authored.x, authored.y),
                     );
-                    let resolved = body_frame.to_world(ae::Vec2::new(resolved.0, resolved.1));
+                    let resolved = body_frame.to_world(ae::Vec2::new(resolved.0, resolved.1)) + lent;
                     // ⛔ A MOMENTUM RIDER'S `vel` IS REPUBLISHED FROM ITS RUN.
                     // Written here, a riding body's velocity was overwritten by
                     // its tangential speed on the next step: Sanic's

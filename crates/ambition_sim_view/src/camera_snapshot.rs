@@ -24,6 +24,29 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::NormalizedScreen
 /// 30 FPS step keeps a one-frame hitch from visually overshooting.
 pub const MAX_CAMERA_SMOOTH_DT: f32 = 1.0 / 30.0;
 
+/// How fast a view follows a [`ViewPullBack`] (Hz): as the views of a sky do.
+const PULL_ZOOM_HZ: f32 = 10.0;
+const PULL_TARGET_HZ: f32 = 12.0;
+
+/// Asked of this view for now: show more of the world, and let go of the room.
+/// It writes nothing in the simulation. A view with no component, or with a
+/// zoom that is not over 1, is not changed.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct ViewPullBack {
+    /// How much of the world, on the scale of a camera zone's zoom. The room
+    /// still stops it, as far as `release` holds it to the room.
+    pub zoom: f32,
+    /// How far the view looks past its subject when it is let go (px).
+    pub lean: ae::Vec2,
+    /// How far the view is free of its room, from 0 to 1.
+    pub release: f32,
+}
+
+/// Where a game writes what it asks of a view: the subject of each view is
+/// known, and no view is resolved yet.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ViewRequestSet;
+
 /// Concrete, renderer-agnostic 2D camera snapshot.
 ///
 /// The normal Bevy camera path writes this data every frame; headless renderers
@@ -353,6 +376,7 @@ pub enum CameraSnapshotResolveMode {
 
 /// Pure input bundle for resolving a follow-camera snapshot.
 pub struct CameraSnapshotResolveInput<'a> {
+    pub pull: Option<ViewPullBack>,
     pub policy: Option<&'a ambition_world_port::camera::CameraIntent>,
     pub cutscene: Option<ambition_platformer2d_shared_tangle::lifecycle::SceneCamera>,
     pub world: &'a ae::World,
@@ -487,6 +511,10 @@ pub fn resolve_follow_camera_snapshot(
     if let Some(zoom) = input.cutscene.filter(|_| intent.honor_director).and_then(|camera| camera.zoom) {
         target_scale = zoom;
     }
+    let pull = input.pull.filter(|pull| pull.zoom > 1.0 && !input.overview_camera);
+    if let Some(pull) = pull {
+        target_scale = target_scale.max(pull.zoom);
+    }
     // The footprint the view is held in: the clamp's box, when it has one.
     let hold_bounds = if input.overview_camera {
         None
@@ -523,6 +551,9 @@ pub fn resolve_follow_camera_snapshot(
             (target_scale * fit).max(target_scale.min(1.0))
         };
     }
+    if let Some(pull) = pull {
+        target_scale += (pull.zoom - target_scale) * pull.release;
+    }
     let dt = input.dt.clamp(0.0, MAX_CAMERA_SMOOTH_DT);
     let cut = input.snap_camera
         || intent.cut
@@ -542,7 +573,7 @@ pub fn resolve_follow_camera_snapshot(
                         input.ease_tuning.zoom_in_rate
                     };
                     let delta = (target_scale - state.live_scale).abs();
-                    let step = match active_zone.and_then(|zone| zone.composition.zoom_hz) {
+                    let step = match pull.map(|_| PULL_ZOOM_HZ).or_else(|| active_zone.and_then(|zone| zone.composition.zoom_hz)) {
                         Some(hz) => delta * (1.0 - (-hz.max(0.0) * dt).exp()),
                         None => (rate * dt).min(delta),
                     };
@@ -805,8 +836,10 @@ pub fn resolve_follow_camera_snapshot(
         host_x + input.world.size.x * 0.5,
         input.world.size.y * 0.5 - host_y,
     );
-    let response = intent
-        .response_hz
+    let goal = pull.map_or(goal, |pull| goal.lerp(desired_target_world + pull.lean, pull.release));
+    let response = pull
+        .map(|_| PULL_TARGET_HZ)
+        .or(intent.response_hz)
         .or_else(|| active_zone.and_then(|zone| zone.easing_hz))
         .unwrap_or(DEFAULT_TARGET_EASE_HZ);
     let mut presented = match ease_state
@@ -905,6 +938,14 @@ pub fn resolve_follow_camera_snapshot(
             transition_bounds,
         )
     };
+    let released = |[x, y]: [f32; 2]| match pull {
+        Some(pull) => {
+            let free = world_to_centered_render(input.world, presented);
+            (x + (free.x - x) * pull.release, y + (free.y - y) * pull.release)
+        }
+        None => (x, y),
+    };
+    let (presented_x, presented_y) = released([presented_x, presented_y]);
     // Padding must remain until the presented center can use the normal bounds.
     let (unpadded_x, unpadded_y) = if release_bounds {
         (presented_x, presented_y)
@@ -912,6 +953,7 @@ pub fn resolve_follow_camera_snapshot(
         clamp_to_world_bounds(input.world, world_to_centered_render(input.world, presented),
             clamp_half_w, clamp_half_h, None, input.must_frame_world, transition_bounds)
     };
+    let (unpadded_x, unpadded_y) = released([unpadded_x, unpadded_y]);
     let (host_x, host_y) = (presented_x, presented_y);
     let target_world = goal;
     // `host_x` is centered-render x, which is monotone in world x.
@@ -1780,6 +1822,7 @@ pub fn resolve_camera_observation(
             &mut ambition_camera_presentation::CameraEaseState,
             &mut ResolvedCameraSnapshot,
             &mut crate::camera_policy::CameraPolicyState,
+            Option<&ViewPullBack>,
         ),
         bevy::prelude::With<crate::local_view::LocalView>,
     >,
@@ -2027,7 +2070,7 @@ pub fn resolve_camera_observation(
                         if discontinuity {
                             // The view can shift to keep a fighter on screen. Start
                             // from that center when the fighter leaves or moves instantly.
-                            let shown = views.iter().find_map(|(_, _, _, _, _, subject, seat, body, _, resolved, _)| {
+                            let shown = views.iter().find_map(|(_, _, _, _, _, subject, seat, body, _, resolved, ..)| {
                                 if subject.0.is_some() || seat.is_some() || body.is_some() {
                                     return None;
                                 }
@@ -2219,6 +2262,7 @@ pub fn resolve_camera_observation(
         mut camera_state,
         mut resolved,
         mut policy_state,
+        pull,
     ) in &mut views
     {
         // A view that named a subject frames that subject or nothing: a named
@@ -2405,6 +2449,7 @@ pub fn resolve_camera_observation(
         let mut resolve_input = CameraSnapshotResolveInput {
             policy: None,
             cutscene: None,
+            pull: pull.copied(),
             world: &room_geometry.0,
             camera_zones: &active_spec.camera_zones,
             focus,
@@ -2844,6 +2889,7 @@ impl bevy::prelude::Plugin for CameraObservationPlugin {
                 .after(crate::presented_pose::PresentedPoseSet)
                 .after(ambition_platformer2d_shared_tangle::camera_ease::CameraDebugViewPublished),
         );
+        app.configure_sets(bevy::prelude::Update, ViewRequestSet.in_set(CameraObservationSet));
         app.add_systems(
             bevy::prelude::Update,
             (
@@ -2855,11 +2901,11 @@ impl bevy::prelude::Plugin for CameraObservationPlugin {
                 // WHO EACH VIEW IS WATCHING, before anything frames one.
                 // Chained, so the resolve below reads a fact rather than
                 // searching control authority for it.
-                crate::local_view::resolve_view_subjects,
+                crate::local_view::resolve_view_subjects.before(ViewRequestSet),
                 // Each view's HUD meters follow the subject just resolved.
                 crate::facts::rebuild_view_hud_facts,
                 ambition_extension_host::collect_view_observations,
-                resolve_camera_observation,
+                resolve_camera_observation.after(ViewRequestSet),
                 #[cfg(feature = "simulation")]
                 crate::facts::rebuild_party_return_prompts,
             )

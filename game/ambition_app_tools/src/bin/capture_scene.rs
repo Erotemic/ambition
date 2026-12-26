@@ -3916,6 +3916,7 @@ fn apply_capture_snapshot(
     } else {
         resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None,
                 cutscene: None,
                 world: &world.0,

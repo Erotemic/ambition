@@ -730,6 +730,9 @@ fi
 tracy_tsc_note=""
 configure_tracy_clock() {
     [[ "$want_tracy" == "yes" ]] || return 0
+    # The Tracy client otherwise loads this binary's debug information into the
+    # game process to name call stacks. Zone reports do not use call stacks.
+    export TRACY_SYMBOL_OFFLINE_RESOLVE="${TRACY_SYMBOL_OFFLINE_RESOLVE:-1}"
     local cpu_flags
     cpu_flags="$(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null || true)"
     if [[ -n "$cpu_flags" ]] && ! { [[ "$cpu_flags" == *constant_tsc* ]] && [[ "$cpu_flags" == *nonstop_tsc* ]]; }; then
@@ -1594,6 +1597,7 @@ run_instrumented_launch() {
     assert_stamper_starts "$out_dir"
     echo "$(quote_cmd "${launch[@]}")" > "${status_file%.status}.command.txt"
 
+    if [[ "$want_tracy" == yes ]]; then printf 'elapsed_s,game_mib,limit_mib\n' > "$out_dir/tracy-game-memory.csv"; fi
     local tracy_pid=""
     tracy_capture_pid=""
     start_tracy_capture "$out_dir"
@@ -1609,6 +1613,13 @@ run_instrumented_launch() {
     ( elapsed=0; quiet=0; stderr_log="$out_dir/game-stderr-stamped.txt"; last_size=-1
       while sleep 5; do
           elapsed=$((elapsed + 5))
+          if [[ "$want_tracy" == yes ]] && (( tracy_game_memory_mib > 0 )); then
+              game_bytes="$(systemctl --user show "$tracy_game_scope" --property=MemoryCurrent --value 2>/dev/null || true)"
+              if [[ "$game_bytes" =~ ^[0-9]+$ ]]; then
+                  printf '%s,%s,%s\n' "$elapsed" "$((game_bytes / 1048576))" "$tracy_game_memory_mib" >> "$out_dir/tracy-game-memory.csv"
+                  log "game RAM: $((game_bytes / 1048576)) of $tracy_game_memory_mib MiB"
+              fi
+          fi
           size="$(stat -c %s "$stderr_log" 2>/dev/null || echo 0)"
           if [[ "$size" == "$last_size" ]]; then quiet=$((quiet + 5)); else quiet=0; fi
           last_size="$size"
@@ -1651,6 +1662,9 @@ run_instrumented_launch() {
     echo "$status" > "$status_file"
     if [[ "$want_tracy" == yes ]]; then
         record_tracy_scope_result "$out_dir" game "$tracy_game_scope"
+    fi
+    if [[ "$status" -eq 137 && "$want_tracy" == yes ]] && (( tracy_game_memory_mib > 0 )); then
+        log "the game was killed. If this was before the capture time ended, it probably reached its $tracy_game_memory_mib MiB RAM limit; see tracy-game-memory.csv"
     fi
     if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 130 ]]; then
         log "the game exited with status $status; finalizing the artifacts collected so far"

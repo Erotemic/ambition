@@ -143,10 +143,12 @@ FRAME_STALL_SECONDS = 20.0
 def frame_stall(bundle: Bundle) -> str | None:
     """Say so when a timed capture ended long after its last frame report.
 
-    Only a capture that its timer stopped is judged. A game that the player
-    closed can legitimately take minutes to exit after its last frame.
+    Only a capture that its timer stopped (124) or that was killed (137) is
+    judged. A game that the player closed can legitimately take minutes to exit
+    after its last frame.
     """
-    if bundle.status("perf-record") != "124":
+    status = bundle.status("perf-record")
+    if status not in ("124", "137"):
         return None
     duration = number(bundle.metadata(), "duration_seconds")
     reports = [
@@ -156,9 +158,14 @@ def frame_stall(bundle: Bundle) -> str | None:
     ]
     if not reports or duration - max(reports) < FRAME_STALL_SECONDS:
         return None
+    cause = (
+        "The game was killed, which a RAM limit can cause"
+        if status == "137"
+        else "A screen that is off or locked, or a hidden window, can cause this"
+    )
     return (
         f"the game stopped reporting frames at {max(reports):.1f}s of a {duration:.0f}s "
-        "capture. A screen that is off or locked, or a hidden window, can cause this"
+        f"capture. {cause}"
     )
 
 

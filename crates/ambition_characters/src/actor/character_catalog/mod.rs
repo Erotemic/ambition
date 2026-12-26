@@ -39,8 +39,8 @@ pub use entry::{
     InWater,
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
     CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef, ColorShiftSpec,
-    CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, MoveStylePreset, PosedBodyScale,
-    RangedPreset, SpecialPreset, SpriteTuningSpec,
+    CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, PosedBodyScale,
+    RangedPreset, SpriteTuningSpec,
 };
 #[allow(
     unused_imports,

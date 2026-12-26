@@ -19,7 +19,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T27 | medium | small | 80% | One statement of a melee attack |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
@@ -317,19 +316,6 @@ sessions of one process. The kept text has readers only in the extension and rel
 that digest in the section, and make the total from the digests of the sections. ⛔ A
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
-
-## T27. One statement of a melee attack
-
-`character_catalog/entry.rs` (`MeleePreset`, `MoveStylePreset`, `SpecialPreset`),
-`prepared/action_presets.rs`, `brain/action_set/mod.rs`.
-
-**Now:** the presets write six of the eight melee variants again, with all 35 fields, and
-115 lines copy one to the other. `Batter` and `Riff` were added to one side only, so a
-character file cannot name them.
-
-**Better:** the row holds `MeleeActionSpec`, `MoveStyleSpec` and `SpecialActionSpec`, which
-can already be read from RON. Keep the four short ranged names. ⛔ The authored text must
-not change: read the catalog with `unwrap_variant_newtypes`, and check that shape first.
 
 ## T33. One set of shared helpers for tools
 

@@ -1103,6 +1103,7 @@
         (path: "data/characters/terracotta_warrior.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/texas_longhorn.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/the_footnote.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/something_bad.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/tiger.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/train_robber.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/train_robber_robot.ron", schema: "character_catalog", version: 2),

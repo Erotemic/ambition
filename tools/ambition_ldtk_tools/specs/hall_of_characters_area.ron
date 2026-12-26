@@ -8492,7 +8492,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    376,
+                    392,
                     288,
                 ],
                 size: [
@@ -8510,7 +8510,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    624,
+                    632,
                     288,
                 ],
                 size: [
@@ -20811,6 +20811,24 @@
                 ],
                 fields: (
                     name: "floor_13",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    280,
+                    448,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "something_bad",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_something_bad",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
                 ),
             ),
             (

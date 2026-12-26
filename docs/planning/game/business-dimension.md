@@ -145,6 +145,7 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_connie_sultan`, `npc_business_reed_commend`, `npc_business_phil_d_back`, `npc_business_cy_kull` | Connie Sultan, Reed Commend, Phil D. Back, Cy Kull | the Loop | They consult for each other, in that order. |
 | `npc_paul_diracula` | Paul Diracula | the insurer's kiosk | His claim: a needle on a pivot came down on a circle, which the insurer's model calls impossible. |
 | `npc_business_ward_count` | Ward Count | the Write-Off | He sells used words. He knows that the Patent Troll has filed for "affirmative". |
+| `something_bad` | Something Bad | the Write-Off, the Paper Trail | A foot in a hood. Ward Count says that something bad is afoot, and he is right. |
 | `the_footnote` | The Footnote | plaza | A foot, and a scholar. He fights whoever says that no one reads the small print. |
 
 ## Zorlack's vacancy

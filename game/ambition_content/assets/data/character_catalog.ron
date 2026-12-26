@@ -1358,6 +1358,9 @@
         "loan_shark_bite": (
             move_style: Walk,
         ),
+        "something_bad_stamp": (
+            move_style: WalkHeavy,
+        ),
         "hostile_takeover_bite": (
             move_style: Walk,
         ),

@@ -7866,6 +7866,14 @@ The Footnote: *It is a corridor.
 -> What do you study?
     The Footnote: The bottom of the page. Everyone tells the truth down there. No one reads it, so there's no reason not to.
 ===
+title: hall_something_bad
+---
+Something Bad: (Two eyes look at you from the hood. One toe taps.)
+-> What are you?
+    Something Bad: Something bad.
+-> You're a foot.
+    Something Bad: It can be two things.
+===
 title: hall_sasquatch
 ---
 Sasquatch: Go on. Say it.

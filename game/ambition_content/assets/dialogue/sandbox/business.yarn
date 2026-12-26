@@ -288,6 +288,10 @@ title: business_the_footnote__notes
     The Footnote: The second footnote is marked with a dagger.
     The Footnote: I always carry a second footnote.
     <<jump business_the_footnote__notes>>
+-> Something bad is afoot.
+    The Footnote: We are not related.*
+    The Footnote: *On my father's side. He was a heel.
+    <<jump business_the_footnote__notes>>
 -> Nobody reads the small print.
     The Footnote: I beg your pardon?
     The Footnote: Then I shall have to put my foot down.
@@ -833,6 +837,13 @@ title: business_ward_count__topics
     <<jump business_ward_count__topics>>
 -> Does the Patent Troll know?
     Ward: He owns "synergy". I sell "sinergy". Different word. Ask anyone.
+    <<jump business_ward_count__topics>>
+-> Is it safe down here?
+    Ward: No. Something bad is afoot.
+    -> What is?
+        Ward: Something Bad. Big fellow. Hood.
+    -> A foot?
+        Ward: That's what I said.
     <<jump business_ward_count__topics>>
 -> Affirmative.
     Ward: Ooh. Don't say that one near the plaza. He's filed for it.

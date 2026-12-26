@@ -25,8 +25,7 @@ use ambition_render::rendering::{
 };
 use ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot;
 
-use crate::sky::chart::chart;
-use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, COMET, GROUND_Y, PLANETS, SPACE};
+use crate::sky::{height, nearest_turn, smoothstep, Bend, Planet, CHART_WIDTH, COMET, GROUND_Y, PLANETS, planets_in, space_at};
 
 const STARS_FAR_ART: &str = "backgrounds/sky_parts/mockingbird_stars_far.png";
 /// The gas giant, in space.
@@ -274,8 +273,8 @@ fn banded(bands: &[(f32, [f32; 4])]) -> Mesh {
 
 /// The planets that the room `address` draws, and whether it is space.
 fn drawn_in(address: &str) -> Option<(Vec<usize>, bool)> {
-    if address == SPACE {
-        return Some(((0..PLANETS.len()).collect(), true));
+    if space_at(address).is_some() {
+        return Some((planets_in(address).map(Planet::index).collect(), true));
     }
     Planet::with_sky(address).map(|planet| (vec![planet.index()], false))
 }
@@ -335,7 +334,7 @@ fn hang_the_sky(
             );
         }
         if in_space {
-            if let Some(comet) = Planet::with_sky(COMET) {
+            if let Some(comet) = Planet::with_sky(COMET).filter(|comet| planets.contains(&comet.index())) {
                 let (way, long, far) = TAIL;
                 commands.spawn_session_scoped(
                     scope,
@@ -354,25 +353,27 @@ fn hang_the_sky(
                     ),
                 );
             }
-            let giant = chart().giant;
-            let picture = Sprite {
-                image: asset_server.load(GIANT_ART),
-                custom_size: Some(Vec2::splat(giant.side)),
-                ..default()
-            };
-            commands.spawn_session_scoped(
-                scope,
-                (
-                    Name::new("Sky: the gas giant"),
-                    PreparedSpriteFrame::centered(picture).with_plane(),
-                    Transform::from_translation(world_to_bevy(
-                        &rooms.rooms().spec(definition).world,
-                        giant.at.into(),
-                        GIANT_Z,
-                    )),
-                    RoomVisual,
-                ),
-            );
+            let spec = rooms.rooms().spec(definition);
+            if let Some(giant) = space_at(&spec.id).and_then(|space| space.giant) {
+                let picture = Sprite {
+                    image: asset_server.load(GIANT_ART),
+                    custom_size: Some(Vec2::splat(giant.side)),
+                    ..default()
+                };
+                commands.spawn_session_scoped(
+                    scope,
+                    (
+                        Name::new("Sky: the gas giant"),
+                        PreparedSpriteFrame::centered(picture).with_plane(),
+                        Transform::from_translation(world_to_bevy(
+                            &rooms.rooms().spec(definition).world,
+                            giant.at.into(),
+                            GIANT_Z,
+                        )),
+                        RoomVisual,
+                    ),
+                );
+            }
         }
         let marks = [(SkyPart::Body, Annulus::new(0.88, 1.0).mesh().resolution(48).build())].into_iter().chain(
             planets.iter().filter(|_| in_space).map(|planet| {
@@ -488,9 +489,9 @@ fn take_the_things(
             // In space each planet's things are on its own chart.
             let x = at.x + spec.world.size.x * 0.5;
             let chart = if in_space { (x / CHART_WIDTH).floor().max(0.0) } else { 0.0 };
-            let planet = if in_space { (chart as usize).checked_sub(1) } else { Some(0) };
+            let planet = if in_space { (chart as usize).checked_sub(1) } else { planets.first().copied() };
             // A thing of space itself is drawn where it is.
-            let Some(planet) = planet.and_then(|nth| planets.get(nth)).copied() else { continue };
+            let Some(planet) = planet.filter(|planet| planets.contains(planet)) else { continue };
             let stands = Standing {
                 planet,
                 x: x - chart * CHART_WIDTH,
@@ -535,7 +536,7 @@ fn bend_the_ground(
         let definition = rooms.definition_in(stamp.0)?;
         let planet = &PLANETS[planet];
         let world = &definition.spec().world;
-        if definition.id() == SPACE {
+        if space_at(definition.id()).is_some() {
             let top = planet.to_space(ambition_platformer2d_core::Vec2::new(planet.home_x(), GROUND_Y));
             return Some((planet, Bend::round(planet), world_to_bevy(world, top, 0.0).truncate()));
         }

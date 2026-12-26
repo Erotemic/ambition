@@ -12,7 +12,9 @@
 //! The openings come from where the rooms are on the map, so new land has a
 //! sky with nothing authored for it.
 //!
-//! Over the skies is [`SPACE`], one room that is not a chart of anything: the
+//! Over the skies of one dimension is its space ([`SPACE`], [`SCIENCE_SPACE`]),
+//! a room that is not a chart of anything. No space holds planets of two
+//! dimensions: only a gate goes from one dimension to another. The
 //! planets stand in it as round bodies at the size that their skies draw
 //! them, each with a round well of gravity, and the view turns to the down of
 //! the planet that is near. The top of a sky and the edge of its planet in
@@ -40,13 +42,27 @@ pub const SCIENCE: &str = "sky/science";
 pub const ALIEN_MOON: &str = "sky/alien_moon";
 /// The sky over the comet, where one man keeps a lawn.
 pub const COMET: &str = "sky/comet";
-/// The space that the planets are in.
+/// The Western's space: the little moon and the comet are in it too.
 pub const SPACE: &str = "sky/space";
+/// The science dimension's space.
+pub const SCIENCE_SPACE: &str = "sky/space_science";
+
+/// The space at `address`, when it is one.
+pub fn space_at(address: &str) -> Option<&'static chart::Space> {
+    chart::chart().spaces.get(address)
+}
+
+/// The planets that are in the space at `address`.
+pub fn planets_in(address: &str) -> impl Iterator<Item = &'static Planet> + Clone + '_ {
+    PLANETS.iter().filter(move |planet| planet.space == address)
+}
 
 /// One planet: a country that goes round it, a sky, and a place in space.
 pub struct Planet {
     /// The address of its sky.
     pub sky: &'static str,
+    /// The address of the space that it is in: its dimension's.
+    pub space: &'static str,
     pub title: &'static str,
     /// Which authored rooms are its country. An interior is left out later.
     is_land: fn(&str) -> bool,
@@ -60,6 +76,7 @@ pub struct Planet {
 pub static PLANETS: [Planet; 4] = [
     Planet {
         sky: WESTERN,
+        space: SPACE,
         title: "The Western",
         is_land: |id| id.starts_with("frontier_"),
         road: "frontier_belt",
@@ -67,6 +84,7 @@ pub static PLANETS: [Planet; 4] = [
     },
     Planet {
         sky: SCIENCE,
+        space: SCIENCE_SPACE,
         title: "Eureka",
         // Its land does not close yet: the sky's ring joins its two ends.
         is_land: |id| {
@@ -85,6 +103,7 @@ pub static PLANETS: [Planet; 4] = [
     },
     Planet {
         sky: ALIEN_MOON,
+        space: SPACE,
         title: "The Little Moon",
         is_land: |id| id.starts_with("alien_moon_"),
         road: "alien_moon_flats",
@@ -92,6 +111,7 @@ pub static PLANETS: [Planet; 4] = [
     },
     Planet {
         sky: COMET,
+        space: SPACE,
         title: "The Comet",
         is_land: |id| id.starts_with("comet_"),
         road: "comet_lawn",
@@ -132,9 +152,9 @@ impl Planet {
         PLANETS.iter().position(|planet| planet.sky == self.sky).expect("the planets are the ones listed")
     }
 
-    /// Where its middle is in [`SPACE`], as the chart states.
+    /// Where its middle is in its space, as the chart states.
     pub fn at(&self) -> ae::Vec2 {
-        chart::chart().planets[self.sky].into()
+        chart::chart().spaces[self.space].planets[self.sky].into()
     }
 
     /// How far from its middle it pulls, in space.
@@ -451,41 +471,49 @@ impl RoomSource for Skies {
     }
 
     fn carried(&self, from: &str, to: &str, at: ae::Vec2) -> Option<ae::Vec2> {
-        match (from, to) {
-            (sky, SPACE) => Planet::with_sky(sky).map(|planet| planet.to_space(at)),
-            (SPACE, sky) => Planet::with_sky(sky).map(|planet| planet.to_sky(at)),
-            _ => None,
+        match rim_between(from, to)? {
+            (planet, Rim::Out) => Some(planet.to_space(at)),
+            (planet, Rim::In) => Some(planet.to_sky(at)),
         }
     }
 
     fn carried_motion(&self, from: &str, to: &str, arrival: ae::Vec2) -> Option<ae::Mat2> {
         // Out of a sky, the sky's down becomes the way to the planet's middle,
         // and a way round grows with the distance from it.
-        match (from, to) {
-            (sky, SPACE) => {
-                let planet = Planet::with_sky(sky)?;
+        match rim_between(from, to)? {
+            (planet, Rim::Out) => {
                 let out = arrival - planet.at();
                 let wider = ae::Vec2::new(out.length() / planet.radius(), 1.0);
                 Some(ae::Mat2::from_angle(out.x.atan2(-out.y)) * ae::Mat2::from_diagonal(wider))
             }
-            (SPACE, sky) => {
-                let planet = Planet::with_sky(sky)?;
+            (planet, Rim::In) => {
                 let turn = -(arrival.x - planet.home_x()) / planet.radius();
                 let narrower = ae::Vec2::new(planet.radius() / (planet.radius() + GROUND_Y - arrival.y), 1.0);
                 Some(ae::Mat2::from_diagonal(narrower) * ae::Mat2::from_angle(turn))
             }
-            _ => None,
         }
     }
 
     fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
-        if address == SPACE {
-            return space(world);
+        if space_at(address).is_some() {
+            return space(address, world);
         }
         let planet = Planet::with_sky(address).ok_or_else(|| format!("no planet has the sky `{address}`"))?;
         let ring = Ring::of(planet, world.rooms().iter()).ok_or_else(|| format!("{} is not in this world", planet.title))?;
         Ok(sky_over(&ring))
     }
+}
+
+/// Which way a body goes over the edge between a sky and its space.
+enum Rim {
+    Out,
+    In,
+}
+
+/// The planet whose edge is between the rooms `from` and `to`, if one is.
+fn rim_between(from: &str, to: &str) -> Option<(&'static Planet, Rim)> {
+    let edge = |sky: &str, space: &str| Planet::with_sky(sky).filter(|planet| planet.space == space);
+    edge(from, to).map(|planet| (planet, Rim::Out)).or_else(|| edge(to, from).map(|planet| (planet, Rim::In)))
 }
 
 fn wall(name: &str, min: ae::Vec2, size: ae::Vec2) -> ae::Block {
@@ -505,7 +533,7 @@ fn sky_over(ring: &Ring) -> ResolvedRoom {
     let top = ae::aabb_from_min_size(ae::Vec2::ZERO, ae::Vec2::new(size.x, OPENING));
     spec.loading_zones.push(boundary(OUT_ZONE.to_string(), "Space", top));
     let mut exits =
-        vec![RoomExit { zone: OUT_ZONE.to_string(), to_room: SPACE.to_string(), to_zone: rim_zone(planet, 0) }];
+        vec![RoomExit { zone: OUT_ZONE.to_string(), to_room: planet.space.to_string(), to_zone: rim_zone(planet, 0) }];
     for (nth, piece) in ring.pieces().iter().enumerate() {
         let [from, to] = piece.span.map(|x| ring.across(x as f32) - planet.home_x());
         let (land, _) = piece.rooms[0];
@@ -545,12 +573,13 @@ fn rim_zone(planet: &Planet, nth: usize) -> String {
 /// the places that they have in its sky, that much farther on. The picture puts them on the planet.
 pub const CHART_WIDTH: f32 = 100_000.0;
 
-/// The space room: the planets of this world, each a round well with a way
-/// into its sky all round it.
-fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
-    let size = ae::Vec2::from(chart::chart().size);
-    let rings: Vec<Ring> = PLANETS.iter().filter_map(|planet| Ring::of(planet, world.rooms().iter())).collect();
-    let first = rings.first().ok_or("no planet is in this world")?;
+/// The space room at `address`: its planets that this world has, each a round
+/// well with a way into its sky all round it.
+fn space(address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
+    let space = space_at(address).ok_or_else(|| format!("no space is at `{address}`"))?;
+    let size = ae::Vec2::from(space.size);
+    let rings: Vec<Ring> = planets_in(address).filter_map(|planet| Ring::of(planet, world.rooms().iter())).collect();
+    let first = rings.first().ok_or_else(|| format!("no planet of `{address}` is in this world"))?;
     let past = ae::Vec2::splat(400.0);
     let blocks = vec![
         wall("top", ae::Vec2::new(-400.0, -400.0), ae::Vec2::new(size.x + 800.0, 400.0)),
@@ -559,12 +588,12 @@ fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
         wall("east", ae::Vec2::new(size.x, -400.0), ae::Vec2::new(400.0, size.y + 800.0)),
     ];
     let spawn = first.planet.to_space(ae::Vec2::new(first.planet.home_x(), -300.0));
-    let mut spec = RoomSpec::new(SPACE, ae::World::new(SPACE, size, spawn, blocks));
+    let mut spec = RoomSpec::new(address, ae::World::new(address, size, spawn, blocks));
     let mut exits = Vec::new();
     let view = |id: &str, aabb: ae::Aabb, priority: i32, view: &SkyView| view_zone(id, aabb, priority, view, size);
     spec.camera_zones.push(view("space_open", ae::aabb_from_min_size(ae::Vec2::ZERO, size), 0, &OPEN_SPACE));
     // Among the rocks the view is near, to fly and fight in.
-    for field in &chart::chart().fields {
+    for field in &space.fields {
         let reach = ae::Vec2::from(field.reach) + ae::Vec2::splat(FIELD_VIEW_EDGE);
         let mut near = view(&field.id, ae::Aabb::new(field.middle.into(), reach), 2, &FIELD);
         near.composition.selection = CameraRegionSelection::BlendEdge;
@@ -600,7 +629,7 @@ fn space(world: &RoomSet) -> Result<ResolvedRoom, String> {
         picture(ring, CHART_WIDTH * (planet.index() + 1) as f32, &mut spec);
     }
     let wells: Vec<_> = rings.iter().map(|ring| (ring.planet.at(), ring.planet.pull())).collect();
-    spec.placements = chart::chart().rocks(&wells).iter().map(rocks::placement).collect();
+    spec.placements = space.rocks(chart::chart().lane, &wells).iter().map(rocks::placement).collect();
     spec.metadata = RoomMetadata {
         view_frame: Some(ae::CameraReferenceFrame::SubjectFrame),
         ..high_metadata(first, "Space".to_string())
@@ -785,7 +814,7 @@ mod tests {
                 assert!((back - at).length() < 0.1, "{at:?} comes back as {back:?}");
                 // A body that falls in the sky falls to the planet's middle.
                 let out = planet.to_space(at);
-                let to_space = Skies.carried_motion(planet.sky, SPACE, out).unwrap();
+                let to_space = Skies.carried_motion(planet.sky, planet.space, out).unwrap();
                 let falls = to_space * ae::Vec2::Y;
                 assert!((falls - (planet.at() - out).normalize()).length() < 1.0e-3, "{falls:?}");
                 // A course does not bend at the boundary: the map is what a
@@ -794,9 +823,43 @@ mod tests {
                     let stepped = planet.to_space(at + course * 4.0) - planet.to_space(at - course * 4.0);
                     let carried = to_space * course * 8.0;
                     assert!((carried - stepped).length() < 0.03 * stepped.length(), "{carried:?} for {stepped:?}");
-                    let home = Skies.carried_motion(SPACE, planet.sky, at).unwrap() * (to_space * course);
+                    let home = Skies.carried_motion(planet.space, planet.sky, at).unwrap() * (to_space * course);
                     assert!((home - course).length() < 1.0e-3, "{course:?} comes back as {home:?}");
                 }
+            }
+        }
+    }
+
+    /// Only a gate goes from one dimension to another: every way up, over and
+    /// down from a planet leads to a place of its own space.
+    #[test]
+    fn no_way_through_the_sky_leaves_a_dimension() {
+        let set = country(&[
+            ("frontier_road", [0, 0], [4096.0, 1536.0], false),
+            ("eureka_quad", [0, 0], [4096.0, 1536.0], false),
+            ("alien_moon_flats", [0, 0], [4096.0, 1536.0], false),
+            ("comet_lawn", [0, 0], [4096.0, 1536.0], false),
+        ]);
+        for planet in &PLANETS {
+            let mut reached = std::collections::BTreeSet::from([planet.sky.to_string()]);
+            let mut next = vec![planet.sky.to_string()];
+            while let Some(address) = next.pop() {
+                // The ground's own ways are not through the sky.
+                let Ok(room) = set.resolve(&address) else { continue };
+                if !address.starts_with(DOMAIN) {
+                    continue;
+                }
+                for exit in room.exits() {
+                    if reached.insert(exit.to_room.clone()) {
+                        next.push(exit.to_room.clone());
+                    }
+                }
+            }
+            let skies: Vec<_> = PLANETS.iter().filter(|other| reached.contains(other.sky)).map(|other| other.space).collect();
+            assert!(skies.iter().all(|space| *space == planet.space), "{} reaches {reached:?}", planet.title);
+            assert_eq!(skies.len(), planets_in(planet.space).count(), "{} does not reach its own space", planet.title);
+            for other in PLANETS.iter().filter(|other| other.space != planet.space) {
+                assert!(!reached.iter().any(|room| (other.is_land)(room)), "{} reaches {}", planet.title, other.title);
             }
         }
     }

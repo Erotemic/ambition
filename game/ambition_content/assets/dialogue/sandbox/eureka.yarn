@@ -237,12 +237,12 @@ title: eureka_stargan
 Carl Stargan: Look up. No, further. That pale dot just above the cable is the station. Everyone you have met up there lives on that dot.
 -> Have you found anything new? <<if verdict("world.flag_set", "comet_dinner_over") == "not_satisfied">>
     <<portrait_clip "wonder">>
-    Carl Stargan: A comet. It has a head, a tail, and a lawn.
+    Carl Stargan: A comet. Not in our sky. In the Western's: I took the small telescope there on my holidays. It has a head, a tail, and a lawn.
     <<portrait_clip "skeptical">>
     Carl Stargan: Also a house. I measured it four times. I took the telescope apart to look for a picture of a house.
     Carl Stargan: An extraordinary claim needs extraordinary evidence. Somebody should fly up there and knock.
     <<portrait_clip "explaining">>
-    Carl Stargan: Straight up from here, and keep going. If there is company, Anne and I will bring a pie, and anyone who needs a lift.
+    Carl Stargan: Through the gate to the Western, then straight up, and keep going. If there is company, Anne and I will bring a pie, and anyone who needs a lift.
     <<command "world.set_flag" "comet_sighted" true>>
 -> What do you study here?
     <<portrait_clip "explaining">>

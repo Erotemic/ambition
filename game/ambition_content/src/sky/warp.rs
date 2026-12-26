@@ -26,7 +26,7 @@ use ambition_mount::{ActiveRides, EnclosesRider, MountSlot};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::items::{ItemCatalogRead, OwnedItems};
 
-use super::{round_factor, Planet, GROUND_Y, PLANETS, SPACE};
+use super::{planets_in, round_factor, space_at, Planet, GROUND_Y};
 use crate::imagination_ship::SHIP;
 
 /// The effect source of warp: its term is how many times faster the ship flies.
@@ -61,14 +61,14 @@ pub const DRIVE: &str = "ship_warp";
 /// The item that is the drive.
 const DRIVE_ITEM: &str = "warpdrive";
 
-/// Whether `at` is out of the pull of every planet.
-fn adrift(at: ae::Vec2) -> bool {
-    PLANETS.iter().all(|planet| planet.at().distance(at) > planet.pull())
+/// Whether `at` is out of the pull of every planet of `space`.
+fn adrift(space: &str, at: ae::Vec2) -> bool {
+    planets_in(space).all(|planet| planet.at().distance(at) > planet.pull())
 }
 
-/// How far a body at `at` that goes the way `way` is from the first pull it
-/// meets. 0 in one, infinite when it meets none.
-fn to_pull(at: ae::Vec2, way: ae::Vec2) -> f32 {
+/// How far a body at `at` in `space` that goes the way `way` is from the first
+/// pull it meets. 0 in one, infinite when it meets none.
+fn to_pull(space: &str, at: ae::Vec2, way: ae::Vec2) -> f32 {
     let meets = |planet: &Planet| {
         let away = planet.at() - at;
         let (along, pull) = (away.dot(way), planet.pull());
@@ -78,13 +78,13 @@ fn to_pull(at: ae::Vec2, way: ae::Vec2) -> f32 {
         let half = pull * pull - (away.length_squared() - along * along);
         if along <= 0.0 || half <= 0.0 { f32::INFINITY } else { (along - half.sqrt()).max(0.0) }
     };
-    PLANETS.iter().map(meets).fold(f32::INFINITY, f32::min)
+    planets_in(space).map(meets).fold(f32::INFINITY, f32::min)
 }
 
 /// The most warp gives a ship in the room `id`, at `at` with velocity `vel`.
 fn limit(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
-    if id == SPACE {
-        FASTEST.min(FASTEST_IN_A_SKY + to_pull(at, vel.normalize_or_zero()) / SLOWING)
+    if space_at(id).is_some() {
+        FASTEST.min(FASTEST_IN_A_SKY + to_pull(id, at, vel.normalize_or_zero()) / SLOWING)
     } else if Planet::with_sky(id).is_some() {
         FASTEST_IN_A_SKY
     } else {
@@ -176,14 +176,13 @@ fn work_the_drive(
     }
 }
 
-/// The down of a body in space, from the one it kept. Between the planets it
+/// The down of a body in `space`, from the one it kept. Between the planets it
 /// keeps its down. In a pull its down is the way to that planet's middle, but a
 /// body that comes in some other way up turns only when its stick is let go:
 /// a held stick means the same way until then. If it turned at once, a stick
 /// held up on the way to a planet would take the body away from it again.
-pub fn next_down(at: ae::Vec2, kept: Option<ae::Vec2>, steered: bool) -> ae::Vec2 {
-    let inward = PLANETS
-        .iter()
+pub fn next_down(space: &str, at: ae::Vec2, kept: Option<ae::Vec2>, steered: bool) -> ae::Vec2 {
+    let inward = planets_in(space)
         .map(|planet| (planet.at() - at, planet.pull()))
         .find(|(away, pull)| away.length() < *pull)
         .and_then(|(away, _)| away.try_normalize());
@@ -200,16 +199,16 @@ fn keep_the_down(
     mut bodies: Query<(Entity, &InRoomInstance, &BodyKinematics, &ActorControl, Option<&mut KeptDown>)>,
     mut commands: Commands,
 ) {
-    let space = rooms.iter().find(|(_, definition)| definition.id() == SPACE).map(|(room, _)| *room);
     for (entity, stamp, body, control, kept) in &mut bodies {
-        if space != Some(stamp.0) {
+        let space = rooms.iter().find(|(room, _)| **room == stamp.0).map(|(_, definition)| definition.id());
+        let Some(space) = space.filter(|id| space_at(id).is_some()) else {
             if kept.is_some() {
                 commands.entity(entity).remove::<KeptDown>();
             }
             continue;
-        }
+        };
         let steered = control.0.locomotion.vec().length() > 0.2;
-        let down = next_down(body.pos, kept.as_ref().map(|kept| kept.0), steered);
+        let down = next_down(space, body.pos, kept.as_ref().map(|kept| kept.0), steered);
         match kept {
             Some(mut kept) => {
                 kept.set_if_neq(KeptDown(down));
@@ -234,7 +233,7 @@ fn fly_between_planets(
     for (stamp, body, mut effects, slot) in &mut bodies {
         let warping = effects.holds(WARP);
         let Some((_, room)) = rooms.iter().find(|(room, _)| stamp.0 == **room) else { continue };
-        if room.id() == SPACE && adrift(body.pos) {
+        if space_at(room.id()).is_some() && adrift(room.id(), body.pos) {
             effects.grant(ADRIFT, &[(NumericAttribute::Gravity, NumericOp::Mul(0.0))], HOLD);
         }
         if Planet::with_sky(room.id()).is_some() {
@@ -270,6 +269,7 @@ pub(crate) fn install(app: &mut App) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{PLANETS, SPACE};
     use super::*;
 
     const DT: f32 = 1.0 / 60.0;
@@ -279,12 +279,12 @@ mod tests {
     #[test]
     fn a_leg_is_short_and_the_ship_slows_before_the_planet() {
         const OWN: f32 = 820.0;
-        let (from, to) = (&PLANETS[0], &PLANETS[1]);
+        let (from, to) = (&PLANETS[0], &PLANETS[2]);
         let way = (to.at() - from.at()).normalize();
         let mut at = from.at() + way * (from.pull() + 1.0);
-        let leg = to_pull(at, way);
+        let leg = to_pull(SPACE, at, way);
         let (mut times, mut seconds, mut most) = (1.0f32, 0.0, 1.0f32);
-        while to_pull(at, way) > 0.0 {
+        while to_pull(SPACE, at, way) > 0.0 {
             times = warp(SPACE, at, way * OWN * times, times, DT);
             most = most.max(times);
             at += way * OWN * times * DT;
@@ -317,30 +317,30 @@ mod tests {
     /// not turn it back at either edge.
     #[test]
     fn a_held_stick_goes_one_way_across_space() {
-        let (from, to) = (&PLANETS[0], &PLANETS[1]);
+        let (from, to) = (&PLANETS[0], &PLANETS[2]);
         let way = (to.at() - from.at()).normalize();
         let mut at = from.at() + way * from.pull() * 0.9;
-        let mut down = next_down(at, None, true);
+        let mut down = next_down(SPACE, at, None, true);
         assert!(down.dot(way) < -0.99, "up is the way out");
         while (to.at() - at).length() > to.pull() * 0.8 {
-            down = next_down(at, Some(down), true);
+            down = next_down(SPACE, at, Some(down), true);
             at -= down * 50.0;
             assert!((to.at() - at).length() < (to.at() - from.at()).length(), "it turned back at {at:?}");
         }
-        assert!(next_down(at, Some(down), false).dot(way) > 0.99, "a free stick lets the planet turn it");
+        assert!(next_down(SPACE, at, Some(down), false).dot(way) > 0.99, "a free stick lets the planet turn it");
     }
 
     /// It goes as fast whichever way it is steered, and slows for a planet
     /// that is only grazed.
     #[test]
     fn a_ship_warps_any_way_and_slows_only_for_a_planet_ahead() {
-        let (from, to) = (&PLANETS[0], &PLANETS[1]);
+        let (from, to) = (&PLANETS[0], &PLANETS[2]);
         let way = (to.at() - from.at()).normalize();
         let between = from.at() + way * (from.pull() + 9000.0);
         assert_eq!(limit(SPACE, between, way.perp() * 820.0), FASTEST);
         // 1000 short of the pull, on a line 0.6 of the pull to the side of its middle.
         let edge = to.at() + way.perp() * to.pull() * 0.6 - way * (to.pull() * 0.8 + 1000.0);
-        assert!((to_pull(edge, way) - 1000.0).abs() < 5.0);
+        assert!((to_pull(SPACE, edge, way) - 1000.0).abs() < 5.0);
         assert!(limit(SPACE, edge, way * 820.0) < 6.0, "it does not see the edge of the pull");
         let past = to.at() + way.perp() * to.pull() * 1.1 - way * (to.pull() + 1000.0);
         assert_eq!(limit(SPACE, past, way * 820.0), FASTEST, "it slows for a planet it misses");

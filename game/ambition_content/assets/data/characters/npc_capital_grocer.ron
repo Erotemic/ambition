@@ -1,0 +1,27 @@
+(
+    characters: {
+        // A rabbit, the daughter of Tare & Daughter.
+        "npc_capital_grocer": (
+            display_name: "Tilly Tare",
+            manifest: "sprites/full/capital_grocer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(60.9),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Weigh it yourself. I'll weigh it after you.", "Dad's the Tare. I'm the Daughter. He retired to the sign."],
+                occasions: {
+                    "property.broken": ["Oh! That was the good shelf.", "I'm writing that down."],
+                    "property.enough": ["Stop! Stop picking things up!", "That's it. You're on the slate."],
+                    "property.someone_else": ["Not you. I saw who did it.", "He can sweep that up himself."],
+                    "property.found": ["I was gone two hours! Who did this?", "Hello? Did something fall, or was it helped?"],
+                },
+            ),
+        ),
+    },
+)

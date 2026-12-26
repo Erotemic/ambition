@@ -612,6 +612,14 @@ the resident learns a fact (it saves; `news.` facts pass on when residents meet)
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
 
+### `resident.own_up <resident> <who>`
+
+a body takes the blame for things that the resident found broken, and owes for them
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
 ### `resident.settle <resident> <who>`
 
 a body pays the resident what it owes for things that it broke
@@ -1209,6 +1217,12 @@ read the resident's authored knowledge or witnessed harm
 
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
+
+### `resident.wonders_who <resident>`
+
+true while the resident has found things broken in their absence and nobody has owned up
+
+- `<resident>` (Name): the character id of the owner
 
 ### `rummy.open <table>`
 

@@ -1,7 +1,6 @@
 # Agent 1: Western
 
-**In hand:** item 14, people see what you break (2026-12-25, session
-yardrat-agent-1, which has queues 1 to 4).
+**In hand:** the gate guards at a gate (2026-12-25, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -48,7 +47,7 @@ resident lives, `KinematicPath` and the train code.
 - **Each street door of the capital has a place behind it** (2026-12-25,
   `capital_lobbies.py`): a grocer, a clothier, a metal shop, the masons' house, a
   corner store, a paper shop, a potter, a washing court, and halls of flats with a
-  stair. The shops have no keeper yet. The inn and the livery are in pieces of the
+  stair. Seven have a keeper, who sees what you break. The inn and the livery are in pieces of the
   same set (`frontier_furniture_props.py`), at the size of the people.
 - **The capital is a climb** (`capital_wards.py`). Its four wards are one city
   with no cut between them: great stairs join the streets, and the city railway
@@ -164,10 +163,6 @@ resident lives, `KinematicPath` and the train code.
 Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
-
-14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
-    Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
-    Next are her angry step and the next rooms.
 
 ## Story, on top of the place
 

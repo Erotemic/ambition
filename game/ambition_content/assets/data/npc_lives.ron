@@ -414,6 +414,52 @@
             patience: Some(40),
             excused: Some(("west_whistle_fight", "west_date_over")),
         ),
+        "brackenford_inn": (
+            owner: "dwarf_innkeeper",
+            worth: {"brackenford_inn_beer_mug": 1, "alder_upstairs_pitcher": 2, "brackenford_inn_cask": 8},
+            limit: 8,
+        ),
+        "frontier_lie_down_inn": (
+            owner: "npc_frontier_innkeeper",
+            worth: {"frontier_lie_down_inn_bucket": 1},
+            limit: 3,
+        ),
+        "frontier_capital_lobby_arcade_grocer": (
+            owner: "npc_capital_grocer",
+            worth: {"frontier_capital_lobby_arcade_grocer_crate": 2, "frontier_capital_lobby_arcade_grocer_barrel": 4, "frontier_capital_lobby_arcade_grocer_jars": 3},
+            limit: 8,
+        ),
+        "frontier_capital_lobby_arcade_clothier": (
+            owner: "npc_capital_clothier",
+            worth: {"frontier_capital_lobby_arcade_clothier_looking_glass": 8, "frontier_capital_lobby_arcade_clothier_dress_form": 4},
+            limit: 10,
+        ),
+        "frontier_capital_lobby_arcade_metal_shop": (
+            owner: "npc_capital_tinsmith",
+            worth: {"frontier_capital_lobby_arcade_metal_shop_bucket": 2},
+            limit: 4,
+        ),
+        "frontier_capital_lobby_arcade_corner_store": (
+            owner: "npc_capital_shopkeeper",
+            worth: {"frontier_capital_lobby_arcade_corner_store_jars": 3, "frontier_capital_lobby_arcade_corner_store_barrel": 4, "frontier_capital_lobby_arcade_corner_store_crate": 2},
+            limit: 8,
+        ),
+        "frontier_capital_lobby_arcade_lodging": (
+            owner: "npc_capital_landlady",
+            worth: {"frontier_capital_lobby_arcade_lodging_umbrellas": 3},
+            limit: 3,
+        ),
+        "frontier_capital_lobby_ward_1_upper_shop": (
+            owner: "npc_capital_bookseller",
+            worth: {"frontier_capital_lobby_ward_1_upper_shop_jars": 2},
+            limit: 2,
+        ),
+        // He would sooner make another one: a coin for the clay.
+        "frontier_capital_lobby_rail_workers_artisan": (
+            owner: "npc_capital_potter",
+            worth: {"frontier_capital_lobby_rail_workers_artisan_pots": 1},
+            limit: 2,
+        ),
     },
     friend_groups: {
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
@@ -741,6 +787,8 @@
         "fia_loft": (arrival: "@home_fia"),
         "rima_stall": (arrival: "@market_rima"),
         "rima_home": (arrival: "@rima_home_arrival"),
+        "tare_counter": (arrival: "@capital_grocer_place"),
+        "tare_at_market": (arrival: "@market_rima_counter"),
         "nell_platform": (arrival: "@terminus_nell"),
         "nell_home": (arrival: "@nell_home_arrival"),
         "merritt_yard": (arrival: "@yard_merritt"),
@@ -1048,6 +1096,15 @@
                 (id: "rolls_for_the_night_shift", hours: (15, 18), activity: Visit("$stall"), remain: Some("$stall")),
             ],
         ),
+        // Her sign says "back at noon": what breaks from ten to twelve has no
+        // witness.
+        "tare_day": (
+            otherwise: Some("$counter"),
+            windows: [
+                (id: "out_for_stock", hours: (10, 12), activity: Visit("$market"), remain: Some("$market")),
+                (id: "back_at_noon", hours: (12, 10), activity: Visit("$counter"), remain: Some("$counter")),
+            ],
+        ),
         // Nell sees the noon train off, and has a roll.
         "dispatch_day": (
             otherwise: Some("$platform"),
@@ -1135,6 +1192,11 @@
             places: {"home": "rima_home", "stall": "rima_stall", "yard": "merritt_yard"},
             lines: {"bread": "Merritt. Your bread. It's been aside since nine."},
             activity_rows: {"use": "interact"},
+        ),
+        "npc_capital_grocer": (
+            domain: "tare_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"counter": "tare_counter", "market": "tare_at_market"},
         ),
         "npc_capital_dispatcher": (
             domain: "dispatch_day",

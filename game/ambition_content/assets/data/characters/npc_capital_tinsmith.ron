@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A walrus, the Pewter brother who talks.
+        "npc_capital_tinsmith": (
+            display_name: "Ned Pewter",
+            manifest: "sprites/full/capital_tinsmith_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(71.2),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Pipe's by the foot. Bends are extra.", "My brother does the quiet work. You won't have heard him."],
+                occasions: {
+                    "property.broken": ["Buckets are for carrying.", "That rang flat. It's yours now."],
+                    "property.enough": ["Leave the stock alone!", "One more and you're carrying water in your hat."],
+                    "property.someone_else": ["Wasn't you. I've got ears.", "He'll be straightening that out himself."],
+                },
+            ),
+        ),
+    },
+)

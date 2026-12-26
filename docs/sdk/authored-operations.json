@@ -1835,6 +1835,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "resident.own_up",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body that broke it, such as `@initiator`"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "a body takes the blame for things that the resident found broken, and owes for them"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "resident.settle",
       "kind": "command",
       "outcomes": [],
@@ -3295,6 +3316,19 @@
       "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
+      "id": "resident.wonders_who",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the character id of the owner"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/property.rs",
+      "summary": "true while the resident has found things broken in their absence and nobody has owned up"
+    },
+    {
       "id": "rummy.open",
       "kind": "condition",
       "params": [
@@ -3546,7 +3580,7 @@
     "crates/ambition_held_items/src/lib.rs": "3643c45235323c91",
     "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
-    "crates/ambition_npc_lives/src/property.rs": "8357ba6af6c5b84a",
+    "crates/ambition_npc_lives/src/property.rs": "27c5bf9d1911d45b",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e64c5520509d6a4",

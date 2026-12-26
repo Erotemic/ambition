@@ -1113,6 +1113,13 @@ npc_robot_trek
 npc_capital_dispatcher
 npc_capital_vendor
 npc_capital_salvager
+npc_capital_grocer
+npc_capital_clothier
+npc_capital_tinsmith
+npc_capital_shopkeeper
+npc_capital_landlady
+npc_capital_potter
+npc_capital_bookseller
 
 [Additional exhibits]
 gram_reaper_basis_anchor

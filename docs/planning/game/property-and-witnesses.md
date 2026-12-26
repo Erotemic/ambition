@@ -1,9 +1,7 @@
 # People see what you break
 
-**State:** the Wet Whistle has it: Mae sees it, says so, keeps a bill, stops
-serving, and throws out who breaks the mirror (2026-12-25). The next rooms are
-open. It is an
-item of the [Western queue](../queues/western.md).
+**State:** built (2026-12-25) in the Wet Whistle, the Lie-Down Inn, seven shops of
+the Capital, and the inn of Brackenford. No item is open.
 **First place:** the Wet Whistle in Dry Dock, with Mae Calloway behind the bar.
 **Owners of the parts:** [breakable
 props](../../systems/collision-geometry-and-secondary-physics.md#breakable-props-and-severing) say what broke,
@@ -31,6 +29,12 @@ they remember it. A player can put it right.
   (`west_thrown_out_of_the_whistle` in `cutscenes/west.ron`).
 - Somebody else who breaks a thing goes on no bill. The owner says a
   `property.someone_else` line, so the player hears who gets the blame.
+- What breaks while the owner is out of the room goes on the bill of nobody.
+  The owner comes back, says a `property.found` line, and
+  `resident.wonders_who` is true until a player owns up (`resident.own_up`).
+  Tilly Tare is out of her grocer's shop from ten to noon, as her sign says.
+- Each owner takes money or work, in their own way. Clay Finch the potter is
+  pleased, and charges a coin for the clay.
 - Dialogue asks `resident.is_owed`, `resident.bars` and `resident.can_settle`,
   and prints `owed_to(...)`. `resident.settle` takes the coins, and
   `resident.forgive` ends the bill for work done. Mae offers both.
@@ -54,12 +58,11 @@ they remember it. A player can put it right.
 - **It can be put right.** Pay the bill, help to clean up, or let time pass. No
   person needed by the story becomes an enemy for good because of a chair.
 
-## Items
+## Another room
 
-1. **Nobody saw it.** The owner finds the broken glass later and does not know
-   who did it. It needs a room that its owner leaves.
-2. **The next rooms.** The inns, and the shops of the Capital, which have
-   things to break and no keepers.
+Add a `property` row to `npc_lives.ron`, three `occasions` to the owner, and the
+bill to the top of the owner's talk (`capital_potter` in `frontier.yarn` is a short
+one).
 
 ## Acceptance
 
@@ -68,6 +71,9 @@ they remember it. A player can put it right.
   the date goes on no bill.
 - Done, in the same file: an owner who is out of patience does one visible
   thing, and the player can put it right afterwards.
+
+- Done, in the same file: each price is of a thing that stands in the room of
+  its owner, and the grocer finds what broke while she was out.
 
 ## Open choices
 

@@ -60,6 +60,9 @@ A win pays 60 coins. The first win over Quison pays 500.
   one character file, and its id in `FOODS`.
 - Sounds: `kitchen.chop`, `kitchen.dough`, `kitchen.bellows`, `kitchen.gong`,
   `kitchen.bowl`.
+- Music: `allez_quison` ("Allez, Quison!"), one loop of 76 seconds. A shamisen
+  has the tune, the horns answer, and a knife, a pan and a shaker play in the
+  band. The composer is `dev/compose_allez_quison.py` in the music renderer.
 
 If the player leaves the room, the contest ends with no result.
 
@@ -69,7 +72,6 @@ second.
 
 ## Open
 
-- The music is the village's. The arena can have its own cue.
 - Each rival cooks the same four rounds, with a different skill. A round that
   belongs to one cook (oil for Fe Lafel, layers for Ti Ramisu) would make them
   differ more.

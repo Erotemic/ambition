@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use crate::runtime::DialogState;
 use ambition_sfx::voice::DialogueVoiceCatalog;
 #[cfg(feature = "input")]
-use ambition_input::{ActiveDevice, MenuControlFrame, SeatActiveDevices, SeatMenuFrames, ParticipantId, LocalSeatTopology, KeyboardOwner, DIALOGUE_CONTEXT};
+use ambition_input::{ActiveDevice, MenuControlFrame, SeatActiveDevices, SeatMenuFrames, ParticipantId, LocalSeatTopology, KeyboardOwner, CUTSCENE_CONTEXT, DIALOGUE_CONTEXT};
 #[cfg(feature = "input")]
 use ambition_input::{participant::ParticipantContexts, InputParticipant};
 #[cfg(feature = "input")]
@@ -369,6 +369,12 @@ fn seat_frame(
     if dialogue.held != held {
         dialogue.held = held;
     }
+    let in_scene = participants.iter().any(|(person, contexts)| {
+        owner.is_some_and(|owner| owner.accepts(person.id)) && contexts.is_declared(CUTSCENE_CONTEXT)
+    });
+    if dialogue.in_scene != in_scene {
+        dialogue.in_scene = in_scene;
+    }
     // The opening press belongs to the world action, not to the new text surface.
     if held || dialogue.pending_start.is_some() {
         return None;
@@ -422,7 +428,7 @@ fn apply_dialog_menu_input(menu: &MenuControlFrame, mut dialogue: impl std::ops:
     if menu.start {
         return;
     }
-    if menu.back && dialogue.settings().close_on_back {
+    if menu.back && dialogue.can_close() {
         // Back-button close: the dispatch system tells the runner to stop.
         // `close()` flips `DialogState.active` this same frame so every
         // presentation/input backend observes the same immediate closure.
@@ -800,6 +806,33 @@ mod tests {
             &mut dialogue,
         );
         assert!(!dialogue.active(), "Back alone ends the conversation");
+    }
+
+    /// A scene that opened a conversation waits for the player's answer, so
+    /// Back does not leave it. An ordinary conversation is left with Back.
+    #[test]
+    fn back_leaves_a_conversation_but_not_one_that_a_scene_waits_on() {
+        use ambition_input::participant::{context_priority, ContextClaim};
+        for (in_scene, stays) in [(true, true), (false, false)] {
+            let mut app = App::new();
+            let mut dialogue = dialogue_with_options(2);
+            dialogue.set_input_owner(ambition_input::InputOwner::Participant(ParticipantId(0)));
+            app.insert_resource(dialogue);
+            app.insert_resource(MenuControlFrame { back: true, ..default() });
+            app.init_resource::<SeatMenuFrames>();
+            app.add_systems(Update, dialog_input);
+            let mut claims = ParticipantContexts::default();
+            claims.declare(ContextClaim::capturing(DIALOGUE_CONTEXT, context_priority::DIALOGUE));
+            if in_scene {
+                claims.declare(ContextClaim::capturing(CUTSCENE_CONTEXT, context_priority::CUTSCENE));
+            }
+            app.world_mut().spawn((InputParticipant::primary(), claims));
+            app.world_mut().resource_mut::<SeatMenuFrames>().set(0, MenuControlFrame { back: true, ..default() });
+            app.update();
+            let dialogue = app.world().resource::<DialogState>();
+            assert_eq!(dialogue.active(), stays, "in a scene: {in_scene}");
+            assert_eq!(dialogue.selected_option(), 0, "Back chooses nothing");
+        }
     }
 
     /// `Q75`: an overlay whose claim outranks the conversation's captures its

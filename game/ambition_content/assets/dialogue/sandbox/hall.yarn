@@ -6527,6 +6527,46 @@ Chairman Quison: Ah, a guest. In my arena, guests are served first and judged se
 -> See you around.
 ===
 
+title: hall_npc_noodle_fe_lafel
+---
+Fe Lafel: Sit. Eat. It is hot. That was the warning.
+-> What do you cook?
+    Fe Lafel: Chickpeas, in iron, in oil. Three things. People who need a fourth thing are hiding something.
+-> Have you beaten the Chairman?
+    Fe Lafel: Nobody beats the Chairman. Sometimes the Chairman loses.
+-> See you around.
+===
+
+title: hall_npc_noodle_al_dente
+---
+Al Dente: Bite. Did you feel that? The little resistance? That is my whole career.
+-> Is the gate named after you?
+    Al Dente: It is spelled the same. I have never asked. If I ask, someone may answer.
+-> Why aluminium?
+    Al Dente: The iron was taken. It heats fast, it is light, and it dents. I relate to it.
+-> See you around.
+===
+
+title: hall_npc_noodle_au_gratin
+---
+Au Gratin: Darling, you look pale. You need eight minutes under a grill.
+-> No, thank you.
+    Au Gratin: Everybody says that. Then they smell the cheese.
+-> Is that real gold?
+    Au Gratin: The coat is mustard. The crust is gold. I know which one matters.
+-> See you around.
+===
+
+title: hall_npc_noodle_ti_ramisu
+---
+Ti Ramisu: Do not lean on that. It is setting.
+-> It is a wall.
+    Ti Ramisu: Everything is setting. You have to know how long.
+-> Why do you always go last?
+    Ti Ramisu: Because dessert goes last. Then they go home, and they talk about me.
+-> See you around.
+===
+
 title: hall_crag_ibex
 ---
 Crag Ibex: *The ibex regards the floor, then the nearest ledge.*
@@ -7891,4 +7931,40 @@ Vig: So who owns this place? Like, on paper?
 title: hall_help_wanted_sign
 ---
 (HELP WANTED. The post is filled. The sign is an exhibit.)
+===
+title: hall_npc_business_connie_sultan
+---
+Connie: I've drawn up a plan for this hall. It recommends a plan.
+-> Who's it for?
+    Connie: The next hall.
+===
+title: hall_npc_business_reed_commend
+---
+Reed: Let's put a pin in that plaque.
+-> It's screwed on.
+    Reed: Then let's unpack it.
+===
+title: hall_npc_business_phil_d_back
+---
+Phil: I love it. I'd change the hall, and the characters.
+-> Anything you'd keep?
+    Phil: The "of".
+===
+title: hall_npc_business_cy_kull
+---
+Cy: You've walked past me before. You will again.
+-> How do you know?
+    Cy: It's a corridor with one way round.
+===
+title: hall_npc_business_ward_count
+---
+Ward: "Hall." "Of." "Characters." Lovely set. Twelve coins.
+-> They're on the wall.
+    Ward: Then I'll throw in the wall.
+===
+title: hall_hostile_takeover
+---
+Hostile Takeover: Sign here.
+-> What does it say?
+    Hostile Takeover: It says you signed.
 ===

@@ -1,0 +1,21 @@
+(
+    characters: {
+        // He consults for Cy Kull, in the Loop.
+        "npc_business_phil_d_back": (
+            display_name: "Phil D. Back",
+            manifest: "sprites/full/business_phil_d_back_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(178.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["It's good. It could be gooder."],
+                hall: ["Three things I liked, and one deck."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_phil_d_back"),
+        ),
+    },
+)

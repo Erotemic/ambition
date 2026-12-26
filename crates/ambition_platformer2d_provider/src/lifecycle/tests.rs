@@ -391,6 +391,60 @@ fn authoring_installation_registers_preparation_resources_synchronously() {
     );
 }
 
+/// A world that takes many frames to build answers the request that is still
+/// open then, and not one that the player replaced while it was built.
+#[test]
+fn a_request_stays_open_until_it_is_answered_or_its_transaction_ends() {
+    use ambition_game_shell::{
+        ProviderPreparationPlan, ShellCommand, ShellHostConfiguration, ShellRouteCatalog, ShellRouteId,
+        ShellRouteSpec, ShellRouter,
+    };
+    let mut routes = ShellRouteCatalog::default();
+    routes.register(
+        ShellRouteSpec::new("game", "fixture").preparing_with(
+            ProviderPreparationPlan::new("Prepare", "ready", "Ready").required("publish", "Publish"),
+        ),
+    );
+    let mut router = ShellRouter::default();
+    let mut loads = ambition_load::LoadCoordinator::default();
+    let mut prepared = PreparedSessionRegistry::default();
+    let mut app = App::new();
+    app.add_message::<ShellEvent>()
+        .init_resource::<OpenPreparationRequests>()
+        .add_systems(Update, collect_preparation_requests);
+    let mut request = |app: &mut App| {
+        let events = router.apply(
+            ShellCommand::GoTo(ShellRouteId::new("game")),
+            &routes,
+            &ShellHostConfiguration::default(),
+            &mut loads,
+            &mut prepared,
+        );
+        let barrier = events
+            .iter()
+            .find_map(|event| match event {
+                ShellEvent::PreparationRequested(transaction) => Some(transaction.barrier.clone()),
+                _ => None,
+            })
+            .unwrap();
+        app.world_mut().write_message_batch(events);
+        barrier
+    };
+    let open = |app: &App| {
+        let open = app.world().resource::<OpenPreparationRequests>();
+        open.0.iter().map(|transaction| transaction.barrier.clone()).collect::<Vec<_>>()
+    };
+
+    let first = request(&mut app);
+    for _ in 0..5 {
+        app.update();
+        assert_eq!(open(&app), [first.clone()], "the request outlives the message that made it");
+    }
+    let second = request(&mut app);
+    app.update();
+    assert_eq!(open(&app), [second], "the replaced transaction is not answered");
+}
+
 #[cfg(feature = "audio")]
 #[test]
 fn cue_only_preparation_does_not_report_deliberate_silence() {

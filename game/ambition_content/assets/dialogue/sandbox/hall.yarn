@@ -7834,3 +7834,61 @@ Sasquatch: Go on. Say it.
 -> Nice coat.
     Sasquatch: ...Thank you. Nobody has ever said that. I condition it.
 ===
+title: hall_npc_business_janet
+---
+Janet: Is this a break room? It should be a break room.
+-> What's in the tin?
+    Janet: Cake. It's always cake.
+===
+title: hall_npc_business_rhea_ream
+---
+Rhea: This plaque is on the wrong paper. That's ninety gram. You want a hundred and twenty.
+-> Do you sell plaques?
+    Rhea: I sell the paper, the ink, the screws and the ladder.
+===
+title: hall_npc_business_moira_volume
+---
+Moira: One hall? You could have eleven. I could have them here tomorrow.
+-> Would they be good?
+    Moira: They'd be *here*.
+===
+title: hall_npc_business_justin_case
+---
+Justin: I'm required to tell you that I'm standing on a trapdoor.
+-> Are you?
+    Justin: Not that anyone can prove. That's why you want the policy.
+===
+title: hall_npc_business_kay_note
+---
+Kay: Thank you, thank you. If you'll all turn to the person next to you.
+-> There's nobody next to me.
+    Kay: Powerful. Next slide.
+===
+title: hall_npc_business_annette_works
+---
+Annette: You're wearing a name! No? We'll get you a badge.
+-> Do you know everyone here?
+    Annette: I know everyone here *of*.
+===
+title: hall_npc_business_art_pryor
+---
+Art: A hall of characters. Drawer six.
+-> Who had it first?
+    Art: A man with a wall and some friends.
+===
+title: hall_npc_iomal_underfoot
+---
+Iomal: I've opened better halls than this. With scissors. There were photographs.
+-> Were you important?
+    Iomal: I was *consulted*.
+===
+title: hall_npc_business_vig
+---
+Vig: So who owns this place? Like, on paper?
+-> It isn't for sale.
+    Vig: Everything's for sale. Some of it just doesn't know yet.
+===
+title: hall_help_wanted_sign
+---
+(HELP WANTED. The post is filled. The sign is an exhibit.)
+===

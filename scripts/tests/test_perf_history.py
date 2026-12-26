@@ -366,6 +366,15 @@ def test_a_launch_with_no_frame_series_is_refused(tmp_path: Path):
         hist.build_record(str(bundle))
 
 
+def test_a_timed_run_that_stops_drawing_is_refused(tmp_path: Path):
+    """The screen blanks: two startup frames, then only audio until the timer."""
+    bundle = write_bundle(tmp_path, "stalled", metadata={"duration_seconds": "120"})
+    assert hist.build_record(str(bundle)), "a run that its player ended is not judged"
+    (bundle / "perf-record.status").write_text("124\n")
+    with pytest.raises(hist.BundleDiedBeforeStart, match="stopped reporting frames"):
+        hist.build_record(str(bundle))
+
+
 def test_a_frame_series_reporting_zero_frames_is_refused(tmp_path: Path):
     bundle = write_bundle(
         tmp_path, "zero-frames",

@@ -135,6 +135,33 @@ def number(row: dict, key: str, default: float = 0.0) -> float:
         return default
 
 
+# The always-on frame census reports every 5s. A gap this long at the end of a
+# capture is several missing reports, not one slow frame or a late flush.
+FRAME_STALL_SECONDS = 20.0
+
+
+def frame_stall(bundle: Bundle) -> str | None:
+    """Say so when a timed capture ended long after its last frame report.
+
+    Only a capture that its timer stopped is judged. A game that the player
+    closed can legitimately take minutes to exit after its last frame.
+    """
+    if bundle.status("perf-record") != "124":
+        return None
+    duration = number(bundle.metadata(), "duration_seconds")
+    reports = [
+        number(row, "wall_s")
+        for name in ("frame_times.csv", "frame_windows.csv", "frame_spikes.csv")
+        for row in bundle.rows(name)
+    ]
+    if not reports or duration - max(reports) < FRAME_STALL_SECONDS:
+        return None
+    return (
+        f"the game stopped reporting frames at {max(reports):.1f}s of a {duration:.0f}s "
+        "capture. A screen that is off or locked, or a hidden window, can cause this"
+    )
+
+
 # ── Whether the native profile below can be quoted ──────────────────────────
 #
 # ⛔⛔ TWO INDEPENDENT PROSE BRANCHES PRODUCED A SELF-CONTRADICTING REPORT. Until
@@ -858,6 +885,9 @@ def build_summary(bundle: Bundle) -> str:
     spikes = bundle.rows("frame_spikes.csv")
     windows = bundle.rows("frame_windows.csv")
     section(lines, "Frame time")
+    stall = frame_stall(bundle)
+    if stall:
+        lines += [f"**INCOMPLETE RUN:** {stall}. Do not use these frame times.", ""]
     if frames:
         worst = sorted(frames, key=lambda row: -number(row, "max"))[:8]
         lines += [

@@ -1613,7 +1613,7 @@ run_instrumented_launch() {
           if [[ "$size" == "$last_size" ]]; then quiet=$((quiet + 5)); else quiet=0; fi
           last_size="$size"
           if [[ "$quiet" -ge 20 ]]; then
-              log "capturing... ${elapsed}s elapsed; the game has printed nothing for ${quiet}s. If its window is already closed, the PROCESS is still shutting down — with Tracy attached it drains its trace before it exits, which has taken minutes (cause not yet measured; see performance-and-iteration.md). It finishes on its own; Ctrl-C ends the capture now with what was collected."
+              log "capturing... ${elapsed}s elapsed; the game has printed nothing for ${quiet}s. If the screen is off or locked, or the window is hidden, the game can stop drawing: make the window visible. If its window is already closed, the PROCESS is still shutting down — with Tracy attached it drains its trace before it exits, which has taken minutes (cause not yet measured; see performance-and-iteration.md). It finishes on its own; Ctrl-C ends the capture now with what was collected."
           else
               log "capturing... ${elapsed}s elapsed ($(describe_window))"
           fi
@@ -1954,6 +1954,45 @@ enter_memory_scope() {
     exit "$status"
 }
 
+# A blanked or locked screen hides the game window, and a hidden window can wait
+# without limit to present a frame. Hold the screen from BEFORE the build: an
+# inhibitor prevents the idle blank, but it cannot wake or unlock a screen.
+# `tail --pid` ends with this script, so no exit path can leak the inhibitor.
+keep_screen_awake() {
+    [[ "$headless" == "no" ]] || return 0
+    [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || return 0
+    local reason="Ambition profile capture" holder _
+    local hold=(tail "--pid=$$" -f /dev/null)
+    if have_tool gnome-session-inhibit && have_tool gdbus; then
+        gnome-session-inhibit --app-id ambition-profiler --reason "$reason" \
+            --inhibit idle:suspend "${hold[@]}" </dev/null >/dev/null 2>&1 &
+        holder=$!
+        # 8 is the GNOME session manager's idle flag. Ask it, because a holder
+        # process that is alive does not prove that the request was accepted.
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 0.2
+            if [[ "$(timeout 2s gdbus call --session --dest org.gnome.SessionManager \
+                    --object-path /org/gnome/SessionManager \
+                    --method org.gnome.SessionManager.IsInhibited 8 2>/dev/null)" == "(true,)" ]]; then
+                log "screen: held awake until this script ends (GNOME idle inhibitor)"
+                return 0
+            fi
+        done
+        kill "$holder" 2>/dev/null || true
+    fi
+    if have_tool systemd-inhibit; then
+        systemd-inhibit --what=idle:sleep --who=ambition-profiler --why="$reason" \
+            "${hold[@]}" </dev/null >/dev/null 2>&1 &
+        holder=$!
+        sleep 0.5
+        if kill -0 "$holder" 2>/dev/null; then
+            log "screen: asked logind to block idle; some desktops ignore this, so make sure that the screen stays on"
+            return 0
+        fi
+    fi
+    log "WARNING: could not hold the screen awake. Keep it on and unlocked, or the game can stop drawing."
+}
+
 write_memory_snapshot() {
     local out_dir="$1" stage="$2" group path name
     group="$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup 2>/dev/null || true)"
@@ -1973,6 +2012,7 @@ write_memory_snapshot() {
 
 main() {
     enter_memory_scope
+    keep_screen_awake
     mkdir -p "$out_base"; cd "$repo_root"
     resolve_launch_plan
     # `run_game.sh --print-plan` is the authority for both target and runtime

@@ -45,7 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import measurement_paths  # noqa: E402
-from profile_bundle_summary import ADAPTER, SOFTWARE_MARKERS, Bundle  # noqa: E402
+from profile_bundle_summary import ADAPTER, SOFTWARE_MARKERS, Bundle, frame_stall  # noqa: E402
 
 SCHEMA = 1
 KIND = "runtime_frame"
@@ -153,7 +153,7 @@ ZONE_PREFIXES = {
 
 
 class BundleDiedBeforeStart(Exception):
-    """The bundle records a build or a launch that never reached a frame."""
+    """The bundle records no complete run: no frame, or frames that stopped."""
 
 
 # ── reading the bundle ────────────────────────────────────────────────────
@@ -202,6 +202,14 @@ def frame_rows(bundle: Bundle) -> tuple[list[dict], str | None]:
 
 
 def assess_run(bundle: Bundle) -> None:
+    """Raise unless this bundle holds a complete run that drew frames."""
+    assess_start(bundle)
+    stall = frame_stall(bundle)
+    if stall:
+        raise BundleDiedBeforeStart(stall)
+
+
+def assess_start(bundle: Bundle) -> None:
     """Raise unless this bundle holds a game that actually ran and drew frames.
 
     ⛔ The three shapes of a dead run, all of which leave a plausible-looking
@@ -1058,8 +1066,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"⛔ refusing to record {args.bundle}\n"
             f"   {dead}\n"
-            "   A run that never reached a frame is not a runtime measurement, and a\n"
-            "   row of zeroes would read as an improvement. Nothing was written.",
+            "   A run without a complete frame series is not a runtime measurement,\n"
+            "   and its row would mislead a comparison. Nothing was written.",
             file=sys.stderr,
         )
         return 3

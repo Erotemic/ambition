@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** item 7, plants in the wind (2026-12-25, the session of agent 5).
+**In hand:** nothing. What is left needs people: item 6, and a listen to the rain.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.
@@ -25,9 +25,9 @@ with the 2.5D view; another build offers no instrument.
 6. **A human session online at a hosted table.** A guest of a hosted world
    plays poker, War and rummy at the host's tables
    (`card_tables_in_a_hosted_world`). Gated: it needs two people and two machines.
-7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** (Jon, 2026-12-25). The look, the
-   sound and the weather of the clock are built. Of step 9, Gherkin goes in and a guest has the
-   host's hour. Open: plants move in the wind.
+7. **[Rain and thunderstorms](../engine/rain-and-thunderstorms.md)** is built, with what it listed for later that
+   the frames ask for: Gherkin goes in, a guest has the host's hour, and plants move in the wind. Nobody has
+   played it or heard it yet. More climates come with the places that need them.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

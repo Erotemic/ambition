@@ -2,7 +2,7 @@
 {
     "hill_receiver_repair_bench": (),
     "hill_village_cottage": (),
-    "hill_wild_grass_tuft": (),
+    "hill_wild_grass_tuft": (sways: 0.09),
     "hill_village_smithy": (),
     "hill_village_inn": (),
     "hill_village_well": (),

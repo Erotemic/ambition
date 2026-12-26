@@ -23,6 +23,10 @@ pub(super) struct SceneryCardMaterial {
 }
 
 impl Material for SceneryCardMaterial {
+    fn vertex_shader() -> ShaderRef {
+        "embedded://ambition_render/rendering/card_view/scenery_card.wgsl".into()
+    }
+
     fn fragment_shader() -> ShaderRef {
         "embedded://ambition_render/rendering/card_view/scenery_card.wgsl".into()
     }
@@ -67,6 +71,10 @@ pub(super) struct SceneryCoreMaterial {
 }
 
 impl Material for SceneryCoreMaterial {
+    fn vertex_shader() -> ShaderRef {
+        "embedded://ambition_render/rendering/card_view/scenery_card.wgsl".into()
+    }
+
     fn fragment_shader() -> ShaderRef {
         "embedded://ambition_render/rendering/card_view/scenery_card.wgsl".into()
     }

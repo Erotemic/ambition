@@ -351,7 +351,10 @@ authored one; a held state has priority; a wait to the next morning gives the we
   another resident who works in the open.
 - **A guest has the host's hour: BUILT, 2026-12-25** (`HostDay`, beside `HostTick`), and so its light and the weather of
   the clock. Not looked at: a weather that a story holds is a world flag, and a guest may not have it.
-- **Plants and signs move in the wind.** No prop does now.
+- **Plants move in the wind: BUILT, 2026-12-25** (`rendering/wind.rs`). A prop sheet's `sways` says how far its picture
+  leans. A scenery card bends in its shader in the 2.5D view, and a plant that is a prop turns about its foot in each
+  view. Calm air moves them a little, and a storm moves them the full amount. Seen in frames of `intro_high_meadow`,
+  calm and in a storm. A card does not bend in the 2D view. Hanging signs do not move yet: they turn about their top.
 - **More climates:** the moor, the sea coves, `history_monsoon`, and dust in the West, which is not rain.
 - **Drops on the lens** in a storm. Only if the frames ask for it.
 

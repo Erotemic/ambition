@@ -5,15 +5,15 @@ const OWNER: &str = env!("CARGO_PKG_NAME");
 
 /// Register this domain's rollback state.
 pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
-    registrar.rollback_component_cursor::<crate::ActorMotionPath>(
+    registrar.rollback_component_cursor::<crate::body_seed::ActorMotionPath>(
         OWNER,
         "actor.motion_path",
     );
     // Who owns the body's flight across a change of form: restored with the
     // body, so a rewound boss keeps its role's flight.
-    registrar.rollback_component_clone::<crate::FlightStatedByRole>(OWNER, "actor.flight_stated_by_role");
-    registrar.rollback_component_clone::<crate::SizeStatedByRole>(OWNER, "actor.size_stated_by_role");
-    registrar.rollback_component_clone_probed::<crate::PersonaBaseline>(
+    registrar.rollback_component_clone::<crate::body_seed::FlightStatedByRole>(OWNER, "actor.flight_stated_by_role");
+    registrar.rollback_component_clone::<crate::body_seed::SizeStatedByRole>(OWNER, "actor.size_stated_by_role");
+    registrar.rollback_component_clone_probed::<crate::body_seed::PersonaBaseline>(
         OWNER,
         "actor.persona_baseline",
         |baseline| {

@@ -19,7 +19,7 @@ use ambition_combat::components::{ActorRenderSize, ActorSpriteOffset};
 // MOVED DOWN TO `ambition_sprite_sheet` — 2026-09-21.** They are a pure
 // projection of the BAKED SHEET REGISTRY (`record_for_sheet_key`), which that
 // crate owns, and nothing about them is an ECS concern. The move is not
-// tidying: `ambition_body_seed` builds a character's INITIAL body and cannot
+// tidying: `ambition_platformer2d_actor_spawn::body_seed` builds a character's INITIAL body and cannot
 // see this crate, so while the resolution lived here the seed had to derive
 // its own answer from the catalog join — two derivations of one authored
 // scale, which is the defect this move exists to make unrepresentable. Both

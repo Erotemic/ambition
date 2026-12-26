@@ -1,7 +1,8 @@
 //! Actor spawn/construction capability extracted from the platformer actor monolith.
 //!
 //! ⚠ ONE CONCERN: turning prepared characters and authored spawn facts into
-//! complete simulated bodies — spawn requests, the spawn/materialization
+//! complete simulated bodies — the body seed ([`body_seed`], the value each
+//! construction path spawns from), spawn requests, the spawn/materialization
 //! routines, the body/brain BUILDERS (data in, components out), spawn-time NPC
 //! policy, and the actor bundles a body is built from.
 //!
@@ -11,11 +12,12 @@
 //! dismounted-rider rebuild all belong to the actor kernel
 //! (`ambition_platformer2d_actor`), which consumes this crate from
 //! above and is never named by it. A live system may call a builder here; it may
-//! not find a query, a schedule membership or a timing constant here.
-//! `scripts/tests/test_actor_spawn_boundary.py` holds that line.
+//! not find a schedule membership or a timing constant here, and the one query
+//! here is the view that `body_seed::clusters` declares for the kernel.
 
 pub mod actor_bundles;
 pub mod actor_spawn;
+pub mod body_seed;
 pub mod character_body;
 pub mod mob_seed;
 

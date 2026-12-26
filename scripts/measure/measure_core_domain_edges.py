@@ -72,7 +72,6 @@ FOUNDATION = {
     "ambition_causal": "causal frames",
     "ambition_combat": "hits, guards, factions and effects: the body kernel's own vocabulary",
     "ambition_damage": "victim-side damage resolution, the other half of a hit",
-    "ambition_body_seed": "the seed every construction road spawns a body from",
     "ambition_sprite_sheet": "sheet rows and frame geometry: a body's boxes derive from its sheet",
     "ambition_persistence": "the save and the settings",
     "ambition_interaction": "interactables and what activating one means",

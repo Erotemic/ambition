@@ -53,7 +53,7 @@ There are two defaults. They are different.
 
 Thus an `EnemySpawn` with no policy comes back when the player enters the room
 again. The enum default does not apply to it. NPC placements stay pinned to
-`DeadStaysDead` (`NPC_PLACEMENT_RESPAWN` in `crates/ambition_body_seed/src/lib.rs`).
+`DeadStaysDead` (`NPC_PLACEMENT_RESPAWN` in `crates/ambition_platformer2d_actor_spawn/src/body_seed/mod.rs`).
 
 Archetype rows do not own the policy now. Author it in LDtk:
 

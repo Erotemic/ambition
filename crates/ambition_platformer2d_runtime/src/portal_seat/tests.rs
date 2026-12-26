@@ -359,7 +359,7 @@ fn a_held_stick_through_a_transit_and_a_gravity_turn_is_mapped_once() {
         );
         let pos = Vec2::new(64.0, 32.0);
         let size = Vec2::new(44.0, 78.0);
-        let mut seed = ambition_body_seed::ActorClusterSeed::new(
+        let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(
             &ambition_sprite_sheet::SpriteContent::default(),
             "driven",
             "driven",

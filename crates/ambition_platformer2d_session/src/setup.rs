@@ -210,7 +210,7 @@ impl HomeBody<'_> {
 
     pub(crate) fn placement_shape(&self, sprite_content: &ambition_sprite_sheet::SpriteContent) -> ae::BodySpawnShape {
         let definition = self.definition();
-        let size = definition.map(|prepared| ambition_body_seed::PhysicalBaseline::of(&sprite_content, prepared))
+        let size = definition.map(|prepared| ambition_platformer2d_actor_spawn::body_seed::PhysicalBaseline::of(&sprite_content, prepared))
             .and_then(|physical| physical.standing_size())
             .unwrap_or_else(ae::default_player_body_size);
         let model = definition.map_or(
@@ -261,7 +261,7 @@ fn build_home_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
     markers: impl Bundle,
     into: Option<Entity>,
 ) -> Entity {
-    let physical = body.definition().map(|prepared| ambition_body_seed::PhysicalBaseline::of(&sprite_content, prepared));
+    let physical = body.definition().map(|prepared| ambition_platformer2d_actor_spawn::body_seed::PhysicalBaseline::of(&sprite_content, prepared));
     let HomeBody {
         seat,
         at,
@@ -426,7 +426,7 @@ fn build_home_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
     let worn = prepared_characters.and_then(|registry| registry.get(character.effective_id(default_character_id)));
     commands
         .entity(player)
-        .insert(ambition_body_seed::PersonaBaseline {
+        .insert(ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline {
             id: character
                 .effective_id(default_character_id)
                 .to_string(),
@@ -434,7 +434,7 @@ fn build_home_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
                 .map(ambition_characters::prepared::PreparedCharacterRegistry::generation)
                 .unwrap_or_default(),
             displaced: Default::default(),
-            form: ambition_body_seed::IntrinsicForm::of(worn),
+            form: ambition_platformer2d_actor_spawn::body_seed::IntrinsicForm::of(worn),
             death_traits_applied: worn.is_some_and(|worn| worn.death_traits.is_some()),
         });
 
@@ -444,12 +444,12 @@ fn build_home_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // fighter cannot drift apart again.
     if let Some(physical) = physical.as_ref() {
         physical.apply_to_body(
-            ambition_body_seed::BaselineBoundary::Construction,
+            ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Construction,
             &mut commands.entity(player),
             None,
             None,
             None,
-            ambition_body_seed::PhysicalRetraction::NONE,
+            ambition_platformer2d_actor_spawn::body_seed::PhysicalRetraction::NONE,
         );
     }
 
@@ -461,7 +461,7 @@ fn build_home_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
     match prepared_characters.and_then(|registry| registry.get(worn_id).map(|p| (registry, p))) {
         Some((registry, prepared)) => {
             ambition_platformer2d_actor_spawn::grant_prepared_character_body(&sprite_content,
-                ambition_body_seed::BaselineBoundary::Construction,
+                ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Construction,
                 &mut ambition_platformer2d_shared_tangle::construction::EntityScope::new(
                     commands, player,
                 ),

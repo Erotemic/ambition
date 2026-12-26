@@ -500,7 +500,7 @@ impl PersistedFates {
     /// provocation (`npc_<id>_hostile`, written when a live provocation lands).
     pub fn npc_fate(&self, id: &str) -> ambition_platformer2d_actor_spawn::RecordedFate {
         use ambition_platformer2d_actor_spawn::RecordedFate;
-        match self.enemy_fate_under(id, ambition_body_seed::NPC_PLACEMENT_RESPAWN) {
+        match self.enemy_fate_under(id, ambition_platformer2d_actor_spawn::body_seed::NPC_PLACEMENT_RESPAWN) {
             RecordedFate::AsAuthored
                 if self
                     .save

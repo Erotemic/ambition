@@ -166,26 +166,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ambition_body_seed"
-version = "0.1.0"
-dependencies = [
- "ambition_characters",
- "ambition_combat",
- "ambition_entity_catalog",
- "ambition_interaction",
- "ambition_platformer2d_core",
- "ambition_platformer2d_shared_tangle",
- "ambition_sprite_sheet",
- "ambition_vfx",
- "bevy",
-]
-
-[[package]]
 name = "ambition_boss_encounter"
 version = "0.1.0"
 dependencies = [
  "ambition_authored_logic",
- "ambition_body_seed",
  "ambition_boss_special_port",
  "ambition_characters",
  "ambition_combat",
@@ -511,11 +495,11 @@ dependencies = [
 name = "ambition_match"
 version = "0.1.0"
 dependencies = [
- "ambition_body_seed",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
  "ambition_input",
+ "ambition_platformer2d_actor_spawn",
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_resource_spec",
@@ -583,7 +567,6 @@ dependencies = [
  "ambition_asset_manager",
  "ambition_audio",
  "ambition_authored_logic",
- "ambition_body_seed",
  "ambition_boss_encounter",
  "ambition_camera_presentation",
  "ambition_character_sprites",
@@ -644,7 +627,6 @@ name = "ambition_platformer2d_actor"
 version = "0.2.0"
 dependencies = [
  "ambition_authored_logic",
- "ambition_body_seed",
  "ambition_characters",
  "ambition_combat",
  "ambition_damage",
@@ -680,7 +662,6 @@ dependencies = [
 name = "ambition_platformer2d_actor_spawn"
 version = "0.1.0"
 dependencies = [
- "ambition_body_seed",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
@@ -692,6 +673,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_projectiles",
  "ambition_sprite_sheet",
+ "ambition_vfx",
  "bevy",
  "serde",
 ]
@@ -722,7 +704,6 @@ dependencies = [
 name = "ambition_platformer2d_construction"
 version = "0.1.0"
 dependencies = [
- "ambition_body_seed",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
@@ -873,7 +854,6 @@ dependencies = [
  "ambition_audio",
  "ambition_authored_logic",
  "ambition_binding",
- "ambition_body_seed",
  "ambition_boss_encounter",
  "ambition_camera_presentation",
  "ambition_character_sprites",
@@ -931,7 +911,6 @@ version = "0.1.0"
 dependencies = [
  "ambition_asset_manager",
  "ambition_audio",
- "ambition_body_seed",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",
@@ -2097,7 +2076,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-time",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3128,7 +3107,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -4206,7 +4185,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5051,7 +5030,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5942,7 +5921,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]

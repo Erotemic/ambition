@@ -418,7 +418,7 @@ fn spawn_fighter(
         );
     }
     let aabb = ambition_platformer2d_core::Aabb::new(at, body / 2.0);
-    let mut seed = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         character_id.to_string(),
         prepared.display_name.clone(),
         aabb,

@@ -142,7 +142,7 @@ pub(crate) fn apply_actor_hit(
     // match, not to the world's exploration economy.
     ruleset_owns_death: bool,
     active_combatant: bool,
-    em: &mut ambition_body_seed::clusters::ActorMut<'_>,
+    em: &mut ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut<'_>,
     // The body's explicit movement policy, for typed policy operations (the
     // crawler cling-break detach).
     motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
@@ -247,7 +247,7 @@ pub(crate) fn apply_actor_hit(
         // stimulus consumer owns retaliation, strike counts and speech.
         combat.hit_flash = combat.hit_flash.max(0.18);
         combat.note_struck();
-        combat.damage_invuln_timer = ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S;
+        combat.damage_invuln_timer = ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S;
         let impact = event.contact_on_box(em.kin.aabb());
         // A13: the authored strike sound is the ATTACKER's cue; the hurt fallback is
         // the VICTIM's, so both are resolved before the emitter borrows the writers.
@@ -413,10 +413,10 @@ pub(crate) fn apply_actor_hit(
                     {
                         0.0
                     } else {
-                        ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
+                        ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
                     },
                     block_hit_flash: 0.16,
-                    block_invuln_floor: ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
+                    block_invuln_floor: ambition_platformer2d_actor_spawn::body_seed::clusters::ACTOR_DAMAGE_IFRAME_S
                         * feel.hit_repeat_window_scale,
                     armor_hitstop_time: 0.070,
                     block_hitlag_s: ambition_damage::block_hitlag(&feel, event.damage, event.properties.hitlag_scale, heavy_attacker),

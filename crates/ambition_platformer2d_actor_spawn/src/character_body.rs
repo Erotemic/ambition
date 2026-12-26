@@ -412,7 +412,7 @@ pub fn install_ranged_execution(
 /// investigation kept circling: a save taken between the two restores a world claiming to be
 /// projected and missing what the projection grants. One batch, one archetype move, one tick.
 pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::SpriteContent,
-    boundary: ambition_body_seed::BaselineBoundary,
+    boundary: crate::body_seed::BaselineBoundary,
     scope: &mut EntityScope,
     prepared: &ambition_characters::prepared::PreparedCharacterDefinition,
     generation: ambition_characters::prepared::CharacterCatalogGeneration,
@@ -430,7 +430,7 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
     // already folded with it. Only the `Grant` arm writes a kit to fold.
     hand: ambition_characters::repertoire::Hand<'_>,
 ) {
-    if boundary == ambition_body_seed::BaselineBoundary::Construction {
+    if boundary == crate::body_seed::BaselineBoundary::Construction {
         if let Some(balance) = prepared.starting_wallet {
             scope.insert(ambition_characters::actor::BodyWallet { balance });
         }
@@ -448,11 +448,11 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
         // do so. A newly constructed body displaced nothing, so its baseline has
         // an empty `displaced` set even when the caller resolved its kit.
         if kit != KitOwnership::PersonaDerive {
-            scope.insert(ambition_body_seed::PersonaBaseline {
+            scope.insert(crate::body_seed::PersonaBaseline {
                     id: prepared.id.as_str().to_string(),
                     generation,
                     displaced: Default::default(),
-                    form: ambition_body_seed::IntrinsicForm::of(Some(prepared)),
+                    form: crate::body_seed::IntrinsicForm::of(Some(prepared)),
                     death_traits_applied: prepared.death_traits.is_some(),
                 });
         }
@@ -647,7 +647,7 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
             // planted, as the retraction does.
             let base_size = form.collision;
             scope.queue_entity_edit(move |mut body| {
-                if body.contains::<ambition_body_seed::SizeStatedByRole>() {
+                if body.contains::<crate::body_seed::SizeStatedByRole>() {
                     // The role's size stays: put back what this grant displaced.
                     let displaced = body.get_mut::<ProjectedCharacterKit>().and_then(|mut kit| kit.granted.form_body.take());
                     if let Some(displaced) = displaced {
@@ -778,7 +778,7 @@ mod tests {
 
     #[test]
     fn a_wallet_is_initialized_at_birth_and_survives_character_replacement() {
-        use ambition_body_seed::BaselineBoundary::{Construction, Replacement};
+        use crate::body_seed::BaselineBoundary::{Construction, Replacement};
         use ambition_characters::actor::{BodyWallet, definition::CharacterDefinition};
         use ambition_characters::prepared::{CharacterBindings, prepare_and_finalize_for_test};
         use bevy::prelude::*;
@@ -862,9 +862,9 @@ impl<'w, 's, 'a, 'c> CharacterBodyBuild<'w, 's, 'a, 'c> {
     pub fn seed(
         mut self,
         blueprint: ambition_characters::prepared::CharacterBodyBlueprint<'_>,
-        compose: impl FnOnce(&mut ambition_body_seed::ActorClusterSeed),
+        compose: impl FnOnce(&mut crate::body_seed::ActorClusterSeed),
     ) -> SeededCharacterBody<'w, 's, 'a, 'c> {
-        let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(
+        let mut seed = crate::body_seed::ActorClusterSeed::new_character_in(
             self.sprite_content,
             self.sheets,
             self.feature_id.to_owned(),

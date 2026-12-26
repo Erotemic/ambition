@@ -58,7 +58,7 @@ fn body_driven_by(sprite_content: &ambition_sprite_sheet::SpriteContent,
         definition,
         &ambition_characters::prepared::CharacterBindings::default(),
     );
-    let seed = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
         &Default::default(),
         "test".to_string(),
         finalized
@@ -900,7 +900,7 @@ mod authored_enemy_reads_its_character {
             .resource::<ambition_characters::prepared::PreparedCharacterRegistry>()
             .generation();
         let world = app.world_mut();
-        let mut q = world.query::<&ambition_body_seed::PersonaBaseline>();
+        let mut q = world.query::<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>();
         let baseline = q
             .iter(world)
             .next()
@@ -983,7 +983,7 @@ mod authored_enemy_reads_its_character {
         let world = app.world_mut();
         let mut q = world.query::<(
             &ambition_characters::actor::CharacterForm,
-            Option<&ambition_body_seed::PersonaBaseline>,
+            Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
         )>();
         let (worn, baseline) = q.iter(world).next().expect("the NPC was built");
         assert_eq!(worn.id(), "npc_busy_beaver");
@@ -1074,7 +1074,7 @@ mod authored_enemy_reads_its_character {
         let mut q = world.query::<(
             &ambition_characters::actor::CharacterForm,
             Option<&ambition_platformer2d_actor_spawn::ProjectedCharacterKit>,
-            Option<&ambition_body_seed::PersonaBaseline>,
+            Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
         )>();
         let (worn, kit, baseline) = q.iter(world).next().expect("the NPC was built");
         assert_eq!(worn.id(), "npc_busy_beaver");

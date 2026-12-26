@@ -36,7 +36,6 @@
     "ambition_audio",
     "ambition_authored_logic",
     "ambition_binding",
-    "ambition_body_seed",
     "ambition_boss_encounter",
     "ambition_boss_special_port",
     "ambition_camera_presentation",
@@ -108,11 +107,10 @@
     "ambition_world_port",
     "ambition_world_returns"
   ],
-  "closure_size": 76,
+  "closure_size": 75,
   "never_asked_for": [
     "ambition_abilities",
     "ambition_audio",
-    "ambition_body_seed",
     "ambition_boss_encounter",
     "ambition_boss_special_port",
     "ambition_conversation",
@@ -144,7 +142,6 @@
   "never_asked_for_count": 30,
   "reachable_via_ambition_platformer2d_actor_alone": [
     "ambition_abilities",
-    "ambition_body_seed",
     "ambition_boss_encounter",
     "ambition_boss_special_port",
     "ambition_conversation",

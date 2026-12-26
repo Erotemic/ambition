@@ -1,13 +1,13 @@
-//! The per-tick view of an actor: [`ActorMut`](crate::clusters::ActorMut),
+//! The per-tick view of an actor: [`ActorMut`](crate::body_seed::clusters::ActorMut),
 //! the borrow the integration
 //! mutates in place, and the query that assembles it from live components.
 //!
-//! The body a construction path spawns from is [`crate::ActorClusterSeed`];
+//! The body a construction path spawns from is [`crate::body_seed::ActorClusterSeed`];
 //! this module binds that seed to the simulation
-//! ([`SeedActorMut`](crate::clusters::SeedActorMut)) and owns
+//! ([`SeedActorMut`](crate::body_seed::clusters::SeedActorMut)) and owns
 //! nothing about what a body IS.
 
-use crate::{ActorClusterSeed, ActorMotionPath};
+use crate::body_seed::{ActorClusterSeed, ActorMotionPath};
 use ambition_characters::actor::ai::ActorStatus;
 use ambition_combat::actor_tuning::{ActorConfig, ActorPolicy};
 use ambition_platformer2d_core::BodyKinematics;
@@ -143,7 +143,7 @@ pub struct ActorClusterQueryData {
     /// ⚠ The doc here named `reset_to_spawn` as its reader until 2026-09-09, and
     /// that road is GONE: the pre-reconstruction actor room reset was deleted
     /// with its four false witnesses. The component's live readers are
-    /// `ambition_mount`'s dismount and `ambition_body_seed`'s construction, both
+    /// `ambition_mount`'s dismount and this module's construction, both
     /// of which take it directly rather than through this cluster view.
     pub spawn: &'static mut SpawnBaseline,
     pub motion: &'static mut ActorMotionPath,

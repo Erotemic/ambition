@@ -9,7 +9,6 @@ description = "The platformer ENGINE face (demo plan E5): a `PlatformerEnginePlu
 [dependencies]
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_asset_manager = { path = "../ambition_asset_manager", features = ["bevy"] }
-ambition_body_seed = { path = "../ambition_body_seed" }
 ambition_interaction = { path = "../ambition_interaction" }
 leafwing-input-manager = "0.21"
 ambition_world_returns = { path = "../ambition_world_returns" }
@@ -130,7 +129,7 @@ ambition_breakables = { path = "../ambition_breakables" }
 # minimal motion owner.
 ambition_portal2d = { path = "../ambition_portal2d", features = ["test-owner"] }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }
-ambition_body_seed = { path = "../ambition_body_seed", features = ["test-support"] }
+ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn", features = ["test-support"] }
 ambition_boss_encounter = { path = "../ambition_boss_encounter", features = ["test-support"] }
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
 ambition_items = { path = "../ambition_items", features = ["test-support"] }

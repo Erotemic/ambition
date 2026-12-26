@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::body::ActorMutIntegrationExt;
-use ambition_body_seed::clusters::ActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut;
 use ambition_combat::components::{
     ActorDisposition, ActorIdentity, ActorInteraction, CenteredAabb,
 };
@@ -106,7 +106,7 @@ pub(crate) fn observe_actor_decision_inputs(
             Without<crate::body::dormancy::Dormant>,
         ),
     >,
-    clusters: Query<ambition_body_seed::clusters::ActorClusterQueryDataReadOnly>,
+    clusters: Query<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnly>,
 ) {
     facts.side_contacts.clear();
     let mut observation = super::crowd_observation::CrowdObservation::default();
@@ -193,7 +193,7 @@ fn decision_observation_selects_fighters_contacts_and_deaths() {
         let position = ae::Vec2::new(x, 0.0);
         let half = ae::Vec2::splat(4.0);
         let bounds = ae::Aabb::new(position, half);
-        let seed = ambition_body_seed::ActorClusterSeed::new(
+        let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(
             &sprites,
             id.to_owned(),
             id.to_owned(),
@@ -364,7 +364,7 @@ pub fn tick_actor_brains(
             Option<(&ae::ActorSurfaceState, &ae::BodyFlightState)>,
             Option<&BodyCombat>,
         )>,
-        Query<ambition_body_seed::clusters::ActorClusterQueryDataReadOnly>,
+        Query<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnly>,
         // Only a brain that evaluates a decision reads the action kit.
         Query<(
             &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
@@ -1615,7 +1615,7 @@ pub fn integrate_sim_bodies(
             &mut MotionModel,
             &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
             &mut ambition_platformer2d_core::BodyMotionFacts,
-            Option<ambition_body_seed::clusters::ActorClusterQueryData>,
+            Option<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryData>,
             // The body's live move, if any — its authored per-window motion
             // lock scales the steering intent inside `integrate_actor_body`.
             Option<&ambition_combat::moveset::MovePlayback>,
@@ -2689,7 +2689,7 @@ pub(crate) fn movement_law_of(
 
 #[allow(clippy::too_many_arguments)]
 fn build_enemy_brain_snapshot(
-    body: &ambition_body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
+    body: &ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
     model: &ae::MotionModel,
     target_pos: ae::Vec2,
     target_alive: bool,
@@ -2762,7 +2762,7 @@ fn build_enemy_brain_snapshot(
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
-        route: body.motion.0.as_ref().map(ambition_body_seed::PatrolRoute::step),
+        route: body.motion.0.as_ref().map(ambition_platformer2d_actor_spawn::body_seed::PatrolRoute::step),
         actor_pos: body.kin.pos,
         actor_vel: body.kin.vel,
         actor_facing: model.project_facing(body.kin.material, body.kin.facing, side),

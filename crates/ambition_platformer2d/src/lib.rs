@@ -1122,7 +1122,7 @@ pub use ambition_platformer2d_trace as trace_recorder;
 /// control authority sharing a directory name. Both paths resolve, so read that
 /// module's header before assuming which one you want.
 pub use ambition_abilities as abilities;
-pub use ambition_body_seed as body_seed;
+pub use ambition_platformer2d_actor_spawn::body_seed;
 #[cfg(feature = "dialogue")]
 pub use ambition_conversation as conversation;
 pub use ambition_cutscene as cutscene;

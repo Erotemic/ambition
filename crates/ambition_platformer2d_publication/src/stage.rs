@@ -3340,7 +3340,7 @@ mod tests {
 
         fn body(world: &mut bevy::prelude::World, room: LiveRoomInstance, id: &str) -> Entity {
             let sprites = ambition_sprite_sheet::test_support::shared_sprites();
-            let seed = ambition_body_seed::ActorClusterSeed::new(
+            let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(
                 &sprites, id, id,
                 ae::Aabb::new(ae::Vec2::new(20.0, 30.0), ae::Vec2::splat(8.0)),
                 ambition_entity_catalog::placements::CharacterBrain::Passive, &[],

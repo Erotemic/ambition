@@ -183,7 +183,7 @@ APP_TEST_BINARIES = ("ambition_demo_mary_o_app::mary_o_it", "ambition_demo_sanic
                      "ambition_demo_smash_app::smash_it", "ambition_demo_twintrack_app::twintrack_it")
 # These packages test with generated library assets or start a game with them.
 CONTENT_TEST_PACKAGES = {
-    "ambition_app", "ambition_app_tools", "ambition_body_seed", "ambition_boss_encounter",
+    "ambition_app", "ambition_app_tools", "ambition_boss_encounter",
     "ambition_character_sprites", "ambition_combat", "ambition_content", "ambition_content_library",
     "ambition_demo_mary_o", "ambition_demo_mary_o_app", "ambition_demo_sanic",
     "ambition_demo_sanic_app", "ambition_demo_smash", "ambition_demo_smash_app",

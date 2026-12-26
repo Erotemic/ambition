@@ -13,7 +13,7 @@ use bevy::prelude::*;
 
 use ambition_cutscene::CutsceneTriggerQueue;
 use ambition_persistence::quest::QuestRegistry;
-use ambition_body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
+use ambition_platformer2d_actor_spawn::body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
 
 use super::events::publish_events;
 

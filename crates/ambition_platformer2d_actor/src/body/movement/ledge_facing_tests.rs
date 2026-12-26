@@ -6,8 +6,8 @@
 //! around. This drives the REAL `ActorMut::update` with a frame that faces
 //! away from the ledge.
 use super::*;
-use ambition_body_seed::clusters::SeedActorMut;
-use ambition_body_seed::{ActorBody, ActorClusterSeed};
+use ambition_platformer2d_actor_spawn::body_seed::clusters::SeedActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::{ActorBody, ActorClusterSeed};
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_entity_catalog::placements::CharacterBrain;
 

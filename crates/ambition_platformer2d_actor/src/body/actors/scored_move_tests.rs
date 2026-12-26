@@ -310,7 +310,7 @@ fn frame_when_the_fighter_attacks(
             Some(view),
             &mut frame,
         );
-        if frame.melee_pressed || frame.special_pressed || frame.grab_pressed {
+        if frame.melee_pressed() || frame.special_pressed() || frame.grab_pressed() {
             return frame;
         }
     }
@@ -686,7 +686,7 @@ fn a_guard_ignoring_move_is_what_answers_a_raised_shield() {
 #[test]
 fn a_grab_edge_plays_the_authored_grab() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.grab_pressed = true;
+    frame.set_grab_pressed(true);
     assert_eq!(
         move_played_for_moveset(frame, jab_and_grab()),
         "grab",
@@ -1312,7 +1312,7 @@ fn a_smash_brain_swings_where_the_hitbox_of_its_move_reaches() {
             None,
             &mut frame,
         );
-        frame.melee_pressed
+        frame.melee_pressed()
     };
     assert!(
         !swings_at_60(short_reach),

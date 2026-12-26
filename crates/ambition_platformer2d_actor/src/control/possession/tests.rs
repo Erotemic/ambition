@@ -416,7 +416,7 @@ fn attack_while_controlling_target_emits_only_for_the_target() {
         .id();
     // Possessed target: its seat produced a melee-pressed frame.
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.facing = 1.0;
     let target = app
         .world_mut()

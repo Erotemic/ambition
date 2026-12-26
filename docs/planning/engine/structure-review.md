@@ -14,36 +14,9 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 
 | ID | Gain | Work | Confidence | Item |
 |---|---|---|---|---|
-| T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
-
-## T4. Give the actor control frame the typed edges
-
-`crates/ambition_characters/src/actor/control.rs` (`ActorControlFrame`).
-
-**Now:** the frame of the device has `ControlButtons` (commit `7e46ba2e24`), and the
-kernel has `ActionEdges<MovementAction>`. Between them, `ActorControlFrame` still has
-about 27 loose flags (`melee_pressed`, `melee_held`, `melee_released`, `jump_pressed`
-and more). They are copied by hand in `brain/player.rs`, `to_input_state`,
-`clear_edges`, `wants_any_action`, `action_press_that_is_not_movement` and the
-snapshot. The comments there record faults from a missed copy: a grab that only the
-computer could do, edges that were not cleared, and a shield with no edge.
-
-**Better:** `pub verbs: ActionEdges<BodyVerb>`, with `BodyVerb` for Jump, Burst, Blink,
-Melee, Special, Projectile, Shield, Grab, Interact, Taunt, Pogo, FastFall, FlyToggle
-and Modifier. Axes, aims and `fire` stay as fields.
-
-**Steps:**
-
-1. Add `BodyVerb` and accessors with the names of the old fields. Change the readers
-   (`melee_pressed` has 376 mentions, `jump_pressed` 220).
-2. Change the writers, then remove the fields.
-3. Replace the six hand copies with whole-value operations.
-
-⛔ Settle S82 first: it is a fault of the same kind of change. A verb that has a rule
-of its own must have one writer.
 
 ## T13. One damage road for players and creatures
 

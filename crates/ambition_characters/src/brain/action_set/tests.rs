@@ -122,7 +122,7 @@ fn resolve_returns_predictable_request_count_per_intent_subset() {
     ];
     for (melee, fire, special, expected) in cases {
         let mut frame = crate::actor::control::ActorControlFrame::neutral();
-        frame.melee_pressed = melee;
+        frame.set_melee_pressed(melee);
         frame.fire = if fire {
             Some(crate::actor::control::ActorFireRequest::world_space(
                 ae::Vec2::new(1.0, 0.0),
@@ -130,7 +130,7 @@ fn resolve_returns_predictable_request_count_per_intent_subset() {
         } else {
             None
         };
-        frame.special_pressed = special;
+        frame.set_special_pressed(special);
         let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
         assert_eq!(
             reqs.len(),
@@ -152,7 +152,7 @@ fn resolve_emits_a_melee_request_for_a_dedicated_pogo_press() {
         ..Default::default()
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.pogo_pressed = true;
+    frame.set_pogo_pressed(true);
     assert!(
         frame.wants_any_action(),
         "a pogo-only frame genuinely wants an action"
@@ -204,7 +204,7 @@ fn resolve_with_only_ranged_capability_ignores_melee_intent() {
         ..Default::default()
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(1.0, 0.0),
     ));
@@ -224,7 +224,7 @@ fn resolve_passes_attack_axis_through_to_melee_request() {
         ..Default::default()
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.facing = 1.0;
     frame.attack_axis = ae::LocalAxes::new(0.0, -1.0); // up-tilt
     let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
@@ -245,11 +245,11 @@ fn resolve_peaceful_action_set_emits_nothing_for_full_intent() {
     // is the authority on capability" invariant.
     let actions = ActionSet::peaceful();
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(1.0, 0.0),
     ));
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
     assert!(
         reqs.is_empty(),
@@ -308,7 +308,7 @@ fn resolve_melee_uses_the_accepted_pose_instead_of_requested_facing() {
         ..Default::default()
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.facing = 1.0;
     let body = ae::BodyKinematics { pos: ae::Vec2::new(10.0, 5.0), facing: -1.0, ..Default::default() };
     let reqs = resolve(&actions, &frame, &body).collect::<Vec<_>>();
@@ -335,7 +335,7 @@ fn resolve_melee_pressed_without_capability_emits_nothing() {
     // it has no melee capability and nothing fires.
     let actions = ActionSet::peaceful();
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
     assert!(reqs.is_empty());
 }
@@ -354,7 +354,7 @@ fn resolve_two_actionsets_differ_by_capability() {
         ..Default::default()
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.facing = 1.0;
     let g = resolve(&goblin, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
     let b = resolve(&brute, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
@@ -605,11 +605,11 @@ fn resolve_multi_intent_emits_multi_request() {
         move_style: MoveStyleSpec::Float,
     };
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(0.0, -1.0),
     ));
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let reqs = resolve(&actions, &frame, &ae::BodyKinematics::default()).collect::<Vec<_>>();
     assert!(matches!(reqs.as_slice(), [ActionRequest::Melee { .. }, ActionRequest::Ranged { .. }]));
 }

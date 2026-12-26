@@ -212,7 +212,7 @@ fn run(road: Road) -> Trace {
     let mut trace = Vec::new();
     for tick in 0..TICKS {
         for (i, caster) in casters.iter().enumerate() {
-            app.world_mut().get_mut::<ActorControl>(*caster).unwrap().0.melee_pressed = presses(tick, i);
+            app.world_mut().get_mut::<ActorControl>(*caster).unwrap().0.set_melee_pressed(presses(tick, i));
         }
         app.world_mut().run_schedule(Sim);
         let mut out = Vec::new();
@@ -295,7 +295,7 @@ fn a_well_pulls_only_the_bodies_in_its_own_live_room() {
     let in_theirs = body(&mut app, "in_theirs", start, ActorFaction::Enemy);
     app.world_mut().entity_mut(in_theirs).insert(InRoomInstance(theirs));
     for tick in 0..20 {
-        app.world_mut().get_mut::<ActorControl>(casters[0]).unwrap().0.melee_pressed = tick == 0;
+        app.world_mut().get_mut::<ActorControl>(casters[0]).unwrap().0.set_melee_pressed(tick == 0);
         app.world_mut().run_schedule(Sim);
         app.world_mut().resource_mut::<ambition_time::SimTick>().0 += 1;
     }

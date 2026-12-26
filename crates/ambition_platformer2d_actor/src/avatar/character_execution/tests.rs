@@ -770,7 +770,7 @@ fn pressing_special_starts_the_real_players_folded_bubble_shield_move() {
             .chain(),
     );
     let mut frame = ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let body = app
         .world_mut()
         .spawn((
@@ -860,7 +860,7 @@ fn the_bubble_shield_special_move_holds_the_guard_up() {
             .get::<ActorControl>(shielding)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "the bubble_shield special move forces the guard up"
     );
     assert!(
@@ -868,7 +868,7 @@ fn the_bubble_shield_special_move_holds_the_guard_up() {
             .get::<ActorControl>(attacking)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "a plain attack move does not raise the bubble shield"
     );
 }
@@ -2218,7 +2218,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.add_systems(Update, sustain_bubble_shield);
         let mut control = ActorControl::default();
-        control.0.special_pressed = true;
+        control.0.set_special_pressed(true);
         control.0.attack_axis = axes;
         let body = app
             .world_mut()
@@ -2238,7 +2238,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
             .id();
         app.update();
         assert_eq!(
-            app.world().get::<ActorControl>(body).unwrap().0.shield_held,
+            app.world().get::<ActorControl>(body).unwrap().0.shield_held(),
             expect_guard,
             "{label}: the guard came up {} — a press that means another special \
              must reach `Combat` with the state that special starts from",
@@ -2252,7 +2252,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
     app.add_systems(Update, sustain_bubble_shield);
     let mut control = ActorControl::default();
-    control.0.special_pressed = true;
+    control.0.set_special_pressed(true);
     control.0.attack_axis = ambition_platformer2d_core::LocalAxes::new(1.0, 0.0);
     let plain = app.world_mut().spawn((action_set, control)).id();
     app.update();
@@ -2261,7 +2261,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
             .get::<ActorControl>(plain)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "a body with no repertoire stopped shielding — this layer exists for \
          exactly that body, where Special means one thing and a direction \
          cannot select anything else"

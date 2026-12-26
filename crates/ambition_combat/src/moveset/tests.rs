@@ -2061,7 +2061,7 @@ fn a_control_verb_edge_triggers_the_moveset_move_and_lands_it() {
     // A body that OWNS a repertoire and is pressing `special` this frame — but
     // is NOT hand-given a MovePlayback. The trigger must start the move.
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     app.world_mut().spawn((
         ae::CenteredAabb::new(ae::Vec2::new(100.0, 100.0), ae::Vec2::new(15.0, 24.0)),
         ae::BodyKinematics { material: Default::default(),
@@ -2126,7 +2126,7 @@ fn a_side_special_turns_and_plays_in_either_direction() {
         (ae::LocalAxes::ZERO, "neutral_special", 1.0),
     ] {
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         frame.attack_axis = axis;
         let body = app.world_mut().spawn((
             ae::BodyKinematics { facing: 1.0, ..Default::default() },
@@ -2198,7 +2198,7 @@ fn trigger_gesture_move(include_smash: bool, strong: bool) -> String {
     }
 
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     // Above the directional deadzone but below the flick threshold, so this is
     // a tilt unless the explicit device-independent strong hint is present.
     frame.attack_axis = ae::LocalAxes::new(0.6, 0.0);
@@ -2335,7 +2335,7 @@ fn lunge_facing_left_at(unmirrored: bool, scale: f32) -> (ae::Vec2, f32) {
     let mut verbs = std::collections::BTreeMap::new();
     verbs.insert(ATTACK_VERB.to_string(), ATTACK_VERB.to_string());
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let body = app
         .world_mut()
         .spawn((
@@ -3182,7 +3182,7 @@ fn trigger_app() -> App {
 
 fn pressing_attack() -> ActorControl {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::default();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     ActorControl(frame)
 }
 
@@ -4089,7 +4089,7 @@ fn jump_cancel_ends_the_move_early() {
     for (spent, ended) in [(true, true), (false, false)] {
         let mut app = trigger_app();
         let mut frame = ambition_characters::actor::control::ActorControlFrame::default();
-        frame.jump_pressed = true;
+        frame.set_jump_pressed(true);
         let body = spawn_mover(
             &mut app,
             playing_move(Some(cancel_window(&["jump"], CancelCondition::Always))),
@@ -4733,8 +4733,8 @@ fn shielding_app(frame: ambition_characters::actor::control::ActorControlFrame) 
 #[test]
 fn attack_on_a_raised_guard_grabs() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
-    frame.shield_held = true;
+    frame.set_melee_pressed(true);
+    frame.set_shield_held(true);
     let (app, body) = shielding_app(frame);
     assert_eq!(
         played(&app, body).as_deref(),
@@ -4750,7 +4750,7 @@ fn attack_on_a_raised_guard_grabs() {
 #[test]
 fn the_same_attack_with_no_guard_is_not_a_grab() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let (app, body) = capture_context_app(frame, false);
     assert_ne!(
         played(&app, body).as_deref(),
@@ -4764,7 +4764,7 @@ fn the_same_attack_with_no_guard_is_not_a_grab() {
 #[test]
 fn a_free_body_pressing_grab_plays_its_grab_move() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.grab_pressed = true;
+    frame.set_grab_pressed(true);
     let (app, captor) = capture_context_app(frame, false);
     assert_eq!(played(&app, captor).as_deref(), Some("grab"));
 }
@@ -4776,7 +4776,7 @@ fn a_free_body_pressing_grab_plays_its_grab_move() {
 #[test]
 fn a_captor_pressing_attack_pummels_rather_than_jabbing() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let (held_app, captor) = capture_context_app(frame.clone(), true);
     assert_eq!(played(&held_app, captor).as_deref(), Some("pummel"));
 
@@ -4812,7 +4812,7 @@ fn a_grab_can_cancel_into_a_pummel_only_after_the_captive_reaches_the_grip() {
             CancelCondition::Always,
         ));
         app.world_mut().entity_mut(body).insert(MovePlayback::new(grab, 1.0));
-        set_frame(&mut app, body, |f| f.melee_pressed = true);
+        set_frame(&mut app, body, |f| f.set_melee_pressed(true));
         app.update();
         assert_eq!(played(&app, body).as_deref(), Some(expected));
     }
@@ -4822,7 +4822,7 @@ fn a_grab_can_cancel_into_a_pummel_only_after_the_captive_reaches_the_grip() {
 #[test]
 fn a_captor_pressing_forward_attack_throws() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.attack_axis = ae::LocalAxes::X;
     let (app, captor) = capture_context_app(frame, true);
     assert_eq!(played(&app, captor).as_deref(), Some("fthrow"));
@@ -4876,7 +4876,7 @@ fn a_captor_holding_nothing_keeps_its_grip() {
 #[test]
 fn an_unauthored_throw_direction_plays_nothing_at_all() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.attack_axis = ae::LocalAxes::new(0.0, -1.0);
     let (app, captor) = capture_context_app(frame, true);
     assert_eq!(
@@ -4893,7 +4893,7 @@ fn an_unauthored_throw_direction_plays_nothing_at_all() {
 #[test]
 fn a_captor_cannot_reach_its_ordinary_special() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let (app, captor) = capture_context_app(frame.clone(), true);
     assert_eq!(
         played(&app, captor),
@@ -5032,9 +5032,9 @@ fn an_airborne_body_reaches_no_grounded_only_capture_move() {
     let press = |grab: bool| {
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
         if grab {
-            frame.grab_pressed = true;
+            frame.set_grab_pressed(true);
         } else {
-            frame.melee_pressed = true;
+            frame.set_melee_pressed(true);
         }
         frame
     };
@@ -5177,11 +5177,11 @@ fn a_press_before_a_catch_waits_for_control_to_return() {
         drop_lag_timer: 0.1,
         ..Default::default()
     });
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
     assert_eq!(playing(&app, body), None);
 
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     app.world_mut().entity_mut(body).insert(ControlHolds::only(ControlHold::Relationship));
     app.world_mut().get_mut::<ae::BodyShieldState>(body).unwrap().drop_lag_timer = 0.0;
     app.update();
@@ -5201,8 +5201,8 @@ fn a_refused_attack_press_is_replayed_once_when_the_authority_accepts_it() {
         .entity_mut(body)
         .insert(MovePlayback::new(uncancelable("endlag"), 1.0));
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
 
@@ -5224,8 +5224,8 @@ fn a_refused_attack_press_is_replayed_once_when_the_authority_accepts_it() {
 
     // The button is long since up, and the move ends.
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = false;
+        f.set_melee_pressed(false);
+        f.set_melee_held(false);
     });
     app.world_mut().entity_mut(body).remove::<MovePlayback>();
     app.update();
@@ -5272,9 +5272,9 @@ fn a_press_older_than_the_window_is_never_spent() {
     app.world_mut()
         .entity_mut(body)
         .insert(MovePlayback::new(uncancelable("endlag"), 1.0));
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
 
     // 0.05s of window against 0.016s ticks: four more ticks bury it.
     for _ in 0..4 {
@@ -5320,9 +5320,9 @@ fn a_buffered_smash_is_still_a_smash_after_its_flick_expires() {
     // A forward flick, then the press inside its window: a forward smash.
     set_frame(&mut app, body, |f| f.attack_axis = ae::LocalAxes::X);
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
 
     // The stick stays forward, so the flick can never re-arm, and its four-tick
     // window runs out. A press resolved HERE would be a forward TILT.
@@ -5354,9 +5354,9 @@ fn a_refused_grab_press_is_replayed_and_spent() {
     app.world_mut()
         .entity_mut(body)
         .insert(MovePlayback::new(uncancelable("endlag"), 1.0));
-    set_frame(&mut app, body, |f| f.grab_pressed = true);
+    set_frame(&mut app, body, |f| f.set_grab_pressed(true));
     app.update();
-    set_frame(&mut app, body, |f| f.grab_pressed = false);
+    set_frame(&mut app, body, |f| f.set_grab_pressed(false));
     assert!(app.world().get::<ae::BodyActionBuffer>(body).unwrap().grab > 0.0);
 
     app.world_mut().entity_mut(body).remove::<MovePlayback>();
@@ -5377,9 +5377,9 @@ fn a_zero_window_restores_the_drop_it_replaced() {
     app.world_mut()
         .entity_mut(body)
         .insert(MovePlayback::new(uncancelable("endlag"), 1.0));
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     app.world_mut().entity_mut(body).remove::<MovePlayback>();
     app.update();
     assert_eq!(
@@ -5545,16 +5545,16 @@ fn smash_charge_app() -> (App, Entity) {
 fn press_smash(app: &mut App, body: Entity, hold: bool) {
     set_frame(app, body, |f| {
         f.attack_axis = ae::LocalAxes::X;
-        f.melee_pressed = true;
+        f.set_melee_pressed(true);
         f.melee_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Smash;
-        f.melee_held = hold;
-        f.melee_released = !hold;
+        f.set_melee_held(hold);
+        f.set_melee_released(!hold);
     });
     app.update();
     set_frame(app, body, |f| {
-        f.melee_pressed = false;
+        f.set_melee_pressed(false);
         f.melee_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Auto;
-        f.melee_released = false;
+        f.set_melee_released(false);
     });
 }
 
@@ -5687,11 +5687,11 @@ fn the_released_fraction_is_frozen_for_the_rest_of_the_move() {
         app.update();
     }
     set_frame(&mut app, body, |f| {
-        f.melee_held = false;
-        f.melee_released = true;
+        f.set_melee_held(false);
+        f.set_melee_released(true);
     });
     app.update();
-    set_frame(&mut app, body, |f| f.melee_released = false);
+    set_frame(&mut app, body, |f| f.set_melee_released(false));
 
     let at_release = charge_of(&app, body);
     let frozen = at_release
@@ -5818,8 +5818,8 @@ fn a_frozen_charge_roots_the_body_and_a_released_one_does_not() {
 
     // Let go: the swing resumes and the body gets its authored motion back.
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = false;
+        f.set_melee_pressed(false);
+        f.set_melee_held(false);
     });
     for _ in 0..3 {
         app.update();
@@ -5851,8 +5851,8 @@ fn a_non_smash_use_of_the_same_move_never_charges() {
             ambition_characters::actor::attack_gesture::TILT_DEFLECTION,
             0.0,
         );
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     let pb = app
@@ -5869,7 +5869,7 @@ fn a_non_smash_use_of_the_same_move_never_charges() {
          multiplier instead of from the gesture"
     );
     // ... and it never freezes.
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     // 0.30s of move against 0.016s ticks.
     for _ in 0..25 {
         app.update();
@@ -6308,9 +6308,9 @@ fn a_follow_up_press_walks_the_authored_jab_chain() {
     };
     let (mut app, body) = playing_app(moveset);
     for expected in ["jab", "jab2", "jab3"] {
-        set_frame(&mut app, body, |f| f.melee_pressed = true);
+        set_frame(&mut app, body, |f| f.set_melee_pressed(true));
         app.update();
-        set_frame(&mut app, body, |f| f.melee_pressed = false);
+        set_frame(&mut app, body, |f| f.set_melee_pressed(false));
         assert_eq!(
             playing(&app, body).as_deref(),
             Some(expected),
@@ -6322,7 +6322,7 @@ fn a_follow_up_press_walks_the_authored_jab_chain() {
         }
     }
     // jab3 names nobody: the route is over and a fourth press restarts it.
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
     assert_eq!(
         playing(&app, body).as_deref(),
@@ -6359,13 +6359,13 @@ fn a_held_button_walks_the_string_with_no_second_press() {
     let (mut app, body) = playing_app(moveset);
     // ONE press, then the button simply stays down.
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = true;
+        f.set_melee_pressed(false);
+        f.set_melee_held(true);
     });
     let mut walked = vec![playing(&app, body).unwrap_or_default()];
     for _ in 0..24 {
@@ -6411,12 +6411,12 @@ fn a_held_forward_attack_repeats_its_authored_branch() {
     });
     set_frame(&mut app, body, |f| {
         f.attack_axis = ae::LocalAxes::new(0.5, 0.0);
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     let mut walked = vec![playing(&app, body).expect("forward starts the rise")];
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     for _ in 0..24 {
         app.update();
         if let Some(id) = playing(&app, body) {
@@ -6427,7 +6427,7 @@ fn a_held_forward_attack_repeats_its_authored_branch() {
     }
     assert!(walked.starts_with(&["rise".into(), "fall".into(), "rise".into(), "fall".into()]));
     assert!(!walked.iter().any(|id| id == "thrust"));
-    set_frame(&mut app, body, |f| f.melee_held = false);
+    set_frame(&mut app, body, |f| f.set_melee_held(false));
     for _ in 0..30 {
         app.update();
     }
@@ -6472,20 +6472,20 @@ fn a_directed_press_takes_the_branch_its_window_names() {
     };
     let second_step = |axis: ae::LocalAxes| {
         let (mut app, body) = playing_app(moveset.clone());
-        set_frame(&mut app, body, |f| f.melee_pressed = true);
+        set_frame(&mut app, body, |f| f.set_melee_pressed(true));
         app.update();
         assert_eq!(playing(&app, body).as_deref(), Some("arc"), "premise: the first step");
         // Half deflection: enough to name a direction, short of a flick, so
         // the press is a tilt and not a smash.
         set_frame(&mut app, body, |f| {
-            f.melee_pressed = false;
+            f.set_melee_pressed(false);
             f.attack_axis = axis;
         });
         for _ in 0..4 {
             app.update();
         }
         set_frame(&mut app, body, |f| {
-            f.melee_pressed = true;
+            f.set_melee_pressed(true);
             f.attack_axis = axis;
         });
         app.update();
@@ -6511,7 +6511,7 @@ fn a_held_button_never_starts_a_move_by_itself() {
         ],
     };
     let (mut app, body) = playing_app(moveset);
-    set_frame(&mut app, body, |f| f.melee_held = true);
+    set_frame(&mut app, body, |f| f.set_melee_held(true));
     for _ in 0..20 {
         app.update();
     }
@@ -6547,13 +6547,13 @@ fn a_hold_cannot_buy_a_route_named_by_verb() {
     };
     let (mut app, body) = playing_app(moveset);
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = true;
+        f.set_melee_pressed(false);
+        f.set_melee_held(true);
     });
     for _ in 0..12 {
         app.update();
@@ -6578,14 +6578,14 @@ fn a_move_with_no_named_successor_still_restarts() {
         moves: vec![chain_link("jab", &["jab"], None)],
     };
     let (mut app, body) = playing_app(moveset);
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     for _ in 0..4 {
         app.update();
     }
     let t_before = app.world().get::<MovePlayback>(body).unwrap().t;
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
     let pb = app.world().get::<MovePlayback>(body).unwrap();
     assert_eq!(pb.spec.id, "jab");
@@ -6612,11 +6612,11 @@ fn a_held_flurry_repeats_its_authored_window_and_exits_on_release() {
     };
     let (mut app, body) = playing_app(moveset);
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     // Well past `to_s`, and past the move's own duration: only the loop can
     // keep it alive this long.
     for _ in 0..30 {
@@ -6635,8 +6635,8 @@ fn a_held_flurry_repeats_its_authored_window_and_exits_on_release() {
 
     // Let go: the move leaves the loop and finishes.
     set_frame(&mut app, body, |f| {
-        f.melee_held = false;
-        f.melee_released = true;
+        f.set_melee_held(false);
+        f.set_melee_released(true);
     });
     for _ in 0..30 {
         app.update();
@@ -6658,14 +6658,14 @@ fn a_press_in_the_finisher_does_not_go_back_into_the_loop() {
     };
     let (mut app, body) = playing_app(moveset);
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = false;
-        f.melee_released = true;
+        f.set_melee_pressed(false);
+        f.set_melee_held(false);
+        f.set_melee_released(true);
     });
     let clock = |app: &App| app.world().get::<MovePlayback>(body).map(|pb| (pb.t, pb.looped_s));
     let mut out = None;
@@ -6678,9 +6678,9 @@ fn a_press_in_the_finisher_does_not_go_back_into_the_loop() {
     }
     let (left_at, laps) = out.expect("the released flurry reaches its finisher");
     set_frame(&mut app, body, |f| {
-        f.melee_released = false;
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_released(false);
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     if let Some((t, looped_s)) = clock(&app) {
@@ -6705,11 +6705,11 @@ fn a_flurry_held_forever_still_ends() {
     };
     let (mut app, body) = playing_app(moveset);
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
-    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(false));
     for _ in 0..90 {
         app.update();
         if app.world().get::<MovePlayback>(body).is_none() {
@@ -6802,9 +6802,9 @@ fn two_spot_app(volumes: Vec<HitVolume>) -> (App, Entity) {
 }
 
 fn swing_and_collect(app: &mut App, body: Entity) -> Vec<i32> {
-    set_frame(app, body, |f| f.melee_pressed = true);
+    set_frame(app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(app, body, |f| f.melee_pressed = false);
+    set_frame(app, body, |f| f.set_melee_pressed(false));
     for _ in 0..12 {
         app.update();
     }
@@ -6962,9 +6962,9 @@ fn stand_at(app: &mut App, victim: Entity, x: f32) {
 
 /// Swing, then walk the victim through `stations` — one tick each.
 fn swing_across(app: &mut App, body: Entity, victim: Entity, stations: &[f32]) -> Vec<i32> {
-    set_frame(app, body, |f| f.melee_pressed = true);
+    set_frame(app, body, |f| f.set_melee_pressed(true));
     app.update();
-    set_frame(app, body, |f| f.melee_pressed = false);
+    set_frame(app, body, |f| f.set_melee_pressed(false));
     for x in stations {
         // Authored coordinates in, effective space out — see `pulse_app`.
         stand_at(app, victim, *x);
@@ -7177,7 +7177,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
 
     // The body commits to a jab, so the special below is REFUSED rather than
     // accepted — a move is playing and it authors no cancel window.
-    set_frame(&mut app, body, |f| f.melee_pressed = true);
+    set_frame(&mut app, body, |f| f.set_melee_pressed(true));
     app.update();
     assert_eq!(
         app.world()
@@ -7189,8 +7189,8 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
 
     // UP + SPECIAL, into the refusal. `-y` is up: the axis is gravity-relative.
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.special_pressed = true;
+        f.set_melee_pressed(false);
+        f.set_special_pressed(true);
         f.attack_axis = ae::LocalAxes::new(0.0, -1.0);
         f.locomotion = ae::LocalAxes::new(-0.4, -0.8);
     });
@@ -7207,7 +7207,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
     // The stick centres and the button comes up. Everything the replay could
     // read off the live frame now says NEUTRAL.
     set_frame(&mut app, body, |f| {
-        f.special_pressed = false;
+        f.set_special_pressed(false);
         f.attack_axis = ae::LocalAxes::ZERO;
         f.locomotion = ae::LocalAxes::ZERO;
     });
@@ -7558,7 +7558,7 @@ fn an_attack_press_throws_and_pummels_on_a_capture_that_never_armed() {
         );
         let mut frame = ActorControlFrame::default();
         frame.attack_axis = axis;
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         let captor = app
             .world_mut()
             .spawn((
@@ -7869,7 +7869,7 @@ fn a_fighter_brain_charges_a_smash_through_the_real_chain() {
     let mut rooted_ticks = 0usize;
     for _ in 0..240 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        pressed_smash |= out.melee_pressed
+        pressed_smash |= out.melee_pressed()
             && out.melee_strength_hint == ambition_platformer2d_core::AttackStrengthHint::Smash;
         let published = out.clone();
         set_frame(&mut app, body, move |f| *f = published.clone());
@@ -8090,7 +8090,7 @@ fn a_move_that_costs_meter_is_refused_when_the_body_cannot_pay() {
                 .chain(),
         );
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         let mana = test_bank(meter);
         let body = app
             .world_mut()
@@ -8188,7 +8188,7 @@ fn a_move_that_costs_meter_is_refused_when_the_body_cannot_pay() {
                 .chain(),
         );
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         let mana = test_bank(meter);
         // The move being cancelled OUT of: cancelable into "swat" for its whole
         // life, so the window is open on the tick the press lands.
@@ -8321,7 +8321,7 @@ fn a_refused_priced_move_falls_through_to_its_authored_variant() {
                 .chain(),
         );
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         let mana = test_bank(meter);
         let mut body = app.world_mut().spawn((
             ae::CenteredAabb::new(ae::Vec2::new(100.0, 100.0), ae::Vec2::new(15.0, 24.0)),
@@ -8832,7 +8832,7 @@ fn a_move_thrown_out_of_a_turnaround_points_the_new_way() {
         // Facing RIGHT, stick pressed LEFT: the way a body that just asked to
         // turn around is holding it.
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         frame.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
         *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
         app.update();
@@ -8901,7 +8901,7 @@ fn the_special_turn_techniques_are_chosen_by_the_input_order() {
             kin.vel = ae::Vec2::new(200.0, 0.0);
         }
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
         frame.attack_axis = ae::LocalAxes::new(press_dir, 0.0);
         frame.locomotion = ae::LocalAxes::new(press_dir, 0.0);
         *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
@@ -9012,7 +9012,7 @@ fn the_b_reverse_window_is_the_same_number_of_ticks_at_every_time_scale() {
             kin.vel = ae::Vec2::new(200.0, 0.0);
         }
         let mut press = ambition_characters::actor::control::ActorControlFrame::neutral();
-        press.special_pressed = true;
+        press.set_special_pressed(true);
         *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(press);
         app.update();
         for _ in 0..wait {
@@ -9088,7 +9088,7 @@ fn an_aerial_sheds_only_the_rise_its_own_jump_owns() {
             .unwrap()
             .vel = ae::Vec2::new(0.0, -300.0);
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
         app.update();
         -app.world().get::<ae::BodyKinematics>(body).unwrap().vel.y
@@ -9178,7 +9178,7 @@ fn a_double_jump_cancel_sheds_the_bodys_own_rise_under_rotated_gravity() {
         kin.vel = ae::Vec2::new(-300.0, 200.0);
     }
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
     app.update();
 
@@ -9238,7 +9238,7 @@ fn an_aerial_a_playing_move_refuses_does_not_cancel_the_jump() {
         .vel = ae::Vec2::new(0.0, -300.0);
 
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
     let started_at = app.world().get::<MovePlayback>(body).map(|p| p.t);
     app.update();
@@ -9299,7 +9299,7 @@ fn a_wavebounce_reverses_the_bodys_own_side_axis_under_rotated_gravity() {
         kin.vel = ae::Vec2::new(90.0, 200.0);
     }
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     frame.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
     frame.locomotion = ae::LocalAxes::new(-1.0, 0.0);
     *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
@@ -9358,7 +9358,7 @@ fn a_move_thrown_out_of_a_turnaround_is_mirrored_the_new_way() {
         // the way it is turning.
         set_frame(&mut app, body, |f| {
             f.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
-            f.melee_pressed = true;
+            f.set_melee_pressed(true);
         });
         app.update();
         app.world()
@@ -9402,7 +9402,7 @@ fn a_move_thrown_out_of_a_turnaround_is_mirrored_the_new_way() {
         .insert(MovePlayback::new(gesture_test_move("jab"), 1.0));
     set_frame(&mut app, body, |f| {
         f.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
-        f.melee_pressed = true;
+        f.set_melee_pressed(true);
     });
     app.update();
     assert_eq!(
@@ -9459,7 +9459,7 @@ fn the_read_model_swing_takes_its_direction_from_the_gesture_not_the_move_id() {
         // spelling out the move id — which is exactly what it was doing.
         set_frame(&mut app, body, |f| {
             f.attack_axis = dir;
-            f.melee_pressed = true;
+            f.set_melee_pressed(true);
         });
         app.update();
         assert!(
@@ -9536,7 +9536,7 @@ fn a_smash_thrown_out_of_a_turnaround_points_the_new_way() {
         app.update();
         set_frame(&mut app, body, |f| {
             f.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
-            f.melee_pressed = true;
+            f.set_melee_pressed(true);
         });
         app.update();
         app.world()
@@ -9595,7 +9595,7 @@ fn a_back_special_that_starts_no_move_leaves_the_body_alone() {
     }
 
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     frame.attack_axis = ae::LocalAxes::new(-1.0, 0.0);
     *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
     // Several ticks: a buffered press that mutates would do it repeatedly, which
@@ -9655,7 +9655,7 @@ fn a_roll_recovery_refuses_a_move_and_a_spot_dodge_owes_nothing() {
                 ..Default::default()
             });
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         frame.attack_axis = ae::LocalAxes::new(1.0, 0.0);
         *app.world_mut().get_mut::<ActorControl>(body).unwrap() = ActorControl(frame);
         app.update();
@@ -9822,8 +9822,8 @@ fn firing_the_shot_spends_the_bank() {
     // Let go: the charge RELEASES and the move plays out to its end, which
     // tears it down through the same path.
     set_frame(&mut app, body, |f| {
-        f.melee_held = false;
-        f.melee_released = true;
+        f.set_melee_held(false);
+        f.set_melee_released(true);
     });
     for _ in 0..90 {
         app.update();
@@ -9989,7 +9989,7 @@ fn holding_the_guard_puts_a_storing_charge_away_and_the_next_press_resumes_it() 
     assert_eq!(banked(&app, body), None, "nothing is banked yet");
 
     // THE DECISION. Guard up, and it is the only thing that changes.
-    set_frame(&mut app, body, |f| f.shield_held = true);
+    set_frame(&mut app, body, |f| f.set_shield_held(true));
     app.update();
 
     assert_eq!(
@@ -10006,7 +10006,7 @@ fn holding_the_guard_puts_a_storing_charge_away_and_the_next_press_resumes_it() 
 
     // AND THE NEXT PRESS RESUMES IT. Guard down, press again, and the charge
     // starts from the bank instead of from zero.
-    set_frame(&mut app, body, |f| f.shield_held = false);
+    set_frame(&mut app, body, |f| f.set_shield_held(false));
     press_smash(&mut app, body, true);
     app.update();
     let resumed = charge_of(&app, body).held_s;
@@ -10033,7 +10033,7 @@ fn the_guard_banks_nothing_from_a_charge_that_does_not_store() {
         "poison: nothing accrued, so the arm below cannot tell a refused stow \
          from an empty charge"
     );
-    set_frame(&mut app, body, |f| f.shield_held = true);
+    set_frame(&mut app, body, |f| f.set_shield_held(true));
     app.update();
     assert_eq!(
         banked(&app, body),
@@ -10257,7 +10257,7 @@ fn the_press_that_bought_an_up_special_is_the_first_thing_in_its_aim_window() {
     // UP is toward the head, which is local `-y`.
     let up = ae::Vec2::new(0.0, -1.0);
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     frame.attack_axis = ae::LocalAxes::from_vec(up);
     frame.locomotion = ae::LocalAxes::from_vec(up);
     let body = app
@@ -10317,7 +10317,7 @@ fn a_special_pressed_with_a_resting_stick_opens_an_empty_aim_window() {
         moves: vec![rooted_special()],
     };
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let body = app
         .world_mut()
         .spawn((
@@ -10406,7 +10406,7 @@ mod until_pressed_again_ends_on_any_action {
     #[test]
     fn a_grab_ends_it() {
         let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.grab_pressed = true);
+        set_frame(&mut app, body, |f| f.set_grab_pressed(true));
         app.update();
         assert!(!still_frozen(&app, body), "a grab left the freeze running");
     }
@@ -10414,7 +10414,7 @@ mod until_pressed_again_ends_on_any_action {
     #[test]
     fn a_taunt_ends_it() {
         let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.taunt_pressed = true);
+        set_frame(&mut app, body, |f| f.set_taunt_pressed(true));
         app.update();
         assert!(!still_frozen(&app, body), "a taunt left the freeze running");
     }
@@ -10422,7 +10422,7 @@ mod until_pressed_again_ends_on_any_action {
     #[test]
     fn a_projectile_ends_it() {
         let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.projectile_pressed = true);
+        set_frame(&mut app, body, |f| f.set_projectile_pressed(true));
         app.update();
         assert!(
             !still_frozen(&app, body),
@@ -10433,7 +10433,7 @@ mod until_pressed_again_ends_on_any_action {
     #[test]
     fn an_interact_ends_it() {
         let (mut app, body) = frozen_under_the_trapdoor();
-        set_frame(&mut app, body, |f| f.interact_pressed = true);
+        set_frame(&mut app, body, |f| f.set_interact_pressed(true));
         app.update();
         assert!(
             !still_frozen(&app, body),
@@ -10454,12 +10454,12 @@ mod until_pressed_again_ends_on_any_action {
                 })
                     as fn(&mut ambition_characters::actor::control::ActorControlFrame),
             ),
-            ("jump", |f| f.jump_pressed = true),
-            ("dash", |f| f.burst_pressed = true),
-            ("fast fall", |f| f.fast_fall_pressed = true),
-            ("blink", |f| f.blink_pressed = true),
-            ("pogo", |f| f.pogo_pressed = true),
-            ("fly toggle", |f| f.fly_toggle_pressed = true),
+            ("jump", |f| f.set_jump_pressed(true)),
+            ("dash", |f| f.set_burst_pressed(true)),
+            ("fast fall", |f| f.set_fast_fall_pressed(true)),
+            ("blink", |f| f.set_blink_pressed(true)),
+            ("pogo", |f| f.set_pogo_pressed(true)),
+            ("fly toggle", |f| f.set_fly_toggle_pressed(true)),
         ] {
             let (mut app, body) = frozen_under_the_trapdoor();
             set_frame(&mut app, body, edit);
@@ -11355,19 +11355,19 @@ fn a_defeated_body_loses_its_move_and_cannot_start_another() {
     let (mut app, body) = buffer_app(swat_moveset(), 0.5);
     app.add_systems(Update, end_moves_for_bodies_out_of_play.before(trigger_moveset_moves));
     app.world_mut().entity_mut(body).insert(BodyHealth::new(Health::new(1)));
-    set_frame(&mut app, body, |frame| frame.melee_pressed = true);
+    set_frame(&mut app, body, |frame| frame.set_melee_pressed(true));
     app.update();
     assert_eq!(playing(&app, body).as_deref(), Some("swat"));
 
     let strike = app.world_mut().spawn_empty().id();
     app.world_mut().get_mut::<MovePlayback>(body).unwrap().live_boxes.push((0, strike));
     app.world_mut().get_mut::<BodyHealth>(body).unwrap().damage(1);
-    set_frame(&mut app, body, |frame| frame.melee_pressed = false);
+    set_frame(&mut app, body, |frame| frame.set_melee_pressed(false));
     app.update();
     assert_eq!(playing(&app, body), None);
     assert!(app.world().get_entity(strike).is_err());
 
-    set_frame(&mut app, body, |frame| frame.melee_pressed = true);
+    set_frame(&mut app, body, |frame| frame.set_melee_pressed(true));
     app.update();
     assert_eq!(playing(&app, body), None);
 }
@@ -11430,8 +11430,8 @@ fn a_press_during_a_hard_lock_waits_in_its_buffer_and_hitstun_alone_does_not_ref
         ..Default::default()
     });
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = true;
-        f.melee_held = true;
+        f.set_melee_pressed(true);
+        f.set_melee_held(true);
     });
     app.update();
     assert_eq!(playing(&app, body), None, "a recoil-locked body started a move");
@@ -11441,8 +11441,8 @@ fn a_press_during_a_hard_lock_waits_in_its_buffer_and_hitstun_alone_does_not_ref
     );
 
     set_frame(&mut app, body, |f| {
-        f.melee_pressed = false;
-        f.melee_held = false;
+        f.set_melee_pressed(false);
+        f.set_melee_held(false);
     });
     app.world_mut().entity_mut(body).insert(ambition_characters::actor::BodyCombat {
         hitstun_timer: 1.0,
@@ -11597,8 +11597,8 @@ fn only_an_accepted_move_acts_out_of_a_tumble() {
             });
         }
         set_frame(&mut app, body, |f| {
-            f.melee_pressed = true;
-            f.melee_held = true;
+            f.set_melee_pressed(true);
+            f.set_melee_held(true);
         });
         app.update();
         let ae::MotionModel::AxisSwept(axis) = app.world().get::<ae::MotionModel>(body).unwrap() else {
@@ -11666,7 +11666,7 @@ fn a_press_during_the_guards_release_outlives_the_buffer_window() {
         app.insert_resource(time);
         app.add_systems(Update, (resolve_attack_gestures, buffer_combat_action_presses).chain());
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         let body = app
             .world_mut()
             .spawn((

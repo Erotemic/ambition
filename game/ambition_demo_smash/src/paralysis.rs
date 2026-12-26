@@ -93,8 +93,8 @@ mod tests {
         app.update();
         assert_eq!(held(&app, victim), 0.6, "an unpressed tick bought time");
         let frame = &mut app.world_mut().get_mut::<ActorControl>(victim).unwrap().0;
-        frame.melee_pressed = true;
-        frame.jump_pressed = true;
+        frame.set_melee_pressed(true);
+        frame.set_jump_pressed(true);
         app.update();
         let rule = crate::rules::smash_rules_of(crate::smash_pack::PACK.prepared()).paralysis_mash_seconds;
         assert!((held(&app, victim) - (0.6 - rule)).abs() < 1e-6, "a chord bought {} s", 0.6 - held(&app, victim));
@@ -106,7 +106,7 @@ mod tests {
         let mut app = app(Road::Linked);
         let victim = body(&mut app);
         app.world_mut().get_mut::<BodyCombat>(victim).unwrap().bury_timer = 1.0;
-        app.world_mut().get_mut::<ActorControl>(victim).unwrap().0.melee_pressed = true;
+        app.world_mut().get_mut::<ActorControl>(victim).unwrap().0.set_melee_pressed(true);
         app.update();
         let rule = crate::rules::smash_rules_of(crate::smash_pack::PACK.prepared()).bury_mash_seconds;
         let left = app.world().get::<BodyCombat>(victim).unwrap().bury_timer;
@@ -119,7 +119,7 @@ mod tests {
         let mut app = app(Road::Linked);
         let victim = body(&mut app);
         app.world_mut().get_mut::<BodyCombat>(victim).unwrap().freeze_timer = 1.2;
-        app.world_mut().get_mut::<ActorControl>(victim).unwrap().0.special_pressed = true;
+        app.world_mut().get_mut::<ActorControl>(victim).unwrap().0.set_special_pressed(true);
         app.update();
         let rule = crate::rules::smash_rules_of(crate::smash_pack::PACK.prepared()).freeze_mash_seconds;
         assert!((app.world().get::<BodyCombat>(victim).unwrap().freeze_timer - (1.2 - rule)).abs() < 1e-6);

@@ -221,7 +221,7 @@ fn run_spawned(road: Road, reversed: bool) -> Trace {
     let mut trace = Vec::new();
     for tick in 0..TICKS {
         for (i, body) in deployers.iter().enumerate() {
-            app.world_mut().get_mut::<ActorControl>(*body).unwrap().0.melee_pressed = presses(tick, i);
+            app.world_mut().get_mut::<ActorControl>(*body).unwrap().0.set_melee_pressed(presses(tick, i));
         }
         app.world_mut().run_schedule(Sim);
         let mut out = Vec::new();
@@ -328,7 +328,7 @@ fn a_turret_is_in_its_deployers_live_room_and_shoots_only_there() {
     enemy(&mut app, "far_own_room", at.x + 250.0, ours);
     let mut shots = Vec::new();
     for tick in 0..40 {
-        app.world_mut().get_mut::<ActorControl>(deployers[0]).unwrap().0.melee_pressed = tick == 0;
+        app.world_mut().get_mut::<ActorControl>(deployers[0]).unwrap().0.set_melee_pressed(tick == 0);
         app.world_mut().run_schedule(Sim);
         let requests: Vec<_> = app.world_mut().resource_mut::<Messages<ambition_combat::projectile_spawn::ProjectileEmission>>().drain().map(|emission| emission.request).collect();
         shots.extend(requests.into_iter().map(|r| r.projectile.body.kin.vel));

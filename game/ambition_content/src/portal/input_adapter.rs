@@ -118,7 +118,7 @@ pub fn portal_input_adapter_system(
         // `resolve_portal_fire_intent`, after the generator answers (it refuses
         // one that is not `active`). The gun is a held item with no verb, so
         // the body has no swing for the press to reach either way.
-        if acting.0.melee_pressed && !acting.0.shield_held {
+        if acting.0.melee_pressed() && !acting.0.shield_held() {
             fire.write(FirePortalGenerator {
                 aim: ambition_held_items::ability_aim_world(&acting.0, kin.facing, frame.down()),
                 body: subject,
@@ -163,7 +163,7 @@ mod tests {
         app.insert_resource(slots);
 
         let mut control = ActorControl::default();
-        control.0.melee_pressed = true;
+        control.0.set_melee_pressed(true);
         let mut body = app.world_mut().spawn((
             DrivingParticipant(PlayerSlot::PRIMARY),
             BodyKinematics::default(),
@@ -194,7 +194,7 @@ mod tests {
             .get::<ActorControl>(body)
             .unwrap()
             .0
-            .melee_pressed
+            .melee_pressed()
     }
 
     /// The gun answers the press, so the jab must not.
@@ -260,7 +260,7 @@ mod tests {
 
         let seated = |app: &mut App, slot: u8, sim: &str, x: f32| -> Entity {
             let mut control = ActorControl::default();
-            control.0.melee_pressed = true;
+            control.0.set_melee_pressed(true);
             app.world_mut()
                 .spawn((
                     DrivingParticipant(PlayerSlot(slot)),

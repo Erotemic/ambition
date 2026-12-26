@@ -989,7 +989,7 @@ fn capture_twintrack_interaction(
     if experiment.phase == TwinTrackPhase::Introduction {
         match experiment.intro_step {
             TwinTrackIntroStep::Synchronize => {
-                if control.0.interact_pressed
+                if control.0.interact_pressed()
                     && traveler_body.pos.distance(lab_body.pos) <= LAB_REUNION_RADIUS
                 {
                     experiment.intro_step = TwinTrackIntroStep::Drift;
@@ -1012,7 +1012,7 @@ fn capture_twintrack_interaction(
         return;
     }
 
-    if !control.0.interact_pressed {
+    if !control.0.interact_pressed() {
         return;
     }
 

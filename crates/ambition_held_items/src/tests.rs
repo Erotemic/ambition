@@ -68,8 +68,8 @@ fn set_control(app: &mut App, player: Entity, attack: bool, shield: bool) {
         .world_mut()
         .get_mut::<ambition_characters::control::ActorControl>(player)
         .unwrap();
-    control.0.melee_pressed = attack;
-    control.0.shield_held = shield;
+    control.0.set_melee_pressed(attack);
+    control.0.set_shield_held(shield);
 }
 
 // ---------------------------------------------------------------------------: a held weapon
@@ -420,7 +420,7 @@ fn pickup_consumes_the_attack_press() {
             .get::<ambition_characters::control::ActorControl>(player)
             .unwrap()
             .0
-            .melee_pressed,
+            .melee_pressed(),
         "pickup must spend the body-semantic attack edge so the same press \
          cannot also fire the just-equipped item (throw/fire/portal gun)"
     );
@@ -462,7 +462,7 @@ fn pickup_targets_the_controlled_subject_not_a_primary_player_marker() {
         .get_mut::<ambition_characters::control::ActorControl>(body)
         .unwrap()
         .0
-        .melee_pressed = true;
+        .set_melee_pressed(true);
     app.update();
     assert!(
         app.world().get::<HeldItem>(body).is_some(),
@@ -770,7 +770,7 @@ fn a_grab_press_while_holding_drops_the_item_where_the_body_stands() {
                 .get_mut::<ambition_characters::control::ActorControl>(player)
                 .unwrap()
                 .0
-                .grab_pressed = true;
+                .set_grab_pressed(true);
         } else {
             set_control(&mut app, player, true, true);
         }
@@ -791,7 +791,7 @@ fn a_grab_press_while_holding_drops_the_item_where_the_body_stands() {
             .get::<ambition_characters::control::ActorControl>(player)
             .unwrap()
             .0
-            .grab_pressed;
+            .grab_pressed();
         (ground.pos, ground.vel, spent)
     };
 
@@ -918,7 +918,7 @@ fn a_moves_prop_is_not_thrown_and_makes_nothing() {
     app.update();
     assert_eq!(app.world_mut().query::<&GroundItem>().iter(app.world()).count(), 0, "a prop makes no object");
     assert_eq!(app.world().get::<HeldItem>(player).map(|held| held.source), Some(HeldSource::Prop));
-    assert!(app.world().get::<ambition_characters::control::ActorControl>(player).unwrap().0.melee_pressed, "the press stays the move's");
+    assert!(app.world().get::<ambition_characters::control::ActorControl>(player).unwrap().0.melee_pressed(), "the press stays the move's");
 }
 
 /// A STOW POCKETS INTO THE ROOM IT COUNTED. Two bodies each hold a bomb picked
@@ -1950,7 +1950,7 @@ mod multi_seat {
             .get_mut::<ambition_characters::control::ActorControl>(second)
             .unwrap()
             .0
-            .grab_pressed = true;
+            .set_grab_pressed(true);
 
         app.update();
 
@@ -2343,7 +2343,7 @@ fn a_throw_goes_the_way_the_stick_points_and_a_flick_throws_harder() {
         assert!(app.world().get::<HeldItem>(player).is_some(), "premise: the javelin is held");
         let control = |app: &mut App, pressed: bool| {
             let mut c = app.world_mut().get_mut::<ambition_characters::control::ActorControl>(player).unwrap();
-            c.0.melee_pressed = pressed;
+            c.0.set_melee_pressed(pressed);
             c.0.attack_axis = axis;
         };
         for _ in 0..held_before {

@@ -548,10 +548,10 @@ mod tests {
 
         let mut frame = ActorControlFrame::neutral();
         frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
-        frame.jump_pressed = true;
-        frame.burst_pressed = true;
-        frame.melee_pressed = true;
-        frame.fast_fall_pressed = true;
+        frame.set_jump_pressed(true);
+        frame.set_burst_pressed(true);
+        frame.set_melee_pressed(true);
+        frame.set_fast_fall_pressed(true);
 
         let gated = |helpless: bool| {
             engine_input_from_actor_control(
@@ -603,10 +603,10 @@ mod tests {
 
         // Normal: jump held + burst + blink-release route to the movement edges.
         let mut frame = ActorControlFrame::neutral();
-        frame.jump_pressed = true;
-        frame.jump_held = true;
-        frame.burst_pressed = true;
-        frame.blink_released = true;
+        frame.set_jump_pressed(true);
+        frame.set_jump_held(true);
+        frame.set_burst_pressed(true);
+        frame.set_blink_released(true);
         frame.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             frame,
@@ -625,8 +625,8 @@ mod tests {
 
         // Recoil lock: ALL locomotion stripped for the AI body too.
         let mut recoiled = ActorControlFrame::neutral();
-        recoiled.jump_pressed = true;
-        recoiled.burst_pressed = true;
+        recoiled.set_jump_pressed(true);
+        recoiled.set_burst_pressed(true);
         recoiled.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             recoiled,
@@ -646,8 +646,8 @@ mod tests {
 
         // Hitstun: eats only the jump PRESS; an in-progress jump keeps held.
         let mut stunned = ActorControlFrame::neutral();
-        stunned.jump_pressed = true;
-        stunned.jump_held = true;
+        stunned.set_jump_pressed(true);
+        stunned.set_jump_held(true);
         stunned.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             stunned,
@@ -725,10 +725,10 @@ mod tests {
     fn a_helpless_body_in_a_tumble_still_reaches_its_tech() {
         let dt = 1.0 / 60.0;
         let mut frame = ActorControlFrame::neutral();
-        frame.burst_pressed = true;
+        frame.set_burst_pressed(true);
         // Jump is stripped by helplessness and must stay stripped — without this
         // the arm below would pass on a gate that stopped refusing anything.
-        frame.jump_pressed = true;
+        frame.set_jump_pressed(true);
 
         let input = engine_input_from_actor_control(
             frame,

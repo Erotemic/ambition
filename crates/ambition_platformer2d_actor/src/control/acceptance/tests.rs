@@ -15,14 +15,14 @@ fn peaceful_worn_kit_gates_direct_player_combat_verbs() {
     use bevy::prelude::*;
 
     let mut frame = ActorControlFrame::neutral();
-    frame.melee_pressed = true;
-    frame.pogo_pressed = true;
+    frame.set_melee_pressed(true);
+    frame.set_pogo_pressed(true);
     frame.attack_axis = ambition_platformer2d_core::LocalAxes::new(1.0, -1.0);
     frame.fire = Some(ActorFireRequest::world_space(Vec2::X));
-    frame.shield_held = true;
-    frame.projectile_pressed = true;
-    frame.projectile_held = true;
-    frame.projectile_released = true;
+    frame.set_shield_held(true);
+    frame.set_projectile_pressed(true);
+    frame.set_projectile_held(true);
+    frame.set_projectile_released(true);
 
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);
@@ -47,8 +47,8 @@ fn peaceful_worn_kit_gates_direct_player_combat_verbs() {
     app.update();
 
     let gated = &app.world().get::<ActorControl>(entity).unwrap().0;
-    assert!(!gated.melee_pressed);
-    assert!(!gated.pogo_pressed);
+    assert!(!gated.melee_pressed());
+    assert!(!gated.pogo_pressed());
     assert_eq!(
         gated.attack_axis,
         ambition_platformer2d_core::LocalAxes::ZERO
@@ -60,13 +60,13 @@ fn peaceful_worn_kit_gates_direct_player_combat_verbs() {
     // `a_body_without_the_shield_ability_loses_its_guard_verb` below, and keeping the strip here
     // would have been the gate asking about the wrong authority again.
     assert!(
-        gated.shield_held,
+        gated.shield_held(),
         "a peaceful persona that OWNS the shield ability lost its guard — the \
          persona gate is judging a defensive capability by an offensive kit"
     );
-    assert!(!gated.projectile_pressed);
-    assert!(!gated.projectile_held);
-    assert!(!gated.projectile_released);
+    assert!(!gated.projectile_pressed());
+    assert!(!gated.projectile_held());
+    assert!(!gated.projectile_released());
 }
 
 /// A CHARACTER THAT CHARGES KEEPS ITS PROJECTILE PRESS.
@@ -90,9 +90,9 @@ fn an_authored_charging_character_keeps_its_projectile_press() {
 
     let charge_frame = || {
         let mut frame = ActorControlFrame::neutral();
-        frame.projectile_pressed = true;
-        frame.projectile_held = true;
-        frame.projectile_released = true;
+        frame.set_projectile_pressed(true);
+        frame.set_projectile_held(true);
+        frame.set_projectile_released(true);
         frame
     };
 
@@ -163,7 +163,7 @@ fn an_authored_charging_character_keeps_its_projectile_press() {
             .get::<ActorControl>(e)
             .unwrap()
             .0
-            .projectile_held
+            .projectile_held()
     };
     assert!(
         read(&app, gunner),
@@ -201,7 +201,7 @@ fn gate_routes_a_technique_attack_slot_into_the_sanctioned_edge() {
     // A Sanic-shaped body: movement abilities, empty ActionSet, and a spin_dash
     // technique claiming the Attack slot. Pressing melee this tick.
     let mut frame = ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let spin = ActionSpec {
         id: ActionId::new("spin_dash"),
         slot: ControlSlot::Attack,
@@ -227,7 +227,7 @@ fn gate_routes_a_technique_attack_slot_into_the_sanctioned_edge() {
 
     let control = &app.world().get::<ActorControl>(body).unwrap().0;
     assert!(
-        !control.melee_pressed,
+        !control.melee_pressed(),
         "the raw melee verb is cleared — no longer the content API"
     );
     let edges = app.world().get::<ResolvedTechniqueEdges>(body).unwrap();
@@ -292,7 +292,7 @@ fn the_rules_techniques_follow_the_driven_body() {
                 .get_mut::<ActorControl>(entity)
                 .unwrap()
                 .0
-                .melee_pressed = true;
+                .set_melee_pressed(true);
         }
         app.update();
         [first, second].map(|entity| {
@@ -351,7 +351,7 @@ fn a_worn_technique_gates_the_slot_of_the_body_that_wears_it() {
             .get_mut::<ActorControl>(body)
             .unwrap()
             .0
-            .melee_pressed = true;
+            .set_melee_pressed(true);
         app.update();
         app.world()
             .get::<ResolvedTechniqueEdges>(body)
@@ -395,7 +395,7 @@ fn the_shield_verb_follows_the_ability_not_the_special() {
 
     let guarding = || {
         let mut frame = ActorControlFrame::neutral();
-        frame.shield_held = true;
+        frame.set_shield_held(true);
         frame
     };
     let kit = |special: Option<&str>, shield: bool| {
@@ -433,7 +433,7 @@ fn the_shield_verb_follows_the_ability_not_the_special() {
 
     app.update();
 
-    let guard = |app: &App, e: Entity| app.world().get::<ActorControl>(e).unwrap().0.shield_held;
+    let guard = |app: &App, e: Entity| app.world().get::<ActorControl>(e).unwrap().0.shield_held();
     assert!(
         guard(&app, ordinary_special),
         "a body that OWNS the shield ability lost its guard because its special \
@@ -462,7 +462,7 @@ fn a_held_item_keeps_the_shield_verb_alive_without_the_ability() {
     use bevy::prelude::*;
 
     let mut frame = ActorControlFrame::neutral();
-    frame.shield_held = true;
+    frame.set_shield_held(true);
     let mut abilities = ambition_platformer2d_core::AbilitySet::sandbox_all();
     abilities.shield = false;
 
@@ -490,7 +490,7 @@ fn a_held_item_keeps_the_shield_verb_alive_without_the_ability() {
     app.update();
 
     assert!(
-        app.world().get::<ActorControl>(body).unwrap().0.shield_held,
+        app.world().get::<ActorControl>(body).unwrap().0.shield_held(),
         "a body holding an item lost the shield half of the throw gesture"
     );
 }
@@ -513,8 +513,8 @@ fn a_driven_actor_outside_the_player_population_is_gated_by_its_own_scheme() {
     use bevy::prelude::*;
 
     let mut frame = ActorControlFrame::neutral();
-    frame.melee_pressed = true;
-    frame.shield_held = true;
+    frame.set_melee_pressed(true);
+    frame.set_shield_held(true);
 
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);
@@ -548,11 +548,11 @@ fn a_driven_actor_outside_the_player_population_is_gated_by_its_own_scheme() {
     );
     let gated = &world.get::<ActorControl>(body).unwrap().0;
     assert!(
-        !gated.melee_pressed,
+        !gated.melee_pressed(),
         "a technique-owned Attack press must not also survive as a raw melee verb"
     );
     assert!(
-        !gated.shield_held,
+        !gated.shield_held(),
         "a body without the shield ability kept its guard verb"
     );
 }
@@ -591,7 +591,7 @@ fn the_driven_body_wears_the_techniques_of_its_own_live_room() {
             ambition_platformer2d_world::governing_rules::test_fixtures::two_game_session(&mut app, true);
         let room = if stage { hall.next() } else { hall };
         let mut frame = ActorControlFrame::neutral();
-        frame.melee_pressed = true;
+        frame.set_melee_pressed(true);
         let body = app
             .world_mut()
             .spawn((
@@ -790,7 +790,7 @@ fn two_driving_seats_resolve_their_own_room_techniques_and_release_independently
                 .get_mut::<ActorControl>(entity)
                 .unwrap()
                 .0
-                .melee_pressed = true;
+                .set_melee_pressed(true);
         }
         app.update();
     };
@@ -839,7 +839,7 @@ fn a_lured_boss(
         ..Default::default()
     };
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let boss = app
         .world_mut()
         .spawn((
@@ -885,7 +885,7 @@ fn a_lured_boss_walks_to_its_mark_and_starts_no_attack() {
         "the boss is lured toward the +x mark"
     );
     assert_eq!(control.facing, 1.0, "and faces the mark");
-    assert!(!control.melee_pressed, "a lured boss presses nothing");
+    assert!(!control.melee_pressed(), "a lured boss presses nothing");
     assert_eq!(
         world.get::<ambition_characters::brain::BossAttackIntent>(boss),
         Some(&ambition_characters::brain::BossAttackIntent::default()),

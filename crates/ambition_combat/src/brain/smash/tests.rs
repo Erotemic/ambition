@@ -22,7 +22,7 @@ fn idles_when_target_out_of_range() {
         frame.locomotion.x, 0.0,
         "actor outside aggro_radius should not move"
     );
-    assert!(!frame.melee_pressed);
+    assert!(!frame.melee_pressed());
 }
 
 /// A relentless duelist never idles out: with a live foe well beyond
@@ -82,7 +82,7 @@ fn stale_fight_forces_an_offensive_push_after_a_lull() {
     let mut f = ambition_characters::actor::control::ActorControlFrame::neutral();
     tick_smash(&cfg, &mut state, &actions, &snap, None, &mut f);
     assert!(
-        f.melee_pressed,
+        f.melee_pressed(),
         "the stale-fight push re-commits a swing despite the armed reset window"
     );
     assert_eq!(
@@ -107,7 +107,7 @@ fn no_stale_push_while_offense_is_fresh() {
     let mut f = ambition_characters::actor::control::ActorControlFrame::neutral();
     tick_smash(&cfg, &mut state, &actions, &snap, None, &mut f);
     assert!(
-        !f.melee_pressed,
+        !f.melee_pressed(),
         "with offense still fresh, the post-poke reset keeps suppressing the swing"
     );
 }
@@ -189,7 +189,7 @@ fn melee_smash_swings_when_target_is_point_blank() {
     let snap = snap_with_target_at_x(20.0);
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     tick_smash(&cfg, &mut state, &actions, &snap, None, &mut frame);
-    assert!(frame.melee_pressed, "point-blank melee actor should swing");
+    assert!(frame.melee_pressed(), "point-blank melee actor should swing");
 }
 
 /// The hit band is the reach of the body's attack move, not a number in the
@@ -206,7 +206,7 @@ fn the_hit_band_is_the_reach_the_snapshot_states() {
         snap.melee_reach = melee_reach;
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
         tick_smash(&cfg, &mut state, &actions, &snap, None, &mut frame);
-        frame.melee_pressed
+        frame.melee_pressed()
     };
     assert!(cfg.attack_range < 80.0 && cfg.attack_range > 50.0);
 
@@ -264,7 +264,7 @@ fn ranged_capable_actor_fires_at_mid_range() {
         frame.fire.is_some(),
         "ranged actor should attempt fire at mid-range"
     );
-    assert!(!frame.melee_pressed, "should not also melee at mid-range");
+    assert!(!frame.melee_pressed(), "should not also melee at mid-range");
     // The brain no longer rate-limits: it attempts a shot on every in-band
     // tick. A second tick still emits `fire` (the BODY throttles, not the
     // brain — invariant I3). This is what a spam controller would also do.
@@ -372,7 +372,7 @@ fn melee_takes_precedence_over_ranged_in_reach() {
     let snap = snap_with_target_at_x(20.0); // inside attack_range
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     tick_smash(&cfg, &mut state, &actions, &snap, None, &mut frame);
-    assert!(frame.melee_pressed, "in-reach actor swings");
+    assert!(frame.melee_pressed(), "in-reach actor swings");
     assert!(frame.fire.is_none(), "does not fire ranged in melee reach");
 }
 
@@ -427,7 +427,7 @@ fn closing_a_large_gap_is_throttle_and_never_a_burst_press() {
         frame.locomotion.x
     );
     assert!(
-        !frame.burst_pressed,
+        !frame.burst_pressed(),
         "closing distance emitted the shared BURST press — on a smash fighter \
          that is a dodge roll, not a run"
     );
@@ -616,7 +616,7 @@ fn duelist_resets_to_neutral_after_a_poke() {
     let mut f1 = ambition_characters::actor::control::ActorControlFrame::neutral();
     tick_smash(&cfg, &mut state, &actions, &swinging, None, &mut f1);
     assert!(state.was_attacking, "the swing should latch was_attacking");
-    assert!(!f1.melee_pressed, "no new swing is committed mid-swing");
+    assert!(!f1.melee_pressed(), "no new swing is committed mid-swing");
 
     // Suppress the neutral hop so we isolate the ground back-out (a hop would
     // also be a valid disengage, but we want to pin the spacing direction).
@@ -633,7 +633,7 @@ fn duelist_resets_to_neutral_after_a_poke() {
         "the reset window arms on the swing's falling edge"
     );
     assert!(
-        !f2.melee_pressed,
+        !f2.melee_pressed(),
         "a duelist does not immediately re-swing — it resets to neutral first"
     );
     assert!(
@@ -682,8 +682,8 @@ fn defense_over_approach(cfg: &SmashCfg, closing_px_s: f32, start_x: f32) -> (bo
         snap.dt = dt;
         let mut f = ambition_characters::actor::control::ActorControlFrame::neutral();
         tick_smash(cfg, &mut state, &actions, &snap, None, &mut f);
-        blinked |= f.blink_pressed;
-        shielded |= f.shield_held;
+        blinked |= f.blink_pressed();
+        shielded |= f.shield_held();
         x -= closing_px_s * dt;
         t += dt;
     }
@@ -756,7 +756,7 @@ fn duelist_regroups_and_runs_after_taking_damage() {
         if state.regroup_timer > 0.0 && f.locomotion.x < -0.8 {
             fled = true;
         }
-        if f.burst_pressed {
+        if f.burst_pressed() {
             pressed_burst = true;
         }
         // Take ~2% of max HP every few ticks for the first ~0.5s (a flurry).
@@ -788,10 +788,10 @@ fn dead_actor_emits_neutral_frame() {
     // Pre-poison: if `tick_smash` early-returns without writing,
     // the assertion below would catch a leak from the caller's
     // pre-existing frame state.
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.locomotion = ae::LocalAxes::new(999.0, 999.0);
     tick_smash(&cfg, &mut state, &actions, &snap, None, &mut frame);
-    assert!(!frame.melee_pressed, "dead actor must not emit melee");
+    assert!(!frame.melee_pressed(), "dead actor must not emit melee");
     assert_eq!(frame.locomotion, ae::LocalAxes::ZERO);
 }
 
@@ -1005,7 +1005,7 @@ fn airborne_shielding_is_a_policy_the_game_states() {
             None,
             &mut frame,
         );
-        frame.shield_held
+        frame.shield_held()
     };
 
     // Smash's rule, and the default: no blocking in the air.
@@ -1063,7 +1063,7 @@ fn tick(snap: &BrainSnapshot) -> ambition_characters::actor::control::ActorContr
 fn a_holding_cpu_asks_for_a_pummel_then_a_throw_with_the_ordinary_attack() {
     let first = tick(&snap_holding(0));
     assert!(
-        first.melee_pressed,
+        first.melee_pressed(),
         "a captor asked for nothing at all — it will hold a body forever"
     );
     assert_eq!(
@@ -1072,7 +1072,7 @@ fn a_holding_cpu_asks_for_a_pummel_then_a_throw_with_the_ordinary_attack() {
     );
 
     let after = tick(&snap_holding(1));
-    assert!(after.melee_pressed);
+    assert!(after.melee_pressed());
     assert!(
         after.attack_axis.x > 0.0,
         "a pummel had landed and the CPU pummelled again — the hold never ends"
@@ -1087,9 +1087,9 @@ fn a_holding_cpu_asks_for_a_pummel_then_a_throw_with_the_ordinary_attack() {
 #[test]
 fn a_holding_cpu_neither_walks_nor_grabs_again() {
     let frame = tick(&snap_holding(0));
-    assert!(!frame.grab_pressed, "a captor asked for a second capture");
+    assert!(!frame.grab_pressed(), "a captor asked for a second capture");
     assert_eq!(frame.locomotion, ae::LocalAxes::ZERO, "a captor walked off");
-    assert!(!frame.jump_pressed && !frame.special_pressed);
+    assert!(!frame.jump_pressed() && !frame.special_pressed());
 }
 
 /// A CAPTIVE STRUGGLES, AND ASKS FOR NOTHING ELSE.
@@ -1109,11 +1109,11 @@ fn a_captured_cpu_struggles_at_a_human_cadence_and_does_nothing_else() {
         snap.captured_for = tick_index as f32 * snap.dt;
         let frame = tick(&snap);
         assert!(
-            !frame.grab_pressed && !frame.jump_pressed,
+            !frame.grab_pressed() && !frame.jump_pressed(),
             "a held body asked for something it cannot possibly do"
         );
         assert_eq!(frame.locomotion, ae::LocalAxes::ZERO, "a captive walked");
-        if frame.melee_pressed {
+        if frame.melee_pressed() {
             presses += 1;
         }
     }

@@ -111,7 +111,7 @@ fn worn_momentum_home_body_rides_runs_and_jumps() {
     );
     // Jump: the GATED input path maps jump_pressed through.
     let mut jump = run;
-    jump.jump_pressed = true;
+    jump.set_jump_pressed(true);
     step(&mut r, jump);
     assert!(!r.scratch.ground.on_ground, "left the surface");
     assert!((r.scratch.kinematics.material.orthogonal().y_axis - down).length() < 1e-3);
@@ -157,7 +157,7 @@ fn momentum_home_body_rides_ordinary_block_floors() {
         "block ride contact published"
     );
     let mut jump = run;
-    jump.jump_pressed = true;
+    jump.set_jump_pressed(true);
     step(&mut r, jump);
     assert!(!r.scratch.ground.on_ground, "left the floor");
     assert!(

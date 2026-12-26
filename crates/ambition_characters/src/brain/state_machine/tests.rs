@@ -33,7 +33,7 @@ fn patrol_moves_when_no_target_exists() {
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &snapshot, &mut out);
     assert!(out.locomotion.x > 0.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 fn same_faction_crowding(away_dir: ae::Vec2) -> crate::brain::smash::CrowdingSignal {
@@ -51,7 +51,7 @@ fn stand_still_emits_neutral_frame() {
     let mut sm = StateMachineCfg::StandStill;
     let mut out = crate::actor::control::ActorControlFrame::default();
     out.locomotion = ae::LocalAxes::new(99.0, 99.0); // pre-poisoned
-    out.melee_pressed = true;
+    out.set_melee_pressed(true);
     tick_simple_state_machine(&mut sm, &BrainSnapshot::idle(), &mut out);
     let neutral = crate::actor::control::ActorControlFrame::neutral();
     out.facing = neutral.facing;
@@ -70,13 +70,13 @@ fn dead_actor_brain_emits_neutral_regardless_of_template() {
     // without-write path (a previously-leaked frame surviving
     // into a dead-actor tick).
     let mut out = crate::actor::control::ActorControlFrame::neutral();
-    out.melee_pressed = true;
+    out.set_melee_pressed(true);
     out.locomotion = ae::LocalAxes::new(99.0, 99.0);
     out.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(1.0, 0.0),
     ));
     tick_simple_state_machine(&mut sm, &s, &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
     assert!(out.fire.is_none());
 }
@@ -176,7 +176,7 @@ fn hostile_patrol_chases_target_in_aggro() {
     // Chase: closes the gap toward target_x.
     assert!(out.locomotion.x > 0.0, "hostile patrol should chase right");
     assert_eq!(out.facing, 1.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 #[test]
@@ -197,7 +197,7 @@ fn hostile_patrol_attacks_target_in_melee_range() {
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert!(
-        out.melee_pressed,
+        out.melee_pressed(),
         "hostile patrol in melee range should attack"
     );
     assert_eq!(out.facing, 1.0);
@@ -220,7 +220,7 @@ fn hostile_patrol_holds_attack_during_cooldown() {
     s.attack_cooldown_remaining = 0.5; // mid-cooldown
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
-    assert!(!out.melee_pressed, "must respect attack_cooldown_remaining");
+    assert!(!out.melee_pressed(), "must respect attack_cooldown_remaining");
 }
 
 #[test]
@@ -239,7 +239,7 @@ fn peaceful_patrol_in_talk_range_holds_and_faces_target() {
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
     assert_eq!(out.facing, 1.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 #[test]
@@ -339,14 +339,14 @@ fn melee_brute_chases_then_attacks_when_in_range() {
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert!(out.locomotion.x > 0.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     // The target is in attack range and on the other side of the body.
     let mut s2 = snap_at(0.0, -20.0);
     s2.actor_facing = 1.0;
     s2.actor_half_width = 24.0;
     let mut out2 = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s2, &mut out2);
-    assert!(out2.melee_pressed);
+    assert!(out2.melee_pressed());
     assert_eq!(out2.facing, -1.0);
 }
 
@@ -376,7 +376,7 @@ fn melee_brute_chase_direction_is_controlled_actor_side_not_world_x() {
         "chase direction should be +local-side even when raw world x is unchanged",
     );
     assert_eq!(out.facing, 1.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 #[test]
@@ -390,7 +390,7 @@ fn melee_brute_does_not_attack_during_active_windup() {
     s.attack_windup_remaining = 0.1;
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 #[test]
@@ -416,7 +416,7 @@ fn melee_brute_attack_gate_respects_each_phase_timer() {
         let mut out = crate::actor::control::ActorControlFrame::neutral();
         tick_simple_state_machine(&mut sm, &s, &mut out);
         assert!(
-            !out.melee_pressed,
+            !out.melee_pressed(),
             "{} timer > 0 should suppress melee_pressed",
             name,
         );
@@ -429,7 +429,7 @@ fn melee_brute_attack_gate_respects_each_phase_timer() {
     let s = snap_at(0.0, 20.0);
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
-    assert!(out.melee_pressed, "all timers clear → should attack");
+    assert!(out.melee_pressed(), "all timers clear → should attack");
 }
 
 
@@ -564,7 +564,7 @@ fn a_level_volley_moves_into_the_lane_before_it_commits() {
     assert_eq!(state.volley_phase, RangedVolleyPhase::Ready);
     assert!(out.velocity_target.vec().y > 0.0);
     assert!(out.fire.is_none());
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 
     snapshot.target_pos = ae::Vec2::new(120.0, 0.0);
     tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
@@ -594,11 +594,11 @@ fn a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming() {
 
     tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
     assert!(out.locomotion.x < 0.0);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 
     snapshot.target_pos.x = 50.0;
     tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
 
     snapshot.target_pos.x = 150.0;
     snapshot.attack_active_remaining = 0.1;
@@ -626,12 +626,12 @@ fn a_skirmisher_keeps_its_stride_on_a_running_melee_press() {
     let mut out = crate::actor::control::ActorControlFrame::neutral();
 
     tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     assert!(out.locomotion.x > 0.0);
 
     snapshot.actor_vel.x = -110.0;
     tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
 }
 
@@ -957,17 +957,17 @@ fn brain_tick_overwrites_prior_frame_intent() {
     // Brain.tick treats `out` as a write target, not an accumulator.
     let mut sm = StateMachineCfg::StandStill;
     let mut frame = crate::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.fire = Some(crate::actor::control::ActorFireRequest::world_space(
         ae::Vec2::new(1.0, 0.0),
     ));
-    frame.jump_pressed = true;
+    frame.set_jump_pressed(true);
     let snap = crate::brain::snapshot::BrainSnapshot::idle();
     tick_simple_state_machine(&mut sm, &snap, &mut frame);
     // StandStill = neutral frame; pre-poisoned intent gone.
-    assert!(!frame.melee_pressed);
+    assert!(!frame.melee_pressed());
     assert!(frame.fire.is_none());
-    assert!(!frame.jump_pressed);
+    assert!(!frame.jump_pressed());
 }
 
 #[test]
@@ -1028,7 +1028,7 @@ fn shark_charges_along_the_direction_it_showed() {
     snapshot.dt = 0.1;
     tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
     assert_eq!(frame.velocity_target.vec(), ae::Vec2::ZERO);
-    assert!(!frame.melee_pressed);
+    assert!(!frame.melee_pressed());
 
     snapshot.target_pos.x = -130.0;
     for _ in 0..2 {
@@ -1039,17 +1039,17 @@ fn shark_charges_along_the_direction_it_showed() {
     tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
     assert!(frame.velocity_target.x > 0.0);
     assert_eq!(frame.facing, 1.0);
-    assert!(!frame.melee_pressed);
+    assert!(!frame.melee_pressed());
 
     snapshot.target_pos.x = 130.0;
     snapshot.melee_reach = Some(75.0);
     snapshot.melee_gap_px = 37.0;
     snapshot.dt = 1.0 / 60.0;
     tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
-    assert!(!frame.melee_pressed);
+    assert!(!frame.melee_pressed());
     snapshot.actor_vel = ae::Vec2::new(cfg.charge_speed, 0.0);
     tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
-    assert!(frame.melee_pressed);
+    assert!(frame.melee_pressed());
 }
 
 #[test]
@@ -1374,7 +1374,7 @@ fn aerial_hostile_stalks_dives_pecks_then_recovers() {
                 _ => {}
             }
         }
-        pecked |= out.melee_pressed;
+        pecked |= out.melee_pressed();
         pos += out.velocity_target.vec() * dt;
     }
     assert!(saw_dive, "the dive-bomber must commit to a Dive");
@@ -1414,7 +1414,7 @@ fn aerial_hangs_still_for_its_tell_before_it_dives() {
             tell_ticks += 1;
             fastest_tell = fastest_tell.max(out.velocity_target.vec().length());
         }
-        pecked |= out.melee_pressed;
+        pecked |= out.melee_pressed();
         pos += out.velocity_target.vec() * dt;
         if pecked {
             break;
@@ -1461,7 +1461,7 @@ fn a_diving_bird_aims_into_its_turn_band_with_its_committed_facing() {
     let mut out = crate::actor::control::ActorControlFrame::default();
 
     tick_aerial(&aerial_cfg(1.0), &mut state, &snapshot, &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     assert_eq!(out.facing, -1.0);
     assert!(state.waypoint.x > snapshot.target_pos.x);
 }
@@ -1644,7 +1644,7 @@ mod melee_reach_tests {
         s.melee_reach = melee_reach;
         let mut out = crate::actor::control::ActorControlFrame::neutral();
         tick_simple_state_machine(&mut sm, &s, &mut out);
-        out.melee_pressed
+        out.melee_pressed()
     }
 
     /// The four readings that separate the reach of the move from the
@@ -1720,7 +1720,7 @@ mod melee_reach_tests {
             snapshot.melee_drop_reach_px = 38.0;
             let mut frame = crate::actor::control::ActorControlFrame::neutral();
             tick_simple_state_machine(&mut brute(), &snapshot, &mut frame);
-            frame.melee_pressed
+            frame.melee_pressed()
         };
         assert!(presses_at(22.0, 28.0));
         assert!(!presses_at(28.0, 28.0));
@@ -1747,7 +1747,7 @@ mod melee_reach_tests {
             snapshot.melee_drop_reach_px = 54.0;
             let mut frame = crate::actor::control::ActorControlFrame::neutral();
             tick_simple_state_machine(&mut sm, &snapshot, &mut frame);
-            frame.melee_pressed
+            frame.melee_pressed()
         };
         assert!(presses_at(4.0, 48.0));
         assert!(!presses_at(48.0, 4.0));
@@ -1771,7 +1771,7 @@ mod melee_reach_tests {
             let StateMachineCfg::Patrol { state, .. } = sm else {
                 unreachable!("the fixture is a patroller")
             };
-            (format!("{:?}", state.mode), format!("{out:?}"), out.melee_pressed)
+            (format!("{:?}", state.mode), format!("{out:?}"), out.melee_pressed())
         };
         // The whole frame: within the reach the evaluator says Attack, which
         // a peaceful patroller answers by not turning to the foe.
@@ -1849,7 +1849,7 @@ mod route_pursuit_tests {
             ("shares the surface", brute(true), sees_a_target_on_a_ledge(true)),
         ] {
             let out = tick(&mut plain, &snapshot);
-            assert!(out.locomotion.x > 0.0 && !out.jump_pressed, "{name}: {out:?}");
+            assert!(out.locomotion.x > 0.0 && !out.jump_pressed(), "{name}: {out:?}");
             assert_eq!(follower(&plain), NavFollower::default(), "{name}");
         }
 
@@ -1876,7 +1876,7 @@ mod route_pursuit_tests {
         tick(&mut brain, &snapshot);
         assert_eq!(follower(&brain).phase, LegPhase::Commit);
         let jump = tick(&mut brain, &snapshot);
-        assert!(jump.jump_pressed && jump.locomotion.x > 0.0, "{jump:?}");
+        assert!(jump.jump_pressed() && jump.locomotion.x > 0.0, "{jump:?}");
         // In the air it keeps the leg, with the target out of sight too.
         snapshot.actor_on_ground = false;
         snapshot.target_alive = false;
@@ -1884,7 +1884,7 @@ mod route_pursuit_tests {
         tick(&mut brain, &snapshot);
         let in_the_air = tick(&mut brain, &snapshot);
         assert_eq!(follower(&brain).phase, LegPhase::Air);
-        assert!(in_the_air.jump_held, "{in_the_air:?}");
+        assert!(in_the_air.jump_held(), "{in_the_air:?}");
     }
 }
 
@@ -1934,10 +1934,10 @@ mod melee_tactics {
         let mut snapshot = snap(0.0, ae::Vec2::new(95.0, -60.0));
         snapshot.melee_reach = Some(132.0);
         snapshot.melee_rise_reach_px = Some(16.0);
-        assert!(!tick(&mut brain, &snapshot).melee_pressed);
+        assert!(!tick(&mut brain, &snapshot).melee_pressed());
 
         snapshot.target_pos.y = 20.0;
-        assert!(tick(&mut brain, &snapshot).melee_pressed);
+        assert!(tick(&mut brain, &snapshot).melee_pressed());
     }
 
     /// With an ally between it and its foe, it hangs back out of reach; with
@@ -1963,16 +1963,16 @@ mod melee_tactics {
         let out = tick(&mut brain, &state);
         assert!(out.locomotion.x < 0.0);
         assert_eq!(out.facing, 1.0);
-        assert!(!out.melee_pressed);
+        assert!(!out.melee_pressed());
 
         state.target_pos.x = 40.0;
-        assert!(tick(&mut brain, &state).melee_pressed);
+        assert!(tick(&mut brain, &state).melee_pressed());
 
         state.attack_windup_remaining = 0.2;
         state.target_pos.x = 10.0;
         let out = tick(&mut brain, &state);
         assert_eq!(out.locomotion.x, 0.0);
-        assert!(!out.melee_pressed);
+        assert!(!out.melee_pressed());
     }
 
     #[test]
@@ -1986,12 +1986,12 @@ mod melee_tactics {
 
         let out = tick(&mut brain, &state);
         assert!(out.locomotion.x < 0.0);
-        assert!(!out.melee_pressed);
+        assert!(!out.melee_pressed());
 
         state.target_pos.x = 24.0;
         let out = tick(&mut brain, &state);
         assert_eq!(out.facing, 1.0);
-        assert!(out.melee_pressed);
+        assert!(out.melee_pressed());
     }
 
     #[test]
@@ -2007,30 +2007,30 @@ mod melee_tactics {
         s.control_down = ae::Vec2::Y;
         let climb = tick(&mut brain, &s);
         assert!(climb.locomotion.x < 0.0);
-        assert!(!climb.special_pressed);
+        assert!(!climb.special_pressed());
 
         s.control_down = ae::Vec2::NEG_X;
         s.target_pos.y = 55.0;
         let align = tick(&mut brain, &s);
         assert!(align.locomotion.x > 0.0);
-        assert!(!align.special_pressed);
+        assert!(!align.special_pressed());
 
         s.target_pos.y = 0.0;
         s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::StepAway(-1.0);
         let leave_wall = tick(&mut brain, &s);
         assert!(leave_wall.locomotion.x < 0.0);
-        assert!(!leave_wall.special_pressed);
+        assert!(!leave_wall.special_pressed());
 
         s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::Clear;
         let drop = tick(&mut brain, &s);
-        assert!(drop.special_pressed);
+        assert!(drop.special_pressed());
         assert_eq!(drop.locomotion.x, 0.0);
 
         s.attack_cooldown_remaining = 0.2;
-        assert!(!tick(&mut brain, &s).special_pressed);
+        assert!(!tick(&mut brain, &s).special_pressed());
         s.attack_cooldown_remaining = 0.0;
         s.target_pos.x = 160.0;
-        assert!(!tick(&mut brain, &s).special_pressed);
+        assert!(!tick(&mut brain, &s).special_pressed());
     }
 
     /// Footsies: it holds just out of reach, then commits in, faster than it
@@ -2107,7 +2107,7 @@ mod melee_tactics {
         let mut pressed_at = None;
         for frame in 0..30 {
             let out = tick(&mut sm, &s);
-            if out.special_pressed {
+            if out.special_pressed() {
                 assert!(pressed_at.is_none(), "it answered one deflect twice");
                 pressed_at = Some(frame);
             } else if pressed_at.is_none() {
@@ -2122,7 +2122,7 @@ mod melee_tactics {
         let mut s = snap(0.0, ae::Vec2::new(150.0, 0.0));
         s.guard.deflects = 1;
         let out = tick(&mut plain, &s);
-        assert!(!out.special_pressed && out.locomotion.x > 0.0, "a brute with no counter carries on");
+        assert!(!out.special_pressed() && out.locomotion.x > 0.0, "a brute with no counter carries on");
     }
 }
 
@@ -2139,7 +2139,7 @@ fn a_swimmer_strokes_at_a_bank_and_turns_at_a_wall() {
     let stroke = |snapshot: &BrainSnapshot, wish: &ActorControlFrame| {
         let mut out = wish.clone();
         swim_stroke(snapshot, &mut out);
-        (out.jump_pressed, out.jump_held)
+        (out.jump_pressed(), out.jump_held())
     };
     assert_eq!(wall_turn_facing(&snapshot), Some(-1.0), "a wall turns it");
     assert_eq!(stroke(&snapshot, &wish), (false, false), "a wall has no way out over it");

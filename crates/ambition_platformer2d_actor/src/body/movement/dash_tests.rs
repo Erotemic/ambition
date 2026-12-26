@@ -57,7 +57,7 @@ fn dash_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_dash: boo
     let mut em = seed.as_actor_mut();
     let mut frame = ActorControlFrame::neutral();
     frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
-    frame.burst_pressed = true;
+    frame.set_burst_pressed(true);
     frame.facing = 1.0;
     let dt = 1.0 / 60.0;
     for _ in 0..ticks {
@@ -273,7 +273,7 @@ fn an_uncapable_body_does_not_burst_and_just_walks() {
     let mut em = seed.as_actor_mut();
     let mut frame = ActorControlFrame::neutral();
     frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
-    frame.burst_pressed = true;
+    frame.set_burst_pressed(true);
     super::update_actor(
         &mut em,
         &world,
@@ -406,7 +406,7 @@ fn fly_toggle_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_fly
         let mut frame = ActorControlFrame::neutral();
         // The toggle is a rising EDGE, so it is pressed on the first tick only;
         // afterwards the body climbs on its locomotion intent.
-        frame.fly_toggle_pressed = tick == 0;
+        frame.set_fly_toggle_pressed(tick == 0);
         //  `velocity_target`, not the locomotion axes — and finding that
         // out is half of what this test is for. A grounded-base flyer that
         // toggles into flight is steered by the free-mover limb, exactly like a

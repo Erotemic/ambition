@@ -66,8 +66,8 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 4 items are left, each one piece of work. T21 waits for
-   Jon's answer. The second load of the maps is removed (175 MB of memory and 0.4 s of parsing on the VM). T4 changes rollback rows. Measured on 4 CPUs of the VM,
+   ([structure review](../engine/structure-review.md)): 3 items are left, each one piece of work. T21 waits for
+   Jon's answer. The second load of the maps is removed (175 MB of memory and 0.4 s of parsing on the VM). Measured on 4 CPUs of the VM,
    optimized, 2026-12-26: the identity of the world costs a session start 65 ms (T24, not worth a new format), and
    the launch decodes 3926 part tables in 600 ms (the landmarks are made there now).
 

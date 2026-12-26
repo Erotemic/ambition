@@ -68,7 +68,7 @@ pub fn fire_puppy_slug_gun_system(
         let c = control.0;
         // Plain Attack summons; Shield+Attack is reserved for throwing the gun away
         // (handled by `throw_held_item_system`), so don't also summon then.
-        if !c.melee_pressed || c.shield_held {
+        if !c.melee_pressed() || c.shield_held() {
             continue;
         }
         if held.spec.id != PUPPY_SLUG_GUN_ID {
@@ -141,7 +141,7 @@ mod tests {
             .get_mut::<ActorControl>(body)
             .unwrap()
             .0
-            .melee_pressed = true;
+            .set_melee_pressed(true);
     }
 
     #[test]
@@ -181,8 +181,8 @@ mod tests {
         assert!(summons(&app).is_empty(), "holding is not firing");
         {
             let mut control = app.world_mut().get_mut::<ActorControl>(player).unwrap();
-            control.0.melee_pressed = true;
-            control.0.shield_held = true;
+            control.0.set_melee_pressed(true);
+            control.0.set_shield_held(true);
         }
         app.update();
         assert!(summons(&app).is_empty(), "Shield+Attack throws the gun instead");

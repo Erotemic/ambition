@@ -94,19 +94,19 @@ fn observe(world: &mut World, id: &str, log: &mut FighterLog) {
     if f.locomotion.x.abs() > 0.05 {
         log.walk += 1;
     }
-    if f.jump_pressed {
+    if f.jump_pressed() {
         log.jump += 1;
     }
-    if f.melee_pressed {
+    if f.melee_pressed() {
         log.melee += 1;
     }
-    if f.blink_pressed || f.shield_held {
+    if f.blink_pressed() || f.shield_held() {
         log.defense += 1;
     }
-    if f.blink_pressed {
+    if f.blink_pressed() {
         log.blink += 1;
     }
-    if f.shield_held {
+    if f.shield_held() {
         log.shield += 1;
     }
     log.min_x = log.min_x.min(kin.pos.x);
@@ -150,7 +150,7 @@ fn observe_abilities(world: &mut World, id: &str, log: &mut AbilityLog) {
     else {
         return;
     };
-    if control.0.fly_toggle_pressed {
+    if control.0.fly_toggle_pressed() {
         log.fly_toggles += 1;
     }
     log.present = true;

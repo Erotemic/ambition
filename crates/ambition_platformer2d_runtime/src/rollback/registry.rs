@@ -572,7 +572,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // (`tag_orbit_lead`).
 // 620 -> 621: The maneuver state holds one `evade` in place of ten dodge fields,
 // and one `blink` in place of six fields of its preparation.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 621;
+// 621 -> 622: A body's intent (`ActorControl`) holds its verbs as three sets of bits
+// (`verbs`) in place of 24 flags, and carries each edge of a button that a person
+// presses.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 622;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

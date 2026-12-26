@@ -274,12 +274,12 @@ fn peaceful_sanic_filters_host_combat_inputs_before_effects() {
                 .expect("the demo spawned its primary body");
             (control.0, shield.active, melee.swing().is_some())
         };
-        control_ever_meleed |= control.melee_pressed;
-        control_ever_pogoed |= control.pogo_pressed;
+        control_ever_meleed |= control.melee_pressed();
+        control_ever_pogoed |= control.pogo_pressed();
         control_ever_fired |= control.fire.is_some();
-        control_ever_shielded |= control.shield_held;
+        control_ever_shielded |= control.shield_held();
         control_ever_projectiled |=
-            control.projectile_pressed || control.projectile_held || control.projectile_released;
+            control.projectile_pressed() || control.projectile_held() || control.projectile_released();
         shield_ever_active |= shield_active;
         melee_ever_swinging |= melee_swinging;
 

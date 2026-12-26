@@ -7,7 +7,7 @@
 //! the universal-brain design): adding a template means adding a
 //! variant + a `tick_*` function. Per-entity *variety* lives in the
 //! actor's `ActionSet`, not here — two `MeleeBrute` brains can
-//! resolve the same `frame.melee_pressed=true` into different
+//! resolve the same press of `BodyVerb::Melee` into different
 //! concrete attacks depending on the entity's action set.
 //!
 //! Melee attacks get their windup and recovery from the ActionSet. A ranged
@@ -393,10 +393,10 @@ pub fn swim_stroke(snapshot: &BrainSnapshot, out: &mut crate::actor::control::Ac
     let falls = snapshot.actor_vel_local().y;
     let wants_up = out.locomotion.y < -0.5;
     if snapshot.swimming && (wants_up || (against && snapshot.bank_ahead)) {
-        out.jump_pressed |= falls > -ae::navigation::SWIM_STROKE_AGAIN;
-        out.jump_held = true;
+        out.set_jump_pressed(out.jump_pressed() || falls > -ae::navigation::SWIM_STROKE_AGAIN);
+        out.set_jump_held(true);
     } else if !snapshot.swimming && !snapshot.actor_on_ground && against && falls < 0.0 {
-        out.jump_held = true;
+        out.set_jump_held(true);
     }
 }
 
@@ -477,7 +477,7 @@ fn tick_patrol(
         crate::actor::ai::CharacterAiIntent::Attack { .. } => {
             if cfg.aggressiveness > 0.0 {
                 out.facing = snapshot.face_toward(local_target_side(snapshot));
-                out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
+                out.set_melee_pressed(snapshot.attack_cooldown_remaining <= 0.0);
             }
         }
     }
@@ -722,8 +722,8 @@ fn tick_melee_brute(
         state.answer_in = None;
         if !snapshot.guard.broken {
             match counter.with {
-                super::CounterVerb::Melee => out.melee_pressed = true,
-                super::CounterVerb::Special => out.special_pressed = true,
+                super::CounterVerb::Melee => out.set_melee_pressed(true),
+                super::CounterVerb::Special => out.set_special_pressed(true),
             }
             state.closing = false;
             state.last_health = snapshot.health_fraction;
@@ -779,8 +779,8 @@ fn tick_melee_brute(
                         CeilingDropClearance::StepAway(direction) => direction,
                         CeilingDropClearance::Blocked => return,
                         CeilingDropClearance::Clear if across.abs() <= 32.0 => {
-                            out.special_pressed = (36.0..=tactics.ceiling_drop_px).contains(&offset.dot(gravity))
-                                && snapshot.attack_cooldown_remaining <= 0.0;
+                            out.set_special_pressed((36.0..=tactics.ceiling_drop_px).contains(&offset.dot(gravity))
+                                && snapshot.attack_cooldown_remaining <= 0.0);
                             return;
                         }
                         CeilingDropClearance::Clear => across,
@@ -820,7 +820,7 @@ fn tick_melee_brute(
             let down = (snapshot.target_pos - snapshot.actor_pos).dot(snapshot.control_down);
             if (reach.near_side..=reach.far_side).contains(&across.abs()) && (-16.0..=16.0).contains(&down) {
                 out.facing = across.signum();
-                out.special_pressed = true;
+                out.set_special_pressed(true);
                 return;
             }
         }
@@ -874,17 +874,17 @@ fn tick_melee_brute(
             // is clear. The ActionSet's attack spec timing then
             // determines the concrete windup → active → recover
             // window the EFFECTS stage applies.
-            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0
+            out.set_melee_pressed(snapshot.attack_cooldown_remaining <= 0.0
                 && snapshot.attack_windup_remaining <= 0.0
                 && snapshot.attack_active_remaining <= 0.0
-                && snapshot.attack_recover_remaining <= 0.0;
-            if out.melee_pressed {
+                && snapshot.attack_recover_remaining <= 0.0);
+            if out.melee_pressed() {
                 out.facing = toward.signum_or(snapshot.actor_facing);
             }
             // In a run, its reach was its running attack's (a pounce from
             // far out): it keeps its stride into the press, so the press is
             // that attack, and not the standing one of a body that pulled up.
-            if out.melee_pressed && snapshot.running {
+            if out.melee_pressed() && snapshot.running {
                 out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(toward.signum() * cfg.chase_speed, 0.0));
             }
         }
@@ -1227,8 +1227,8 @@ fn tick_skirmisher(
                     return;
                 }
             }
-            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
-            if out.melee_pressed && snapshot.running {
+            out.set_melee_pressed(snapshot.attack_cooldown_remaining <= 0.0);
+            if out.melee_pressed() && snapshot.running {
                 let along = snapshot.acceleration_frame().to_local(snapshot.actor_vel).x;
                 if along * toward_side > 0.0 {
                     out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(along, 0.0));
@@ -1489,14 +1489,14 @@ fn tick_charge_crash(
                 .to_local(to_target - snapshot.actor_vel * bite_lead);
             let x = at_bite.x * out.facing;
             let rise = snapshot.melee_rise_reach_px.unwrap_or(0.0);
-            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0
+            out.set_melee_pressed(snapshot.attack_cooldown_remaining <= 0.0
                 && snapshot.attack_windup_remaining <= 0.0
                 && snapshot.attack_active_remaining <= 0.0
                 && snapshot.attack_recover_remaining <= 0.0
                 && x >= snapshot.melee_gap_px
                 && x <= reach
                 && at_bite.y >= -rise - 10.0
-                && at_bite.y <= snapshot.melee_drop_reach_px + 10.0;
+                && at_bite.y <= snapshot.melee_drop_reach_px + 10.0);
         }
         state.charge_remaining = (state.charge_remaining - snapshot.dt).max(0.0);
         return;
@@ -1897,11 +1897,11 @@ fn tick_aerial_hostile(
             let from_foe = frame_to_local(snapshot, ae::WorldVec2(pos - target));
             out.velocity_target = ae::WorldVec2(dive_dir * cfg.dive_speed);
             // A jump press with the dive's downward steer can pass through a one-way ledge.
-            out.jump_pressed = from_foe.y < -attack_range;
+            out.set_jump_pressed(from_foe.y < -attack_range);
             let below = from_foe.y < 0.0 && from_foe.x.abs() <= attack_range;
             let in_reach = dist <= attack_range || (below && dist <= snapshot.melee_drop_reach_px);
             if in_reach && snapshot.attack_cooldown_remaining <= 0.0 {
-                out.melee_pressed = true;
+                out.set_melee_pressed(true);
                 let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
                 // Use the committed facing when the dive crosses the target in the turn band.
                 state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(-out.facing * gap, 0.0)).vec();
@@ -1921,7 +1921,7 @@ fn tick_aerial_hostile(
             if snapshot.attack_windup_remaining > 0.0 || snapshot.attack_active_remaining > 0.0 {
                 let approach = ae::WorldVec2(state.waypoint - pos);
                 out.velocity_target = ae::WorldVec2((approach.vec() * 10.0).clamp_length_max(cfg.dive_speed));
-                out.jump_pressed = frame_to_local(snapshot, approach).y > 0.0;
+                out.set_jump_pressed(frame_to_local(snapshot, approach).y > 0.0);
             } else {
                 state.phase = AerialPhase::Recover;
                 state.phase_until = now + recover_s;

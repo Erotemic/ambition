@@ -32,7 +32,7 @@ use bevy::ecs::component::Component;
 #[derive(Component, Clone, Debug, Default, PartialEq, serde::Serialize)]
 #[require(crate::action_scheme::ResolvedTechniqueEdges, crate::action_scheme::DerivedActionScheme)]
 pub struct ActionSet {
-    /// What `frame.melee_pressed = true` resolves to. `None` means
+    /// What a press of `BodyVerb::Melee` resolves to. `None` means
     /// the actor has no melee at all (peaceful patroller, puppy slug,
     /// etc.); the brain may still set `melee_pressed = true` but the
     /// EFFECTS stage spawns nothing.
@@ -1979,7 +1979,7 @@ impl ActionRequest {
 }
 
 fn requests_melee(frame: &crate::actor::control::ActorControlFrame) -> bool {
-    frame.melee_pressed || frame.pogo_pressed
+    frame.melee_pressed() || frame.pogo_pressed()
 }
 
 /// Check for control that can produce an action request.

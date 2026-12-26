@@ -126,6 +126,25 @@ impl<A: ActionKey> ActionEdges<A> {
     pub fn held_only(self) -> Self {
         Self { pressed: 0, released: 0, ..self }
     }
+    /// Whether one of `actions` has its press this tick.
+    pub fn any_pressed(&self, actions: &[A]) -> bool {
+        actions.iter().any(|&action| self.pressed(action))
+    }
+    /// Only the edges of `actions`; every other action reads as empty.
+    #[must_use]
+    pub fn only(self, actions: &[A]) -> Self {
+        let kept = actions.iter().fold(0, |bits, &action| bits | bit(action));
+        Self { pressed: self.pressed & kept, held: self.held & kept, released: self.released & kept, ..self }
+    }
+    /// The pressed, held and released sets as bits, for a snapshot.
+    pub fn to_bits(self) -> [u32; 3] {
+        [self.pressed, self.held, self.released]
+    }
+    /// The edges of [`to_bits`](Self::to_bits); `None` when a bit names no action.
+    pub fn from_bits([pressed, held, released]: [u32; 3]) -> Option<Self> {
+        let known = if A::COUNT >= 32 { u32::MAX } else { (1 << A::COUNT) - 1 };
+        ((pressed | held | released) & !known == 0).then_some(Self { pressed, held, released, _marker: PhantomData })
+    }
     /// Set one action's `pressed` bit alone (leaving held/released).
     pub fn set_pressed(&mut self, action: A, on: bool) {
         set_bit(&mut self.pressed, bit(action), on);

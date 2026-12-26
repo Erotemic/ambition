@@ -127,7 +127,7 @@ fn run_armed(cfg: &FighterCfg, state: &mut FighterState, ticks: u32) -> Vec<bool
     let mut presses = Vec::new();
     for _ in 0..ticks {
         tick_fighter(cfg, state, &snapshot, Some(&view), &mut out);
-        presses.push(out.melee_pressed);
+        presses.push(out.melee_pressed());
     }
     presses
 }
@@ -183,7 +183,7 @@ fn a_released_rider_finishes_landing_without_a_visible_foe() {
             floor: Some(view.terrain[0].aabb),
         }));
         assert!(out.locomotion.x > 0.0);
-        assert!(!(out.melee_pressed || out.special_pressed || out.jump_pressed));
+        assert!(!(out.melee_pressed() || out.special_pressed() || out.jump_pressed()));
     }
 
     snapshot.actor_on_ground = true;
@@ -242,10 +242,10 @@ fn a_fighter_in_a_capture_struggles_or_spends_the_hold() {
             "a held fighter tried to walk"
         );
         assert!(
-            !out.jump_pressed && !out.grab_pressed,
+            !out.jump_pressed() && !out.grab_pressed(),
             "a held fighter acted"
         );
-        if out.melee_pressed {
+        if out.melee_pressed() {
             struggles += 1;
         }
     }
@@ -275,7 +275,7 @@ fn a_fighter_in_a_capture_struggles_or_spends_the_hold() {
             });
             snapshot.actor_facing = facing;
             tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-            assert!(out.melee_pressed, "a captor did nothing with its captive");
+            assert!(out.melee_pressed(), "a captor did nothing with its captive");
             let asked = attack_dir_from_axis(out.attack_axis, snapshot.actor_facing, 0.2);
             assert_eq!(
                 asked, expect,
@@ -372,7 +372,7 @@ fn a_dropped_press_does_not_stop_the_body_moving() {
     assert!(state.pending_press.is_some());
     assert!(out.locomotion.x > 0.0);
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     assert!(out.locomotion.x > 0.0);
 }
 
@@ -670,7 +670,7 @@ fn a_brain_that_has_seen_nothing_emits_neutral() {
     let mut out = ActorControlFrame::neutral();
     tick_fighter(&cfg, &mut state, &snapshot, None, &mut out);
     assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
 }
 
 /// A body standing on a ledge narrower than it can commit to walking across.
@@ -721,7 +721,7 @@ fn choosing_a_verb_cancels_the_walk_the_last_decision_left_running() {
         "the held walk had to be actively cancelled by the chosen verb, not \
          left running underneath it"
     );
-    assert!(out.jump_held, "and the verb it chose was Jump");
+    assert!(out.jump_held(), "and the verb it chose was Jump");
 }
 
 /// The other half, and the one that says the veto is not just paralysis: given
@@ -790,7 +790,7 @@ fn a_body_whose_every_option_is_fatal_takes_the_longest_lived_one() {
         "the held walk must not survive the decision, whatever the decision was"
     );
     assert!(
-        out.jump_held || out.locomotion.x != 0.0,
+        out.jump_held() || out.locomotion.x != 0.0,
         "a falling body that freezes has thrown away its last option: {out:?}"
     );
 }
@@ -809,7 +809,7 @@ fn the_jump_button_does_not_stay_held_after_the_jump() {
     let (cfg, mut state) = rig(immediate_profile());
     // Enter the decision already holding jump, as a body that jumped last time
     // would be.
-    state.held.jump_held = true;
+    state.held.set_jump_held(true);
 
     let snapshot = BrainSnapshot::idle();
     // Solid ground and a foe in reach: L2 answers with an approach, not a jump.
@@ -826,7 +826,7 @@ fn the_jump_button_does_not_stay_held_after_the_jump() {
     }
 
     assert!(
-        !out.jump_held,
+        !out.jump_held(),
         "the fighter is still holding jump a decision after it stopped choosing \
          to. One jump used to hold the button for the whole match: {out:?}"
     );
@@ -903,13 +903,13 @@ fn a_blink_choice_is_pressed_once_and_not_carried_forward() {
     // The frame a Blink decision leaves behind, and a decision far enough away
     // that the following ticks are pure carry.
     state.held = ActorControlFrame::neutral();
-    state.held.blink_pressed = true;
+    state.held.set_blink_pressed(true);
     state.ticks_until_decision = 30;
 
     let mut pressed_after = 0;
     for _ in 0..5 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        if out.blink_pressed {
+        if out.blink_pressed() {
             pressed_after += 1;
         }
     }
@@ -930,42 +930,42 @@ fn the_held_frame_carries_sustains_and_never_re_emits_an_edge() {
     let mut out = ActorControlFrame::neutral();
 
     let mut held = ActorControlFrame::neutral();
-    held.blink_pressed = true;
-    held.blink_released = true;
-    held.projectile_pressed = true;
-    held.projectile_released = true;
-    held.pogo_pressed = true;
-    held.fast_fall_pressed = true;
-    held.fly_toggle_pressed = true;
-    held.modifier_pressed = true;
-    held.special_pressed = true;
-    held.interact_pressed = true;
+    held.set_blink_pressed(true);
+    held.set_blink_released(true);
+    held.set_projectile_pressed(true);
+    held.set_projectile_released(true);
+    held.set_pogo_pressed(true);
+    held.set_fast_fall_pressed(true);
+    held.set_fly_toggle_pressed(true);
+    held.set_modifier_pressed(true);
+    held.set_special_pressed(true);
+    held.set_interact_pressed(true);
     // …and the sustains that must NOT be touched.
-    held.shield_held = true;
-    held.projectile_held = true;
-    held.blink_held = true;
-    held.modifier_held = true;
-    held.jump_held = true;
+    held.set_shield_held(true);
+    held.set_projectile_held(true);
+    held.set_blink_held(true);
+    held.set_modifier_held(true);
+    held.set_jump_held(true);
     state.held = held;
     state.ticks_until_decision = 30;
 
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
 
     assert!(
-        !out.blink_pressed
-            && !out.blink_released
-            && !out.projectile_pressed
-            && !out.projectile_released
-            && !out.pogo_pressed
-            && !out.fast_fall_pressed
-            && !out.fly_toggle_pressed
-            && !out.modifier_pressed
-            && !out.special_pressed
-            && !out.interact_pressed,
+        !out.blink_pressed()
+            && !out.blink_released()
+            && !out.projectile_pressed()
+            && !out.projectile_released()
+            && !out.pogo_pressed()
+            && !out.fast_fall_pressed()
+            && !out.fly_toggle_pressed()
+            && !out.modifier_pressed()
+            && !out.special_pressed()
+            && !out.interact_pressed(),
         "an edge survived the carry and will fire again next tick: {out:?}"
     );
     assert!(
-        out.shield_held && out.projectile_held && out.blink_held && out.modifier_held,
+        out.shield_held() && out.projectile_held() && out.blink_held() && out.modifier_held(),
         "a SUSTAIN was cleared — a held button that lets go between decisions is \
          a fighter that cannot block: {out:?}"
     );
@@ -1003,10 +1003,10 @@ fn a_launch_before_the_grab_press_can_take_the_foe_out_of_reach() {
         view.actors[0].half_extent = Vec2::new(12.0, 20.0);
         let mut out = ActorControlFrame::neutral();
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        assert!(!out.grab_pressed);
+        assert!(!out.grab_pressed());
         view.actors[0].vel.x = speed;
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        assert_eq!(out.grab_pressed, reaches);
+        assert_eq!(out.grab_pressed(), reaches);
         assert_eq!(state.apm.presses, u32::from(reaches));
         assert!(state.pending_press.is_none());
     }
@@ -1036,7 +1036,7 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     state.ticks_until_decision = 30;
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
 
-    assert!(out.melee_pressed, "the press never came out");
+    assert!(out.melee_pressed(), "the press never came out");
     assert_eq!(
         out.melee_strength_hint,
         ambition_platformer2d_core::AttackStrengthHint::Smash,
@@ -1065,7 +1065,7 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     state.ticks_until_decision = 30;
     let mut out = ActorControlFrame::neutral();
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(out.special_pressed && !out.melee_pressed);
+    assert!(out.special_pressed() && !out.melee_pressed());
 }
 
 #[test]
@@ -1121,12 +1121,12 @@ fn a_new_decision_does_not_reaim_a_pending_attack() {
 
     state.ticks_until_decision = 1;
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(!out.melee_pressed);
+    assert!(!out.melee_pressed());
     let waiting_axis = out.attack_axis;
 
     state.ticks_until_decision = 1;
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(out.melee_pressed);
+    assert!(out.melee_pressed());
     assert_eq!(
         state.pending_press.as_ref().map(|press| press.binding),
         Some(snapshot.attack_kit[0].binding),
@@ -1147,7 +1147,7 @@ fn a_due_press_keeps_its_steering_and_the_new_hop_waits() {
     let (cfg, mut state) = rig(immediate_profile());
     let mut out = ActorControlFrame::neutral();
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(out.jump_pressed);
+    assert!(out.jump_pressed());
     assert!(state.pending_press.is_none());
 
     let (_, mut state) = rig(immediate_profile());
@@ -1161,8 +1161,8 @@ fn a_due_press_keeps_its_steering_and_the_new_hop_waits() {
         move_ticks: 10,
     });
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(out.melee_pressed);
-    assert!(!out.jump_pressed);
+    assert!(out.melee_pressed());
+    assert!(!out.jump_pressed());
     assert_eq!(out.locomotion, steer);
 }
 
@@ -1578,9 +1578,9 @@ fn a_smash_keeps_the_button_down_after_the_press() {
     state.ticks_until_decision = 30;
 
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(out.melee_pressed, "the press never came out");
+    assert!(out.melee_pressed(), "the press never came out");
     assert!(
-        out.melee_held,
+        out.melee_held(),
         "the charge was armed and the button was already up on the press frame — \
          the move freezes at its hold point and asks what Attack is doing"
     );
@@ -1589,10 +1589,10 @@ fn a_smash_keeps_the_button_down_after_the_press() {
     // depended on another decision to release it would hold through a rewind.
     for tick in 0..3 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        assert!(out.melee_held, "the charge let go on tick {tick} of 3");
+        assert!(out.melee_held(), "the charge let go on tick {tick} of 3");
     }
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-    assert!(!out.melee_held, "the charge never released");
+    assert!(!out.melee_held(), "the charge never released");
 }
 
 /// A CHARGE IS ARMED ONLY WHERE THE CHARGED STRIKE STILL MEETS THE FOE: a foe
@@ -1655,7 +1655,7 @@ fn a_charge_is_released_before_the_foe_leaves_it() {
         state.ticks_until_decision = 30;
         let mut out = ActorControlFrame::neutral();
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        out.melee_held
+        out.melee_held()
     };
     assert!(held_after(0.0), "a foe standing in the smash let go of the charge");
     assert!(
@@ -1677,8 +1677,8 @@ fn an_ordinary_press_holds_nothing() {
     state.ticks_until_decision = 30;
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
 
-    assert!(out.melee_pressed, "the press never came out");
-    assert!(!out.melee_held, "a jab held the button down");
+    assert!(out.melee_pressed(), "the press never came out");
+    assert!(!out.melee_held(), "a jab held the button down");
 }
 
 /// ⭐ D184: A BODY OFF EITHER LEDGE MUST STEER BACK TOWARD THE STAGE.
@@ -1755,7 +1755,7 @@ fn a_body_below_the_stage_asks_to_rise() {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
         // `LocalAxes` +y is TOWARD THE FEET under `gravity_down = (0,1)`, so
         // "up" is NEGATIVE y — and a jump press is the other way to ask.
-        if out.jump_pressed || out.jump_held || out.locomotion.y < 0.0 {
+        if out.jump_pressed() || out.jump_held() || out.locomotion.y < 0.0 {
             asked_to_rise = true;
             break;
         }
@@ -1781,7 +1781,7 @@ fn a_body_below_the_stage_asks_to_rise() {
     for _ in 0..16 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&grounded), &mut out);
         assert!(
-            !(out.jump_pressed || out.jump_held || out.locomotion.y < 0.0),
+            !(out.jump_pressed() || out.jump_held() || out.locomotion.y < 0.0),
             "a body standing at centre asked to RISE, so the arm above cannot \
              distinguish a recovering fighter from an ordinary one"
         );
@@ -1822,7 +1822,7 @@ fn every_published_level_below_the_stage_asks_to_rise() {
         let mut rises = 0;
         for _ in 0..120 {
             tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-            if out.jump_pressed || out.jump_held || out.locomotion.y < 0.0 {
+            if out.jump_pressed() || out.jump_held() || out.locomotion.y < 0.0 {
                 rises += 1;
             }
         }
@@ -1978,8 +1978,8 @@ fn a_kit_that_cannot_reach_presses_the_move_that_closes_the_distance() {
     let mut pressed_melee = false;
     for _ in 0..120 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        pressed_special |= out.special_pressed;
-        pressed_melee |= out.melee_pressed;
+        pressed_special |= out.special_pressed();
+        pressed_melee |= out.melee_pressed();
     }
     assert!(
         pressed_special,
@@ -2048,12 +2048,12 @@ fn first_unreflected_field(frame: &ActorControlFrame, mirror: &ActorControlFrame
         }
     }
     let buttons = [
-        ("melee_pressed", frame.melee_pressed, mirror.melee_pressed),
-        ("melee_held", frame.melee_held, mirror.melee_held),
-        ("melee_released", frame.melee_released, mirror.melee_released),
-        ("jump_pressed", frame.jump_pressed, mirror.jump_pressed),
-        ("jump_held", frame.jump_held, mirror.jump_held),
-        ("burst_pressed", frame.burst_pressed, mirror.burst_pressed),
+        ("melee_pressed", frame.melee_pressed(), mirror.melee_pressed()),
+        ("melee_held", frame.melee_held(), mirror.melee_held()),
+        ("melee_released", frame.melee_released(), mirror.melee_released()),
+        ("jump_pressed", frame.jump_pressed(), mirror.jump_pressed()),
+        ("jump_held", frame.jump_held(), mirror.jump_held()),
+        ("burst_pressed", frame.burst_pressed(), mirror.burst_pressed()),
         ("fire", frame.fire.is_some(), mirror.fire.is_some()),
     ];
     for (name, a, b) in buttons {
@@ -2167,7 +2167,7 @@ fn a_recovering_body_below_the_top_does_not_steer_under_the_floor() {
             ambition_characters::perception::Perceived::cheating(&view),
             &mut out,
         );
-        assert!(out.jump_held, "a recovery jumps");
+        assert!(out.jump_held(), "a recovery jumps");
         (out.locomotion.x, out.facing)
     };
     for side in [1.0_f32, -1.0] {
@@ -2248,7 +2248,7 @@ fn drive(
         });
         let pending = state.pending_press.as_ref().map(|pending| pending.binding);
         tick_fighter(&cfg, &mut state, &snapshot, Some(view), &mut out);
-        if out.melee_pressed {
+        if out.melee_pressed() {
             let binding = pending.expect("a press comes from an armed attack");
             presses.push((tick, binding));
             if body.plays {
@@ -2401,7 +2401,7 @@ fn native_move_replacement_ends_the_selected_charge_on_the_same_tick() {
 
     let mut out = ActorControlFrame::neutral();
     tick_fighter(&cfg, &mut state, &snapshot, Some(&scene(300.0, 340.0)), &mut out);
-    assert!(!out.melee_held && !out.special_held);
+    assert!(!out.melee_held() && !out.special_held());
     assert_eq!(state.charge_hold_ticks, 0);
     assert_eq!(state.own_attack, None);
     assert_eq!(state.refused, None);
@@ -2592,7 +2592,7 @@ fn a_press_that_matures_in_hitstun_waits_for_the_first_actionable_tick() {
     for tick in 0..6 {
         tick_fighter(&cfg, &mut state, &snapshot, Some(&reeling), &mut out);
         assert!(
-            !out.melee_pressed,
+            !out.melee_pressed(),
             "tick {tick}: a reeling body pressed into the gate"
         );
         assert_eq!(
@@ -2613,7 +2613,7 @@ fn a_press_that_matures_in_hitstun_waits_for_the_first_actionable_tick() {
     let free = scene(300.0, 340.0);
     tick_fighter(&cfg, &mut state, &snapshot, Some(&free), &mut out);
     assert!(
-        out.melee_pressed,
+        out.melee_pressed(),
         "the buffered press never came out when the stun ended"
     );
     assert_eq!(state.pending_press, None);
@@ -2657,7 +2657,7 @@ fn the_buffered_press_lands_the_tick_the_stun_runs_down_not_when_the_view_says_s
             view.self_view.phase_remaining = (STUN_TICKS - tick) as f32 * DT;
         }
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        if out.melee_pressed && first_press.is_none() {
+        if out.melee_pressed() && first_press.is_none() {
             first_press = Some(tick);
         }
     }
@@ -2685,12 +2685,12 @@ fn a_fighter_with_an_engagement_notices_its_foe_before_it_fights() {
     let mut out = ActorControlFrame::neutral();
     for _ in 0..60 {
         tick_fighter(&cfg, &mut state, &far, Some(&view), &mut out);
-        assert!(!out.melee_pressed && !state.is_noticing(), "it acted on a foe out of its radius");
+        assert!(!out.melee_pressed() && !state.is_noticing(), "it acted on a foe out of its radius");
     }
     let mut ticks = Vec::new();
     for tick in 0..60 {
         tick_fighter(&cfg, &mut state, &near, Some(&view), &mut out);
-        ticks.push((tick, state.is_noticing(), out.melee_pressed));
+        ticks.push((tick, state.is_noticing(), out.melee_pressed()));
     }
     let noticing = ticks.iter().take_while(|(_, noticing, _)| *noticing).count();
     assert!((14..=16).contains(&noticing), "it stands for its 0.25 s notice beat: {noticing} ticks");
@@ -2786,7 +2786,7 @@ fn a_form_change_needs_space_from_every_opponent() {
         let mut out = ActorControlFrame::neutral();
         (0..30).any(|_| {
             tick_fighter(&cfg, &mut state, &kit, Some(view), &mut out);
-            out.special_pressed
+            out.special_pressed()
         })
     };
     let mut view = scene(300.0, 700.0);
@@ -2820,7 +2820,7 @@ fn a_fighter_can_use_an_unopposed_heal_but_will_not_spend_health_to_rest() {
         let mut out = ActorControlFrame::neutral();
         (0..30).any(|_| {
             tick_fighter(&cfg, &mut state, &kit, Some(&view), &mut out);
-            out.special_pressed
+            out.special_pressed()
         })
     };
     assert!(presses(5, 10, 400.0));
@@ -2862,7 +2862,7 @@ fn a_better_cpu_plays_more_of_its_riff() {
                 });
                 let mut out = ActorControlFrame::neutral();
                 tick_fighter(&cfg, &mut state, &snapshot, None, &mut out);
-                match out.special_pressed.then(|| beats.press(t, judged)).flatten() {
+                match out.special_pressed().then(|| beats.press(t, judged)).flatten() {
                     Some(BeatPress::Played(index)) => {
                         judged |= 1 << index;
                         hits += 1;

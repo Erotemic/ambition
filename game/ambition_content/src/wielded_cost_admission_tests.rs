@@ -89,7 +89,7 @@ fn press(app: &mut App, body: Entity, aim: ae::LocalAxes) -> (f32, f32, usize) {
     let before = app.world().get::<ae::BodyKinematics>(body).unwrap().pos;
     {
         let mut control = app.world_mut().get_mut::<ActorControl>(body).unwrap();
-        control.0.melee_pressed = true;
+        control.0.set_melee_pressed(true);
         control.0.aim = aim;
     }
     app.world_mut().run_schedule(Sim);

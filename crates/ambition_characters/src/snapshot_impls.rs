@@ -590,9 +590,9 @@ impl SnapshotCursor for crate::brain::Brain {
                 put_f32(out, state.held.locomotion.x);
                 put_f32(out, state.held.locomotion.y);
                 put_f32(out, state.held.facing);
-                put_bool(out, state.held.jump_held);
-                put_bool(out, state.held.shield_held);
-                put_bool(out, state.held.melee_held);
+                put_bool(out, state.held.jump_held());
+                put_bool(out, state.held.shield_held());
+                put_bool(out, state.held.melee_held());
                 // The charge in flight. `melee_held` above is DERIVED from it,
                 // so projecting only the button would let two brains agree on
                 // this tick's press and disagree about how much longer the smash
@@ -932,9 +932,6 @@ impl SnapshotState for crate::control::ActorControl {
         put_bool(out, f.holds_floor_edge);
         put_vec2(out, f.velocity_target.vec());
         put_f32(out, f.facing);
-        put_bool(out, f.melee_pressed);
-        put_bool(out, f.melee_held);
-        put_bool(out, f.melee_released);
         // ⛔ A BYTE, NOT A BOOL, and this is the schema change: the strength
         // hint became three-valued (`Auto`/`Tilt`/`Smash`) so a tilt-stick can
         // force a tilt at full deflection. Encoding it as the old bool would
@@ -968,43 +965,10 @@ impl SnapshotState for crate::control::ActorControl {
         }
         put_vec2(out, f.attack_axis.vec());
         put_bool(out, f.attack_axis_from_aim_stick);
-        for b in [
-            f.jump_pressed,
-            f.jump_held,
-            f.jump_released,
-            f.burst_pressed,
-            f.interact_pressed,
-            f.shield_held,
-            f.special_pressed,
-            // The special SUSTAIN, and it is rollback state for the same reason
-            // `shield_held` above it is: a chargeable neutral special reads it
-            // every tick, so a resimulated tick that lost it would release a
-            // charge the original tick was still holding.
-            f.special_held,
-            f.pogo_pressed,
-            f.fast_fall_pressed,
-            f.fly_toggle_pressed,
-            f.projectile_pressed,
-            f.projectile_held,
-            f.projectile_released,
-            f.blink_pressed,
-            f.blink_held,
-            f.blink_released,
-            // The sustained modifier is rollback state like any other control
-            // level: a body's rules read it every tick, so a resimulated tick that
-            // lost it would diverge from the one it is replacing.
-            f.modifier_held,
-            f.modifier_pressed,
-            // The capture EDGE. An edge is rollback state exactly like a level:
-            // a resimulated tick that lost the press would not attempt the grab
-            // the original tick attempted, and the two histories diverge at the
-            // relationship rather than at a pixel.
-            f.grab_pressed,
-            // Same argument as the grab edge: a lost taunt press replays as a
-            // body that never taunted, and the two histories diverge.
-            f.taunt_pressed,
-        ] {
-            put_bool(out, b);
+        // An edge is rollback state as a level is: a resimulated tick that lost
+        // a press would not make the attempt that the original tick made.
+        for bits in f.verbs.to_bits() {
+            put_u32(out, bits);
         }
         put_vec2(out, f.blink_quick_dir.vec());
         put_vec2(out, f.blink_aim_step.vec());
@@ -1018,9 +982,6 @@ impl SnapshotState for crate::control::ActorControl {
         let holds_floor_edge = r.bool()?;
         let velocity_target = ae::WorldVec2(r.vec2()?);
         let facing = r.f32()?;
-        let melee_pressed = r.bool()?;
-        let melee_held = r.bool()?;
-        let melee_released = r.bool()?;
         let melee_strength_hint = match r.u8()? {
             0 => ae::AttackStrengthHint::Auto,
             1 => ae::AttackStrengthHint::Tilt,
@@ -1043,10 +1004,8 @@ impl SnapshotState for crate::control::ActorControl {
         };
         let attack_axis = ae::LocalAxes::from_vec(r.vec2()?);
         let attack_axis_from_aim_stick = r.bool()?;
-        let mut flags = [false; 21];
-        for f in flags.iter_mut() {
-            *f = r.bool()?;
-        }
+        // A bit that names no verb is a stream from another schema.
+        let verbs = ae::ActionEdges::from_bits([r.u32()?, r.u32()?, r.u32()?])?;
         Some(crate::control::ActorControl(ActorControlFrame {
             locomotion,
             holds_floor_edge,
@@ -1057,35 +1016,12 @@ impl SnapshotState for crate::control::ActorControl {
             undamped_locomotion: None,
             velocity_target,
             facing,
-            melee_pressed,
-            melee_held,
-            melee_released,
             melee_strength_hint,
             ranged_aim_held,
             fire,
             attack_axis,
             attack_axis_from_aim_stick,
-            jump_pressed: flags[0],
-            jump_held: flags[1],
-            jump_released: flags[2],
-            burst_pressed: flags[3],
-            interact_pressed: flags[4],
-            shield_held: flags[5],
-            special_pressed: flags[6],
-            special_held: flags[7],
-            pogo_pressed: flags[8],
-            fast_fall_pressed: flags[9],
-            fly_toggle_pressed: flags[10],
-            projectile_pressed: flags[11],
-            projectile_held: flags[12],
-            projectile_released: flags[13],
-            blink_pressed: flags[14],
-            blink_held: flags[15],
-            blink_released: flags[16],
-            modifier_held: flags[17],
-            modifier_pressed: flags[18],
-            grab_pressed: flags[19],
-            taunt_pressed: flags[20],
+            verbs,
             blink_quick_dir: ae::WorldVec2(r.vec2()?),
             blink_aim_step: ae::WorldVec2(r.vec2()?),
             aim: ae::LocalAxes::from_vec(r.vec2()?),

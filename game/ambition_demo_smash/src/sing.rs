@@ -211,7 +211,7 @@ mod tests {
             .world_mut()
             .get_mut::<ambition_platformer2d::characters::control::ActorControl>(who)
             .expect("the fixture gives every fighter a control frame");
-        frame.0.melee_pressed = true;
+        frame.0.set_melee_pressed(true);
     }
 
     /// The sleeping player has something to do: mashing wakes sooner than
@@ -268,12 +268,12 @@ mod tests {
                 .world_mut()
                 .get_mut::<ambition_platformer2d::characters::control::ActorControl>(all)
                 .expect("a control frame");
-            frame.0.melee_pressed = true;
-            frame.0.jump_pressed = true;
-            frame.0.burst_pressed = true;
-            frame.0.special_pressed = true;
-            frame.0.grab_pressed = true;
-            frame.0.projectile_pressed = true;
+            frame.0.set_melee_pressed(true);
+            frame.0.set_jump_pressed(true);
+            frame.0.set_burst_pressed(true);
+            frame.0.set_special_pressed(true);
+            frame.0.set_grab_pressed(true);
+            frame.0.set_projectile_pressed(true);
         }
         app.update();
         assert_eq!(

@@ -76,16 +76,16 @@ pub fn emit_inputs(
             }
         }
         SpecificAction::Jump => {
-            out.jump_pressed = true;
+            out.set_jump_pressed(true);
         }
         SpecificAction::DoubleJump => {
             // Engine doesn't track double-jump separately on actor
             // frames; emit a regular jump edge and let the
             // integration's double-jump gate decide.
-            out.jump_pressed = true;
+            out.set_jump_pressed(true);
         }
         SpecificAction::MeleeAttack { dir } => {
-            out.melee_pressed = true;
+            out.set_melee_pressed(true);
             out.attack_axis = ae::LocalAxes::from_vec(dir);
             // Face along the attack axis (x component).
             let axis_x = dir.x;
@@ -112,19 +112,19 @@ pub fn emit_inputs(
                 ae::LocalAxes::new(toward * (WALK_SPEED_PX_S / SPRINT_SPEED_PX_S), 0.0);
         }
         SpecificAction::Special => {
-            out.special_pressed = true;
+            out.set_special_pressed(true);
         }
         SpecificAction::Shield => {
             // a body that cannot shield is not harmed by this: the ability mask
             // gates the verb (`AbilitySet::shield`), so holding the bit on a body
             // without a guard raises nothing.
-            out.shield_held = true;
+            out.set_shield_held(true);
             out.locomotion = ae::LocalAxes::ZERO;
         }
         SpecificAction::Grab => {
             // One press, one attempt. The authored grab move owns how long the
             // attempt stays live, so there is nothing to hold here.
-            out.grab_pressed = true;
+            out.set_grab_pressed(true);
             out.locomotion = ae::LocalAxes::ZERO;
         }
         SpecificAction::CaptureAttack { forward } => {
@@ -132,7 +132,7 @@ pub fn emit_inputs(
             // capture context and turns it into a pummel or a throw; a brain
             // that reached for a capture-specific verb here would be the
             // CPU-only road this design exists without.
-            out.melee_pressed = true;
+            out.set_melee_pressed(true);
             // MIRRORED BY FACING, and it was not. `attack_axis` is a
             // STICK — `attack_dir_from_axis` computes `axis.x * facing` — so a
             // bare `+x` means *forward* only while the body faces right. A
@@ -159,7 +159,7 @@ pub fn emit_inputs(
         SpecificAction::CaptureStruggle => {
             // The same press a person mashes. A captive cannot walk, so there
             // is no locomotion to state beyond neutral.
-            out.melee_pressed = true;
+            out.set_melee_pressed(true);
             out.locomotion = ae::LocalAxes::ZERO;
         }
         SpecificAction::Dodge { .. } => {

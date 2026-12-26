@@ -451,7 +451,6 @@ voyage_rival_hull_aft scenery
 voyage_rival_hull_bow scenery
 voyage_rival_rail scenery
 voyage_rival_rig scenery
-voyage_rival_tail scenery
 voyage_ship_cannon scenery
 voyage_ship_deck scenery
 voyage_ship_hull_aft scenery

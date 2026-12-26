@@ -179,6 +179,9 @@ resident lives, `KinematicPath` and the train code.
 
 16. **The room is slow.** Agent 5 has it:
     [the frame cost of the belt](../engine/belt-frame-cost.md).
+19. **The trains look wrong in three ways** (Jon, 2026-12-26): smoke and light that
+    stay behind, a train that runs backwards, and a rider in the air who loses its
+    motion. [The reports](../game/trains-that-feel-right.md#open-seen-in-play).
 
 ## The place
 

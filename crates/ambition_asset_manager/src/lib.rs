@@ -26,7 +26,6 @@ pub mod kind;
 pub mod location;
 pub mod manifest;
 pub mod content_library;
-pub mod editor_art_refs;
 pub mod policy;
 pub mod preload;
 pub mod profile;

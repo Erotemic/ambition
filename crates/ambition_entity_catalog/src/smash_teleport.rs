@@ -38,7 +38,8 @@ pub struct TeleportParams {
     pub arrive_vfx: String,
 }
 
-/// Author a teleport event, optional intangibility, and a teleport recovery route.
+/// Author a teleport event, and optional intangibility. The recovery planner reads the distance from
+/// the event (`MoveSpec::transit`).
 ///
 /// # Panics
 ///
@@ -58,15 +59,12 @@ pub fn author_teleport(mut spec: MoveSpec, at_s: f32, params: TeleportParams) ->
             params: ParamValue::from_typed(&params).expect("teleport params serialize"),
         }),
     });
-    // Teleporting is a recovery route even though it has no launch impulse. The optional invulnerability window uses the shared move-defense helper.
+    // The optional invulnerability window uses the shared move-defense helper.
     let mut spec = spec;
     if params.intangible_s > 0.0 {
         // Do not extend the defense window past the move timeline.
         let ends = (at_s + params.intangible_s).min(spec.duration_s);
         spec = crate::authoring::invuln(spec, at_s, ends);
     }
-    spec.gates.recovery_route = Some(crate::AuthoredRecoveryRoute::Teleport {
-        distance: params.distance,
-    });
     spec
 }

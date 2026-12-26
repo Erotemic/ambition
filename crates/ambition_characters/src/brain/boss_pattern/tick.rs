@@ -84,8 +84,8 @@ pub fn tick_boss_pattern(
         BossAttackPattern::Scripted { .. } => {
             advance_scripted(cfg, state, ctx, attack_intent, phase_entered);
         }
-        BossAttackPattern::Cycle => {
-            advance_cycle(cfg, state, ctx, attack_intent);
+        BossAttackPattern::Cycle { attacks, cooldown_s, .. } => {
+            advance_cycle(attacks, *cooldown_s, state, ctx, attack_intent);
         }
     }
 
@@ -414,13 +414,14 @@ fn clamp_world_lateral_approach_to_front_wall(
 /// clear intent once the move strikes. The rest clock drains only while no move
 /// is active, yielding `move duration + rest` cadence.
 fn advance_cycle(
-    cfg: &BossPatternCfg,
+    attacks: &[BossAttackProfile],
+    cooldown_s: f32,
     state: &mut BossPatternState,
     ctx: &BossPatternContext,
     attack_intent: &mut BossAttackIntent,
 ) {
     if let Some(live) = &ctx.live_attack {
-        state.cycle_rest_remaining = cfg.cycle_attack_cooldown.max(0.05);
+        state.cycle_rest_remaining = cooldown_s.max(0.05);
         if live.striking {
             attack_intent.clear();
         } else {
@@ -437,12 +438,12 @@ fn advance_cycle(
 
     // Rested and idle: request the rotation's current profile from windup.
     // An empty attack list falls back to `full_body_pulse`.
-    let profile = if cfg.cycle_attacks.is_empty() {
+    let profile = if attacks.is_empty() {
         BossAttackProfile::Strike("full_body_pulse".to_string())
     } else {
-        let cooldown = cfg.cycle_attack_cooldown.max(0.05);
-        let idx = ((state.pattern_timer / cooldown) as usize) % cfg.cycle_attacks.len();
-        cfg.cycle_attacks[idx].clone()
+        let cooldown = cooldown_s.max(0.05);
+        let idx = ((state.pattern_timer / cooldown) as usize) % attacks.len();
+        attacks[idx].clone()
     };
     attack_intent.telegraph_profile = Some(profile);
     attack_intent.active_profile = None;

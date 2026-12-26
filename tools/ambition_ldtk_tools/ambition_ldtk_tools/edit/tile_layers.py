@@ -56,30 +56,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 # Reuse the iid allocator that already lives in area_authoring so
 # every layer instance picks up a non-colliding `<Identifier>-NNNN`
 # iid that bumps the project's `nextUid`.
+from ambition_ldtk_tools.ldtk.ids import alloc_uid
 from ambition_ldtk_tools.area_authoring import allocate_iid  # noqa: E402
-
-
-def find_tileset_def(project: dict, identifier: str) -> dict:
-    for ts in project.get("defs", {}).get("tilesets", []):
-        if ts.get("identifier") == identifier:
-            return ts
-    raise SystemExit(
-        f"tileset '{identifier}' not found in project; use `tileset add` "
-        f"first or check the spelling."
-    )
-
-
-def find_layer_def(project: dict, identifier: str) -> dict | None:
-    for layer in project.get("defs", {}).get("layers", []):
-        if layer.get("identifier") == identifier:
-            return layer
-    return None
-
-
-def alloc_uid(project: dict) -> int:
-    next_uid = int(project.get("nextUid", 1))
-    project["nextUid"] = next_uid + 1
-    return next_uid
+from ambition_ldtk_tools.ldtk.query import find_layer_def, need_tileset
 
 
 def build_tiles_layer_def(
@@ -147,8 +126,9 @@ def add_empty_layer_instance_to_levels(
             for lyr in level.get("layerInstances", [])
         ):
             continue
-        c_wid = level["pxWid"] // grid_size
-        c_hei = level["pxHei"] // grid_size
+        # As LDtk and `tileset paint` count them: a part of a cell is a cell.
+        c_wid = -(-level["pxWid"] // grid_size)
+        c_hei = -(-level["pxHei"] // grid_size)
         layer_iid, _ = allocate_iid(project, identifier)
         empty_layer = {
             "__identifier": identifier,
@@ -245,7 +225,7 @@ def main(argv=None) -> int:
         return _fail(f"ldtk file not found: {args.ldtk}")
 
     project = json.loads(args.ldtk.read_text())
-    tileset_def = find_tileset_def(project, args.tileset_identifier)
+    tileset_def = need_tileset(project, args.tileset_identifier)
 
     # Default layer identifier: <Tileset>Tiles, PascalCased. Convert
     # snake_case to PascalCase so `intro_lab` -> `IntroLabTiles`.

@@ -32,6 +32,15 @@
         label: "shuriken",
         expiry_vfx: None,
     ),
+    // The blade and the grip are 63 of the picture's 96 px.
+    "footnote_dagger": (
+        source: Sheet(target: "footnote_dagger", animation: "travel", animate: true),
+        size: FixedWidth(50.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.88, 0.90, 0.95, 1.0),
+        label: "footnote dagger",
+        expiry_vfx: None,
+    ),
     // The leader's star: half its picture's blades is 19 px.
     "windmill_shuriken": (
         source: Sheet(target: "windmill_shuriken", animation: "travel", animate: true),

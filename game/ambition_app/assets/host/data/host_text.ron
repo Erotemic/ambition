@@ -75,6 +75,7 @@
     "menu.items.activate_to_use": "Activate to use",
     "menu.items.activate_to_enable": "Off · Enable",
     "menu.items.activate_to_disable": "On · Disable",
+    "menu.items.always_works": "Unlocked · Its button always works",
     // The SYSTEM page's own rows. Each setting's label and description are the
     // settings' own.
     "menu.system.back": "< Back",

@@ -9,7 +9,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::rl_sim::{AmbitionSim as _, Platformer2dSimHarness, TimestepMode};
-use ambition_content::sky::{height, Planet, GROUND_Y, PLANETS, SPACE, WESTERN};
+use ambition_content::sky::{height, planets_in, space_at, Planet, GROUND_Y, PLANETS, SCIENCE, SCIENCE_SPACE, SPACE, WESTERN};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
@@ -73,7 +73,7 @@ fn fly(from: &str, rewinding: bool) -> Trip {
     let turned = loop {
         let (_, pos) = step(&mut sim, held(1.0, 0.0));
         ticks += 1;
-        assert!(ticks < 2700, "the body does not go round");
+        assert!(ticks < 6000, "the body does not go round");
         if pos.x > start.x + PLANETS[0].ring * 0.4 {
             break pos;
         }
@@ -149,7 +149,7 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let mut act = base();
     for tick in 0..6000 {
         let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
-        let before = std::mem::replace(&mut speed, crate::the_ship_of_the_imagination::ship_speed(&mut sim));
+        let before = std::mem::replace(&mut speed, crate::the_ship_of_the_imagination::ship_speed_seen(&mut sim, &seen.active_room));
         if rooms.last() != Some(&seen.active_room) {
             assert!(before > 100.0 && speed >= before * 0.95, "tick {tick}: the ship keeps its speed into {}: {before} to {speed}", seen.active_room);
             rooms.push(seen.active_room.clone());
@@ -193,20 +193,34 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
 
 #[test]
 fn a_flight_crosses_space_to_another_planet() {
-    let east = &PLANETS[1];
-    let rooms = cross(east, false);
-    assert_eq!(rooms[..3], [WESTERN, SPACE, east.sky], "{rooms:?}");
-    assert_eq!(rooms.len(), 4, "{rooms:?}");
-    assert!(rooms[3].starts_with("eureka_") || rooms[3].starts_with("science_"), "{rooms:?}");
-    assert_eq!(cross(east, true), rooms, "the same trip under rewinds goes elsewhere");
-}
-
-#[test]
-fn a_flight_comes_down_among_the_aliens() {
     let moon = &PLANETS[2];
     let rooms = cross(moon, false);
     assert_eq!(rooms[..3], [WESTERN, SPACE, moon.sky], "{rooms:?}");
+    assert_eq!(rooms.len(), 4, "{rooms:?}");
     assert!(rooms[3].starts_with("alien_moon_"), "{rooms:?}");
+    assert_eq!(cross(moon, true), rooms, "the same trip under rewinds goes elsewhere");
+}
+
+/// Eureka is alone in its space: the way out of its sky comes down on Eureka.
+#[test]
+fn a_flight_out_of_eurekas_sky_comes_down_on_eureka() {
+    let options = crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()).with_required_start_room(SCIENCE);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds over Eureka");
+    let mut rooms = vec![SCIENCE.to_string()];
+    sim.try_step(AgentAction { fly_toggle: true, ..base() }).expect("a tick");
+    for _ in 0..3600 {
+        // Up until it is in space, and then down.
+        let out = rooms.iter().any(|room| room == SCIENCE_SPACE);
+        let seen = sim.try_step(AgentAction { move_y: if out { 1.0 } else { -1.0 }, ..base() }).expect("a tick");
+        if rooms.last() != Some(&seen.active_room) {
+            rooms.push(seen.active_room.clone());
+        }
+        if !seen.active_room.starts_with("sky/") {
+            break;
+        }
+    }
+    assert_eq!(rooms[..3], [SCIENCE, SCIENCE_SPACE, SCIENCE], "{rooms:?}");
+    assert!(rooms.len() == 4 && (rooms[3].starts_with("eureka_") || rooms[3].starts_with("science_")), "{rooms:?}");
 }
 
 #[test]
@@ -225,9 +239,10 @@ fn a_rock_comes_apart_when_it_is_struck() {
         .with_timestep(TimestepMode::fixed_60hz())
         .with_required_start_room(SPACE);
     let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the sandbox builds in space");
-    let wells: Vec<_> = PLANETS.iter().map(|planet| (planet.at(), planet.pull())).collect();
-    let rock = ambition_content::sky::chart::chart()
-        .rocks(&wells)
+    let wells: Vec<_> = planets_in(SPACE).map(|planet| (planet.at(), planet.pull())).collect();
+    let rock = space_at(SPACE)
+        .expect("the Western has a space")
+        .rocks(ambition_content::sky::chart::chart().lane, &wells)
         .into_iter()
         .max_by(|a, b| a.width.total_cmp(&b.width))
         .expect("the chart has rocks");

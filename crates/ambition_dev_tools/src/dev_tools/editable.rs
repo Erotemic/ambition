@@ -5,187 +5,32 @@ use super::*;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 
-/// Reflected mirror of `ambition_platformer2d_core::AbilitySet` for live inspector editing.
-#[derive(Resource, Reflect, Clone, Copy, Debug)]
-#[reflect(Resource)]
-pub struct EditableAbilitySet {
-    pub unlock_all_abilities: bool,
-    pub move_horizontal: bool,
-    pub jump: bool,
-    pub variable_jump: bool,
-    pub double_jump: bool,
-    pub fast_fall: bool,
-    pub wall_jump: bool,
-    pub wall_cling: bool,
-    pub wall_climb: bool,
-    pub dash: bool,
-    pub double_dash: bool,
-    pub fly: bool,
-    pub fly_toggle: bool,
-    pub blink: bool,
-    pub precision_blink: bool,
-    pub blink_through_soft_walls: bool,
-    pub blink_through_hard_walls: bool,
-    pub unrestricted_blink: bool,
-    pub attack: bool,
-    pub pogo: bool,
-    pub directional_primary: bool,
-    pub directional_special: bool,
-    pub rebound: bool,
-    pub reset: bool,
-    pub ledge_grab: bool,
-    pub swim: bool,
-    pub glide: bool,
-    pub dodge: bool,
-    pub shield: bool,
-    pub grab: bool,
-    /// World interaction (talk / open). A dev toggle over the same ability the
-    /// character's grant list decides — see `AbilitySet::interact`.
-    pub interact: bool,
-    pub crouch: bool,
-    pub climb: bool,
-    pub morph: bool,
-    pub ranged: bool,
-    pub blink_slow: bool,
-    pub surge_dash: bool,
-    pub phase_dash: bool,
-    pub burst_dash: bool,
+macro_rules! editable_abilities {
+    ($($verb:ident: $held:ident,)+) => {
+        /// Reflected mirror of `ambition_platformer2d_core::AbilitySet` for live
+        /// inspector editing.
+        #[derive(Resource, Reflect, Clone, Copy, Debug)]
+        #[reflect(Resource)]
+        pub struct EditableAbilitySet {
+            pub unlock_all_abilities: bool,
+            $(pub $verb: bool),+
+        }
+
+        impl EditableAbilitySet {
+            pub fn as_engine(self) -> ae::AbilitySet {
+                ae::AbilitySet { $($verb: self.$verb),+ }
+            }
+        }
+
+        impl From<ae::AbilitySet> for EditableAbilitySet {
+            fn from(value: ae::AbilitySet) -> Self {
+                Self { unlock_all_abilities: true, $($verb: value.$verb),+ }
+            }
+        }
+    };
 }
 
-impl EditableAbilitySet {
-    pub fn as_engine(self) -> ae::AbilitySet {
-        ae::AbilitySet {
-            move_horizontal: self.move_horizontal,
-            jump: self.jump,
-            variable_jump: self.variable_jump,
-            double_jump: self.double_jump,
-            fast_fall: self.fast_fall,
-            wall_jump: self.wall_jump,
-            wall_cling: self.wall_cling,
-            wall_climb: self.wall_climb,
-            dash: self.dash,
-            double_dash: self.double_dash,
-            fly: self.fly,
-            fly_toggle: self.fly_toggle,
-            blink: self.blink,
-            precision_blink: self.precision_blink,
-            blink_through_soft_walls: self.blink_through_soft_walls,
-            blink_through_hard_walls: self.blink_through_hard_walls,
-            unrestricted_blink: self.unrestricted_blink,
-            attack: self.attack,
-            pogo: self.pogo,
-            directional_primary: self.directional_primary,
-            directional_special: self.directional_special,
-            rebound: self.rebound,
-            reset: self.reset,
-            ledge_grab: self.ledge_grab,
-            swim: self.swim,
-            glide: self.glide,
-            dodge: self.dodge,
-            shield: self.shield,
-            grab: self.grab,
-            interact: self.interact,
-            crouch: self.crouch,
-            climb: self.climb,
-            morph: self.morph,
-            ranged: self.ranged,
-            blink_slow: self.blink_slow,
-            surge_dash: self.surge_dash,
-            phase_dash: self.phase_dash,
-            burst_dash: self.burst_dash,
-        }
-    }
-}
-
-impl From<ae::AbilitySet> for EditableAbilitySet {
-    /// The destructure is the guard. Nothing else keeps this mirror in step with
-    /// `AbilitySet`: reading `value.field` one by one still compiles when
-    /// `AbilitySet` gets a new field. Binding every field by name with no `..`
-    /// makes a missing field an E0027 here.
-    fn from(value: ae::AbilitySet) -> Self {
-        let ae::AbilitySet {
-            move_horizontal,
-            jump,
-            variable_jump,
-            double_jump,
-            fast_fall,
-            wall_jump,
-            wall_cling,
-            wall_climb,
-            dash,
-            double_dash,
-            fly,
-            fly_toggle,
-            blink,
-            precision_blink,
-            blink_through_soft_walls,
-            blink_through_hard_walls,
-            unrestricted_blink,
-            attack,
-            pogo,
-            directional_primary,
-            directional_special,
-            rebound,
-            reset,
-            ledge_grab,
-            swim,
-            glide,
-            dodge,
-            shield,
-            grab,
-            interact,
-            crouch,
-            climb,
-            morph,
-            ranged,
-            blink_slow,
-            surge_dash,
-            phase_dash,
-            burst_dash,
-        } = value;
-        Self {
-            unlock_all_abilities: true,
-            move_horizontal,
-            jump,
-            variable_jump,
-            double_jump,
-            fast_fall,
-            wall_jump,
-            wall_cling,
-            wall_climb,
-            dash,
-            double_dash,
-            fly,
-            fly_toggle,
-            blink,
-            precision_blink,
-            blink_through_soft_walls,
-            blink_through_hard_walls,
-            unrestricted_blink,
-            attack,
-            pogo,
-            directional_primary,
-            directional_special,
-            rebound,
-            reset,
-            ledge_grab,
-            swim,
-            glide,
-            dodge,
-            shield,
-            grab,
-            interact,
-            crouch,
-            climb,
-            morph,
-            ranged,
-            blink_slow,
-            surge_dash,
-            phase_dash,
-            burst_dash,
-        }
-    }
-}
+ae::ability_table!(editable_abilities);
 
 impl Default for EditableAbilitySet {
     fn default() -> Self {

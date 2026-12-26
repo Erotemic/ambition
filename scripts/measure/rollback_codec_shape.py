@@ -44,7 +44,7 @@ SNAPSHOT_POD = re.compile(r'\bsnapshot_pod!\s*\(')
 # the three markers, so it was not in the population at all — its encoders could
 # change shape and nothing would say so. Two such files existed:
 # `ambition_sprite_sheet/src/snapshot_impls.rs` (long-standing) and
-# `ambition_body_seed/src/snapshot_impls.rs`, which D33 cut 1 created by moving
+# `ambition_platformer2d_actor_spawn/src/body_seed/snapshot_impls.rs`, which D33 cut 1 created by moving
 # the `ActorMotionPath` cursor impl out of the monolith under the orphan rule.
 # ⚠ The move is exactly how it surfaced: the monolith's file shrank and its hash
 # moved, and the impl's new home was invisible — a codec can LEAVE the ledger by

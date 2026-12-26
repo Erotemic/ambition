@@ -3,9 +3,9 @@
 //! system (fast-iteration I4/I7).
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast, BossSummon, BossSummonPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, IdlePolicy, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 use crate::strike;
@@ -29,33 +29,23 @@ pub const NUMBER: SchemaKey = SchemaKey::new(crate::PROVIDER, "gradient_cascade.
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "gradient_cascade"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![strike::once_schema(STRIKE), strike::number_schema(NUMBER)],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "cascade".into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding {
-                port: BossSpecialCast::KEY,
-                selector: KEY.into(),
-            },
-            reads: Vec::new(),
             writes: vec![STRIKE, NUMBER],
             requests: vec![BossSummonPort::KEY],
-            after: Vec::new(),
             limits: Limits {
                 max_requests: MINION_COUNT,
             },
             // An idle tick ends the strike; the number continues.
             on_idle: IdlePolicy::ResetStateExcept(vec![NUMBER]),
-            run: EntryCode::Native(cascade),
+            ..EntryDescriptor::new(
+                "cascade",
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: BossSpecialCast::KEY, selector: KEY.into() },
+                cascade,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "gradient_cascade")
     }
 }
 

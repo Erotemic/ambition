@@ -205,3 +205,69 @@ Morinu: The door was not locked. That is the whole welcome.
 -> I should go.
     Morinu: The door is that way. It was never locked.
 ===
+
+title: ninja_village_dog_honey
+---
+Honey: *turns both large ears to you*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Honey: Woof! *leans her grey muzzle on your hand*
+-> Watch the dog.
+    Honey: *one ear tips to the side, and the other stays up*
+===
+
+title: ninja_village_dog_roadie
+---
+Roadie: *looks at you, and then behind you, for more of you to herd*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Roadie: Wuff. *the white end of her tail goes left and right*
+-> Watch the dog.
+    Roadie: *walks a half circle about you and waits for you to move*
+===
+
+title: ninja_village_dog_bezoar
+---
+Bezoar: *pants, with her tongue out, and smiles*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Bezoar: Woof! *the tags on her collar ring*
+-> Watch the dog.
+    Bezoar: *sits, and the ends of her ears flop forward*
+===
+
+title: ninja_village_robot_bolt
+---
+Bolt: Inspection paused. Surface contact permitted.
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Bolt: Acknowledged.
+-> Watch the dog.
+    Bolt: *scans the hearth, logs one fire, and marks it as intended*
+===
+
+title: ninja_village_robot_fetch
+---
+Fetch: *wags its tail and looks up at you*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Fetch: *wags its tail faster*
+-> Watch the dog.
+    Fetch: *picks up a bolt from its bowl, thinks, and puts it back*
+===
+
+title: ninja_village_robot_trek
+---
+Trek: Search and rescue unit ready.
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Trek: Acknowledged.
+-> Watch the dog.
+    Trek: *counts the dogs: six. Counts again: six. Stands easier*
+===

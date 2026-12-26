@@ -173,6 +173,8 @@ fn fixture(override_track: bool) -> (App, Entity, [LiveRoomInstance; 2]) {
                 state: "song".into(),
                 entry_state: None,
                 fight_state: None,
+                flag_states: vec![ambition_audio::cue_spec::FlagMusicState { flag: "region.chapel.war".into(), state: "outro".into() }],
+                alert_states: Some(ambition_audio::cue_spec::AlertMusicStates { suspicious: None, alarmed: Some("intro".into()) }),
             }],
             ..default()
         },
@@ -617,5 +619,53 @@ fn a_delayed_boss_track_waits_for_the_authored_phase_time() {
         app.update();
         let expected = if overridden { "override" } else { "wave" };
         assert_eq!(winner(&app).choice, MusicChoice::Track(expected.into()));
+    }
+}
+
+/// A room at war plays another mix of its own song, and peace gives the first
+/// one back.
+#[test]
+fn a_world_flag_chooses_the_state_of_the_rooms_song() {
+    let (mut app, primary, rooms) = fixture(false);
+    app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
+    app.world_mut().entity_mut(primary).insert(InRoomInstance(rooms[1]));
+    for (war, state) in [(false, "song"), (true, "outro"), (false, "song")] {
+        app.world_mut()
+            .resource_mut::<ambition_persistence::save::AmbitionGameSave>()
+            .data_mut()
+            .set_flag("region.chapel.war", war);
+        app.update();
+        let MusicChoice::Cue { id, state: chosen, .. } = &winner(&app).choice else {
+            panic!("the chapel plays its cue");
+        };
+        assert_eq!((id.as_str(), chosen.as_str()), ("destination", state), "war is {war}");
+    }
+}
+
+/// The song of a room follows its guards, and a flag comes before them.
+#[test]
+fn an_alarmed_room_changes_its_song_until_it_is_calm() {
+    use ambition_audio::cue_spec::RoomAlert;
+    let (mut app, primary, rooms) = fixture(false);
+    app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
+    app.init_resource::<ambition_audio::music::RoomAlerts>();
+    app.world_mut().entity_mut(primary).insert(InRoomInstance(rooms[1]));
+    for (alert, war, state) in [
+        (RoomAlert::Calm, false, "song"),
+        (RoomAlert::Suspicious, false, "song"),
+        (RoomAlert::Alarmed, false, "intro"),
+        (RoomAlert::Alarmed, true, "outro"),
+        (RoomAlert::Calm, false, "song"),
+    ] {
+        app.world_mut().resource_mut::<ambition_audio::music::RoomAlerts>().0.insert(rooms[1].ordinal(), alert);
+        app.world_mut()
+            .resource_mut::<ambition_persistence::save::AmbitionGameSave>()
+            .data_mut()
+            .set_flag("region.chapel.war", war);
+        app.update();
+        let MusicChoice::Cue { state: chosen, .. } = &winner(&app).choice else {
+            panic!("the chapel plays its cue");
+        };
+        assert_eq!(chosen, state, "{alert:?}, war is {war}");
     }
 }

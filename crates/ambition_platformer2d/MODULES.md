@@ -10,6 +10,7 @@
 | [`autopilot`](src/autopilot.rs) | A seat that navigation drives: the player's own body goes to a goal by the room's surface graph, with the input a person would give. |
 | [`breakable_creation`](src/breakable_creation.rs) | Correlated native breakable creation in every body request phase. |
 | [`demo_shell`](src/demo_shell.rs) | The launcher conventions a demo's own standalone shell speaks. |
+| [`doors_in_reach`](src/doors_in_reach.rs) | Which doors of a wide room a player goes to, and which they only pass. |
 | [`engine_preset`](src/engine_preset.rs) | The engine group a game composes: the core simulation and the optional domains this build selects. |
 | [`game_assets`](src/game_assets/mod.rs) | Install the asset resources required by generic platformer presentation. |
 | [`object_creation`](src/object_creation.rs) | One checked batch of actors and props: every object is built, or none is. |
@@ -19,7 +20,7 @@
 | [`session`](src/session.rs) | Canonical live session-world surface. |
 | [`world_flow`](src/world_flow/mod.rs) | Prepare room assets and covers for visible platformer hosts. |
 
-_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_13 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

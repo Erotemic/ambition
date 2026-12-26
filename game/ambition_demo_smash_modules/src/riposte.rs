@@ -10,9 +10,9 @@
 //! a fault and not a cut that does nothing.
 
 use ambition_combat_port::{BodyStrike, BodyStrikePort, FighterSpecial, FighterSpecialPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The effect key a move authors for the cut. The Smash crate installs this
@@ -22,33 +22,23 @@ pub const RIPOSTE_STRIKE: &str = "smash.riposte_strike";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "riposte"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: RIPOSTE_STRIKE.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: RIPOSTE_STRIKE.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![BodyStrikePort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(cut),
+            ..EntryDescriptor::new(
+                RIPOSTE_STRIKE,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: FighterSpecialPort::KEY, selector: RIPOSTE_STRIKE.into() },
+                cut,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "riposte")
     }
 }
 
 /// The cut a riposte's params ask for.
 pub fn cut_of(special: &FighterSpecial) -> Result<BodyStrike, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     Ok(BodyStrike {
         forward: [number("reach")?, 0.0],
         half_extent: [number("half_extents[0]")?, number("half_extents[1]")?],

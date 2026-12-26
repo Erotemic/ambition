@@ -76,7 +76,14 @@ fn a_fight_is_won_when_its_boss_and_each_boss_that_wakes_after_it_are_beaten() {
     let mut app = App::new();
     app.insert_resource(AmbitionGameSave::default());
     let mut arena = RoomSpec::new("arena", ae::World::new("arena", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));
-    arena.boss_successions.push(("hall.sequel".into(), "hall.scholar".into()));
+    let mut sequel = ambition_platformer2d_world::rooms::BossSpawnSpec::from(ambition_entity_catalog::placements::BossBrain::Dormant);
+    sequel.wakes_after = Some("hall.scholar".into());
+    arena.boss_spawns.push(ambition_platformer2d_world::rooms::Authored::new(
+        "hall.sequel",
+        "sequel",
+        ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(20.0)),
+        sequel,
+    ));
     ambition_platformer2d_world::rooms::insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("arena", vec![arena], Vec::new()));
     let won = |world: &World| encounter_won(world, &[AuthoredArg::Name("hall.scholar".into())]);
     let won_in = |world: &World, room| encounter_won_in(world, room, &[AuthoredArg::Name("hall.scholar".into())]);

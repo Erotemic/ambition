@@ -360,7 +360,7 @@ fn mirror_into(
 
     *active = shown;
     *confirm_action = dialogue.confirm_action();
-    *can_close = dialogue.settings().close_on_back;
+    *can_close = dialogue.can_close();
     *input_owner = dialogue.input_owner();
     // The box's conversation: the one its input owner drives.
     let next_instance = conversation

@@ -497,7 +497,7 @@ impl Plugin for CombatSchedulePlugin {
             TechniqueOffer {
                 owner: "ambition_combat::vitality",
                 params: TechniqueParams::Checked(
-                    check_hydrates::<ambition_entity_catalog::smash_vitality::VitalityParams>,
+                    ambition_entity_catalog::smash_vitality::check_vitality_params,
                 ),
                 references: NestedReferences::None,
                 delivery: TechniqueDelivery::Action,

@@ -820,6 +820,7 @@ mod tests {
             index: 0,
             sheet: Some("cart".into()),
             front: true,
+            gear: None,
         }).id();
         app.world_mut().entity_mut(piece).insert((
             PortalCarryOrder::Entry(rail),

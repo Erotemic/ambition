@@ -36,6 +36,7 @@ pub mod receipts;
 pub mod resources;
 pub use ambition_replay_messages as replay_messages;
 pub mod rollback_registration;
+pub mod room_metadata;
 pub mod sim_random;
 pub mod rollback_kind;
 pub use ambition_snapshot::{snapshot, snapshot_marker, snapshot_pod, snapshot_unit_enum};
@@ -72,7 +73,7 @@ pub(crate) fn default_true() -> bool {
 pub use abilities::{AbilityGrant, AbilitySet, ActorFootwork, MatchAbilities, MatchBody};
 pub use developer_powers::DeveloperPowers;
 pub use ability_projection::{project_body_abilities, AbilityContribution, AbilityContributions};
-pub use bevy_math::Vec2;
+pub use bevy_math::{Mat2, Vec2};
 pub use carried_component::CarriedComponent;
 pub use effects::{BodyEffects, EffectApplication, EffectSource, NumericAttribute, NumericOp};
 pub use body_clusters::{
@@ -140,7 +141,7 @@ pub use movement::{
     integrate_normal_spine, knock_off_ledge, resolve_burst_maneuver, resolve_shield, step_motion,
     switch_motion_model, ActionEdges, ActionKey, ActiveMovementTuning, AdhesiveCrawlerMotion,
     MechanicalDomain, MechanicalEditAdmission, MechanicalEditSet, PendingMechanicalEdits,
-    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AxisManeuverState, WallHold,
+    ArrivalMomentum, AxisHorizontalLaw, AxisJumpLaw, AxisLocomotion, AirDodgeAim, AxisManeuverState, BlinkHold, Evade, WallHold,
     AxisSweptMotion, AxisSweptParams, Balance, BlinkEvent, BodyContactBlocker, BodyContactField,
     BodyFrameOutput, BodyReset, BodyStepStamp, BodyMotionFacts, BodySpawnShape, BurstManeuver, CrawlAttachment, CrawlerParams, CrawlerState,
     DepthOcclusions, Edge, FlightTuning, FootstoolTuning, FrameEvents, GroundContactTransition,

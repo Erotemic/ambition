@@ -14,13 +14,13 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.29, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.29, end_s: 0.34, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (34.0, 7.0), half_extents: (15.0, 3.2)),
+                            shape: Rect(offset: (42.6, 13.6), half_extents: (18.8, 8.8)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 174.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.18)),
                         )]),
                         (start_s: 0.34, end_s: 0.51, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (38.0, 7.0), half_extents: (15.0, 3.2)),
+                            shape: Rect(offset: (47.6, 13.6), half_extents: (18.8, 8.8)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 174.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.18)),
@@ -49,13 +49,13 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.78, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.78, end_s: 0.87, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Circle(offset: (40.0, 11.0), radius: 6.0),
+                            shape: Circle(offset: (50.1, 13.8), radius: 7.5),
                             depicted_by_owner: true,
                             damage: 2, knockback: 250.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, 0.26)),
                         )]),
                         (start_s: 0.87, end_s: 0.98, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Circle(offset: (41.0, 25.0), radius: 6.0),
+                            shape: Circle(offset: (51.4, 31.3), radius: 7.5),
                             depicted_by_owner: true,
                             damage: 2, knockback: 250.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, 0.26)),

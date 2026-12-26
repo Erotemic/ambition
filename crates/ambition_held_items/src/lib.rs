@@ -1522,6 +1522,7 @@ fn lies_where_placed(
 pub fn pickup_held_item_system(
     mut commands: Commands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     mut bodies: Query<(&mut ActorControl, &BodyKinematics, RepertoireQuery)>,
     mut grounds: Query<
         (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>,
@@ -1533,6 +1534,9 @@ pub fn pickup_held_item_system(
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
 ) {
     for player in driven.entities() {
+        if locks.locked(player) {
+            continue;
+        }
         let Ok((mut control, kin, mut repertoire)) = bodies.get_mut(player) else {
             continue;
         };
@@ -1541,7 +1545,7 @@ pub fn pickup_held_item_system(
             continue;
         }
         // Gameplay authority is the body's brain-resolved `ActorControl`.
-        if !control.0.melee_pressed {
+        if !control.0.melee_pressed() {
             continue;
         }
         // The reach of the body is its collision box, as its last step turned it.
@@ -1581,7 +1585,7 @@ pub fn pickup_held_item_system(
         // systems — blink/grapple/gun — read `melee_pressed` there). Raw slot
         // input is immutable intent for this tick; action consumers arbitrate
         // on body state and commit by spending the semantic control edge.
-        control.0.melee_pressed = false;
+        control.0.set_melee_pressed(false);
     }
 }
 
@@ -1769,6 +1773,7 @@ impl BagSpendsSinceCheckpoint {
 pub fn throw_held_item_system(
     mut commands: SessionCommands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     // With the live room the thrower is in: a minted throw lands there.
     mut bodies: Query<
@@ -1794,6 +1799,9 @@ pub fn throw_held_item_system(
         return;
     }
     for player in driven.entities() {
+        if locks.locked(player) {
+            continue;
+        }
         let Ok((mut control, kin, mut repertoire, room, (gesture, tuning, ground))) = bodies.get_mut(player) else {
             continue;
         };
@@ -1810,17 +1818,17 @@ pub fn throw_held_item_system(
         // A THROW sends the item forward and up; a Z-DROP (Grab, while holding) lets
         // it go where the body is standing, with nothing added. Both are the SAME
         // custody transition, `Held → InWorld`.
-        let release = if control.0.grab_pressed {
-            control.0.grab_pressed = false;
+        let release = if control.0.grab_pressed() {
+            control.0.set_grab_pressed(false);
             Release::Drop
-        } else if control.0.melee_pressed
+        } else if control.0.melee_pressed()
         // Shield+Attack throws anything; plain Attack throws only items whose
         // authored `use_behavior` opts in, leaving `UseSystem` abilities to
         // their own systems.
-        && (control.0.shield_held || held.spec.throws_on_plain_attack())
+        && (control.0.shield_held() || held.spec.throws_on_plain_attack())
         {
             // The throw IS this press's action — see the note on the signature.
-            control.0.melee_pressed = false;
+            control.0.set_melee_pressed(false);
             Release::Throw
         } else {
             // ⛔⛔ `continue`, NOT `return`: this loop is over every DRIVEN body.
@@ -1840,7 +1848,7 @@ pub fn throw_held_item_system(
                 control_facing,
                 ground.map(|g| g.on_ground).unwrap_or(true),
                 true,
-                frame.melee_held,
+                frame.melee_held(),
                 false,
                 frame.melee_strength_hint,
             )
@@ -2095,6 +2103,7 @@ pub fn ability_aim_world(
 /// discharge unchanged.
 pub fn fire_held_ranged_system(
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     bodies: Query<(
         &ActorControl,
         &BodyKinematics,
@@ -2104,11 +2113,14 @@ pub fn fire_held_ranged_system(
     mut actions: MessageWriter<ambition_characters::brain::ActorActionMessage>,
 ) {
     for subject in driven.entities() {
+        if locks.locked(subject) {
+            continue;
+        }
         let Ok((control, kin, resolved_frame, held)) = bodies.get(subject) else {
             continue;
         };
         let c = control.0;
-        if !c.melee_pressed || c.shield_held {
+        if !c.melee_pressed() || c.shield_held() {
             continue;
         }
         let Some(ranged) = held.spec.ranged.clone() else {

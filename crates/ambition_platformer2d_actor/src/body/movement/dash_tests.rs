@@ -3,8 +3,8 @@
 //! body owns the burst — a possessing human and an AI brain dash identically
 //! because both only set `burst_pressed` (invariants I2/I3).
 use super::*;
-use ambition_body_seed::clusters::SeedActorMut;
-use ambition_body_seed::{ActorBody, ActorClusterSeed};
+use ambition_platformer2d_actor_spawn::body_seed::clusters::SeedActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::{ActorBody, ActorClusterSeed};
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_entity_catalog::placements::CharacterBrain;
 
@@ -57,14 +57,15 @@ fn dash_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_dash: boo
     let mut em = seed.as_actor_mut();
     let mut frame = ActorControlFrame::neutral();
     frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
-    frame.burst_pressed = true;
+    frame.set_burst_pressed(true);
     frame.facing = 1.0;
     let dt = 1.0 / 60.0;
     for _ in 0..ticks {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -73,10 +74,6 @@ fn dash_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_dash: boo
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut ambition_characters::actor::BodyCombat::default(),
-            // Not tumbling — these fixtures are about the dash, not the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );
@@ -127,10 +124,11 @@ fn a_non_surface_walker_keeps_its_frame_normal_live_under_gravity() {
         seed.kin.pos = ae::Vec2::new(0.0, 40.0);
         let mut model = ambition_platformer2d_core::movement::MotionModel::default();
         let mut em = seed.as_actor_mut();
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             1.0 / 60.0,
-            false,
+            Default::default(),
             ActorControlFrame::neutral(),
             &mut model,
             ae::MotionFrame::from_direction(gravity, ae::GRAVITY),
@@ -139,10 +137,6 @@ fn a_non_surface_walker_keeps_its_frame_normal_live_under_gravity() {
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut ambition_characters::actor::BodyCombat::default(),
-            // Not tumbling — these fixtures are about the dash, not the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );
@@ -183,10 +177,11 @@ fn walk_run_staggered(sprite_content: &ambition_sprite_sheet::SpriteContent, mut
     frame.facing = 1.0;
     let dt = 1.0 / 60.0;
     for _ in 0..ticks {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -195,10 +190,6 @@ fn walk_run_staggered(sprite_content: &ambition_sprite_sheet::SpriteContent, mut
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut combat,
-            // Not tumbling — these fixtures are about the dash, not the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );
@@ -282,11 +273,12 @@ fn an_uncapable_body_does_not_burst_and_just_walks() {
     let mut em = seed.as_actor_mut();
     let mut frame = ActorControlFrame::neutral();
     frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
-    frame.burst_pressed = true;
-    em.update(
+    frame.set_burst_pressed(true);
+    super::update_actor(
+        &mut em,
         &world,
         1.0 / 60.0,
-        false,
+        Default::default(),
         frame,
         &mut model,
         ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -295,10 +287,6 @@ fn an_uncapable_body_does_not_burst_and_just_walks() {
         ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
         None,
         &mut ambition_characters::actor::BodyCombat::default(),
-        // Not tumbling — this fixture is not about the floor game.
-        false,
-        // In play — a body waiting out a death window does not move at all.
-        false,
         ae::BodyContactField::NONE,
         None,
     );
@@ -341,10 +329,11 @@ fn an_aerial_body_steers_toward_its_velocity_target_through_the_flight_limb() {
     frame.velocity_target = ae::WorldVec2::new(300.0, 0.0);
     let dt = 1.0 / 60.0;
     for _ in 0..60 {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -353,10 +342,6 @@ fn an_aerial_body_steers_toward_its_velocity_target_through_the_flight_limb() {
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut ambition_characters::actor::BodyCombat::default(),
-            // Not tumbling — these fixtures are about the dash, not the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );
@@ -421,7 +406,7 @@ fn fly_toggle_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_fly
         let mut frame = ActorControlFrame::neutral();
         // The toggle is a rising EDGE, so it is pressed on the first tick only;
         // afterwards the body climbs on its locomotion intent.
-        frame.fly_toggle_pressed = tick == 0;
+        frame.set_fly_toggle_pressed(tick == 0);
         //  `velocity_target`, not the locomotion axes — and finding that
         // out is half of what this test is for. A grounded-base flyer that
         // toggles into flight is steered by the free-mover limb, exactly like a
@@ -430,10 +415,11 @@ fn fly_toggle_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_fly
         // not "walking with the up axis".
         frame.velocity_target = ae::WorldVec2::new(0.0, -260.0);
         frame.facing = 1.0;
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -442,10 +428,6 @@ fn fly_toggle_run(sprite_content: &ambition_sprite_sheet::SpriteContent, can_fly
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut ambition_characters::actor::BodyCombat::default(),
-            // Not tumbling — these fixtures are about the dash, not the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );

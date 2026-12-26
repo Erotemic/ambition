@@ -22,6 +22,17 @@ pub struct LdtkProject {
 #[derive(bevy::prelude::Resource, Clone, Debug)]
 pub struct ActiveLdtkProject(pub LdtkProject);
 
+impl LdtkProject {
+    /// Drop the cells of each layer. The rooms hold their terrain already, and
+    /// a big world's cells are tens of megabytes; only a reload reads them again.
+    pub fn release_cells(&mut self) {
+        for layer in self.levels.iter_mut().flat_map(|level| &mut level.layer_instances) {
+            layer.int_grid_csv = Vec::new();
+            layer.grid_tiles = Vec::new();
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct LdtkLevel {
     pub identifier: String,
@@ -96,8 +107,6 @@ pub struct LdtkFieldInstance {
     pub identifier: String,
     #[serde(rename = "__value")]
     pub value: Value,
-    #[serde(default, rename = "realEditorValues")]
-    pub real_editor_values: Vec<Value>,
 }
 
 impl LdtkLevel {

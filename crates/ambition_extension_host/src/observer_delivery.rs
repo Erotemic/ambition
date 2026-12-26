@@ -14,13 +14,7 @@ pub struct ObserverDeliveryPlan<P: Port> {
 impl<P: Port> ObserverDeliveryPlan<P> {
     pub fn new(admitted: &AdmittedExtensions) -> Self {
         Self {
-            bound: admitted
-                .0
-                .entries
-                .iter()
-                .filter(|entry| entry.descriptor.trigger.port == P::KEY)
-                .map(|entry| entry.descriptor.trigger.selector.to_string())
-                .collect(),
+            bound: admitted.0.bound_on(&P::KEY).iter().map(str::to_owned).collect(),
             port: PhantomData,
         }
     }

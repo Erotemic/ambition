@@ -219,7 +219,7 @@ impl LdtkProject {
         > = Vec::new();
         let mut boss_spawns: Vec<
             ambition_platformer2d_world::rooms::Authored<
-                ambition_entity_catalog::placements::BossBrain,
+                ambition_platformer2d_world::rooms::BossSpawnSpec,
             >,
         > = Vec::new();
         let mut debug_labels: Vec<
@@ -231,11 +231,6 @@ impl LdtkProject {
             ambition_platformer2d_world::rooms::Authored<ambition_platformer2d_world::light_source::LightSource>,
         > = Vec::new();
         let mut mount_links: Vec<(String, String)> = Vec::new();
-        let mut boss_successions: Vec<(String, String)> = Vec::new();
-        let mut boss_partners: Vec<(String, String)> = Vec::new();
-        let mut boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
-        let mut boss_wakes: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
-        let mut bosses_arriving_behind: Vec<String> = Vec::new();
         let mut chains: Vec<ae::SurfaceChain> = Vec::new();
         let mut loop_attachments: Vec<LoopAttachment> = Vec::new();
         let mut placements: Vec<ambition_platformer2d_world::placements::PlacementRecord> =
@@ -361,11 +356,6 @@ impl LdtkProject {
                         debug_labels.extend(emission.debug_labels);
                         lights.extend(emission.lights);
                         mount_links.extend(emission.mount_links);
-                        boss_successions.extend(emission.boss_successions);
-                        boss_partners.extend(emission.boss_partners);
-                        boss_presence.extend(emission.boss_presence);
-                        boss_wakes.extend(emission.boss_wakes);
-                        bosses_arriving_behind.extend(emission.bosses_arriving_behind);
                         chains.extend(emission.chains);
                         loop_attachments.extend(emission.loop_attachments);
                         placements.extend(emission.placements);
@@ -467,35 +457,30 @@ impl LdtkProject {
         // A successor names its predecessor by iid; it waits on that
         // placement's id. A ref to anything but a BossSpawn of this area is
         // refused: the successor would sleep for ever.
-        let boss_successions: Vec<(String, String)> = boss_successions
-            .into_iter()
-            .filter_map(|(successor, iid)| match boss_placement_ids.get(&iid) {
-                Some(predecessor) => Some((successor, predecessor.clone())),
-                None => {
-                    errors.push(format!(
-                        "area '{area_id}' BossSpawn `{successor}`: `wakes_after` references \
-                         entity `{iid}`, which is not a BossSpawn in this active area"
-                    ));
-                    None
-                }
-            })
-            .collect();
+        for boss in &mut boss_spawns {
+            let Some(iid) = &mut boss.payload.wakes_after else { continue };
+            match boss_placement_ids.get(iid) {
+                Some(predecessor) => *iid = predecessor.clone(),
+                None => errors.push(format!(
+                    "area '{area_id}' BossSpawn `{}`: `wakes_after` references entity `{iid}`, which is not a \
+                     BossSpawn in this active area",
+                    boss.id
+                )),
+            }
+        }
 
         // A boss fights beside an enemy of this area: its ref names that
         // EnemySpawn, whose placement id is its iid.
-        let boss_partners: Vec<(String, String)> = boss_partners
-            .into_iter()
-            .filter(|(boss, partner)| {
-                let known = enemy_spawns.iter().any(|enemy| &enemy.id == partner);
-                if !known {
-                    errors.push(format!(
-                        "area '{area_id}' BossSpawn `{boss}`: `fights_beside` references entity \
-                         `{partner}`, which is not an EnemySpawn of this active area"
-                    ));
-                }
-                known
-            })
-            .collect();
+        for boss in &boss_spawns {
+            let Some(partner) = &boss.payload.fights_beside else { continue };
+            if !enemy_spawns.iter().any(|enemy| &enemy.id == partner) {
+                errors.push(format!(
+                    "area '{area_id}' BossSpawn `{}`: `fights_beside` references entity `{partner}`, which is not \
+                     an EnemySpawn of this active area",
+                    boss.id
+                ));
+            }
+        }
 
         errors.extend(
             entity_converters::settle_riders(&mut placements, &moving_platforms)
@@ -598,11 +583,6 @@ impl LdtkProject {
             debug_labels,
             lights,
             mount_links,
-            boss_successions,
-            boss_partners,
-            boss_presence,
-            boss_wakes,
-            bosses_arriving_behind,
             placements,
             encounter_triggers,
             lock_walls,
@@ -682,7 +662,7 @@ pub struct RoomEmission {
     >,
     pub boss_spawns: Vec<
         ambition_platformer2d_world::rooms::Authored<
-            ambition_entity_catalog::placements::BossBrain,
+            ambition_platformer2d_world::rooms::BossSpawnSpec,
         >,
     >,
     pub debug_labels: Vec<
@@ -698,20 +678,6 @@ pub struct RoomEmission {
     /// `EnemySpawn` with a `mounted_on` entity-ref. Resolved into a
     /// `RidingOn`/`MountSlot` link after both actors spawn (`FeatureId` match).
     pub mount_links: Vec<(String, String)>,
-    /// Boss successions: `(successor_id, predecessor_iid)` from a `BossSpawn`
-    /// with a `wakes_after` entity-ref. The area resolves the iid to the
-    /// predecessor's placement id ([`boss_placement_ids_by_iid`]).
-    pub boss_successions: Vec<(String, String)>,
-    /// Boss partners: `(boss_id, partner_id)` from a `BossSpawn` with a
-    /// `fights_beside` entity-ref (an `EnemySpawn` of the area).
-    pub boss_partners: Vec<(String, String)>,
-    /// Boss presence: `(boss_id, condition)` from a `BossSpawn` with a
-    /// `present_when`.
-    pub boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)>,
-    /// Each boss's `wakes_when` condition, by placement id.
-    pub boss_wakes: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)>,
-    /// Each boss that arrives behind the playable plane (`arrives_in`).
-    pub bosses_arriving_behind: Vec<String>,
     /// Rideable surface chains (momentum-locomotion geometry). `SurfaceChain`
     /// emits one; generated-geometry converters (for example `SurfaceLoop`) can
     /// emit many. Folded into `World::chains`. Collision applies only to
@@ -870,7 +836,7 @@ impl RoomEmission {
 
     pub fn boss_spawn(
         authored: ambition_platformer2d_world::rooms::Authored<
-            ambition_entity_catalog::placements::BossBrain,
+            ambition_platformer2d_world::rooms::BossSpawnSpec,
         >,
     ) -> Self {
         Self {
@@ -1081,11 +1047,6 @@ impl std::fmt::Debug for LdtkVocabulary {
 /// The engine's standard LDtk vocabulary, registered through the same registry
 /// shape that content extensions use.
 ///
-/// `bevy_runtime::AmbitionLdtkRegistrationPlugin` derives its marker
-/// registrations from this vocabulary, so the two cannot disagree. The
-/// exclusion `MARKERLESS_IDENTIFIERS` holds back `SurfaceLoop` and
-/// `SurfaceRamp` (awaiting-maintainer-decision #64).
-///
 /// `contract/prover.rs` checks `ldtk_entity_contract.json` against these
 /// converters in both directions.
 /// Entities that only present the room and own no place in it: their box
@@ -1238,7 +1199,6 @@ mod tests {
                 .map(|(name, value)| LdtkFieldInstance {
                     identifier: name.to_string(),
                     value: value.clone(),
-                    real_editor_values: vec![Value::Null],
                 })
                 .collect(),
         }
@@ -1260,7 +1220,6 @@ mod tests {
                 field_instances: vec![LdtkFieldInstance {
                     identifier: "activeArea".into(),
                     value: Value::String("registry_lab".into()),
-                    real_editor_values: vec![],
                 }],
                 layer_instances: vec![LdtkLayerInstance {
                     identifier: "Ambition".into(),
@@ -1386,7 +1345,6 @@ mod tests {
         LdtkFieldInstance {
             identifier: name.to_string(),
             value,
-            real_editor_values: vec![],
         }
     }
 
@@ -1897,7 +1855,6 @@ mod tests {
         let named = |identifier: &str, value: &str| LdtkFieldInstance {
             identifier: identifier.into(),
             value: serde_json::Value::String(value.into()),
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -1949,7 +1906,6 @@ mod tests {
         let field = |identifier: &str, value: serde_json::Value| LdtkFieldInstance {
             identifier: identifier.into(),
             value,
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -1995,7 +1951,6 @@ mod tests {
         let named = |identifier: &str, value: &str| LdtkFieldInstance {
             identifier: identifier.into(),
             value: serde_json::Value::String(value.into()),
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -2183,7 +2138,6 @@ mod tests {
         let authored = path(vec![LdtkFieldInstance {
             identifier: "id".into(),
             value: serde_json::Value::String("lab_patrol_line".into()),
-            real_editor_values: Vec::new(),
         }]);
         assert_eq!(kinematic_path_lookup_id(&authored, name), "lab_patrol_line");
         assert_eq!(
@@ -2197,21 +2151,18 @@ mod tests {
         let mut fields = vec![LdtkFieldInstance {
             identifier: "character_id".into(),
             value: Value::String("goblin".into()),
-            real_editor_values: Vec::new(),
         }];
         if let Some(iid) = path_iid {
             fields.push(LdtkFieldInstance {
                 identifier: "path_ref".into(),
                 // LDtk's canonical EntityRef shape. `field_entity_ref` reads only this key.
                 value: serde_json::json!({ "entityIid": iid }),
-                real_editor_values: Vec::new(),
             });
         }
         if let Some(brain) = brain {
             fields.push(LdtkFieldInstance {
                 identifier: "brain".into(),
                 value: Value::String(brain.into()),
-                real_editor_values: Vec::new(),
             });
         }
         fields

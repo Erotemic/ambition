@@ -28,7 +28,7 @@ title: comet_hermit
     <<if verdict("world.flag_set", "comet_clerk_coming") == "satisfied">>
         Hermit: The clerk's coming. He wrote to ask what time it is here. I had to think.
     <<else>>
-        Hermit: Somebody from the blue one. I see their lights go on at night, all at once, like they've agreed on it.
+        Hermit: Somebody from a place I can't see from the porch. You came through one of those gates. You'd know who.
     <<endif>>
     <<if verdict("world.flag_set", "comet_mechanic_coming") == "satisfied">>
         Hermit: The green one's coming. I've put the good spoons where I can see them.
@@ -43,7 +43,8 @@ title: comet_hermit
         Hermit: Me. (There are six plates.) I like to set it properly.
         -> I could bring somebody.
             Hermit: To dinner? (He straightens a fork that was already straight.) I came out here for the quiet, you know.
-            Hermit: Three would do. One from each place I can see from the porch. The orange one, the blue one, and the little green one that waves.
+            Hermit: Three would do. One from the orange one, and one from the little green one that waves. I can see those from the porch.
+            Hermit: And one from somewhere I can't. There must be somewhere.
             <<command "world.set_flag" "comet_sighted" true>>
             <<command "world.set_flag" "comet_dinner_on" true>>
         -> It looks very nice.
@@ -72,7 +73,7 @@ Green Alien Mechanic: And this?
 <<present_speaker "npc_weird_hermit">>
 Hermit: The other apple.
 <<present_speaker "npc_carl_stargan">>
-Carl Stargan: Look up. Every one of us can see home from this table. I have never been at a table like that.
+Carl Stargan: Look up. Half of this table can see home from here. The other half came through a gate, and I can't find our star at all. I have never been at a table like that.
 <<present_speaker "npc_anne_druid">>
 Anne Druid: Hush, all of you, one moment. (She holds up a microphone.) I came for the quiet.
 Anne Druid: ...

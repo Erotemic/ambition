@@ -750,7 +750,8 @@ impl bevy::prelude::Plugin for BevyUiMenuRestylePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         app.init_resource::<bevy::text::RemSize>()
             .add_systems(PostUpdate, text::apply_dynamic_text.before(bevy::ui::UiSystems::Content))
-            .add_systems(PostUpdate, text::fit_menu_text.after(bevy::ui::widget::text_system));
+            .add_systems(PostUpdate, text::fit_menu_text.after(bevy::ui::widget::text_system))
+            .add_systems(PostUpdate, text::fit_menu_icons.before(bevy::ui::UiSystems::Content));
         // Every member acts on menu controls and tabs: with none (each menu
         // closed, in play) there is nothing to read or restyle.
         // Every installer of the set installs this plugin, once.

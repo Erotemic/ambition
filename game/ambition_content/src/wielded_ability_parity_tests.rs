@@ -195,8 +195,8 @@ fn run(road: Road, ability: &Ability) -> Trace {
         for (i, body) in bodies.iter().enumerate() {
             let (attack, shield, aim, movement) = press_on(tick, i);
             let mut control = app.world_mut().get_mut::<ActorControl>(*body).unwrap();
-            control.0.melee_pressed = attack;
-            control.0.shield_held = shield;
+            control.0.set_melee_pressed(attack);
+            control.0.set_shield_held(shield);
             control.0.aim = ae::LocalAxes::new(aim[0], aim[1]);
             control.0.locomotion = ae::LocalAxes::new(movement[0], movement[1]);
         }
@@ -493,11 +493,11 @@ mod transits {
             for (i, body) in bodies.iter().enumerate() {
                 let (attack, shield, aim, movement) = press_on(tick, i);
                 let mut control = app.world_mut().get_mut::<ActorControl>(*body).unwrap();
-                control.0.melee_pressed = attack;
-                control.0.shield_held = shield;
+                control.0.set_melee_pressed(attack);
+                control.0.set_shield_held(shield);
                 control.0.aim = ae::LocalAxes::new(aim[0], aim[1]);
                 control.0.locomotion = ae::LocalAxes::new(movement[0], movement[1]);
-                control.0.blink_pressed = blink_on(tick, i);
+                control.0.set_blink_pressed(blink_on(tick, i));
             }
             app.world_mut().run_schedule(Sim);
             let mut out: BTreeMap<usize, Vec<String>> = BTreeMap::new();

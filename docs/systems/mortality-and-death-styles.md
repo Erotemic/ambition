@@ -160,6 +160,6 @@ a content error.
 | Verb families | [`ambition_entity_catalog`](../../crates/ambition_entity_catalog/src/lib.rs) (`VERB_FAMILIES`) |
 | Hit tags on a hit | [`HitEvent::mortality_facts`](../../crates/ambition_combat/src/events.rs), [`StrikeVerbs`](../../crates/ambition_combat/src/moveset/mod.rs) |
 | The kill | [`apply_actor_hit`](../../crates/ambition_platformer2d_actor/src/body/damage/actor_hit.rs), [`resolve_body_hit`](../../crates/ambition_damage/src/lib.rs) |
-| Styles at spawn | [`ambition_body_seed`](../../crates/ambition_body_seed/src/lib.rs) (`death_of`) |
+| Styles at spawn | [`body_seed`](../../crates/ambition_platformer2d_actor_spawn/src/body_seed/mod.rs) (`death_of`) |
 | The death beat and its draw | [`death_beat.rs`](../../crates/ambition_combat/src/death_beat.rs) |
 | The drawn clip | [`anim_index.rs`](../../crates/ambition_sim_view/src/anim_index.rs) |

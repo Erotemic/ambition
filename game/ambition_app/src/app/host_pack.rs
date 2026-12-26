@@ -94,6 +94,7 @@ impl TextKeys for HostText {
         TextKey::plain("menu.items.activate_to_use"),
         TextKey::plain("menu.items.activate_to_enable"),
         TextKey::plain("menu.items.activate_to_disable"),
+        TextKey::plain("menu.items.always_works"),
         TextKey::plain("menu.system.back"),
         TextKey::plain("menu.system.back_detail"),
         TextKey::with("menu.system.quality_apply", &["profile"]),

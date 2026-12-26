@@ -1605,7 +1605,6 @@
                                 stance: Either,
                                 recovery: SpendAndFreefall,
                                 roots_steering: false,
-                                recovery_route: Some(Tether(reach: 150.0)),
                                 costs: [],
                                 when_refused: None,
                             ),

@@ -82,7 +82,7 @@ impl LdtkProject {
                     field_instances: card
                         .fields
                         .into_iter()
-                        .map(|(identifier, value)| LdtkFieldInstance { identifier, value, real_editor_values: Vec::new() })
+                        .map(|(identifier, value)| LdtkFieldInstance { identifier, value })
                         .collect(),
                 })
                 .collect();

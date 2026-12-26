@@ -9,8 +9,7 @@
             manifest: "sprites/full/kernel_guide_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 170 cm.
-            standing_height: Some(65.8),
+            height_cm: Some(170.0),
             composition: None,
             default_brain: "patrol_peaceful",
             // THE KIT (Jon, 2026-10-10, after he fought the guide): "They should have

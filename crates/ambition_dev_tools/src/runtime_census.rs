@@ -701,22 +701,22 @@ impl SimPhaseCensus {
 /// order. `report_sim_phase_census` reports an unclosed bucket instead of
 /// letting the neighbouring bucket silently grow.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_ACTOR_DECISION: usize = 21;
+pub const SIM_PHASE_ACTOR_DECISION: usize = 20;
 /// `ActorDecisionSet::Targeting` — `select_actor_targets` and friends.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_DECISION_TARGETING: usize = 22;
+pub const SIM_PHASE_DECISION_TARGETING: usize = 21;
 /// `ActorDecisionSet::Prepare`.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_DECISION_PREPARE: usize = 23;
+pub const SIM_PHASE_DECISION_PREPARE: usize = 22;
 /// `ActorDecisionSet::Observe` — where the per-tick perception snapshot is built.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_DECISION_OBSERVE: usize = 24;
+pub const SIM_PHASE_DECISION_OBSERVE: usize = 23;
 /// `ActorDecisionSet::Decide` — `tick_actor_brains`, and `build_world_view` with it.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_DECISION_DECIDE: usize = 25;
+pub const SIM_PHASE_DECISION_DECIDE: usize = 24;
 /// `ActorDecisionSet::Publish`.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_DECISION_PUBLISH: usize = 26;
+pub const SIM_PHASE_DECISION_PUBLISH: usize = 25;
 
 /// Whether the sim-phase census is installed at all, for a crate that registers
 /// its own boundary marks.
@@ -1437,7 +1437,7 @@ pub fn report_schedule_phase_census(
 /// sides and times most of the frame. Its bucket stays zero and the row says
 /// `unmeasured=Trace`. Measuring it needs spans inside its systems.
 #[cfg(not(target_arch = "wasm32"))]
-pub const SIM_PHASE_UNORDERED: [usize; 1] = [20];
+pub const SIM_PHASE_UNORDERED: [usize; 1] = [19];
 
 /// The sim-phase bucket names, in index order.
 ///
@@ -1459,7 +1459,6 @@ fn sim_phase_names() -> Vec<&'static str> {
         "PresentationSync",
         "FeatureCollection",
         "FeatureInteraction",
-        "LdtkRuntimeSpine",
         "EncounterSimulation",
         "Cutscene",
         "GameplayEffects",
@@ -1494,7 +1493,7 @@ fn sim_phase_names() -> Vec<&'static str> {
 /// chains come from `configure_platformer2d_simulation_phases`:
 ///
 /// ```text
-/// CoreSimulation -> FeatureCollection -> FeatureInteraction -> LdtkRuntimeSpine
+/// CoreSimulation -> FeatureCollection -> FeatureInteraction
 ///   -> EncounterSimulation -> Cutscene -> GameplayEffects -> Progression
 ///   -> ResetProcessing -> FeatureViewSync,  then PresentationVisualSync after it
 /// ```
@@ -1600,51 +1599,45 @@ fn install_sim_phase_boundaries(app: &mut App) {
         sim,
         mark_sim_phase(11)
             .after(Phase::FeatureInteraction)
-            .before(Phase::LdtkRuntimeSpine),
-    );
-    app.add_systems(
-        sim,
-        mark_sim_phase(12)
-            .after(Phase::LdtkRuntimeSpine)
             .before(Phase::EncounterSimulation),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(13)
+        mark_sim_phase(12)
             .after(Phase::EncounterSimulation)
             .before(Phase::Cutscene),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(14)
+        mark_sim_phase(13)
             .after(Phase::Cutscene)
             .before(Phase::GameplayEffects),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(15)
+        mark_sim_phase(14)
             .after(Phase::GameplayEffects)
             .before(Phase::Progression),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(16)
+        mark_sim_phase(15)
             .after(Phase::Progression)
             .before(Phase::ResetProcessing),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(17)
+        mark_sim_phase(16)
             .after(Phase::ResetProcessing)
             .before(Phase::FeatureViewSync),
     );
     app.add_systems(
         sim,
-        mark_sim_phase(18)
+        mark_sim_phase(17)
             .after(Phase::FeatureViewSync)
             .before(Phase::PresentationVisualSync),
     );
-    app.add_systems(sim, mark_sim_phase(19).after(Phase::PresentationVisualSync));
+    app.add_systems(sim, mark_sim_phase(18).after(Phase::PresentationVisualSync));
     // `Trace` gets no mark; see `SIM_PHASE_UNORDERED`.
 
     // The actor decision chain. Every decision set is `in_set(WorldPrep)` and
@@ -2212,9 +2205,9 @@ mod sim_phase_bracket_tests {
     fn has_no_declared_successor(index: usize) -> bool {
         // 4  = `WorldPrepSet::ContactDamage`, attached `.after(AfterIntegrate)`
         //      and deliberately not chained.
-        // 19 = `PresentationVisualSync`, the end of the top-level chain.
-        // 20 = `Trace`, which has no serial mark at all — an independent clock.
-        index == 4 || index == 19 || super::SIM_PHASE_UNORDERED.contains(&index)
+        // 18 = `PresentationVisualSync`, the end of the top-level chain.
+        // 19 = `Trace`, which has no serial mark at all — an independent clock.
+        index == 4 || index == 18 || super::SIM_PHASE_UNORDERED.contains(&index)
     }
 
     fn installations() -> Vec<(usize, String)> {
@@ -2239,7 +2232,7 @@ mod sim_phase_bracket_tests {
     fn every_bracketable_mark_carries_both_edges() {
         let found = installations();
         assert!(
-            found.len() >= 19,
+            found.len() >= 18,
             "expected the parent marks to be found by text; got {} — if the \
              installation shape changed, this guard stopped guarding",
             found.len()

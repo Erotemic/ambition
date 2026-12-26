@@ -6,13 +6,12 @@
             manifest: "sprites/full/fascist_enforcer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             // The soldier of the Evil dimension: he fights with his fists and
             // his boots (Castle Godwin). In the hall he stands still; that is
             // the hall's placement, not what he is able to do.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             locomotion: Some((run_speed: 260.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: MeleeBrute,

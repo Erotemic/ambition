@@ -401,13 +401,21 @@ impl ItemCatalog {
         }
     }
 
+    /// Whether `item` is an ability with no slot: the player who has it can
+    /// always use it, and there is nothing to put on.
+    pub fn always_works(&self, item: Item) -> bool {
+        self.category(item) == Some(ItemCategory::Ability)
+            && self.wears(item).is_some_and(|worn| worn.exclusive_slot.is_none())
+    }
+
     /// Does confirming this item EQUIP it, to the hand, into an action slot or
     /// as a costume?
-    /// An ability with no row is a placeholder and equips nothing.
+    /// An ability with no row is a placeholder, and one with no slot always
+    /// works: neither equips.
     pub fn equips(&self, item: Item) -> bool {
         match self.category(item) {
             Some(ItemCategory::Held | ItemCategory::Costume) => true,
-            Some(ItemCategory::Ability) => self.wears(item).is_some(),
+            Some(ItemCategory::Ability) => self.wears(item).is_some_and(|worn| worn.exclusive_slot.is_some()),
             _ => false,
         }
     }

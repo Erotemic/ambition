@@ -2,6 +2,29 @@ use super::*;
 use bevy::text::{RemSize, TextLayoutInfo};
 use bevy::ui::ComputedUiRenderTargetInfo;
 
+/// An item's picture in its cell.
+#[derive(Component)]
+pub(super) struct MenuIcon;
+
+/// Give each item picture its own shape once it is loaded.
+pub(super) fn fit_menu_icons(
+    images: Option<Res<Assets<Image>>>,
+    mut icons: Query<(Ref<ImageNode>, &mut Node), With<MenuIcon>>,
+) {
+    let Some(images) = images else { return };
+    let loaded = images.is_changed();
+    for (icon, mut node) in &mut icons {
+        if !loaded && !icon.is_changed() {
+            continue;
+        }
+        let Some(size) = images.get(&icon.image).map(|image| image.size_f32()) else { continue };
+        let shape = Some(size.x / size.y.max(1.0));
+        if node.aspect_ratio != shape {
+            node.aspect_ratio = shape;
+        }
+    }
+}
+
 /// The authored maximum size. The visible text can shrink to its layout box.
 #[derive(Component, Clone, Copy)]
 pub(super) struct MenuTextFit {

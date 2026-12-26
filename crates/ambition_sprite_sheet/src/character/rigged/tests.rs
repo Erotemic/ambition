@@ -573,7 +573,7 @@ fn every_table_decodes_from_its_bincode_to_the_flipbook_its_ron_is() {
             }
         };
         let whole = |row: BakedPartFlipbook| decode_row(part_flipbooks(content), &(*key, row, ""))
-            .unwrap_or_else(|error| panic!("`{key}` {error}")).0;
+            .unwrap_or_else(|error| panic!("`{key}` {error}")).asset;
         if whole(BakedPartFlipbook::Encoded(bytes.into())) != whole(BakedPartFlipbook::Ron(text.into())) {
             failures.push(format!("`{key}`: decodes to another flipbook than its RON"));
         }

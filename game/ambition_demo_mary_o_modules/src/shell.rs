@@ -23,10 +23,9 @@ use ambition_combat_port::{
     ContactThreat, ContactThreatPort, ControlHold, ControlHoldPort, KineticHazard, KineticHazardPort, PosePin,
     PosePinPort,
 };
-use ambition_extension_sdk::{
-    phases::BODY_CONTACT, Attachment, CodeIdentity, EntryCode, EntryDescriptor, Fault, FieldDecl, FieldKind, FieldRef,
-    IdlePolicy, Invocation, Limits, ModuleDescriptor, ModuleKey, Port, Record, RefKind, SaveEligibility, SchemaKey,
-    StateSchema, TriggerBinding, Value, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BODY_CONTACT, Attachment, EntryDescriptor, Fault, FieldDecl, FieldKind, FieldRef, Invocation, Limits, ModuleDescriptor, Port, Record, RefKind, SaveEligibility, SchemaKey,
+    StateSchema, TriggerBinding, Value,
 };
 
 use crate::rules::{ShellRules, ShellRulesPort, StompRulesPort};
@@ -345,19 +344,8 @@ pub fn shell_inputs(phase: SnakeShell, contact: &BodyContact, player: Option<(us
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "shell"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![shell_schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: SNAKE_BRAIN_KEY.into(),
-            phase: BODY_CONTACT,
-            trigger: TriggerBinding { port: BodyContactPort::KEY, selector: SNAKE_BRAIN_KEY.into() },
             reads: vec![StompRulesPort::KEY, ShellRulesPort::KEY],
             writes: vec![SHELL],
             requests: vec![
@@ -370,13 +358,17 @@ pub fn module() -> ModuleDescriptor {
                 SetVelocityPort::KEY,
                 KineticHazardPort::KEY,
             ],
-            after: Vec::new(),
             // The threat, the pose, the velocity, the hazard, the hold, the
             // bounce, the particle cue and two sound cues.
             limits: Limits { max_requests: 9 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(shell),
+            ..EntryDescriptor::new(
+                SNAKE_BRAIN_KEY,
+                BODY_CONTACT,
+                TriggerBinding { port: BodyContactPort::KEY, selector: SNAKE_BRAIN_KEY.into() },
+                shell,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "shell")
     }
 }
 

@@ -16,6 +16,7 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "striker_swipe",
+            attack_vfx: Some("blade_strike_fx"),
             contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "large"],
         barks: (

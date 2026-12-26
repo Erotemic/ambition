@@ -268,20 +268,20 @@ pub struct UnroutableTechnique {
 /// Clear the Attack device verbs (a plain melee edge is not the content API once
 /// the Attack slot is a technique, and a slot-less body cannot melee).
 fn clear_attack(control: &mut ActorControlFrame) {
-    control.melee_pressed = false;
-    control.melee_held = false;
-    control.melee_released = false;
+    control.set_melee_pressed(false);
+    control.set_melee_held(false);
+    control.set_melee_released(false);
     control.melee_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Auto;
-    control.pogo_pressed = false;
+    control.set_pogo_pressed(false);
     control.attack_axis = ambition_platformer2d_core::LocalAxes::ZERO;
 }
 
 /// Clear the ranged/charge device verbs on the Projectile slot.
 fn clear_projectile(control: &mut ActorControlFrame) {
     control.fire = None;
-    control.projectile_pressed = false;
-    control.projectile_held = false;
-    control.projectile_released = false;
+    control.set_projectile_pressed(false);
+    control.set_projectile_held(false);
+    control.set_projectile_released(false);
 }
 
 /// Apply an [`ActionSchemeContract`] to a live [`ActorControlFrame`].
@@ -301,7 +301,7 @@ pub fn resolve_control_slots(
     edges.clear();
 
     if !scheme.has_slot(ControlSlot::Special) {
-        control.special_pressed = false;
+        control.set_special_pressed(false);
     }
     if !holds_item {
         if !scheme.has_slot(ControlSlot::Attack) {
@@ -311,13 +311,13 @@ pub fn resolve_control_slots(
             control.fire = None;
         }
         if !scheme.has_slot(ControlSlot::Shield) {
-            control.shield_held = false;
+            control.set_shield_held(false);
         }
         if !scheme.has_slot(ControlSlot::Grab) {
-            control.grab_pressed = false;
+            control.set_grab_pressed(false);
         }
         if !scheme.has_slot(ControlSlot::Taunt) {
-            control.taunt_pressed = false;
+            control.set_taunt_pressed(false);
         }
     }
 
@@ -326,57 +326,57 @@ pub fn resolve_control_slots(
         let edge = match slot {
             ControlSlot::Attack => {
                 let edge = Edge {
-                    pressed: control.melee_pressed,
-                    held: control.melee_held,
-                    released: control.melee_released,
+                    pressed: control.melee_pressed(),
+                    held: control.melee_held(),
+                    released: control.melee_released(),
                 };
                 clear_attack(control);
                 edge
             }
             ControlSlot::Special => {
-                let edge = Edge { pressed: control.special_pressed, ..Edge::NONE };
-                control.special_pressed = false;
+                let edge = Edge { pressed: control.special_pressed(), ..Edge::NONE };
+                control.set_special_pressed(false);
                 edge
             }
             ControlSlot::Projectile => {
                 let edge = Edge {
-                    pressed: control.projectile_pressed,
-                    held: control.projectile_held,
-                    released: control.projectile_released,
+                    pressed: control.projectile_pressed(),
+                    held: control.projectile_held(),
+                    released: control.projectile_released(),
                 };
                 clear_projectile(control);
                 edge
             }
             ControlSlot::Shield => {
-                let edge = Edge { held: control.shield_held, ..Edge::NONE };
-                control.shield_held = false;
+                let edge = Edge { held: control.shield_held(), ..Edge::NONE };
+                control.set_shield_held(false);
                 edge
             }
             // A sustained technique reads the modifier on each tick.
             ControlSlot::Modifier => Edge {
-                pressed: control.modifier_pressed,
-                held: control.modifier_held,
+                pressed: control.modifier_pressed(),
+                held: control.modifier_held(),
                 released: false,
             },
             ControlSlot::Utility => {
-                let edge = Edge { pressed: control.fly_toggle_pressed, ..Edge::NONE };
-                control.fly_toggle_pressed = false;
+                let edge = Edge { pressed: control.fly_toggle_pressed(), ..Edge::NONE };
+                control.set_fly_toggle_pressed(false);
                 edge
             }
             ControlSlot::Blink => {
                 let edge = Edge {
-                    pressed: control.blink_pressed,
-                    held: control.blink_held,
-                    released: control.blink_released,
+                    pressed: control.blink_pressed(),
+                    held: control.blink_held(),
+                    released: control.blink_released(),
                 };
-                control.blink_pressed = false;
-                control.blink_held = false;
-                control.blink_released = false;
+                control.set_blink_pressed(false);
+                control.set_blink_held(false);
+                control.set_blink_released(false);
                 edge
             }
             ControlSlot::Burst => {
-                let edge = Edge { pressed: control.burst_pressed, ..Edge::NONE };
-                control.burst_pressed = false;
+                let edge = Edge { pressed: control.burst_pressed(), ..Edge::NONE };
+                control.set_burst_pressed(false);
                 edge
             }
             ControlSlot::Jump | ControlSlot::Interact => {
@@ -711,12 +711,12 @@ mod tests {
     #[test]
     fn slot_resolution_strips_a_grab_the_scheme_does_not_carry() {
         let mut control = ActorControlFrame::default();
-        control.grab_pressed = true;
+        control.set_grab_pressed(true);
         let scheme = one_slot_scheme(ControlSlot::Attack, Some(ActionGate::Move("attack".into())));
         let mut edges = ResolvedTechniqueEdges::default();
         resolve_control_slots(&scheme, &mut control, &mut edges, false);
         assert!(
-            !control.grab_pressed,
+            !control.grab_pressed(),
             "the capture edge survived a scheme with no Grab slot"
         );
     }
@@ -921,15 +921,15 @@ mod tests {
     fn set_hot(control: &mut ActorControlFrame, slot: ControlSlot) {
         use crate::actor::control::ActorFireRequest;
         match slot {
-            ControlSlot::Attack => control.melee_pressed = true,
-            ControlSlot::Special => control.special_pressed = true,
+            ControlSlot::Attack => control.set_melee_pressed(true),
+            ControlSlot::Special => control.set_special_pressed(true),
             ControlSlot::Projectile => {
-                control.projectile_pressed = true;
+                control.set_projectile_pressed(true);
                 control.fire = Some(ActorFireRequest::world_space(
                     ambition_platformer2d_core::Vec2::X,
                 ));
             }
-            ControlSlot::Shield => control.shield_held = true,
+            ControlSlot::Shield => control.set_shield_held(true),
             _ => unreachable!("only combat slots carry a device verb"),
         }
     }
@@ -941,10 +941,10 @@ mod tests {
     /// through `fire`.
     fn slot_kept(control: &ActorControlFrame, slot: ControlSlot) -> bool {
         match slot {
-            ControlSlot::Attack => control.melee_pressed,
-            ControlSlot::Special => control.special_pressed,
+            ControlSlot::Attack => control.melee_pressed(),
+            ControlSlot::Special => control.special_pressed(),
             ControlSlot::Projectile => control.fire.is_some(),
-            ControlSlot::Shield => control.shield_held,
+            ControlSlot::Shield => control.shield_held(),
             _ => unreachable!("only combat slots carry a device verb"),
         }
     }
@@ -1007,9 +1007,9 @@ mod tests {
             Some(ActionGate::Technique("charge".into())),
         );
         let mut control = ActorControlFrame::default();
-        control.melee_pressed = true;
-        control.melee_held = true;
-        control.melee_released = true;
+        control.set_melee_pressed(true);
+        control.set_melee_held(true);
+        control.set_melee_released(true);
         let mut edges = ResolvedTechniqueEdges::default();
 
         let unroutable = resolve_control_slots(&scheme, &mut control, &mut edges, false);
@@ -1023,9 +1023,9 @@ mod tests {
                 released: true,
             }
         );
-        assert!(!control.melee_pressed);
-        assert!(!control.melee_held);
-        assert!(!control.melee_released);
+        assert!(!control.melee_pressed());
+        assert!(!control.melee_held());
+        assert!(!control.melee_released());
     }
 
     /// A technique on Blink takes the whole blink edge, and the kernel sees no
@@ -1034,9 +1034,9 @@ mod tests {
     fn a_blink_technique_takes_the_blink_edge_from_the_kernel() {
         let hot = || {
             let mut control = ActorControlFrame::default();
-            control.blink_pressed = true;
-            control.blink_held = true;
-            control.blink_released = true;
+            control.set_blink_pressed(true);
+            control.set_blink_held(true);
+            control.set_blink_released(true);
             control
         };
         let mut edges = ResolvedTechniqueEdges::default();
@@ -1061,10 +1061,10 @@ mod tests {
     fn held_item_keeps_attack_projectile_and_shield_but_not_special() {
         let empty = ActionSchemeContract::default();
         let mut control = ActorControlFrame::default();
-        control.melee_pressed = true;
-        control.projectile_pressed = true;
-        control.special_pressed = true;
-        control.shield_held = true;
+        control.set_melee_pressed(true);
+        control.set_projectile_pressed(true);
+        control.set_special_pressed(true);
+        control.set_shield_held(true);
         let mut edges = ResolvedTechniqueEdges::default();
 
         let unroutable =
@@ -1072,19 +1072,19 @@ mod tests {
 
         assert!(unroutable.is_empty());
         assert!(
-            control.melee_pressed,
+            control.melee_pressed(),
             "held item keeps the throw/attack verb"
         );
         assert!(
-            control.projectile_pressed,
+            control.projectile_pressed(),
             "held item keeps the projectile verb"
         );
         assert!(
-            control.shield_held,
+            control.shield_held(),
             "held item keeps the shield half of the throw gesture"
         );
         assert!(
-            !control.special_pressed,
+            !control.special_pressed(),
             "special is stripped even with a held item"
         );
     }
@@ -1144,7 +1144,7 @@ mod tests {
         let scheme = derive_action_scheme(&ab, None, None, std::slice::from_ref(&morph));
 
         let mut control = ActorControlFrame::default();
-        control.fly_toggle_pressed = true;
+        control.set_fly_toggle_pressed(true);
         let mut edges = ResolvedTechniqueEdges::default();
 
         let unroutable = resolve_control_slots(&scheme, &mut control, &mut edges, false);
@@ -1158,7 +1158,7 @@ mod tests {
             "the mode-switch press routes to the technique edge"
         );
         assert!(
-            !control.fly_toggle_pressed,
+            !control.fly_toggle_pressed(),
             "the raw verb is consumed, so the press cannot also toggle generic flight"
         );
     }
@@ -1176,13 +1176,13 @@ mod tests {
         let scheme = derive_action_scheme(&ab, None, None, &[]);
 
         let mut control = ActorControlFrame::default();
-        control.fly_toggle_pressed = true;
+        control.set_fly_toggle_pressed(true);
         let mut edges = ResolvedTechniqueEdges::default();
 
         resolve_control_slots(&scheme, &mut control, &mut edges, false);
 
         assert!(
-            control.fly_toggle_pressed,
+            control.fly_toggle_pressed(),
             "the generic fly toggle owns its own verb and must survive the resolver"
         );
     }
@@ -1208,8 +1208,8 @@ mod tests {
         let scheme = derive_action_scheme(&ab, None, None, std::slice::from_ref(&spin));
 
         let mut control = ActorControlFrame::default();
-        control.melee_pressed = true;
-        control.pogo_pressed = true;
+        control.set_melee_pressed(true);
+        control.set_pogo_pressed(true);
         let mut edges = ResolvedTechniqueEdges::default();
 
         let unroutable = resolve_control_slots(&scheme, &mut control, &mut edges, false);
@@ -1219,9 +1219,9 @@ mod tests {
             edges.pressed("spin_dash"),
             "the rev routes to the technique edge"
         );
-        assert!(!control.melee_pressed, "the raw melee verb is cleared");
+        assert!(!control.melee_pressed(), "the raw melee verb is cleared");
         assert!(
-            !control.pogo_pressed,
+            !control.pogo_pressed(),
             "the pogo verb is cleared with the melee kit"
         );
     }

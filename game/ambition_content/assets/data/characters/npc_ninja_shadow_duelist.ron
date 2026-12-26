@@ -6,8 +6,7 @@
             manifest: "sprites/full/ninja_shadow_duelist_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 170 cm.
-            standing_height: Some(65.8),
+            height_cm: Some(170.0),
             composition: None,
             default_brain: "",
             default_action_set: "ninja_blade",

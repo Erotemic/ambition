@@ -57,7 +57,7 @@ fn body_touches(
 ) -> bool {
     ae::cast::aabb_path_contacts(hurtbox.center, hurtbox.half_size, ae::Vec2::ZERO, target)
         || live_pos
-            .and_then(|pos| sweep?.ending_at(pos))
+            .and_then(|pos| sweep?.passes_near(target)?.ending_at(pos))
             .is_some_and(|path| path.touches(target))
 }
 

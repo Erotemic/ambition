@@ -21,6 +21,7 @@ pub mod demo_shell;
 /// its Startup ordering anchor is `ambition_render`'s; the sheet restaters do
 /// not draw, and a provider's reload names them in every selection.
 pub mod game_assets;
+mod doors_in_reach;
 #[cfg(feature = "ambition_render")]
 pub mod world_flow;
 pub mod prelude;
@@ -1121,7 +1122,7 @@ pub use ambition_platformer2d_trace as trace_recorder;
 /// control authority sharing a directory name. Both paths resolve, so read that
 /// module's header before assuming which one you want.
 pub use ambition_abilities as abilities;
-pub use ambition_body_seed as body_seed;
+pub use ambition_platformer2d_actor_spawn::body_seed;
 #[cfg(feature = "dialogue")]
 pub use ambition_conversation as conversation;
 pub use ambition_cutscene as cutscene;
@@ -1184,7 +1185,7 @@ pub use ambition_npc_lives as lives;
 pub use ambition_platformer2d_construction as construction;
 pub use ambition_platformer2d_core as engine_core;
 pub use ambition_platformer2d_host as host;
-#[cfg(any(feature = "ldtk", feature = "ldtk_runtime", feature = "static_map"))]
+#[cfg(any(feature = "ldtk", feature = "static_map"))]
 pub use ambition_platformer2d_ldtk as ldtk_map;
 /// Room publication: prepare a hidden candidate room, check its receipt, and
 /// publish or refuse it as one operation.
@@ -2059,7 +2060,7 @@ mod content_sdk_tests {
                 sources: vec![SourceDeclaration {
                     library: None, path: "cast.ron".into(),
                     schema: SchemaId::new("character_catalog"),
-                    version: SchemaVersion(1),
+                    version: SchemaVersion(2),
                 }],
             },
         )

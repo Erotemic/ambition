@@ -500,7 +500,7 @@ impl PersistedFates {
     /// provocation (`npc_<id>_hostile`, written when a live provocation lands).
     pub fn npc_fate(&self, id: &str) -> ambition_platformer2d_actor_spawn::RecordedFate {
         use ambition_platformer2d_actor_spawn::RecordedFate;
-        match self.enemy_fate_under(id, ambition_body_seed::NPC_PLACEMENT_RESPAWN) {
+        match self.enemy_fate_under(id, ambition_platformer2d_actor_spawn::body_seed::NPC_PLACEMENT_RESPAWN) {
             RecordedFate::AsAuthored
                 if self
                     .save
@@ -2134,11 +2134,6 @@ pub fn reinstatable_authored_requests(
         debug_labels: _,
         lights: _,
         mount_links: _,
-        boss_successions: _,
-        boss_partners: _,
-        boss_presence: _,
-        boss_wakes: _,
-        bosses_arriving_behind: _,
         encounter_triggers: _,
         lock_walls: _,
         switch_commands: _,
@@ -2560,7 +2555,7 @@ fn resolve_planned_character<'a>(
 
 /// The side of the body that conducts limbed host `host_id`, when the host's
 /// character says it is conducted (`CharacterMount::rider_conducts`): the
-/// boss that fights beside it (`RoomSpec::boss_partners`), else the rider the
+/// boss that fights beside it (`BossSpawnSpec::fights_beside`), else the rider the
 /// room seats on it (its mount links). Both are authored, so this is known
 /// before anything is built.
 fn conducting_rider(

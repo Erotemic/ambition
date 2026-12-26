@@ -70,6 +70,28 @@ pub struct AuthoredPropSheet {
     /// Width in room units of one horizontal repeat. The prop box sets the height.
     #[serde(default)]
     pub repeat_width: Option<f32>,
+    /// How far the picture leans in a full wind, as a part of its height: a
+    /// plant (grass 0.05, a tree 0.01). It bends from its foot. 0 stands still.
+    #[serde(default)]
+    pub sways: f32,
+    /// The light that the prop gives at night and in a dark room. It goes out
+    /// when the prop breaks or is not shown.
+    #[serde(default)]
+    pub light: Option<PropLight>,
+}
+
+/// A lamp in a prop's picture.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct PropLight {
+    /// Where it is in the prop's box: `(0, 0)` is the top left, `(1, 1)` the
+    /// bottom right.
+    pub at: (f32, f32),
+    /// Room units.
+    pub radius: f32,
+    /// `0..=1`.
+    pub intensity: f32,
+    /// sRGB, `0..=1`.
+    pub color: [f32; 3],
 }
 
 fn one() -> f32 {
@@ -128,31 +150,31 @@ pub struct PropSheetSource {
     pub over: PropOver,
     /// Horizontal period in room units ([`AuthoredPropSheet::repeat_width`]).
     pub repeat_width: Option<f32>,
+    /// How far it leans in the wind ([`AuthoredPropSheet::sways`]).
+    pub sways: f32,
+    /// Its lamp ([`AuthoredPropSheet::light`]).
+    pub light: Option<PropLight>,
 }
 
 /// Prop sheet declarations shared by asset loading and presentation.
 /// A registered kind can wait for its image without becoming an unknown kind.
 ///
-/// The second list is the kind prefixes that another presenter draws
-/// ([`PropSheets::present_elsewhere`]); the map is the kinds each world
-/// provider stated from its pack ([`PropSheets::state`]).
 #[derive(Resource, Clone, Debug, Default)]
-pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
+pub struct PropSheets {
+    /// By prop kind. A row that a world provider stated from its pack names
+    /// the provider ([`PropSheets::state`]).
+    rows: BTreeMap<String, PropSheetSource>,
+    /// The kind prefixes that another presenter draws
+    /// ([`PropSheets::present_elsewhere`]).
+    elsewhere: Vec<String>,
+}
 
 impl PropSheets {
-    /// Use the same placement for the switch picture and its sound.
-    pub fn control_at(
-        &self,
-        props: &[ambition_platformer2d_world::rooms::PropSpec],
-        at: ambition_platformer2d_core::Vec2,
-    ) -> Option<&IntegratedControl> {
-        props.iter().find_map(|prop| {
-            let local = ambition_platformer2d_core::Vec2::from_angle(-prop.rotation_radians) * (at - prop.pos);
-            if !local.abs().cmple(prop.size * 0.5).all() {
-                return None;
-            }
-            self.iter().find(|(kind, _)| *kind == prop.kind)?.1.integrated_control.as_ref()
-        })
+    /// The control drawn into the sheet of the first of these prop kinds that
+    /// has one. The caller gives the kinds of the props that stand where the
+    /// switch is (`PropSpec::holds`), for its picture and for its sound.
+    pub fn control_among<'k>(&self, kinds: impl IntoIterator<Item = &'k str>) -> Option<&IntegratedControl> {
+        kinds.into_iter().find_map(|kind| self.rows.get(kind)?.integrated_control.as_ref())
     }
 
     /// The full-quality sheet and draw parameters for a placed prop.
@@ -163,7 +185,7 @@ impl PropSheets {
         draw: ambition_entity_catalog::prop_appearance::PropDraw,
         size: bevy::math::Vec2,
     ) -> Option<PropContactFrame<'a>> {
-        let (_, source) = self.0.iter().find(|(known, _)| known == kind)?;
+        let source = self.rows.get(kind)?;
         if source.repeat_width.is_some() {
             return None;
         }
@@ -186,15 +208,15 @@ impl PropSheets {
     pub fn register(&mut self, kind: impl Into<String>, source: PropSheetSource) {
         let kind = kind.into();
         assert!(
-            self.0.iter().all(|(known, _)| *known != kind),
+            !self.rows.contains_key(&kind),
             "the prop kind `{kind}` has two sheets registered; a kind has one look"
         );
-        self.0.push((kind, source));
+        self.rows.insert(kind, source);
     }
 
     /// True when content declares a sheet for this kind.
     pub fn contains(&self, kind: &str) -> bool {
-        self.0.iter().any(|(known, _)| known == kind)
+        self.rows.contains_key(kind)
     }
 
     /// Give each prop whose kind starts with `prefix` to another presenter.
@@ -204,59 +226,66 @@ impl PropSheets {
     /// draws it.
     pub fn present_elsewhere(&mut self, prefix: impl Into<String>) {
         let prefix = prefix.into();
-        if !self.1.contains(&prefix) {
-            self.1.push(prefix);
+        if !self.elsewhere.contains(&prefix) {
+            self.elsewhere.push(prefix);
         }
     }
 
     /// True when another presenter draws the props of this kind.
     pub fn is_presented_elsewhere(&self, kind: &str) -> bool {
-        self.1.iter().any(|prefix| kind.starts_with(prefix.as_str()))
+        self.elsewhere.iter().any(|prefix| kind.starts_with(prefix.as_str()))
     }
 
     /// True when the sheet of this kind is drawn behind the room's blocks.
     pub fn is_backdrop(&self, kind: &str) -> bool {
-        self.0.iter().any(|(known, source)| known == kind && source.backdrop)
+        self.rows.get(kind).is_some_and(|source| source.backdrop)
     }
 
     /// Which bodies the sheet of this kind is drawn over.
     pub fn over(&self, kind: &str) -> PropOver {
-        self.0.iter().find(|(known, _)| known == kind).map_or(PropOver::Nothing, |(_, source)| source.over)
+        self.rows.get(kind).map_or(PropOver::Nothing, |source| source.over)
     }
 
     /// The width of one repeat of this kind's art in room units.
     pub fn repeat_width(&self, kind: &str) -> Option<f32> {
-        self.0.iter()
-            .find(|(known, _)| known == kind)
-            .and_then(|(_, source)| source.repeat_width)
+        self.rows
+            .get(kind)
+            .and_then(|source| source.repeat_width)
             .filter(|width| width.is_finite() && *width >= 1.0)
     }
 
+    /// The lamp of a prop of `kind` ([`AuthoredPropSheet::light`]).
+    pub fn light(&self, kind: &str) -> Option<PropLight> {
+        self.rows.get(kind).and_then(|source| source.light)
+    }
+
+    /// How far a prop of `kind` leans in a full wind, as a part of its height.
+    pub fn sways(&self, kind: &str) -> f32 {
+        self.rows.get(kind).map_or(0.0, |source| source.sways)
+    }
+
+    /// Each kind and its sheet, in the order of the kinds.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &PropSheetSource)> {
-        self.0.iter().map(|(kind, source)| (kind.as_str(), source))
+        self.rows.iter().map(|(kind, source)| (kind.as_str(), source))
     }
 
     /// State `world_provider`'s pack rows: they replace the rows it stated
     /// before, and a kind it no longer states is withdrawn. Returns the
-    /// withdrawn kinds, whose sheets the caller forgets. The sheets remember
-    /// which kinds are `world_provider`'s, so the provider keeps no list of
-    /// its own. A kind another provider registered is refused, and nothing
+    /// withdrawn kinds, whose sheets the caller forgets. A row names its provider, so the provider
+    /// keeps no list of its own. A kind another provider registered is refused, and nothing
     /// changes: a reload must not take another provider's look.
     pub fn state(&mut self, world_provider: &str, rows: &PropSheetRows) -> Result<Vec<String>, String> {
-        let previous = self.2.get(world_provider).cloned().unwrap_or_default();
-        let taken: Vec<&String> = rows
-            .keys()
-            .filter(|kind| self.0.iter().any(|(known, _)| known == *kind) && !previous.contains(kind))
-            .collect();
+        let own = |source: &PropSheetSource| source.world_provider.as_deref() == Some(world_provider);
+        let taken: Vec<&String> =
+            rows.keys().filter(|kind| self.rows.get(*kind).is_some_and(|source| !own(source))).collect();
         if !taken.is_empty() {
             return Err(format!("prop sheet kind(s) {taken:?} belong to another provider"));
         }
-        self.0.retain(|(kind, _)| !previous.contains(kind));
-        self.0.extend(rows.iter().map(|(kind, row)| {
-            (kind.clone(), sprite_folder_row(world_provider, kind, row))
-        }));
-        self.2.insert(world_provider.to_string(), rows.keys().cloned().collect());
-        Ok(previous.into_iter().filter(|kind| !rows.contains_key(kind)).collect())
+        let withdrawn =
+            self.rows.iter().filter(|(kind, source)| own(source) && !rows.contains_key(*kind)).map(|(kind, _)| kind.clone()).collect();
+        self.rows.retain(|_, source| !own(source));
+        self.rows.extend(rows.iter().map(|(kind, row)| (kind.clone(), sprite_folder_row(world_provider, kind, row))));
+        Ok(withdrawn)
     }
 }
 
@@ -307,14 +336,16 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         integrated_control: row.integrated_control.clone(),
         over: row.over,
         repeat_width: row.repeat_width,
+        sways: row.sways,
+        light: row.light,
     }
 }
 
 /// Register prop sheets from a content plugin's `build`.
 pub trait PropSheetsAppExt {
     fn register_prop_sheet(&mut self, kind: impl Into<String>, source: PropSheetSource) -> &mut Self;
-    /// Register each row of a pack's `prop_sheets`, and return the kinds, for
-    /// a reload to restate ([`PropSheets::restate`]).
+    /// Register each row of a pack's `prop_sheets` as `world_provider`'s, for a
+    /// reload to state again ([`PropSheets::state`]).
     fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> &mut Self;
 }
 
@@ -330,12 +361,6 @@ impl PropSheetsAppExt for App {
         for (kind, row) in rows {
             self.register_prop_sheet(kind.clone(), sprite_folder_row(world_provider, kind, row));
         }
-        self.world_mut()
-            .get_resource_or_init::<PropSheets>()
-            .2
-            .entry(world_provider.to_string())
-            .or_default()
-            .extend(rows.keys().cloned());
         self
     }
 }
@@ -353,6 +378,12 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
         }
         if !(row.scale.is_finite() && row.scale > 0.0) {
             problems.push(format!("`{kind}.scale` is {}; it is finite and more than 0", row.scale));
+        }
+        if row.light.is_some_and(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
+            problems.push(format!("`{kind}.light` has a radius over 0 and an intensity from 0 to 1"));
+        }
+        if !(0.0..=0.3).contains(&row.sways) {
+            problems.push(format!("`{kind}.sways` is a part of the height from 0 to 0.3"));
         }
         if row.repeat_width.is_some_and(|width| !width.is_finite() || width < 1.0) {
             problems.push(format!("`{kind}.repeat_width` must be finite and at least 1 room unit"));
@@ -435,7 +466,7 @@ pub const PLATFORM_LOOKS_SCHEMA: &str = "platform_looks";
 /// and the frame row (pixels from the top) its top surface is. The
 /// Mockingbird's sharks: the back of the shark is the platform, so a body
 /// stands on the saddle, not on the fin.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlatformLook {
     /// The prop sheet this look draws, when it is not the sheet of its own
@@ -470,6 +501,92 @@ pub struct PlatformLook {
     /// A loose part that shakes it at one speed.
     #[serde(default)]
     pub hum: Option<PlatformHum>,
+    /// Its wheels and rods: each is a sheet of its own, and turns by the
+    /// distance that the platform goes.
+    #[serde(default)]
+    pub running_gear: Vec<RunningGear>,
+    /// It has a chimney, and is heard.
+    #[serde(default)]
+    pub engine: Option<PlatformEngine>,
+}
+
+/// One wheel or rod of a platform. Its numbers are in the pixels of the
+/// look's frame ([`PlatformLook::frame_px`]).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunningGear {
+    /// The prop sheet of the part, drawn about the middle of its frame.
+    pub sheet: String,
+    pub size_px: [f32; 2],
+    /// The middle of the axle that moves it. For a side rod, the middle of
+    /// the axles it joins.
+    pub axle_px: [f32; 2],
+    /// The radius of the wheel on that axle.
+    pub radius_px: f32,
+    #[serde(default)]
+    pub moves: GearMotion,
+    /// It is drawn over the platform's picture, and not behind it.
+    #[serde(default)]
+    pub over: bool,
+}
+
+/// What a part does while its wheel turns. A wheel's crank pin is drawn on the
+/// right of its axle, `crank_px` from it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GearMotion {
+    /// It turns about its axle.
+    #[default]
+    Turns,
+    /// It goes round with the pins and stays level.
+    Joins { crank_px: f32 },
+    /// One end is on the pin. The other is `reach_px` from it (negative is to
+    /// the left), and slides along the row `slide_y_px`.
+    Drives { crank_px: f32, reach_px: f32, slide_y_px: f32 },
+}
+
+impl RunningGear {
+    /// Where its middle is and how far it has turned (clockwise, radians),
+    /// after the platform has gone `gone_px` to the right. `y` is down.
+    pub fn at(&self, gone_px: f32) -> ([f32; 2], f32) {
+        let angle = (gone_px / self.radius_px.max(1.0)) % std::f32::consts::TAU;
+        let [x, y] = self.axle_px;
+        let pin = |crank: f32| [x + crank * angle.cos(), y + crank * angle.sin()];
+        match self.moves {
+            GearMotion::Turns => ([x, y], angle),
+            GearMotion::Joins { crank_px } => (pin(crank_px), 0.0),
+            GearMotion::Drives { crank_px, reach_px, slide_y_px } => {
+                let [px, py] = pin(crank_px);
+                let rise = slide_y_px - py;
+                let run = (reach_px * reach_px - rise * rise).max(1.0).sqrt() * reach_px.signum();
+                ([px + run * 0.5, py + rise * 0.5], (rise / run).atan())
+            }
+        }
+    }
+}
+
+/// The engine of a platform that goes to and fro. It works while it leads:
+/// the one at the other end of a train is dark.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlatformEngine {
+    /// The mouth of its chimney, in the pixels of the look's frame.
+    pub chimney_px: [f32; 2],
+    /// The lens of its headlight, which lights the way at night, in the same
+    /// pixels.
+    #[serde(default)]
+    pub headlight_px: Option<[f32; 2]>,
+    /// It leads on the way to the right.
+    pub faces_right: bool,
+    /// The distance (world px) between two beats: a puff and its sound.
+    pub beat_px: f32,
+    /// The ids of its sounds. An empty id is silent.
+    #[serde(default)]
+    pub beat: String,
+    #[serde(default)]
+    pub whistle: String,
+    #[serde(default)]
+    pub brake: String,
 }
 
 /// A platform's thing that shakes while it travels near one speed: a wagon
@@ -525,6 +642,15 @@ fn look_problems(rows: &PlatformLookRows) -> Vec<String> {
         if let Some(hum) = look.hum.as_ref().filter(|hum| !(hum.at_px_s > 0.0 && hum.within_px_s > 0.0 && hum.shake_px > 0.0)) {
             problems.push(format!("`{kind}.hum` is {hum:?}; its speeds and its shake are more than 0"));
         }
+        for gear in &look.running_gear {
+            let sizes = [gear.size_px[0], gear.size_px[1], gear.radius_px];
+            if gear.sheet.trim().is_empty() || sizes.iter().any(|size| !(size.is_finite() && *size > 0.0)) {
+                problems.push(format!("`{kind}.running_gear` has {gear:?}; a part names its sheet, and its size and radius are more than 0"));
+            }
+        }
+        if let Some(engine) = look.engine.as_ref().filter(|engine| !(engine.beat_px.is_finite() && engine.beat_px > 0.0)) {
+            problems.push(format!("`{kind}.engine.beat_px` is {}; it is a distance of more than 0", engine.beat_px));
+        }
         for (field, row) in [("row", Some(&look.row)), ("front_row", look.front_row.as_ref())] {
             if row.is_some_and(|row| row.trim().is_empty()) {
                 problems.push(format!("`{kind}.{field}` is empty; it names a row of the sheet"));
@@ -561,7 +687,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -587,7 +713,7 @@ mod tests {
             authored_faces_left: false,
             front_row: None,
             rim_px: None,
-            hum: None,
+            ..Default::default()
         };
         let good = PlatformLookRows::from([("lift".to_string(), look([0.0, 192.0], 4.0))]);
         assert!(look_problems(&good).is_empty(), "{:?}", look_problems(&good));
@@ -616,7 +742,7 @@ fn a_prop_kind_has_one_sheet() {
         packed: false,
         resident: false, backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
-        repeat_width: None,
+        repeat_width: None, sways: 0.0, light: None,
     };
     let mut sheets = PropSheets::default();
     sheets.register("a", source());

@@ -422,6 +422,7 @@ where
             seed_text3d_android_fonts.run_if(resource_added::<TextRenderer>),
         );
         app.add_systems(Update, redraw_text3d_when_the_atlas_is_rebuilt);
+        app.add_systems(Update, page::fit_icons);
         app.add_systems(PostUpdate, page::fit_text_width
             .after(bevy_lunex::system_text_3d_size_from_dimension)
             .in_set(bevy_lunex::UiSystems::PostCompute));
@@ -466,7 +467,7 @@ where
             );
             app.add_systems(
                 Update,
-                (sync_control_focus_visuals, sync_selection_corner_visuals)
+                (sync_control_focus_visuals, sync_selection_corner_visuals, page::sync_control_text_color)
                     .in_set(KaleidoscopeFocusVisuals),
             );
             // Feature C: draggable scrollbar. Keep each scrollbar track's screen

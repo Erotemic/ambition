@@ -40,20 +40,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
-import shutil
-import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent.parent
-CAPTURE = REPO / "target" / "debug" / "capture_scene"
-# The gameplay view every film is drawn in (`--renderer`): plane (2D) or
-# side-on (the orthographic 2.5D card view, which must draw the same).
-RENDERER = "plane"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import capture_film  # noqa: E402
+
 
 SIZE = (1280, 720)
 # Pixels next to the far line in each band (the line of light and its glow
@@ -101,36 +94,15 @@ CASES = [
 TIERS = ("low", "potato")
 
 
-def film(case: Case, tier: str, folder: Path, side: str) -> tuple[int, Path]:
-    out = folder / side
-    # ⛔ A fresh folder: a shot or seam record left by an earlier, longer run
-    # would be read as this run's.
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    cmd = [
-        str(CAPTURE), case.room, f"{case.focus[0]},{case.focus[1]}", str(out / "f.png"), f"{SIZE[0]}x{SIZE[1]}",
+def film(case: Case, tier: str, folder: Path, side: str, renderer: str) -> int:
+    seam, carry = {"view": ("window", "on"), "bare": ("window", "off"), "truth": ("far", "off")}[side]
+    options = [
         "--player-at", f"{case.player[0]},{case.player[1]}@1",
         "--warmup", str(case.first), "--frames", str(case.frames), "--stride", "1", "--tick-per-frame",
-        "--camera-zoom", "debug",
+        "--camera-zoom", "debug", "--seam", f"{case.portal}:{seam}", "--carry", carry,
     ]
-    if side == "view":
-        cmd += ["--seam", f"{case.portal}:window", "--carry", "on"]
-    elif side == "bare":
-        cmd += ["--seam", f"{case.portal}:window", "--carry", "off"]
-    else:
-        cmd += ["--seam", f"{case.portal}:far", "--carry", "off"]
-    cmd += ["--renderer", RENDERER]
-    if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
-        cmd = ["xvfb-run", "-a", *cmd]
-    env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier)
-    with open(folder / f"{side}.log", "w") as log:
-        code = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=3600).returncode
-    return code, out
-
-
-def shots(log: Path) -> dict[int, int]:
-    return {int(t): int(n) for n, t in re.findall(r"capture_scene: shot (\d+) at sim tick (\d+)", log.read_text(errors="replace"))}
+    return capture_film.film(case.room, case.focus, folder / side / "f.png", SIZE, options,
+                             log=folder / f"{side}.log", tier=tier, renderer=renderer)
 
 
 def bands(seam: dict):
@@ -208,7 +180,7 @@ def measure(case: Case, folder: Path) -> dict:
 
     if not any((folder / "view").glob("*.seam.json")):
         return {"ok": False, "why": "the view wrote no seam (did the window open?)"}
-    view_shots, bare_shots, truth_shots = shots(folder / "view.log"), shots(folder / "bare.log"), shots(folder / "truth.log")
+    view_shots, bare_shots, truth_shots = capture_film.shots(folder / "view.log"), capture_film.shots(folder / "bare.log"), capture_film.shots(folder / "truth.log")
     ticks = sorted(set(view_shots) & set(bare_shots) & set(truth_shots))
     frames = []
     for tick in ticks:
@@ -275,12 +247,13 @@ def measure(case: Case, folder: Path) -> dict:
             "bad": len(bad), "worst": bad[:5], "why": why}
 
 
-def run_case(case: Case, tier: str, out: Path) -> dict:
+def run_case(case: Case, tier: str, out: Path, args: argparse.Namespace) -> dict:
     folder = out / f"{case.name}_{tier}"
     folder.mkdir(parents=True, exist_ok=True)
     result = {"case": case.name, "what": case.what, "tier": tier, "folder": str(folder)}
     for side in ("view", "bare", "truth"):
-        code, _ = film(case, tier, folder, side)
+        capture_film.fresh(folder / side)
+        code = film(case, tier, folder, side, args.renderer)
         if code != 0:
             return {**result, "ok": False, "why": f"capture_scene {side} exited {code} ({folder / side}.log)"}
     return {**result, **measure(case, folder)}
@@ -288,27 +261,12 @@ def run_case(case: Case, tier: str, out: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tiers", default=",".join(TIERS))
-    parser.add_argument("--cases", default=",".join(c.name for c in CASES))
-    parser.add_argument("--out", default=str(REPO / "target" / "portal-seam-over-time"))
-    parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--build", action="store_true", help="build capture_scene first")
-    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
-                        help="the gameplay view the films are drawn in")
+    capture_film.arguments(parser, name="portal-seam-over-time", cases=CASES, tiers=TIERS, jobs=2)
     args = parser.parse_args()
-    global RENDERER
-    RENDERER = args.renderer
-    if args.build:
-        built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
-        if built.returncode != 0:
-            return built.returncode
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    names = set(args.cases.split(","))
-    jobs = [(case, tier) for case in CASES if case.name in names for tier in args.tiers.split(",")]
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        results = list(pool.map(lambda job: run_case(job[0], job[1], out), jobs))
-    (out / "report.json").write_text(json.dumps(results, indent=2))
+    code = capture_film.ready(args)
+    if code != 0:
+        return code
+    results = capture_film.run(args, CASES, lambda case, tier, out: run_case(case, tier, out, args), most_jobs=6)
     for r in results:
         verdict = "ok" if r.get("ok") else "FAIL"
         print(f"{verdict:4} {r['case']:12} {r['tier']:7} frames={r.get('frames', 0)} bad={r.get('bad', '-')} {r.get('why', '')}")

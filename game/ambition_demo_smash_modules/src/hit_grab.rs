@@ -15,9 +15,9 @@
 //! (`check_hit_grab_params`), so a missing one is a fault.
 
 use ambition_combat_port::{SeizeStruck, SeizeStruckPort, Struck, StruckPort};
-use ambition_extension_sdk::{
-    phases::HIT_REACTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::HIT_REACTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The on-hit effect key a move authors for a hit-grab. The Smash crate
@@ -26,34 +26,24 @@ pub const HIT_GRAB: &str = "smash.hit_grab";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "hit_grab"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: HIT_GRAB.into(),
-            phase: HIT_REACTION,
-            trigger: TriggerBinding { port: StruckPort::KEY, selector: HIT_GRAB.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![SeizeStruckPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(hit_grab),
+            ..EntryDescriptor::new(
+                HIT_GRAB,
+                HIT_REACTION,
+                TriggerBinding { port: StruckPort::KEY, selector: HIT_GRAB.into() },
+                hit_grab,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "hit_grab")
     }
 }
 
 /// The seize a strike asks for: the striker holds the struck body at the
 /// move's hold point. `None` for a striker with no credit.
 pub fn seize_of(struck: &Struck) -> Result<Option<SeizeStruck>, Fault> {
-    let number = |path: &'static str| struck.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| struck.need(path);
     let hold_offset = [number("hold_offset[0]")?, number("hold_offset[1]")?];
     Ok((struck.striker != 0).then_some(SeizeStruck { striker: struck.striker, hold_offset }))
 }

@@ -56,14 +56,15 @@ use ambition_boss_special_port::{
     BossSummon, BossSummonPort, ConductedPose, ConductedPosePort, DrawnRow, DrawnRowPort, Pose,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
-    HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort,
-    RidingKnockback, Spot,
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
+    HeldRay, HeldRayPort, Lightning, LightningAura, LightningAuraPort, LightningPort, RidingHitbox,
+    RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use bevy_math::Vec2;
 
@@ -448,21 +449,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the monster.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "wolfenstein.conductor", 6);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "wolfenstein.conductor", 7);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    /// Last tick's time remaining in the live part: a part that restarts shows
-    /// as this jumping back up.
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 clock: f32,
     11 ticks: u32,
     /// Where the strike started, and how many of its blows have struck.
@@ -531,13 +525,7 @@ record! {
     48 turning: Option<f32>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -585,24 +573,16 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part { mv, striking: self.part_striking, t: self.part_t, dur: self.part_dur })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        match part {
-            Some(p) => {
-                self.part_move = p.mv.code();
-                self.part_striking = p.striking;
-                self.part_t = p.t;
-                self.part_dur = p.dur;
-            }
-            None => {
-                self.part_move = 0;
-                self.part_striking = false;
-                self.part_t = 0.0;
-                self.part_dur = 0.0;
-            }
-        }
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 
     fn marks(&self) -> [f32; 3] {
@@ -661,20 +641,8 @@ impl Conductor {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "wolfenstein"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding { port: BossConductPort::KEY, selector: WOLFENSTEIN_ID.into() },
-            reads: Vec::new(),
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -694,57 +662,16 @@ pub fn module() -> ModuleDescriptor {
                 BossScalePort::KEY,
                 BossStagePort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 64 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: WOLFENSTEIN_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "wolfenstein")
     }
-}
-
-fn ease_out(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    1.0 - (1.0 - t) * (1.0 - t)
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
-}
-
-/// A volume riding his body, from an unflipped art box turned to `side`.
-fn riding(
-    inv: &mut Invocation<'_>,
-    (centre, half): (Vec2, Vec2),
-    side: f32,
-    damage: i32,
-    knockback: f32,
-    life: f32,
-    name: &str,
-) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
-    })
 }
 
 /// Lightning from the ceiling at `x` down to `land`, and the sparks where it
@@ -1058,13 +985,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         _ => None,
     };
     let prev = c.part();
-    let fresh = match (prev, live) {
-        (Some(prev), Some((mv, striking, remaining))) => {
-            prev.mv != mv || prev.striking != striking || remaining > c.last_remaining + 1e-3
-        }
-        (None, Some(_)) => true,
-        _ => false,
-    };
+    let fresh = live.is_some_and(|(mv, striking, remaining)| {
+        ambition_boss_special_port::BossMovePhase { mv, striking, remaining }
+            .entered_from(prev.map(|part| (part.mv, part.striking)), c.last_remaining())
+    });
     let part = match live {
         Some((mv, striking, remaining)) => {
             if fresh {
@@ -1149,8 +1073,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
         }
     }
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |(_, _, remaining)| remaining);
+    c.set_part(part, live.map_or(0.0, |(_, _, remaining)| remaining));
 
     // ── Between phases: lightning finds him, he shakes, he howls ──
     if wolf.between_phases {

@@ -376,9 +376,9 @@ mod tests {
         let mut out = ActorControlFrame::neutral();
         tick_roam(&CFG, &mut state, &paused, &mut out);
         assert_eq!(state, before_pause);
-        assert!(!out.jump_pressed);
+        assert!(!out.jump_pressed());
         let jump = tick(&CFG, &mut state, &answered);
-        assert!(jump.jump_pressed && jump.jump_held && jump.locomotion.x > 0.0, "{jump:?}");
+        assert!(jump.jump_pressed() && jump.jump_held() && jump.locomotion.x > 0.0, "{jump:?}");
 
         // On the landing surface: the leg is done, and the advisor says so.
         state.nav.phase = LegPhase::Air;

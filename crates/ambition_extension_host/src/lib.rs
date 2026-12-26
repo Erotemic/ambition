@@ -111,11 +111,7 @@ pub struct AdmittedExtensions(pub Arc<Admitted>);
 pub fn trigger_is_bound<P: Port>(admitted: Option<Res<AdmittedExtensions>>) -> bool {
     admitted.is_some_and(|admitted| {
         admitted.is_changed()
-            || admitted
-                .0
-                .entries
-                .iter()
-                .any(|entry| entry.descriptor.trigger.port == P::KEY)
+            || !admitted.0.bound_on(&P::KEY).is_empty()
     })
 }
 

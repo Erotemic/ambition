@@ -6,7 +6,6 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`bevy_runtime`](src/bevy_runtime/mod.rs) | Bevy/`bevy_ecs_ldtk` runtime integration over the pure LDtk parser. |
 | [`contract`](src/contract.rs) | Shared LDtk entity-authoring contract. |
 | [`conversion`](src/conversion/mod.rs) | LDtk → Ambition runtime conversion. |
 | [`fields`](src/fields.rs) | LDtk field accessors + value parsers for entity instances. |
@@ -18,7 +17,7 @@
 | [`surfaces`](src/surfaces.rs) | Typed `Surface` authoring primitive: parse, then compile to engine collision. |
 | [`terrain`](src/terrain.rs) | Painted terrain: the `Terrain` IntGrid layer lowered to rideable surface chains. |
 
-_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

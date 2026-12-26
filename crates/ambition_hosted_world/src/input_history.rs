@@ -1,5 +1,6 @@
 //! Input prediction and retention for the hosted world.
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_platformer2d_core::ControlFrame;
 use std::collections::BTreeMap;

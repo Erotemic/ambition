@@ -61,17 +61,6 @@ type ThinkingBodies<'w, 's> = Query<
     (Without<PlayerEntity>, Without<DrivingParticipant>),
 >;
 
-/// The keys port `P` binds among the admitted entries.
-fn bound_keys<P: Port>(admitted: &AdmittedExtensions) -> Vec<&str> {
-    admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == P::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect()
-}
-
 /// One invocation of `P` for each live body whose custom brain key `P` binds,
 /// in the order of the body's simulation identity, so a rewind invokes them in
 /// the same order. A rewind makes new entities, so an `Entity` does not decide
@@ -83,14 +72,14 @@ fn queue_thinks<P: Port<Value = ActorThink>>(
     bodies: &ThinkingBodies,
     target: impl Fn(Option<&ActorTarget>, Option<&ModuleObservation>) -> Option<Option<[f32; 2]>>,
 ) {
-    let bound = bound_keys::<P>(admitted);
+    let bound = admitted.0.bound_on(&P::KEY);
     if bound.is_empty() {
         return;
     }
     let mut thinking: Vec<_> = bodies
         .iter()
         .filter(|(_, config, _, _, health, ..)| {
-            matches!(&config.brain, CharacterBrain::Custom(key) if bound.contains(&key.as_str())) && health.alive()
+            matches!(&config.brain, CharacterBrain::Custom(key) if bound.contains(key.as_str())) && health.alive()
         })
         .collect();
     thinking.sort_by(|a, b| a.6.map(SimId::as_str).cmp(&b.6.map(SimId::as_str)));
@@ -180,13 +169,13 @@ pub fn resolve_module_observation_demand(
     admitted: Option<Res<AdmittedExtensions>>,
     mut bodies: Query<(Entity, &ActorConfig, Option<&mut ModuleObservation>)>,
 ) {
-    let (sighted, authoritative) = admitted.as_deref().map_or((Vec::new(), Vec::new()), |admitted| {
-        (bound_keys::<ActorSightedThinkPort>(admitted), bound_keys::<ActorThinkPort>(admitted))
+    let (sighted, authoritative) = admitted.as_deref().map_or(Default::default(), |admitted| {
+        (admitted.0.bound_on(&ActorSightedThinkPort::KEY), admitted.0.bound_on(&ActorThinkPort::KEY))
     });
     for (entity, config, observation) in &mut bodies {
         let demand = match &config.brain {
-            CharacterBrain::Custom(key) if sighted.contains(&key.as_str()) => Some(PerceptionRequirement::TargetBelief),
-            CharacterBrain::Custom(key) if authoritative.contains(&key.as_str()) => Some(PerceptionRequirement::None),
+            CharacterBrain::Custom(key) if sighted.contains(key.as_str()) => Some(PerceptionRequirement::TargetBelief),
+            CharacterBrain::Custom(key) if authoritative.contains(key.as_str()) => Some(PerceptionRequirement::None),
             _ => None,
         };
         match (demand, observation) {

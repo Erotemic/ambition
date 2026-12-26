@@ -14,11 +14,11 @@
 //! five times its box for as long as the bind survived.
 //!
 //! ⛔ THIS INSTRUMENT SAMPLES ONCE PER TICK, so it cannot see a correction that
-//! opens and closes INSIDE one update. Poisoning `ambition_body_seed` back to
+//! opens and closes INSIDE one update. Poisoning `ambition_platformer2d_actor_spawn::body_seed` back to
 //! the catalog answer leaves this test green: declaring the body source on the
 //! character alone moves the resize early enough to hide inside tick 2. The
 //! construction seam itself is guarded where its answer is directly readable —
-//! `ambition_body_seed`'s `a_sprite_authored_body_is_constructed_from_its_sheet`
+//! `ambition_platformer2d_actor_spawn::body_seed`'s `a_sprite_authored_body_is_constructed_from_its_sheet`
 //! — and this file is the end-to-end statement that both roads agree, not the
 //! proof that only one authority exists.
 //!

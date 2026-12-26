@@ -6,8 +6,7 @@
             manifest: "sprites/full/authority_gate_lieutenant_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 179 cm.
-            standing_height: Some(69.4),
+            height_cm: Some(179.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

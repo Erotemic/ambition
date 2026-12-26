@@ -369,7 +369,7 @@ mod tests {
 
 /// The day clock as one count of seconds: a timetable's time.
 pub fn timetable_seconds(clock: &ambition_time::DayClock, cycle: &ambition_time::DayCycle) -> f64 {
-    f64::from(clock.day.saturating_sub(1)) * f64::from(cycle.day_length_s) + f64::from(clock.seconds)
+    clock.seconds_in_all(cycle)
 }
 
 /// Each tick, before the platforms advance: a timetabled platform that has

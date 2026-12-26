@@ -42,8 +42,8 @@ pub fn drive_commanded_moves(
         }
         if let Some(mut attack_intent) = attack_intent {
             attack_intent.clear();
-            control.0.melee_pressed = false;
-            control.0.special_pressed = false;
+            control.0.set_melee_pressed(false);
+            control.0.set_special_pressed(false);
         }
         let walker = motion_model.map(|model| {
             (
@@ -234,9 +234,9 @@ pub fn gate_body_control(
         // that has it fires only with the `ranged` verb, which a room that
         // keeps the fight to the blade withholds (level 1).
         if !has_charge_marker || !abilities.abilities.ranged {
-            control.0.projectile_pressed = false;
-            control.0.projectile_held = false;
-            control.0.projectile_released = false;
+            control.0.set_projectile_pressed(false);
+            control.0.set_projectile_held(false);
+            control.0.set_projectile_released(false);
         }
     }
 }

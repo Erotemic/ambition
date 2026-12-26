@@ -177,8 +177,8 @@ pub enum BurstInputMode {
 
 /// What the right stick does during gameplay.
 ///
-/// This is a mode, not a second reader, because the right stick also aims the
-/// blink. One deflection cannot both aim and attack.
+/// One deflection cannot both aim and attack. In an attack mode the stick aims
+/// while Blink or Projectile is held, and attacks at all other times.
 ///
 /// The two attack modes are not cosmetic. A tilt stick throws a tilt at full
 /// deflection, where a movement stick reads a smash. A smash stick throws a
@@ -186,10 +186,10 @@ pub enum BurstInputMode {
 /// so [`ambition_platformer2d_core::AttackStrengthHint`] carries both.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RightStickMode {
-    /// Aim the blink. Default, and what the stick has always done.
-    #[default]
+    /// Aim, and never attack.
     Aim,
     /// Flicking the stick throws a tilt in that direction, at any deflection.
+    #[default]
     TiltAttack,
     /// Flicking the stick throws a smash in that direction, at any deflection.
     SmashAttack,
@@ -798,9 +798,10 @@ pub enum TriggerEdgeState {
 pub struct GameplayEdgeState {
     /// The burst trigger's hysteretic press.
     pub burst: TriggerEdgeState,
-    /// The aim stick's deflection when it is an attack stick. Idle in
-    /// [`RightStickMode::Aim`], the default.
+    /// The aim stick's deflection.
     pub aim_stick: TriggerEdgeState,
+    /// Whether the push of the aim stick that goes on now threw an attack.
+    pub aim_stick_attacks: bool,
     /// The left stick's up flick, for tap jump.
     pub tap_jump: TriggerEdgeState,
 }

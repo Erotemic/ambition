@@ -992,6 +992,7 @@ fn a_match_grant_does_not_overwrite_a_characters_authored_moves() {
             recover_s: 0.2,
             damage: 4,
             reach_px: 34.0,
+            half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
             armored: false,
         })),
         ..ActionSet::default()
@@ -1447,6 +1448,7 @@ fn a_seated_fighter_keeps_one_capability_baseline_not_two() {
                         recover_s: 0.2,
                         damage: 4,
                         reach_px: 44.0,
+                        half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                         armored: false,
                     },
                 )),
@@ -1780,6 +1782,7 @@ fn a_new_cast_generation_refreshes_a_seated_fighters_kit() {
                 recover_s: 0.1,
                 damage,
                 reach_px: 40.0,
+                half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                 armored: false,
             })),
             ..ActionSet::default()
@@ -2214,7 +2217,7 @@ fn a_seated_fighter_carries_its_applied_template_and_asks_for_nothing() {
         .generation();
     let world = app.world_mut();
     let mut q = world.query_filtered::<(
-        Option<&ambition_body_seed::PersonaBaseline>,
+        Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
         bevy::prelude::Has<ambition_characters::actor::RecharacterizeBody>,
     ), With<MatchSeat>>();
     let seats: Vec<_> = q.iter(world).map(|(b, r)| (b.cloned(), r)).collect();
@@ -2273,7 +2276,7 @@ fn a_seated_fighter_is_complete_and_the_next_pass_changes_nothing() {
     let read = |app: &mut App| {
         let world = app.world_mut();
         let mut q = world.query_filtered::<(
-            Option<&ambition_body_seed::PersonaBaseline>,
+            Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
             Option<&ambition_platformer2d_actor_spawn::ProjectedCharacterKit>,
             Option<&ambition_platformer2d_core::movement::MotionModel>,
         ), With<MatchSeat>>();

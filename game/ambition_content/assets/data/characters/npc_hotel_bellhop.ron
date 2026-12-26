@@ -6,8 +6,7 @@
             manifest: "sprites/full/hotel_bellhop_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 165 cm.
-            standing_height: Some(63.8),
+            height_cm: Some(165.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

@@ -110,6 +110,8 @@ pub mod ambient_motes;
 pub mod darkness;
 pub mod occlusion;
 pub mod daylight;
+pub mod view_haze;
+pub mod rain;
 pub mod lamps;
 pub mod window_camera_stack;
 pub mod body_clock;
@@ -171,6 +173,7 @@ pub mod mark_beacon;
 pub mod morph_ball;
 pub mod body_visibility;
 pub mod submerged;
+pub mod engines;
 pub mod moving_platforms;
 mod vessel_order;
 mod nameplates;
@@ -203,6 +206,7 @@ pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;
 pub mod worn_gear_visuals;
+mod wind;
 mod world;
 
 pub use actors::{
@@ -964,6 +968,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             (
                 launch_trail::emit_launch_trails.run_if(launch_trail::a_body_is_launched),
                 locomotion_dust::emit_locomotion_dust,
+                (engines::run_the_engines, engines::light_the_line).run_if(engines::engines_are_authored),
                 (
                     dash_afterimage::fade_dash_afterimages,
                     dash_afterimage::leave_dash_afterimages.after(actors::rigged::RiggedDriveSet),

@@ -303,7 +303,7 @@ impl Arena {
         // Hybrid fly toggle: a capable body flips its free-mover mode. Taking off
         // clears ground contact; landing intent lets gravity reclaim it (handled
         // in integrate when it next touches a surface).
-        if frame.fly_toggle_pressed && f.can_fly {
+        if frame.fly_toggle_pressed() && f.can_fly {
             f.airborne = !f.airborne;
             if f.airborne {
                 f.on_ground = false;
@@ -332,7 +332,7 @@ impl Arena {
             // Grounded: locomotion.x is a throttle in [-1, 1] of max_run_speed.
             f.vel.x = frame.locomotion.x.clamp(-1.0, 1.0) * f.max_run_speed;
             // Jump edges.
-            if frame.jump_pressed {
+            if frame.jump_pressed() {
                 if f.on_ground {
                     f.vel.y = -JUMP_SPEED;
                     f.on_ground = false;
@@ -343,7 +343,7 @@ impl Arena {
             }
         }
         // Melee start: only when off cooldown and not already swinging.
-        if frame.melee_pressed
+        if frame.melee_pressed()
             && f.actions.melee.is_some()
             && f.attack_cooldown <= 0.0
             && !f.attacking()
@@ -355,7 +355,7 @@ impl Arena {
         }
         // Blink: an instantaneous reposition (used by later aerial verbs). The
         // harness models it as a short teleport along the quick-blink dir / facing.
-        if frame.blink_pressed {
+        if frame.blink_pressed() {
             let dir = if frame.blink_quick_dir.length_squared() > 0.01 {
                 frame.blink_quick_dir.normalize_or_zero()
             } else {
@@ -522,22 +522,22 @@ impl Arena {
 
 fn classify_verb(frame: &ActorControlFrame, f: &Fighter) -> Verb {
     // Priority: action verbs over movement; movement over idle.
-    if frame.melee_pressed {
+    if frame.melee_pressed() {
         return Verb::Melee;
     }
-    if frame.special_pressed {
+    if frame.special_pressed() {
         return Verb::Special;
     }
-    if frame.blink_pressed {
+    if frame.blink_pressed() {
         return Verb::Blink;
     }
-    if frame.shield_held {
+    if frame.shield_held() {
         return Verb::Shield;
     }
     if frame.fire.is_some() {
         return Verb::Ranged;
     }
-    if frame.jump_pressed {
+    if frame.jump_pressed() {
         return Verb::Jump;
     }
     if f.airborne {

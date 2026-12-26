@@ -311,7 +311,11 @@ impl ConditionCatalog {
         Ok(if denied { PreparedCondition { shape: Shape::Not(Box::new(asked)) } } else { asked })
     }
 
-    /// Ask a prepared question.
+    /// Ask a prepared question in the live room `room`: each part that a room
+    /// answers as it reads it is answered so, the others as the world answers
+    /// them ([`Self::evaluate_in`]). Each caller says its room: `None` only for
+    /// one that is in no room, because with two live copies of a room a
+    /// question of the world answers for the first copy it meets.
     ///
     /// the point of the prepared form: the tick evaluates, and everything that
     /// could have been wrong about the call was already wrong at prepare time.
@@ -319,29 +323,23 @@ impl ConditionCatalog {
         &self,
         world: &World,
         prepared: &PreparedCondition,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
         asked_by: &super::AuthoredAsk,
     ) -> ConditionOutcome {
-        prepared.answer(&mut |id, args| self.evaluate(world, id, args, asked_by))
+        prepared.answer(&mut |id, args| self.evaluate_in(world, id, room, args, asked_by))
     }
 
     /// Whether a prepared question holds, for a caller that asks on each tick
     /// and reads no why. A part is asked, and recorded, only until the line is
     /// decided; [`Self::ask`] asks each part.
-    pub fn holds(&self, world: &World, prepared: &PreparedCondition, asked_by: &super::AuthoredAsk) -> bool {
-        prepared.holds(&mut |id, args| self.evaluate(world, id, args, asked_by))
-    }
-
-    /// Ask a prepared question in the live room `room`: each question in it
-    /// that a room answers as it reads it is answered so
-    /// ([`Self::evaluate_in`]); the others as the world answers them.
-    pub fn ask_in(
+    pub fn holds(
         &self,
         world: &World,
         prepared: &PreparedCondition,
-        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
         asked_by: &super::AuthoredAsk,
-    ) -> ConditionOutcome {
-        prepared.answer(&mut |id, args| self.evaluate_in(world, id, room, args, asked_by))
+    ) -> bool {
+        prepared.holds(&mut |id, args| self.evaluate_in(world, id, room, args, asked_by))
     }
 
     /// Ask a prepared question of one subject; see [`Self::evaluate_for`].

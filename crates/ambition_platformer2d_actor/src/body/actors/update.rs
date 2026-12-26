@@ -2,8 +2,9 @@
 //! enemy + NPC updates, neighbor/crowding queries, and brain snapshots.
 
 use super::*;
-use crate::body::ActorMutIntegrationExt;
-use ambition_body_seed::clusters::ActorMut;
+use crate::body::update_actor;
+use ambition_characters::actor::BodyCondition;
+use ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut;
 use ambition_combat::components::{
     ActorDisposition, ActorIdentity, ActorInteraction, CenteredAabb,
 };
@@ -106,7 +107,7 @@ pub(crate) fn observe_actor_decision_inputs(
             Without<crate::body::dormancy::Dormant>,
         ),
     >,
-    clusters: Query<ambition_body_seed::clusters::ActorClusterQueryDataReadOnly>,
+    clusters: Query<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnly>,
 ) {
     facts.side_contacts.clear();
     let mut observation = super::crowd_observation::CrowdObservation::default();
@@ -193,7 +194,7 @@ fn decision_observation_selects_fighters_contacts_and_deaths() {
         let position = ae::Vec2::new(x, 0.0);
         let half = ae::Vec2::splat(4.0);
         let bounds = ae::Aabb::new(position, half);
-        let seed = ambition_body_seed::ActorClusterSeed::new(
+        let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(
             &sprites,
             id.to_owned(),
             id.to_owned(),
@@ -364,7 +365,7 @@ pub fn tick_actor_brains(
             Option<(&ae::ActorSurfaceState, &ae::BodyFlightState)>,
             Option<&BodyCombat>,
         )>,
-        Query<ambition_body_seed::clusters::ActorClusterQueryDataReadOnly>,
+        Query<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnly>,
         // Only a brain that evaluates a decision reads the action kit.
         Query<(
             &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
@@ -555,7 +556,7 @@ pub fn tick_actor_brains(
                         crate::body::perception::hear_crew(
                             &crew_calls,
                             this_actor_entity,
-                            perceived.peer(this_actor_entity).map(|peer| peer.id.as_str()),
+                            perceived.peer(this_actor_entity).map(|peer| peer.seen.id.as_str()),
                             rooms.of(this_actor_entity),
                             body.kin.pos,
                             faction.copied(),
@@ -727,7 +728,7 @@ pub fn tick_actor_brains(
                     ) if state.sustained_recovery.is_some()) && reservations.iter().any(|reservation| reservation.rider == this_actor_entity) {
                         RecoveryControl::Reserved
                     } else if let Some(params) = playback
-                        .filter(|p| matches!(p.spec.gates.recovery_route, Some(ambition_entity_catalog::AuthoredRecoveryRoute::Teleport { .. })))
+                        .filter(|p| matches!(p.spec.transit(), Some(ambition_entity_catalog::Transit::Teleport { .. })))
                         .and_then(crate::abilities::traversal::teleport::pending_directional_teleport)
                     {
                         RecoveryControl::AimTeleport { distance: params.distance }
@@ -895,7 +896,7 @@ pub fn tick_actor_brains(
                         // snapshot every peer's do — one derivation (`body_phase`), so a
                         // body cannot read itself more precisely than its opponent reads it.
                         let self_peer = perceived.peer(this_actor_entity);
-                        let perception_body = super::super::perception::perception_body_for(
+                        let mut perception_body = super::super::perception::perception_body_for(
                             &body,
                             self_faction,
                             enemy_gravity_dir,
@@ -904,7 +905,6 @@ pub fn tick_actor_brains(
                             aggression,
                             motion_model,
                             snapshot.running,
-                            capture,
                             // ⚠ RAGE IS THIS BODY'S OWN, so it is resolved per
                             // body rather than once for the stage: the same
                             // derivation the hit resolver uses
@@ -927,6 +927,15 @@ pub fn tick_actor_brains(
                                 },
                             ),
                         );
+                        if policy.is_some_and(|policy| policy.0.watches) {
+                            perception_body.unseen = super::super::perception::unseen_foes(
+                                &perception_body,
+                                &view_peers,
+                                relations,
+                                feature_world,
+                                perception_memory.as_deref(),
+                            );
+                        }
                         // ⭐ ONE ADMISSION BOUNDARY. `TacticalWorld` folds the
                         // actors its bounded view attends to; `TargetBelief`
                         // keeps the cheap road and builds no view. See
@@ -1141,7 +1150,7 @@ fn bank_ahead(
 
 /// The per-body ACTOR movement integrator — the actor-species sibling of
 /// [`crate::body::integration::integrate_home_body`]. Both bottom out in the SAME engine seam
-/// (`ae::step_motion`, reached here via `ActorMut::update` →
+/// (`ae::step_motion`, reached here via `update_actor` →
 /// `integrate_body`); this wrapper adds the actor-species orchestration the home
 /// body doesn't need (dead/revive, AI evaluation, surface-walker step, flight
 /// tuning) and reacts to the integration: the revive flash on the dead→alive edge,
@@ -1170,8 +1179,7 @@ fn integrate_actor_body(
     motion_model: &mut MotionModel,
     // Somebody is riding THIS body. Guards the charge-crash suicide.
     is_being_ridden: bool,
-    // Somebody is carrying THIS body. Declines the locomotion pass.
-    pose_owned_externally: bool,
+    condition: BodyCondition,
     feature_world: &ae::World,
     steering: &ActorSteering,
     motion_frame: ae::MotionFrame,
@@ -1184,16 +1192,6 @@ fn integrate_actor_body(
     // The move PLAYING on this body — the last term of the helpless derivation,
     // and the VALUE rather than a bool because only a RECOVERY postpones it.
     playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-    // Is this body TUMBLING? The caller reads the PUBLISHED projection
-    // (`BodyMotionFacts::tumbling`), which is what the post-hit gate needs so a
-    // falling body's tech press survives the stagger. Threaded rather than
-    // derived here for the same reason `authored_tuning` below is: the fact
-    // lives on the entity and this function takes clusters.
-    tumbling: bool,
-    // Is this body's death window open (ADR 0033)? Threaded for the same reason
-    // `tumbling` is — the fact lives on the entity and this function takes
-    // clusters — and read on BOTH roads, which is the part that was missing.
-    out_of_play: bool,
     dt: f32,
     hitstun_control_scale: f32,
     // This body's own movement feel, when its character authored one.
@@ -1263,13 +1261,11 @@ fn integrate_actor_body(
     // so if hitlag ever feels too sticky, tune its DURATION or SHAPE.
     // Restoring a controlled-body/actor asymmetry here is forbidden, and a
     // comment recommending it is how the last one nearly got restored.
-    let (frame, move_events) = em.update(
+    let (frame, move_events) = update_actor(
+        em,
         feature_world,
         dt,
-        // ⛔ THE RIDER'S FACT, NOT THE MOUNT'S. `is_being_ridden` guards the
-        // charge-crash below and belongs to a body somebody is sitting ON;
-        // what `update` needs is whether somebody is carrying THIS one.
-        pose_owned_externally,
+        condition,
         brain_frame,
         motion_model,
         motion_frame,
@@ -1277,8 +1273,6 @@ fn integrate_actor_body(
         hitstun_control_scale,
         authored_tuning,
         combat,
-        tumbling,
-        out_of_play,
         contact_field,
         portal,
     );
@@ -1309,7 +1303,7 @@ fn integrate_actor_body(
             contact: None,
             pieces: Vec::new(),
             strike_sfx: None,
-            volume: em.aabb().into(),
+            volume: em.kin.aabb().into(),
             damage: em.health.current().max(1),
             source: HitSource::Contact,
             attacker: Some(actor_entity),
@@ -1352,7 +1346,7 @@ fn integrate_actor_body(
             contact: None,
             pieces: Vec::new(),
             strike_sfx: None,
-            volume: em.aabb().into(),
+            volume: em.kin.aabb().into(),
             damage: em.health.current().max(1),
             source,
             // Nobody. Crediting the last attacker for a knock-off is a RULES
@@ -1606,7 +1600,7 @@ pub fn integrate_sim_bodies(
             &mut MotionModel,
             &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
             &mut ambition_platformer2d_core::BodyMotionFacts,
-            Option<ambition_body_seed::clusters::ActorClusterQueryData>,
+            Option<ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryData>,
             // The body's live move, if any — its authored per-window motion
             // lock scales the steering intent inside `integrate_actor_body`.
             Option<&ambition_combat::moveset::MovePlayback>,
@@ -1628,7 +1622,7 @@ pub fn integrate_sim_bodies(
             // still reached it.
             //
             // The player query below has always read this. Two roads, one
-            // question — see the `playing_a_move` note on `ActorMut::update`,
+            // question — see the `playing_a_move` note on `update_actor`,
             // which is the same defect on the same function.
             //
             // ACT2: and the share of this step its action may spend, and the
@@ -1768,17 +1762,12 @@ pub fn integrate_sim_bodies(
             // Ridden means somebody is IN the saddle, not merely that a saddle
             // exists: an empty `MountSlot` outlives its rider's dismount.
             mounted.is_some_and(|slot| slot.rider.is_some()),
-            pose_owned_externally,
+            BodyCondition { tumbling: motion_facts.tumbling, out_of_play, pose_owned_externally },
             feature_world,
             &steering,
             resolved_frame.get(),
             playback.map_or(1.0, |pb| pb.motion_scale_now()),
             playback,
-            // LAST TICK's published tumble, which is the read this is owed:
-            // the projection below is written after the step, and a tech window
-            // is many ticks long.
-            motion_facts.tumbling,
-            out_of_play,
             dt * room_scale(actor_entity) * action_share,
             hitstun_control_scale,
             approach.as_ref().or(authored_tuning.map(|t| &t.0)),
@@ -1870,9 +1859,7 @@ pub fn integrate_sim_bodies(
                 h.health.invulnerable
             }),
             motion_facts.evading(),
-            motion_facts.tumbling,
-            out_of_play,
-            pose_owned_externally,
+            BodyCondition { tumbling: motion_facts.tumbling, out_of_play, pose_owned_externally },
             &mut hurtbox,
             &mut frame_out,
             &mut motion_model,
@@ -2061,105 +2048,6 @@ pub fn apply_actor_contact_damage(
 /// `dt` is the gameplay clock so the Smash brain's mode dwell
 /// accumulator runs on the same time domain as the rest of the
 /// simulation.
-/// Per-actor nearest-same-kind-neighbor index (O(N²), N ≤ a few). Used
-/// by brain snapshots as a "personal space" signal so two aerial actors
-/// close to each other can push apart even when their slot anchors are
-/// far apart. Returns the position of each actor's nearest same-kind
-/// neighbor; actors with no same-kind peer are absent from the map.
-pub(crate) fn compute_nearest_neighbors(
-    requests: &[(String, ae::Vec2, ambition_combat::crowd::CrowdKind)],
-) -> std::collections::BTreeMap<String, ae::Vec2> {
-    let mut neighbor_by_id: std::collections::BTreeMap<String, ae::Vec2> =
-        std::collections::BTreeMap::new();
-    for (id_a, pos_a, kind_a) in requests {
-        let mut nearest: Option<(f32, ae::Vec2)> = None;
-        for (id_b, pos_b, kind_b) in requests {
-            if id_a == id_b || kind_a != kind_b {
-                continue;
-            }
-            let d = (*pos_a - *pos_b).length_squared();
-            if nearest.map(|(best, _)| d < best).unwrap_or(true) {
-                nearest = Some((d, *pos_b));
-            }
-        }
-        if let Some((_, pos)) = nearest {
-            neighbor_by_id.insert(id_a.clone(), pos);
-        }
-    }
-    neighbor_by_id
-}
-
-/// Per-actor crowding signal (personal-space pressure) consumed by
-/// brains like Smash so clustered actors push apart. Aerial actors use a
-/// wider radius and only count *other aerial* actors (so flyers like
-/// sharks don't stack), while ground actors use a tighter radius. Pure
-/// over the per-tick slot requests `(id, pos, kind)` so it is
-/// unit-testable in isolation from the actor tick.
-pub(crate) fn compute_crowding_by_id(
-    requests: &[(String, ae::Vec2, ambition_combat::crowd::CrowdKind)],
-    faction_by_id: &std::collections::BTreeMap<String, ambition_characters::actor::ActorFaction>,
-    // id → the id of the body it's actively fighting (its `ActorTarget`), so a foe is
-    // never mistaken for an ally to spread from — even a SAME-faction one (two `Npc`
-    // duelists feuding via a grudge).
-    opponent_id_by_id: &std::collections::BTreeMap<String, String>,
-) -> std::collections::BTreeMap<String, ambition_characters::brain::smash::CrowdingSignal> {
-    const CROWDING_RADIUS_PX: f32 = 80.0;
-    const AERIAL_CROWDING_RADIUS_PX: f32 = 220.0;
-    let mut crowding_by_id: std::collections::BTreeMap<
-        String,
-        ambition_characters::brain::smash::CrowdingSignal,
-    > = std::collections::BTreeMap::new();
-    for (id_a, pos_a, kind_a) in requests {
-        let mut count: u8 = 0;
-        let mut centroid = ae::Vec2::ZERO;
-        let aerial = *kind_a == ambition_combat::crowd::CrowdKind::Aerial;
-        let radius = if aerial {
-            AERIAL_CROWDING_RADIUS_PX
-        } else {
-            CROWDING_RADIUS_PX
-        };
-        let faction_a = faction_by_id.get(id_a);
-        let opponent = opponent_id_by_id.get(id_a);
-        for (id_b, pos_b, kind_b) in requests {
-            if id_a == id_b {
-                continue;
-            }
-            // Anti-clump is for ALLIES spreading out — an OPPONENT is to fight, not a
-            // neighbor to avoid. Counting one freezes hostiles who should close (the
-            // duel). A body is an opponent if it's a different faction OR it's the one
-            // this fighter is actively targeting (its grudge foe in a same-faction
-            // duel) — either way, don't anti-clump away from it.
-            let different_faction = faction_a != faction_by_id.get(id_b);
-            let is_my_target = opponent == Some(id_b);
-            if different_faction || is_my_target {
-                continue;
-            }
-            if aerial && *kind_b != ambition_combat::crowd::CrowdKind::Aerial {
-                continue;
-            }
-            if pos_a.distance_squared(*pos_b) <= radius * radius {
-                count = count.saturating_add(1);
-                centroid += *pos_b;
-            }
-        }
-        if count > 0 {
-            centroid /= count as f32;
-            let away = (*pos_a - centroid).normalize_or_zero();
-            crowding_by_id.insert(
-                id_a.clone(),
-                ambition_characters::brain::smash::CrowdingSignal {
-                    same_faction_count: count,
-                    away_dir: away,
-                    pressure: ambition_characters::brain::smash::CrowdingSignal::compute_pressure(
-                        count,
-                    ),
-                },
-            );
-        }
-    }
-    crowding_by_id
-}
-
 /// **THE STALING THIS BODY IS CARRYING, AND THE RULES THAT SPEND IT.**
 ///
 /// ⛔⛤ **THE HIT RESOLVER HAS ALWAYS SPENT THIS AND THE SCORER COULD NOT SEE
@@ -2680,7 +2568,7 @@ pub(crate) fn movement_law_of(
 
 #[allow(clippy::too_many_arguments)]
 fn build_enemy_brain_snapshot(
-    body: &ambition_body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
+    body: &ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
     model: &ae::MotionModel,
     target_pos: ae::Vec2,
     target_alive: bool,
@@ -2753,7 +2641,7 @@ fn build_enemy_brain_snapshot(
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
-        route: body.motion.0.as_ref().map(ambition_body_seed::PatrolRoute::step),
+        route: body.motion.0.as_ref().map(ambition_platformer2d_actor_spawn::body_seed::PatrolRoute::step),
         actor_pos: body.kin.pos,
         actor_vel: body.kin.vel,
         actor_facing: model.project_facing(body.kin.material, body.kin.facing, side),
@@ -2824,7 +2712,7 @@ fn build_enemy_brain_snapshot(
         captured: capture.captured,
         captured_for: capture.captured_for,
         captive: capture.captive.map(|entity| ambition_characters::brain::snapshot::Captive {
-            id: perceived.peer(entity).map(|peer| peer.id.clone()),
+            id: perceived.peer(entity).map(|peer| peer.seen.id.clone()),
             pummels_landed: capture.pummels_landed,
         }),
         target_pos,

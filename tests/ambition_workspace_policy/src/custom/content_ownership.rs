@@ -26,7 +26,7 @@ const STRUCTS: &[(&str, &str)] = &[
     ),
     (
         "pub struct ActorMut<'a> {",
-        "crates/ambition_body_seed/src/clusters.rs",
+        "crates/ambition_platformer2d_actor_spawn/src/body_seed/clusters.rs",
     ),
 ];
 

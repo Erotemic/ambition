@@ -100,8 +100,8 @@ A line is cast along the aim. What it bites decides what it does:
   ledge-ahead observation (`ambition.body.ledge_ahead@2`) now looks up a
   column above each point on her facing (every 48 px) when nothing is level
   with her, and keeps the nearest within its reach. The recovery planner
-  knows the route: `RecoveryRoute::Tether { reach, .. }` (authored as
-  `AuthoredRecoveryRoute::Tether`, and set by `author_tether_pull`) counts as
+  knows the route: `RecoveryRoute::Tether { reach, .. }` (read from
+  the move's tether effect by `MoveSpec::transit`) counts as
   home when the move's own burst gets home, or when the nearest support is
   within the line's reach. projectile_polygon's up-B (`polygon_projectile_recoil_lift`)
   winches at 480 px/s. Witnesses: `a_winched_rope_takes_itself_in` (kernel),

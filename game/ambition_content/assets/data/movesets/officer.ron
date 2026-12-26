@@ -124,7 +124,7 @@
                                                 repeating: true,
                                             ))),
                                             on_hit: None,
-                                            vfx: None,
+                                            vfx: Some("slash_arc"),
                                             hit_sfx: None,
                                         ),
                                     ],

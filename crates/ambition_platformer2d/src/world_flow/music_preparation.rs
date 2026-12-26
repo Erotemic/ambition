@@ -85,6 +85,10 @@ pub(super) fn room_music_sources(
                 &binding.state,
             ));
         }
+        // A flag or a guard can change the state while the room is live.
+        for state in binding.other_states() {
+            sources.anticipate(RoomMusicSources::state_sources(cues, &binding.cue_id, state));
+        }
         sources
     } else {
         let track = cues
@@ -151,7 +155,7 @@ pub(super) fn room_music_sources(
         let behavior = crate::boss_encounter::behavior::authored_boss_behavior(
             bosses,
             &boss.name,
-            &boss.payload,
+            &boss.payload.brain,
         );
         let seed = bosses
             .encounter(&behavior.id)

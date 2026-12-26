@@ -142,22 +142,23 @@ def raw_line_numbers(raw: str, offsets: list[int]) -> dict[int, int]:
     return out
 
 
-def declaration_sites(name: str, sources) -> list[str]:
-    """Every shipped `struct`/`enum` declaring this leaf name.
+def declaration_sites(names, sources) -> dict[str, list[str]]:
+    """Every shipped `struct`/`enum` that declares each of these leaf names.
 
     ⚠ A re-export is not a declaration, which is the whole reason this is the
     rule: `ambition_platformer2d::actor::SpawnActorRequest` and
     `ambition_platformer2d_actor_spawn::SpawnActorRequest` are two paths to the
     ONE `struct` counted here.
     """
-    decl = re.compile(rf"\b(?:struct|enum)\s+{re.escape(name)}\b")
-    found = []
+    decl = re.compile(r"\b(?:struct|enum)\s+(\w+)")
+    found: dict[str, list[str]] = {name: [] for name in names}
     for path, body, raw in sources:
-        offsets = [m.start() for m in decl.finditer(body)]
-        if not offsets:
+        hits = [(m.start(), m.group(1)) for m in decl.finditer(body) if m.group(1) in found]
+        if not hits:
             continue
-        lines = raw_line_numbers(raw, offsets)
-        found += [f"{path.relative_to(REPO)}:{lines[o]}" for o in offsets]
+        lines = raw_line_numbers(raw, [start for start, _ in hits])
+        for start, name in hits:
+            found[name].append(f"{path.relative_to(REPO)}:{lines[start]}")
     return found
 
 
@@ -231,8 +232,7 @@ def main() -> int:
     # ⛔ THE LEAF MATCH'S PREMISE, CHECKED RATHER THAN ASSUMED. Pairing by leaf
     # is sound exactly while the leaf names one type; a second declaration makes
     # every pairing above a coincidence, and none makes it uncheckable.
-    for name in sorted(set(writers) & set(plugins)):
-        decls = declaration_sites(name, sources)
+    for name, decls in sorted(declaration_sites(set(writers) & set(plugins), sources).items()):
         if len(decls) > 1:
             bad.append(
                 f"`{name}` is declared {len(decls)} times in shipped source "

@@ -64,7 +64,8 @@ impl Plugin for NpcLivesPlugin {
         app.init_resource::<crate::property::PropertyBook>();
         app.add_systems(
             sim,
-            crate::property::see_what_broke
+            (crate::property::see_what_broke, crate::property::find_what_broke)
+                .chain()
                 .after(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot)
                 .after(crate::social::observe_harm)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),

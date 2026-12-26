@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A finch, who throws pots on the Rail Workers' Terrace.
+        "npc_capital_potter": (
+            display_name: "Clay Finch",
+            manifest: "sprites/full/capital_potter_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["You break it, I make another. That's the whole business.", "Centering's the hard part. After that it's only mud."],
+                occasions: {
+                    "property.broken": ["Good. I never liked the green ones.", "Ha! One coin for the clay. The noise was free."],
+                    "property.enough": ["You're keeping me in work. Come and settle up, though.", "That's the whole shelf! I'll be here till Thursday. Lovely."],
+                    "property.someone_else": ["That one's his. Did you hear the ring on it, though?", "He throws like he's never held a pot."],
+                },
+            ),
+        ),
+    },
+)

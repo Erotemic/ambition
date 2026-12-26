@@ -4,15 +4,13 @@
 of the space travel session; see the
 [Western queue](../queues/western.md#sky-and-space).
 S2 and S3 are built: turn on flight in any outdoor room of
-the Western, go up into space, and come down on the Western, on Eureka (the
-science dimension's planet) or on the little moon, where the aliens live. S4
+the Western, go up into space, and come down on the Western, on the little moon,
+where the aliens live, or on the comet. S4
 (space from a chart, with rocks to break) and the warp of S5 are built too.
 The first voyage of S5 is built; the others are content. An agent judges each step
 from traces and captured frames; no step waits for a person to fly it.
-**Jon, 2026-12-24: the Western and Eureka must not share a space.** They are two
-dimensions, and only a gate joins them. What this page says of a flight between
-them is what is built now, and not what is wanted:
-[each dimension has its own space](../game/space-by-dimension.md).
+**Each dimension has its own space (Jon, 2026-12-24; built 2026-12-26).** Only a gate
+goes from one dimension to another. Eureka is alone in `sky/space_science`.
 **Jon, 2026-12-23:** a room change at the space boundary is acceptable for
 now, if the parts that can make it seamless later stay in place. On 2026-12-24 he
 asked for the seamless one:
@@ -314,17 +312,19 @@ Western, flight on, go up. Directly: `--start-room sky/western`.
 ## S3, space and a second planet
 
 **Built 2026-12-23,** in the same two files. Directly: `--start-room
-sky/space`.
+sky/space` or `sky/space_science`.
 
-- **Space is one room,** `sky/space`, in true two dimensions. Each planet is a
+- **Space is one room for each dimension,** in true two dimensions: `Planet::space` is
+  its address, and `planets_in` is what each reader asks. To add a moon, add an entry to
+  `PLANETS`, a place in the chart, and rooms that join at both ends. Each planet is a
   round body at the size that its sky draws it, where
   [the chart](#s4-space-from-a-chart) puts it.
-- **The second planet is Eureka,** the science dimension: the mine yard, the
+- **Eureka is alone in the science dimension's space:** the mine yard, the
   test range, the gate court, the quad, the observatory and the elevator
   station. Its land does not close yet, so the sky's ring joins its two ends.
 - **The crossing is exact.** A place at the top of a sky is one place in space
   (`Planet::to_space`, `to_sky`). A room source states where a body arrives
-  and how far its speed turns (`RoomSource::carried`, `turned`). Pictures from
+  and how far its speed turns (`RoomSource::carried`, `carried_motion`). Pictures from
   the two sides agree: the planet, the stars and the body are in the same
   places on the screen.
 - **A planet pulls toward its middle.** A gravity zone with no direction is a
@@ -336,13 +336,12 @@ sky/space`.
 - **Marks.** Scout is about 12 px high here on a 1080p screen, so a ring marks
   the body, and an arrow points to each planet that is out of view.
 - **Checked:** `a_flight_crosses_space_to_another_planet` flies from the
-  Western to Eureka and lands, with and without rewinds, and checks that no
-  crossing moves the body in space.
+  Western to the little moon and lands, with and without rewinds, and checks that no
+  crossing moves the body in space. `no_way_through_the_sky_leaves_a_dimension`
+  follows each way out of each sky.
 
 | Not done | Now |
 |---|---|
-| No cut between a sky and space | The room still changes, but the pictures agree, so the change only has to stop showing |
-| Speed round a planet | At the top of a sky a sideways flight covers more of space than the same flight does in space (3 times at the Western, 6 at Eureka) |
 | Lands that close | Eureka's two ends still need a road between them on the ground |
 | Cost in a release build | Not measured |
 

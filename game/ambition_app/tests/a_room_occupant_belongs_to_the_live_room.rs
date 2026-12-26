@@ -234,7 +234,7 @@ fn every_room_resident_carries_its_live_room_after_combat() {
 fn families(room: &ambition_platformer2d::world::rooms::RoomSpec) -> std::collections::BTreeSet<String> {
     let mut out = std::collections::BTreeSet::new();
     out.extend(room.enemy_spawns.iter().map(|enemy| format!("enemy {}", enemy.payload.character_id.0)));
-    out.extend(room.boss_spawns.iter().map(|boss| format!("boss {:?}", boss.payload)));
+    out.extend(room.boss_spawns.iter().map(|boss| format!("boss {:?}", boss.payload.brain)));
     out.extend(room.ground_items.iter().map(|item| format!("item {}", item.held_item)));
     out.extend(room.placements.iter().map(|placement| {
         let schema = format!("{:?}", placement.schema);
@@ -245,7 +245,7 @@ fn families(room: &ambition_platformer2d::world::rooms::RoomSpec) -> std::collec
         ("shrine", !room.shrines.is_empty()),
         ("moving platform", !room.moving_platforms.is_empty()),
         ("mount", !room.mount_links.is_empty()),
-        ("boss succession", !room.boss_successions.is_empty()),
+        ("boss succession", room.boss_spawns.iter().any(|boss| boss.payload.wakes_after.is_some())),
         ("encounter", !room.encounter_triggers.is_empty()),
     ] {
         if present {

@@ -19,7 +19,7 @@ use bevy::prelude::*;
 /// boss-rider dismount tests below check for.
 const AUTHORED_BOSS_LANE_X: f32 = 4242.0;
 
-use ambition_body_seed::ActorClusterBundle;
+use ambition_platformer2d_actor_spawn::body_seed::ActorClusterBundle;
 use ambition_platformer2d_core::body_clusters::ActorSurfaceState;
 use ambition_platformer2d_core::body_clusters::BodyKinematics;
 
@@ -33,7 +33,7 @@ fn hostile(sprite_content: &ambition_sprite_sheet::SpriteContent,
     ActorClusterBundle,
 ) {
     let aabb = ae::Aabb::new(pos, size * 0.5);
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         id,
         id,
         aabb,
@@ -595,7 +595,7 @@ fn dismount_impact_leaves_rider_hp_intact() {
 /// ridden mount does only what its rider asks.
 #[test]
 fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
-    use ambition_characters::actor::control::ActorControlFrame;
+    use ambition_characters::actor::control::{ActorControlFrame, BodyVerb};
     use ambition_characters::control::ActorControl;
 
     let mut app = build_app();
@@ -607,17 +607,14 @@ fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
             Mountable::at(ae::Vec2::new(0.0, -40.0)),
             MountSlot { rider: None },
             ActorControl(ActorControlFrame {
-                melee_pressed: true,
-                special_pressed: true,
-                burst_pressed: true,
                 fire: Some(ambition_characters::actor::control::ActorFireRequest::world_space(ae::Vec2::new(-1.0, 0.0))),
-                ..ActorControlFrame::neutral()
+                ..ActorControlFrame::pressing(&[BodyVerb::Melee, BodyVerb::Special, BodyVerb::Burst])
             }),
         ))
         .id();
 
     let mut rider_frame = ActorControlFrame::neutral();
-    rider_frame.jump_pressed = true;
+    rider_frame.set_jump_pressed(true);
     rider_frame.velocity_target = ae::WorldVec2::new(120.0, -30.0);
     rider_frame.locomotion = ae::LocalAxes::new(1.0, 0.0);
     rider_frame.facing = -1.0;
@@ -648,10 +645,10 @@ fn total_grant_routes_rider_locomotion_to_mount_but_not_fire() {
         "but the mount does NOT inherit the rider's fire intent — the rider fires",
     );
     assert!(
-        !mount_frame.melee_pressed && !mount_frame.special_pressed && !mount_frame.burst_pressed,
+        !mount_frame.melee_pressed() && !mount_frame.special_pressed() && !mount_frame.burst_pressed(),
         "the mount's own brain still pressed while ridden: {mount_frame:?}",
     );
-    assert!(mount_frame.jump_pressed, "the rider's jump edge does not reach the mount it steers");
+    assert!(mount_frame.jump_pressed(), "the rider's jump edge does not reach the mount it steers");
 }
 
 /// A mount does not carry its rider into solid: each axis of the pair's travel
@@ -926,13 +923,18 @@ fn a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back() {
 fn limb_routed_rider() -> ambition_boss_encounter::BossProfile {
     use ambition_characters::actor::limb::{LimbMotion, LimbRoute};
     use ambition_characters::actor::limb::LimbSlot;
-    use ambition_characters::brain::BossAttackProfile;
     let mut profile = ambition_boss_encounter::BossProfile::from_id(
         ambition_boss_encounter::test_boss_catalog(),
         "gnu_ton_rider",
     )
     .expect("the rider profile loads");
-    profile.behavior.attacks = vec![BossAttackProfile::Strike("hand_slam".into())];
+    // Its one attack: the verb map can only pick a move that the pattern has.
+    profile.behavior.attack_pattern = ambition_characters::brain::boss_pattern::BossAttackPattern::Cycle {
+        attacks: vec![ambition_characters::brain::BossAttackProfile::Strike("hand_slam".into())],
+        windup_s: 0.3,
+        active_s: 0.3,
+        cooldown_s: 0.5,
+    };
     profile.behavior.possessed_verbs = vec![("attack_down".into(), "hand_slam".into())];
     profile.behavior.limb_routing = vec![(
         "hand_slam".into(),
@@ -1231,7 +1233,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         r.velocity_target,
     );
     assert!(
-        l.melee_pressed && r.melee_pressed,
+        l.melee_pressed() && r.melee_pressed(),
         "both hands fire a melee_pressed strike edge at the Active onset",
     );
     assert!(
@@ -1249,7 +1251,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
     app.update();
     let l = app.world().get::<ActorControl>(hand_l).unwrap().0;
     assert!(
-        !l.melee_pressed,
+        !l.melee_pressed(),
         "no active strike → no strike edge on the idle limb",
     );
     assert!(
@@ -1386,7 +1388,8 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     let capability = BossCapability {
         specials: profile
             .behavior
-            .attacks
+            .attack_pattern
+            .attacks()
             .iter()
             .map(|p| (p.clone(), 0.3))
             .collect(),
@@ -1480,7 +1483,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         r.velocity_target,
     );
     assert!(
-        l.melee_pressed && r.melee_pressed,
+        l.melee_pressed() && r.melee_pressed(),
         "both hands fire the strike edge at the possessed slam's Active onset",
     );
 
@@ -1500,7 +1503,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     );
     let l = app.world().get::<ActorControl>(hand_l).unwrap().0;
     assert!(
-        !l.melee_pressed,
+        !l.melee_pressed(),
         "idle hands carry no strike edge after the move ends",
     );
 }

@@ -35,7 +35,7 @@ fn locomotion_dashing_overrides_other_states() {
 #[test]
 fn locomotion_blink_aiming_recognized() {
     let mut s = scratch_at(Vec2::new(0.0, 0.0));
-    s.axis_mut().blink_aiming = true;
+    s.axis_mut().blink = Some(crate::BlinkHold { aim: Some(Vec2::X), ..Default::default() });
     assert_eq!(locomotion(&s), LocomotionState::BlinkAiming);
 }
 

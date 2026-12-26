@@ -117,6 +117,8 @@ struct SceneCaptureConfig {
     /// Open the primary seat's menu on this page at this sim tick
     /// (`--open-menu PAGE[@TICK]`); `--press` then turns it.
     open_menu: Option<(ambition_app::menu::model::MenuPage, u64)>,
+    /// `--flat-menu`: the flat menu and not the cube.
+    flat_menu: bool,
     /// World flags to record, each on its sim tick (`--flag NAME[@TICK]`), so
     /// a state the world gets from a flag (a room's look, a gate) can be
     /// photographed, and a change of it can be filmed.
@@ -139,6 +141,8 @@ struct SceneCaptureConfig {
     hotel_express: Option<String>,
     /// The hour, day, and sim tick at which to set the clock.
     hour: Option<(f32, u32, u64)>,
+    /// The weather to show, over that of the clock.
+    weather: Option<ambition_platformer2d::time::weather::Sky>,
     /// Speed of journeys through unloaded rooms during capture setup.
     unseen_travel_rate: Option<u32>,
     /// Looks to put on bodies, each on its sim tick
@@ -575,6 +579,9 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         .add_systems(Last, write_art_snapshot);
     if config.open_menu.is_some() {
         app.add_systems(Update, open_the_menu);
+        if config.flat_menu {
+            app.insert_resource(ambition_platformer2d::menu::backend::InventoryUiBackend::Grid);
+        }
     }
     if config.split.is_some() {
         app.add_systems(Update, join_a_second_player);
@@ -709,6 +716,7 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         ),
     );
     app.insert_resource(config.clone());
+    app.insert_resource(ambition_platformer2d::render::rendering::rain::AskedSky(config.weather));
     if let Some(rate) = config.unseen_travel_rate {
         eprintln!("capture_scene: unseen journeys at {rate} times normal speed");
         app.insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(rate));
@@ -2063,6 +2071,8 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "d" => Ok(KeyCode::KeyD),
         "e" => Ok(KeyCode::KeyE),
         "f" => Ok(KeyCode::KeyF),
+        "k" => Ok(KeyCode::KeyK),
+        "t" => Ok(KeyCode::KeyT),
         "g" => Ok(KeyCode::KeyG),
         // The menu keys: `i` opens the inventory cube, `tab` the map.
         "i" => Ok(KeyCode::KeyI),
@@ -2073,7 +2083,7 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         "s" => Ok(KeyCode::KeyS),
         other => Err(format!(
             "--press does not know the key '{other}'. Known: up, down, left, \
-                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, tab, l, r, s, wait, wait:N, \
+                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, k, t, tab, l, r, s, wait, wait:N, \
                  hold:KEY, release:KEY, touch:XxY"
         )),
     }
@@ -2126,6 +2136,7 @@ impl SceneCaptureConfig {
         let mut renderer_at = Vec::new();
         let mut quality_at = Vec::new();
         let mut open_menu = None;
+        let mut flat_menu = false;
         let mut flags: Vec<(String, u64)> = Vec::new();
         let mut save_flags: Vec<String> = Vec::new();
         let mut milestone = None;
@@ -2133,6 +2144,7 @@ impl SceneCaptureConfig {
         let mut gate_dials = Vec::new();
         let mut hotel_express: Option<String> = None;
         let mut hour = None;
+        let mut weather = None;
         let mut unseen_travel_rate = None;
         let mut wears: Vec<(String, String, u64)> = Vec::new();
         let mut portal_shots: Vec<PortalShotAt> = Vec::new();
@@ -2310,6 +2322,10 @@ impl SceneCaptureConfig {
                     interact_on_arrival = true;
                     1
                 }
+                "--flat-menu" => {
+                    flat_menu = true;
+                    1
+                }
                 "--open-menu" => {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--open-menu requires a page".to_string());
@@ -2352,6 +2368,12 @@ impl SceneCaptureConfig {
                         .parse::<f32>()
                         .map_err(|_| format!("--body-warp KIND@SECONDS wants seconds, got '{period}'"))?;
                     body_warp = Some(BodyWarpPreview { warp, period_s });
+                    2
+                }
+                "--weather" => {
+                    let name = args.get(i + 1).ok_or("--weather requires a name")?;
+                    weather = Some(ambition_platformer2d::time::weather::Sky::named(name)
+                        .ok_or_else(|| format!("--weather wants clear, drizzle, rain, storm or after, got '{name}'"))?);
                     2
                 }
                 "--hour" => {
@@ -3007,6 +3029,7 @@ impl SceneCaptureConfig {
                 interact_on_arrival: false,
                 interact_at: Vec::new(),
                 open_menu: None,
+                flat_menu: false,
                 flags: Vec::new(),
                 save_flags: Vec::new(),
                 milestone: None,
@@ -3014,6 +3037,7 @@ impl SceneCaptureConfig {
                 gate_dials: Vec::new(),
                 hotel_express: None,
                 hour: None,
+                weather: None,
                 unseen_travel_rate: None,
                 wears: Vec::new(),
                 player_at,
@@ -3141,6 +3165,7 @@ impl SceneCaptureConfig {
             interact_on_arrival,
             interact_at,
             open_menu,
+            flat_menu,
             flags,
             save_flags,
             milestone,
@@ -3148,6 +3173,7 @@ impl SceneCaptureConfig {
             gate_dials,
             hotel_express,
             hour,
+            weather,
             unseen_travel_rate,
             wears,
             player_at,
@@ -3902,6 +3928,7 @@ fn apply_capture_snapshot(
     } else {
         resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None,
                 cutscene: None,
                 world: &world.0,

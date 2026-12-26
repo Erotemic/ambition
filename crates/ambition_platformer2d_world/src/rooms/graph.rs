@@ -545,15 +545,15 @@ impl RoomSet {
     }
 
     /// The boss fight that starts at `placement`: it, and every boss that
-    /// wakes after it ([`RoomSpec::boss_successions`]), in order. One
+    /// wakes after it ([`BossSpawnSpec::wakes_after`](super::BossSpawnSpec::wakes_after)), in order. One
     /// placement for a boss that no other follows. Authored bosses only.
     pub fn boss_succession_from(&self, placement: &str) -> Vec<String> {
         let mut fight = vec![placement.to_owned()];
         while let Some(next) = self.rooms.iter().find_map(|room| {
-            room.boss_successions
+            room.boss_spawns
                 .iter()
-                .find(|(successor, predecessor)| predecessor == fight.last().expect("never empty") && !fight.contains(successor))
-                .map(|(successor, _)| successor.clone())
+                .find(|boss| boss.payload.wakes_after.as_ref() == fight.last() && !fight.contains(&boss.id))
+                .map(|boss| boss.id.clone())
         }) {
             fight.push(next);
         }

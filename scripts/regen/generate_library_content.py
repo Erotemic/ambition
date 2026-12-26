@@ -543,7 +543,8 @@ def accept_outputs(family: str, selected, store: Store, staging: Path, before: d
     if bundles != accepted["bundles"]:
         store.publish(bundles, accepted, replace=True,
                       only_missing=any(arg in {"--only-missing", "--missing-only"} for arg in arguments),
-                      refresh_units={"producer:music:registry"} if family == "music" else ())
+                      # `producer:sfx` is one bank of all cues: a new cue is in a new bank.
+                      refresh_units={"music": {"producer:music:registry"}, "sfx": {"producer:sfx"}}.get(family, ()))
     print(f"{family}: accepted {len(replacements)} bundle(s)")
 
 

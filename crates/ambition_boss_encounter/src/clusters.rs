@@ -38,7 +38,7 @@ pub struct BossConfig {
     /// and its death fires none of its archetype's story consequences. See
     /// `RoomMetadata::practice`.
     pub practice: bool,
-    /// The placement this boss wakes after (`RoomSpec::boss_successions`):
+    /// The placement this boss wakes after (`BossSpawnSpec::wakes_after`):
     /// it sleeps until the save records that placement `Cleared`, and its
     /// conductor sees where that boss's body lies. `None` for a boss that
     /// follows none.

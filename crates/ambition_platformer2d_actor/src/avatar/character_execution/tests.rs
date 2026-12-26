@@ -770,7 +770,7 @@ fn pressing_special_starts_the_real_players_folded_bubble_shield_move() {
             .chain(),
     );
     let mut frame = ActorControlFrame::neutral();
-    frame.special_pressed = true;
+    frame.set_special_pressed(true);
     let body = app
         .world_mut()
         .spawn((
@@ -860,7 +860,7 @@ fn the_bubble_shield_special_move_holds_the_guard_up() {
             .get::<ActorControl>(shielding)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "the bubble_shield special move forces the guard up"
     );
     assert!(
@@ -868,7 +868,7 @@ fn the_bubble_shield_special_move_holds_the_guard_up() {
             .get::<ActorControl>(attacking)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "a plain attack move does not raise the bubble shield"
     );
 }
@@ -1770,7 +1770,7 @@ fn a_silent_character_gives_back_the_bodys_own_mass_and_health() {
     assert_eq!(mass(&app), Some(DUELIST_MASS));
     assert_eq!(
         app.world().get::<PersonaBaseline>(body).unwrap().displaced,
-        ambition_body_seed::DisplacedPhysicals {
+        ambition_platformer2d_actor_spawn::body_seed::DisplacedPhysicals {
             max_health: Some(BODY_MAX_HEALTH),
             mass: Some(Some(BODY_MASS)),
             // Neither persona in this fixture authors a weight, so no persona
@@ -1806,7 +1806,7 @@ fn a_silent_character_gives_back_the_bodys_own_mass_and_health() {
     // rather than to the persona that just left.
     assert_eq!(
         app.world().get::<PersonaBaseline>(body).unwrap().displaced,
-        ambition_body_seed::DisplacedPhysicals {
+        ambition_platformer2d_actor_spawn::body_seed::DisplacedPhysicals {
             max_health: Some(BODY_MAX_HEALTH),
             mass: Some(Some(BODY_MASS)),
             // Neither persona in this fixture authors a weight, so no persona
@@ -2218,7 +2218,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.add_systems(Update, sustain_bubble_shield);
         let mut control = ActorControl::default();
-        control.0.special_pressed = true;
+        control.0.set_special_pressed(true);
         control.0.attack_axis = axes;
         let body = app
             .world_mut()
@@ -2238,7 +2238,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
             .id();
         app.update();
         assert_eq!(
-            app.world().get::<ActorControl>(body).unwrap().0.shield_held,
+            app.world().get::<ActorControl>(body).unwrap().0.shield_held(),
             expect_guard,
             "{label}: the guard came up {} — a press that means another special \
              must reach `Combat` with the state that special starts from",
@@ -2252,7 +2252,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
     app.add_systems(Update, sustain_bubble_shield);
     let mut control = ActorControl::default();
-    control.0.special_pressed = true;
+    control.0.set_special_pressed(true);
     control.0.attack_axis = ambition_platformer2d_core::LocalAxes::new(1.0, 0.0);
     let plain = app.world_mut().spawn((action_set, control)).id();
     app.update();
@@ -2261,7 +2261,7 @@ fn only_a_press_that_resolves_to_the_bubble_raises_the_guard() {
             .get::<ActorControl>(plain)
             .unwrap()
             .0
-            .shield_held,
+            .shield_held(),
         "a body with no repertoire stopped shielding — this layer exists for \
          exactly that body, where Special means one thing and a direction \
          cannot select anything else"
@@ -2282,6 +2282,7 @@ fn an_unprepared_id_writes_nothing_on_the_body() {
             recover_s: 0.1,
             damage: 3,
             reach_px: 20.0,
+            half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
             armored: false,
         })),
         ..ActionSet::peaceful()
@@ -2342,6 +2343,7 @@ fn the_spawn_grant_and_the_persona_derive_resolve_one_authored_kit() {
             recover_s: 0.2,
             damage: 3,
             reach_px: 40.0,
+            half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
             armored: false,
         })),
         special: Some(SpecialActionSpec::Special("ground_pound".to_string())),
@@ -2392,6 +2394,7 @@ fn a_charger_swings_with_the_builders_cue_on_a_seat_and_at_spawn() {
             recover_s: 0.2,
             damage: 3,
             reach_px: 40.0,
+            half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
             armored: false,
         })),
         ..ActionSet::default()
@@ -2478,7 +2481,7 @@ fn a_moves_only_character_is_granted_and_reworn_as_one_kit() {
     let granted = prepared.clone();
     app.add_systems(bevy::app::Update, move |mut commands: Commands| {
         ambition_platformer2d_actor_spawn::grant_prepared_character_body(&sprite_content,
-                ambition_body_seed::BaselineBoundary::Construction,
+                ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Construction,
             &mut ambition_platformer2d_shared_tangle::construction::EntityScope::new(
                 &mut commands,
                 body,

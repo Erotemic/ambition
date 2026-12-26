@@ -269,7 +269,7 @@ pub fn fold(tris: &Tris, pieces: &[VolumePiece]) -> Result<Tris, ae::frame::Nume
 
 /// A drawable mesh of `tris` for the render world. Nothing to draw is one
 /// invisible triangle, so the mesh is never empty.
-fn mesh_of(tris: &Tris) -> Mesh {
+pub(crate) fn mesh_of(tris: &Tris) -> Mesh {
     let (positions, colors, indices) = if tris.is_empty() {
         (vec![[0.0f32; 3]; 3], vec![[0.0f32; 4]; 3], vec![0, 1, 2])
     } else {

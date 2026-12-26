@@ -42,13 +42,14 @@ use ambition_boss_special_port::{
     Pose,
 };
 use ambition_combat_port::{
-    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort,
-    HeldDamageBox, HeldDamageBoxPort, RidingHitbox, RidingHitboxPort, RidingKnockback,
+    BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
+    HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
 };
+use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
@@ -393,21 +394,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the T-rex.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "trex.conductor", 1);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "trex.conductor", 2);
     /// The hall, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    /// Last tick's time remaining in the live part: a part that restarts shows
-    /// as this jumping back up.
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 clock: f32,
     11 ticks: u32,
     /// The strike's one-shot effect has been spent.
@@ -467,13 +461,7 @@ record! {
     41 calls: u32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -536,50 +524,23 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part {
-            mv,
-            striking: self.part_striking,
-            t: self.part_t,
-            dur: self.part_dur,
-        })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        match part {
-            Some(p) => {
-                self.part_move = p.mv.code();
-                self.part_striking = p.striking;
-                self.part_t = p.t;
-                self.part_dur = p.dur;
-            }
-            None => {
-                self.part_move = 0;
-                self.part_striking = false;
-                self.part_t = 0.0;
-                self.part_dur = 0.0;
-            }
-        }
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 }
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "trex"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding {
-                port: BossConductPort::KEY,
-                selector: TREX_ID.into(),
-            },
             reads: vec![BodyAttachmentsPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
@@ -595,17 +556,16 @@ pub fn module() -> ModuleDescriptor {
                 ProjectileSpawnPort::KEY,
                 BodySoundPort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 48 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: TREX_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "trex")
     }
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 /// One of a growl's two takes, the other next time.
@@ -616,48 +576,12 @@ fn voice(inv: &mut Invocation<'_>, c: &mut Conductor, takes: &[&str; 2], at: Vec
     play(inv, cue, at)
 }
 
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
-}
-
 /// Where rock `i` of a fall centred on `x` lands: the first on `x`, then
 /// alternately either side, a little uneven, inside the hall.
 fn rock_x(hall: Hall, x: f32, i: u32) -> f32 {
     let k = i.div_ceil(2) as f32 * if i % 2 == 1 { -1.0 } else { 1.0 };
     let jitter = ((i as f32 * 12.9898).sin() * 43758.547).fract() * 40.0 - 20.0;
     (x + k * ROCK_SPACING + if i == 0 { 0.0 } else { jitter }).clamp(hall.left + 30.0, hall.right - 30.0)
-}
-
-/// A volume riding his body, from an unflipped art box turned to `side`.
-#[allow(clippy::too_many_arguments)]
-fn riding(
-    inv: &mut Invocation<'_>,
-    (centre, half): (Vec2, Vec2),
-    side: f32,
-    damage: i32,
-    knockback: f32,
-    life: f32,
-    name: &str,
-) -> Result<(), Fault> {
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: Vec2::new(centre.x * side, centre.y).into(),
-        half_extent: half.into(),
-        circle_radius: None,
-        damage,
-        knockback: RidingKnockback::FeelScale(knockback),
-        launch_dir: None,
-        lifetime_s: life,
-        name: name.into(),
-        follows_owner: true,
-    })
 }
 
 fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -709,7 +633,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let live = rex.move_phase(Move::from_key);
     let prev = c.part();
     let fresh = live.is_some_and(|phase| phase.entered_from(
-        prev.map(|part| (part.mv, part.striking)), c.last_remaining));
+        prev.map(|part| (part.mv, part.striking)), c.last_remaining()));
     // A tell that begins this tick: he voices it below, once he has turned.
     let mut told = None;
     let part = match live {
@@ -747,8 +671,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         None => None,
     };
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |phase| phase.remaining);
+    c.set_part(part, live.map_or(0.0, |phase| phase.remaining));
 
     // ── Between phases: he stops, turns to you and rears; the first time
     // (into phase 2), screaming ──

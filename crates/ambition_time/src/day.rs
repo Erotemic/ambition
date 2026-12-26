@@ -101,6 +101,12 @@ impl DayClock {
         self.seconds / cycle.day_length_s * 24.0
     }
 
+    /// The days and the seconds of the clock as one count: the time of what
+    /// the clock alone decides (a timetable, the weather).
+    pub fn seconds_in_all(&self, cycle: &DayCycle) -> f64 {
+        f64::from(self.day.saturating_sub(1)) * f64::from(cycle.day_length_s) + f64::from(self.seconds)
+    }
+
     /// The phase under `cycle`.
     pub fn phase(&self, cycle: &DayCycle) -> DayPhase {
         cycle.phase_at(self.hour(cycle))

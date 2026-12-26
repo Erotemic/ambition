@@ -1,8 +1,8 @@
 //! A lunge's authored windup step, through the real movement kernel.
 
 use super::*;
-use ambition_body_seed::clusters::SeedActorMut;
-use ambition_body_seed::{ActorBody, ActorClusterSeed};
+use ambition_platformer2d_actor_spawn::body_seed::clusters::SeedActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::{ActorBody, ActorClusterSeed};
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_characters::brain::action_set::{LungeSpec, MeleeActionSpec, SwipeSpec};
 use ambition_entity_catalog::placements::CharacterBrain;
@@ -72,10 +72,11 @@ fn windup_travel(sprite_content: &ambition_sprite_sheet::SpriteContent, melee: M
     let dt = 1.0 / 60.0;
     let ticks = (windup / dt).round() as u32;
     for _ in 0..ticks {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -83,8 +84,6 @@ fn windup_travel(sprite_content: &ambition_sprite_sheet::SpriteContent, melee: M
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut combat,
-            false,
-            false,
             ae::BodyContactField::NONE,
             None,
         );

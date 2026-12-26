@@ -8,6 +8,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("servo_strike_fx"),
             tags: ["player"],
         barks: (
             hall: ["I reviewed the engine until I developed knees.", "This comment remains unresolved.", "Purpose is not a caller."],

@@ -22,9 +22,9 @@ use ambition_combat_port::{
     BodySound, BodySoundPort, Destination, Effect, EffectPort, Foe, FoesPort, ObserverSlow, ObserverSlowPort, Place,
     SetVelocity, SetVelocityPort, TechniqueUse, TechniqueUsePort, Transit, TransitPort, Wielder,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The technique id each level's row puts on the Blink slot, and how far its
@@ -68,13 +68,6 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "contextual_blink"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Blinked::schema()],
         entries: [
             ("blink", 0usize, blink_near as fn(&mut Invocation<'_>) -> Result<(), Fault>),
@@ -83,10 +76,6 @@ pub fn module() -> ModuleDescriptor {
         ]
         .into_iter()
             .map(|(key, level, run)| EntryDescriptor {
-                replies: Vec::new(),
-                key: key.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: TechniqueUsePort::KEY, selector: LEVELS[level].0.into() },
                 reads: vec![FoesPort::KEY],
                 writes: vec![Blinked::KEY],
                 // Only level 3 slows the world.
@@ -94,16 +83,20 @@ pub fn module() -> ModuleDescriptor {
                     .into_iter()
                     .chain((level == 2).then_some(ObserverSlowPort::KEY))
                     .collect(),
-                after: Vec::new(),
                 // A blink is four; the arrival comes the tick after it, and a
                 // choosing tick is the arrival, the slow and the mark.
                 limits: Limits { max_requests: 4 },
                 // An idle tick must run: the cooldown runs down, and the tick
                 // after a blink shows the arrival.
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(run),
+                ..EntryDescriptor::new(
+                    key,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: TechniqueUsePort::KEY, selector: LEVELS[level].0.into() },
+                    run,
+                )
             })
             .collect(),
+        ..native_module!(crate::PROVIDER, "contextual_blink")
     }
 }
 

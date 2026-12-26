@@ -15,7 +15,7 @@ fn world_with_patrolling_npc(sprite_content: &ambition_sprite_sheet::SpriteConte
     patrol_radius: f32,
 ) -> (
     ae::World,
-    ambition_body_seed::ActorClusterSeed,
+    ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed,
     ambition_characters::brain::Brain,
     ae::BodyClusterScratch,
 ) {
@@ -43,7 +43,7 @@ fn world_with_patrolling_npc(sprite_content: &ambition_sprite_sheet::SpriteConte
             brain_override: None,
         },
     );
-    let mut seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+    let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
         id.clone(),
         id.clone(),
         aabb,
@@ -52,7 +52,7 @@ fn world_with_patrolling_npc(sprite_content: &ambition_sprite_sheet::SpriteConte
     );
     // An anonymous NPC is built with no abilities: nothing authored its body.
     // This fixture authors a walking one, which is all a patrol needs.
-    seed.body = ambition_body_seed::ActorBody::from_abilities(
+    seed.body = ambition_platformer2d_actor_spawn::body_seed::ActorBody::from_abilities(
         ae::AbilitySet {
             move_horizontal: true,
             ..ae::AbilitySet::NONE
@@ -88,7 +88,7 @@ fn world_with_patrolling_npc(sprite_content: &ambition_sprite_sheet::SpriteConte
 /// brain snapshot, tick the catalog brain into a frame, then integrate the
 /// body through the unified `ActorMut::update`.
 fn tick_peaceful(
-    seed: &mut ambition_body_seed::ActorClusterSeed,
+    seed: &mut ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed,
     brain: &mut ambition_characters::brain::Brain,
     world: &ae::World,
     target: ae::Vec2,
@@ -332,7 +332,7 @@ fn aerial_enemy_respects_world_collision_against_a_wall() {
         ],
     );
     let aabb = ae::Aabb::new(ae::Vec2::new(200.0, 300.0), ae::Vec2::new(20.0, 16.0));
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "shark_a",
         "Burning Flying Shark",
         aabb,
@@ -395,7 +395,7 @@ fn patrol_enemy_respects_world_collision_against_a_wall() {
         start_offset_seconds: 0.0, stops: Vec::new(),
     };
     let paths = vec![("skitter_path".to_string(), path)];
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "path_skitter",
         "path_skitter",
         aabb,
@@ -457,7 +457,7 @@ fn sideways_wall_contact_is_reported_without_mutating_facing() {
         ],
     );
     let aabb = enemy_aabb(ae::Vec2::new(286.0, 300.0));
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "sideways_walker",
         "sideways_walker",
         aabb,
@@ -528,7 +528,7 @@ fn slug_step_on_platform(sprite_content: &ambition_sprite_sheet::SpriteContent, 
         vec![platform],
     );
     let aabb = ae::Aabb::new(ae::Vec2::new(200.0, 492.0), ae::Vec2::new(10.0, 8.0));
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "slug",
         "PuppySlug",
         aabb,
@@ -595,7 +595,7 @@ fn a_normal_actor_surface_normal_tracks_live_gravity() {
             )],
         );
         let aabb = ae::Aabb::new(ae::Vec2::new(500.0, 500.0), ae::Vec2::new(14.0, 23.0));
-        let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+        let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
             "walker",
             "Goblin",
             aabb,
@@ -644,7 +644,7 @@ fn movement_integration_does_not_auto_turn_at_a_wall() {
         ],
     );
     let aabb = ae::Aabb::new(ae::Vec2::new(500.0, 476.0), ae::Vec2::new(14.0, 23.0));
-    let mut body = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut body = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "walker",
         "Snake",
         aabb,
@@ -687,7 +687,7 @@ fn stopping_in_open_space_preserves_facing() {
         )],
     );
     let aabb = ae::Aabb::new(ae::Vec2::new(500.0, 476.0), ae::Vec2::new(14.0, 23.0));
-    let mut body = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut body = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "fighter",
         "fighter",
         aabb,

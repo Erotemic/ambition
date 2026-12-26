@@ -117,10 +117,13 @@ fn a_ledge_and_a_blink_let_go_of_the_rope() {
     let mut blinker = scratch_with(AbilitySet::sandbox_all(), Vec2::new(87.0, 119.0));
     catch_a_rope(&mut blinker);
     let axis = blinker.axis_mut();
-    (axis.blink_hold_active, axis.blink_hold_timer, axis.blink_release_pending) = (true, 1.0, true);
-    axis.blink_pending_dir = Vec2::new(0.0, -1.0);
+    axis.blink = Some(released_blink_up());
     assert_eq!(control(&mut blinker).blinks.len(), 1);
     assert!(blinker.axis().wire.is_none());
+}
+
+fn released_blink_up() -> crate::BlinkHold {
+    crate::BlinkHold { held_for: 1.0, quick_dir: Vec2::new(0.0, -1.0), aim: None, released: true }
 }
 
 fn control(scratch: &mut BodyClusterScratch) -> FrameEvents {
@@ -140,17 +143,14 @@ fn a_burst_pressed_in_a_hang_is_not_spent() {
     assert_eq!((scratch.dash.charges_available, scratch.axis().dash_timer), (1, 0.0));
     assert!(scratch.axis().ledge_grab.is_some());
     control(&mut free);
-    assert!(free.dash.charges_available == 0 || free.axis().air_dodge_timer > 0.0, "control: a free body spends it");
+    assert!(free.dash.charges_available == 0 || free.axis().evade.is_in_the_air(), "control: a free body spends it");
 }
 
 #[test]
 fn a_blink_out_of_a_hang_lets_go_of_the_ledge() {
     let mut scratch = hanging();
     let axis = scratch.axis_mut();
-    axis.blink_hold_active = true;
-    axis.blink_hold_timer = 1.0;
-    axis.blink_release_pending = true;
-    axis.blink_pending_dir = Vec2::new(0.0, -1.0);
+    axis.blink = Some(released_blink_up());
     let events = control(&mut scratch);
     assert_eq!(events.blinks.len(), 1);
     assert!(scratch.axis().ledge_grab.is_none());
@@ -406,7 +406,7 @@ fn a_hang_spends_no_dash_and_the_ledge_jump_keeps_its_height() {
     }
     assert_eq!(pressed.dash.charges_available, charges, "the hang spent the dash");
     assert_eq!(pressed.axis().dash_timer, 0.0);
-    assert_eq!(pressed.axis().air_dodge_timer, 0.0, "the hang began an air dodge");
+    assert_eq!(pressed.axis().evade, crate::Evade::None, "the hang began an air dodge");
     let top = top_of_the_ledge_jump(&world, &mut pressed);
     assert!((top - expected).abs() < 0.5, "the jump went to {top}, not {expected}");
 

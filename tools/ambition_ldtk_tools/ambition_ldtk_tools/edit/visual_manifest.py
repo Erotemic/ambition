@@ -164,28 +164,6 @@ def normalize_manifest(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def tileset_defs(project: dict) -> list[dict]:
-    return project.setdefault("defs", {}).setdefault("tilesets", [])
-
-
-def entity_defs(project: dict) -> list[dict]:
-    return project.setdefault("defs", {}).setdefault("entities", [])
-
-
-def find_tileset(project: dict, identifier: str) -> dict | None:
-    for ts in tileset_defs(project):
-        if ts.get("identifier") == identifier:
-            return ts
-    return None
-
-
-def find_entity_def(project: dict, identifier: str) -> dict | None:
-    for ent in entity_defs(project):
-        if ent.get("identifier") == identifier:
-            return ent
-    return None
-
-
 def build_tileset(
     project: dict, ldtk: Path, spec: dict[str, Any], *, uid: int | None = None
 ) -> dict:

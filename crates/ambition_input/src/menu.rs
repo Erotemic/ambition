@@ -191,14 +191,14 @@ impl MenuControlFrame {
 /// `held_dir` records the currently-held direction (or `None`).
 /// `time_since_repeat` is the accumulated dt since the last emitted
 /// repeat tick. When `held_dir` changes, both timers reset.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
 pub struct MenuInputState {
     pub held_dir: Option<MenuDir>,
     /// Time the current direction has been continuously held. Reset on
     /// new direction.
-    held_for_centiseconds: u16,
+    held_for_s: f32,
     /// Time since the last repeat tick was emitted on this direction.
-    repeat_accum_centiseconds: u16,
+    repeat_accum_s: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -246,17 +246,13 @@ impl MenuInputState {
             Some(dir) if Some(dir) == self.held_dir => {
                 // Continuing to hold the same direction: count time
                 // toward the next repeat tick.
-                self.held_for_centiseconds = self
-                    .held_for_centiseconds
-                    .saturating_add(centiseconds(dt_seconds));
-                let initial_cs = centiseconds(initial_delay);
-                if self.held_for_centiseconds >= initial_cs {
-                    self.repeat_accum_centiseconds = self
-                        .repeat_accum_centiseconds
-                        .saturating_add(centiseconds(dt_seconds));
-                    let interval_cs = centiseconds(repeat_interval).max(1);
-                    if self.repeat_accum_centiseconds >= interval_cs {
-                        self.repeat_accum_centiseconds = 0;
+                self.held_for_s += dt_seconds;
+                if self.held_for_s >= initial_delay {
+                    self.repeat_accum_s += dt_seconds;
+                    if self.repeat_accum_s >= repeat_interval {
+                        // Keep what is over, so the rate does not follow the
+                        // frame rate; a long frame owes one repeat, not many.
+                        self.repeat_accum_s = (self.repeat_accum_s - repeat_interval).min(repeat_interval);
                         match dir {
                             MenuDir::Up => frame.up = true,
                             MenuDir::Down => frame.down = true,
@@ -270,8 +266,8 @@ impl MenuInputState {
                 // New direction: emit immediately, then wait for the
                 // initial delay before repeating.
                 self.held_dir = Some(dir);
-                self.held_for_centiseconds = 0;
-                self.repeat_accum_centiseconds = 0;
+                self.held_for_s = 0.0;
+                self.repeat_accum_s = 0.0;
                 match dir {
                     MenuDir::Up => frame.up = true,
                     MenuDir::Down => frame.down = true,
@@ -283,16 +279,12 @@ impl MenuInputState {
                 // Analog stick released — reset so the next push fires
                 // immediately again.
                 self.held_dir = None;
-                self.held_for_centiseconds = 0;
-                self.repeat_accum_centiseconds = 0;
+                self.held_for_s = 0.0;
+                self.repeat_accum_s = 0.0;
             }
         }
         frame
     }
-}
-
-fn centiseconds(seconds: f32) -> u16 {
-    (seconds * 100.0).clamp(0.0, u16::MAX as f32) as u16
 }
 
 /// Convert an analog stick vector (post-deadzone) into a single

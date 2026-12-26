@@ -7,8 +7,7 @@
             manifest: "sprites/full/pirate_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_action_set: "raider_gun_sword",
             // A SHARK RIDER. Touching it does not hurt; its gun-sword does. It holds

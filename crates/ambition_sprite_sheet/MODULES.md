@@ -8,7 +8,7 @@
 |---|---|
 | [`actor_sprite_metrics`](src/actor_sprite_metrics.rs) | What a generated sheet says about the BODY inside its frames: frame size, the per-animation pixel rectangles, and the render size those imply. |
 | [`baked_body_rigs`](src/baked_body_rigs.rs) | The table of every published semantic body rig, `(target, ron_text)` sorted by target, from the full-resolution `assets/sprites` tree. |
-| [`baked_landmarks`](src/baked_landmarks.rs) | The landmark table of every published part flipbook that tracks a landmark, `(target, bincode)` sorted by target, and the one digest that covers them all. |
+| [`baked_landmarks`](src/baked_landmarks.rs) | The landmark table of every published part flipbook that tracks a landmark, `(target, bincode)` sorted by target, and the one digest that covers them all: its hands, head and feet (`sprite_tree::landmarks_of`), so a headless build reads a hand's place with no image and no draw table. |
 | [`baked_part_flipbooks`](src/baked_part_flipbooks.rs) | The table of every published part-flipbook draw table, sorted by key: `<target>` for the full-resolution table, `<target>.<tier>` for a quality tier's, from the `assets/sprites*` trees. |
 | [`baked_portrait_rons`](src/baked_portrait_rons.rs) | The table of `(asset_relative_manifest_path, ron_text)` pairs for every independently published `*_portraits.ron` under `assets/sprites/`. |
 | [`baked_sheet_rons`](src/baked_sheet_rons.rs) | Immutable sprite metadata selected by one App. |
@@ -27,6 +27,7 @@
 | [`published_cache`](src/published_cache.rs) | Cache derived sprite metadata. |
 | [`published_tree`](src/published_tree.rs) | Intern content identities. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sprite_sheet`. |
+| [`rooflines`](src/rooflines.rs) | What rain does to the drawn picture of a prop. |
 | [`sheet_mechanics`](src/sheet_mechanics.rs) | The mechanical projection of a sheet record: the part of it the simulation reads, for the content identity. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotCursor` for this crate's own types — the rollback checksum wire. |
 | [`sprite_packs`](src/sprite_packs.rs) | Select shared atlas pages from the target's library and quality tier. |
@@ -34,7 +35,7 @@
 | [`surfaces`](src/surfaces.rs) | The standing surfaces a sheet publishes, as the simulation reads them ([`ambition_characters::actor::SurfaceTable`]). |
 | [`test_support`](src/test_support.rs) | An explicit shared-library fixture for corpus tests. |
 
-_27 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_28 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

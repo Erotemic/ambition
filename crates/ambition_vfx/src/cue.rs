@@ -127,6 +127,9 @@ cues! {
     SmokeBomb,
     /// A machine that is hurt or too hot smokes.
     MachineSmoke,
+    /// One puff from the chimney of a steam engine. It stays where it was
+    /// made, so an engine that runs draws a trail.
+    ChimneyPuff,
     /// Electricity jumps from a body, a coil or the floor.
     ElectricArc,
     /// Honey is thrown, or lands.

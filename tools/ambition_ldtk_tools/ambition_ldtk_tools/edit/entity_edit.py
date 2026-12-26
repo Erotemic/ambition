@@ -53,14 +53,14 @@ from pathlib import Path
 from ambition_ldtk_tools.area_authoring import (
     build_entity_instance,
     coerce_field_value,
-    find_entity_def,
     make_field_instance,
 )
 from ambition_ldtk_tools.edit.move import apply_move, grid_size_of, move_to_level
 from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
-from ambition_ldtk_tools.edit.set_field import apply_field_edit, find_level, load_spec, resolve_entity_ref
+from ambition_ldtk_tools.edit.set_field import apply_field_edit, load_spec, resolve_entity_ref
 from ambition_ldtk_tools.ldtk.locate import resolve_ldtk
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_level
 
 SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "ldtk" / "JSON_SCHEMA.json"
 
@@ -175,7 +175,7 @@ def placement_layer(project: dict, level: dict, identifier: str) -> dict:
     """The Entities layer of `level` the LDtk editor would place `identifier` on."""
     from ambition_ldtk_tools.vocabulary import _placeable_layers
 
-    allowed = _placeable_layers(project, find_entity_def(project, identifier))
+    allowed = _placeable_layers(project, need_entity_def(project, identifier))
     for name in allowed:
         for li in entity_layers(level):
             if li.get("__identifier") == name:
@@ -188,7 +188,7 @@ def placement_layer(project: dict, level: dict, identifier: str) -> dict:
 
 def _resolve_refs(project: dict, instance: dict, fields: dict) -> None:
     """Rewrite each EntityRef field the spec named from a bare iid into LDtk's ref."""
-    defs = {f["identifier"]: f for f in find_entity_def(project, instance["__identifier"]).get("fieldDefs", [])}
+    defs = {f["identifier"]: f for f in need_entity_def(project, instance["__identifier"]).get("fieldDefs", [])}
     for fi in instance["fieldInstances"]:
         name = fi["__identifier"]
         if name in fields and fi.get("__type") == "EntityRef":
@@ -202,7 +202,7 @@ def _fill_defaults(project: dict, instance: dict) -> None:
     from ambition_ldtk_tools.vocabulary import _default_of
 
     have = {fi["__identifier"] for fi in instance["fieldInstances"]}
-    for field_def in find_entity_def(project, instance["__identifier"]).get("fieldDefs", []):
+    for field_def in need_entity_def(project, instance["__identifier"]).get("fieldDefs", []):
         if field_def["identifier"] in have:
             continue
         kind = field_def.get("__type") or "String"
@@ -243,7 +243,7 @@ def duplicate_entity(project: dict, level: dict, item: dict) -> str:
 
 def move_entity(project: dict, level: dict, item: dict) -> str:
     (layer, entity), = select(level, item.get("target") or {})
-    destination = find_level(project, item["to_level"]) if item.get("to_level") else level
+    destination = need_level(project, item["to_level"]) if item.get("to_level") else level
     old = (list(entity.get("px") or []), entity.get("width"), entity.get("height"))
     px = item.get("px") or entity.get("px")
     rests = ""
@@ -293,7 +293,7 @@ def apply_spec(project: dict, op: str, spec: dict, *, many: bool = False) -> lis
     """Apply a batch spec's items for `op` to `project`; one line per change."""
     if not isinstance(spec, dict) or "level_id" not in spec or SPEC_KEY[op] not in spec:
         raise SystemExit(f"an `entity {op}` spec is a mapping with `level_id` and `{SPEC_KEY[op]}`")
-    level = find_level(project, spec["level_id"])
+    level = need_level(project, spec["level_id"])
     lines: list[str] = []
     for item in spec[SPEC_KEY[op]] or []:
         if op == "add":

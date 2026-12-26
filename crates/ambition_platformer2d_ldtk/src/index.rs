@@ -1,8 +1,6 @@
 //! The LDtk project's area table, read from the pure parser's project.
 //!
-//! It needs no `bevy_ecs_ldtk`: a simulation reads the areas' levels and
-//! bounds from it, and only the painted bundles' `LevelSet` (the runtime's
-//! `level_set_for`) is the plugin's.
+//! A simulation reads the areas' levels and bounds from it.
 
 use std::collections::BTreeMap;
 

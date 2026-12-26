@@ -34,6 +34,15 @@ impl TransitionSurfaces<'_, '_> {
             .map_or(TransitionSurface::Hidden, TransitionSurface::View)
     }
 
+    /// The view whose picture a cover on `target` can hold.
+    pub(super) fn view(&self, target: TransitionSurface) -> Option<Entity> {
+        match target {
+            TransitionSurface::Participant(participant) => self.surface.view(InputOwner::Participant(participant)),
+            TransitionSurface::View(view) => Some(view),
+            TransitionSurface::Display | TransitionSurface::Hidden => None,
+        }
+    }
+
     fn rect(&self, target: TransitionSurface) -> Option<Rect> {
         match target {
             TransitionSurface::Display => Some(self.surface.display_rect()),

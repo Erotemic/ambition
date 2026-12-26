@@ -200,3 +200,64 @@ fn a_dog_sent_to_a_place_goes_there_or_says_it_cannot() {
     assert_eq!(outcome, VisitOutcome::NoRoute, "without its jump the dog did not refuse the place");
     assert!(feet.distance(place) > 64.0, "control: the dog that refused stands at the place anyway ({feet:?})");
 }
+
+/// In a wide room a map that takes long is built on another thread, and the
+/// body gets it a fixed time after it asks: no tick before that builds it, and
+/// the answer comes on the tick that the simulation names.
+#[test]
+fn a_body_of_a_wide_room_waits_a_fixed_time_for_its_map() {
+    use ambition_platformer2d::actors::body::navigation::AwaitedMaps;
+    use ambition_platformer2d::world::navigation::{GroundMap, NavFrame};
+    let mut sim = fixed_60hz_room_sim("frontier_belt");
+    sim.step_n(base(), 70);
+    let world = sim.world_mut();
+    let scout = world
+        .query_filtered::<Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>()
+        .iter(world).next().expect("Scout");
+    let room = world.query::<&ae::RoomGeometry>().iter(world).next().expect("the belt").0.clone();
+    let bodies: Vec<_> = world
+        .query::<(Entity, &Brain, &ae::BodyKinematics, &ae::BodyGroundState)>()
+        .iter(world)
+        .filter(|(_, brain, _, ground)| ground.on_ground
+            && matches!(brain, Brain::StateMachine(StateMachineCfg::Roam { .. })))
+        .map(|(body, _, at, _)| (body, *at))
+        .collect();
+    let (body, ledge, at) = bodies.into_iter().find_map(|(body, at)| {
+        let frame = NavFrame { side: ae::Vec2::X, down: ae::Vec2::Y };
+        let map = GroundMap::build(&room, frame, at.size(), at.material.profile())?;
+        let feet = at.pos + ae::Vec2::Y * (at.size().y * 0.5);
+        map.surface_at(feet)?;
+        // Over its head: no walk along its own floor gets there.
+        let ledge = (0..map.surfaces.len()).map(|n| map.point_on(n, (map.surfaces[n].left + map.surfaces[n].right) * 0.5))
+            .find(|ledge| (ledge.x - feet.x).abs() < 900.0 && (60.0..600.0).contains(&(feet.y - ledge.y)))?;
+        Some((body, ledge, at.pos))
+    }).expect("somebody roams under a ledge");
+    // A wanderer sleeps far from each player.
+    sim.world_mut().get_mut::<ae::BodyKinematics>(scout).expect("Scout's body").pos = at;
+    sim.step_n(base(), 10);
+    sim.world_mut().entity_mut(body).insert(Visit::to(ledge - ae::Vec2::Y * 16.0));
+    /// `map_ticks` of a map of one band.
+    const WAIT: u64 = 240;
+    let mut asked = None;
+    for tick in 0..400_u64 {
+        let builds = sim.world().resource::<RoomNavigation>().builds();
+        let started = std::time::Instant::now();
+        sim.step(base());
+        let spent = started.elapsed();
+        if asked.is_none() && sim.world().get::<AwaitedMaps>(body).is_some() {
+            asked = Some(tick);
+        }
+        let outcome = sim.world().get::<Visit>(body).expect("the body keeps its visit").outcome;
+        let answered = matches!(sim.world().resource::<NavigationAdvice>().of(body).errand,
+            ae::navigation::ErrandSight::At(_) | ae::navigation::ErrandSight::NoRoute) || outcome != VisitOutcome::Pending;
+        let Some(asked) = asked else { continue };
+        if answered {
+            eprintln!("the map was used {} ticks after the question; that tick took {spent:?}", tick - asked);
+            assert_eq!(tick - asked, WAIT, "the answer came at another time than the rule's");
+            return;
+        }
+        assert!(tick - asked < WAIT, "the map was due and was not used");
+        assert!(sim.world().resource::<RoomNavigation>().builds() - builds <= 1);
+    }
+    panic!("the body never asked for a map: {asked:?}");
+}

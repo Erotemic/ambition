@@ -75,5 +75,5 @@ pub fn hold_flight_fuel(
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
     let sim = app.sim_schedule();
-    app.add_systems(sim, (sicken_gate_travelers, hold_flight_fuel));
+    app.add_systems(sim, (sicken_gate_travelers, hold_flight_fuel).run_if(ambition_platformer2d::runtime::in_base_mode));
 }

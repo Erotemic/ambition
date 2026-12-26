@@ -31,7 +31,7 @@ const BOSS_FLIGHT_SPEED: f32 = 1200.0;
 /// centre; and its offence is its authored moveset, never the actor contact
 /// path, so it is not `is_hostile`.
 fn compose_boss_role(
-    seed: &mut ambition_body_seed::ActorClusterSeed,
+    seed: &mut ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed,
     config: &BossConfig,
     kin: &BodyKinematics,
     health: &ambition_characters::actor::BodyHealth,
@@ -49,7 +49,7 @@ fn compose_boss_role(
     // `BossPattern` brain steers ONLY by commanding an exact velocity and only
     // the flight limb reads that. A toggle here costs the boss its legs.
     let form = crate::BOSS_BODY_FORM;
-    seed.body = ambition_body_seed::ActorBody::from_abilities(form.abilities, form.free_flight, kin.size());
+    seed.body = ambition_platformer2d_actor_spawn::body_seed::ActorBody::from_abilities(form.abilities, form.free_flight, kin.size());
     let tuning = &mut seed.config.tuning;
     // The BossPattern brain commands an exact per-tick velocity, so the flight
     // limb takes it verbatim (AS4c).
@@ -69,7 +69,7 @@ fn compose_boss_role(
     seed.config.brain = ambition_entity_catalog::placements::CharacterBrain::Passive;
     // There is only ever one of it, and no fighter brain to give a stream to.
     seed.config.preserves_mirror_symmetry = false;
-    seed.motion = ambition_body_seed::ActorMotionPath::default();
+    seed.motion = ambition_platformer2d_actor_spawn::body_seed::ActorMotionPath::default();
     // A boss takes a blow standing: no launch, no freeze, no repeat window.
     seed.blows = ambition_combat::components::BlowResponse::Stands;
 }
@@ -83,12 +83,11 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     authored: &ambition_platformer2d_world::rooms::Authored<
-        ambition_entity_catalog::placements::BossBrain,
+        ambition_platformer2d_world::rooms::BossSpawnSpec,
     >,
     overrides: &BossOverrides,
     fate: RecordedFate,
     practice: bool,
-    wakes_after: Option<String>,
 ) {
     // A boss is an instance of its character. The pack refused a profile that
     // names no character, so a miss here is a composition that did not
@@ -114,7 +113,6 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
         authored,
         overrides,
         practice,
-        wakes_after,
     );
 }
 
@@ -127,13 +125,11 @@ pub fn build_boss_body<'w, 's, 'a>(
     // planned (`BossCatalog::resolve`): building reads no catalog.
     resolved: &ResolvedBoss,
     authored: &ambition_platformer2d_world::rooms::Authored<
-        ambition_entity_catalog::placements::BossBrain,
+        ambition_platformer2d_world::rooms::BossSpawnSpec,
     >,
     overrides: &BossOverrides,
     // It stands in a practice room (`RoomMetadata::practice`).
     practice: bool,
-    // The placement it sleeps until is cleared (`RoomSpec::boss_successions`).
-    wakes_after: Option<String>,
 ) -> WornCharacterBody<'w, 's, 'a> {
     let sprite_content = body.sprite_content;
     let authored_sheets = body.sheets;
@@ -145,10 +141,10 @@ pub fn build_boss_body<'w, 's, 'a>(
         authored.id.clone(),
         authored.name.clone(),
         authored.aabb,
-        authored.payload.clone(),
+        authored.payload.brain.clone(),
     );
     boss.config.practice = practice;
-    boss.config.wakes_after = wakes_after;
+    boss.config.wakes_after = authored.payload.wakes_after.clone();
     // A boss is an instance of its character: its body is the character's, at
     // its encounter's scale.
     boss.size_from_character(sprite_content, authored_sheets, character, resolved);
@@ -169,7 +165,7 @@ pub fn build_boss_body<'w, 's, 'a>(
         "spawn_boss id={} name={:?} brain={:?} → behavior.id={} combat_size={:?}",
         boss.config.id,
         boss.config.name,
-        authored.payload,
+        authored.payload.brain,
         boss.config.behavior.id,
         boss.as_ref().combat_size(),
     );
@@ -204,12 +200,6 @@ pub fn build_boss_body<'w, 's, 'a>(
         DeathBeat::with_row(boss_anim_frame.spec.row_seconds(ambition_sprite_sheet::boss::BossAnim::Death));
     let combat_tuning =
         ambition_combat::feel::FeelTuning::default().feature_combat_tuning();
-    let cycle_attack_active = boss
-        .config
-        .behavior
-        .attack_active
-        .max(combat_tuning.boss_attack_active)
-        .max(0.01);
     // A self-dodging boss side-steps during its strike window (GNU-ton weaves
     // out of its own apple rain); the amplitude/frequency are authored boss
     // DATA (`self_dodge` in `boss_profiles.ron`), so the engine names no boss.
@@ -217,16 +207,12 @@ pub fn build_boss_body<'w, 's, 'a>(
     let brain_cfg = ambition_characters::brain::BossPatternCfg {
         aggressiveness: 1.0,
         encounter_id: encounter_id.clone(),
-        pattern: boss.config.behavior.attack_pattern.clone(),
+        pattern: boss.config.behavior.attack_pattern.clone().playable(combat_tuning.boss_attack_active),
         movement: boss.config.behavior.movement.clone(),
         movement_phase2: boss.config.behavior.movement_phase2.clone(),
         movement_enrage: boss.config.behavior.movement_enrage.clone(),
         spawn: boss.config.spawn,
         combat_size: boss.as_ref().combat_size(),
-        cycle_attack_windup: boss.config.behavior.attack_windup.max(0.01),
-        cycle_attack_active,
-        cycle_attack_cooldown: boss.config.behavior.attack_cooldown.max(0.05),
-        cycle_attacks: boss.config.behavior.attacks.clone(),
         self_dodge_amp,
         self_dodge_freq,
         macro_tuning: boss.config.behavior.macro_tuning,
@@ -308,9 +294,9 @@ pub fn build_boss_body<'w, 's, 'a>(
     let mut scope = body.scope();
     // The role's free flight above is the boss's, not its character's: a
     // change of form keeps it (FORM-REBIND).
-    scope.insert(ambition_body_seed::FlightStatedByRole);
+    scope.insert(ambition_platformer2d_actor_spawn::body_seed::FlightStatedByRole);
     // Its size is its encounter's too (`BossEncounterSpec::scale`).
-    scope.insert(ambition_body_seed::SizeStatedByRole);
+    scope.insert(ambition_platformer2d_actor_spawn::body_seed::SizeStatedByRole);
     scope.insert(ambition_platformer2d_core::movement::MotionModel::default());
     scope.insert((
         // Shared actor combat read models. Boss-specific encounter

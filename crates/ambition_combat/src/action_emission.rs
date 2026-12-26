@@ -144,13 +144,13 @@ pub fn emit_player_projectile_tick_messages(
             request: action_set::ActionRequest::PlayerProjectileTick {
                 axis: frame.locomotion.vec(),
                 aim: frame.aim.vec(),
-                press: frame.projectile_pressed,
-                held: frame.projectile_held,
-                released: frame.projectile_released,
+                press: frame.projectile_pressed(),
+                held: frame.projectile_held(),
+                released: frame.projectile_released(),
                 intent: frame.fire.is_some()
-                    && !frame.projectile_pressed
-                    && !frame.projectile_held
-                    && !frame.projectile_released,
+                    && !frame.projectile_pressed()
+                    && !frame.projectile_held()
+                    && !frame.projectile_released(),
             },
             move_instance: None,
         });

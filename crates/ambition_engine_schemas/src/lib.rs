@@ -35,6 +35,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         // A prop's sheet belongs with the sprite capability.
         ambition_sprite_sheet::prop_sheets::prop_sheets_schema(),
         ambition_sprite_sheet::prop_sheets::platform_looks_schema(),
+        rooflines_schema(),
         // A gate portal belongs with the world's rooms. The world IR does not
         // link the content pack, so its rows are registered here.
         gate_portals_schema(),
@@ -91,6 +92,18 @@ pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration 
         1,
         "vfx",
         "Material responses, sound cues, and default profiles for prop looks.",
+        problems,
+    )
+}
+
+/// Where rain lands on the drawn houses of a game.
+pub fn rooflines_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_sprite_sheet::rooflines::{problems, Rooflines, SCHEMA};
+    ambition_content_pack::rules_schema::<Rooflines>(
+        SCHEMA,
+        1,
+        ambition_sprite_sheet::prop_sheets::SPRITES_CAPABILITY,
+        "Where rain lands on a prop's picture, by kind. `scripts/regen/rooflines.py` measures the lines.",
         problems,
     )
 }

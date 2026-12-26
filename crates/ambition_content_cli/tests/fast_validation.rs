@@ -315,7 +315,7 @@ fn art_inspection_reports_missing_music_without_hiding_characters() {
         "sources: [",
         r#"sources: [
             (path: "data/boss.ron", schema: "boss_encounter", version: 1),
-            (path: "data/profiles.ron", schema: "boss_profiles", version: 1),
+            (path: "data/profiles.ron", schema: "boss_profiles", version: 2),
             (path: "data/music.ron", schema: "music_registry", version: 1),
         "#,
     );
@@ -329,8 +329,8 @@ fn art_inspection_reports_missing_music_without_hiding_characters() {
         r#"{ "gram_reaper_boss": (
             id: "gram_reaper_boss", character: "npc_gram_reaper",
             movement: StationaryGiant(sway_amplitude: 0.0, sway_frequency: 0.0, speed: 0.0),
-            strike_speed_scale: 1.0, attacks: [], attack_pattern: Cycle,
-            attack_cooldown: 0.0, attack_windup: 0.0, attack_active: 0.0,
+            strike_speed_scale: 1.0,
+            attack_pattern: Cycle(attacks: [], windup_s: 0.0, active_s: 0.0, cooldown_s: 0.0),
             attack_damage: 0, body_damage: 0,
             macro_tuning: (
                 too_close_distance: 0.0, too_far_distance: 0.0, engage_distance: 0.0,

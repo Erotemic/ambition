@@ -937,6 +937,9 @@ pub struct InventoryItemNode<Action> {
     pub slot: InventorySlotId,
     pub label: String,
     pub detail: Option<String>,
+    /// The state of a thing the player keeps, such as ON or LOCKED. It is the
+    /// cell's whole detail line.
+    pub state: Option<String>,
     pub icon: Option<String>,
     pub count: Option<u32>,
     /// Host-facing verb shown in detail text, e.g. "Use", "Equip", or "Unequip".
@@ -962,6 +965,7 @@ impl<Action> InventoryItemNode<Action> {
             slot: InventorySlotId(slot),
             label: label.into(),
             detail: None,
+            state: None,
             icon: None,
             count: None,
             action_label: None,
@@ -1011,6 +1015,15 @@ impl<Action> InventoryItemNode<Action> {
 
     pub fn equip_conflict(mut self, note: impl Into<String>) -> Self {
         self.equip_conflict = Some(note.into());
+        self
+    }
+
+    /// Show `state` as the cell's detail line: in the accent when it is `on`,
+    /// and greyed out when it is not.
+    pub fn state(mut self, state: impl Into<String>, on: bool) -> Self {
+        self.state = Some(state.into());
+        self.important |= on;
+        self.disabled |= !on;
         self
     }
 
@@ -1180,6 +1193,9 @@ impl<PageId: Clone, Action: Clone> ItemsOnlyPageSpec<PageId, Action> {
 }
 
 fn item_detail<Action>(cell: &InventoryItemNode<Action>) -> Option<String> {
+    if let Some(state) = &cell.state {
+        return Some(state.clone());
+    }
     let mut parts = Vec::new();
     if let Some(detail) = &cell.detail {
         parts.push(detail.clone());

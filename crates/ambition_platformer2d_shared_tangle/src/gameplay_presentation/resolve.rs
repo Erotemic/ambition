@@ -211,46 +211,36 @@ fn carve_one(region: ScreenRect, occluder: ScreenRect, floor: ae::Vec2) -> Scree
         return region;
     }
 
-    // How far each side must move inward to clear the occluder.
+    // How far each side must move inward to clear the occluder, and the area
+    // that move costs.
+    let size = region.size();
     let candidates = [
-        (occluder.max.x - region.min.x, Side::Left),
-        (region.max.x - occluder.min.x, Side::Right),
-        (occluder.max.y - region.min.y, Side::Top),
-        (region.max.y - occluder.min.y, Side::Bottom),
+        (occluder.max.x - region.min.x, size.y, Side::Left),
+        (region.max.x - occluder.min.x, size.y, Side::Right),
+        (occluder.max.y - region.min.y, size.x, Side::Top),
+        (region.max.y - occluder.min.y, size.x, Side::Bottom),
     ];
-    let Some(&(cost, side)) = candidates
-        .iter()
-        .filter(|(cost, _)| *cost > 0.0)
+    // A side that would cut the region below the floor is no candidate: a
+    // dearer side can still clear the occluder.
+    candidates
+        .into_iter()
+        .filter(|(depth, ..)| *depth > 0.0)
+        .map(|(depth, across, side)| (depth * across, move_side(region, side, depth)))
+        .filter(|(_, carved)| carved.width() >= floor.x && carved.height() >= floor.y)
         .min_by(|(a, _), (b, _)| a.total_cmp(b))
-    else {
-        return region;
-    };
+        .map_or(region, |(_, carved)| carved)
+}
 
-    let carved = match side {
-        Side::Left => ScreenRect {
-            min: ae::Vec2::new(region.min.x + cost, region.min.y),
-            max: region.max,
-        },
-        Side::Right => ScreenRect {
-            min: region.min,
-            max: ae::Vec2::new(region.max.x - cost, region.max.y),
-        },
-        Side::Top => ScreenRect {
-            min: ae::Vec2::new(region.min.x, region.min.y + cost),
-            max: region.max,
-        },
-        Side::Bottom => ScreenRect {
-            min: region.min,
-            max: ae::Vec2::new(region.max.x, region.max.y - cost),
-        },
-    };
-
-    let size = carved.size();
-    if size.x < floor.x || size.y < floor.y {
-        region
-    } else {
-        carved
+/// `region` with one side moved inward by `depth`.
+fn move_side(region: ScreenRect, side: Side, depth: f32) -> ScreenRect {
+    let (mut min, mut max) = (region.min, region.max);
+    match side {
+        Side::Left => min.x += depth,
+        Side::Right => max.x -= depth,
+        Side::Top => min.y += depth,
+        Side::Bottom => max.y -= depth,
     }
+    ScreenRect { min, max }
 }
 
 #[derive(Clone, Copy)]

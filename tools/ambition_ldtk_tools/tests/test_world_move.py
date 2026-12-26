@@ -146,3 +146,18 @@ def test_a_move_that_fails_or_meets_another_edit_changes_nothing(tmp_path):
     with pytest.raises(EditConflict):
         commit(src, dst, (source, target), read, lambda: None)
     assert (src.read_bytes(), dst.read_bytes()) == (before[0], edited), "another edit is not written over"
+
+
+def test_a_rooms_own_field_takes_the_targets_uid_and_an_unknown_one_refuses_the_move():
+    source, target = _worlds()
+    source["levels"][0]["fieldInstances"] = [
+        {"__identifier": "biome", "__type": "String", "__value": "cave", "defUid": 5},
+        {"__identifier": "darkness", "__type": "Int", "__value": None, "defUid": 6},
+    ]
+    target["defs"]["levelFields"] = [{"uid": 70, "identifier": "biome", "__type": "String"}]
+    assert plan(source, target, ["trail"]) == [], "an empty field says nothing"
+    source["levels"][0]["fieldInstances"][1]["__value"] = 25
+    assert any("no room field darkness" in problem for problem in plan(source, target, ["trail"]))
+    source["levels"][0]["fieldInstances"][1]["__value"] = None
+    move(source, target, ["trail"])
+    assert [(f["__identifier"], f["defUid"]) for f in target["levels"][0]["fieldInstances"]] == [("biome", 70)]

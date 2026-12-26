@@ -92,7 +92,7 @@ fn the_guard_button_rolls_scout_once_the_roll_is_learned() {
             rolled |= sim
                 .world()
                 .get::<ae::MotionModel>(me)
-                .is_some_and(|model| matches!(model, ae::MotionModel::AxisSwept(axis) if axis.state.dodge_roll_timer > 0.0));
+                .is_some_and(|model| matches!(model, ae::MotionModel::AxisSwept(axis) if axis.state.evade.is_on_the_floor()));
         }
         sim.step_n(base(), 60);
         rolled

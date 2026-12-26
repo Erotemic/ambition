@@ -41,12 +41,16 @@ fn on_the_roof(car: f32) -> (World, BodyClusterScratch) {
     run
 }
 
-fn tick((world, body): &mut (World, BodyClusterScratch), car: f32, input: InputState) {
+fn tick(run: &mut (World, BodyClusterScratch), car: f32, input: InputState) {
+    tick_for(run, car, input, DT);
+}
+
+fn tick_for((world, body): &mut (World, BodyClusterScratch), car: f32, input: InputState, dt: f32) {
     let roof = &mut world.blocks[0];
     let size = roof.aabb.max - roof.aabb.min;
     roof.aabb = crate::geometry::aabb_from_min_size(roof.aabb.min + Vec2::X * car, size);
     roof.velocity = Vec2::X * car;
-    update_player_with_tuning_scratch(world, body, input, DT, keeps());
+    update_player_with_tuning_scratch(world, body, input, dt, keeps());
 }
 
 /// Where the body is on the roof.
@@ -112,7 +116,9 @@ fn a_body_that_leaves_the_train_lands_at_its_speed_and_stops() {
     let mut seen = 0;
     while run.1.kinematics.pos.y < 540.0 {
         // Off the back of the car, against its motion.
+        let (flies, at) = (run.1.flight.frame_run != 0.0, run.1.kinematics.pos.x);
         tick(&mut run, TRAIN, stick(-1.0, false));
+        assert!(!flies || run.1.kinematics.pos.x > at, "she goes on, on the tick that she lands also");
         if run.1.flight.frame_run != 0.0 {
             seen += 1;
             assert!(run.1.kinematics.vel.x > TRAIN / DT - 300.0, "she keeps the train's speed: {}", run.1.kinematics.vel.x);
@@ -126,6 +132,33 @@ fn a_body_that_leaves_the_train_lands_at_its_speed_and_stops() {
     assert!(run.1.ground.on_ground && run.1.kinematics.vel.x.abs() < 1.0, "she stops: {:?}", run.1.kinematics.vel);
 }
 
+/// A floor beside the car, at its height: a walk off the end arrives there at
+/// the train's speed and stops. A train that stops itself throws nobody.
+#[test]
+fn a_walk_from_the_train_to_a_floor_beside_it_keeps_its_speed() {
+    let mut run = on_the_roof(TRAIN);
+    run.0.blocks.push(Block::one_way("platform", Vec2::new(0.0, 400.0), Vec2::new(60_000.0, 16.0)));
+    let end = run.1.kinematics.pos.x - 40.0;
+    run.0.blocks[0].aabb.min.x = end;
+    let mut arrived = 0.0;
+    for _ in 0..60 {
+        tick(&mut run, TRAIN, stick(-1.0, false));
+        if run.1.flight.support_run == 0.0 {
+            arrived = run.1.kinematics.vel.x;
+            break;
+        }
+    }
+    assert!(run.1.ground.on_ground && arrived > 200.0, "she arrives at speed: {arrived}");
+    for _ in 0..90 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert!(run.1.kinematics.vel.x.abs() < 1.0, "she stops: {:?}", run.1.kinematics.vel);
+
+    let mut rider = on_the_roof(TRAIN);
+    tick(&mut rider, 0.0, InputState::default());
+    assert!(rider.1.kinematics.vel.x.abs() < 1.0, "a stopped train throws her: {:?}", rider.1.kinematics.vel);
+}
+
 /// The train brakes while the rider is in the air over it.
 #[test]
 fn a_rider_in_the_air_brakes_with_the_train() {
@@ -133,6 +166,10 @@ fn a_rider_in_the_air_brakes_with_the_train() {
     let from = on_roof(&run);
     let mut car = TRAIN;
     tick(&mut run, car, stick(0.0, true));
+    // A hit holds the rider, and the train goes on.
+    for _ in 0..12 {
+        tick_for(&mut run, car, InputState::default(), 0.0);
+    }
     while !run.1.ground.on_ground {
         // 160 px/s².
         car -= 160.0 * DT * DT;

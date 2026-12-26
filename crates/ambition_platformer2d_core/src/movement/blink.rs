@@ -61,11 +61,7 @@ pub fn complete_blink_clusters(
     state.blink_grace_timer = tuning.abilities.blink_grace_time;
 
     blink.cooldown = tuning.abilities.blink_cooldown;
-    state.blink_hold_active = false;
-    state.blink_hold_timer = 0.0;
-    state.blink_aiming = false;
-    state.blink_release_pending = false;
-    state.blink_aim_offset = frame.side() * (tuning.abilities.blink_distance * kinematics.facing);
+    state.blink = None;
     let op = if precision {
         MovementOp::PrecisionBlink
     } else {
@@ -135,16 +131,13 @@ impl BlinkIntent {
         state: &crate::movement::AxisManeuverState,
         distance: f32,
     ) -> Option<Self> {
-        if !abilities.abilities.blink || !state.blink_hold_active {
-            return None;
-        }
-        let precision = state.blink_aiming && abilities.abilities.precision_blink;
-        let offset = if precision {
-            state.blink_aim_offset
-        } else {
+        let hold = state.blink.filter(|_| abilities.abilities.blink)?;
+        let aim = hold.aim.filter(|_| abilities.abilities.precision_blink);
+        let precision = aim.is_some();
+        let offset = aim.unwrap_or_else(|| {
             let facing = kinematics.material.orthogonal().x_axis * kinematics.facing;
-            state.blink_pending_dir.normalize_or(facing) * distance
-        };
+            hold.quick_dir.normalize_or(facing) * distance
+        });
         // A hang holds the body a little into the wall of its lip, and a sweep
         // that begins in a solid goes nowhere: it begins just clear of it.
         let clear = state.ledge_grab.map_or(Vec2::ZERO, |grab| {

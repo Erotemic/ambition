@@ -67,7 +67,7 @@ pub fn sheet_key(spec: &CharacterSheetSpec) -> &str {
 
 /// The content identity of the manifest selected by a presentation.
 pub fn fingerprint(spec: &CharacterSheetSpec) -> String {
-    let mut record = spec.record.clone();
+    let mut record = crate::SheetRecord::clone(&spec.record);
     record.key.clear();
     blake3::hash(format!("{record:?}").as_bytes()).to_hex().to_string()
 }
@@ -237,7 +237,7 @@ mod tests {
         assert_eq!(missing["steps"], json!(["Death", "Hit", "Idle"]));
         let mut indexed = make(&["idle", "hurt", "death"]);
         let identity = fingerprint(&indexed);
-        indexed.record.key = "fixture.half".to_string();
+        std::sync::Arc::make_mut(&mut indexed.record).key = "fixture.half".to_string();
         assert_eq!(fingerprint(&indexed), identity);
         let drawn = action(&indexed, "death");
         assert_eq!(drawn["state"], "direct");

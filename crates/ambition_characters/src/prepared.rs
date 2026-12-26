@@ -95,14 +95,8 @@ struct PreparedCharacterOverrides {
     /// See [`CharacterDefinition::hands`]. FOLDED with the catalog row's.
     hands: Option<crate::actor::CharacterHands>,
     moveset: Option<MovesetContract>,
-    /// See [`CharacterDefinition::scaled_move_damage`].
-    scaled_move_damage: crate::move_damage::ScaledMoveDamage,
-    /// See [`CharacterDefinition::scaled_verbs`].
-    scaled_verbs: crate::move_damage::ScaledVerbMoves,
-    /// See [`CharacterDefinition::scaled_move_timing`].
-    scaled_move_timing: crate::move_damage::ScaledMoveTimings,
-    /// See [`CharacterDefinition::scaled_move_knockback`].
-    scaled_move_knockback: crate::move_damage::ScaledMoveKnockback,
+    /// See [`CharacterDefinition::scaled_moves`].
+    scaled_moves: crate::move_damage::ScaledMoves,
     /// See [`CharacterDefinition::fighter_body`].
     fighter_body: Option<crate::smash_fighter::FighterBodyAuthoring>,
     /// The authored action set, carried through preparation unchanged.
@@ -366,6 +360,13 @@ impl PreparedKit {
             Self::Authored { action_set, .. } => Some(action_set),
             Self::Unauthored { .. } => None,
         }
+    }
+
+    /// Whether the kit has an attack: a verb of its action set, or a move
+    /// that is bound to one.
+    fn can_hurt(&self) -> bool {
+        let (actions, moveset) = self.baseline();
+        actions.can_attack() || actions.special.is_some() || !moveset.verbs.is_empty()
     }
 
     /// The kit a body wearing this character starts from — the ONE answer the
@@ -1337,8 +1338,9 @@ pub struct PreparedCharacterDefinition {
     /// the charge is a fact about the CHARACTER rather than about which arm of
     /// [`PreparedKit`] built it.
     pub ranged_execution: crate::brain::RangedExecution,
-    /// The policy this creature adopts when provoked, RESOLVED: its own
-    /// [`CharacterDefinition::provoked_profile_ref`], else its provider's
+    /// The policy this creature adopts when provoked, RESOLVED: its named
+    /// [`CharacterDefinition::provoked_profile_ref`], else its own policy if that
+    /// one fights, else (a body with an attack) its provider's
     /// declared default. `None` means it cannot be provoked.
     pub provoked_profile: Option<crate::brain::BrainProfile>,
     /// The same policy's CANONICAL ID, kept beside the value.
@@ -1406,21 +1408,11 @@ pub struct PreparedCharacterDefinition {
     /// attack is. Without this field the two cases are indistinguishable and
     /// the grant wins over both.
     pub authored_moveset: Option<MovesetContract>,
-    /// The damage its moves deal in each damage scale other than its
-    /// moveset's own. See [`CharacterDefinition::scaled_move_damage`].
-    /// Preparation has checked each scale's map against the authored moves; a
-    /// problem is in [`Self::unresolved_references`].
-    pub scaled_move_damage: crate::move_damage::ScaledMoveDamage,
-    /// The move each verb names in each scale other than its moveset's own.
-    /// See [`CharacterDefinition::scaled_verbs`]. Preparation has checked
-    /// each scale's map against the authored moves.
-    pub scaled_verbs: crate::move_damage::ScaledVerbMoves,
-    /// See [`CharacterDefinition::scaled_move_timing`]. Preparation has
-    /// checked each scale's map against the authored moves.
-    pub scaled_move_timing: crate::move_damage::ScaledMoveTimings,
-    /// See [`CharacterDefinition::scaled_move_knockback`]. Preparation has
-    /// checked each scale's map against the authored moves.
-    pub scaled_move_knockback: crate::move_damage::ScaledMoveKnockback,
+    /// Its moves in each damage scale other than its moveset's own. See
+    /// [`CharacterDefinition::scaled_moves`]. Preparation has checked each
+    /// scale against the authored moves; a problem is in
+    /// [`Self::unresolved_references`].
+    pub scaled_moves: crate::move_damage::ScaledMoves,
     /// See [`CharacterDefinition::fighter_body`]: the patch, not yet laid over
     /// any base, because the base is the match's.
     pub fighter_body: Option<crate::smash_fighter::FighterBodyAuthoring>,
@@ -1493,26 +1485,27 @@ impl PreparedCharacterDefinition {
         moveset: MovesetContract,
         scale: crate::move_damage::DamageScale,
     ) -> Result<MovesetContract, Vec<String>> {
+        let Some(scaled) = self.scaled_moves.get(&scale) else { return Ok(moveset) };
         let mut problems = Vec::new();
         let mut moveset = moveset;
         let mut apply = |moveset: &mut MovesetContract, step: Result<MovesetContract, Vec<String>>| match step {
             Ok(scaled) => *moveset = scaled,
             Err(found) => problems.extend(found),
         };
-        if let Some(damage) = self.scaled_move_damage.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_damage_over(damage, moveset.clone());
+        if !scaled.damage.is_empty() {
+            let step = crate::move_damage::move_damage_over(&scaled.damage, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(verbs) = self.scaled_verbs.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::verb_moves_over(verbs, moveset.clone());
+        if !scaled.verbs.is_empty() {
+            let step = crate::move_damage::verb_moves_over(&scaled.verbs, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(timing) = self.scaled_move_timing.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_timing_over(timing, moveset.clone());
+        if !scaled.timing.is_empty() {
+            let step = crate::move_damage::move_timing_over(&scaled.timing, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(knockback) = self.scaled_move_knockback.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_knockback_over(knockback, moveset.clone());
+        if !scaled.knockback.is_empty() {
+            let step = crate::move_damage::move_knockback_over(&scaled.knockback, moveset.clone());
             apply(&mut moveset, step);
         }
         if problems.is_empty() {
@@ -1985,10 +1978,7 @@ fn prepare_character(
         carries: definition.carries,
         hands: definition.hands,
         moveset: definition.moveset,
-        scaled_move_damage: definition.scaled_move_damage,
-        scaled_verbs: definition.scaled_verbs,
-        scaled_move_timing: definition.scaled_move_timing,
-        scaled_move_knockback: definition.scaled_move_knockback,
+        scaled_moves: definition.scaled_moves,
         fighter_body: definition.fighter_body,
         action_set: definition.action_set,
         motion_model: definition.motion_model,
@@ -2070,10 +2060,7 @@ fn finalize_character(
         carries,
         hands,
         moveset,
-        scaled_move_damage,
-        scaled_verbs,
-        scaled_move_timing,
-        scaled_move_knockback,
+        scaled_moves,
         fighter_body,
         action_set,
         techniques,
@@ -2137,15 +2124,11 @@ fn finalize_character(
     if !catalog_row.is_some_and(|row| row.tumbles) {
         actor_footwork.tumble_speed = 0.0;
     }
-    // The policy a provocation installs: the character's own, else its
-    // provider's declared default, else none, and a character with none is not
-    // provokable. Resolved here like every other silent-character answer.
-    let provoked_profile_ref = provoked_profile_ref
+    let own_provoked_profile = provoked_profile_ref
         .or_else(|| {
             let name = catalog_row?.provoked_profile.clone()?;
             Some(crate::brain::BrainProfileRef::new(name))
-        })
-        .or_else(|| authorities.declarations.as_ref()?.provoked_profile(&provider).cloned());
+        });
 
     // THE KIT. Decided here once rather than by whichever construction path
     // reaches it first, and derived under the character's own `ranged_execution`
@@ -2155,7 +2138,7 @@ fn finalize_character(
     let kit = match action_set {
         // The definition authored capabilities. Nothing else gets a vote.
         Some(set) => PreparedKit::Authored {
-            moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref()),
+            moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref(), catalog_row.and_then(|row| row.attack_clip.as_deref())),
             action_set: set,
         },
         //  the question is "does the catalog know this id" (AC6.3). It was
@@ -2180,7 +2163,7 @@ fn finalize_character(
                     ActionSet::peaceful()
                 });
             PreparedKit::Authored {
-                moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref()),
+                moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref(), catalog_row.and_then(|row| row.attack_clip.as_deref())),
                 action_set: set,
             }
         }
@@ -2209,6 +2192,28 @@ fn finalize_character(
             (None, None) => None,
         }
     });
+    // See `resolve_autonomous_profile`: provider-relative, inline XOR named, and
+    // a name nobody authored is a refusal.
+    let autonomous_profile = resolve_autonomous_profile(&id, &provider, autonomous_policy.as_ref(), profiles);
+    // The policy a provocation installs, with the id a binding records: the one
+    // the character names for it, else its own way to fight, else its
+    // provider's declared default, else none, and a character with none is not
+    // provokable. The default is a fighter's, so only a body that can hurt
+    // takes it: one with nothing to hit with chased its foe and did nothing.
+    let named = |reference: &crate::brain::BrainProfileRef| {
+        (resolve_named_profile(&id, &provider, reference, profiles), reference.resolve_in(&provider))
+    };
+    let provoked = match (&own_provoked_profile, autonomous_profile.filter(crate::brain::BrainProfile::fights)) {
+        (Some(reference), _) => Some(named(reference)),
+        (None, Some(own)) => Some((own, match &autonomous_policy {
+            Some(crate::actor::AutonomousPolicy::Named(reference)) => reference.resolve_in(&provider),
+            // An inline policy has no name of its own: its character's.
+            _ => crate::brain::BrainProfileRef::new(format!("{id}.own")).resolve_in(&provider),
+        })),
+        (None, None) if kit.can_hurt() || contact_damage.is_some() => authorities.declarations.as_ref()
+            .and_then(|declarations| declarations.provoked_profile(&provider)).map(named),
+        (None, None) => None,
+    };
     let death_traits = death_traits.or_else(|| catalog_row?.death_traits.clone());
     let mount = mount.or_else(|| catalog_row?.mount.clone());
     let hands = hands.or_else(|| catalog_row?.hands.clone());
@@ -2314,27 +2319,11 @@ fn finalize_character(
         }),
         contact_damage,
         guards: catalog_row.map_or_else(Vec::new, |row| row.guards.clone()),
-        // See `resolve_autonomous_profile`: provider-relative, inline XOR named, and a name nobody
-        // authored is a refusal.
-        autonomous_profile: resolve_autonomous_profile(
-            &id,
-            &provider,
-            autonomous_policy.as_ref(),
-            profiles,
-        ),
+        autonomous_profile,
         ranged_vfx,
         ranged_execution,
-        // ⛔ NAMED ONLY, AND IT CALLS THE NAMED HALF DIRECTLY. This used to go
-        // through `resolve_autonomous_profile` with a literal `None` inline
-        // argument — a caller passing a constant into a parameter that exists
-        // for somebody else, which is the shape that made the impossible
-        // combination look reachable. There is no inline provoked policy.
-        provoked_profile: provoked_profile_ref
-            .as_ref()
-            .map(|named| resolve_named_profile(&id, &provider, named, profiles)),
-        provoked_profile_id: provoked_profile_ref
-            .as_ref()
-            .map(|reference| reference.resolve_in(&provider)),
+        provoked_profile: provoked.as_ref().map(|(profile, _)| *profile),
+        provoked_profile_id: provoked.map(|(_, id)| id),
         practice_target,
         empowered,
         wallet_shield,
@@ -2351,10 +2340,7 @@ fn finalize_character(
         carries,
         hands,
         authored_moveset,
-        scaled_move_damage,
-        scaled_verbs,
-        scaled_move_timing,
-        scaled_move_knockback,
+        scaled_moves,
         fighter_body,
         // Resolve canonical identity during preparation from the definition's provider. Spawn
         // consumes the prepared identity and does not reinterpret authored references.
@@ -2395,14 +2381,7 @@ fn finalize_character(
     // is checked here by the rule the match uses (`scale_moveset`), over the
     // same moves: a scale naming a move only the action set derives fits, and
     // a character with no moves reports every move a scale names.
-    let scales: std::collections::BTreeSet<_> = prepared
-        .scaled_move_damage
-        .keys()
-        .chain(prepared.scaled_verbs.keys())
-        .chain(prepared.scaled_move_timing.keys())
-        .chain(prepared.scaled_move_knockback.keys())
-        .copied()
-        .collect();
+    let scales: Vec<_> = prepared.scaled_moves.keys().copied().collect();
     let moves = prepared.kit.projectable_moveset().cloned().unwrap_or_default();
     for scale in scales {
         if let Err(problems) = prepared.scale_moveset(moves.clone(), scale) {
@@ -2546,6 +2525,7 @@ fn derive_moveset(
     authored: Option<MovesetContract>,
     execution: crate::brain::RangedExecution,
     cues: Option<&crate::actor::character_catalog::CharacterCues>,
+    attack_clip: Option<&str>,
 ) -> MovesetContract {
     //  THE LOW CRATE'S, not this monolith's. This read
     // `crate::combat::moveset::build_actor_moveset`, and `ambition_combat`
@@ -2561,13 +2541,16 @@ fn derive_moveset(
         crate::brain::RangedExecution::ChargedProjectile => None,
         crate::brain::RangedExecution::MovesetVerb => action_set.ranged.as_ref(),
     };
-    let derived = crate::moveset_prefabs::build_actor_moveset(
+    let mut derived = crate::moveset_prefabs::build_actor_moveset(
         None,
         action_set.melee.as_ref(),
         ranged,
         action_set.special.as_ref(),
     )
     .unwrap_or_default();
+    if let Some(clip) = attack_clip {
+        crate::moveset_prefabs::show_strikes_as(clip, &mut derived);
+    }
     let mut moveset = owned_by_execution(id, overlay_authored_moves(derived, authored), execution);
     // The character's own sounds on its strikes, its authored moves' too.
     if let Some(cues) = cues {

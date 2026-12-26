@@ -26,7 +26,7 @@
         (path: "../../../../game/ambition_content/assets/data/npc_lives.ron", schema: "npc_lives", version: 1),
         (path: "../../../../game/ambition_content/assets/data/area_cards.ron", schema: "area_cards", version: 1),
         (path: "../../../../game/ambition_content/assets/data/fighter_brain_ladder.ron", schema: "fighter_brain_ladder", version: 1),
-        (path: "bosses.ron", schema: "boss_profiles", version: 1),
+        (path: "bosses.ron", schema: "boss_profiles", version: 2),
         (path: "../../../../game/ambition_content/assets/data/boss_seeds.ron", schema: "boss_seed_library", version: 1),
         (path: "../../../../game/ambition_content/assets/data/boss_validator_bands.ron", schema: "boss_validator_bands", version: 1),
         (path: "audio/music_registry.ron", library: Some("ambition_shared"), schema: "music_registry", version: 1),

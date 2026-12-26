@@ -299,6 +299,27 @@ pub struct Admitted {
 pub struct PreparedDispatch {
     phases: HashMap<Phase, PhaseDispatch>,
     by_path: HashMap<String, PathEntries>,
+    /// The selectors bound on each port in any phase, each one time, in serial
+    /// order.
+    by_port: HashMap<PortKey, Vec<ambition_extension_sdk::Name>>,
+}
+
+/// The selectors that admitted entries bind on one port, in serial order.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BoundSelectors<'a>(&'a [ambition_extension_sdk::Name]);
+
+impl<'a> BoundSelectors<'a> {
+    pub fn is_empty(self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn contains(self, selector: &str) -> bool {
+        self.0.iter().any(|bound| bound == selector)
+    }
+
+    pub fn iter(self) -> impl Iterator<Item = &'a str> {
+        self.0.iter().map(|bound| bound.as_ref())
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -319,16 +340,21 @@ impl PreparedDispatch {
     fn prepare(entries: &[AdmittedEntry]) -> Self {
         let mut phases: HashMap<Phase, PhaseDispatch> = HashMap::new();
         let mut by_path: HashMap<String, PathEntries> = HashMap::with_capacity(entries.len());
+        let mut by_port: HashMap<PortKey, Vec<ambition_extension_sdk::Name>> = HashMap::new();
         for (index, entry) in entries.iter().enumerate() {
             let phase = phases.entry(entry.descriptor.phase.clone()).or_default();
             phase.entries.push(index);
             let trigger = &entry.descriptor.trigger;
             phase.by_trigger.entry(trigger.port.clone()).or_default().entry(trigger.selector.clone()).or_default().push(index);
+            let bound = by_port.entry(trigger.port.clone()).or_default();
+            if !bound.contains(&trigger.selector) {
+                bound.push(trigger.selector.clone());
+            }
             by_path.entry(entry.path.clone())
                 .and_modify(|indexes| indexes.others.push(index))
                 .or_insert(PathEntries { first: index, others: Vec::new() });
         }
-        Self { phases, by_path }
+        Self { phases, by_path, by_port }
     }
 
     fn indexes_at(&self, path: &str) -> impl Iterator<Item = usize> + '_ {
@@ -423,9 +449,13 @@ impl Admitted {
     /// True when some admitted entry is bound to this trigger and selector.
     /// A trigger adapter asks this so it does not build values nobody reads.
     pub fn wants(&self, port: &PortKey, selector: &str) -> bool {
-        self.entries
-            .iter()
-            .any(|e| e.descriptor.trigger.port == *port && e.descriptor.trigger.selector == selector)
+        self.bound_on(port).contains(selector)
+    }
+
+    /// The selectors that some entry binds on `port`, in any phase: whose
+    /// triggers an adapter must queue.
+    pub fn bound_on(&self, port: &PortKey) -> BoundSelectors<'_> {
+        BoundSelectors(self.dispatch().by_port.get(port).map_or(&[], Vec::as_slice))
     }
 
     pub fn entries_in<'a>(&'a self, phase: &'a Phase) -> impl Iterator<Item = &'a AdmittedEntry> + 'a {

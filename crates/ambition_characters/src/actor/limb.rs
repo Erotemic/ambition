@@ -417,7 +417,7 @@ mod tests {
         let mut intents = LimbIntents::default();
         let mut left = ActorControlFrame::neutral();
         left.velocity_target = ae::WorldVec2::new(-300.0, 0.0);
-        left.melee_pressed = true;
+        left.set_melee_pressed(true);
         intents.0.insert(LimbSlot::HAND_LEFT, left);
         let mut right = ActorControlFrame::neutral();
         right.velocity_target = ae::WorldVec2::new(0.0, -200.0);
@@ -434,10 +434,10 @@ mod tests {
 
         let l = app.world().get::<ActorControl>(hand_l).unwrap();
         assert_eq!(l.0.velocity_target, ae::WorldVec2::new(-300.0, 0.0));
-        assert!(l.0.melee_pressed, "left hand got its strike edge");
+        assert!(l.0.melee_pressed(), "left hand got its strike edge");
         let r = app.world().get::<ActorControl>(hand_r).unwrap();
         assert_eq!(r.0.velocity_target, ae::WorldVec2::new(0.0, -200.0));
-        assert!(!r.0.melee_pressed, "intents do not bleed across slots");
+        assert!(!r.0.melee_pressed(), "intents do not bleed across slots");
 
         // Next tick the pilot only drives the right hand: the left hand is
         // explicitly neutralized, not left running its stale sweep.
@@ -454,7 +454,7 @@ mod tests {
             ae::WorldVec2::ZERO,
             "stale intent cleared"
         );
-        assert!(!l.0.melee_pressed);
+        assert!(!l.0.melee_pressed());
         let r = app.world().get::<ActorControl>(hand_r).unwrap();
         assert_eq!(r.0.velocity_target, ae::WorldVec2::new(150.0, 0.0));
     }

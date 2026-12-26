@@ -37,6 +37,7 @@ from ambition_ldtk_tools.edit.defs import (  # noqa: E402
 )
 from ambition_ldtk_tools.editor_format import editor_safe_string  # noqa: E402
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import find_entity_def
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SANDBOX_LDTK = default_sandbox_ldtk()
@@ -57,13 +58,6 @@ class ValueLoss:
     reason: str
     count: int
     values: tuple
-
-
-def find_entity_def(project: dict, identifier: str) -> dict | None:
-    for ent in project.get("defs", {}).get("entities", []) or []:
-        if ent.get("identifier") == identifier:
-            return ent
-    return None
 
 
 def _spec_fields(spec_entity: dict) -> list[dict]:

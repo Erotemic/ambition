@@ -40,9 +40,15 @@ use ambition_characters::control::DrivingParticipant;
 use ambition_combat::components::ActorTarget;
 use ambition_projectiles::{ProjectileSpawn};
 use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart};
+use ambition_vfx::cue::{CueAt, ParticleCue};
 use ambition_vfx::HitSide;
 
 use crate::bosses::hall::{measure_hall, Hall};
+
+/// A cue of a boss as large as the god (`ambition_content_modules::cues`).
+fn giant_cue(cue: ParticleCue, at: Vec2, strength: f32) -> VfxMessage {
+    VfxMessage::Cue(CueAt { size: 200.0 * strength, ..CueAt::new(cue, at) }.strength(strength))
+}
 
 pub const FSM_ID: &str = "flying_spaghetti_monster_boss";
 
@@ -396,7 +402,7 @@ pub fn conduct_fsm(
                 hitbox.anchor = HitboxAnchor::World { center };
             }
             if conductor.ticks % 3 == 0 {
-                vfx.write(VfxMessage::Burst { pos: center, count: 3, speed: 120.0, color: [0.93, 0.85, 0.62, 1.0], kind: ParticleKind::Dust });
+                vfx.write(giant_cue(ParticleCue::GroundWave, center, 0.6));
             }
             conductor.waves[slot] = Some(wave);
         }
@@ -713,7 +719,7 @@ fn land(
         conductor.waves[slot] = Some(Wave { hitbox, x: wx, dir });
     }
     play(sfx, god, SFX_SPLASH, feet);
-    vfx.write(VfxMessage::Burst { pos: feet, count: 30, speed: 340.0, color: [0.93, 0.85, 0.62, 1.0], kind: ParticleKind::Dust });
+    vfx.write(giant_cue(ParticleCue::HeavyLanding, feet, 0.9));
 }
 
 /// The row the god is drawn with: the live move's, played so its tell frames

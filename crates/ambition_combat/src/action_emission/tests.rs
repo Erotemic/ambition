@@ -14,10 +14,9 @@ fn emit_brain_action_messages_skips_entities_missing_components() {
     app.add_message::<ActorActionMessage>();
     app.add_systems(Update, emit_brain_action_messages);
     let control = ambition_characters::control::ActorControl(
-        ambition_characters::actor::control::ActorControlFrame {
-            melee_pressed: true,
-            ..Default::default()
-        },
+        ambition_characters::actor::control::ActorControlFrame::pressing(&[
+            ambition_characters::actor::control::BodyVerb::Melee,
+        ]),
     );
     // Entity 1: missing ActionSet.
     let _e1 = app
@@ -59,7 +58,7 @@ fn emit_brain_action_messages_handles_many_actors() {
     app.add_message::<ActorActionMessage>();
     app.add_systems(Update, emit_brain_action_messages);
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     let actions = ActionSet {
         melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),
         ..Default::default()
@@ -103,7 +102,7 @@ fn observe_brain_action_counter_sums_per_frame_messages() {
         ..Default::default()
     };
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     app.world_mut().spawn((
         Brain::StateMachine(StateMachineCfg::MeleeBrute {
             cfg: MeleeBruteCfg::STRIKER_DEFAULT,
@@ -135,7 +134,7 @@ fn emit_brain_action_messages_writes_one_message_per_request() {
     app.add_message::<ActorActionMessage>();
     app.add_systems(Update, emit_brain_action_messages);
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     frame.facing = 1.0;
     let actions = ActionSet {
         melee: Some(MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)),

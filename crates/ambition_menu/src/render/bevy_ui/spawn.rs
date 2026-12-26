@@ -294,12 +294,16 @@ fn spawn_control<Action>(
         control.with_children(|c| {
             c.spawn((
                 ImageNode::new(handle).with_color(tint),
+                // As large as the cell lets it be with the picture's own shape
+                // (`text::fit_menu_icons`): square until the picture is loaded.
                 Node {
                     width: Val::Percent(78.0),
-                    height: Val::Percent(78.0),
+                    max_height: Val::Percent(78.0),
+                    aspect_ratio: Some(1.0),
                     flex_shrink: 0.0,
                     ..default()
                 },
+                super::text::MenuIcon,
                 Name::new("item icon"),
                 Pickable::IGNORE,
             ));

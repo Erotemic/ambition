@@ -27,14 +27,11 @@ pub enum BossFacet {
     /// An authored boss, built with default overrides.
     Authored {
         authored: ambition_platformer2d_world::rooms::Authored<
-            ambition_entity_catalog::placements::BossBrain,
+            ambition_platformer2d_world::rooms::BossSpawnSpec,
         >,
         resolved: ResolvedBoss,
         /// It stands in a practice room (`RoomMetadata::practice`).
         practice: bool,
-        /// The placement it sleeps until is cleared
-        /// (`RoomSpec::boss_successions`), or `None`.
-        wakes_after: Option<String>,
         /// The descendant ordinals its hands take, so the boss's own spawns
         /// start after them.
         reserved_descendants: u64,
@@ -124,14 +121,13 @@ impl CharacterFacet for BossFacet {
 
     fn build<'w, 's, 'a>(&self, body: CharacterBodyBuild<'w, 's, 'a, '_>) -> WornCharacterBody<'w, 's, 'a> {
         match self {
-            Self::Authored { authored, resolved, practice, wakes_after, reserved_descendants } => {
+            Self::Authored { authored, resolved, practice, reserved_descendants } => {
                 let mut body = crate::assembly::build_boss_body(
                     body,
                     resolved,
                     authored,
                     &BossOverrides::default(),
                     *practice,
-                    wakes_after.clone(),
                 );
                 if *reserved_descendants > 0 {
                     body.scope().insert(ambition_platformer2d_shared_tangle::sim_id::SimIdCounter(*reserved_descendants));
@@ -143,14 +139,13 @@ impl CharacterFacet for BossFacet {
                     unreachable!("a staged boss facet is planned only for a boss request")
                 };
                 // A staged boss stands in no authored room, so it is never a
-                // practice copy and wakes after nobody.
+                // practice copy.
                 crate::assembly::build_boss_body(
                     body,
                     resolved,
                     &staged_placement(request, brain.clone()),
                     overrides,
                     false,
-                    None,
                 )
             }
         }
@@ -161,7 +156,7 @@ impl CharacterFacet for BossFacet {
 fn staged_placement(
     request: &SpawnActorRequest,
     brain: ambition_entity_catalog::placements::BossBrain,
-) -> ambition_platformer2d_world::rooms::Authored<ambition_entity_catalog::placements::BossBrain> {
+) -> ambition_platformer2d_world::rooms::Authored<ambition_platformer2d_world::rooms::BossSpawnSpec> {
     ambition_platformer2d_world::rooms::Authored::new(
         request.id.clone(),
         request.name.clone(),
@@ -210,7 +205,7 @@ impl RoleRowPlanner for BossCatalog {
                 source: room.id.clone(),
                 instance,
             };
-            let resolved = self.resolve(&boss.name, &boss.payload);
+            let resolved = self.resolve(&boss.name, &boss.payload.brain);
             let hands = prepared
                 .and_then(|cast| cast.get(resolved.behavior.character.as_str()))
                 .and_then(|definition| ambition_platformer2d_actor_spawn::limbs_of(Some(definition)))
@@ -227,7 +222,6 @@ impl RoleRowPlanner for BossCatalog {
                         authored: boss.clone(),
                         resolved,
                         practice: room.metadata.practice,
-                        wakes_after: room.boss_predecessor_of(&boss.id).map(str::to_owned),
                         reserved_descendants: hands.iter().map(|hand| hand.ordinal + 1).max().unwrap_or(0),
                     },
                 ),

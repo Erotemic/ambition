@@ -220,7 +220,7 @@ fn a_press_on_the_crossing_tick_counts_once() {
             pose_owned_externally: false, recovery_commitment_outstanding: false,
         });
         let slashes = result.events.operations.iter().filter(|op| matches!(op, MovementOp::Slash)).count();
-        (result.events.chart_changes.len(), body.flight.fly_enabled, slashes, body.axis().blink_hold_timer)
+        (result.events.chart_changes.len(), body.flight.fly_enabled, slashes, body.axis().blink.map_or(0.0, |hold| hold.held_for))
     };
     let (crossings, flying, slashes, whole) = run(None);
     assert_eq!((crossings, flying, slashes), (0, true, 1), "the control: one tick, no crossing");

@@ -15,6 +15,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("jab"),
             tags: ["story", "astronomer", "scientist", "peaceful"],
             fallback_dialogue: [
                 "The edges turn as fast as the middle. Something is out there holding on.",

@@ -411,9 +411,6 @@ WAIVERS = {
         "one site, the same `fit_card_to_display`, filtering `&ComputedNode` — "
         "bevy_ui's computed layout, recomputed every frame from scratch"
     ),
-    # World build. These mark entities the LDtk loader owns; the sim reads the
-    # collision world it builds from them, not the markers.
-    "LdtkWorldRoot": "the LDtk asset root entity, not a simulated body",
     # Local lifecycle. ID-PEER's own tokens: these are deliberately per-App and
     # deliberately outside the peer surface. See `id_peer_audit.rs`.
     "SessionRoot": "a host-local publication owner; ID-PEER keeps it out of canonical state",

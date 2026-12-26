@@ -4,14 +4,18 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Actor construction and spawn realization for Ambition platformer bodies. Owns spawn requests, spawn/materialization routines, body and brain builders, spawn-time NPC policy, and complete prepared-character body grants. Never reads or mutates a live entity; the actor kernel composes it from above."
+description = "Actor construction and spawn realization for Ambition platformer bodies. Owns the body seed (`body_seed`: the prepared facts each construction path spawns from), spawn requests, spawn/materialization routines, body and brain builders, spawn-time NPC policy, and complete prepared-character body grants. Never reads or mutates a live entity; the actor kernel composes it from above."
 
 [lib]
 crate-type = ["rlib"]
 
+[features]
+# The neutral fixture body and the catalog-free constructors that unit tests
+# build actors from.
+test-support = ["ambition_characters/test-support"]
+
 [dependencies]
 serde = { workspace = true }
-ambition_body_seed = { path = "../ambition_body_seed" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
@@ -23,9 +27,9 @@ ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
+ambition_vfx = { path = "../ambition_vfx" }
 bevy = { version = "0.19.1", default-features = false }
 
 [dev-dependencies]
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
-ambition_body_seed = { path = "../ambition_body_seed", features = ["test-support"] }

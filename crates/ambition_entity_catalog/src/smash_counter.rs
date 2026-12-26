@@ -29,6 +29,22 @@ pub struct CounterParams {
     pub absorbs_projectiles: bool,
 }
 
+impl CounterParams {
+    /// Each value that makes the stance useless.
+    pub fn problems(&self) -> Vec<String> {
+        crate::broken_rules([
+            // `parrying()` requires a timer strictly above zero.
+            (self.window_s > 0.0, format!("`window_s` is {}, so the parry window never opens", self.window_s)),
+            (!self.response.trim().is_empty(), "`response` names no technique, so a parry answers nothing".to_owned()),
+        ])
+    }
+}
+
+/// Hydrate the params and refuse a stance that never catches anything.
+pub fn check_counter_params(params: &ParamValue) -> Result<(), String> {
+    crate::check_params(params, CounterParams::problems)
+}
+
 /// Build a counter with startup, a stationary active stance, and recovery.
 /// The active window has no hit volumes; retaliation is supplied by the response technique.
 pub fn counter_move(
@@ -43,12 +59,8 @@ pub fn counter_move(
         stance_s > 0.0,
         "counter move `{id}` holds its stance for {stance_s}s, which is never open",
     );
-    assert!(
-        params.window_s > 0.0,
-        "counter move `{id}` authors a {}s parry window, which never opens — \
-         `parrying()` requires a timer strictly above zero",
-        params.window_s,
-    );
+    let problems = params.problems();
+    assert!(problems.is_empty(), "counter move `{id}` is unusable: {}", problems.join("; "));
     let stance_end = startup_s + stance_s;
     MoveSpec {
         display_name: None,

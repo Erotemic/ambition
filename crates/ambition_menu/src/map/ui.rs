@@ -207,6 +207,21 @@ pub fn sync_map_menu(
     )>,
     mut labels: Query<(&mut Text, &mut TextFont), (With<MapRoomLabel>, Without<MapMenuStatus>)>,
 ) {
+    if let Ok(mut visibility) = roots.single_mut() {
+        visibility.set_if_neq(if map.open { Visibility::Visible } else { Visibility::Hidden });
+    }
+    if let Ok(mut visibility) = minimap_roots.single_mut() {
+        visibility.set_if_neq(if map.minimap_enabled { Visibility::Visible } else { Visibility::Hidden });
+    }
+    if !map.open && !map.minimap_enabled {
+        // Both canvases off — drop every persistent box once, then skip
+        // rebuild until the player toggles either back on.
+        for (entity, _, _, _, _, _) in &boxes {
+            commands.entity(entity).despawn();
+        }
+        return;
+    }
+
     // The map shows one room as active: the room of the primary seat. With
     // two live rooms there is no sole room, and the map must not go still.
     let Some(active_id) = room.spec().map(|spec| spec.id.clone()) else {
@@ -225,12 +240,6 @@ pub fn sync_map_menu(
         .iter()
         .filter(|node| Some(node.world.as_str()) == active_world)
         .collect();
-    if let Ok(mut visibility) = roots.single_mut() {
-        visibility.set_if_neq(if map.open { Visibility::Visible } else { Visibility::Hidden });
-    }
-    if let Ok(mut visibility) = minimap_roots.single_mut() {
-        visibility.set_if_neq(if map.minimap_enabled { Visibility::Visible } else { Visibility::Hidden });
-    }
     if let Ok(mut text) = status.single_mut() {
         text.set_if_neq(Text(format!(
             "{} of {} rooms visited — {} active   |   zoom {:.2}x   (+ / − adjust, 0 reset)   |   {}",
@@ -243,15 +252,6 @@ pub fn sync_map_menu(
             map.zoom,
             if map.reveal_all { "developer map: all rooms (F: fog of war)" } else { "fog of war (F: developer map)" },
         )));
-    }
-
-    if !map.open && !map.minimap_enabled {
-        // Both canvases off — drop every persistent box once, then skip
-        // rebuild until the player toggles either back on.
-        for (entity, _, _, _, _, _) in &boxes {
-            commands.entity(entity).despawn();
-        }
-        return;
     }
 
     // Skip the reconciliation pass when nothing material changed this

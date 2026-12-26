@@ -24,6 +24,13 @@ pub struct VitalityParams {
     pub sfx: String,
 }
 
+/// Hydrate the params and refuse a change of nothing.
+pub fn check_vitality_params(params: &ParamValue) -> Result<(), String> {
+    crate::check_params(params, |vitality: &VitalityParams| {
+        crate::broken_rules([(vitality.change != 0, "`change` is 0, so the move costs its frames and does nothing".to_owned())])
+    })
+}
+
 /// Author a self-health change on a move timeline.
 ///
 /// # Panics
@@ -37,12 +44,7 @@ pub fn author_vitality(mut spec: MoveSpec, at_s: f32, params: VitalityParams) ->
         spec.id,
         spec.duration_s,
     );
-    assert!(
-        params.change != 0,
-        "move `{}` authors a health change of zero, which is a move that costs \
-         frames and means nothing",
-        spec.id,
-    );
+    assert!(params.change != 0, "move `{}` authors a health change of zero", spec.id);
     spec.events.push(MoveEvent {
         at_s,
         kind: MoveEventKind::Effect(EffectRef {

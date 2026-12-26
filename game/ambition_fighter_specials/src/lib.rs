@@ -13,7 +13,7 @@
 //! sleeper's mash, its Limit fill and the match that ends a placed object.
 
 use ambition_platformer2d::combat::technique::{
-    check_hydrates, InstalledTechniques, NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams,
+    InstalledTechniques, NestedReferences, TechniqueDelivery, TechniqueOffer, TechniqueParams,
 };
 use ambition_platformer2d::entity_catalog as catalog;
 use ambition_platformer2d::extension::sdk::ModuleDescriptor;
@@ -50,7 +50,7 @@ pub fn specials() -> Vec<Special> {
             key: catalog::smash_portal::PORTAL_PAIR,
             offer: action(
                 "ambition_demo_smash_modules::portal",
-                TechniqueParams::Checked(check_hydrates::<catalog::smash_portal::PortalPairParams>),
+                TechniqueParams::Checked(catalog::smash_portal::check_portal_pair_params),
                 NestedReferences::None,
             ),
             module: modules::portal::module,
@@ -73,7 +73,7 @@ pub fn specials() -> Vec<Special> {
             key: catalog::smash_homing::HOMING_DASH,
             offer: action(
                 "ambition_demo_smash_modules::homing",
-                TechniqueParams::Checked(check_hydrates::<catalog::smash_homing::HomingDashParams>),
+                TechniqueParams::Checked(catalog::smash_homing::check_homing_dash_params),
                 NestedReferences::None,
             ),
             module: modules::homing::module,
@@ -96,7 +96,7 @@ pub fn specials() -> Vec<Special> {
             key: catalog::smash_tether::TETHER_PULL,
             offer: action(
                 "ambition_demo_smash_modules::tether",
-                TechniqueParams::Checked(check_hydrates::<catalog::smash_tether::TetherPullParams>),
+                TechniqueParams::Checked(catalog::smash_tether::check_tether_pull_params),
                 NestedReferences::None,
             ),
             module: modules::tether::module,
@@ -118,7 +118,7 @@ pub fn specials() -> Vec<Special> {
             key: catalog::smash_limit::FILL_METER,
             offer: action(
                 "ambition_demo_smash_modules::limit",
-                TechniqueParams::Checked(check_hydrates::<catalog::smash_limit::FillMeterParams>),
+                TechniqueParams::Checked(catalog::smash_limit::check_fill_meter_params),
                 NestedReferences::None,
             ),
             module: modules::limit::module,
@@ -229,7 +229,7 @@ pub fn specials() -> Vec<Special> {
             key: catalog::smash_counter::COUNTER,
             offer: action(
                 "ambition_demo_smash_modules::counter",
-                TechniqueParams::Checked(check_hydrates::<catalog::smash_counter::CounterParams>),
+                TechniqueParams::Checked(catalog::smash_counter::check_counter_params),
                 NestedReferences::Effects(catalog::smash_counter::counter_response_refs),
             ),
             module: modules::counter::module,

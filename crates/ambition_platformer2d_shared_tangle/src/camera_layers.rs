@@ -83,10 +83,13 @@ pub enum PrivateCameraLayer {
     PortalCarry,
     PortalBackdrop,
     CardOutput,
+    /// What portal captures draw of a live room's drawings that are kept to one
+    /// view each. See [`captured_projection_layer`].
+    CapturedProjection,
 }
 
 impl PrivateCameraLayer {
-    const STRIDE: usize = Self::CardOutput as usize + 1;
+    const STRIDE: usize = Self::CapturedProjection as usize + 1;
 
     /// Get the layer for an ordinal in this family.
     pub fn at(self, ordinal: usize) -> usize {
@@ -98,6 +101,13 @@ impl PrivateCameraLayer {
         layer.checked_sub(PRIVATE_CAMERA_LAYER_BASE)
             .is_some_and(|offset| offset % Self::STRIDE == self as usize)
     }
+}
+
+/// The layer on which a portal capture of the room on `room_band` (`None`: the
+/// one live room) sees the drawings of that room that each view has its own
+/// copy of, one copy of each. A capture is no view, so it is on no view's layer.
+pub fn captured_projection_layer(room_band: Option<usize>) -> usize {
+    PrivateCameraLayer::CapturedProjection.at(room_band.map_or(0, |band| band + 1 - LIVE_ROOM_RENDER_LAYER_BASE))
 }
 
 /// Base of the render-layer band for live rooms. While two or more rooms are

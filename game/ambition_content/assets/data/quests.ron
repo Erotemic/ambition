@@ -215,7 +215,7 @@
                 condition: FlagSet("comet_sighted"),
             ),
             (
-                description: "Fly to the comet and meet the man who lives there.",
+                description: "Fly up from the Western to the comet, and meet the man who lives there.",
                 condition: FlagSet("comet_dinner_on"),
             ),
             (

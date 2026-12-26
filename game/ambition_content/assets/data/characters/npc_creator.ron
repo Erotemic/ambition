@@ -7,8 +7,7 @@
             manifest: "sprites/full/dennis_finch_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 180 cm.
-            standing_height: Some(69.7),
+            height_cm: Some(180.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "dennis_defender",

@@ -31,7 +31,7 @@ use ambition_combat::components::ActorDisposition;
 /// the full hostile combat state. `ActorIdentity` is not among them: the seed
 /// materializes it with the cluster.
 pub fn actor_component_snapshot(
-    seed: &ambition_body_seed::ActorClusterSeed,
+    seed: &crate::body_seed::ActorClusterSeed,
     disposition: ActorDisposition,
 ) -> (ActorDisposition, BodyCombat) {
     // THE SEED'S OWN, not a rebuild (AC6.2). This constructed a fresh
@@ -52,7 +52,7 @@ pub fn actor_component_snapshot(
 
 /// Hostile spawn read-models (the common case for authored enemies).
 pub fn enemy_component_snapshot(
-    enemy: &ambition_body_seed::ActorClusterSeed,
+    enemy: &crate::body_seed::ActorClusterSeed,
 ) -> (ActorDisposition, BodyCombat) {
     actor_component_snapshot(enemy, ActorDisposition::Hostile)
 }

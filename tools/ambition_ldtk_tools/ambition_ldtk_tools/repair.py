@@ -31,6 +31,8 @@ from ambition_ldtk_tools.validate import normalize_project_for_editor, validate
 
 
 def load_project(path: Path) -> dict:
+    """The LDtk file alone. The shared loader also puts the scenery cards of the
+    world in it, and this command judges the file."""
     return json.loads(path.read_text())
 
 

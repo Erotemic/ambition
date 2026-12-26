@@ -50,6 +50,9 @@ scope = "engine"
 path = "crates/bevy_note_highway_core"
 scope = "engine"
 [[root]]
+path = "crates/bevy_rummy_core"
+scope = "engine"
+[[root]]
 path = "crates/bevy_war_core"
 scope = "engine"
 [[root]]

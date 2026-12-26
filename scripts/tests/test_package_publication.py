@@ -211,7 +211,8 @@ def test_android_omits_embedded_tables_and_only_replaces_complete_visual_sets(tm
     def publish(logical):
         path = tmp_path / "art" / logical
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"art")
+        # One row of the hero is drawn from the sheet, so the sheet is loaded.
+        path.write_text('( baked_clips: ["death"], )' if logical.endswith("_parts.ron") else "art")
         key = "content://shared/" + logical
         pack.library_files.append(guard.LibraryPackageFile("shared", logical, key, path))
         return key

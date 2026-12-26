@@ -62,13 +62,15 @@ use ambition_boss_special_port::{
     WearPort, Wearer,
 };
 use ambition_combat_port::{
-    AttackMarkPort, BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, HeldRay,
-    HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
+    AttackMarkPort, BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort,
+    HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort,
+    RidingKnockback, Spot,
 };
+use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake};
 use crate::cues::{self, cue, cue_toward};
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use bevy_math::Vec2;
 
@@ -403,19 +405,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the head.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 9);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 10);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 clock: f32,
     11 ticks: u32,
     /// The strike's one-shot onset has been spent.
@@ -515,13 +512,7 @@ record! {
     68 sealed: Option<f32>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -575,34 +566,23 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part { mv, striking: self.part_striking, t: self.part_t, dur: self.part_dur })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        let p = part.unwrap_or(Part { mv: Move::Bite, striking: false, t: 0.0, dur: 0.0 });
-        self.part_move = part.map_or(0, |p| p.mv.code());
-        self.part_striking = p.striking;
-        self.part_t = p.t;
-        self.part_dur = p.dur;
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 }
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "inugami"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding { port: BossConductPort::KEY, selector: INUGAMI_ID.into() },
-            reads: Vec::new(),
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -625,11 +605,15 @@ pub fn module() -> ModuleDescriptor {
                 BossSummonPort::KEY,
                 WearPort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 64 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: INUGAMI_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "inugami")
     }
 }
 
@@ -694,28 +678,6 @@ fn steer(at: Vec2, want: Vec2, goal: Vec2, reach: Option<[f32; 4]>) -> Vec2 {
         out.x = (out.x + dir * blocked.y.abs()).clamp(-left, right);
     }
     at + out
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn ease_out(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    1.0 - (1.0 - t) * (1.0 - t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
 }
 
 /// A volume riding its body, from an unflipped box turned to `side`.
@@ -1316,11 +1278,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         _ => None,
     };
     let prev = c.part();
-    let fresh = match (prev, live) {
-        (Some(prev), Some((mv, striking, remaining))) => prev.mv != mv || prev.striking != striking || remaining > c.last_remaining + 1e-3,
-        (None, Some(_)) => true,
-        _ => false,
-    };
+    let fresh = live.is_some_and(|(mv, striking, remaining)| {
+        ambition_boss_special_port::BossMovePhase { mv, striking, remaining }
+            .entered_from(prev.map(|part| (part.mv, part.striking)), c.last_remaining())
+    });
     let part = match live {
         Some((mv, striking, remaining)) => {
             if fresh {
@@ -1403,8 +1364,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
         }
     }
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |(_, _, remaining)| remaining);
+    c.set_part(part, live.map_or(0.0, |(_, _, remaining)| remaining));
 
     // ── Between phases: it howls; the first time its ward kindles ──
     // Its crash is its own and outlasts the encounter's beat: the beat can be
@@ -1635,7 +1595,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         inv.submit::<BossHealthFloorPort>(BossHealthFloor { floor: 1 })?;
         if c.finish.is_none() && inu.health <= 1 {
             c.finish = Some(0.0);
-            c.part_move = 0;
+            c.live = None;
             c.miss = None;
             c.buried = None;
             c.guttered = None;

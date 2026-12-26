@@ -32,7 +32,7 @@ use bevy::ecs::component::Component;
 #[derive(Component, Clone, Debug, Default, PartialEq, serde::Serialize)]
 #[require(crate::action_scheme::ResolvedTechniqueEdges, crate::action_scheme::DerivedActionScheme)]
 pub struct ActionSet {
-    /// What `frame.melee_pressed = true` resolves to. `None` means
+    /// What a press of `BodyVerb::Melee` resolves to. `None` means
     /// the actor has no melee at all (peaceful patroller, puppy slug,
     /// etc.); the brain may still set `melee_pressed = true` but the
     /// EFFECTS stage spawns nothing.
@@ -571,6 +571,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                     recover_s: 0.30,
                     damage: 3,
                     reach_px: 64.0,
+                    half_height_px: SWING_HALF_HEIGHT_PX,
                     armored: false,
                 })),
                 ranged: None,
@@ -1473,6 +1474,15 @@ impl MeleeActionSpec {
         }
     }
 
+    /// Half the height of the hit volume, about the middle of the body.
+    pub fn half_height(self) -> f32 {
+        match self {
+            Self::Swipe(s) => s.half_height_px,
+            Self::Lunge(s) => s.half_height_px,
+            _ => SWING_HALF_HEIGHT_PX,
+        }
+    }
+
     /// The swing of an item in the hand, when this is one.
     pub fn batter(self) -> Option<BatterSpec> {
         match self {
@@ -1612,6 +1622,14 @@ pub struct BatterSpec {
     pub contact: Option<ambition_entity_catalog::VolumeShape>,
 }
 
+/// Half the height of a generic swing that does not state its own: the torso
+/// of a body of about 48 units.
+pub const SWING_HALF_HEIGHT_PX: f32 = 16.0;
+
+fn swing_half_height() -> f32 {
+    SWING_HALF_HEIGHT_PX
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct SwipeSpec {
     pub windup_s: f32,
@@ -1619,6 +1637,10 @@ pub struct SwipeSpec {
     pub recover_s: f32,
     pub damage: i32,
     pub reach_px: f32,
+    /// Half the height of the hit volume, about the middle of the body. A tall
+    /// body states more, or its swing goes over a short one.
+    #[serde(default = "swing_half_height")]
+    pub half_height_px: f32,
     /// Super armor through the committed half of the swing (see
     /// [`MeleeActionSpec::armored`]).
     #[serde(default)]
@@ -1632,6 +1654,7 @@ impl SwipeSpec {
         recover_s: 0.32,
         damage: 1,
         reach_px: 28.0,
+        half_height_px: SWING_HALF_HEIGHT_PX,
         armored: false,
     };
 }
@@ -1644,6 +1667,10 @@ pub struct LungeSpec {
     pub recover_s: f32,
     pub damage: i32,
     pub reach_px: f32,
+    /// Half the height of the hit volume, about the middle of the body. A tall
+    /// body states more, or its swing goes over a short one.
+    #[serde(default = "swing_half_height")]
+    pub half_height_px: f32,
     /// Forward step (px) the actor takes during windup.
     pub step_px: f32,
     /// Forward rush (px) over the strike, the active window: a charge. The
@@ -1668,6 +1695,7 @@ impl LungeSpec {
         recover_s: 0.45,
         damage: 2,
         reach_px: 40.0,
+        half_height_px: SWING_HALF_HEIGHT_PX,
         step_px: 18.0,
         rush_px: 0.0,
         leap_speed: 0.0,
@@ -1951,7 +1979,7 @@ impl ActionRequest {
 }
 
 fn requests_melee(frame: &crate::actor::control::ActorControlFrame) -> bool {
-    frame.melee_pressed || frame.pogo_pressed
+    frame.melee_pressed() || frame.pogo_pressed()
 }
 
 /// Check for control that can produce an action request.

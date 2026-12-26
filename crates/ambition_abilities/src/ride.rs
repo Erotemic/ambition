@@ -199,7 +199,7 @@ fn saddle_of(world: &World, scope: Entity) -> Option<Saddle> {
 fn presses_of(world: &World, scope: Entity) -> Option<BodyPresses> {
     world
         .get::<ActorControl>(scope)
-        .map(|control| BodyPresses { jump: control.0.jump_pressed, burst: control.0.burst_pressed })
+        .map(|control| BodyPresses { jump: control.0.jump_pressed(), burst: control.0.burst_pressed() })
 }
 
 /// Whether `scope` tumbles (`ambition.body.tumbling`).

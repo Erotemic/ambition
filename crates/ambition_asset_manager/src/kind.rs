@@ -25,8 +25,7 @@ pub enum AssetKind {
     AudioClip,
     /// `.sfxbank` packed multi-clip container (see `ambition_sfx_bank`).
     AudioBank,
-    /// LDtk project JSON, parsed by `bevy_ecs_ldtk` (or our direct loader
-    /// in `ambition_platformer2d_ldtk::loading`).
+    /// LDtk project JSON, parsed by `ambition_platformer2d_ldtk::loading`.
     LdtkProject,
     /// `.ron` data file (tuning, manifest, encounter spec).
     RonData,

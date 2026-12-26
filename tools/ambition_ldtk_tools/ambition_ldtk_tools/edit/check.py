@@ -43,11 +43,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
 from ambition_ldtk_tools.area_authoring import load_project  # noqa: E402
-from ambition_ldtk_tools.edit.set_field import (  # noqa: E402
-    find_ambition_layer,
-    find_level,
-)
+from ambition_ldtk_tools.edit.set_field import find_ambition_layer  # noqa: E402
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import need_level
 
 
 def _rects_overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
@@ -130,7 +128,7 @@ def main(argv=None) -> int:
     check_rect = (cx, cy, cw, ch)
 
     project = load_project(args.ldtk)
-    level = find_level(project, args.level)
+    level = need_level(project, args.level)
     layer = find_ambition_layer(level)
 
     overlaps: list[dict] = []

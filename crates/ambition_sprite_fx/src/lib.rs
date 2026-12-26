@@ -261,16 +261,15 @@ pub fn draw_sprite_effects(
         // tick would push a new asset through `Assets` sixty times a second for
         // a gun whose colour never changes. Identical draws share one handle,
         // so a hue-shifted gun costs ONE material for the life of the process.
-        let key = MaterialKey::new(*effect, &basis, &sprite.image, sprite.flip_x);
+        let key = MaterialKey::with_colour(*effect, &basis, &sprite.image, sprite.flip_x, sprite.flip_y, sprite.color);
         let material = cache
             .entry(key)
             .or_insert_with(|| {
-                materials.add(SpriteFxMaterial::for_effect(
-                    *effect,
-                    basis,
-                    sprite.image.clone(),
-                    sprite.flip_x,
-                ))
+                materials.add(
+                    SpriteFxMaterial::for_effect(*effect, basis, sprite.image.clone(), sprite.flip_x)
+                        .flipped_y(sprite.flip_y)
+                        .coloured(sprite.color),
+                )
             })
             .clone();
         let mut entity_commands = commands.entity(entity);

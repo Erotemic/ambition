@@ -287,7 +287,7 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
         return;
     };
     let selected_pack = crate::pack::select(world);
-    let ldtk_project =
+    let mut ldtk_project =
         match ldtk_world::LdtkProject::load_default(&catalog, &world_manifest) {
             Ok(project) => project,
             Err(error) => {
@@ -309,10 +309,11 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
             }
         };
     if let Err(errors) = validate_breakable_placements(room_set.rooms().iter(), Some(&selected_pack)) {
+        // One bad object does not stop the game (ADR 0040). The content tests
+        // and a reload refuse it.
         for error in errors {
-            eprintln!("{error}");
+            eprintln!("[ambition] warning: {error}");
         }
-        preparation_failed();
     }
     // Room construction checks whether the world can run. The whole-world
     // graph audit is authoring work on unchanged content, so a launch does not
@@ -380,5 +381,11 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
         starting_character,
         builds_a_home_body,
     });
+    let reloads = world
+        .get_resource::<ambition_platformer2d::dev_tools::WorldSourceHotReload>()
+        .is_some_and(|reload| reload.watch_path.is_some());
+    if !reloads {
+        ldtk_project.release_cells();
+    }
     world.insert_resource(ldtk_world::ActiveLdtkProject(ldtk_project));
 }

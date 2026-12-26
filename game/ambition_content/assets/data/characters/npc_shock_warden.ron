@@ -10,7 +10,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 165 cm, and broad.
-            standing_height: Some(64.0),
+            height_cm: Some(165.0),
             composition: None,
             default_action_set: "shock_warden_baton",
             locomotion: Some((run_speed: 130.0, move_style: WalkHeavy)),

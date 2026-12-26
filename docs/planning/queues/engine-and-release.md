@@ -1,6 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** the frame cost of the belt (Jon, 2026-12-24, below).
+**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 waits
+for a yes to T21.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -38,62 +39,82 @@ story that we can trust.
    sheets (14,762 px wide) are never loaded by the game, so the package leaves them out (37 MiB). The middle
    forms of the three fill 238 MiB of video memory, from 414. Do not drop a sheet because no file names it:
    wardrobes, effects and stages make their names at run time.
-4. **Make the dependency chain shorter.** The longest one is 22 packages, from 23 (2026-12-25, each
-   workspace package counted, the tools too). `ProjectileCollisionWorld` moved to
-   `ambition_projectile_combat`, its only user, so `ambition_projectiles` needs neither the world
-   nor the portals. No other link of the chain is one file: the next is the join of `actor_spawn`
-   with construction, about 70 files. Join two crates when that makes the graph clearer. Do not
-   carve only because a crate is large.
-5. **Reduce what the VM can count.** See the numbers below.
+   **Now: 2,363 MiB** (2026-12-25 evening, all 30,629 files checked; not run on a phone). The republish of that
+   morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
+   Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
+   whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
+   **Built again** 2026-12-26 03:45 (`0b40a26500`): 2,396 MiB, all 31,233 files checked. It is in
+   `.agent/android/2026-12-26/` of the shared checkout, not in `target/`. Nothing
+   large and safe is left to cut without a new picture format. Next: run it on a phone.
+4. **Make the dependency chain shorter.** The longest one is 20 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). The sprite sheets no longer need the world, and the body seed is a
+   module of `ambition_platformer2d_actor_spawn`: nine of its ten users used that crate too. Only three links
+   shorten it now (`actor` to `construction` to `actor_spawn` to `combat`), and each joins or cuts a large crate
+   for one package. Join two crates when that makes the graph clearer. Do not carve only
+   because a crate is large.
+5. **Reduce what the VM can count.** See the numbers below. Next: the art of a wide room by distance
+   ([stage 6](../engine/belt-frame-cost.md)).
 6. **Make the railway room cheap.** (Jon, 2026-12-24: 20 to 30 fps on toothbrush.)
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
    Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
-   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows.
+   No route map is built inside a tick now: a map took 0.05 to 15 s in an optimized build, and the longest frame of
+   the 22:36Z capture was one. An optimized tick of the belt is 2.5 ms on 4 CPUs of the VM (`hall_bench --cross 600`).
+   **Measured on toothbrush, 2026-12-26** (`desktop-railway-4cpu`, 4 CPUs, no Tracy, the unattended belt and back):
+   the work of a frame is 10.4 ms in the belt and 10.6 ms in the small room before it, from 14.1 against 10.3 on
+   2026-12-24. After the first seconds in the room no frame is longer than 46 ms, from 2.1 s. The few frames
+   of 34 to 46 ms (12 in three minutes) slow each phase alike and load no picture: other work on the machine.
+   The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
+   Next: Jon plays the belt and says if it feels right.
+7. **Make the flat menus hold still** ([plan](../engine/flat-menu-polish.md)). The grid menu and the pause
+   menu of Mary-O, Sanic and Smash draw text at a wrong size for one frame, on every cursor move. The cause
+   is known from the code and has a test to write first. Steps 1 and 2 stop the jumping. The rest makes the
+   rows, the cursor and the scrolling the same in each menu.
 
 ## Story route
 
 | Route | Test | Result |
 | --- | --- | --- |
-| Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-24, 21 min |
-| The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-24, 18 min |
-| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-24 |
-| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-24 |
-| Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-24 |
-| The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-24 |
-| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-24 |
-| Halfway Siding to Dry Dock and back | `the_western_line` (10 tests) | PASS 2026-12-24 |
-| The Western fights | `the_western_fights_can_be_won` (2 tests) | PASS 2026-12-24 |
+| Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-25, 15 min |
+| The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-25, 12 min |
+| Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-25 |
+| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-25 |
+| Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-25 |
+| The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-25 |
+| The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-25 |
+| Halfway Siding to Dry Dock and back | `the_western_line` (16 tests) | PASS 2026-12-25 |
+| The Western fights | `the_western_fights_can_be_won` (2 tests) | PASS 2026-12-25 |
 
 Run one with `cargo test -p ambition_app --test app_it NAME -- --ignored`. Each
 process uses about 4 GB.
 
 ## Numbers of the VM
 
-Measured 2026-12-24, at Medium, 1280x720.
+At Medium, 1280x720. Measured 2026-12-24; the tick and the pictures again on 2026-12-25.
 
 | Count | Full Western room (`frontier_belt`) | `intro_hobford` |
 | --- | --- | --- |
-| Instructions for one tick | 5.5 M (its East Dunes part) | 5.1 M |
+| Instructions for one tick | 6.6 M, from 7.2 M that day | 3.0 M, from 5.1 M |
 | Sprites drawn | 41 of 1,423 | 170 of 353 |
 | Triangles sent, all quads | 1,576 | 858 |
 | Triangles on the screen | 174 | 778 |
 | Fragments shaded | 2.3 M | 9.7 M |
-| Decoded pictures | 243 MB in 442 images | 197 MB in 425 images |
+| Decoded pictures | 492 MB in 635 images, from 750 MB in 819 | 209 MB in 445 images |
 
-Before props loaded on demand, the East Dunes alone held 300 MB in 1,941 images
-and Hobford 362 MB in 2,017.
+The belt is now one room of 57,344 px. Its numbers of 2026-12-24 (5.5 M, 243 MB) were
+for a smaller room.
 
-- Tick: `scripts/measure/sim_tick_instructions.sh`. The rooms cost almost the
-  same, so the cost is the fixed cost of the systems, not of the bodies.
+- Tick: `scripts/measure/sim_tick_instructions.sh`, a `profiling` build. The belt costs
+  2.2 times Hobford. Two scans of each body were cut on 2026-12-25: over each block of
+  each moving platform, and over each hazard. No one cost is large now.
+- Pictures: in a wide room, the prop art of the room behind a door loads when a player
+  goes to the door. The belt had the art of nine more rooms.
 - Draws and pictures: `AMBITION_PROFILE_CENSUS=1` with `capture_scene`. Read the
   `[census] draws`, `[census] render_pass`, `[census] assets` and
   `[image-census]` lines.
 - The Western room sends 1,402 triangles that are off the screen. It is the
   first place to cut draws.
-- Next: the start of the game. It takes about 65,000 M instructions, and the
-  compile of the Yarn files was the largest part in the profile. The files are now
-  parsed on 6 threads (2026-12-24); measure the start again.
+- The start of the game: a debug build draws its first room 4.4 s after the process starts (2026-12-25, warm files, 12 threads).
 
 ## The frame cost of the belt
 
@@ -164,11 +185,6 @@ and 2.8.
 
 ## Requests
 
-- **The art store holds 1.7 million files, and 83,000 are in use.** (2026-12-25, for Jon) A walk of it fills
-  the file handles of the shared folder: `Too many open files` then stops a first build for a new target, the
-  packager, and git. `sprites.sh --gc --dry-run --grace-days 2` finds 40,215 old bundles and
-  17,768 pictures to remove, 109 GB. It must run with each game and tool closed, so Jon decides. Until
-  then, `echo 2 > /proc/sys/vm/drop_caches` each 20 seconds gets a build through.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.
@@ -176,25 +192,15 @@ owner page. None has a new failing test yet.
 - **Defects from the review of Jon's private list, 2026-12-24.** The three high
   ones are fixed. Owner:
   [review findings](../remaining-items-and-review-from-untracked-todo.md#1-code-review-findings).
-- **Code that the static review of 2026-12-24 did not read.** Its findings are
-  settled. Read next: the 2.5D view and character rigs; the other Python
-  tools and the submodules.
-- **The foreground art is as large as the room.** (2026-12-25, for Jon) Its pictures frame a
-  view: things hang into the top and stand in the bottom, and the middle is empty. Since
-  2026-12-11 a foreground with no authored place is stretched over the whole room, so a view of a wide
-  room shows its empty middle. 324 rooms have a real picture. The
-  old way still works for a panel with no `SceneryLayout`. The pictures are plain
-  silhouettes, so Jon says first if he wants them back, redrawn, or gone.
-- **Some rules take world +y as down.** No shipped room turns gravity where they
+- **A second static review, 2026-12-25.** It read the 2.5D view, the character rigs, the regeneration and package
+  scripts, the art publication, the sound renderer and the map tools. Its 14 findings are corrected. Not
+  read: the music renderer, the audio backends, `area_authoring.py` in part, the map validation rules, the rig shaders.
+- **Some rules take world +y as down.** (Not due: no consumer.) No shipped room turns gravity where they
   run. Correct one before such a room uses it: `rescue_falling_bodies`,
   stand-to-break, `let_go_toward`, `BackLedge`, `bursts_into`,
   `past_the_rise_line`, the sky edge of `detect_room_transition_system`,
   the chest `drop_point` of a boss, `FrameAlongside`, and the speech bubble over
   a head.
-- **A boss's minions are matched by the `SimId` of their parent, not by the
-  room** (`aftermath.rs`, `curtain.rs`, `extension.rs`). One definition cannot
-  have two live rooms now. Compare the room, as `roster_of` does, before instanced
-  rooms come.
 - **Arrivals inside a painted wall.** (static review S56, looked at 2026-12-25) Not worth a map change now. The
   game moves the body out. The sealed exit of `orbital_station_tether_terminus` is only the place where the
   lift stops. Most of the others are 1 to 13 px. Two are 16 px: `clearing_from_meadow` and

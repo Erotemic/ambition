@@ -42,7 +42,7 @@ fn a_replacement_sheet_binds_the_live_clip_by_name() {
     original.tick(0.125);
     assert_eq!(original.frame, 1);
 
-    let mut record = original.spec.record.clone();
+    let mut record = SheetRecord::clone(&original.spec.record);
     record.rows.swap(walk, 1);
     record.rows[1].duration_secs = 0.2;
     let mut fresh = social_animator();

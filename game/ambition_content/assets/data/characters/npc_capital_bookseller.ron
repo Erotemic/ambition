@@ -1,0 +1,25 @@
+(
+    characters: {
+        // An owl, who sells books on the High Terrace.
+        "npc_capital_bookseller": (
+            display_name: "Margin Page",
+            manifest: "sprites/full/capital_bookseller_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(63.4),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["No scrolling.", "The newspapers are today's. The news is older."],
+                occasions: {
+                    "property.broken": ["Shh. And that will be two coins.", "I have made a note of it. In ink."],
+                    "property.enough": ["This is a shop, not a review.", "That's quite enough. Close the cover on your way out."],
+                    "property.someone_else": ["It wasn't you. I read faces too.", "I shall be sending that one a letter."],
+                },
+            ),
+        ),
+    },
+)

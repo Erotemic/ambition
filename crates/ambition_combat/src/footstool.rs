@@ -123,7 +123,7 @@ pub fn claim_footstools(
     {
         let decide = bodies.p0();
         for (entity, control) in &presses {
-            if !control.0.jump_pressed {
+            if !control.0.jump_pressed() {
                 continue;
             }
             let Ok(stomper) = decide.get(entity) else {

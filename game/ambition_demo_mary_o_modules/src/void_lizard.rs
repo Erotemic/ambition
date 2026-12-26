@@ -11,9 +11,9 @@
 //! body (a script that holds it) removes its throw as it removes any fire.
 
 use ambition_combat_port::{ActorFire, ActorFirePort, ActorThink, ActorThinkPort, SetVelocity, SetVelocityPort};
-use ambition_extension_sdk::{
-    phases::ACTOR_THINK, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::ACTOR_THINK, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The brain key a level placement carries beside its `character_id`.
@@ -59,30 +59,17 @@ pub fn throw_direction(tick: u64, to_target: f32) -> [f32; 2] {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "void_lizard"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "think".into(),
-            phase: ACTOR_THINK,
-            trigger: TriggerBinding {
-                port: ActorThinkPort::KEY,
-                selector: BRAIN_KEY.into(),
-            },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![ActorFirePort::KEY, SetVelocityPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(think),
+            ..EntryDescriptor::new(
+                "think",
+                ACTOR_THINK,
+                TriggerBinding { port: ActorThinkPort::KEY, selector: BRAIN_KEY.into() },
+                think,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "void_lizard")
     }
 }
 

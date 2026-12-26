@@ -612,6 +612,14 @@ the resident learns a fact (it saves; `news.` facts pass on when residents meet)
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
 
+### `resident.own_up <resident> <who>`
+
+a body takes the blame for things that the resident found broken, and owes for them
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
 ### `resident.settle <resident> <who>`
 
 a body pays the resident what it owes for things that it broke
@@ -628,6 +636,14 @@ a resident who knows a fact tells it to another
 - `<teller>` (Name): the resident who tells
 - `<resident>` (Name): the resident who learns
 - `<fact>` (Name): the fact; a name that starts with `news.` passes on when residents meet
+
+### `rummy.sit <who> <table>`
+
+sit a player down to rummy; `activity.ended rummy.<table>` answers won, lost or left, and `rummy.<table>.winner` who won
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that sits down: `@initiator` in a conversation, or the character id of the body a player drives
+- `<table>` (Name): the table's id in the rummy tables data
 
 ### `set_piece.blink <name> <period> <seconds>`
 
@@ -675,6 +691,14 @@ rotate a room prop about its center
 - `<name>` (Name): the name of the room's props that move together
 - `<angle>` (Number): the clockwise angle from the authored pose, in degrees
 - `<seconds>` (Number): how long it takes, in seconds of the room
+
+### `wallet.pay <who> <coins>`
+
+put coins in a body's purse
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<who>` (Individual): the body that is paid, such as `@initiator`
+- `<coins>` (Number): how many coins, a whole number of at least 1
 
 ### `war.sit <who> <table>`
 
@@ -1181,6 +1205,13 @@ read the resident's authored knowledge or witnessed harm
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
 
+### `resident.out_of_patience <resident> <who>`
+
+true while a body owes the resident so much that they do more than refuse it
+
+- `<resident>` (Name): the character id of the owner
+- `<who>` (Individual): the body that broke it, such as `@initiator`
+
 ### `resident.witnessed_death <resident> <subject>`
 
 read the resident's authored knowledge or witnessed harm
@@ -1194,6 +1225,18 @@ read the resident's authored knowledge or witnessed harm
 
 - `<resident>` (Name): the named resident
 - `<subject>` (Name): the fact or resident id
+
+### `resident.wonders_who <resident>`
+
+true while the resident has found things broken in their absence and nobody has owned up
+
+- `<resident>` (Name): the character id of the owner
+
+### `rummy.open <table>`
+
+true where a player can sit down to rummy: the table's room is live, and a hand there has no player
+
+- `<table>` (Name): the table's id in the rummy tables data
 
 ### `story.now <milestone>`
 
@@ -1287,4 +1330,11 @@ true while the named world value is the given text, whole number or truth
 
 - `<key>` (Name): the world value's key, as `set_world_value` writes it
 - `<value>` (Name): the value, written as text: `lowered`, `3`, `true`
+
+### `world.weather <climate> <state>`
+
+true while the climate has the named weather; `world.set_region weather_<climate> <clear|drizzle|rain|storm|after>` holds it, and any other state lets it go
+
+- `<climate>` (Name): the climate, as the game's `weather` table names it, such as `hobford`
+- `<state>` (Name): the weather: dry, rain (a storm is rain too) or storm
 

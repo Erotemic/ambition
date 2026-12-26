@@ -150,6 +150,8 @@ struct ViewKey {
     tab: usize,
     open_entry: Option<SystemMenuEntryId>,
     open_items: Option<usize>,
+    /// The item switches that are on: each cell shows its own.
+    on: Vec<ambition_platformer2d::items::Item>,
     focus: MenuFocus,
     version: u64,
     /// Fix 4: the focus zone is part of the key so moving onto / off the tab bar
@@ -615,6 +617,7 @@ pub(crate) fn grid_menu_republish_view(
         &super::system_cache::CachedSystemMenu,
     )>,
     owned: Res<OwnedItems>,
+    settings: Option<Res<ambition_platformer2d::persistence::settings::UserSettings>>,
     body_source: MenuBodySource,
     backend: Res<InventoryUiBackend>,
     map_page: crate::menu::map_page::MapPageSource,
@@ -666,7 +669,7 @@ pub(crate) fn grid_menu_republish_view(
             Some(body) => body.inventory(&owned),
             None => ambition_platformer2d::items::Inventory::new(&owned, None),
         };
-        let cells = body_source.cells(system_nav.open_items);
+        let cells = body_source.cells(system_nav.open_items).with_switches(body_source.items(), settings.as_deref());
 
         // The selected tab uses the same System model as navigation and the Cube.
         let active_page = active_page(&pages);
@@ -699,6 +702,7 @@ pub(crate) fn grid_menu_republish_view(
             tab: active_tab_index(&pages),
             open_entry: system_nav.open_entry,
             open_items: system_nav.open_items,
+            on: cells.on.clone(),
             focus: cursor.focus(),
             version: pages.version,
             zone: tab_state.focus_zone,

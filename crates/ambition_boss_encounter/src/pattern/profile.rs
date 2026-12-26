@@ -3,7 +3,7 @@
 
 use ambition_characters::actor::limb::LimbRoute;
 use ambition_characters::brain::boss_pattern::{
-    BossAttackPattern, BossAttackProfile, BossMovementProfile,
+    BossAttackPattern, BossMovementProfile,
 };
 use ambition_platformer2d_core as ae;
 
@@ -106,14 +106,10 @@ pub struct BossBehaviorProfile {
     pub self_dodge: Option<(f32, f32)>,
     /// Optional Engage/Approach/Retreat macro behavior; disabled means no macro dance.
     pub macro_tuning: ambition_characters::brain::BossMacroTuning,
-    pub attacks: Vec<BossAttackProfile>,
-    pub attack_cooldown: f32,
-    pub attack_windup: f32,
-    pub attack_active: f32,
     pub attack_damage: i32,
     pub body_damage: i32,
-    /// `Cycle` uses the flat attack fields above; `Scripted` uses the phase-keyed
-    /// timeline and ignores the flat cycle durations.
+    /// `Cycle` rotates its attacks with one rhythm; `Scripted` has a timeline
+    /// for each phase.
     pub attack_pattern: BossAttackPattern,
     /// World-space pixel offset for body-relative melee attack origins.
     #[serde(default, with = "boss_vec2_required")]

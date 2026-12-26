@@ -174,18 +174,12 @@ pub fn queue_parries(
     mut invocations: ResMut<ExtensionInvocations>,
 ) {
     table.0.clear();
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == ParriedPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&ParriedPort::KEY);
     for parry in parries.read() {
         let Ok(playback) = playbacks.get(parry.defender) else {
             continue;
         };
-        let Some(stance) = live_sustained(playback).find(|effect| bound.contains(&effect.key.as_str())) else {
+        let Some(stance) = live_sustained(playback).find(|effect| bound.contains(effect.key.as_str())) else {
             continue;
         };
         let index = table.0.len() as u32;
@@ -213,17 +207,11 @@ pub fn queue_strikes(
     identities: Query<&SimId>,
     mut invocations: ResMut<ExtensionInvocations>,
 ) {
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == StruckPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&StruckPort::KEY);
     for strike in strikes.read() {
         // The host routes a selector no entry binds to nothing anyway; this
         // spares reading the params of every other on-hit effect.
-        if !bound.contains(&strike.effect.key.as_str()) {
+        if !bound.contains(strike.effect.key.as_str()) {
             continue;
         }
         invocations.trigger::<StruckPort>(

@@ -118,7 +118,7 @@ pub fn reach_milestones(world: &mut World, mut prepared: Local<PreparedMilestone
     let has = |id: &str| save.data().flag(&milestone_flag(id));
     let changes: Vec<(String, bool)> = prepared.rows.iter()
         .filter(|(row, _)| !has(&row.id) && row.after.iter().all(|id| has(id)))
-        .filter(|(row, when)| catalog.holds(world, when, &AuthoredAsk::new("milestone", row.id.clone())))
+        .filter(|(row, when)| catalog.holds(world, when, None, &AuthoredAsk::new("milestone", row.id.clone())))
         .map(|(row, _)| (milestone_flag(&row.id), true))
         .collect();
     if !changes.is_empty() {
@@ -255,7 +255,7 @@ mod tests {
         let ask = |world: &World| -> Vec<bool> {
             let catalog = world.resource::<ConditionCatalog>();
             ["story.reached first", "story.now first", "story.now second"].iter()
-                .map(|line| catalog.holds(world, &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "story")))
+                .map(|line| catalog.holds(world, &catalog.prepare_line(line).unwrap(), None, &AuthoredAsk::new("test", "story")))
                 .collect()
         };
         let tick = |world: &mut World| {
@@ -275,7 +275,7 @@ mod tests {
         assert_eq!(ask(world), [true, false, true]);
 
         let catalog = world.resource::<ConditionCatalog>();
-        let unknown = catalog.ask(world, &catalog.prepare_line("story.now frist").unwrap(), &AuthoredAsk::new("test", "story"));
+        let unknown = catalog.ask(world, &catalog.prepare_line("story.now frist").unwrap(), None, &AuthoredAsk::new("test", "story"));
         assert!(matches!(unknown, ConditionOutcome::Unanswerable(_)), "{unknown:?}");
     }
 }

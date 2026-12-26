@@ -1698,13 +1698,9 @@ fn a_ledge_hang_is_carried_by_the_solid_it_is_latched_to() {
 
 /// ⭐ A LEDGE GRAB IS NOT A DODGE ROLL, and the published facts have to say so.
 ///
-/// The two shared `dodge_roll_timer` on the argument that "that field already
-/// gates damage". They do grant the same TERM — and joining them at the field
-/// rather than at [`crate::BodyMotionFacts::evading`] meant nothing downstream
-/// could tell a body hanging on an edge from one mid-evade: the blink could not
-/// colour them apart, a `spot_dodging` flag left over from an earlier evade drew
-/// a ledge grab as a spot dodge, and neither window could be tuned without the
-/// other.
+/// They grant the same TERM, and it is [`crate::BodyMotionFacts::evading`] that
+/// joins them. Joined at a field, nothing downstream could tell a body hanging on
+/// an edge from one mid-evade, and neither window could be tuned alone.
 ///
 /// Both halves are pinned here, because either alone is the bug: the grab is
 /// still untouchable, and it is untouchable for its OWN reason.
@@ -1719,9 +1715,6 @@ fn a_ledge_grab_is_intangible_without_reading_as_a_dodge_roll() {
     scratch.abilities.abilities.ledge_grab = true;
     scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.wall_normal_x = -1.0;
-    // Pre-poisoned: a stale spot-dodge flag from an earlier evade. While the two
-    // shared a timer this alone drew the grab as a spot dodge.
-    scratch.axis_mut().spot_dodging = true;
     let mut events = crate::movement::FrameEvents::default();
     assert!(try_start_ledge_grab_scratch(
         &world,

@@ -52,14 +52,14 @@ fn a_body_reads_its_presses_its_tumble_and_its_room() {
         ae::RoomGeometry(ae::World::new("stage", ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, Vec::new())),
     );
     let mut control = ActorControl::default();
-    control.0.burst_pressed = true;
+    control.0.set_burst_pressed(true);
     let facts = ae::BodyMotionFacts { tumbling: true, ..Default::default() };
     let body = world.spawn((control, facts)).id();
     assert_eq!(presses_of(&world, body), Some(BodyPresses { jump: false, burst: true }));
     assert_eq!(tumbling_of(&world, body), Some(true));
     assert_eq!(room_of(&world, body), Some(BodyRoom { size: Some([640.0, 480.0]) }));
     let mut jumped = ActorControl::default();
-    jumped.0.jump_pressed = true;
+    jumped.0.set_jump_pressed(true);
     let jumper = world.spawn(jumped).id();
     assert_eq!(presses_of(&world, jumper), Some(BodyPresses { jump: true, burst: false }));
     let nothing = world.spawn_empty().id();

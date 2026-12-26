@@ -1022,6 +1022,39 @@ fn the_costume_box_opens_into_a_page_of_costumes() {
     assert_eq!(decide(catalog, test_item("piratecostume"), &owned, &equipped), MenuAction::NotOwned(test_item("piratecostume")));
 }
 
+/// The things the player keeps are in one box, and each cell says whether it
+/// is on, off, unlocked or locked.
+#[test]
+fn what_the_player_keeps_shares_a_box_and_shows_its_state() {
+    use ambition_platformer2d::items::test_item;
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let mut bag = OwnedItems::default();
+    for id in ["lantern", "metaldetector", "flight"] {
+        bag.grant(catalog, test_item(id), 1);
+    }
+    let owned = Inventory::new(&bag, None);
+    let mut settings = UserSettings::default();
+    settings.choose_presentation_item("lantern", ToggleState::Off);
+    settings.choose_presentation_item("metaldetector", ToggleState::On);
+
+    let top = shipped_cells().with_switches(catalog, Some(&settings));
+    let boxes: Vec<_> = catalog
+        .items()
+        .filter(|item| standing_state(&owned, catalog, &[], *item).is_some())
+        .map(|item| top.groups.iter().position(|group| group.items.contains(&item)).unwrap_or_else(|| panic!("{:?} has no box", catalog.id(item))))
+        .collect();
+    assert!(boxes.len() > 2 && boxes.windows(2).all(|pair| pair[0] == pair[1]), "they are in more than one box");
+
+    let layout = InventoryLayout::default().for_cells(&top);
+    let page = shipped_cells().opened(Some(boxes[0])).with_switches(catalog, Some(&settings));
+    let nodes = items_spec(&owned, catalog, &page, &EquippedItems::default(), layout).cells;
+    for (id, state, on) in [("lantern", "OFF", false), ("metaldetector", "ON", true), ("flight", "UNLOCKED", true), ("roll", "LOCKED", false)] {
+        let node = &nodes[page.cell_of(test_item(id)).unwrap()];
+        assert_eq!(node.state.as_deref(), Some(state), "{id}");
+        assert_eq!(node.important, on, "{id}: the accent is for what is on");
+    }
+}
+
 /// Items that replace each other are one choice, so they share one box: the
 /// abilities of one exclusive slot, the held items and the costumes. No item
 /// the player can put on is left out of the page.

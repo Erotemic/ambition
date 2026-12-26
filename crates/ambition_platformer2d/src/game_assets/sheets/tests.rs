@@ -233,7 +233,7 @@ fn registered_prop_sheets_load_with_the_first_game_assets() {
             tuning: ambition_sprite_sheet::character::SheetTuning::new(1.0, 2),
             packed: false,
             resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
-            repeat_width: None,
+            repeat_width: None, sways: 0.0, light: None,
         },
     );
 
@@ -292,9 +292,9 @@ fn a_prop_row_draws_its_records_page_or_the_pack() {
     app.init_asset::<Image>();
     app.init_asset::<TextureAtlasLayout>();
     let tuning = ambition_sprite_sheet::character::SheetTuning::new(1.0, 2);
-    app.register_prop_sheet("lab_genesis_vat", PropSheetSource { world_provider: None, target: "genesis_vat".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
-    app.register_prop_sheet("intro_cart", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: true, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
-    app.register_prop_sheet("intro_cart_unpacked", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+    app.register_prop_sheet("lab_genesis_vat", PropSheetSource { world_provider: None, target: "genesis_vat".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None, sways: 0.0, light: None });
+    app.register_prop_sheet("intro_cart", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: true, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None, sways: 0.0, light: None });
+    app.register_prop_sheet("intro_cart_unpacked", PropSheetSource { world_provider: None, target: "intro_cart".to_string(), tuning, packed: false, resident: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None, sways: 0.0, light: None });
 
     let config = GameAssetConfig::default();
     let characters = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
@@ -351,7 +351,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
         };
         app.register_prop_sheet(kind, PropSheetSource {
             world_provider: Some(provider.into()),
-            target: "intro_cart".into(), tuning: Default::default(), packed: false, resident: kind == "thrown_art", backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None,
+            target: "intro_cart".into(), tuning: Default::default(), packed: false, resident: kind == "thrown_art", backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None, sways: 0.0, light: None,
         });
     }
     let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, vec![]));
@@ -425,6 +425,63 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     assert!(app.world().resource::<GameAssets>().characters.prop_asset_for_kind("unplaced_art").is_none());
     app.update();
     assert!(loaded(&app, "unplaced_art"), "a reader asked for it");
+}
+
+/// In a wide room, the art of the room behind a door waits until a player goes
+/// to that door. The belt held the art of nine rooms, 46 MP of its 111 MP.
+#[test]
+fn a_door_that_a_player_only_passes_loads_no_prop_art() {
+    use ambition_platformer2d_core as ae;
+    use ambition_platformer2d_world::rooms::{insert_room_set, LoadingZone, LoadingZoneActivation, PropSpec, RoomLink, RoomSet, RoomSpec};
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
+    let loaded_from = |width: f32| {
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        app.add_plugins((bevy::app::TaskPoolPlugin::default(), bevy::asset::AssetPlugin::default()));
+        app.init_asset::<Image>().init_asset::<TextureAtlasLayout>();
+        app.register_prop_sheet("town_art", PropSheetSource {
+            world_provider: Some("fixture".into()),
+            target: "intro_cart".into(), tuning: Default::default(), packed: false, resident: false, backdrop: false,
+            integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None, sways: 0.0, light: None,
+        });
+        let empty = |id: &str, size: ae::Vec2| RoomSpec::new(id, ae::World::new(id, size, ae::Vec2::ZERO, vec![]));
+        let mut belt = empty("belt", ae::Vec2::new(width, 600.0));
+        belt.loading_zones.push(LoadingZone {
+            presentation: Default::default(), id: "to_town".into(), name: "to_town".into(),
+            activation: LoadingZoneActivation::Door,
+            aabb: ae::Aabb::new(ae::Vec2::new(5000.0, 500.0), ae::Vec2::splat(32.0)),
+        });
+        let mut town = empty("town", ae::Vec2::splat(600.0));
+        town.props.push(PropSpec {id: "p".into(), name: "p".into(), kind: "town_art".into(),
+            pos: ae::Vec2::ZERO, size: ae::Vec2::splat(32.0), rotation_radians: 0.0, flip_x: false, flip_y: false, draw: Default::default(), draw_order: None, scenery_depth: None, present_when: None});
+        let link = RoomLink {
+            from_room: "belt".into(), from_zone: "to_town".into(),
+            to_room: "town".into(), to_zone: "door".into(), bidirectional: false,
+        };
+        insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("belt", vec![belt, town], vec![link]));
+        let config = GameAssetConfig::default();
+        let catalog = ambition_platformer2d_assets::platformer_assets::build_platformer2d_asset_catalog(
+            &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(), &config,
+            &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
+            [],
+            &ambition_audio::spec::MusicRegistry {default_track: String::new(), tracks: vec![]},
+            &Default::default());
+        app.insert_resource(config).insert_resource(catalog).init_resource::<GameAssets>()
+            .init_resource::<ambition_sim_view::DynamicFeatureViews>().add_systems(Update, load_the_prop_sheets_in_reach);
+        let player = app.world_mut().spawn((
+            crate::actor::BodyKinematics { pos: ae::Vec2::new(500.0, 500.0), ..Default::default() },
+            crate::characters::control::DrivingParticipant(crate::characters::control::PlayerSlot(0)),
+            InRoomInstance(LiveRoomInstance::ACTIVATION),
+        )).id();
+        app.update();
+        let loaded = |app: &App| app.world().resource::<GameAssets>().characters.props.contains_key("town_art");
+        let far = loaded(&app);
+        app.world_mut().get_mut::<crate::actor::BodyKinematics>(player).unwrap().pos.x = 4500.0;
+        app.update();
+        (far, loaded(&app))
+    };
+    assert_eq!(loaded_from(20_000.0), (false, true), "a wide room: only near the door");
+    assert_eq!(loaded_from(6000.0), (true, true), "control: an ordinary room loads its neighbours at once");
 }
 
 /// A hazard's custom art must join the same room residency/reveal barrier as

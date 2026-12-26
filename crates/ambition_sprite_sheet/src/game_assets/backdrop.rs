@@ -3,7 +3,7 @@
 use super::{load_sheet_image, parallax_layer_asset_id, ParallaxLayerAsset, ParallaxTheme, RoomThemes};
 use ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use ambition_persistence::settings::VisualQualityBudget;
-use ambition_platformer2d_world::rooms::{BackdropLayers, RoomMetadata};
+use ambition_platformer2d_core::room_metadata::{BackdropLayers, RoomMetadata};
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;

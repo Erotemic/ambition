@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`director`](src/director.rs) | The director: plays the table's events one beat at a time. |
+| [`hands`](src/hands.rs) | Games where each seat holds a hand of cards ([`TableGame::Hands`]): a stock to draw from, a pile of thrown cards, and hands that keep their order. |
 | [`input`](src/input.rs) | Keys and pads. |
 | [`layout`](src/layout.rs) | Where things sit at the table: the part of the canvas a view shows, the table's shape, and each seat's anchors. |
 | [`motion`](src/motion.rs) | Motion: an entity travels from one pose to another along an eased arc. |
@@ -22,7 +23,7 @@
 | [`view`](src/view.rs) | What a viewer has been shown so far: the table as the presented events leave it. |
 | [`viewer`](src/viewer.rs) | Viewers: the presentations of one table. |
 
-_15 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_16 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

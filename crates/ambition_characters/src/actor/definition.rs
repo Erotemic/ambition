@@ -131,22 +131,12 @@ pub struct CharacterDefinition {
     /// Changing characters must retract any previously projected death traits.
     pub death_traits: Option<crate::actor::CharacterDeathTraits>,
     pub moveset: Option<MovesetContract>,
-    /// The damage its moves deal in each damage scale other than its
-    /// moveset's own, folded in by the capability that authors the scale
-    /// (`smash_fighter` folds its facet's under
+    /// The damage, the verbs, the clocks and the knockback of its moves in each
+    /// damage scale other than its moveset's own, folded in by the capability
+    /// that authors the scale (`smash_fighter` folds its facet's under
     /// [`crate::smash_fighter::FIGHTER_DAMAGE`]). Only a match that plays in a
-    /// scale reads that scale's map. See [`crate::move_damage`].
-    pub scaled_move_damage: crate::move_damage::ScaledMoveDamage,
-    /// The move each verb names in each scale other than its moveset's own,
-    /// folded in beside the damage. Only a match that plays in a scale reads
-    /// that scale's map. See [`crate::move_damage::VerbMoves`].
-    pub scaled_verbs: crate::move_damage::ScaledVerbMoves,
-    /// Each move's clock in each scale other than its moveset's own, folded
-    /// in beside the damage and the verbs. See [`crate::move_damage::MoveTimings`].
-    pub scaled_move_timing: crate::move_damage::ScaledMoveTimings,
-    /// Each move's base-knockback factor in each scale other than its
-    /// moveset's own. See [`crate::move_damage::MoveKnockback`].
-    pub scaled_move_knockback: crate::move_damage::ScaledMoveKnockback,
+    /// scale reads it. See [`crate::move_damage`].
+    pub scaled_moves: crate::move_damage::ScaledMoves,
     /// The body this character plays on AS A FIGHTER, as a patch over its
     /// game's default fighter (`MatchRules::base_body`), folded in from its
     /// `smash_fighter` facet. Unlike [`Self::movement_tuning`], which is its
@@ -256,10 +246,7 @@ impl CharacterDefinition {
             vitals: Vitals::default(),
             death_traits: None,
             moveset: None,
-            scaled_move_damage: crate::move_damage::ScaledMoveDamage::new(),
-            scaled_verbs: crate::move_damage::ScaledVerbMoves::new(),
-            scaled_move_timing: crate::move_damage::ScaledMoveTimings::new(),
-            scaled_move_knockback: crate::move_damage::ScaledMoveKnockback::new(),
+            scaled_moves: crate::move_damage::ScaledMoves::new(),
             fighter_body: None,
             action_set: None,
             techniques: None,
@@ -488,10 +475,7 @@ mod authority_tests {
             vitals: _,
             death_traits: _,
             moveset: _,
-            scaled_move_damage: _,
-            scaled_verbs: _,
-            scaled_move_timing: _,
-            scaled_move_knockback: _,
+            scaled_moves: _,
             fighter_body: _,
             action_set: _,
             techniques: _,

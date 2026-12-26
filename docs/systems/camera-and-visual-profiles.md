@@ -150,7 +150,8 @@ The LDtk level's fields lower through
 Set `darkness` and `unaided_light_radius` on a level to tune its visibility.
 If a project has no definition for these fields, add nullable Int level
 fields in LDtk.
-An active player light, such as the Lantern, supplies its own radius.
+An active player light, such as the Lantern, supplies its own radius. It also
+lights the ground round the player outdoors at night, at every quality tier.
 
 Light is presentation. No simulation fact reads it, so rollback, navigation
 and AI are the same in a dark room. Every quality tier must be able to play

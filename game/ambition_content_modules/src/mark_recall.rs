@@ -12,9 +12,9 @@ use ambition_combat_port::{
     BodySound, BodySoundPort, Destination, Effect, EffectPort, MarkPort, Place, SetMark, SetMarkPort, Strike,
     StrikePort, StrikeVolume, Transit, TransitPort, WieldedAlternatePort, WieldedUsePort, Wielder,
 };
-use ambition_extension_sdk::{
-    phases::WIELDED_USE, CodeIdentity, EntryCode, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, PortKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation, Limits,
+    ModuleDescriptor, Port, PortKey, TriggerBinding,
 };
 
 /// The held item's id.
@@ -27,34 +27,17 @@ const EFFECT: &str = "classic_burst";
 
 fn entry(key: &'static str, trigger: PortKey, reads: Vec<PortKey>, requests: Vec<PortKey>, run: EntryFn) -> EntryDescriptor {
     EntryDescriptor {
-        replies: Vec::new(),
-        key: key.into(),
-        phase: WIELDED_USE,
-        trigger: TriggerBinding {
-            port: trigger,
-            selector: ITEM.into(),
-        },
         reads,
-        writes: Vec::new(),
-        after: Vec::new(),
         limits: Limits { max_requests: requests.len() as u32 },
         requests,
         // Not pressed this tick: nothing to do, and no state to reset.
         on_idle: IdlePolicy::ResetState,
-        run: EntryCode::Native(run),
+        ..EntryDescriptor::new(key, WIELDED_USE, TriggerBinding { port: trigger, selector: ITEM.into() }, run)
     }
 }
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "mark_recall"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![
             entry(
                 "mark",
@@ -71,6 +54,7 @@ pub fn module() -> ModuleDescriptor {
                 recall,
             ),
         ],
+        ..native_module!(crate::PROVIDER, "mark_recall")
     }
 }
 

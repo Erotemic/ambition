@@ -933,6 +933,8 @@ pub fn start_body_dissolves(
     mut messages: MessageReader<ambition_vfx::VfxInRoom>,
     drawn: Query<(), With<CharacterAnimator>>,
     visuals: Query<(Entity, &crate::rendering::primitives::FeatureVisual), With<CharacterAnimator>>,
+    // Two live rooms of one definition have a body with the same id.
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     for message in messages.read() {
         let ambition_vfx::VfxMessage::BodyDissolve { owner, feature_id, arrives, seconds } = &message.vfx else {
@@ -943,7 +945,9 @@ pub fn start_body_dissolves(
         if drawn.contains(*owner) {
             commands.entity(*owner).try_insert(performed);
         } else if let Some(id) = feature_id {
-            for (visual, _) in visuals.iter().filter(|(_, visual)| visual.id == *id) {
+            for (visual, _) in visuals.iter().filter(|(entity, visual)| {
+                visual.id == *id && message.room.is_none_or(|room| rooms.of(*entity) == Some(room))
+            }) {
                 commands.entity(visual).try_insert(performed);
             }
         }

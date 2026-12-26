@@ -336,6 +336,8 @@ fn ungenerated_programs_keep_policy_checks_and_publish_no_playable_bindings() {
         state: "song".into(),
         entry_state: None,
         fight_state: None,
+        flag_states: Vec::new(),
+        alert_states: None,
     });
     policy.encounter_bindings.push(EncounterMusicBinding {
         encounter_id: "fight".into(),

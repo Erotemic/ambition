@@ -217,15 +217,6 @@ fn install_ambition_game(app: &mut App) {
     if !app.is_plugin_added::<crate::AmbitionContentPlugin>() {
         app.add_plugins(crate::AmbitionContentPlugin);
     }
-    // Ambition's rooms are painted in LDtk. The painting needs a render app
-    // (`bevy_ecs_tilemap` panics without one); with none, the rooms still
-    // draw their own sprites.
-    #[cfg(feature = "ldtk_runtime")]
-    if app.get_sub_app(bevy::render::RenderApp).is_some()
-        && !app.is_plugin_added::<ambition_platformer2d_ldtk::LdtkRuntimePlugin>()
-    {
-        app.add_plugins(ambition_platformer2d_ldtk::LdtkRuntimePlugin);
-    }
     // Yarn compiles its project through the asset server; an App with no
     // asset server (a provider declaration test) gets no dialogue runtime.
     #[cfg(feature = "ui")]
@@ -234,7 +225,8 @@ fn install_ambition_game(app: &mut App) {
     {
         use ambition_platformer2d::platformer::capability::Capability;
         use bevy::ecs::schedule::common_conditions::{not, resource_exists};
-        app.add_plugins(crate::dialogue::yarn_spinner_plugin());
+        let pack = crate::pack::select(app.world_mut());
+        app.add_plugins(crate::dialogue::yarn_spinner_plugin(&pack));
         // Yarn's work each frame (its line fetch, its runtime, its waits)
         // sleeps where the active room's game uses no dialogue: in the hub
         // with Mary-O, its fetch was ~0.16 ms a frame for no line. It runs

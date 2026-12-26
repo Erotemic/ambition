@@ -4,9 +4,9 @@
 use ambition_combat_port::{
     AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_combat_port::special::PlayingMovePort;
 use ambition_portal_port::{
@@ -51,13 +51,9 @@ record! {
 }
 
 pub fn module() -> ModuleDescriptor {
-    let key = ModuleKey::new(crate::PROVIDER, "portal");
-    let open_path = format!("{key}/{PORTAL_PAIR}");
+    let module = native_module!(crate::PROVIDER, "portal");
+    let open_path = format!("{}/{PORTAL_PAIR}", module.key);
     let entry = |name: &'static str, trigger, selector: &'static str, reads, after, run| EntryDescriptor {
-        replies: Vec::new(),
-        key: name.into(),
-        phase: TECHNIQUE_EXECUTION,
-        trigger: TriggerBinding { port: trigger, selector: selector.into() },
         reads,
         writes: vec![Pair::KEY],
         requests: if name == PORTAL_PAIR {
@@ -67,17 +63,14 @@ pub fn module() -> ModuleDescriptor {
         },
         after,
         limits: Limits { max_requests: 3 },
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(run),
+        ..EntryDescriptor::new(
+            name,
+            TECHNIQUE_EXECUTION,
+            TriggerBinding { port: trigger, selector: selector.into() },
+            run,
+        )
     };
     ModuleDescriptor {
-        key,
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Pair::schema()],
         entries: vec![
             entry(PORTAL_PAIR, FighterSpecialPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
@@ -85,6 +78,7 @@ pub fn module() -> ModuleDescriptor {
             // second pair holds the new one and lets the old one go.
             entry(HOLD, StatusTickPort::KEY, OPEN, vec![PlayingMovePort::KEY, HeldPortalPairsPort::KEY], vec![open_path.into()], hold),
         ],
+        ..module
     }
 }
 
@@ -92,7 +86,7 @@ pub fn module() -> ModuleDescriptor {
 /// horizontal part. Every other number is the move's, which admission
 /// checked, so a missing one is a fault.
 pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64) -> Result<Pair, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     // The tilt turns both normals together; turning one would change where
     // the pair sends her, not its angle. Positive leans toward +x. Both
     // angles are optional in the move and absent means none: a pair with no

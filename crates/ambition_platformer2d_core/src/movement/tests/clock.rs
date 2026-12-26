@@ -77,7 +77,7 @@ fn control_clock_can_aim_blink_while_sim_clock_is_nearly_frozen() {
         );
     }
     assert!(
-        scratch.axis().blink_aiming,
+        scratch.axis().blink.is_some_and(|hold| hold.aim.is_some()),
         "control time should enter precision aim quickly"
     );
 

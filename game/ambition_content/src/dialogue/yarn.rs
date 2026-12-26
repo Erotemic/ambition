@@ -8,10 +8,13 @@
 //! build without a source tree embeds them as it embeds every source).
 //!
 //! Single source of truth: [`yarn_spinner_plugin`] registers exactly
-//! [`yarn_sources`]; the `yarn_compile` integration test compiles exactly the
+//! [`yarn_files`] of the App's pack; the `yarn_compile` integration test compiles exactly the
 //! same set as one project (matching startup); [`known_dialogue_ids`] derives
 //! the validator's accepted ids from the same texts. A new `.yarn` added to
 //! the manifest is covered by all three.
+
+use ambition_content_pack::PreparedContentPack;
+use ambition_content_schemas::yarn_dialogue::{YarnFile, YarnFiles, YARN_DIALOGUE_SCHEMA};
 
 /// Every EXECUTABLE region of a `.yarn` file, as `(1-based line, body)`.
 ///
@@ -44,37 +47,48 @@ pub fn executable_regions(text: &str) -> Vec<(usize, &str)> {
     regions
 }
 
-/// `(logical name, source text)` for every Yarn file the game loads: the
-/// pack's `yarn_dialogue` sources, in manifest order. The name is the path
-/// the manifest declares.
+/// `(logical name, source text)` for every Yarn file of the shipped game, in
+/// manifest order. The name is the path the manifest declares. For a tool or a
+/// test about the shipped game: an App's dialogue is [`yarn_files`] of its pack.
 pub fn yarn_sources() -> &'static [(&'static str, &'static str)] {
     static SOURCES: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
-    SOURCES.get_or_init(|| yarn_files().iter().map(|file| (file.path.as_str(), file.text.as_str())).collect())
+    SOURCES.get_or_init(|| own_yarn_files().iter().map(|file| (file.path.as_str(), file.text.as_str())).collect())
 }
 
-/// The pack's Yarn files as admission lowered them: each file's path, text
-/// and node titles.
-pub fn yarn_files() -> &'static [ambition_content_schemas::yarn_dialogue::YarnFile] {
-    use ambition_content_schemas::yarn_dialogue::{YarnFiles, YARN_DIALOGUE_SCHEMA};
-    ambition_content_pack::lowered_rules::<YarnFiles>(crate::pack::shipped(), YARN_DIALOGUE_SCHEMA)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+fn own_yarn_files() -> &'static [YarnFile] {
+    yarn_files_in(crate::pack::shipped()).unwrap_or_default()
 }
 
-/// Registers Yarn Spinner with the game's dialogue set as IN-MEMORY sources
-/// (no folder scan, no asset-root dependency — identical on desktop, web,
+/// The Yarn files that `pack` states, as admission lowered them: each file's
+/// path, text and node titles.
+fn yarn_files_in(pack: &PreparedContentPack) -> Option<&[YarnFile]> {
+    ambition_content_pack::lowered_rules::<YarnFiles>(pack, YARN_DIALOGUE_SCHEMA).map(Vec::as_slice)
+}
+
+/// Whether `pack` states dialogue of its own.
+pub fn states_dialogue(pack: &PreparedContentPack) -> bool {
+    yarn_files_in(pack).is_some_and(|files| !files.is_empty())
+}
+
+/// The Yarn files that an App with `pack` plays. A project that states none
+/// borrows the shipped game's.
+pub fn yarn_files(pack: &PreparedContentPack) -> &[YarnFile] {
+    yarn_files_in(pack).filter(|files| !files.is_empty()).unwrap_or_else(|| own_yarn_files())
+}
+
+/// Registers Yarn Spinner with the dialogue of `pack` as IN-MEMORY sources
+/// (no folder scan, no asset-root dependency: identical on desktop, web,
 /// and Android).
 ///
-/// `YarnFile::new` parses its text to build the string table. The sources are
-/// the shipped pack's, fixed for the process, so each file is parsed once and
-/// each App gets a copy: a parse for each App cost about one second in a debug
-/// build.
+/// `YarnFile::new` parses its text to build the string table. The shipped
+/// files are fixed for the process, so each is parsed once and each App gets a
+/// copy: a parse for each App cost about one second in a debug build.
 #[cfg(feature = "ui")]
-pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
-    use bevy_yarnspinner::prelude::{YarnFile, YarnFileSource, YarnSpinnerPlugin};
-    static FILES: std::sync::OnceLock<Vec<YarnFile>> = std::sync::OnceLock::new();
-    let files = FILES.get_or_init(|| {
-        let files = parse_yarn_files(yarn_sources());
+pub fn yarn_spinner_plugin(pack: &PreparedContentPack) -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
+    use bevy_yarnspinner::prelude::{YarnFile as ParsedFile, YarnFileSource, YarnSpinnerPlugin};
+    static SHIPPED: std::sync::OnceLock<Vec<ParsedFile>> = std::sync::OnceLock::new();
+    let parse = |sources: &[(&str, &str)]| {
+        let files = parse_yarn_files(sources);
         // The project compiles these files on its first frames, which was most
         // of the first long frame of play (2026-12-08). Compiled now, beside the
         // rest of the launch, those frames find it done. A target without
@@ -87,8 +101,14 @@ pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
                 .spawn(move || bevy_yarnspinner::precompile(&precompiled));
         }
         files
-    });
-    YarnSpinnerPlugin::with_yarn_sources(files.iter().cloned().map(YarnFileSource::InMemory))
+    };
+    let sources: Vec<(&str, &str)> = yarn_files(pack).iter().map(|file| (file.path.as_str(), file.text.as_str())).collect();
+    let files = if sources == yarn_sources() {
+        SHIPPED.get_or_init(|| parse(&sources)).clone()
+    } else {
+        parse(&sources)
+    };
+    YarnSpinnerPlugin::with_yarn_sources(files.into_iter().map(YarnFileSource::InMemory))
 }
 
 /// `YarnFile::new` of each source, in order. Each file is parsed alone, so
@@ -120,13 +140,13 @@ fn parse_yarn_files(sources: &[(&str, &str)]) -> Vec<bevy_yarnspinner::prelude::
     parsed.into_iter().map(|(_, file)| file).collect()
 }
 
-/// The flags a `<<command "world.set_flag" "<id>" true>>` in the game's Yarn
-/// sets, read from the executable regions only. The content validator counts
+/// The flags a `<<command "world.set_flag" "<id>" true>>` in the dialogue of
+/// `pack` sets, read from the executable regions only. The content validator counts
 /// them as authored flags, as it counts a story-flag pickup.
-pub fn dialogue_set_flags() -> Vec<String> {
-    let mut flags: Vec<String> = yarn_sources()
+pub fn dialogue_set_flags(pack: &PreparedContentPack) -> Vec<String> {
+    let mut flags: Vec<String> = yarn_files(pack)
         .iter()
-        .flat_map(|(_, source)| executable_regions(source))
+        .flat_map(|file| executable_regions(&file.text))
         .filter_map(|(_, body)| {
             let rest = body.strip_prefix("command")?.trim_start();
             let rest = rest.strip_prefix("\"world.set_flag\"")?.trim_start();
@@ -151,7 +171,7 @@ pub fn known_dialogue_ids() -> Vec<String> {
     // The titles admission read (`yarn_dialogue`), not a second scan of the
     // text: a scan that disagreed with admission on one line would accept an
     // id that no node has, or refuse one that a node has.
-    let mut ids: Vec<String> = yarn_files().iter().flat_map(|file| file.titles.iter().cloned()).collect();
+    let mut ids: Vec<String> = own_yarn_files().iter().flat_map(|file| file.titles.iter().cloned()).collect();
     ids.sort_unstable();
     ids.dedup();
     ids

@@ -173,7 +173,7 @@ def _pair(raw: str | None) -> tuple[int, int] | None:
 
 def main(argv=None) -> int:
     from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
-    from ambition_ldtk_tools.edit.set_field import find_level
+    from ambition_ldtk_tools.ldtk.query import need_level
     from ambition_ldtk_tools.ldtk.locate import resolve_ldtk
     from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
@@ -203,7 +203,7 @@ def main(argv=None) -> int:
     else:
         path, room = arch_level(ring["room"], ring["zone"])
     tx = LdtkTransaction(path, dry_run=args.dry_run, in_place=args.output is None, output=args.output)
-    level = find_level(tx.project, room)
+    level = need_level(tx.project, room)
     arch, terminal, missing = arch_parts(level, ring, portal)
     for role in missing:
         print(f"  warning: {room} has no {role}, which the gate's rows name")

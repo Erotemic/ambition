@@ -41,5 +41,7 @@ pub fn shipped_catalog_for_test() -> CharacterCatalogData {
         let twice = cast.merge(read(&file));
         assert!(twice.is_empty(), "{} states again {twice:?}", file.display());
     }
+    let refused = cast.resolve_heights();
+    assert!(refused.is_empty(), "{refused:?}");
     cast
 }

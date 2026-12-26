@@ -12,7 +12,7 @@ use ambition_combat::events::SetFlagsRequested;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomReplay;
 use ambition_platformer2d_shared_tangle::schedule::{Platformer2dSimulationPhase, SimScheduleExt as _};
-use ambition_time::{DayClock, DayCycle};
+use ambition_time::{weather::{Climate, Climates}, DayClock, DayCycle};
 use bevy::prelude::*;
 
 /// The clock of the pack's `day`.
@@ -27,14 +27,46 @@ pub fn day_cycle(day: &Day) -> DayCycle {
     }
 }
 
+/// When it rains, as the pack's `day` states it.
+pub fn climates(day: &Day) -> Climates {
+    Climates(
+        day.weather
+            .iter()
+            .map(|(name, weather)| {
+                let weather = weather.clone();
+                (name.clone(), Climate {
+                    themes: weather.themes,
+                    roofs: weather.roofs,
+                    chance: weather.chance,
+                    hours: weather.hours,
+                    strength: weather.strength,
+                    storms: weather.storms,
+                    wind: weather.wind,
+                    dry_days: weather.dry_days,
+                })
+            })
+            .collect(),
+    )
+}
+
 /// The light of the pack's `day` over a sunlit room: the veil's colour at each
 /// hour, and the themes that are under the sky.
 #[cfg(feature = "render")]
 pub fn daylight(day: &Day) -> DaylightStyle {
     DaylightStyle {
         keys: day.daylight.iter().map(|(hour, (r, g, b, a))| (*hour, Color::srgba(*r, *g, *b, *a))).collect(),
-        // The town has white walls. The valley is dark wood and dark green.
-        sunlit: [("math_town", 1.0), ("hobford", 0.72), ("hobford_woods", 0.72)]
+        // The town has white walls. The valley is dark wood and dark green, the
+        // West dark brick and red rock.
+        sunlit: [
+            ("math_town", 1.0),
+            ("hobford", 0.72),
+            ("hobford_woods", 0.72),
+            ("frontier", 0.72),
+            ("frontier_siding", 0.72),
+            ("frontier_works", 0.72),
+            ("frontier_refinery", 0.72),
+            ("frontier_salt", 0.72),
+        ]
             .map(|(theme, depth)| (ParallaxTheme::new(theme), depth))
             .to_vec(),
     }
@@ -73,6 +105,7 @@ impl Plugin for AmbitionDayPlugin {
     fn build(&self, app: &mut App) {
         let day = app.world().resource::<crate::tuning::AmbitionTuning>().0.day.clone();
         app.insert_resource(day_cycle(&day));
+        app.insert_resource(climates(&day));
         let sim = app.sim_schedule();
         // Where the milestones ask: before the flags of this tick are applied.
         app.add_systems(

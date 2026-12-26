@@ -148,7 +148,7 @@ fn observe(world: &mut World, player: ae::Vec2, t: &mut EnemyTally) {
         t.target_some_frames += 1;
     }
     t.action_set_has_melee = actions.melee.is_some();
-    if control.0.melee_pressed {
+    if control.0.melee_pressed() {
         t.melee_pressed_frames += 1;
     }
     if melee.swing().is_some() {
@@ -263,7 +263,7 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
             panic!("the brute runs the melee brute policy");
         };
         fallback = Some(cfg.attack_range);
-        if control.0.melee_pressed {
+        if control.0.melee_pressed() {
             decided_at = seen_before;
             break;
         }

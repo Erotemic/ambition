@@ -2360,7 +2360,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;
     use ambition_platformer2d::world::rooms::{
-        GateNetworkCatalog, GateNetworkState, GatePortalCommand, GatePortalPhase, GatePortalPhases, GatePortalRegistry,
+        GateNetworkCatalog, GateNetworkState, GatePortalCommand, ShutterPhase, GatePortalPhases, GatePortalRegistry,
     };
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -2378,7 +2378,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         app
     }
 
-    fn gate_phase(app: &App, zone: &str) -> GatePortalPhase {
+    fn gate_phase(app: &App, zone: &str) -> ShutterPhase {
         app.world().resource::<GatePortalPhases>().phase(zone)
     }
 
@@ -2416,7 +2416,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         // edge that carries state look the same as one that resets it.
         assert_eq!(
             gate_phase(&veteran, &zone),
-            GatePortalPhase::On,
+            ShutterPhase::Open,
             "{succession:?}: the first session did not open the portal `{zone}`, \
              so it leaves no phase for the next session to inherit"
         );
@@ -2460,7 +2460,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         // a window that ends before it compares a portal that never moved.
         assert_eq!(
             gate_phase(&fresh, &zone),
-            GatePortalPhase::On,
+            ShutterPhase::Open,
             "{succession:?}: the fresh host's portal is not open after {TICKS} \
              ticks, so the window does not span its opening"
         );
@@ -4171,8 +4171,8 @@ fn each_game_of_the_launcher_names_its_own_look() {
     }
 }
 
-/// The launcher's "Cards" row opens a choice of game. War and poker each open
-/// their own table, a closed table goes back to the choice, and the way out
+/// The launcher's "Cards" row opens a choice of game. Each game opens its
+/// own table, a closed table goes back to the choice, and the way out
 /// goes home.
 #[cfg(feature = "render")]
 #[test]
@@ -4202,6 +4202,13 @@ fn the_cards_row_offers_each_game_and_comes_back_to_the_choice() {
                 app.update();
             }
             assert_eq!(seen(&app), 1);
+        }
+        if game == CardGame::Rummy {
+            let cards = |app: &App| app.world().resource::<ambition_cards::house_rummy::HouseRummy>().game().hand(0).len();
+            assert_eq!(cards(&app), 7);
+            app.world_mut().write_message(TableCommand::Hand { seat: 0, play: ambition_cards::HandPlay::Draw });
+            app.update();
+            assert_eq!(cards(&app), 8, "the player draws from the stock");
         }
         app.world_mut().write_message(TableCommand::Close);
         settle(&mut app);

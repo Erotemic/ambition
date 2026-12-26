@@ -58,7 +58,7 @@ fn body_driven_by(sprite_content: &ambition_sprite_sheet::SpriteContent,
         definition,
         &ambition_characters::prepared::CharacterBindings::default(),
     );
-    let seed = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
         &Default::default(),
         "test".to_string(),
         finalized
@@ -378,11 +378,11 @@ fn boss_spawn_attaches_brain_components() {
     use ambition_characters::brain::{ActionSet, Brain, StateMachineCfg};
     let mut app = App::new();
     app.add_systems(Update, { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-        let authored = ambition_platformer2d_world::rooms::Authored {
+        let authored = ambition_platformer2d_world::rooms::Authored::<ambition_platformer2d_world::rooms::BossSpawnSpec> {
             id: "test_boss".to_string(),
             name: "Test Warden".to_string(),
             aabb: ae::Aabb::new(ae::Vec2::new(200.0, 100.0), ae::Vec2::new(40.0, 50.0)),
-            payload: ambition_entity_catalog::placements::BossBrain::Dormant,
+            payload: ambition_entity_catalog::placements::BossBrain::Dormant.into(),
         };
         let root = commands.spawn_empty().id();
         spawn_boss_with_overrides_into(&sprite_content,
@@ -391,14 +391,13 @@ fn boss_spawn_attaches_brain_components() {
                 ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 root,
             ),
-            &ambition_boss_encounter::test_boss_catalog().resolve(&authored.name, &authored.payload),
+            &ambition_boss_encounter::test_boss_catalog().resolve(&authored.name, &authored.payload.brain),
             super::fixtures::fixture_cast(),
             &Default::default(),
             &authored,
             &ambition_boss_encounter::BossOverrides::default(),
             ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
             false,
-            None,
         );
     } });
     app.update();
@@ -627,7 +626,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
     let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     ambition_platformer2d_actor::brain_tick::tick_brain_with_actions(&mut brain, &actions, &snapshot, None, &mut frame);
     assert!(
-        frame.melee_pressed,
+        frame.melee_pressed(),
         "a body forced hostile with a melee in its kit should commit a swing \
          when in range",
     );
@@ -900,7 +899,7 @@ mod authored_enemy_reads_its_character {
             .resource::<ambition_characters::prepared::PreparedCharacterRegistry>()
             .generation();
         let world = app.world_mut();
-        let mut q = world.query::<&ambition_body_seed::PersonaBaseline>();
+        let mut q = world.query::<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>();
         let baseline = q
             .iter(world)
             .next()
@@ -983,7 +982,7 @@ mod authored_enemy_reads_its_character {
         let world = app.world_mut();
         let mut q = world.query::<(
             &ambition_characters::actor::CharacterForm,
-            Option<&ambition_body_seed::PersonaBaseline>,
+            Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
         )>();
         let (worn, baseline) = q.iter(world).next().expect("the NPC was built");
         assert_eq!(worn.id(), "npc_busy_beaver");
@@ -1074,7 +1073,7 @@ mod authored_enemy_reads_its_character {
         let mut q = world.query::<(
             &ambition_characters::actor::CharacterForm,
             Option<&ambition_platformer2d_actor_spawn::ProjectedCharacterKit>,
-            Option<&ambition_body_seed::PersonaBaseline>,
+            Option<&ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline>,
         )>();
         let (worn, kit, baseline) = q.iter(world).next().expect("the NPC was built");
         assert_eq!(worn.id(), "npc_busy_beaver");

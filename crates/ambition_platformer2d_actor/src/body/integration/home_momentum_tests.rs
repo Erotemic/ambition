@@ -57,12 +57,7 @@ fn step_as(
         &mut BodyCombat::default(),
         invulnerable,
         false,
-        // In play: this rig is about momentum, not about dying.
-        false,
-        // Nothing holds this body.
-        false,
-        // Not tumbling: these fixtures are about momentum, not the floor game.
-        false,
+        BodyCondition::default(),
         &mut r.hurtbox,
         &mut r.frame_out,
         &mut r.model,
@@ -116,7 +111,7 @@ fn worn_momentum_home_body_rides_runs_and_jumps() {
     );
     // Jump: the GATED input path maps jump_pressed through.
     let mut jump = run;
-    jump.jump_pressed = true;
+    jump.set_jump_pressed(true);
     step(&mut r, jump);
     assert!(!r.scratch.ground.on_ground, "left the surface");
     assert!((r.scratch.kinematics.material.orthogonal().y_axis - down).length() < 1e-3);
@@ -162,7 +157,7 @@ fn momentum_home_body_rides_ordinary_block_floors() {
         "block ride contact published"
     );
     let mut jump = run;
-    jump.jump_pressed = true;
+    jump.set_jump_pressed(true);
     step(&mut r, jump);
     assert!(!r.scratch.ground.on_ground, "left the floor");
     assert!(

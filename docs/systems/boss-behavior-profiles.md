@@ -38,7 +38,7 @@ moves; shared movement, combat, and projectile systems execute them.
 Presentation reads the resulting facts.
 
 `BossBehaviorProfile` includes both flat attack tuning and an
-`attack_pattern`. `Cycle` uses the flat attack timings; `Scripted` uses the
+`attack_pattern`. `Cycle` states its attacks and their one rhythm; `Scripted` uses the
 phase-keyed timeline. A move may supply custom `strike_geometry` and
 `limb_routing` without creating a separate boss-specific collision engine.
 For a new mechanic, extend the appropriate shared action or encounter

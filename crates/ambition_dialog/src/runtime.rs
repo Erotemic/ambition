@@ -149,6 +149,9 @@ pub struct DialogState {
     /// continues at the same line and reveal point when the surface closes.
     /// `dialog_input` sets it from the input claims.
     pub(crate) held: bool,
+    /// Whether a scene of its seat goes on under the conversation and waits for
+    /// it. Back does not close it: that would answer a question for the player.
+    pub(crate) in_scene: bool,
 }
 
 /// The speech style used to select a typewriter sound.
@@ -305,6 +308,11 @@ impl DialogState {
     /// Whether a surface above the conversation holds it. See the field.
     pub fn held(&self) -> bool {
         self.held
+    }
+
+    /// Whether the player can leave the conversation with Back.
+    pub fn can_close(&self) -> bool {
+        self.settings().close_on_back && !self.in_scene
     }
 
     /// Whether a start, a selection, an advance or a close waits for the
@@ -739,6 +747,7 @@ mod closed_state_tests {
             runner_done_pending_close,
             completion_of_a_replaced_run,
             held,
+            in_scene,
         } = &state;
 
         assert!(!active, "a closed dialogue is not active");
@@ -792,6 +801,6 @@ mod closed_state_tests {
         let _ = completion_of_a_replaced_run;
         // Not a fact about the conversation: `dialog_input` derives it from the
         // input claims on every frame, with or without a conversation.
-        let _ = held;
+        let _ = (held, in_scene);
     }
 }

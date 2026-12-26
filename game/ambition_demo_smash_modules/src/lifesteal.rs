@@ -11,9 +11,9 @@
 //! (`check_lifesteal_params`), so a missing one is a fault.
 
 use ambition_combat_port::{Mend, MendPort, Struck, StruckPort};
-use ambition_extension_sdk::{
-    phases::HIT_REACTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::HIT_REACTION, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, TriggerBinding,
 };
 
 /// The on-hit effect key a move authors for a lifesteal. The Smash crate
@@ -22,34 +22,24 @@ pub const LIFESTEAL: &str = "smash.lifesteal";
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "lifesteal"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: LIFESTEAL.into(),
-            phase: HIT_REACTION,
-            trigger: TriggerBinding { port: StruckPort::KEY, selector: LIFESTEAL.into() },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests: vec![MendPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 1 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(lifesteal),
+            ..EntryDescriptor::new(
+                LIFESTEAL,
+                HIT_REACTION,
+                TriggerBinding { port: StruckPort::KEY, selector: LIFESTEAL.into() },
+                lifesteal,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "lifesteal")
     }
 }
 
 /// The mend a strike asks for: the move's amount, to the striker. `None` for
 /// a striker with no credit, which no request can name.
 pub fn mend_of(struck: &Struck) -> Result<Option<Mend>, Fault> {
-    let amount = struck.number("amount").ok_or(Fault::Module("amount".into()))?;
+    let amount = struck.need("amount")?;
     Ok((struck.striker != 0).then_some(Mend { body: struck.striker, amount: amount as i32 }))
 }
 

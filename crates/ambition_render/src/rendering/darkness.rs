@@ -232,12 +232,22 @@ type VeilPictures<'w, 's> = Query<'w, 's,
     (With<DarknessVeil>, Without<Camera2d>),
 >;
 
-type DarknessPlayers<'w, 's> = Query<
+pub(super) type LightCarriers<'w, 's> = Query<
     'w,
     's,
     (Entity, &'static BodyPoseView, Option<&'static PresentedPose>),
     With<DrivingParticipant>,
 >;
+
+/// Where the bodies that the players drive are drawn in `room`: a carried
+/// light is there. Bevy space.
+pub(super) fn carried_at<'a>(
+    players: &'a LightCarriers, live: &'a LiveRooms, room: LiveRoomInstance, world: &'a ambition_platformer2d_core::World,
+) -> impl Iterator<Item = (Entity, Vec2)> + 'a {
+    players.iter()
+        .filter(move |(entity, _, _)| live.of(*entity) == Some(room))
+        .map(move |(entity, pose, presented)| (entity, world_to_bevy(world, draw_pos(pose, presented), 0.0).truncate()))
+}
 
 fn view_player_position(
     players: impl Iterator<Item = (Entity, Vec2)>,
@@ -263,7 +273,7 @@ pub(crate) fn darken_the_room(
     views: Query<&ResolvedViewSubject>,
     roots: Query<(), With<PresentedForView>>,
     live: LiveRooms,
-    players: DarknessPlayers,
+    players: LightCarriers,
     casters: Query<(Entity, &GlobalTransform, &CastsLight, &InheritedVisibility)>,
     player_light: Option<Res<PlayerLight>>,
     mut pictures: VeilPictures,
@@ -305,11 +315,8 @@ pub(crate) fn darken_the_room(
             ),
             color: None,
         });
-        let player_positions = || players.iter()
-            .filter(|(entity, _, _)| player_light.radius > 0.0 && live.of(*entity) == Some(frame.room))
-            .map(|(entity, pose, presented)| {
-                (entity, world_to_bevy(&spec.world, draw_pos(pose, presented), 0.0).truncate())
-            });
+        let player_positions = || carried_at(&players, &live, frame.room, &spec.world)
+            .filter(|_| player_light.radius > 0.0);
         let player_lamp = |at| Lamp {
             at, radius: player_light.radius, intensity: 1.0,
             color: player_light.color.unwrap_or(ambient.truncate().to_array()),

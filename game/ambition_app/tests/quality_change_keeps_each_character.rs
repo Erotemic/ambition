@@ -194,7 +194,7 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
     use ambition_platformer2d::render::rendering::{actors::BoundSpriteQuality, PropVisual};
     use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
     use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
-    use ambition_platformer2d::world::rooms::{GateNetworkCatalog, GateNetworkState, GatePortalPhase, GatePortalPhases};
+    use ambition_platformer2d::world::rooms::{GateNetworkCatalog, GateNetworkState, ShutterPhase, GATE_PORTAL_TIMES, GatePortalPhases};
     use bevy::time::TimeUpdateStrategy;
     use std::time::Duration;
 
@@ -280,12 +280,12 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
         let world = app.world();
         let animator = world.get::<CharacterAnimator>(ring).unwrap();
         let slot = animator.drawn_row().unwrap();
-        if let GatePortalPhase::Opening { .. } = phase(app) {
+        if let ShutterPhase::Opening { .. } = phase(app) {
             assert_eq!(animator.spec.row_name(slot), Some("charge"));
             let count = animator.spec.frame_count_at(slot);
-            let frame = (phase(app).sequence_progress().unwrap() * count as f32) as usize;
+            let frame = (GATE_PORTAL_TIMES.progress(phase(app)).unwrap() * count as f32) as usize;
             assert_eq!(animator.frame, frame.min(count - 1));
-        } else if phase(app) == GatePortalPhase::On {
+        } else if phase(app) == ShutterPhase::Open {
             assert_eq!(animator.spec.row_name(slot), Some("idle"));
         }
         let lit: Vec<_> = world.get::<Children>(ring).into_iter().flatten().copied()
@@ -312,11 +312,11 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
         app.update();
         check_phase(&app);
         binding(&app);
-        if matches!(phase(&app), GatePortalPhase::Opening { .. })
-            && phase(&app).sequence_progress().unwrap() >= 0.5 { break; }
+        if matches!(phase(&app), ShutterPhase::Opening { .. })
+            && GATE_PORTAL_TIMES.progress(phase(&app)).unwrap() >= 0.5 { break; }
     }
     let held = phase(&app);
-    assert!(matches!(held, GatePortalPhase::Opening { .. }));
+    assert!(matches!(held, ShutterPhase::Opening { .. }));
     assert!(check_phase(&app).is_some(), "the open link has no lit glyphs");
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
 
@@ -363,7 +363,7 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
         app.update();
         check_phase(&app);
         binding(&app);
-        if phase(&app) == GatePortalPhase::On { return; }
+        if phase(&app) == ShutterPhase::Open { return; }
     }
     panic!("the gate did not finish opening");
 }

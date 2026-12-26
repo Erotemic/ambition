@@ -554,7 +554,7 @@ fn boss_defeat_ids(
             ambition_boss_encounter::behavior::authored_boss_behavior(
                 boss_catalog,
                 &boss.name,
-                &boss.payload,
+                &boss.payload.brain,
             )
             .id
         })
@@ -801,7 +801,7 @@ fn composed_quest_ids(
     }
     // A dialogue choice can set a flag (`world.set_flag`): Alice's talk is the
     // one writer of the flag her quest step reads.
-    flags.extend(crate::dialogue::dialogue_set_flags());
+    flags.extend(crate::dialogue::dialogue_set_flags(pack));
     // A cutscene's `SetFlag` beat writes its flag too, and a skip still
     // applies it.
     for script in crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack) {
@@ -1368,7 +1368,7 @@ mod tests {
                 boss.id.clone(),
                 boss.name.clone(),
                 boss.aabb,
-                boss.payload.clone(),
+                boss.payload.brain.clone(),
             );
             assert!(
                 ids.bosses.contains(&built.config.behavior.id),

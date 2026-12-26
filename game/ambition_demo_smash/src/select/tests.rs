@@ -40,6 +40,7 @@ fn a_fighter_that_authors_its_own_moves_is_not_handed_the_stage_kit() {
                     active_s: 0.08,
                     damage: 4,
                     reach_px: 34.0,
+                    half_height_px: 16.0,
                     recover_s: 0.26,
                     armored: false,
                 },

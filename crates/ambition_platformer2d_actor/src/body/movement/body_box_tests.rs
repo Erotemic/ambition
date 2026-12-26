@@ -1,8 +1,8 @@
 //! Contact attacks, published envelopes and motion records use one physical body pose.
 
 use super::*;
-use ambition_body_seed::clusters::SeedActorMut;
-use ambition_body_seed::{ActorBody, ActorClusterSeed};
+use ambition_platformer2d_actor_spawn::body_seed::clusters::SeedActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::{ActorBody, ActorClusterSeed};
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_entity_catalog::placements::CharacterBrain;
 
@@ -53,10 +53,11 @@ fn step_with_material(
     let mut sample = ae::SweepSample::default();
     let mut em = seed.as_actor_mut();
     em.sweep = Some(&mut sample);
-    em.update(
+    super::update_actor(
+        &mut em,
         &world,
         1.0 / 60.0,
-        false,
+        Default::default(),
         ActorControlFrame::neutral(),
         &mut model,
         ae::MotionFrame::from_direction(down, ae::GRAVITY),
@@ -64,8 +65,6 @@ fn step_with_material(
         ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
         None,
         &mut combat,
-        false,
-        false,
         ae::BodyContactField::NONE,
         None,
     );

@@ -452,6 +452,12 @@ impl RoomTransitionApplication<'_, '_> {
                 ),
                 _ => false,
             });
+        // A way between two parts of one open place: the ground, a sky, space.
+        let boundary = members.first().is_some_and(|member| {
+            self.definitions.iter().find(|(_, definition)| definition.id() == member.left)
+                .and_then(|(_, definition)| definition.spec().loading_zones.iter().find(|zone| Some(zone.id.as_str()) == intent.source_zone()))
+                .is_some_and(|zone| zone.presentation == world_rooms::LoadingZonePresentation::Boundary)
+        });
         let mut resolved = vec![false; members.len()];
         for (index, transfer) in transfers.iter().enumerate() {
             // A symbolic arrival is found here, in the prepared destination.
@@ -605,10 +611,10 @@ impl RoomTransitionApplication<'_, '_> {
             });
         }
         let sources = room_set.sources().clone();
-        let turned = |member: &StagedRoomMember| {
+        let carried_motion = |member: &StagedRoomMember| {
             [member.left.as_str(), plan.room_id()]
                 .iter()
-                .find_map(|end| sources.owner_of(end)?.turned(&member.left, plan.room_id(), member.arrival_pos))
+                .find_map(|end| sources.owner_of(end)?.carried_motion(&member.left, plan.room_id(), member.arrival_pos))
         };
         let publication = plan.replace_live_world_restoring(
             &mut self.commands,
@@ -622,8 +628,8 @@ impl RoomTransitionApplication<'_, '_> {
                 material: member.material,
                 momentum: if !intent.edge_exit() {
                     ae::ArrivalMomentum::Reset
-                } else if let Some(turn) = turned(member) {
-                    ae::ArrivalMomentum::Turned(turn)
+                } else if let Some(map) = carried_motion(member) {
+                    ae::ArrivalMomentum::Mapped(map)
                 } else {
                     ae::ArrivalMomentum::Preserve
                 },
@@ -632,7 +638,7 @@ impl RoomTransitionApplication<'_, '_> {
         );
         Ok(StagedRoomTransition {
             publication, scope: CrossingScope { retiring: retiring.into_iter().collect(), other_rooms_stay },
-            members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), continuous, door_sfx,
+            members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), continuous, seamless: continuous || boundary, door_sfx,
             target_world: plan.spec().world.clone(),
             target_zones: plan.spec().loading_zones.clone(),
             resets_clock: intent.rebuilds_source_room(),
@@ -660,8 +666,12 @@ pub struct StagedRoomTransition {
     pub edge_exit: bool,
     /// An edge crossing whose every arrival zone is
     /// [`world_rooms::LoadingZonePresentation::Continuous`]: the scene goes
-    /// on, and the arrival has no flash and no burst.
+    /// on, and a conversation can go on with it.
     pub continuous: bool,
+    /// A [`Self::continuous`] crossing, or one of a
+    /// [`world_rooms::LoadingZonePresentation::Boundary`]: the arrival has no
+    /// flash and no burst.
+    pub seamless: bool,
     /// The zone cue and the position to play it at: where the body stood BEFORE
     /// the transit.
     pub door_sfx: Option<(String, ae::Vec2)>,
@@ -769,7 +779,7 @@ impl RoomTransitionFinalize<'_, '_> {
             };
             if let Ok(mut combat) = self.bodies.combat.get_mut(subject) {
                 combat.reset();
-                combat.hit_flash = if through_a_passage || staged.continuous { 0.0 }
+                combat.hit_flash = if through_a_passage || staged.seamless { 0.0 }
                     else if staged.edge_exit { feel.edge_transition_flash }
                     else { feel.door_transition_flash };
             }
@@ -783,7 +793,7 @@ impl RoomTransitionFinalize<'_, '_> {
                 log.record(subject, ambition_platformer2d_shared_tangle::class_b::ClassBRemap::RoomTransition);
             }
             let arrival_room = self.rooms.of(subject);
-            if staged.continuous {
+            if staged.seamless {
                 // The scene goes on: no burst.
             } else if staged.edge_exit {
                 self.effects.vfx.for_room(arrival_room).write(VfxMessage::Cue(ambition_vfx::CueAt::new(ambition_vfx::ParticleCue::RoomArrival, arrival_pos)));

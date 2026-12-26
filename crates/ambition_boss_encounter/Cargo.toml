@@ -20,7 +20,6 @@ test-support = ["ambition_characters/test-support"]
 content_pack = ["dep:ambition_content_pack", "ambition_cutscene/content_pack"]
 
 [dependencies]
-ambition_body_seed = { path = "../ambition_body_seed" }
 # The boss body is assembled here over the common character seed (`assembly`).
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 # The boss rows are a role construction builds (`ActorRole`), planned here (`RoleRowPlanner`).

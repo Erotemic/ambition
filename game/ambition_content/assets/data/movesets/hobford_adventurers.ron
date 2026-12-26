@@ -8,7 +8,7 @@
                 moves: [(
                     id: "compass_sweep",
                     display_name: Some("Compass Sweep"),
-                    clip: (clip: "attack_side", fallbacks: ["slash", "idle"]),
+                    clip: (clip: "item_swing", fallbacks: ["attack_side", "idle"]),
                     duration_s: 0.68,
                     windows: [
                         (start_s: 0.0, end_s: 0.18, tag: Startup, volumes: [], motion_scale: 0.45),
@@ -19,6 +19,9 @@
                             vfx: Some("slash_arc"), geometry: Moveset,
                         )]),
                         (start_s: 0.32, end_s: 0.68, tag: Recovery, volumes: [], motion_scale: 0.55),
+                        // The drawn sword comes down on the first active tick. He
+                        // stands in his guard for the rest of the recovery.
+                        (start_s: 0.46, end_s: 0.68, tag: Settled, volumes: []),
                     ],
                     events: [(at_s: 0.18, kind: Sfx(cue: "swing.light"))],
                     gates: (stance: Grounded, stops_at_ledge: true),

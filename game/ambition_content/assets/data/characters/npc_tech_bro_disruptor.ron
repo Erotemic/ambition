@@ -6,11 +6,11 @@
             manifest: "sprites/full/tech_bro_disruptor_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("charge"),
             tags: ["hub", "faction_leader"],
         barks: (
             on_hit: ["Bro. Optics.", "My brand is literally disruption.", "I'm posting about this."],

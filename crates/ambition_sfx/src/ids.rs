@@ -121,6 +121,15 @@ sfx_ids! {
     HAZARD_ELECTRIC_LOOP => "hazard.electric.loop",
     HAZARD_SAW_LOOP => "hazard.saw.loop",
 
+    // The weather (`ambition_render::rendering::rain`): the bed of rain that a
+    // place has, and the thunder that comes after a strike.
+    AMBIENT_RAIN_STREET_LOOP => "ambient.rain.street_loop",
+    AMBIENT_RAIN_DOWNPOUR_LOOP => "ambient.rain.downpour_loop",
+    AMBIENT_RAIN_ROOF_LOOP => "ambient.rain.roof_loop",
+    AMBIENT_RAIN_EAVES_LOOP => "ambient.rain.eaves_loop",
+    AMBIENT_THUNDER_CRACK => "ambient.thunder.crack",
+    AMBIENT_THUNDER_ROLL => "ambient.thunder.roll",
+
     // UI
     // Menu movement currently uses the icon-move cue.
     UI_MENU_MOVE => "ui.menu.move_icon",

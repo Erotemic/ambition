@@ -57,7 +57,7 @@ fn host_music_registry(
 /// No world visuals, no HUD, no player — those are SESSION-owned and spawn per activation
 /// (`shell_host::ambition_activate_session_visuals`). The launcher/title route
 /// therefore renders over an empty stage with zero gameplay entities.
-#[cfg(all(feature = "audio", feature = "render"))]
+#[cfg(feature = "render")]
 pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     mut commands: Commands,
     // Absent in a hub without Ambition (`hub_games`).
@@ -125,6 +125,7 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
         &Default::default(),
     );
     scene_setup::host_presentation_scaffold(&mut commands);
+    #[cfg(feature = "audio")]
     scene_setup::install_audio_library(
         &mut commands,
         asset_catalog,
@@ -133,69 +134,6 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
     commands.insert_resource(game_assets);
     // Publish the merged superset catalog so gameplay-time sprite/asset lookups
     // (any provider's actors) resolve against provider rows too.
-    if let Some(catalog) = rebuilt_catalog {
-        commands.insert_resource(catalog);
-    }
-}
-
-#[cfg(all(not(feature = "audio"), feature = "render"))]
-pub(crate) fn setup_host_presentation_system(
-    sprite_content: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
-    mut commands: Commands,
-    // Absent in a hub without Ambition (`hub_games`).
-    prepared_world: Option<Res<ambition_content::provider::AmbitionPreparedWorld>>,
-    catalogs: PresentationCatalogs,
-    hosted: Option<Res<super::shell_host::AmbitionShellHosted>>,
-    audio_catalog: Res<ambition_platformer2d::audio::catalog::AudioCatalogRegistry>,
-    asset_server: Res<AssetServer>,
-    mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
-    libraries: Res<ambition_platformer2d::asset_manager::content_library::ContentLibraries>,
-    library_assets: Option<Res<ambition_platformer2d::asset_manager::library_source::LibraryAssets>>,
-    asset_config: Res<GameAssetConfig>,
-    quality: Option<Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>>,
-    world_manifest: Option<Res<ambition_platformer2d::world::world_manifest::WorldManifest>>,
-) {
-    // Same provider-sprite composition as the audio variant: rebuild the sandbox
-    // asset catalog from the merged character catalog so host-launched Sanic and
-    // Mary-O actors resolve their sheets. The music registry only supplies
-    // catalog music-track rows here (no playback in a headless build).
-    let music_registry = host_music_registry(&audio_catalog);
-    let rebuilt_catalog = hosted.is_some().then(|| {
-        ambition_platformer2d::assets::platformer_assets::build_platformer2d_asset_catalog(
-            &library_assets.as_deref().map_or_else(|| libraries.snapshot(), |assets| assets.admitted(&libraries))
-                .unwrap_or_else(|error| panic!("{error}")),
-            &asset_config,
-            &catalogs.characters,
-            catalogs.bosses.sprite_filenames(),
-            &music_registry,
-            &world_manifest.as_deref().cloned().unwrap_or_default(),
-        )
-    });
-    let frozen_catalog: &ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog =
-        &catalogs.assets;
-    let asset_catalog = rebuilt_catalog.as_ref().unwrap_or(frozen_catalog);
-    let game_assets = actor_game_assets::load_game_assets(
-        &sprite_content,
-        &asset_config,
-        &catalogs.characters,
-        &catalogs.sheets,
-        &catalogs.bosses,
-        asset_catalog,
-        &asset_server,
-        &mut atlas_layouts,
-        // The room whose theme binds the block art: Ambition's start room, or
-        // the engine's default theme in a hub without Ambition.
-        &prepared_world
-            .as_deref()
-            .map(|world| world.room_set.activation_spec().metadata.clone())
-            .unwrap_or_default(),
-        quality.as_deref().map(|q| &q.budget),
-        // No prop sheets at boot: a session decodes the ones its rooms in
-        // reach show (`game_assets::load_the_prop_sheets_in_reach`).
-        &Default::default(),
-    );
-    scene_setup::host_presentation_scaffold(&mut commands);
-    commands.insert_resource(game_assets);
     if let Some(catalog) = rebuilt_catalog {
         commands.insert_resource(catalog);
     }

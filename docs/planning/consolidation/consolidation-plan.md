@@ -135,8 +135,7 @@ the system menu is shell-hosted); do not build it until a shell-less one exists.
 ### C10 — planning separation
 
 The pages in `queues/` hold open executable work. `status.md` is a short orientation.
-Closed investigation history lives in Git. The ledger row
-`TRANS-PLANNING-HISTORY` is the receipt. **Regression rule:** when a control-plane
+Closed investigation history lives in Git. **Regression rule:** when a control-plane
 file grows case files again, compress it in place. Do not add an archive page.
 
 ## 3. C03 — Consolidate session-owned state and reduce reset-only App globals

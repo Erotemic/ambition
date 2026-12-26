@@ -18,6 +18,7 @@
                 occasions: {
                     "property.broken": ["I saw that.", "That's coming out of somebody's pocket. Yours."],
                     "property.enough": ["That's enough! You're on the bill.", "Put it down. All of it."],
+                    "property.someone_else": ["Not you. I know whose hand that was.", "He pays for that. Don't you go picking up after him."],
                 },
             ),
             hall_dialogue_id: Some("hall_npc_frontier_barkeep"),

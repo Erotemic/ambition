@@ -122,6 +122,8 @@
     (name: "Founders' Plaza", subtitle: Some("Capital"), rooms: ["business_founders_plaza"]),
     (name: "Records & Processing", subtitle: Some("Capital"), rooms: ["business_records_processing"]),
     (name: "Capital Business College", subtitle: Some("Capital"), rooms: ["business_college_lecture_hall"]),
+    (name: "Arm's Length Lane", subtitle: Some("Capital"), rooms: ["business_arms_length_lane"]),
+    (name: "Sybil & Associates", subtitle: Some("Arm's Length Lane"), rooms: ["business_associates_*"]),
     // ---- the Neural dimension ----
     (name: "The Callosum", subtitle: Some("The Neural Dimension"), rooms: ["neural_callosum"]),
     (name: "The Neural Cathedral", subtitle: Some("The Cortex"), rooms: ["neural_cathedral"]),

@@ -10,7 +10,7 @@ use crate::MotionFrame;
 /// when the cooldown has cleared, enter precision-aim after the hold
 /// threshold (precision_blink ability required), update the aim
 /// offset from stick input, and complete the blink on release.
-/// The hold/aim lifecycle is axis-policy maneuver state (`state.blink_*`);
+/// The hold/aim lifecycle is axis-policy maneuver state (`state.blink`);
 /// only the recharge cooldown lives on the shared blink cluster.
 #[allow(clippy::too_many_arguments)]
 pub fn handle_blink_clusters(
@@ -31,67 +31,54 @@ pub fn handle_blink_clusters(
     let facing_aim_offset = kinematics.material.orthogonal().x_axis * (tuning.abilities.blink_distance * kinematics.facing);
 
     if !abilities.abilities.blink {
-        state.blink_hold_active = false;
-        state.blink_aiming = false;
-        state.blink_release_pending = false;
-        state.blink_hold_timer = 0.0;
-        state.blink_aim_offset = facing_aim_offset;
+        state.blink = None;
         return;
     }
 
     // A release still owed its blink is not restarted by a new press.
-    if (input.blink_pressed() || (input.blink_held() && !state.blink_hold_active))
+    if (input.blink_pressed() || (input.blink_held() && state.blink.is_none()))
         && blink.cooldown <= 0.0
-        && !state.blink_release_pending
+        && !state.blink.is_some_and(|hold| hold.released)
     {
-        state.blink_hold_active = true;
-        state.blink_hold_timer = 0.0;
-        state.blink_aiming = false;
-        state.blink_aim_offset = facing_aim_offset;
+        state.blink = Some(crate::BlinkHold::default());
     }
 
-    let control_dt = dt.min(1.0 / 20.0);
-    if state.blink_hold_active && !state.blink_release_pending {
-        state.blink_pending_dir = input.blink_quick_dir.0;
-    }
-    // A released short blink keeps preparing until it has had its minimum.
-    if state.blink_hold_active && state.blink_release_pending {
-        state.blink_hold_timer += control_dt;
-    }
-    if state.blink_hold_active && input.blink_held() {
-        state.blink_hold_timer += control_dt;
-        if abilities.abilities.precision_blink
-            && state.blink_hold_timer >= tuning.abilities.blink_hold_threshold
-        {
-            state.blink_aiming = true;
+    if let Some(hold) = &mut state.blink {
+        let control_dt = dt.min(1.0 / 20.0);
+        if !hold.released {
+            hold.quick_dir = input.blink_quick_dir.0;
         }
-        if state.blink_aiming {
+        // A released short blink keeps preparing until it has had its minimum.
+        if hold.released || input.blink_held() {
+            hold.held_for += control_dt;
+        }
+        if input.blink_held() {
+            if abilities.abilities.precision_blink && hold.held_for >= tuning.abilities.blink_hold_threshold {
+                hold.aim.get_or_insert(facing_aim_offset);
+            }
             // Precision steer in WORLD space, already resolved through the AIM
             // frame mode at the seam (screen-directed by default), so the cursor
             // moves the way the stick points ON SCREEN at any gravity.
             let aim_input = input.blink_aim_step.vec();
-            if aim_input.length_squared() > 0.01 {
-                state.blink_aim_offset +=
-                    aim_input * (tuning.abilities.precision_blink_aim_speed * control_dt);
+            if let Some(aim) = hold.aim.as_mut().filter(|_| aim_input.length_squared() > 0.01) {
+                *aim += aim_input * (tuning.abilities.precision_blink_aim_speed * control_dt);
             }
         }
-    }
-
-    if !abilities.abilities.unrestricted_blink {
-        state.blink_aim_offset = state.blink_aim_offset
-            .clamp_length_max(tuning.abilities.precision_blink_distance);
-    }
-
-    // One press-hold-release (Q179): the release asks for the blink, with
-    // the stick as it is then, and it comes once the hold has had its least
-    // preparation (`blink_min_preparation`). An aimed blink has had more.
-    if state.blink_hold_active && input.blink_released() && !state.blink_release_pending {
-        state.blink_release_pending = true;
+        if !abilities.abilities.unrestricted_blink {
+            hold.aim = hold.aim.map(|aim| aim.clamp_length_max(tuning.abilities.precision_blink_distance));
+        }
+        // The release asks for the blink, with the stick as it is then, and it
+        // comes once the hold has had its least preparation
+        // (`blink_min_preparation`). An aimed blink has had more.
+        hold.released |= input.blink_released();
     }
     if let Some(intent) = super::blink::BlinkIntent::preparing(
         kinematics, abilities, state, tuning.abilities.blink_distance,
-    ).filter(|_| state.blink_release_pending
-        && (state.blink_aiming || state.blink_hold_timer >= tuning.abilities.blink_min_preparation))
+    ).filter(|_| {
+        state.blink.is_some_and(|hold| {
+            hold.released && (hold.aim.is_some() || hold.held_for >= tuning.abilities.blink_min_preparation)
+        })
+    })
     {
         // Quick blink direction in WORLD space, resolved through the MOVEMENT
         // frame mode at the seam (locomotion-framed). Zero stick → forward
@@ -99,11 +86,7 @@ pub fn handle_blink_clusters(
         let from = kinematics.pos;
         let to = intent.arrival(world, kinematics, abilities);
         if (to - intent.start(kinematics)).length_squared() <= 1.0e-10 {
-            state.blink_hold_active = false;
-            state.blink_aiming = false;
-            state.blink_release_pending = false;
-            state.blink_hold_timer = 0.0;
-            state.blink_aim_offset = facing_aim_offset;
+            state.blink = None;
             return;
         }
         super::blink::complete_blink_clusters(
@@ -119,11 +102,8 @@ pub fn handle_blink_clusters(
         );
     }
 
-    if state.blink_hold_active && !input.blink_held() && !input.blink_released() && !state.blink_release_pending {
-        state.blink_hold_active = false;
-        state.blink_aiming = false;
-        state.blink_hold_timer = 0.0;
-        state.blink_aim_offset = facing_aim_offset;
+    if !input.blink_held() && !state.blink.is_some_and(|hold| hold.released) {
+        state.blink = None;
     }
 }
 

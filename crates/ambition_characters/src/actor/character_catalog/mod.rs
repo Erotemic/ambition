@@ -39,8 +39,8 @@ pub use entry::{
     InWater,
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
     CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef, ColorShiftSpec,
-    CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, MoveStylePreset, PosedBodyScale,
-    RangedPreset, SpecialPreset, SpriteTuningSpec,
+    CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, PosedBodyScale,
+    RangedPreset, SpriteTuningSpec,
 };
 #[allow(
     unused_imports,
@@ -101,6 +101,7 @@ impl CharacterCatalog {
     pub fn empty() -> Self {
         Self(CharacterCatalogData {
             autonomous_profiles: Default::default(),
+            world_units_per_metre: None,
             axis_tuning_presets: Default::default(),
             locomotion_presets: Default::default(),
             brain_presets: Default::default(),
@@ -233,14 +234,21 @@ impl CharacterCatalog {
         )
     }
 
-    /// The sheet this character's melee draws from, if it authored one.
+    /// The sheet this character's melee draws from: its own, or the one of the
+    /// kit it fights with.
     ///
     /// `None` covers both "no such character" and "authored no attack VFX", and
     /// the caller treats them the same: draw the hit volume rather than
     /// borrowing somebody else's blade.
     pub fn attack_vfx(&self, character_id: &str) -> Option<&str> {
-        self.get(character_id)
-            .and_then(|entry| entry.attack_vfx.as_deref())
+        let entry = self.get(character_id)?;
+        entry.attack_vfx.as_deref().or_else(|| {
+            self.data()
+                .action_set_presets
+                .get(&entry.default_action_set)?
+                .attack_vfx
+                .as_deref()
+        })
     }
 
     /// Does this catalog know `character_id`?

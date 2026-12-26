@@ -360,20 +360,14 @@ fn wielders_bound_to(
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
 ) -> Vec<(Entity, String, ambition_characters::actor::control::ActorControlFrame, Wielder)> {
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == *port)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(port);
     if bound.is_empty() {
         return Vec::new();
     }
     let driven = driven.entities();
     let mut using: Vec<_> = wielders
         .iter()
-        .filter(|(_, _, held, ..)| bound.contains(&held.id()))
+        .filter(|(_, _, held, ..)| bound.contains(held.id()))
         .collect();
     using.sort_by(|a, b| {
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))
@@ -383,7 +377,7 @@ fn wielders_bound_to(
         .map(|(entity, control, held, kin, frame, bank, id, counts, cooldown, model)| {
             let c = control.0;
             let wielder = wielder_of(
-                c.melee_pressed && !c.shield_held,
+                c.melee_pressed() && !c.shield_held(),
                 driven.contains(&entity),
                 &c,
                 kin,
@@ -577,7 +571,7 @@ pub fn queue_wielded_alternates(
     )>,
 ) {
     for (entity, item, control, wielder) in wielders_bound_to(&WieldedAlternatePort::KEY, &admitted, &driven, &wielders) {
-        let idle = !control.blink_pressed;
+        let idle = !control.blink_pressed();
         invocations.trigger::<WieldedAlternatePort>(&WIELDED_USE, item, entity, None, idle, wielder);
     }
 }
@@ -1060,11 +1054,13 @@ fn lower_hit_marks(
 }
 
 /// Lower `ambition.world.launch_toucher`: the named toucher of the entity's
-/// tick leaves at the asked velocity, set and not added.
+/// tick leaves at the asked velocity, set and not added. A body in the air over
+/// a train keeps the train's motion, as in each launch.
 fn lower_toucher_launches(
     mut outbox: ResMut<ExtensionOutbox>,
     table: Res<crate::module_entity::ModuleEntityTouchers>,
     mut bodies: Query<&mut BodyKinematics>,
+    support: ambition_platformer2d_shared_tangle::frame_env::SupportMotion,
 ) {
     for submitted in outbox.drain::<LaunchToucherPort>(&MODULE_ENTITY_TICK) {
         let launch = submitted.value;
@@ -1081,7 +1077,7 @@ fn lower_toucher_launches(
             continue;
         };
         match bodies.get_mut(toucher) {
-            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity),
+            Ok(mut kin) => kin.vel = Vec2::from(launch.velocity) + support.in_velocity(toucher),
             Err(_) => warn!("extension entry {} asked {:?} to leave, which has no kinematics; refused", submitted.entry, toucher),
         }
     }

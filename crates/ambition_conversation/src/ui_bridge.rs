@@ -65,6 +65,14 @@ pub fn speaking_conversation_instance(world: &World) -> Option<ConversationInsta
     world.get_resource::<PresentedConversation>()?.0.clone()
 }
 
+/// The live room that the speaking conversation opened in: a question or a
+/// command of its dialogue is for that room.
+pub fn speaking_room(world: &World) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
+    speaking_conversation_instance(world)?
+        .room()
+        .map(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal)
+}
+
 impl PresentedConversation {
     /// The live conversation the runner presents: the one an authored command
     /// the runner fires acts on.

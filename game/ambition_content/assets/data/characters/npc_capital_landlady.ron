@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A goose, who lets rooms in the arcade.
+        "npc_capital_landlady": (
+            display_name: "Mrs. Quill",
+            manifest: "sprites/full/capital_landlady_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.7),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Wipe your feet. Then wipe them again.", "Quiet after nine. The walls are paper. So is the wallpaper."],
+                occasions: {
+                    "property.broken": ["That belonged to a guest who may come back.", "I heard that. I hear everything."],
+                    "property.enough": ["In my own hall! I have a book for people like you.", "Enough! Guests have been put out for less."],
+                    "property.someone_else": ["Not you, dear. Him.", "I have him in the book already."],
+                },
+            ),
+        ),
+    },
+)

@@ -327,7 +327,7 @@ mod default_profile_tests {
     /// A minimal body for the two parameters `resolve_npc_brain` needs only when
     /// a character's default is its own `BrainProfile`.
     fn test_body(sprite_content: &ambition_sprite_sheet::SpriteContent) -> ambition_combat::actor_tuning::ActorConfig {
-        ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+        ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
             "probe",
             "Probe",
             ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(8.0, 12.0)),

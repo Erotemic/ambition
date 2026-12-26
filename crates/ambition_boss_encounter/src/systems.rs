@@ -13,7 +13,7 @@ use bevy::prelude::*;
 
 use ambition_cutscene::CutsceneTriggerQueue;
 use ambition_persistence::quest::QuestRegistry;
-use ambition_body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
+use ambition_platformer2d_actor_spawn::body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
 
 use super::events::publish_events;
 
@@ -418,7 +418,7 @@ pub fn update_boss_encounters(
             // A boss with a `wakes_when` sleeps until its flag condition
             // holds, then wakes wherever the player stands: its reveal is
             // the cue, so the spec's wake radius does not apply.
-            let woken = match rooms.spec_of(boss_entity).and_then(|room| room.boss_wake_of(&runtime_id)) {
+            let woken = match rooms.spec_of(boss_entity).and_then(|room| room.boss_spec(&runtime_id)?.wakes_when.as_ref()) {
                 Some(condition) => condition.holds(&|flag| save.data().flag(flag)),
                 None => spec.wake_radius.is_none_or(near),
             };
@@ -614,7 +614,7 @@ pub fn update_boss_encounters(
         };
         let Some((archetype, practice)) = rooms.rooms().rooms().iter().find_map(|boss_room| {
             boss_room.boss_spawns.iter().find(|boss| boss.id == placement).map(|boss| {
-                let archetype = match &boss.payload {
+                let archetype = match &boss.payload.brain {
                     ambition_entity_catalog::placements::BossBrain::PhaseScript { script_id,
                         } => script_id.clone(),
                         _ => boss.name.to_lowercase(),

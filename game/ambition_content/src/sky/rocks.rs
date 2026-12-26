@@ -18,7 +18,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomIns
 use bevy::prelude::*;
 
 use super::chart::{chart, Rock};
-use super::SPACE;
+use super::space_at;
 
 /// What the name of a rock starts with.
 const NAME: &str = "rock/";
@@ -96,7 +96,7 @@ pub fn pieces(rock: &Rock) -> Vec<Rock> {
 fn leave_the_pieces(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<Reads>>>) {
     let state = state.get_or_insert_with(|| bevy::ecs::system::SystemState::new(world));
     let Ok((rooms, rocks)) = state.get(world) else { return };
-    let Some((space, _)) = rooms.iter().find(|(_, definition)| definition.id() == SPACE) else { return };
+    let Some((space, _)) = rooms.iter().find(|(_, definition)| space_at(definition.id()).is_some()) else { return };
     let mut broken: Vec<(Entity, Rock)> = Vec::new();
     let mut names = std::collections::BTreeSet::new();
     for (entity, room, name, aabb, feature) in &rocks {
@@ -152,7 +152,7 @@ type Reads = (
 
 /// Run condition: a space is live.
 fn space_is_live(rooms: Query<&LiveRoomDefinition>) -> bool {
-    rooms.iter().any(|definition| definition.id() == SPACE)
+    rooms.iter().any(|definition| space_at(definition.id()).is_some())
 }
 
 pub(crate) fn install(app: &mut App) {

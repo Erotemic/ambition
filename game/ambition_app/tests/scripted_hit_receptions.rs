@@ -122,6 +122,11 @@ fn loaded_rules_receive_bounded_native_decisions_on_either_controller_and_replay
     }
     world.get_resource_or_insert_with(DeclaredRules::<ambition_platformer2d::damage::wallet_shield::WalletShieldRule>::default)
         .declare(RulesScope::EveryRoom, ambition_platformer2d::damage::wallet_shield::WalletShieldRule);
+    // The form's own pool is one point, and the player's pool is the form's
+    // and its plates' each tick: one plate, so that no hit here is lethal.
+    let catalog = ambition_platformer2d::items::item_catalog(world).clone();
+    let plate = catalog.item_by_id("healthplate").expect("items.ron has the plate");
+    world.resource_mut::<ambition_platformer2d::items::OwnedItems>().grant(&catalog, plate, 1);
     sim.step_n(AgentAction::default(), 4);
     let world = sim.world_mut();
     for (body, balance) in [(player, 11), (teacher, 7)] {
@@ -197,7 +202,8 @@ fn loaded_rules_receive_bounded_native_decisions_on_either_controller_and_replay
     let before_shots = sim.world().resource::<ambition_platformer2d::projectiles::ProjectileSeqCounter>().0;
     sim.rebase_rollback_history().unwrap();
     sim.step_n(AgentAction::default(), 105);
-    assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
+    let faults = sim.world().resource::<ExtensionFaults>();
+    assert_eq!(faults.total, 0, "{faults:?}");
     for body in [player, teacher, root] {
         let record = sim
             .world()

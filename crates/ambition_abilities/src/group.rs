@@ -108,10 +108,7 @@ pub fn queue_group_thinks(
     mut bindings: Local<BTreeMap<String, Vec<String>>>,
 ) {
     if admitted.is_changed() || catalog.is_changed() {
-        let tags: BTreeSet<&str> = admitted.0.entries.iter()
-            .filter(|entry| entry.descriptor.trigger.port == GroupThinkPort::KEY)
-            .map(|entry| entry.descriptor.trigger.selector.as_ref())
-            .collect();
+        let tags = admitted.0.bound_on(&GroupThinkPort::KEY);
         bindings.clear();
         for (id, entry) in catalog.iter() {
             let matching: BTreeSet<_> = entry.tags.iter().filter(|tag| tags.contains(tag.as_str())).collect();
@@ -224,8 +221,8 @@ pub fn lower_steers(
             control.0.locomotion =
                 if run > 1e-3 { (local / run).clamp_length_max(1.0) } else { ae::LocalAxes::ZERO };
         }
-        control.0.melee_pressed = false;
-        control.0.melee_held = false;
+        control.0.set_melee_pressed(false);
+        control.0.set_melee_held(false);
         control.0.fire = None;
     }
 }

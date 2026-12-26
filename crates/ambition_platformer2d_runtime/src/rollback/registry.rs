@@ -565,7 +565,17 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // stands on, and the part of it that a body in the air took along
 // (`support_run`, `frame_run`).
 // 617 -> 618: A hit's source may be `Drowned`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 618;
+// 618 -> 619: `BrainProfile` says whether its driver notices only what it sees
+// (`watches`).
+// 619 -> 620: `RoundScopedEntity` rewinds with its entity (`scope.round`), and
+// TwinTrack's experiment keeps how far its light tagger's orbit is ahead
+// (`tag_orbit_lead`).
+// 620 -> 621: The maneuver state holds one `evade` in place of ten dodge fields,
+// and one `blink` in place of six fields of its preparation.
+// 621 -> 622: A body's intent (`ActorControl`) holds its verbs as three sets of bits
+// (`verbs`) in place of 24 flags, and carries each edge of a button that a person
+// presses.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 622;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -15,6 +15,11 @@
             barks: (
                 idle: ["Lie down or move along, dear.", "A bucket with every cot."],
                 hall: ["I keep an inn for the gate-sick. They come in green and go out pink.", "Rooms by the hour. Nobody has ever wanted a second hour."],
+                occasions: {
+                    "property.broken": ["That was somebody's bucket, dear.", "One coin. They're cheaper than the floor."],
+                    "property.enough": ["Put the buckets down. People here need them.", "Now you'll wash the floor, or you'll pay for it."],
+                    "property.someone_else": ["Not your doing, dear. Mind where you step.", "He'll wish he had that back by midnight."],
+                },
             ),
             hall_dialogue_id: Some("hall_npc_frontier_innkeeper"),
         ),

@@ -204,7 +204,7 @@ use ambition_platformer2d::engine_core as ae;
 
         // 1. The grab. Its Active window opens at 0.16s, so the capture cannot
         //    land on the press tick.
-        press(&mut app, captor, |f| f.grab_pressed = true);
+        press(&mut app, captor, |f| f.set_grab_pressed(true));
         assert_eq!(
             app.world()
                 .get::<MovePlayback>(captor)
@@ -237,7 +237,7 @@ use ambition_platformer2d::engine_core as ae;
 
         // 3. Two pummels. The hold survives both, and the meter moves.
         for expected in 1..=2u8 {
-            press(&mut app, captor, |f| f.melee_pressed = true);
+            press(&mut app, captor, |f| f.set_melee_pressed(true));
             run_until(&mut app, captor, "the pummel finishes", |app| {
                 app.world().get::<MovePlayback>(captor).is_none()
             });
@@ -261,7 +261,7 @@ use ambition_platformer2d::engine_core as ae;
 
         // 4. The throw. Forward + Attack, and the authored release ends it.
         press(&mut app, captor, |f| {
-            f.melee_pressed = true;
+            f.set_melee_pressed(true);
             f.attack_axis = ambition_platformer2d::engine_core::LocalAxes::X;
         });
         assert_eq!(
@@ -330,7 +330,7 @@ use ambition_platformer2d::engine_core as ae;
                     contact_initialized: true,
                 },
             ));
-            press(&mut app, captor, |f| f.grab_pressed = true);
+            press(&mut app, captor, |f| f.set_grab_pressed(true));
             run_until(&mut app, captor, "the grab catches the victim", |app| {
                 app.world().get::<CapturedBy>(victim).is_some()
             });
@@ -338,7 +338,7 @@ use ambition_platformer2d::engine_core as ae;
                 app.world().get::<MovePlayback>(captor).is_none()
             });
             press(&mut app, captor, |f| {
-                f.melee_pressed = true;
+                f.set_melee_pressed(true);
                 f.attack_axis = ambition_platformer2d::engine_core::LocalAxes::X;
             });
             run_until(&mut app, captor, "the throw's release frame", |app| {

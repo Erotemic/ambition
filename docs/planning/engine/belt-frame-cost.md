@@ -98,9 +98,18 @@ the movement kernel, then time):
 | crow | 18,149, 52 s | 603, 1.9 s |
 | wrecker | 21,136, 63 s | 88, 0.6 s |
 
-**Not done:** a map is still built inside one tick, and again in each band. It is
-not timed in a release build. The estimated method takes 0.04 s for the whole room
+**No map is built in a tick (BUILT 2026-12-25).** In a room wider than three bands a body waits for a
+map that needs the movement kernel, and another thread builds it. The map is used a fixed time after the
+first question (`map_ticks`: 4 s for a band, 15 s for the whole room), so each peer uses it on the same tick, and
+a rewind restores the time of the question (`AwaitedMaps`, a rollback row). A machine that is late waits in that tick.
+`a_body_of_a_wide_room_waits_a_fixed_time_for_its_map` checks the tick.
+
+Timed in an optimized build, one thread, all 33 kinds of the belt (`hall_bench --route-maps`, 4 CPUs of the VM): a
+band takes 0.05 to 1.5 s, the vulture's 3.9 s; the whole room takes 2 to 15 s. Each was one tick before.
+A crossing at 600 px/s then has a median tick of 2.5 ms, with no map asked for.
+The estimated method takes 0.1 s for the whole room
 and finds a quarter or less of the links, because it refuses the slopes.
+**Not done:** a trip out of the band still asks for the whole room, so that body waits 15 s once.
 
 Do this first after stage 1. The largest single stop comes from here.
 
@@ -245,6 +254,10 @@ changes. The time is not measured again.
   far from each view is hidden, and the per-frame systems skip it. Bring a
   band back before it can be seen: a train goes 600 px/s, and a body that flies
   or a ship is faster.
+- **The art too (measured 2026-12-25).** The belt's own props are 65 MP of pictures at the half
+  tier, and four times that at full. The part within 4,000 px of a place needs 6 to 23 MP.
+  To load by distance, the presenters must not ask for each prop when the room starts:
+  `prop_asset_for_kind` asks for what it misses. The art of a train stays loaded.
 - More than one view can look at the room: split screen, a portal, the map.
   Ask each view, not the player.
 - `sync_moving_platform_visuals` writes a transform and advances a sheet for each

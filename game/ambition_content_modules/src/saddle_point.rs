@@ -7,9 +7,9 @@
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
 use ambition_combat_port::{AttackMark, AttackMarkPort, HeldDamageBox, HeldDamageBoxPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy,
-    Invocation, Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, IdlePolicy,
+    Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 use bevy_math::Vec2;
@@ -46,32 +46,22 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "saddle_point"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Cross::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "cross".into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding {
-                port: BossSpecialCast::KEY,
-                selector: KEY.into(),
-            },
-            reads: Vec::new(),
             writes: vec![Cross::KEY],
             requests: vec![HeldDamageBoxPort::KEY, AttackMarkPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 5 },
             // An idle tick ends the strike: the records go back to initial and,
             // with nothing submitted, the combat domain takes the arm away.
             on_idle: IdlePolicy::ResetState,
-            run: EntryCode::Native(cross),
+            ..EntryDescriptor::new(
+                "cross",
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: BossSpecialCast::KEY, selector: KEY.into() },
+                cross,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "saddle_point")
     }
 }
 

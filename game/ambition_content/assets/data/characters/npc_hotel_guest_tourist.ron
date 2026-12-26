@@ -6,8 +6,7 @@
             manifest: "sprites/full/hotel_guest_tourist_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 163 cm.
-            standing_height: Some(63.1),
+            height_cm: Some(163.0),
             composition: None,
             default_brain: "townsfolk_roam",
             default_action_set: "bare_hands",

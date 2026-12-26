@@ -397,6 +397,56 @@
                 ],
             ),
         ),
+        // Nine towns sign a paper, and Galwah is shot at the gate when he puts
+        // it up. Scout brings the doctor's case, and it is not in time.
+        (
+            id: "west.galwah_is_gone",
+            after: ["west.the_part_is_clean"],
+            when: "world.flag_set west_morning_after",
+            lead: Some((from: "npc_oiler", says: "Get some air. Go round the market, and then come home. I'd like to see you both at the table.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_day_after_the_result", "west_declaration_day", "west_declaration_asked", "west_declaration_agreed", "west_galwah_set_out",
+                        "west_galwah_went_ahead", "west_declaration_posted", "west_galwah_shot", "west_gate_inquiry", "west_errand_began", "west_errand_sent",
+                        "west_errand_number", "west_errand_case", "west_galwah_asked", "west_galwah_died"],
+            ),
+        ),
+        // Fia does not wait for Oiler. What was in the outcrop is in her.
+        (
+            id: "west.fetch_emmy",
+            after: ["west.galwah_is_gone"],
+            when: "world.flag_set west_fetch_emmy",
+            lead: Some((from: "npc_oiler", says: "Emmy Ethereal, at the café in Math Town. Dial TANGENT, and go steady.")),
+            start: (
+                room: "frontier_high_country",
+                facts: ["west_fia_went_alone", "west_day_without_him", "west_fia_looked_for", "west_stand_behind_the_rope", "west_fia_touched",
+                        "west_fia_asked_for_her_dad", "west_oiler_told", "west_oiler_set_out", "west_oiler_went_ahead", "gate.known.TANGENT"],
+                cast: [("npc_oiler", "frontier_high_country", "field_oiler")],
+            ),
+        ),
+        (
+            id: "west.fia_is_home",
+            after: ["west.fetch_emmy"],
+            when: "world.flag_set west_supper_again",
+            lead: Some((from: "npc_fia_touched", says: "Come by the shop when you've had some air. I want to show you something.")),
+            start: (
+                room: "frontier_capital_workshop",
+                facts: ["west_emmy_agreed", "west_emmy_set_out", "west_emmy_went_ahead", "west_emmy_step", "west_going_home", "west_fia_home", "west_all_home"],
+                cast: [("npc_oiler", "frontier_capital_workshop", "shop_oiler")],
+            ),
+        ),
+        // The gate operation: the act's end.
+        (
+            id: "west.keeps_its_gates",
+            after: ["west.fia_is_home"],
+            when: "world.flag_set west_independent",
+            lead: Some((from: "npc_frontier_sheriff", says: "Go anywhere you like. Just tell us what it's like out there.")),
+            start: (
+                room: "frontier_capital_civic",
+                facts: ["west_fia_practices", "west_fia_got_ready", "west_sandbag_split", "west_operation_asked", "west_lamps_out", "west_sovereign_on",
+                        "west_gate_ready", "west_gate_dialed", "west_at_the_siding", "west_siding_held", "west_telegram_sent"],
+            ),
+        ),
     ],
     not_yet: [
         (fact: "hobford_eastern_pass_open", why: "no chapter opens the eastern pass"),

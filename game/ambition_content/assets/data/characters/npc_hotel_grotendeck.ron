@@ -6,7 +6,7 @@
             manifest: "sprites/full/history_socratease_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(69.0),
+            height_cm: Some(178.0),
             composition: None,
             max_health: Some(6),
             default_brain: "stand_still",

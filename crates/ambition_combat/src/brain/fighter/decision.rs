@@ -330,7 +330,7 @@ pub fn tick_fighter_owned(
         if let Some(stick) = super::reeling::survival_stick(view) {
             frame.locomotion = stick;
         } else if pressed_binding.is_none() && state.pending_press.is_none()
-            && !frame.jump_pressed && !frame.burst_pressed && !frame.shield_held
+            && !frame.jump_pressed() && !frame.burst_pressed() && !frame.shield_held()
         {
             if let Some(aim) = guide_shot(snapshot, &view) {
                 frame.locomotion = aim;
@@ -341,7 +341,7 @@ pub fn tick_fighter_owned(
         // read made only on decision ticks would miss most landings. It spends
         // no APM — a tech is a hand reacting, not a plan.
         if super::reeling::tech_press(view) {
-            frame.burst_pressed = true;
+            frame.set_burst_pressed(true);
         }
     }
     *out = frame;
@@ -524,13 +524,13 @@ fn capture_context_frame(
         // really does at machine speed, and spending the decision budget on it
         // would make a fighter's escape compete with its next attack.
         if ambition_characters::control::struggling_this_tick(snapshot.captured_for, snapshot.dt) {
-            frame.melee_pressed = true;
+            frame.set_melee_pressed(true);
         }
         return Some(frame);
     }
     let held = snapshot.captive.as_ref()?;
     let mut frame = ActorControlFrame::neutral();
-    frame.melee_pressed = true;
+    frame.set_melee_pressed(true);
     // A neutral press asks for the first pummel. Then use the throw stick.
     frame.attack_axis = if held.pummels_landed >= 1 {
         // MIRRORED: `attack_dir_from_axis` reads `axis.x * facing`, so a bare
@@ -906,7 +906,7 @@ fn decide(
     if let Some(verb) = chosen {
         apply_movement(verb, view, frame);
     }
-    let movement_owns_press = chosen.is_some_and(reserves_attack_frame) || frame.shield_held;
+    let movement_owns_press = chosen.is_some_and(reserves_attack_frame) || frame.shield_held();
     if movement_owns_press {
         state.pending_press = None;
     }
@@ -1567,8 +1567,8 @@ const RIFF_ERROR_S: f32 = 0.7;
 fn play_the_riff(cfg: &FighterCfg, state: &mut FighterState, snapshot: &BrainSnapshot, frame: &mut ActorControlFrame) {
     let Some(playing) = snapshot.own_move.as_ref() else { return };
     let (Some((note, left)), Some(beats)) = (playing.next_note, playing.spec.beats.as_ref()) else { return };
-    frame.melee_pressed = false;
-    frame.special_pressed = false;
+    frame.set_melee_pressed(false);
+    frame.set_special_pressed(false);
     // One draw for each note, the same on every tick that waits for it.
     let mut seed = u64::from(playing.instance) << 8 | note as u64;
     let off = next_signed_unit(&mut seed) * cfg.profile.execution_noise * RIFF_ERROR_S;
@@ -1576,7 +1576,7 @@ fn play_the_riff(cfg: &FighterCfg, state: &mut FighterState, snapshot: &BrainSna
     let off = off.max(-(beats.window_s + beats.guard_s) * 0.95);
     if left + off <= 0.0 && state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
         state.apm.presses = state.apm.presses.saturating_add(1);
-        frame.special_pressed = true;
+        frame.set_special_pressed(true);
     }
 }
 
@@ -1595,24 +1595,24 @@ fn press_the_chosen_attack(
 
     match binding.verb {
         AttackVerb::Basic => {
-            frame.melee_pressed = true;
+            frame.set_melee_pressed(true);
             // ⛔ `Auto`, not `Tilt`: a CPU's basic attack asks the interpreter to
             // read its own stick as a person's would. Forcing `Tilt` here would
             // delete the fighter brain's ability to smash by flicking.
             frame.melee_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Auto;
         }
         AttackVerb::Smash => {
-            frame.melee_pressed = true;
+            frame.set_melee_pressed(true);
             frame.melee_strength_hint = ambition_platformer2d_core::AttackStrengthHint::Smash;
         }
         AttackVerb::Special => {
-            frame.special_pressed = true;
+            frame.set_special_pressed(true);
         }
         AttackVerb::Grab => {
             // The same edge a person's Grab button writes. Everything
             // downstream — the authored grab move, eligibility, arbitration,
             // the relationship — reads one answer.
-            frame.grab_pressed = true;
+            frame.set_grab_pressed(true);
         }
     }
 }
@@ -1684,8 +1684,8 @@ fn release_a_charge_the_foe_is_leaving(
 fn hold_the_committed_button(state: &FighterState, frame: &mut ActorControlFrame) {
     let holding = state.charge_hold_ticks > 0;
     let gesture = state.charge_hold_gesture;
-    frame.melee_held = holding && gesture == ambition_entity_catalog::ChargeGesture::Smash;
-    frame.special_held = holding && gesture == ambition_entity_catalog::ChargeGesture::Special;
+    frame.set_melee_held(holding && gesture == ambition_entity_catalog::ChargeGesture::Smash);
+    frame.set_special_held(holding && gesture == ambition_entity_catalog::ChargeGesture::Special);
 }
 
 /// The ride's own line under `AMBITION_FIGHTER_TRACE`: while a sustained
@@ -1730,7 +1730,7 @@ fn trace_ride(
         me.vel.y,
         frame.locomotion.x,
         frame.locomotion.y,
-        frame.jump_pressed,
+        frame.jump_pressed(),
     );
 }
 
@@ -2033,7 +2033,7 @@ fn apply_movement(
         .fighter_target()
         .map(|foe| side_toward(foe.pos - view.self_view.pos))
         .unwrap_or(0.0);
-    frame.shield_held = false;
+    frame.set_shield_held(false);
     // Behaviour is identical because nothing in this brain has ever written `.y` and `held` starts
     // at `neutral()`, so it was 0.0 for the frame's whole life; the point is that the rule and the
     // code now say the same thing. Facing is deliberately not cleared: which way a body looks
@@ -2041,7 +2041,7 @@ fn apply_movement(
     //
     // A held jump is a real input (it is what buys height), which is exactly why it has to be
     // re-stated by whichever verb is chosen rather than inherited by whichever verb is not.
-    frame.jump_held = false;
+    frame.set_jump_held(false);
     match verb {
         MovementVerb::Approach => {
             frame.locomotion = ae::LocalAxes::new(toward, 0.0);
@@ -2052,8 +2052,8 @@ fn apply_movement(
             frame.facing = toward;
         }
         MovementVerb::Jump => {
-            frame.jump_pressed = true;
-            frame.jump_held = true;
+            frame.set_jump_pressed(true);
+            frame.set_jump_held(true);
             // A jump onto the foe's support drifts toward it.
             if ambition_characters::brain::fighter::options::foe_on_higher_support(&view) {
                 frame.locomotion = ae::LocalAxes::new(toward, 0.0);
@@ -2064,13 +2064,13 @@ fn apply_movement(
             // Pressed and NOT held: the kernel's squat-decided jump law reads
             // the button at takeoff and cuts the rise. The drift is toward the
             // foe, which is where the aerial the next decision picks will be.
-            frame.jump_pressed = true;
-            frame.jump_held = false;
+            frame.set_jump_pressed(true);
+            frame.set_jump_held(false);
             frame.locomotion = ae::LocalAxes::new(toward, 0.0);
             frame.facing = toward;
         }
         MovementVerb::Dash => {
-            frame.burst_pressed = true;
+            frame.set_burst_pressed(true);
             frame.locomotion = ae::LocalAxes::new(toward, 0.0);
             frame.facing = toward;
         }
@@ -2090,7 +2090,7 @@ fn apply_movement(
             // — so a human watching the same stage could make it too, which is
             // the no-cheat contract this brain is held to.
             let roll = dodge_direction(&view, toward);
-            frame.burst_pressed = true;
+            frame.set_burst_pressed(true);
             frame.locomotion = ae::LocalAxes::new(roll, 0.0);
             // facing tracks the FOE, not the roll. A body that rolls away
             // while turning its back would come out of the roll facing the
@@ -2099,10 +2099,10 @@ fn apply_movement(
         }
         MovementVerb::Shield => {
             frame.locomotion = ae::LocalAxes::ZERO;
-            frame.shield_held = true;
+            frame.set_shield_held(true);
         }
         MovementVerb::Blink => {
-            frame.blink_pressed = true;
+            frame.set_blink_pressed(true);
         }
         MovementVerb::Recover => {
             // Jump for height, and steer by the floor, not by the room. The
@@ -2138,8 +2138,8 @@ fn apply_movement(
             // Face the floor in all three cases: a recovery move goes the
             // way the body faces.
             frame.facing = home;
-            frame.jump_pressed = true;
-            frame.jump_held = true;
+            frame.set_jump_pressed(true);
+            frame.set_jump_held(true);
         }
     }
 }

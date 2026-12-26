@@ -6,7 +6,7 @@
             manifest: "sprites/full/springtime_laurel_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(68.9),
+            height_cm: Some(178.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

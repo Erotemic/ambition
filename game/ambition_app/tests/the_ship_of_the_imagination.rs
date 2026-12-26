@@ -145,6 +145,17 @@ pub fn ship_speed(sim: &mut Platformer2dSimHarness) -> f32 {
     query.iter(world).find(|(form, _)| form.id() == SHIP).expect("a ship").1.vel.length()
 }
 
+/// How fast the ship goes in the picture of `room`: a way round a planet counts
+/// for more, the higher it is flown.
+pub fn ship_speed_seen(sim: &mut Platformer2dSimHarness, room: &str) -> f32 {
+    use ambition_content::sky::{round_factor, Planet, GROUND_Y};
+    let world = sim.world_mut();
+    let mut query = world.query::<(&CharacterForm, &ae::BodyKinematics)>();
+    let ship = query.iter(world).find(|(form, _)| form.id() == SHIP).expect("a ship").1;
+    let round = Planet::with_sky(room).map_or(1.0, |planet| round_factor(planet, GROUND_Y - ship.pos.y));
+    ae::Vec2::new(ship.vel.x * round, ship.vel.y).length()
+}
+
 /// Whether a ship is in warp.
 pub fn warping(sim: &mut Platformer2dSimHarness) -> bool {
     let world = sim.world_mut();

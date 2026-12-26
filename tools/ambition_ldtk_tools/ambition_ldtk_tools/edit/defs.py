@@ -77,6 +77,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from ambition_ldtk_tools.ldtk.ids import alloc_uid
+from ambition_ldtk_tools.ldtk.io import load_project, write_project
 from ambition_ldtk_tools.ldtk.paths import (  # noqa: E402
     default_entity_contract,
     default_sandbox_ldtk,
@@ -189,22 +191,6 @@ def load_spec(path: Path) -> dict:
             raise SystemExit(f"YAML spec but pyyaml not installed: {ex}")
         return yaml.safe_load(text)
     return json.loads(text)
-
-
-def load_project(path: Path) -> dict:
-    return json.loads(path.read_text())
-
-
-def write_project(path: Path, project: dict) -> None:
-    from ambition_ldtk_tools.editor_format import dump_editor_style
-
-    path.write_text(dump_editor_style(project))
-
-
-def alloc_uid(project: dict) -> int:
-    next_uid = int(project.get("nextUid", 1))
-    project["nextUid"] = next_uid + 1
-    return next_uid
 
 
 def field_def(

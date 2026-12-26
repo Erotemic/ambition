@@ -121,13 +121,6 @@ pub fn add_simulation_plugins(app: &mut App) {
     }
     app.add_plugins(engine);
 
-    // This is the composition statement that replaced it; it must come after the group, which is
-    // what sets `SimulationHost` for the rollback registrar. The spine indexes
-    // what `bevy_ecs_ldtk` spawns, which only a render app does, so a
-    // simulation-only build has none (CB4).
-    #[cfg(feature = "ldtk_runtime")]
-    app.add_plugins(ambition_platformer2d::runtime::LdtkWorldPlugin);
-
     // The rules of Ambition's own rooms (death replay, heavy hits, landing
     // lag) are content: `AmbitionContentPlugin` declares them from the pack's
     // `room_rules` source, and a reload restates them.
@@ -254,6 +247,7 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
 
     app.add_plugins(crate::host::platform::PlatformPlugin);
     app.add_plugins(ambition_platformer2d::render::screen_effects::ScreenEffectsPlugin);
+    app.add_plugins(ambition_platformer2d::render::held_frame::HeldFramePlugin);
     // Loads baked `*_spritesheet.ron` manifests for runtime sheet metadata.
     app.add_plugins(ambition_platformer2d::sprite_sheet::SpriteContentPlugin);
     app.add_plugins(crate::dev::DevToolsPlugin);

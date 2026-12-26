@@ -15,6 +15,7 @@
             standing_height: Some(75.8),
             composition: None,
             default_action_set: "striker_swipe",
+            attack_vfx: Some("claw_strike_fx"),
             // THE BODY, stated, so the row is a buildable character: the
             // T-rex's call SUMMONS raptors by this id, and a summon refuses a
             // character the cast cannot build (`preflight_planned_bodies`).

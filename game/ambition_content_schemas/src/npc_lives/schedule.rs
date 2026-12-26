@@ -8,6 +8,20 @@ use serde::Deserialize;
 pub struct Schedule {
     pub windows: Vec<Window>,
     pub otherwise: Option<String>,
+    /// Where the resident goes while it rains, before each window.
+    #[serde(default)]
+    pub in_rain: Option<InRain>,
+}
+
+/// A resident who works under the sky goes in when it rains.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InRain {
+    /// The climate the work is under (`day.weather` in the game's rules).
+    pub climate: String,
+    /// The hours that this is for: the night has its own window.
+    pub hours: (i64, i64),
+    pub go_to: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -45,11 +59,15 @@ pub enum Activity {
 }
 
 const DAY: &str = "day";
+const RAINING: &str = "schedule:raining";
 
 impl Schedule {
     pub(super) fn bind_places(&mut self, mut resolve: impl FnMut(&mut String)) {
         if let Some(destination) = &mut self.otherwise {
             resolve(destination);
+        }
+        if let Some(rain) = &mut self.in_rain {
+            resolve(&mut rain.go_to);
         }
         for window in &mut self.windows {
             for destination in window
@@ -93,6 +111,15 @@ impl Schedule {
             primitive: Default::default(),
         };
         let mut choices = Vec::new();
+        if let Some(rain) = &self.in_rain {
+            let (start, end) = rain.hours;
+            let mut when = available(&rain.go_to);
+            when.push(Condition::Eq(RAINING.into(), bool_value(true)));
+            when.push(Condition::Ge("hour".into(), Operand::Is(Value::Int(start))));
+            when.push(Condition::Lt("hour".into(), Operand::Is(Value::Int(end))));
+            let go_in = walk(&mut domain, "in_rain".into(), &rain.go_to);
+            choices.push(method("go in from the rain", when, vec![go_in]));
+        }
         for window in &self.windows {
             window.lower(&mut domain, self.otherwise.as_deref());
             let (start, end) = window.hours;
@@ -137,6 +164,9 @@ impl Schedule {
     }
 
     pub(super) fn prepare_life(&self, life: &mut LifeRow) {
+        if let Some(rain) = &self.in_rain {
+            life.observes.insert(RAINING.into(), Observation::Raining(rain.climate.clone()));
+        }
         for window in &self.windows {
             life.daily.insert(window.id.clone(), Value::Bool(false));
             if let Some(anchor) = &window.at {

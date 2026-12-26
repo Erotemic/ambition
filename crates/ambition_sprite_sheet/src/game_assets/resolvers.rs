@@ -5,7 +5,6 @@ use ambition_platformer2d_core as ae;
 
 use super::*;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
-use ambition_platformer2d_world::rooms::LoadingZoneActivation;
 
 pub fn entity_sprite(
     assets: &GameAssets,
@@ -45,22 +44,14 @@ pub fn entity_sprite_or_color(
 /// Per-family entity-sprite resolvers. These are stateless; the runtime sync
 /// system swaps the sprite later for state-driven kinds (chest open,
 /// breakable cracked).
-pub fn entity_sprite_for_hazard(
-    _volume: &ambition_platformer2d_world::rooms::HazardVolumeSpec,
-) -> Option<EntitySprite> {
+pub fn entity_sprite_for_hazard() -> Option<EntitySprite> {
     Some(EntitySprite::HazardSpikes)
-}
-
-pub fn entity_sprite_for_pickup(
-    pickup: &ambition_platformer2d_world::rooms::PickupSpec,
-) -> Option<EntitySprite> {
-    Some(pickup_sprite(&pickup.kind))
 }
 
 /// Pickup resolver for a pickup the simulation created (a bounty coin, a
 /// boss heart, a scattered ring). A dropped pickup has no authored spec, and
-/// sim-view must not invent one, so this is the runtime twin of
-/// [`entity_sprite_for_pickup`] (as with [`entity_sprite_for_runtime_chest`]).
+/// sim-view must not invent one, so this is the runtime twin of the room
+/// renderer's own answer for an authored pickup.
 pub fn entity_sprite_for_runtime_pickup(
     kind: &ambition_interaction::PickupKind,
 ) -> Option<EntitySprite> {
@@ -75,12 +66,6 @@ pub fn entity_sprite_for_runtime_pickup(
     })
 }
 
-pub fn entity_sprite_for_chest(
-    _chest: &ambition_platformer2d_world::rooms::ChestSpec,
-) -> Option<EntitySprite> {
-    Some(EntitySprite::ChestClosed)
-}
-
 /// Chest resolver for sim-view after room specs are lowered into interaction
 /// components. It lives here so sim-view does not rebuild world specs to pick
 /// the art.
@@ -90,28 +75,8 @@ pub fn entity_sprite_for_runtime_chest(
     Some(EntitySprite::ChestClosed)
 }
 
-pub fn entity_sprite_for_breakable(
-    _breakable: &ambition_platformer2d_world::rooms::BreakableSpec,
-) -> Option<EntitySprite> {
-    Some(EntitySprite::BreakableIntact)
-}
-
-pub fn entity_sprite_for_interactable(
-    interactable: &ambition_platformer2d_world::rooms::InteractableSpec,
-) -> Option<EntitySprite> {
-    if matches!(
-        interactable.kind,
-        ambition_platformer2d_world::rooms::InteractionKindSpec::Npc { .. }
-    ) {
-        Some(EntitySprite::NpcTerminal)
-    } else {
-        None
-    }
-}
-
 /// Interactable resolver for sim-view after room specs are lowered into
-/// interaction components. It mirrors [`entity_sprite_for_interactable`]
-/// without rebuilding authored specs.
+/// interaction components. The room renderer answers for authored specs.
 pub fn entity_sprite_for_runtime_interactable(
     interactable: &ambition_interaction::Interactable,
 ) -> Option<EntitySprite> {
@@ -151,21 +116,6 @@ pub fn entity_sprite_for_boss(
     _brain: &ambition_entity_catalog::placements::BossBrain,
 ) -> Option<EntitySprite> {
     Some(EntitySprite::BossCore)
-}
-
-fn pickup_sprite(kind: &ambition_platformer2d_world::rooms::PickupKind) -> EntitySprite {
-    match kind {
-        ambition_platformer2d_world::rooms::PickupKind::Health { .. } => EntitySprite::PickupHealth,
-        ambition_platformer2d_world::rooms::PickupKind::Currency { .. } => {
-            EntitySprite::PickupCurrency
-        }
-        ambition_platformer2d_world::rooms::PickupKind::Item { .. } => {
-            EntitySprite::PickupAbility
-        }
-        // StoryFlag and Custom fall back to the ability look until they
-        // get dedicated art.
-        _ => EntitySprite::PickupAbility,
-    }
 }
 
 /// State-aware sprite for a breakable based on its current health state.
@@ -253,23 +203,11 @@ pub fn is_point_block_kind(kind: ae::BlockKind) -> bool {
     )
 }
 
-/// Loading-zone sprites — cosmetic, the actual zone behavior comes from
-/// the gameplay layer.
-pub fn loading_zone_sprite(activation: LoadingZoneActivation) -> EntitySprite {
-    match activation {
-        LoadingZoneActivation::Door => EntitySprite::DoorZone,
-        LoadingZoneActivation::EdgeExit => EntitySprite::EdgeExit,
-        // `Walk` zones (mid-room portals) reuse the EdgeExit sprite for now:
-        // both trigger on overlap with no interact prompt.
-        LoadingZoneActivation::Walk => EntitySprite::EdgeExit,
-    }
-}
-
 /// Map a `FeatureVisualKind` to a default entity sprite, ignoring instance
 /// state. A backstop when the engine kind is not known in detail.
 ///
 /// Only tests use this now; production goes through the per-state helpers
-/// (`pickup_sprite`, `chest_state_sprite`, and so on).
+/// (`breakable_state_sprite`, `chest_state_sprite`, and so on).
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn entity_sprite_for_kind(kind: FeatureVisualKind) -> Option<EntitySprite> {
     match kind {

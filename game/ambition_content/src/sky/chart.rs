@@ -1,5 +1,5 @@
-//! The chart of space (`chart.ron`): where the planets are, and the fields of
-//! rocks between them. A field states how thick it is and a seed; its rocks
+//! The charts of space (`chart.ron`), one for each dimension: where its planets
+//! are, and the fields of rocks between them. A field states how thick it is and a seed; its rocks
 //! are made cell by cell, each cell from the seed and its own place, so the
 //! same chart always gives the same rocks.
 
@@ -17,14 +17,23 @@ const APART: f32 = 60.0;
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chart {
-    /// How large the space room is.
-    pub size: [f32; 2],
-    /// Where the middle of each planet is, by the address of its sky.
-    pub planets: BTreeMap<String, [f32; 2]>,
-    pub giant: Giant,
     /// How near a rock may be to the line between two planets.
     pub lane: f32,
     pub shapes: BTreeMap<String, Shape>,
+    /// Each space, by the address of its room.
+    pub spaces: BTreeMap<String, Space>,
+}
+
+/// The space of one dimension.
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Space {
+    /// How large the room is.
+    pub size: [f32; 2],
+    /// Where the middle of each planet is, by the address of its sky.
+    pub planets: BTreeMap<String, [f32; 2]>,
+    #[serde(default)]
+    pub giant: Option<Giant>,
     pub fields: Vec<Field>,
 }
 
@@ -93,10 +102,10 @@ impl Draw {
     }
 }
 
-impl Chart {
-    /// Every rock of the chart, clear of the planets' pull (`wells`: middle
-    /// and reach), of the lanes between the planets and of each other.
-    pub fn rocks(&self, wells: &[(ae::Vec2, f32)]) -> Vec<Rock> {
+impl Space {
+    /// Every rock of this space, clear of the planets' pull (`wells`: middle
+    /// and reach), of the lanes between the planets (`lane`) and of each other.
+    pub fn rocks(&self, lane: f32, wells: &[(ae::Vec2, f32)]) -> Vec<Rock> {
         let mut rocks: Vec<Rock> = Vec::new();
         for field in &self.fields {
             let [middle, reach] = [field.middle, field.reach].map(ae::Vec2::from);
@@ -124,7 +133,7 @@ impl Chart {
                             shape,
                             flip,
                         };
-                        if self.is_clear(&rock, wells, &rocks) {
+                        if self.is_clear(&rock, lane, wells, &rocks) {
                             rocks.push(rock);
                         }
                     }
@@ -134,14 +143,14 @@ impl Chart {
         rocks
     }
 
-    fn is_clear(&self, rock: &Rock, wells: &[(ae::Vec2, f32)], rocks: &[Rock]) -> bool {
+    fn is_clear(&self, rock: &Rock, lane: f32, wells: &[(ae::Vec2, f32)], rocks: &[Rock]) -> bool {
         let half = rock.width * 0.5;
         let inside = |at: f32, size: f32| (half..size - half).contains(&at);
         inside(rock.at.x, self.size[0])
             && inside(rock.at.y, self.size[1])
             && wells.iter().all(|(middle, reach)| middle.distance(rock.at) > reach + rock.width)
             && wells.iter().enumerate().all(|(nth, (from, _))| {
-                wells[nth + 1..].iter().all(|(to, _)| off_line(rock.at, *from, *to) > self.lane + half)
+                wells[nth + 1..].iter().all(|(to, _)| off_line(rock.at, *from, *to) > lane + half)
             })
             && rocks.iter().all(|other| other.at.distance(rock.at) > (other.width + rock.width) * 0.5 + APART)
     }
@@ -158,13 +167,13 @@ fn off_line(at: ae::Vec2, from: ae::Vec2, to: ae::Vec2) -> f32 {
 mod tests {
     use super::*;
 
-    fn wells() -> Vec<(ae::Vec2, f32)> {
-        chart().planets.values().map(|at| (ae::Vec2::from(*at), 6400.0)).collect()
+    fn wells(space: &Space) -> Vec<(ae::Vec2, f32)> {
+        space.planets.values().map(|at| (ae::Vec2::from(*at), 6400.0)).collect()
     }
 
     #[test]
     fn each_field_names_shapes_that_the_chart_has() {
-        for field in &chart().fields {
+        for field in chart().spaces.values().flat_map(|space| &space.fields) {
             for shape in &field.shapes {
                 assert!(chart().shapes.contains_key(shape), "{} has no shape `{shape}`", field.id);
             }
@@ -173,11 +182,13 @@ mod tests {
 
     #[test]
     fn the_chart_gives_the_same_rocks_each_time_and_each_field_has_some() {
-        let rocks = chart().rocks(&wells());
-        assert_eq!(rocks, chart().rocks(&wells()));
-        for field in &chart().fields {
-            let own = rocks.iter().filter(|rock| rock.id.starts_with(&format!("{}/", field.id))).count();
-            assert!((12..400).contains(&own), "{} has {own} rocks", field.id);
+        for space in chart().spaces.values() {
+            let rocks = space.rocks(chart().lane, &wells(space));
+            assert_eq!(rocks, space.rocks(chart().lane, &wells(space)));
+            for field in &space.fields {
+                let own = rocks.iter().filter(|rock| rock.id.starts_with(&format!("{}/", field.id))).count();
+                assert!((12..400).contains(&own), "{} has {own} rocks", field.id);
+            }
         }
     }
 
@@ -185,12 +196,14 @@ mod tests {
     /// other one.
     #[test]
     fn the_lane_between_the_planets_is_clear() {
-        let wells = wells();
-        for rock in chart().rocks(&wells) {
-            for (nth, (from, _)) in wells.iter().enumerate() {
-                for (to, _) in &wells[nth + 1..] {
-                    let off = off_line(rock.at, *from, *to) - rock.width * 0.5;
-                    assert!(off > chart().lane, "{rock:?} is {off} from a lane");
+        for space in chart().spaces.values() {
+            let wells = wells(space);
+            for rock in space.rocks(chart().lane, &wells) {
+                for (nth, (from, _)) in wells.iter().enumerate() {
+                    for (to, _) in &wells[nth + 1..] {
+                        let off = off_line(rock.at, *from, *to) - rock.width * 0.5;
+                        assert!(off > chart().lane, "{rock:?} is {off} from a lane");
+                    }
                 }
             }
         }

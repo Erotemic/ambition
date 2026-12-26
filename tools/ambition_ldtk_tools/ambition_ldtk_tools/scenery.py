@@ -1954,6 +1954,11 @@ def main(argv=None) -> int:
         return seams(rows, args.room, args.out)
     if args.action == "edges":
         return edges(rows, args.out)
+    from ambition_ldtk_tools.ldtk import scenery_file
+    from ambition_ldtk_tools.ldtk.transaction import Observed
+
+    worlds = {WORLDS / row["world"] for row in rows}
+    observed = Observed([*worlds, *(scenery_file.path_for(world) for world in worlds), BACKDROPS]) if args.action == "apply" else None
     art = readers()
     crowns, feet = art["crowns"], art["feet"]
     from ambition_ldtk_tools.ldtk.io import load_project
@@ -2020,10 +2025,11 @@ def main(argv=None) -> int:
     if args.action == "apply" and not args.dry_run:
         # Each world is read once and written once, however many rooms.
         from ambition_ldtk_tools.ldtk.io import write_project
-        for world in sorted(touched):
-            write_project(WORLDS / world, projects[world])
         order = [backdrop_name(row) for row in load_table()]
-        write_backdrops({name: recipes[name] for name in order if name in recipes})
+        with observed.writing():
+            for world in sorted(touched):
+                write_project(WORLDS / world, projects[world])
+            write_backdrops({name: recipes[name] for name in order if name in recipes})
         if args.room:
             # What the new cards show at their cuts, while they are in hand.
             edges(rows, None)

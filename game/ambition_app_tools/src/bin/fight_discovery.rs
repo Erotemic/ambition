@@ -669,7 +669,7 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
         if independent {
             if let Some(control) = world.get::<ambition_platformer2d::characters::control::ActorControl>(boss) {
                 let frame = &control.0;
-                if frame.melee_pressed || frame.special_pressed || frame.grab_pressed {
+                if frame.melee_pressed() || frame.special_pressed() || frame.grab_pressed() {
                     eprintln!("t={:.2} {} body attack press", tick.t, tick.phase);
                 }
             }

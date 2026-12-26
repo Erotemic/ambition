@@ -16,30 +16,14 @@ from ambition_ldtk_tools.ldtk import (
     default_field_value,
     ensure_entities_layer_def,
     ensure_entities_layer_instance,
-    find_entity_def as _find_entity_def_or_none,
-    find_layer_instance,
-    find_level as _find_level_or_none,
     load_project,
 )
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_level
 
 CAMERA_LAYER = "AmbitionCameras"
 CAMERA_ENTITY = "CameraZone"
 
 CameraIssue = Issue
-
-
-def find_level(project: dict, level_id: str) -> dict:
-    level = _find_level_or_none(project, level_id)
-    if level is None:
-        raise SystemExit(f"level {level_id!r} not found")
-    return level
-
-
-def find_entity_def(project: dict, identifier: str) -> dict:
-    ent = _find_entity_def_or_none(project, identifier)
-    if ent is None:
-        raise SystemExit(f"entity def {identifier!r} not found")
-    return ent
 
 
 def iter_camera_zones(level: dict):
@@ -134,7 +118,7 @@ def field_instances_for_camera(entity_def: dict, level_id: str):
 
 
 def autocover_camera(project: dict, level_id: str, margin: int, create: bool) -> str:
-    level = find_level(project, level_id)
+    level = need_level(project, level_id)
     x, y, w, h = target_camera_rect(level, margin)
     cameras = list(iter_camera_zones(level))
     target_layer_def = ensure_entities_layer_def(project, CAMERA_LAYER, clone_from="Ambition")
@@ -156,7 +140,7 @@ def autocover_camera(project: dict, level_id: str, margin: int, create: bool) ->
         return f"updated CameraZone {ent.get('iid')} in {level_id} to {(x, y, w, h)}"
     if not create:
         raise SystemExit(f"{level_id} has no CameraZone; rerun with --create")
-    entity_def = find_entity_def(project, CAMERA_ENTITY)
+    entity_def = need_entity_def(project, CAMERA_ENTITY)
     iid = f"CameraZone-{alloc_uid(project)}"
     ent = {
         "__identifier": CAMERA_ENTITY,

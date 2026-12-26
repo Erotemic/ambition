@@ -21,10 +21,9 @@ use ambition_combat_port::{
     Blast, BlastPort, HoldStatus, HoldStatusPort, InPlayPort, StatusClock, StatusClockPort, StatusTickPort, Struck,
     StruckPort,
 };
-use ambition_extension_sdk::{
+use ambition_extension_sdk::{native_module, 
     phases::{HIT_REACTION, TECHNIQUE_EXECUTION},
-    record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor,
-    ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+    record, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The on-hit effect key a move authors for a mark. The Smash crate installs
@@ -56,42 +55,33 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "mark"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Mark::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: TICK.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: StatusTickPort::KEY, selector: MARKED.into() },
                 reads: vec![InPlayPort::KEY],
                 writes: vec![Mark::KEY],
                 requests: vec![BlastPort::KEY, HoldStatusPort::KEY, StatusClockPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(tick),
+                ..EntryDescriptor::new(
+                    TICK,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: StatusTickPort::KEY, selector: MARKED.into() },
+                    tick,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: MARK_BODY.into(),
-                phase: HIT_REACTION,
-                trigger: TriggerBinding { port: StruckPort::KEY, selector: MARK_BODY.into() },
-                reads: Vec::new(),
                 writes: vec![Mark::KEY],
                 requests: vec![HoldStatusPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(mark),
+                ..EntryDescriptor::new(
+                    MARK_BODY,
+                    HIT_REACTION,
+                    TriggerBinding { port: StruckPort::KEY, selector: MARK_BODY.into() },
+                    mark,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "mark")
     }
 }
 
@@ -103,7 +93,7 @@ pub fn mark_of(struck: &Struck) -> Result<Mark, Fault> {
     if struck.striker == 0 {
         return Err(Fault::Module("a mark whose striker cannot be credited is not applied".into()));
     }
-    let number = |path: &'static str| struck.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| struck.need(path);
     let fuse_s = number("fuse_s")?;
     Ok(Mark {
         fuse_s,

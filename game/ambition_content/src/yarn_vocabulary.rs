@@ -557,8 +557,9 @@ fn ask_named(world: &mut World, alias: &str, id: &str, name: String) -> Conditio
         return ConditionOutcome::unanswerable("no condition catalog in this composition");
     }
     let asked_by = asking_node(world);
+    let room = ambition_conversation::speaking_room(world);
     let outcome = world.resource_scope::<ConditionCatalog, _>(|world, catalog| {
-        catalog.evaluate(world, &condition, &[AuthoredArg::Name(name.clone())], &asked_by)
+        catalog.evaluate_in(world, &condition, room, &[AuthoredArg::Name(name.clone())], &asked_by)
     });
     if let ConditionOutcome::Unanswerable(reason) = &outcome {
         bevy::log::warn!(

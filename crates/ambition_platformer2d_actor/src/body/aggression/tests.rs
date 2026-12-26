@@ -34,7 +34,7 @@ fn spawn_anonymous_npc(app: &mut App) -> bevy::prelude::Entity {
         },
     );
     // Peaceful actor = the unified enemy cluster with peaceful tuning.
-    let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
         "alice",
         "Alice",
         aabb,
@@ -87,7 +87,7 @@ fn a_body_with_no_provoked_policy_cannot_be_provoked() {
 /// below so both bodies reach the world through the same components.
 fn spawn_actor_from_seed(
     app: &mut App,
-    seed: ambition_body_seed::ActorClusterSeed,
+    seed: ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed,
     id: &str,
     aabb: ae::Aabb,
     interactable: ambition_interaction::Interactable,
@@ -393,7 +393,7 @@ fn spawn_character_npc(
     // The provocation reads the published cast and the worn character, so the
     // fixture publishes one and wears the other.
     app.insert_resource(cast.clone());
-    let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc_in(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc_in(&sprite_content,
         &Default::default(),
         Some(cast),
         "parrot",

@@ -16,7 +16,7 @@ use super::gate_portal_visuals::{GatePart, GateProps};
 use super::primitives::PropVisual;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{
-    GatePortalPhase, GatePortalPhases, PORTAL_CLOSING_DURATION_SECS,
+    GatePortalPhases, ShutterPhase, GATE_PORTAL_TIMES,
 };
 use ambition_sfx::{ids, SfxEmissionContext, SfxLoopKey, SfxLoopWriter, SfxMessage, SfxWriter};
 use ambition_sim_view::PassageViews;
@@ -24,7 +24,7 @@ use ambition_sim_view::PassageViews;
 /// The hum swells in under the opening cue's bloom and tail.
 pub const WORMHOLE_HUM_FADE_IN_SECS: f32 = 1.2;
 /// The hum fades with the membrane's closing row.
-pub const WORMHOLE_HUM_FADE_OUT_SECS: f32 = PORTAL_CLOSING_DURATION_SECS;
+pub const WORMHOLE_HUM_FADE_OUT_SECS: f32 = GATE_PORTAL_TIMES.close_s;
 
 /// A drawn gate: the live room its membrane is in, and its zone.
 type Gate = (Option<LiveRoomInstance>, String);
@@ -35,7 +35,7 @@ pub struct GateAudioMemory {
     /// The audio context the memory belongs to; a new one starts it afresh.
     owner: Option<ambition_sfx::AudioContextOwner>,
     /// Each drawn gate's phase as last heard.
-    phases: HashMap<Gate, GatePortalPhase>,
+    phases: HashMap<Gate, ShutterPhase>,
     /// Gates whose hum is held.
     humming: HashSet<Gate>,
     /// The bodies each gate was taking in (`swallow`) or giving out (`emit`).
@@ -47,8 +47,8 @@ pub fn wormhole_hum_key(gate: &Gate) -> SfxLoopKey {
     SfxLoopKey(ambition_sfx::fnv1a_64_str(&format!("world.wormhole.hum/{:?}/{}", gate.0, gate.1)))
 }
 
-fn hums(phase: GatePortalPhase) -> bool {
-    matches!(phase, GatePortalPhase::Opening { .. } | GatePortalPhase::On)
+fn hums(phase: ShutterPhase) -> bool {
+    matches!(phase, ShutterPhase::Opening { .. } | ShutterPhase::Open)
 }
 
 /// Play the wormhole cues from the gates' phases and passages.
@@ -78,7 +78,7 @@ pub fn sync_gate_portal_audio(
         *memory = GateAudioMemory { owner, ..default() };
     }
 
-    let mut drawn: HashMap<Gate, (GatePortalPhase, ambition_sfx::SfxEmitter)> = HashMap::new();
+    let mut drawn: HashMap<Gate, (ShutterPhase, ambition_sfx::SfxEmitter)> = HashMap::new();
     for (entity, zone) in gates.of(GatePart::Membrane) {
         let Ok((prop, transform)) = membranes.get(*entity) else { continue };
         let room = rooms.of(*entity);
@@ -93,8 +93,8 @@ pub fn sync_gate_portal_audio(
     }
 
     for (gate, (phase, emitter)) in &drawn {
-        let opened = matches!(phase, GatePortalPhase::Opening { .. })
-            && memory.phases.get(gate).is_some_and(|before| !matches!(before, GatePortalPhase::Opening { .. }));
+        let opened = matches!(phase, ShutterPhase::Opening { .. })
+            && memory.phases.get(gate).is_some_and(|before| !matches!(before, ShutterPhase::Opening { .. }));
         if opened {
             if let Some(sfx) = sfx.as_mut() {
                 sfx.write(SfxMessage::Play { id: ids::WORLD_WORMHOLE_OPEN, emitter: *emitter });
@@ -188,7 +188,7 @@ mod tests {
             .id()
     }
 
-    fn set_phase(app: &mut App, phase: GatePortalPhase) {
+    fn set_phase(app: &mut App, phase: ShutterPhase) {
         *app.world_mut().resource_mut::<GatePortalPhases>().phase_mut(ZONE) = phase;
     }
 
@@ -224,13 +224,13 @@ mod tests {
         app.update();
         assert!(played(&mut app).is_empty(), "a shut gate is silent");
 
-        set_phase(&mut app, GatePortalPhase::Opening { elapsed: 0.0 });
+        set_phase(&mut app, ShutterPhase::Opening { elapsed: 0.0 });
         app.update();
         assert_eq!(played(&mut app), vec![ids::WORLD_WORMHOLE_OPEN]);
 
-        set_phase(&mut app, GatePortalPhase::Opening { elapsed: 0.3 });
+        set_phase(&mut app, ShutterPhase::Opening { elapsed: 0.3 });
         app.update();
-        set_phase(&mut app, GatePortalPhase::On);
+        set_phase(&mut app, ShutterPhase::Open);
         app.update();
         assert!(played(&mut app).is_empty(), "the opening cue plays once per opening");
     }
@@ -244,14 +244,14 @@ mod tests {
         app.update();
         assert!(!holds(&hum(&mut app)), "a shut gate does not hum");
 
-        set_phase(&mut app, GatePortalPhase::Opening { elapsed: 0.0 });
+        set_phase(&mut app, ShutterPhase::Opening { elapsed: 0.0 });
         app.update();
         assert!(holds(&hum(&mut app)), "the hum swells in with the opening");
-        set_phase(&mut app, GatePortalPhase::On);
+        set_phase(&mut app, ShutterPhase::Open);
         app.update();
         assert!(holds(&hum(&mut app)), "the open gate keeps humming");
 
-        set_phase(&mut app, GatePortalPhase::Closing { elapsed: 0.0 });
+        set_phase(&mut app, ShutterPhase::Closing { elapsed: 0.0 });
         app.update();
         let closing = hum(&mut app);
         assert!(!holds(&closing));
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn a_gate_is_heard_only_while_its_membrane_is_drawn() {
         let mut app = app();
-        set_phase(&mut app, GatePortalPhase::On);
+        set_phase(&mut app, ShutterPhase::Open);
         let membrane = draw_membrane(&mut app);
         app.update();
         assert!(played(&mut app).is_empty(), "a gate found open does not play its opening");
@@ -287,7 +287,7 @@ mod tests {
     fn enter_plays_on_swallow_and_exit_on_emit() {
         let mut app = app();
         draw_membrane(&mut app);
-        set_phase(&mut app, GatePortalPhase::On);
+        set_phase(&mut app, ShutterPhase::Open);
         app.update();
         played(&mut app);
 
@@ -318,7 +318,7 @@ mod tests {
     fn the_wormhole_hum_uses_its_world_region_and_fades_beyond_it() {
         let mut app = app();
         draw_membrane(&mut app);
-        set_phase(&mut app, GatePortalPhase::On);
+        set_phase(&mut app, ShutterPhase::Open);
         app.update();
         let requests = app.world_mut().resource_mut::<Messages<OwnedSfxLoopMessage>>().drain().collect::<Vec<_>>();
         let emitter = requests.iter().find_map(|request| match request.request {

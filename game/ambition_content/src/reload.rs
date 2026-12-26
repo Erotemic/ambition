@@ -775,6 +775,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_particle_looks,
     },
     PackDerivedFamily {
+        domain: ambition_sprite_sheet::rooflines::SCHEMA,
+        publish: publish_rooflines,
+    },
+    PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
         publish: publish_room_rules,
     },
@@ -1572,6 +1576,12 @@ pub(crate) fn publish_particle_looks(world: &mut bevy::ecs::world::World, pack: 
         ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms,
         pack,
     );
+}
+
+/// State where rain lands on the drawn houses.
+pub(crate) fn publish_rooflines(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
+    use ambition_sprite_sheet::rooflines::{Rooflines, SCHEMA};
+    world.insert_resource(ambition_content_pack::lowered_rules::<Rooflines>(pack, SCHEMA).cloned().unwrap_or_default());
 }
 
 /// The mode of the platform-fighter stages where Ambition's cast are guests.
@@ -2548,9 +2558,16 @@ pub fn register(app: &mut bevy::prelude::App) {
             // `crate::content_watch::yarn`. Only where a project is loaded.
             #[cfg(all(feature = "ui", not(feature = "static_content")))]
             {
+                let pack = crate::pack::select(app.world_mut());
+                // The files are under the root of the pack that states them.
+                let root = if crate::dialogue::yarn::states_dialogue(&pack) && !pack.root.as_os_str().is_empty() {
+                    pack.root.clone()
+                } else {
+                    crate::pack::source_root()
+                };
                 app.insert_resource(crate::content_watch::YarnSourceWatch::new(
-                    crate::pack::source_root(),
-                    crate::dialogue::yarn::yarn_sources().iter().map(|(name, _)| (*name).to_string()),
+                    root,
+                    crate::dialogue::yarn::yarn_files(&pack).iter().map(|file| file.path.clone()),
                 ));
                 app.add_systems(
                     bevy::prelude::Update,

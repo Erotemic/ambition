@@ -3,7 +3,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
 
 /// The authored effect key. Namespaced like every other smash technique so an
 /// unrecognised key falls through other rulesets untouched.
@@ -64,32 +63,10 @@ pub fn mine_held_item_refs(effect: &crate::EffectRef) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Author the mine technique on a move timeline. The ruleset decides whether the event places a mine or detonates the owner's armed mine.
-///
-/// # Panics
-///
-/// Panics if `at_s` is after the move duration.
-pub fn author_place_mine(mut spec: MoveSpec, at_s: f32, params: PlaceMineParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` places its mine at {at_s}s but only lasts {}s, so the mine \
-         would never appear and the move would spend a recovery to do nothing",
-        spec.id,
-        spec.duration_s,
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: PLACE_MINE.to_string(),
-            params: ParamValue::from_typed(&params).expect("place-mine params serialize"),
-        }),
-    });
-    spec
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ParamValue;
     use crate::smash_bomb::{check_drop_bomb_params, DropBombParams};
     use crate::smash_mark::{check_mark_body_params, MarkBodyParams};
 

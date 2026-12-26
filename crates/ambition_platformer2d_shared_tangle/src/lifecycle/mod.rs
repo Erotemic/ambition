@@ -95,7 +95,7 @@ pub use room_instance::{
 };
 pub use round::{
     ActiveRoundScope, RoundScopeId, RoundScopePlugin,
-    RoundScopedEntity, RoundSpawnScope,
+    RoundScopeSet, RoundScopedEntity, RoundSpawnScope,
     despawn_departed_round_entities,
 };
 pub use session::{

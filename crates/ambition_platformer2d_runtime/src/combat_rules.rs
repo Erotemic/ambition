@@ -41,9 +41,11 @@ pub fn project_combat_rules(
         (
             bevy::prelude::Entity,
             &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+            Option<&ambition_combat::rules::RoomCombatTuning>,
         ),
         bevy::prelude::With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
     >,
+    current: Option<Res<ambition_combat::rules::ResolvedCombatTuning>>,
 ) {
     // `Option` on both baselines: a minimal headless world that never stands
     // up the tuning resources still resolves, and `resolve_over` says what an
@@ -67,11 +69,16 @@ pub fn project_combat_rules(
         }
         resolved
     };
-    commands.insert_resource(resolve(ambition_platformer2d_world::scoped_rules::ActiveRoom::NoRoom));
-    for (root, room) in &roots {
-        commands
-            .entity(root)
-            .insert(ambition_combat::rules::RoomCombatTuning(resolve(rule_rooms.of(*room))));
+    // Written only when the answer moves, so a reader can ask what changed.
+    let of_no_room = resolve(ambition_platformer2d_world::scoped_rules::ActiveRoom::NoRoom);
+    if current.as_deref() != Some(&of_no_room) {
+        commands.insert_resource(of_no_room);
+    }
+    for (root, room, standing) in &roots {
+        let tuning = ambition_combat::rules::RoomCombatTuning(resolve(rule_rooms.of(*room)));
+        if standing != Some(&tuning) {
+            commands.entity(root).insert(tuning);
+        }
     }
 }
 

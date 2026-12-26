@@ -275,14 +275,6 @@ pub fn apply_contact_harm(
             if !volume.strict_intersects(victim_body) {
                 continue;
             }
-            // Thrown away from the striker along the world side axis. A contact
-            // that produced no separation would leave the victim inside the
-            // volume, taking the hit again the moment its i-frames lapse.
-            let dir = if victim_body.center().x >= kin.pos.x {
-                1.0
-            } else {
-                -1.0
-            };
             hit_events.write(HitEvent { status: None,
                 origin: None,
                 properties: Default::default(),
@@ -299,7 +291,11 @@ pub fn apply_contact_harm(
                 knockback: Some(HitKnockback {
                     // An ordinary hit: it stuns.
                     reaction: ambition_platformer2d_core::hit_response::HitReaction::Strike,
-                    dir,
+                    // No side stated: `knockback_velocity` throws the victim
+                    // away from `source_pos` along the victim's own side, which
+                    // is not world X on a wall. A contact that gave no
+                    // separation would hit again when the i-frames end.
+                    dir: 0.0,
                     magnitude: HitKnockbackMagnitude::FeelScale(harm.knockback),
                     source_pos: kin.pos,
                     impact_pos: victim_body.center(),

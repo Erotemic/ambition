@@ -276,6 +276,13 @@ fn aggregate(fragments: &[LoweredFragment<'_>], out: &mut AggregateOutcome) {
             );
         }
     }
+    for (id, problem) in cast.resolve_heights() {
+        out.report(
+            AggregateOutcome::refusal(DiagnosticCode::MalformedSource, format!("character `{id}`: {problem}"))
+                .in_source(stated_in.get(&id).copied().unwrap_or_default())
+                .at_field("height_cm"),
+        );
+    }
     for finding in findings(&cast) {
         if !needs_the_whole_cast(&finding.kind) {
             continue;

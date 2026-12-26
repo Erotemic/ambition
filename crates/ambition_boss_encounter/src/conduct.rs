@@ -93,20 +93,14 @@ pub fn queue_boss_conducts(
     if time.sim_dt() <= 0.0 {
         return;
     }
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == BossConductPort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
+    let bound = admitted.0.bound_on(&BossConductPort::KEY);
     if bound.is_empty() {
         return;
     }
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
     for (boss, config, attack, kin, health, encounter, target, side, driven, aggression) in &bosses {
         // A yielded boss is out of its fight: nothing conducts it.
-        if !bound.contains(&config.behavior.id.as_str()) || crate::has_yielded(aggression) {
+        if !bound.contains(config.behavior.id.as_str()) || crate::has_yielded(aggression) {
             continue;
         }
         // The boss it wakes after, by placement id, in its own live room: its
@@ -189,6 +183,16 @@ pub fn queue_boss_conducts(
     }
 }
 
+/// Did `boss` call the body that has this `origin`? Two live rooms of one
+/// definition have a boss with the same id, so the room is part of the answer.
+pub(crate) fn called_by(
+    (boss, boss_room): (&ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+    (origin, room): (&ambition_platformer2d_shared_tangle::construction::SpawnOrigin, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+) -> bool {
+    matches!(origin, ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss)
+        && room == boss_room
+}
+
 /// Read the actual summoned bodies of this boss, in its live room.
 /// Use spawn provenance, not the shared boss behavior ID, for ownership.
 pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::BossRoster> {
@@ -200,8 +204,7 @@ pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_p
     let owner = world.get::<SimId>(scope)?;
     let room = world.get::<InRoomInstance>(scope);
     let mut summons: Vec<BossSummonView> = world.iter_entities().filter_map(|body| {
-        if !matches!(body.get::<SpawnOrigin>(), Some(SpawnOrigin::Dynamic { parent, .. }) if parent == owner)
-            || body.get::<InRoomInstance>() != room
+        if !called_by((owner, room), (body.get::<SpawnOrigin>()?, body.get::<InRoomInstance>()))
             || body.get::<EncounterMob>()?.encounter_id != config.behavior.id
         { return None; }
         let id = &body.get::<FeatureId>()?.0;
@@ -346,7 +349,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
 }
 
 /// The body a boss conducts besides its own: the one it fights beside (its
-/// room's `fights_beside`, `RoomSpec::boss_partners`: a member of its fight,
+/// room's `fights_beside`, `BossSpawnSpec::fights_beside`: a member of its fight,
 /// which nothing carries or steers), else the mount it rides. GNU-ton
 /// conducts the giant he fights beside; a rider-boss conducts its mount.
 #[derive(bevy::ecs::system::SystemParam)]
@@ -370,7 +373,7 @@ impl ConductedHosts<'_, '_> {
     /// The body `boss` fights beside, in its live room.
     pub fn partner_of(&self, boss: Entity) -> Option<Entity> {
         let (_, config, room) = self.bosses.get(boss).ok()?;
-        let partner = self.specs.as_ref()?.spec_of(boss)?.boss_partner_of(&config.id)?;
+        let partner = self.specs.as_ref()?.spec_of(boss)?.boss_spec(&config.id)?.fights_beside.as_deref()?;
         let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
         self.bodies.iter().find(|(_, id, at)| **id == wanted && *at == room).map(|(body, ..)| body)
     }
@@ -387,7 +390,7 @@ impl ConductedHosts<'_, '_> {
 pub fn conducted_host(world: &World, boss: Entity) -> Option<(Entity, bool)> {
     let partner = (|| {
         let config = world.get::<BossConfig>(boss)?;
-        let partner = ambition_platformer2d_world::rooms::live_room_spec_of(world, boss)?.boss_partner_of(&config.id)?;
+        let partner = ambition_platformer2d_world::rooms::live_room_spec_of(world, boss)?.boss_spec(&config.id)?.fights_beside.as_deref()?;
         let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
         let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(boss).copied();
         let mut bodies = world.try_query::<(

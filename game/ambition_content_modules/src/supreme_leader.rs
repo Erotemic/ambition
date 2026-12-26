@@ -50,13 +50,14 @@ use ambition_boss_special_port::{
     SummonSide,
 };
 use ambition_combat_port::{
-    BodySound, BodySoundPort, Burst, BurstPort, CuePort, CameraShake, CameraShakePort, HeldRay, HeldRayPort, Lightning,
-    LightningAura, LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
+    BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldRay, HeldRayPort, Lightning, LightningAura,
+    LightningAuraPort, LightningPort, RidingHitbox, RidingHitboxPort, RidingKnockback, Spot,
 };
+use crate::conduct_kit::{LivePart, ease, play, burst, shake};
 use crate::cues::{self, cue};
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
@@ -323,19 +324,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the Leader.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "supreme_leader.conductor", 1);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "supreme_leader.conductor", 2);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether
-    /// striking, seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 ticks: u32,
     /// What the strike has spent: its onset, and how many shots it has fired
     /// (lines, shells, bolts).
@@ -395,13 +391,7 @@ record! {
     44 tell_gap: f32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -452,24 +442,16 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part { mv, striking: self.part_striking, t: self.part_t, dur: self.part_dur })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        match part {
-            Some(p) => {
-                self.part_move = p.mv.code();
-                self.part_striking = p.striking;
-                self.part_t = p.t;
-                self.part_dur = p.dur;
-            }
-            None => {
-                self.part_move = 0;
-                self.part_striking = false;
-                self.part_t = 0.0;
-                self.part_dur = 0.0;
-            }
-        }
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 
     fn marks(&self) -> Vec<f32> {
@@ -494,20 +476,8 @@ impl Conductor {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "supreme_leader"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding { port: BossConductPort::KEY, selector: SUPREME_LEADER_ID.into() },
-            reads: Vec::new(),
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -526,29 +496,16 @@ pub fn module() -> ModuleDescriptor {
                 BossGuardPort::KEY,
                 BossScalePort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 64 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: SUPREME_LEADER_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "supreme_leader")
     }
-}
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn play(inv: &mut Invocation<'_>, cue: &str, at: Vec2) -> Result<(), Fault> {
-    inv.submit::<BodySoundPort>(BodySound { cue: cue.into(), at: ambition_combat_port::Place::World(at.into()) })
-}
-
-fn shake(inv: &mut Invocation<'_>, amplitude_px: f32) -> Result<(), Fault> {
-    inv.submit::<CameraShakePort>(CameraShake { amplitude_px })
-}
-
-fn burst(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32; 4], kind: &str) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: at.into(), count, speed, color, kind: kind.into() })
 }
 
 /// A line of `look` from `from` to `to`, held `hold` seconds; asked again
@@ -680,11 +637,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.hall_floor = h.floor;
         c.hall_left = h.left;
         c.hall_right = h.right;
-    }
-    if boss.alive && c.dead_for.is_some() {
-        // Brought back (the hall's life switch): a new fight, from his
-        // address, at his own size.
-        c = Conductor { hall_known: true, hall_floor: c.hall_floor, hall_left: c.hall_left, hall_right: c.hall_right, ..Default::default() };
+        // A new fight, at his own size: a body that the hall's life switch
+        // brought back has the size and the guard of its last one.
         inv.submit::<BossScalePort>(BossScale { scale: 1.0 })?;
         inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
     }
@@ -870,20 +824,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let live = match (live, prev) {
         (None, Some(p)) if !p.striking && !holding && c.tell_gap + dt <= TELL_GAP_S => {
             c.tell_gap += dt;
-            Some((p.mv, false, c.last_remaining))
+            Some((p.mv, false, c.last_remaining()))
         }
         (live, _) => {
             c.tell_gap = 0.0;
             live
         }
     };
-    let fresh = match (prev, live) {
-        (Some(prev), Some((mv, striking, remaining))) => {
-            prev.mv != mv || prev.striking != striking || remaining > c.last_remaining + 1e-3
-        }
-        (None, Some(_)) => true,
-        _ => false,
-    };
+    let fresh = live.is_some_and(|(mv, striking, remaining)| {
+        ambition_boss_special_port::BossMovePhase { mv, striking, remaining }
+            .entered_from(prev.map(|part| (part.mv, part.striking)), c.last_remaining())
+    });
     let part = match live {
         Some((mv, striking, remaining)) => {
             if fresh {
@@ -946,8 +897,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
         }
     }
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |(_, _, remaining)| remaining);
+    c.set_part(part, live.map_or(0.0, |(_, _, remaining)| remaining));
 
     // ── His guard: only while an order runs through a standing uplink ──
     let guarded = c.uplink_up

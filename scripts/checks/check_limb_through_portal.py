@@ -41,20 +41,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
-import shutil
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent.parent
-CAPTURE = REPO / "target" / "debug" / "capture_scene"
-# The gameplay view every film is drawn in (`--renderer`): plane (2D) or
-# side-on (the orthographic 2.5D card view, which must draw the same).
-RENDERER = "plane"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import capture_film  # noqa: E402
+
 
 # A channel differing by more than this is a pixel of the limb.
 DIFFERS = 24
@@ -94,24 +89,18 @@ CASES = [
 TIERS = ("low", "high")
 
 
-def film(case: Case, tier: str, folder: Path, unseen: bool) -> tuple[int, Path]:
-    name = "unseen" if unseen else "seen"
-    out = folder / name
-    out.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        str(CAPTURE), case.room, f"{case.focus[0]},{case.focus[1]}", str(out / "f.png"), "1280x720",
+def film(case: Case, tier: str, folder: Path, unseen: bool, renderer: str) -> tuple[int, Path]:
+    out = folder / ("unseen" if unseen else "seen")
+    out.mkdir()
+    options = [
         "--player-at", f"{case.player[0]},{case.player[1]}@1",
         "--warmup", str(case.first), "--frames", str(case.frames), "--stride", "1", "--tick-per-frame",
         "--camera-zoom", "debug", "--portal-effect", case.effect,
+        *(("--limbs-unseen", case.slot) if unseen else ()),
     ]
-    if unseen:
-        cmd += ["--limbs-unseen", case.slot]
-    cmd += ["--renderer", RENDERER]
-    if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
-        cmd = ["xvfb-run", "-a", *cmd]
-    env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier, RUST_LOG="warn,ambition_portal::piece_trace=debug")
-    with open(folder / f"{name}.log", "w") as log:
-        code = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=3600).returncode
+    code = capture_film.film(case.room, case.focus, out / "f.png", (1280, 720), options,
+                             log=out.with_suffix(".log"), tier=tier, renderer=renderer,
+                             rust_log="warn,ambition_portal::piece_trace=debug")
     return code, out
 
 
@@ -189,14 +178,12 @@ def measure(case: Case, folder: Path) -> dict:
     return {"ok": ok, "why": why, "median_area": median, "frames_cut": len(cut), "bad": bad}
 
 
-def run_case(case: Case, tier: str, out: Path) -> dict:
+def run_case(case: Case, tier: str, out: Path, args: argparse.Namespace) -> dict:
     folder = out / f"{case.name}_{tier}"
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
+    capture_film.fresh(folder)
     result = {"case": case.name, "what": case.what, "tier": tier, "folder": str(folder)}
     with ThreadPoolExecutor(max_workers=2) as pool:
-        films = list(pool.map(lambda unseen: film(case, tier, folder, unseen), (False, True)))
+        films = list(pool.map(lambda unseen: film(case, tier, folder, unseen, args.renderer), (False, True)))
     for code, path in films:
         if code != 0:
             return {**result, "ok": False, "why": f"capture_scene exited {code} ({path}.log)"}
@@ -205,38 +192,19 @@ def run_case(case: Case, tier: str, out: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--tiers", default=",".join(TIERS))
-    parser.add_argument("--cases", default=",".join(c.name for c in CASES))
-    parser.add_argument("--out", default=str(REPO / "target" / "limb-through-portal"))
-    parser.add_argument("--jobs", type=int, default=2, help="cases run at once; each runs two renders")
-    parser.add_argument("--build", action="store_true", help="build capture_scene first")
-    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
-                        help="the gameplay view the films are drawn in")
+    capture_film.arguments(parser, name="limb-through-portal", cases=CASES, tiers=TIERS, jobs=2)
     args = parser.parse_args()
-    global RENDERER
-    RENDERER = args.renderer
-    if args.build:
-        built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
-        if built.returncode != 0:
-            return built.returncode
-    if not CAPTURE.exists():
-        print(f"{CAPTURE} is missing: cargo build -p ambition_app_tools --features game --bin capture_scene", file=sys.stderr)
-        return 2
-    wanted = set(args.cases.split(","))
-    cases = [c for c in CASES if c.name in wanted]
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    jobs = [(case, tier) for case in cases for tier in args.tiers.split(",")]
-    with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, 3))) as pool:
-        results = list(pool.map(lambda job: run_case(job[0], job[1], out), jobs))
-    (out / "report.json").write_text(json.dumps(results, indent=2))
+    code = capture_film.ready(args)
+    if code != 0:
+        return code
+    results = capture_film.run(args, CASES, lambda case, tier, out: run_case(case, tier, out, args), most_jobs=3)
     failed = 0
     for r in results:
         mark = "ok  " if r["ok"] else "FAIL"
         detail = r.get("why") or f"median {r['median_area']:.0f} px, {r['frames_cut']} frames cut by a pair"
         print(f"{mark} {r['case']:>8} {r['tier']:<6} {r['what']}: {detail}")
         failed += not r["ok"]
-    print(f"{len(results) - failed}/{len(results)} limbs drawn whole through their pairs. Report: {out / 'report.json'}")
+    print(f"{len(results) - failed}/{len(results)} limbs drawn whole through their pairs. Report: {Path(args.out) / 'report.json'}")
     return 1 if failed else 0
 
 

@@ -52,7 +52,7 @@ CRATES = [
     # it. Added AFTER the fact rather than in the carve's own commit, which is
     # the failure this list's comment predicts — the monolith's count falls and
     # reads as a repair.
-    "ambition_body_seed",
+    "ambition_platformer2d_actor_spawn",
     # D33 cut 2b (2026-09-03): the match preparation crate. Added in the carve's
     # own window this time, which is what the comment above asks for.
     "ambition_match",

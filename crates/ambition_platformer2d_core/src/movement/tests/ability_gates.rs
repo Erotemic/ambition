@@ -1051,7 +1051,7 @@ fn a_guard_raised_out_of_a_run_plants_the_body_but_a_roll_still_travels() {
     roll.shield_held = true;
     super::update_player_with_tuning_scratch(&world, &mut rolling, roll, 1.0 / 60.0, tuning);
     assert!(
-        rolling.axis().dodge_roll_timer > 0.0,
+        rolling.axis().evade.is_on_the_floor(),
         "shield + direction did not roll, so arm 2 measures nothing"
     );
     // ⛔ MEASURED OVER THE ROLL, NOT ON ITS FIRST TICK. One tick of friction
@@ -1060,7 +1060,7 @@ fn a_guard_raised_out_of_a_run_plants_the_body_but_a_roll_still_travels() {
     // through exactly that way.
     let start = rolling.kinematics.pos.x;
     let mut ticks = 0;
-    while rolling.axis().dodge_roll_timer > 0.0 && ticks < 30 {
+    while rolling.axis().evade.is_on_the_floor() && ticks < 30 {
         super::update_player_with_tuning_scratch(&world, &mut rolling, roll, 1.0 / 60.0, tuning);
         ticks += 1;
     }
@@ -1582,13 +1582,13 @@ fn a_roll_travels_the_same_distance_however_the_button_is_released() {
         start_roll.shield_held = true;
         super::update_player_with_tuning_scratch(&world, &mut body, start_roll, 1.0 / 60.0, tuning);
         assert!(
-            body.axis().dodge_roll_timer > 0.0,
+            body.axis().evade.is_on_the_floor(),
             "the fixture never rolled, so this arm measures nothing"
         );
-        assert!(body.axis().dodge_roll_back);
+        assert!(matches!(body.axis().evade, crate::Evade::Roll { back: true, .. }));
         let start = body.kinematics.pos.x;
         let mut ticks = 0;
-        while body.axis().dodge_roll_timer > 0.0 && ticks < 40 {
+        while body.axis().evade.is_on_the_floor() && ticks < 40 {
             assert_eq!(body.kinematics.facing, -1.0);
             super::update_player_with_tuning_scratch(&world, &mut body, after, 1.0 / 60.0, tuning);
             ticks += 1;
@@ -1664,7 +1664,7 @@ fn staling_wears_an_evades_i_frames_and_leaves_its_distance_alone() {
         let start = body.kinematics.pos.x;
         let mut ticks = 0;
         let mut intangible_ticks = 0;
-        while body.axis().dodge_roll_timer > 0.0 && ticks < 40 {
+        while body.axis().evade.is_on_the_floor() && ticks < 40 {
             if crate::movement::BodyMotionFacts::from_model(&body.model, &body.effects).evading() {
                 intangible_ticks += 1;
             }
@@ -1901,7 +1901,7 @@ fn stale_forgiveness_starts_only_once_the_evade_is_over() {
     start_roll.shield_held = true;
     super::update_player_with_tuning_scratch(&world, &mut body, start_roll, 1.0 / 60.0, tuning);
     assert!(
-        body.axis().dodge_roll_timer > 0.0 && body.dodge.evades_recent > 0,
+        body.axis().evade.is_on_the_floor() && body.dodge.evades_recent > 0,
         "the fixture never rolled, so there is no forgiveness to measure"
     );
     let armed = body.dodge.stale_decay;
@@ -1912,7 +1912,7 @@ fn stale_forgiveness_starts_only_once_the_evade_is_over() {
 
     // Run the roll out. Forgiveness must not move while it is happening.
     let mut ticks = 0;
-    while body.axis().dodge_roll_timer > 0.0 && ticks < 60 {
+    while body.axis().evade.is_on_the_floor() && ticks < 60 {
         super::update_player_with_tuning_scratch(&world, &mut body, start_roll, 1.0 / 60.0, tuning);
         ticks += 1;
     }
@@ -2002,7 +2002,7 @@ fn a_ground_dash_stops_at_a_body_but_a_slow_roll_can_cross_it() {
             pose_owned_externally: false, recovery_commitment_outstanding: false,
         });
         if roll {
-            assert!(body.axis().dodge_roll_timer > 0.0);
+            assert!(body.axis().evade.is_on_the_floor());
             assert!(body.kinematics.pos.x > start.x);
         } else {
             assert!(body.axis().initial_dash_timer > 0.0);

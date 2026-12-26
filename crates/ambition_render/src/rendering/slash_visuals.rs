@@ -34,8 +34,9 @@ use ambition_platformer2d_shared_tangle::body::geometry::ReachesFrom;
 ///
 /// A character names its own sheet (`CharacterCatalogEntry::attack_vfx`),
 /// because the art is shaped to that character's hit polygon. Several
-/// characters may name the same sheet. Naming none is a valid answer with its
-/// own treatment (see `unauthored_volumes`), not a fallback to a shared sheet.
+/// characters may name the same sheet, and a kit names one for the characters
+/// that name none (`ActionSetPreset::attack_vfx`). No sheet from either is a
+/// valid answer with its own treatment (see `unauthored_volumes`).
 ///
 /// Each source is of one texture tier, so the key has the tier.
 #[derive(Resource, Default)]

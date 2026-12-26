@@ -110,9 +110,24 @@ pub struct RoomTransitionStyle {
     pub colour: Color,
     pub cover: CoverStroke,
     pub reveal: CoverStroke,
+    /// The cover is the last picture of the view (`held_frame`), and `colour`
+    /// is what the cover is where the device cannot hold one.
+    pub held: bool,
 }
 
 impl RoomTransitionStyle {
+    /// No cut: the last picture stays until the new room is drawn, and goes
+    /// over into it in `reveal_ms`. Where the device cannot hold a picture
+    /// this is [`Self::without_hold`].
+    pub const fn hold(fallback: Color, reveal_ms: u64) -> Self {
+        Self { colour: fallback, cover: CoverStroke::Cut, reveal: CoverStroke::fade(reveal_ms), held: true }
+    }
+
+    /// The style for a device that cannot hold a picture: a short fade.
+    pub const fn without_hold(self) -> Self {
+        if self.held { Self::fade(self.colour, 90, 160) } else { self }
+    }
+
     /// The default: a quick fade to black and a slightly slower fade back.
     pub const fn fade_to_black() -> Self {
         Self::fade(Color::BLACK, 180, 260)
@@ -120,17 +135,17 @@ impl RoomTransitionStyle {
 
     /// A fade to `colour` over `out_ms`, and back over `in_ms`.
     pub const fn fade(colour: Color, out_ms: u64, in_ms: u64) -> Self {
-        Self { colour, cover: CoverStroke::fade(out_ms), reveal: CoverStroke::fade(in_ms) }
+        Self { colour, cover: CoverStroke::fade(out_ms), reveal: CoverStroke::fade(in_ms), held: false }
     }
 
     /// No animation: the cover is there at once and gone at once.
     pub const fn cut(colour: Color) -> Self {
-        Self { colour, cover: CoverStroke::Cut, reveal: CoverStroke::Cut }
+        Self { colour, cover: CoverStroke::Cut, reveal: CoverStroke::Cut, held: false }
     }
 
     /// A wipe of `colour` in from `from` and off toward the far side.
     pub const fn wipe(colour: Color, from: WipeSide, millis: u64) -> Self {
-        Self { colour, cover: CoverStroke::wipe(millis, from), reveal: CoverStroke::wipe(millis, from) }
+        Self { colour, cover: CoverStroke::wipe(millis, from), reveal: CoverStroke::wipe(millis, from), held: false }
     }
 }
 
@@ -215,6 +230,11 @@ impl RoomTransitionCover {
         matches!(self.phase, CoverPhase::Revealing(_))
     }
 
+    /// Whether its picture is the view's last one, held.
+    pub fn holds(&self) -> bool {
+        self.style.held
+    }
+
     /// Start going out; it despawns itself when it is gone.
     pub fn lift(&mut self) {
         if !self.is_lifting() {
@@ -296,6 +316,9 @@ fn inverse_ease(ease: CoverEase, coverage: f32) -> f32 {
 }
 
 fn cover_colour(cover: &RoomTransitionCover) -> Color {
+    if cover.style.held {
+        return Color::NONE;
+    }
     let stroke = match cover.phase {
         CoverPhase::Revealing(_) => cover.style.reveal,
         _ => cover.style.cover,

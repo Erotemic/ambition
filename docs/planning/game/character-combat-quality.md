@@ -62,31 +62,6 @@ Sofia's work on rotations gives the techniques their structure. Oiler
 (Euler) teaches Fia the wider mathematics. Show her skill before she
 learns to use the Void. See `ambition_story/docs/storylines/characters/fia-family.md`.
 
-## Resume the fantasy roster review
-
-1. Start in `npc_review_drake`. Repeat the ground bite and the lower
-   platform take in [Drake and Kobold ledge spacing](enemy-patterns.md#drake-and-kobold-ledge-spacing).
-   The Drake has one fixed contact rectangle through its moving bite.
-   Compare the forepaw and jaw with the actual live region in both
-   facings. Keep the ledge stop and the opening after a miss.
-2. Review the rest of the dragon family in its own terrain. Use the
-   Sandbox step for the Wyvern and Hydra and open water for the Sea
-   Serpent. Check that changes in height give each body a useful choice
-   of attack. Retest the Giant Spider and Loom Spider only if related
-   wall, ceiling, or anchor behavior changes.
-3. Use the authored fantasy rooms and the prepared roster to find the
-   next bodies with missing or weak combat behavior. Use
-   [Enemy patterns](enemy-patterns.md) to locate the existing live
-   takes. Check each creature's intended response, attack range and
-   recovery. Record new live evidence in the family section below.
-
-For each selected creature, record a hit and a full-health response with
-Scout on Hard. Use Medium for a rendered warning, contact, and recovery
-sequence. When a room controls the encounter, test there as well as in
-the Sandbox. Keep renderer and Cargo jobs bounded in memory, and run
-one Cargo writer per target. The roster review stays open until the
-combat-capable fantasy characters meet the checks in section 7.
-
 ## 1. Product goal
 
 A character's attacks must express what the character is and what it can do.
@@ -128,7 +103,7 @@ physical attack has no visible art.
 | Rally checks for an attack kit and a provoked policy before it recruits a peaceful NPC. | `crates/ambition_platformer2d_actor/src/body/rally.rs` | A missing kit can also prevent an ally from helping. A nonempty move table is only a coarse indication of an offensive option. |
 | Moves have a clip, windows, gates and events. | `crates/ambition_entity_catalog/src/lib.rs` | `MoveSpec`, `MoveWindow` and `HitVolume` already express most of the proposed attacks. Use the ordinary move runtime. |
 | A clip can resolve through its fallback chain. A notice or windup can pin another row. | `crates/ambition_sim_view/src/anim_index.rs`, `crates/ambition_combat/src/telegraph_rows.rs` | A named attack can play while the actor draws a generic pose or an idle fallback. Inspect the selected row and its clock. |
-| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike while the strike has no available depiction. |
+| The pale swoosh is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike while the strike has no available depiction. |
 | `DepictedByOwner` already describes one strike. | `crates/ambition_combat/src/strike.rs` | Boss conduct paths and native hit volumes use this marker. |
 | A volume's `vfx` tag emits a slash message from the resolved hitbox. The message identifies the live strike. | `crates/ambition_combat/src/moveset/mod.rs`, `crates/ambition_render/src/rendering/slash_visuals.rs` | A prepared slash can cover its own strike. Other strikes from the same body keep their fallback. |
 
@@ -271,6 +246,37 @@ Do not reuse Scout's custom blade silhouette as universal sword art. Use
 contact feedback by surface/material when supported. Reuse the SFX and VFX
 providers and their event/limiting policies. Do not change the damage result
 when audio or rendering is disabled.
+
+#### The shared strike sheets
+
+A character that has no sheet of its own takes the one of its kit
+(`ActionSetPreset::attack_vfx` in `character_catalog.ron`). There are seven,
+all in the renderer's `shared_strike_fx.py`: `fist`, `claw`, `bite`, `peck`,
+`blade`, `servo` and `spirit`, each with `_strike_fx` after it. To give one
+character a different sheet, write `attack_vfx` on its own row. It wins.
+
+A sheet whose attack row has another name than `attack_side` needs
+`attack_clip` on the row (`attack_clip: Some("cleave")`). Without it the
+character strikes and does not move. These have no attack row to name, so they
+still stand still: Architect, Vault Keeper, Merchant Prototype, Straw Man,
+Steel Man, Curator, T-71, NDR-115, Lucy, Genghis Can and Can't, the General,
+the Pulse Voyager captain, the President's portrait and Void Star.
+
+If the picture of the attack already shows the swing, write a moveset with
+`depicted_by_owner` in place of a sheet, and put the volumes where the weapon
+goes. `movesets/pirate_heavies.ron` and
+`movesets/long_weapons.ron` are examples. Before it, the two bruisers
+hit at the chest and their hammer landed 60 units farther out.
+
+On 2026-12-26 the ground attack of 304 fighters was filmed with
+`--combat-overlay`, and the reach of the picture was compared with the live
+box. The large differences are fixed. One is open: Sir Cumference's Compass
+Sweep hits from 0.18 s, and his sword comes down at 0.30 s. The timing is
+tuned for the party of Act Zero, so change the picture and not the move.
+
+A character must state how it moves (`locomotion` or `locomotion_preset`).
+Without it the game does not register the character, and its moveset is not
+used. A content test now refuses a moveset like that.
 
 ## 4. Two small engine repairs, if the pilots need them
 

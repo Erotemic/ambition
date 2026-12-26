@@ -286,7 +286,7 @@ fn a_settings_file_predating_a_knob_still_loads_everything_else() {
     );
     assert_eq!(
         loaded.controls.right_stick_mode,
-        crate::settings::RightStickMode::Aim,
+        crate::settings::RightStickMode::default(),
         "the absent knob should read as its default"
     );
 }

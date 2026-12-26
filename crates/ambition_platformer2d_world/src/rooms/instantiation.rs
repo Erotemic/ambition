@@ -74,6 +74,10 @@ impl RoomSpec {
         }
         for spawn in &mut room.boss_spawns {
             spawn.id = named(&spawn.id);
+            let BossSpawnSpec { brain: _, present_when: _, wakes_after, wakes_when: _, fights_beside, arrives_in: _ } = &mut spawn.payload;
+            for other in [wakes_after, fights_beside].into_iter().flatten() {
+                *other = named(other);
+            }
         }
         for trigger in &mut room.encounter_triggers {
             trigger.id = named(&trigger.id);
@@ -92,16 +96,6 @@ impl RoomSpec {
         for (rider, mount) in &mut room.mount_links {
             *rider = named(rider);
             *mount = named(mount);
-        }
-        for (successor, predecessor) in room.boss_successions.iter_mut().chain(room.boss_partners.iter_mut()) {
-            *successor = named(successor);
-            *predecessor = named(predecessor);
-        }
-        for (boss, _) in room.boss_presence.iter_mut().chain(room.boss_wakes.iter_mut()) {
-            *boss = named(boss);
-        }
-        for boss in &mut room.bosses_arriving_behind {
-            *boss = named(boss);
         }
         room
     }

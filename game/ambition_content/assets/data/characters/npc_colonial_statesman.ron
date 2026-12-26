@@ -10,6 +10,8 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("thrust"),
+            attack_vfx: Some("blade_strike_fx"),
             tags: ["hub", "peaceful"],
         barks: (
             on_hit: ["This is most irregular.", "I shall have you court-martialed.", "Consider this a diplomatic incident."],

@@ -82,6 +82,7 @@ pub fn seam_in_world(
 pub fn publish_limb_seams(
     mut commands: Commands,
     views: Res<ambition_sim_view::FeatureViewIndex>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     mut bodies: Query<(
         Entity,
         &FeatureVisual,
@@ -101,7 +102,7 @@ pub fn publish_limb_seams(
         if let (Some(anchors), Some(body), Some(view)) = (
             anchors,
             spec.authored_body_box(animator.current),
-            views.get(&visual.id),
+            views.get_in(&visual.id, rooms.of(entity)),
         ) {
             let depth = place.translation().z;
             for (name, a, b) in frame_seams(anchors, frame) {

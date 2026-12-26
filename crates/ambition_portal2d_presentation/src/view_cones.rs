@@ -79,7 +79,9 @@ fn capture_render_layers(
     if let Some(band) = room_band {
         layers = layers.with(band);
     }
-    layers.with(parallax_layer)
+    layers
+        .with(ambition_platformer2d_shared_tangle::camera_layers::captured_projection_layer(room_band))
+        .with(parallax_layer)
 }
 
 /// Host seam: whether the F1 debug overlay is currently active. Portal debug

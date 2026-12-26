@@ -6,8 +6,7 @@
             manifest: "sprites/full/pirate_cutlass_viper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 175 cm.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
             default_brain: "",
             default_action_set: "peaceful",

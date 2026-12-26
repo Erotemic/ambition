@@ -6,7 +6,7 @@
             manifest: "sprites/full/authority_heavy_trooper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(73.6),
+            height_cm: Some(190.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

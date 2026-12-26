@@ -46,8 +46,9 @@ fn a_challenged_then_released_npc_keeps_the_body_it_was_built_with() {
     let npcs: Vec<(Entity, String)> = {
         let mut q = sim
             .world_mut()
-            .query_filtered::<(Entity, &ActorIdentity), With<ActorInteraction>>();
-        q.iter(sim.world()).map(|(e, id)| (e, id.id.clone())).collect()
+            .query_filtered::<(Entity, &ActorIdentity, &ambition_platformer2d::combat::moveset::ActorMoveset), With<ActorInteraction>>();
+        // The hub's dog has no attack, so it does not take a challenge.
+        q.iter(sim.world()).filter(|(.., moves)| !moves.0.moves.is_empty()).map(|(e, id, _)| (e, id.id.clone())).collect()
     };
     assert!(!npcs.is_empty(), "the start room authors no talkable NPC to provoke");
     let player_sim = {

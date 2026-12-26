@@ -267,6 +267,23 @@ Freight Clerk: The bell for a load of feathers sounds the same as the one for a 
 
 title: fantasy_alder_innkeeper
 ---
+<<if condition_pair("resident.is_owed", "dwarf_innkeeper", "@initiator")>>
+    <<if condition_pair("resident.bars", "dwarf_innkeeper", "@initiator")>>
+        Innkeeper: {owed_to("dwarf_innkeeper")} coins, and half of it is on my floor. No stew until it's put right.
+    <<else>>
+        Innkeeper: {owed_to("dwarf_innkeeper")} coins. There's a mark on the beam with your name by it. I didn't know your name, so I drew you.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "dwarf_innkeeper", "@initiator")>>
+        <<command "resident.settle" "dwarf_innkeeper" "@initiator">>
+        Innkeeper: That's fair. I'll sand you off the beam.
+    -> I could carry the firewood.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "dwarf_innkeeper" "@initiator">>
+        Innkeeper: All of it, and you stacked it where I can reach. We're even.
+    -> Later.
+        Innkeeper: The beam has been there two hundred years. It can wait.
+    <<stop>>
+<<endif>>
 Innkeeper: There is bread by the fire. The loft door opens onto the roofwalk. Keep the flour off your boots if you mean to take it.
 Innkeeper: If Tom asks, the bell in the Old Watch has been quiet all morning. I would like it to stay that way.
 ===

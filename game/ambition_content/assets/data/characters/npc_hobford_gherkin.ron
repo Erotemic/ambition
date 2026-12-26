@@ -14,6 +14,7 @@
             body_kind: Standard,
             composition: None,
             default_action_set: "striker_swipe",
+            attack_clip: Some("jab"),
             provoked_profile: Some("hobford_civilian_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(5),

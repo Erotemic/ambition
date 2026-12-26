@@ -42,13 +42,13 @@ pub(super) fn tick_dummy(habit: DummyHabit, snapshot: &BrainSnapshot, out: &mut 
     match habit {
         DummyHabit::Crouch if !stunned && snapshot.actor_on_ground => out.locomotion = LocalAxes::Y,
         DummyHabit::Jump if !stunned => {
-            out.jump_pressed = snapshot.actor_on_ground;
-            out.jump_held = true;
+            out.set_jump_pressed(snapshot.actor_on_ground);
+            out.set_jump_held(true);
         }
         DummyHabit::Guard => {
-            out.shield_held = snapshot.target_alive && foe.x.abs().max(foe.y.abs()) <= GUARD_RANGE;
+            out.set_shield_held(snapshot.target_alive && foe.x.abs().max(foe.y.abs()) <= GUARD_RANGE);
         }
-        DummyHabit::Jab => out.melee_pressed = !stunned && snapshot.own_move.is_none(),
+        DummyHabit::Jab => out.set_melee_pressed(!stunned && snapshot.own_move.is_none()),
         DummyHabit::InfluenceIn if stunned => out.locomotion = LocalAxes::new(toward, 0.0),
         DummyHabit::InfluenceOut if stunned => out.locomotion = LocalAxes::new(-toward, 0.0),
         _ => {}

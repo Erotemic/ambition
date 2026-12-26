@@ -100,6 +100,80 @@ axis_use_enum_codec!(crate::ledge_grab::LedgeGetupKind);
 axis_use_enum_codec!(crate::ledge_grab::LedgeGrabQuality);
 axis_use_enum_codec!(crate::WallHold);
 
+impl AxisField for crate::AirDodgeAim {
+    fn write_axis(&self, out: &mut Vec<u8>) {
+        match self {
+            Self::Neutral => put_u8(out, 0),
+            Self::Aimed { up } => {
+                put_u8(out, 1);
+                up.write_axis(out);
+            }
+        }
+    }
+
+    fn read_axis(r: &mut Reader<'_>) -> Option<Self> {
+        Some(match r.u8()? {
+            0 => Self::Neutral,
+            1 => Self::Aimed { up: AxisField::read_axis(r)? },
+            _ => return None,
+        })
+    }
+
+    #[inline]
+    fn same_bits(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Neutral, Self::Neutral) => true,
+            (Self::Aimed { up: a }, Self::Aimed { up: b }) => a.same_bits(b),
+            _ => false,
+        }
+    }
+}
+
+/// One tag and the fields of the variant. The three functions name each field,
+/// so an added one does not compile until each of them carries it.
+macro_rules! axis_variants {
+    ($ty:path { $($tag:literal => $variant:ident { $($field:ident / $other:ident),* }),+ $(,)? }) => {
+        impl AxisField for $ty {
+            fn write_axis(&self, out: &mut Vec<u8>) {
+                match self {
+                    $(Self::$variant { $($field),* } => {
+                        put_u8(out, $tag);
+                        $($field.write_axis(out);)*
+                    })+
+                }
+            }
+
+            fn read_axis(r: &mut Reader<'_>) -> Option<Self> {
+                Some(match r.u8()? {
+                    $($tag => Self::$variant { $($field: AxisField::read_axis(r)?),* },)+
+                    _ => return None,
+                })
+            }
+
+            #[inline]
+            fn same_bits(&self, other: &Self) -> bool {
+                match (self, other) {
+                    $((Self::$variant { $($field),* }, Self::$variant { $($field: $other),* }) => {
+                        true $(&& $field.same_bits($other))*
+                    })+
+                    _ => false,
+                }
+            }
+        }
+    };
+}
+
+axis_variants!(crate::Evade {
+    0 => None {},
+    1 => Roll { left / b_left, push / b_push, back / b_back },
+    2 => Spot { left / b_left },
+    3 => Air { left / b_left, push / b_push, aim / b_aim },
+    4 => RollRecovery { left / b_left, back / b_back },
+    5 => SpotRecovery { left / b_left },
+    6 => AirRecovery { left / b_left, aim / b_aim },
+    7 => LandingLag { left / b_left },
+});
+
 axis_fields!(crate::AxisManeuverState {
     coyote_timer,
     drop_through_timer,
@@ -115,18 +189,11 @@ axis_fields!(crate::AxisManeuverState {
     buffer_burst,
     buffer_blink,
     dash_timer,
-    blink_hold_active,
-    blink_hold_timer,
-    blink_aiming,
-    blink_aim_offset,
-    blink_release_pending,
-    blink_pending_dir,
+    blink,
     blink_grace_timer,
     held_velocity_timer,
-    dodge_roll_timer,
+    evade,
     evade_invuln_timer,
-    dodge_roll_push,
-    dodge_roll_back,
     jab_locks,
     initial_dash_timer,
     initial_dash_dir,
@@ -136,13 +203,6 @@ axis_fields!(crate::AxisManeuverState {
     air_jump_rise_owned,
     ledge_invuln_timer,
     ledge_vulnerable_timer,
-    spot_dodging,
-    air_dodge_timer,
-    air_dodge_push,
-    air_dodge_endlag_timer,
-    air_dodge_directional,
-    air_dodge_up,
-    dodge_roll_endlag_timer,
     tumble_timer,
     tumble_until_landing,
     tumble_untechable,
@@ -162,6 +222,13 @@ axis_fields!(crate::AxisManeuverState {
     running,
     flight_phase,
     phased_jump,
+});
+
+axis_fields!(crate::BlinkHold {
+    held_for,
+    quick_dir,
+    aim,
+    released,
 });
 
 axis_fields!(crate::PhasedJumpState {
@@ -204,3 +271,35 @@ axis_fields!(crate::LedgeGrabState {
     momentum_at_grab,
     grab_quality,
 });
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{AirDodgeAim, Evade, Vec2};
+
+    #[test]
+    fn each_evade_reads_back_as_it_was_written_and_no_two_look_the_same() {
+        let push = Vec2::new(3.0, -4.0);
+        let evades = [
+            Evade::None,
+            Evade::Roll { left: 0.2, push: 300.0, back: false },
+            Evade::Roll { left: 0.2, push: 300.0, back: true },
+            Evade::Spot { left: 0.2 },
+            Evade::Air { left: 0.2, push, aim: AirDodgeAim::Neutral },
+            Evade::Air { left: 0.2, push, aim: AirDodgeAim::Aimed { up: 0.0 } },
+            Evade::RollRecovery { left: 0.2, back: true },
+            Evade::SpotRecovery { left: 0.2 },
+            Evade::AirRecovery { left: 0.2, aim: AirDodgeAim::Aimed { up: -1.0 } },
+            Evade::LandingLag { left: 0.2 },
+        ];
+        for (at, evade) in evades.iter().enumerate() {
+            let mut bytes = Vec::new();
+            evade.write_axis(&mut bytes);
+            let read = Evade::read_axis(&mut Reader::new(&bytes)).expect("it reads back");
+            assert_eq!(read, *evade);
+            for (other_at, other) in evades.iter().enumerate() {
+                assert_eq!(evade.same_bits(other), at == other_at, "{evade:?} against {other:?}");
+            }
+        }
+    }
+}

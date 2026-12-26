@@ -1900,9 +1900,6 @@
                                 stance: Airborne,
                                 recovery: r#None,
                                 roots_steering: false,
-                                recovery_route: Some(Teleport(
-                                    distance: 250.0,
-                                )),
                                 costs: [],
                                 when_refused: None,
                             ),

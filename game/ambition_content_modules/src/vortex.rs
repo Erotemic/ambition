@@ -13,7 +13,7 @@ use ambition_combat_port::{
     PullBodiesPort, SpawnModuleEntityPort, WieldedUsePort, Wielder,
 };
 use ambition_extension_sdk::{
-    phases::MODULE_ENTITY_TICK, record, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
+    phases::MODULE_ENTITY_TICK, record, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use bevy_math::Vec2;
@@ -49,21 +49,16 @@ pub fn module() -> ModuleDescriptor {
     module.entries[0].key = "cast".into();
     module.schemas.push(Well::schema());
     module.entries.push(EntryDescriptor {
-        replies: Vec::new(),
-        key: "well".into(),
-        phase: MODULE_ENTITY_TICK,
-        trigger: TriggerBinding {
-            port: ModuleEntityTickPort::KEY,
-            selector: ITEM.into(),
-        },
-        reads: Vec::new(),
         writes: vec![Well::KEY],
         requests: vec![PullBodiesPort::KEY, EndModuleEntityPort::KEY],
-        after: Vec::new(),
         limits: Limits { max_requests: 2 },
         // A living well is never idle.
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(well),
+        ..EntryDescriptor::new(
+            "well",
+            MODULE_ENTITY_TICK,
+            TriggerBinding { port: ModuleEntityTickPort::KEY, selector: ITEM.into() },
+            well,
+        )
     });
     module
 }

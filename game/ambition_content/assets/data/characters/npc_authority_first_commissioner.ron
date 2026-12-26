@@ -7,8 +7,7 @@
             manifest: "sprites/full/authority_first_commissioner_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 184 cm.
-            standing_height: Some(71.3),
+            height_cm: Some(184.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

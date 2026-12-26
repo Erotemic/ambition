@@ -98,7 +98,7 @@ fn crowd(count: usize, workload: Workload) -> App {
         };
         let pos = ae::Vec2::new(x, 128.0 + (index / 32) as f32 * 128.0);
         let id = format!("crowd-{index:05}");
-        let seed = ambition_body_seed::ActorClusterSeed::new(&sprites, id.clone(), id.clone(),
+        let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprites, id.clone(), id.clone(),
             ae::Aabb::new(pos, ae::Vec2::new(11.0, 19.0)),
             ambition_entity_catalog::placements::CharacterBrain::Custom("stand_still".into()), &[]);
         let mut brain = match workload {
@@ -134,7 +134,7 @@ fn crowd(count: usize, workload: Workload) -> App {
 fn state(app: &mut App) -> (u64, usize, f64) {
     use std::fmt::Write;
     let mut query = app.world_mut().query::<(&SimId,
-        ambition_body_seed::clusters::ActorClusterQueryDataReadOnly,
+        ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnly,
         &ae::MotionModel, &Brain, &Travel, &ActorControl, &ae::BodyFrameOutput,
         &ambition_characters::actor::BodyCombat, &ActorTarget, &ae::CenteredAabb, &ae::BodyMotionFacts)>();
     let mut rows: Vec<_> = query.iter(app.world()).map(|(id, body, model, brain, travel,

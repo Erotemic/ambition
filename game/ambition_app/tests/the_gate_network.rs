@@ -162,7 +162,7 @@ pub(crate) fn dial_chevrons(sim: &mut Platformer2dSimHarness, ring: &str, addres
 }
 
 pub(crate) fn portal_on(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
-    sim.world().resource::<GatePortalPhases>().allows_traversal(ring)
+    sim.world().resource::<GatePortalPhases>().is_open(ring)
 }
 
 /// Walk into the ring `ring` and press Interact until the room changes.
@@ -299,16 +299,16 @@ pub(crate) fn a_redial_closes_the_open_wormhole_and_opens_a_new_one() {
         if phases.last() != Some(&phase) {
             phases.push(phase);
         }
-        if (phase == "closing" || phase == "off") && network(&mut sim).route_from(HUB_RING).is_some() {
+        if (phase == "closing" || phase == "shut") && network(&mut sim).route_from(HUB_RING).is_some() {
             routed_while_shut = true;
         }
-        if phase == "on" && phases.len() > 1 {
+        if phase == "open" && phases.len() > 1 {
             break;
         }
         sim.step(AgentAction::default());
     }
     // `dial` steps once, so the first phase read is the one after the dial.
-    assert_eq!(phases, ["closing", "off", "opening", "on"], "the ring's phases after the redial");
+    assert_eq!(phases, ["closing", "shut", "opening", "open"], "the ring's phases after the redial");
     assert!(!routed_while_shut, "the ring routed while its old wormhole closed");
     let far = network(&mut sim).route_from(HUB_RING).map(|route| route.far_room.to_string());
     assert_eq!(far.as_deref(), Some("primeval_trailhead"), "the reopened ring's destination");

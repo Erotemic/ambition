@@ -21,6 +21,13 @@ pub struct FillMeterParams {
     pub amount: f32,
 }
 
+/// Hydrate the params and refuse a fill that adds nothing.
+pub fn check_fill_meter_params(params: &crate::ParamValue) -> Result<(), String> {
+    crate::check_params(params, |fill: &FillMeterParams| {
+        crate::broken_rules([(fill.amount > 0.0, format!("`amount` is {}, so the move fills nothing", fill.amount))])
+    })
+}
+
 /// Independent sources that fill or drain a fighter's Limit meter.
 /// All sources default to zero, so a ruleset opts into only the policies it needs.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

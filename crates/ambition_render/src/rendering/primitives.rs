@@ -82,7 +82,7 @@ pub struct BlockVisual {
 /// This visual's art, chosen by the game instead of by its kind.
 ///
 /// A room visual resolves its art from its kind alone
-/// (`block_tile_sprite(Solid) -> SolidTile`, `loading_zone_sprite(Door) ->
+/// (`block_tile_sprite(Solid) -> SolidTile`, a `Door` zone ->
 /// DoorZone`), so a bonus block, a used bonus block, and a wall would share
 /// one texture, and every door would be one door. `art_color` can only say
 /// "no art yet" (a flat quad). The identity can also change during play (a
@@ -157,7 +157,7 @@ pub struct SpatialSceneryDepth(pub f32);
 /// Tag on the portal and gate-ring visuals so `animate_characters` and
 /// `animate_props` skip them. Otherwise the generic animator sets `Idle`
 /// every frame and overrides the row the gate-portal systems request from
-/// `GatePortalPhase`. Those systems own these entities' animator request,
+/// `ShutterPhase`. Those systems own these entities' animator request,
 /// frame tick, and atlas index.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PortalSprite;

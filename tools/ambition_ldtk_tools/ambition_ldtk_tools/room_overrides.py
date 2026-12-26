@@ -37,8 +37,9 @@ def path_for(world: Path) -> Path:
     return world.with_name(world.stem + ".overrides.json")
 
 
-def load(world: Path) -> dict[str, list[dict]]:
-    path = path_for(world)
+def load(world: Path, path: Path | None = None) -> dict[str, list[dict]]:
+    """The edits of `world`'s rooms, from its file (or `path`, a staged copy)."""
+    path = path or path_for(world)
     if not path.exists():
         return {}
     doc = json.loads(path.read_text())

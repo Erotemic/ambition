@@ -116,7 +116,7 @@ fn strike_frame(
     let mut frame = ActorControlFrame::neutral();
     frame.velocity_target = ae::WorldVec2(velocity_target);
     frame.facing = host.material.project_facing(host.facing, ae::AccelerationFrame::new(gravity_dir).side);
-    frame.melee_pressed = striking && onset;
+    frame.set_melee_pressed(striking && onset);
     frame
 }
 

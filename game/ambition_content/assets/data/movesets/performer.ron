@@ -2254,7 +2254,7 @@
                                             launch_dir: Some((0.0, -1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: None,
+                                            vfx: None, depicted_by_owner: true,
                                             hit_sfx: None,
                                         ),
                                     ],

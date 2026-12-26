@@ -37,6 +37,7 @@ pub mod saddle_point;
 pub mod seismic_stomp;
 pub mod sentry;
 pub mod shockwave;
+mod conduct_kit;
 mod strike;
 pub mod supreme_leader;
 pub mod trex;

@@ -19,7 +19,7 @@ use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::combat::death_rules::OutOfPlay;
 use ambition_platformer2d::engine_core::movement::sweep_ball;
-use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_bool, put_f32, put_str, put_u8};
+use ambition_platformer2d::engine_core::snapshot::{checksum_bytes, put_bool, put_f32, put_str, put_u64, put_u8};
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::platformer::gravity::GravityCtx;
 use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, RoomFreeze, RoomInstanceRoot};
@@ -57,6 +57,12 @@ const FLUTTER: f32 = 95.0;
 const SWAY: f32 = 46.0;
 /// A card that is still in the air after this long lands by the player.
 const LONGEST: f32 = 12.0;
+/// After this many ticks in which nobody takes a card, the rest come to where
+/// the player stood: a card can lie on a ledge or in a pit that no body here
+/// can get to, and one such card would keep the game open.
+const FORGOTTEN: u64 = 40 * 60;
+/// How fast the forgotten cards spread from there.
+const SPREAD: f32 = 110.0;
 
 /// One card on its way down, or on the floor.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -77,12 +83,15 @@ pub struct Scatter {
     pub cards: Vec<Thrown>,
     /// Where the player stood, which a body can reach.
     home: [f32; 2],
+    /// The tick of the throw, or of the last card taken. `None` after the
+    /// forgotten cards came back.
+    since: Option<u64>,
 }
 
 impl Scatter {
     /// A deck thrown up from `from`, for a player at `home`. `up` is away from
     /// the ground.
-    pub fn new(thrower: &str, from: Vec2, home: Vec2, up: Vec2, seed: u64) -> Self {
+    pub fn new(thrower: &str, from: Vec2, home: Vec2, up: Vec2, seed: u64, tick: u64) -> Self {
         let mut dice = ChaCha8Rng::seed_from_u64(seed);
         let mut deck = full_deck();
         shuffle(&mut dice, &mut deck);
@@ -91,7 +100,7 @@ impl Scatter {
             let vel = across * between(&mut dice, -620.0, 620.0) + up * between(&mut dice, 90.0, 430.0);
             Thrown { card, at: from.to_array(), vel: vel.to_array(), age: 0.0, lies: false }
         });
-        Self { thrower: thrower.to_owned(), cards: cards.collect(), home: home.to_array() }
+        Self { thrower: thrower.to_owned(), cards: cards.collect(), home: home.to_array(), since: Some(tick) }
     }
 }
 
@@ -113,6 +122,7 @@ impl ScatteredDeck {
             for value in scatter.home {
                 put_f32(&mut bytes, value);
             }
+            put_u64(&mut bytes, scatter.since.unwrap_or(u64::MAX));
             for thrown in &scatter.cards {
                 put_u8(&mut bytes, thrown.card.index());
                 put_bool(&mut bytes, thrown.lies);
@@ -202,7 +212,7 @@ pub fn throw_a_deck(world: &mut World, player: Entity, thrower: &str) -> Result<
     };
     let tick = world.get_resource::<SimTick>().map_or(0, |tick| tick.0);
     let seed = checksum_bytes(format!("fifty_two/{thrower}/{tick}").as_bytes());
-    let scatter = Scatter::new(thrower, from, home, up, seed);
+    let scatter = Scatter::new(thrower, from, home, up, seed, tick);
     world.entity_mut(root).insert(ScatteredDeck(Some(Arc::new(scatter))));
     Ok(())
 }
@@ -213,7 +223,7 @@ pub(crate) fn play(
     mut decks: Query<(Entity, &LiveRoomInstance, &mut ScatteredDeck), With<RoomInstanceRoot>>,
     players: Query<(Entity, &BodyKinematics), (With<DrivingParticipant>, Without<OutOfPlay>)>,
     rooms: LiveRooms,
-    clock: Res<WorldTime>,
+    (clock, tick): (Res<WorldTime>, Res<SimTick>),
     freeze: RoomFreeze,
     gravity: GravityCtx,
     collision: CollisionWorld,
@@ -235,8 +245,9 @@ pub(crate) fn play(
             let (at, down) = (Vec2::from(thrown.at), gravity.dir_at(Some(room), thrown.at.into()));
             thrown.lies && walls.is_some_and(|walls| sweep_ball(walls, at, RADIUS, down * GROUND, down).is_none())
         };
+        let forgotten = scatter.since.is_some_and(|since| tick.0.saturating_sub(since) > FORGOTTEN);
         // A deck that only lies there does not change.
-        if scatter.cards.iter().all(|thrown| thrown.lies && taker(thrown).is_none() && !hangs(thrown)) {
+        if !forgotten && scatter.cards.iter().all(|thrown| thrown.lies && taker(thrown).is_none() && !hangs(thrown)) {
             continue;
         }
         let mut scatter = scatter.clone();
@@ -251,6 +262,17 @@ pub(crate) fn play(
             endings.record(last, &activity(&now.thrower), "won");
             deck.0 = None;
             continue;
+        }
+        if last.is_some() && now.since.is_some() {
+            now.since = Some(tick.0);
+        } else if forgotten {
+            now.since = None;
+            let down = gravity.dir_at(Some(room), now.home.into());
+            for thrown in &mut now.cards {
+                let turn = (f32::from(thrown.card.index()) * 0.37).fract() * 2.0 - 1.0;
+                let vel = Vec2::new(-down.y, down.x) * (SPREAD * turn);
+                *thrown = Thrown { card: thrown.card, at: now.home, vel: vel.to_array(), age: IN_THE_AIR, lies: false };
+            }
         }
         for thrown in now.cards.iter_mut().filter(|thrown| hangs(thrown)) {
             (thrown.vel, thrown.age, thrown.lies) = ([0.0; 2], IN_THE_AIR, false);
@@ -314,7 +336,7 @@ mod tests {
     fn a_thrown_deck_comes_to_lie_about_the_floor() {
         const WALL: f32 = 300.0;
         let from = Vec2::new(0.0, -40.0);
-        let mut scatter = Scatter::new("duckworth", from, from, Vec2::NEG_Y, 7);
+        let mut scatter = Scatter::new("duckworth", from, from, Vec2::NEG_Y, 7, 0);
         let mut deck: Vec<u8> = scatter.cards.iter().map(|thrown| thrown.card.index()).collect();
         deck.sort_unstable();
         assert_eq!(deck, (0..DECK as u8).collect::<Vec<_>>());
@@ -352,9 +374,10 @@ mod tests {
         };
         let mut app = App::new();
         app.insert_resource(WorldTime::new(1.0 / 60.0, 1.0 / 60.0))
+            .insert_resource(SimTick(0))
             .add_message::<ambition_platformer2d::combat::events::SetFlagsRequested>()
             .add_systems(Update, play);
-        let mut scatter = Scatter::new("duckworth", Vec2::ZERO, Vec2::new(300.0, 290.0), Vec2::NEG_Y, 7);
+        let mut scatter = Scatter::new("duckworth", Vec2::ZERO, Vec2::new(300.0, 290.0), Vec2::NEG_Y, 7, 0);
         scatter.cards.truncate(2);
         for (thrown, at) in scatter.cards.iter_mut().zip([[100.0, 194.0], [200.0, 294.0]]) {
             (thrown.at, thrown.vel, thrown.lies) = (at, [0.0; 2], true);

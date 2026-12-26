@@ -55,6 +55,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from ambition_ldtk_tools.ldtk.query import need_layer_def
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -64,15 +65,6 @@ def find_tileset_def_by_uid(project: dict, uid: int) -> dict:
         if int(ts.get("uid", -1)) == int(uid):
             return ts
     raise SystemExit(f"tileset uid {uid} not found in project")
-
-
-def find_layer_def(project: dict, identifier: str) -> dict:
-    for layer in project.get("defs", {}).get("layers", []):
-        if layer.get("identifier") == identifier:
-            return layer
-    raise SystemExit(
-        f"layer def '{identifier}' not found in project; use `tileset add-layer` first"
-    )
 
 
 def find_levels(project: dict, level_identifier: str | None) -> list[dict]:
@@ -280,7 +272,7 @@ def main(argv=None) -> int:
         return _fail(f"ldtk file not found: {args.ldtk}")
 
     project = json.loads(args.ldtk.read_text())
-    layer_def = find_layer_def(project, args.layer)
+    layer_def = need_layer_def(project, args.layer)
     if layer_def.get("__type") != "Tiles":
         return _fail(
             f"layer '{args.layer}' has type {layer_def.get('__type')!r}; "

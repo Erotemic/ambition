@@ -47,7 +47,7 @@ fn fighter_on_team(
     // it these tests would measure only the no-tumble fallback.
     tuning.tumble_speed = 500.0;
     let mut control = ambition_characters::actor::control::ActorControlFrame::neutral();
-    control.jump_pressed = jump;
+    control.set_jump_pressed(jump);
     app.world_mut()
         .spawn((
             SimId::placement(id),

@@ -586,11 +586,11 @@ impl ConditionCatalog {
         &self,
         world: &World,
         id: &ConditionId,
-        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
         args: &[AuthoredArg],
         asked_by: &AuthoredAsk,
     ) -> ConditionOutcome {
-        let outcome = self.answer_in(world, id, args, None, Some(room));
+        let outcome = self.answer_in(world, id, args, None, room);
         self.record(world, id, args, asked_by, &outcome);
         outcome
     }

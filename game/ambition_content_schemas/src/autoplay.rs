@@ -46,6 +46,9 @@ pub struct Stop {
 pub enum Way {
     Walk,
     Fly,
+    /// To the room by flight, and then straight along it and back with no end
+    /// and no route map: for a room too long to map before the run starts.
+    Sweep,
 }
 
 fn problems(profiles: &Profiles) -> Vec<String> {

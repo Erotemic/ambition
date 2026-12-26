@@ -53,10 +53,9 @@ pub enum ArrivalMomentum {
     /// through a seam, so a player who walked off the right edge at full tilt
     /// keeps walking.
     Preserve,
-    /// Keep the incoming velocity, turned by this angle in radians (positive
-    /// from +x toward +y): the room goes on where the body left the other one,
-    /// and its axes stand at an angle to the other's.
-    Turned(f32),
+    /// Take the incoming velocity through this map: the room goes on where the
+    /// body left the other one, and is drawn turned, or at another scale.
+    Mapped(crate::Mat2),
 }
 
 impl ArrivalMomentum {
@@ -65,7 +64,7 @@ impl ArrivalMomentum {
         match self {
             Self::Reset => None,
             Self::Preserve => Some(incoming),
-            Self::Turned(turn) => Some(Vec2::from_angle(turn).rotate(incoming)),
+            Self::Mapped(map) => Some(map * incoming),
         }
     }
 }

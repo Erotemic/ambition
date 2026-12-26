@@ -425,15 +425,22 @@ fn spawn_parallax_layers(
         if !backdrop.flat && backdrop.alternate.is_none() {
             let authored = ParallaxLayerAsset::STACK.iter().zip(backdrop.placements)
                 .find_map(|(&slot, place)| (slot == spec.asset).then_some(place)).flatten();
-            layer.insert(authored.map_or_else(
-                || SceneryLayout::migrate(&visual, scenery::camera_reach(world)),
-                |place| SceneryLayout::Finite {
+            // The foreground frames each view: it hangs into the top of the view
+            // and its middle is empty. With no authored place it keeps the
+            // placement of its view, and is not as large as the room.
+            let layout = match authored {
+                Some(place) => Some(SceneryLayout::Finite {
                     room: Rect::from_center_size(place.center.into(), place.extent.into()),
                     depth: place.depth,
                     with_camera: Vec2::ZERO,
                     covers: false,
-                },
-            ));
+                }),
+                None if spec.asset == ParallaxLayerAsset::Foreground => None,
+                None => Some(SceneryLayout::migrate(&visual, scenery::camera_reach(world))),
+            };
+            if let Some(layout) = layout {
+                layer.insert(layout);
+            }
         }
         if let (Some(slot), Some(scroll)) = (slot, scroll) {
             layer.insert(ParallaxWrap { slot, speed_px_s: scroll * spec.factor });

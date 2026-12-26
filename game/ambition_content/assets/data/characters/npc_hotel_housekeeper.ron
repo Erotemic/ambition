@@ -6,8 +6,7 @@
             manifest: "sprites/full/hotel_housekeeper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 164 cm.
-            standing_height: Some(63.5),
+            height_cm: Some(164.0),
             composition: None,
             default_brain: "townsfolk_roam",
             default_action_set: "bare_hands",

@@ -356,15 +356,33 @@ impl PreparedPath {
             _ => travelled,
         }
         .clamp(0.0, self.length());
-        // The leg whose span holds `along`: binary search, not a walk.
-        let leg = match self.cumulative.binary_search_by(|d| d.total_cmp(&along)) {
-            Ok(index) => index.min(self.cumulative.len() - 2),
-            Err(index) => index.saturating_sub(1).min(self.cumulative.len() - 2),
-        };
+        let leg = self.leg_at(along);
         let (a, b) = (self.points[leg], self.points[(leg + 1) % self.points.len()]);
         let span = self.cumulative[leg + 1] - self.cumulative[leg];
         let t = if span > 0.0 { (along - self.cumulative[leg]) / span } else { 0.0 };
         (a.as_dvec2() + (b.as_dvec2() - a.as_dvec2()) * t).as_vec2()
+    }
+
+    /// The leg whose span holds `along`: binary search, not a walk.
+    fn leg_at(&self, along: f64) -> usize {
+        match self.cumulative.binary_search_by(|d| d.total_cmp(&along)) {
+            Ok(index) => index.min(self.cumulative.len() - 2),
+            Err(index) => index.saturating_sub(1).min(self.cumulative.len() - 2),
+        }
+    }
+
+    /// The way the mover goes from `phase`, of length one. At a stop it is
+    /// the way it leaves by.
+    pub fn heading(&self, phase: PathPhase) -> Vec2 {
+        // A little further on: a mover that waits at a turn has turned.
+        let mut ahead = self.travelled(phase) + 0.5;
+        if self.mode != KinematicPathMode::Once {
+            ahead %= self.round_trip();
+        }
+        let back = self.mode == KinematicPathMode::PingPong && ahead > self.length();
+        let leg = self.leg_at(if back { self.round_trip() - ahead } else { ahead });
+        let way = (self.points[(leg + 1) % self.points.len()] - self.points[leg]).normalize_or_zero();
+        if back { -way } else { way }
     }
 
     /// Playback direction at `phase`: `-1` on a ping-pong's way back, else `+1`.

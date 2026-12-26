@@ -251,7 +251,7 @@ mod pilotable_mount_tests {
     /// `possessed_verbs` defaults to empty (the fallback possession mapping)
     /// for every profile that does not author it. The gnu-ton rider's map is
     /// typo-guarded: every verb's move key must name a move in the profile's
-    /// own `attacks`, or the verb could never fire (the trigger looks the move
+    /// own attacks, or the verb could never fire (the trigger looks the move
     /// up by id in the boss's moveset).
     #[test]
     fn possessed_verbs_default_empty_and_authored_keys_name_real_attacks() {
@@ -267,7 +267,7 @@ mod pilotable_mount_tests {
             !rider.possessed_verbs.is_empty(),
             "the gnu-ton rider authors the G5 possessed-verb map",
         );
-        let move_ids: Vec<String> = rider.attacks.iter().map(|p| p.move_id()).collect();
+        let move_ids: Vec<String> = rider.attack_pattern.attacks().iter().map(|p| p.move_id()).collect();
         for (verb, move_key) in &rider.possessed_verbs {
             assert!(
                 move_ids.contains(move_key),
@@ -280,7 +280,8 @@ mod pilotable_mount_tests {
         for (verb, move_key) in &rider.possessed_verbs {
             assert!(
                 rider
-                    .attacks
+                    .attack_pattern
+                    .attacks()
                     .iter()
                     .any(|attack| attack.is_special() && &attack.move_id() == move_key),
                 "possessed verb '{verb}' should command a conducted Special, got '{move_key}'",

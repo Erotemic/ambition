@@ -82,6 +82,8 @@ pub enum Observation {
     AtPlace(String),
     Knows(String),
     WitnessedHarm(String),
+    /// It rains in this climate (`day.weather` in the game's rules).
+    Raining(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -254,6 +256,10 @@ pub struct RoomProperty {
     /// From the first flag until the second, nothing goes on the bill.
     #[serde(default)]
     pub excused: Option<(String, String)>,
+    /// At this debt the owner is out of patience (`resident.out_of_patience`).
+    /// What they do about it is a scene's to say.
+    #[serde(default)]
+    pub patience: Option<u32>,
 }
 
 impl NpcLives {
@@ -390,6 +396,10 @@ fn problems(authored: &NpcLives) -> Vec<String> {
     for (name, schedule) in &authored.schedules {
         if authored.domains.contains_key(name) {
             problems.push(format!("`schedules.{name}` and `domains.{name}` use the same name"));
+        }
+        // In the day: the rows after it have the night.
+        if let Some((start, end)) = schedule.in_rain.as_ref().map(|rain| rain.hours).filter(|(start, end)| !(0 <= *start && start < end && *end <= 24)) {
+            problems.push(format!("`schedules.{name}.in_rain` has invalid hours ({start}, {end}): they are of one day"));
         }
         let mut ids = std::collections::BTreeSet::new();
         for window in &schedule.windows {

@@ -75,9 +75,6 @@ pub mod input_sampling;
 pub mod schedule;
 pub mod input_drive;
 pub mod input_stream;
-/// The opt-in LDtk world install: the format's runtime spine + its rollback row.
-#[cfg(feature = "ldtk_runtime")]
-pub mod ldtk_world;
 mod mode_scope;
 mod menu_pause;
 pub mod module_save_road;
@@ -166,8 +163,6 @@ pub use sim_core_resources::SimCoreResourcesPlugin;
 pub use ambition_time::{SimStepPeriod, SimTick, SteppedTicks};
 /// The per-tick input recorder (netcode N0.2).
 pub use input_stream::{AdmittedSeatInput, InputStreamRecorder, input_stream_recording, record_input_stream};
-#[cfg(feature = "ldtk_runtime")]
-pub use ldtk_world::LdtkWorldPlugin;
 
 #[cfg(feature = "causal")]
 pub mod causal;
@@ -724,7 +719,7 @@ pub fn init_engine_states(app: &mut App) {
 
 /// The minimal Bevy foundation for a HEADLESS engine app (tests, RL, trace
 /// replay, demo smoke shells): schedules/time via `MinimalPlugins`, asset +
-/// image registries (bevy_ecs_ldtk touches `Image` handles even with no
+/// image registries (content names `Image` handles even with no
 /// renderer), transforms, states, and the engine states.
 pub fn add_headless_foundation(app: &mut App) {
     use bevy::asset::AssetApp;

@@ -237,100 +237,136 @@ pub fn can_hold_station(abilities: &AbilitySet, grounded: bool) -> bool {
     grounded || abilities.fly
 }
 
-impl AbilitySet {
-    /// One verb, by its authored name (the field's name): `None` for a name
-    /// the set has no field for. The one place a verb's name meets its
-    /// field: a room's withheld verbs and the `body.can` condition both read
-    /// through it.
-    ///
-    /// The destructure is the guard: `deny(unused_variables)` makes a new
-    /// field a compile error here until it has a name, so no new verb is
-    /// silently unnameable.
-    #[deny(unused_variables)]
-    pub fn verb_mut(&mut self, verb: &str) -> Option<&mut bool> {
-        let AbilitySet {
-            move_horizontal,
-            jump,
-            variable_jump,
-            double_jump,
-            fast_fall,
-            wall_jump,
-            wall_cling,
-            wall_climb,
-            dash,
-            double_dash,
-            surge_dash,
-            phase_dash,
-            burst_dash,
-            fly,
-            fly_toggle,
-            blink,
-            precision_blink,
-            blink_through_soft_walls,
-            blink_through_hard_walls,
-            unrestricted_blink,
-            attack,
-            pogo,
-            directional_primary,
-            directional_special,
-            rebound,
-            reset,
-            ledge_grab,
-            swim,
-            glide,
-            dodge,
-            shield,
-            grab,
-            interact,
-            crouch,
-            climb,
-            morph,
-            ranged,
-            blink_slow,
-        } = self;
-        Some(match verb {
-            "move_horizontal" => move_horizontal,
-            "jump" => jump,
-            "variable_jump" => variable_jump,
-            "double_jump" => double_jump,
-            "fast_fall" => fast_fall,
-            "wall_jump" => wall_jump,
-            "wall_cling" => wall_cling,
-            "wall_climb" => wall_climb,
-            "dash" => dash,
-            "double_dash" => double_dash,
-            "surge_dash" => surge_dash,
-            "phase_dash" => phase_dash,
-            "burst_dash" => burst_dash,
-            "fly" => fly,
-            "fly_toggle" => fly_toggle,
-            "blink" => blink,
-            "precision_blink" => precision_blink,
-            "blink_through_soft_walls" => blink_through_soft_walls,
-            "blink_through_hard_walls" => blink_through_hard_walls,
-            "unrestricted_blink" => unrestricted_blink,
-            "attack" => attack,
-            "pogo" => pogo,
-            "directional_primary" => directional_primary,
-            "directional_special" => directional_special,
-            "rebound" => rebound,
-            "reset" => reset,
-            "ledge_grab" => ledge_grab,
-            "swim" => swim,
-            "glide" => glide,
-            "dodge" => dodge,
-            "shield" => shield,
-            "grab" => grab,
-            "interact" => interact,
-            "crouch" => crouch,
-            "climb" => climb,
-            "morph" => morph,
-            "ranged" => ranged,
-            "blink_slow" => blink_slow,
-            _ => return None,
-        })
-    }
+/// Each ability one time, for a macro that needs all of them: a macro `then!`
+/// gets `name: kept,` or `name: lost,` for each row. The word says whether a
+/// body still has the verb while something else owns its pose
+/// ([`AbilitySet::while_pose_is_held`]).
+///
+/// A new ability is a field of [`AbilitySet`], a row here and a row of its
+/// snapshot. A field with no row does not compile.
+#[macro_export]
+macro_rules! ability_table {
+    ($then:ident) => {
+        $then! {
+            move_horizontal: kept,
+            jump: lost,
+            variable_jump: lost,
+            double_jump: lost,
+            fast_fall: lost,
+            wall_jump: lost,
+            wall_cling: lost,
+            wall_climb: lost,
+            dash: lost,
+            double_dash: lost,
+            fly: lost,
+            fly_toggle: lost,
+            blink: lost,
+            precision_blink: lost,
+            blink_through_soft_walls: lost,
+            blink_through_hard_walls: lost,
+            unrestricted_blink: lost,
+            attack: kept,
+            pogo: kept,
+            directional_primary: kept,
+            directional_special: kept,
+            rebound: kept,
+            reset: kept,
+            ledge_grab: lost,
+            swim: lost,
+            glide: lost,
+            dodge: lost,
+            shield: kept,
+            grab: kept,
+            interact: kept,
+            crouch: lost,
+            climb: lost,
+            morph: lost,
+            ranged: kept,
+            blink_slow: kept,
+            surge_dash: lost,
+            phase_dash: lost,
+            burst_dash: lost,
+        }
+    };
+}
 
+macro_rules! ability_operations {
+    (@held kept) => { true };
+    (@held lost) => { false };
+    ($($verb:ident: $held:ident,)+) => {
+        impl AbilitySet {
+            /// One verb, by its authored name (the field's name): `None` for a
+            /// name that is no verb. A room's withheld verbs and the `body.can`
+            /// condition both read through it.
+            pub fn verb_mut(&mut self, verb: &str) -> Option<&mut bool> {
+                match verb {
+                    $(stringify!($verb) => Some(&mut self.$verb),)+
+                    _ => None,
+                }
+            }
+
+            /// Every verb `on`, or none.
+            const fn uniform(on: bool) -> Self {
+                Self { $($verb: on),+ }
+            }
+
+            /// Field-wise OR: a verb is granted if *either* set grants it.
+            ///
+            /// This is the composition operator. A character is not a frozen preset; it
+            /// is the `union` of the grant bundles it carries (base kit ∪ gear ∪
+            /// upgrades). `union` is commutative, associative, and idempotent, with
+            /// [`NONE`] as its identity, so grant order never matters.
+            ///
+            /// [`NONE`]: AbilitySet::NONE
+            pub const fn union(self, other: Self) -> Self {
+                Self { $($verb: self.$verb || other.$verb),+ }
+            }
+
+            /// Field-wise AND with a mask: a verb survives only if *both* grant it.
+            ///
+            /// A mask can only ever REMOVE grants, never add them, so it is the safe
+            /// operator for a session-level capability restriction (a story moment that
+            /// forbids a verb, a dev toggle that gates one off) layered over whatever a
+            /// character composed. [`Self::ALL`] is the identity mask.
+            pub const fn intersect(self, mask: Self) -> Self {
+                Self { $($verb: self.$verb && mask.$verb),+ }
+            }
+
+            /// The verbs this body still has WHILE SOMETHING ELSE OWNS ITS POSE.
+            ///
+            /// [`crate::PoseOwnedExternally`] takes the locomotion and leaves everything
+            /// else: `body_step` zeroes the stick and clears every `MovementAction`
+            /// before the kernel sees them, and the kernel refuses the buffered burst on
+            /// top of that. A rider in a saddle still swings, shields, grabs and talks;
+            /// they cannot jump, burst, blink, fly or fast-fall.
+            ///
+            /// ⭐ THE STICK SURVIVES, AND THAT IS NOT A LOOPHOLE. `steer_mount_from_rider`
+            /// copies exactly `locomotion`, `velocity_target` and `facing` across the
+            /// saddle, so the direction a rider leans is the one thing that still reaches
+            /// the world — through the mount. The same function says in as many words
+            /// that *"the jump edge is the mount's own to decide"*, which is why the
+            /// verbs beside it do not survive. `move_horizontal` has no prompt slot
+            /// either way; it is kept because clearing it would state something false.
+            ///
+            /// ⭐ THE PROMPT NEEDS THIS AND THE GATE MUST NOT HAVE IT. The prompt derives
+            /// from a body's live abilities, so without the mask a saddle advertises four
+            /// buttons that are already being thrown away — the exact prompt lie the
+            /// authority-driven derive exists to prevent. The routing gate is a different
+            /// question: a press made a moment before the constraint took the body is
+            /// input memory the player is entitled to have honoured the tick it lets go,
+            /// so the refusal stays where it is (⛔ FORBIDDEN, NOT ERASED).
+            ///
+            /// Each row of [`ability_table`](crate::ability_table) states its own answer.
+            pub const fn while_pose_is_held(self) -> Self {
+                self.intersect(Self { $($verb: ability_operations!(@held $held)),+ })
+            }
+        }
+    };
+}
+
+ability_table!(ability_operations);
+
+impl AbilitySet {
     /// Every verb but the named ones: the ceiling that withholds them. `Err`
     /// names the first word that is no verb.
     pub fn all_but<'a>(withheld: impl IntoIterator<Item = &'a str>) -> Result<Self, String> {
@@ -346,122 +382,6 @@ impl AbilitySet {
     pub fn all_but_listed(withheld: &str) -> Result<Self, String> {
         Self::all_but(withheld.split(|c: char| c == ',' || c.is_whitespace()).filter(|verb| !verb.is_empty()))
     }
-    /// The verbs this body still has WHILE SOMETHING ELSE OWNS ITS POSE.
-    ///
-    /// [`crate::PoseOwnedExternally`] takes the locomotion and leaves everything
-    /// else: `body_step` zeroes the stick and clears every `MovementAction`
-    /// before the kernel sees them, and the kernel refuses the buffered burst on
-    /// top of that. A rider in a saddle still swings, shields, grabs and talks;
-    /// they cannot jump, burst, blink, fly or fast-fall.
-    ///
-    /// ⭐ THE STICK SURVIVES, AND THAT IS NOT A LOOPHOLE. `steer_mount_from_rider`
-    /// copies exactly `locomotion`, `velocity_target` and `facing` across the
-    /// saddle, so the direction a rider leans is the one thing that still reaches
-    /// the world — through the mount. The same function says in as many words
-    /// that *"the jump edge is the mount's own to decide"*, which is why the
-    /// verbs beside it do not survive. `move_horizontal` has no prompt slot
-    /// either way; it is kept because clearing it would state something false.
-    ///
-    /// ⭐ THE PROMPT NEEDS THIS AND THE GATE MUST NOT HAVE IT. The prompt derives
-    /// from a body's live abilities, so without the mask a saddle advertises four
-    /// buttons that are already being thrown away — the exact prompt lie the
-    /// authority-driven derive exists to prevent. The routing gate is a different
-    /// question: a press made a moment before the constraint took the body is
-    /// input memory the player is entitled to have honoured the tick it lets go,
-    /// so the refusal stays where it is (⛔ FORBIDDEN, NOT ERASED).
-    ///
-    /// ⛔ Exhaustive on purpose. A new ability must be classified here rather
-    /// than defaulting into "still available while held", which is the answer
-    /// that silently re-opens the lie.
-    pub fn while_pose_is_held(&self) -> Self {
-        let Self {
-            // Reaches the mount — see the note above.
-            move_horizontal,
-            jump: _,
-            variable_jump: _,
-            double_jump: _,
-            fast_fall: _,
-            wall_jump: _,
-            wall_cling: _,
-            wall_climb: _,
-            dash: _,
-            double_dash: _,
-            // A rider dashes not at all.
-            surge_dash: _,
-            phase_dash: _,
-            burst_dash: _,
-            fly: _,
-            fly_toggle: _,
-            blink: _,
-            precision_blink: _,
-            blink_through_soft_walls: _,
-            blink_through_hard_walls: _,
-            unrestricted_blink: _,
-            ledge_grab: _,
-            swim: _,
-            glide: _,
-            // Everything below survives being held.
-            attack,
-            pogo,
-            directional_primary,
-            directional_special,
-            rebound,
-            reset,
-            dodge: _,
-            shield,
-            grab,
-            interact,
-            // Postures are the pose; a held pose has none of its own.
-            crouch: _,
-            climb: _,
-            morph: _,
-            // A rider still fires, as it still swings.
-            ranged,
-            // A rider blinks not at all.
-            blink_slow: _,
-        } = *self;
-        Self {
-            move_horizontal,
-            jump: false,
-            variable_jump: false,
-            double_jump: false,
-            fast_fall: false,
-            wall_jump: false,
-            wall_cling: false,
-            wall_climb: false,
-            dash: false,
-            double_dash: false,
-            surge_dash: false,
-            phase_dash: false,
-            burst_dash: false,
-            fly: false,
-            fly_toggle: false,
-            blink: false,
-            precision_blink: false,
-            blink_through_soft_walls: false,
-            blink_through_hard_walls: false,
-            unrestricted_blink: false,
-            ledge_grab: false,
-            swim: false,
-            glide: false,
-            dodge: false,
-            attack,
-            pogo,
-            directional_primary,
-            directional_special,
-            rebound,
-            reset,
-            shield,
-            grab,
-            interact,
-            crouch: false,
-            climb: false,
-            morph: false,
-            ranged,
-            // The permission every kit has; the rider has no blink to slow.
-            blink_slow: true,
-        }
-    }
 
     /// Minimal movement for a first-room player.
     pub const fn basic() -> Self {
@@ -469,41 +389,11 @@ impl AbilitySet {
             move_horizontal: true,
             jump: true,
             variable_jump: true,
-            double_jump: false,
-            fast_fall: false,
-            wall_jump: false,
-            wall_cling: false,
-            wall_climb: false,
-            dash: false,
-            double_dash: false,
-            surge_dash: false,
-            phase_dash: false,
-            burst_dash: false,
-            fly: false,
-            fly_toggle: false,
-            blink: false,
-            precision_blink: false,
-            blink_through_soft_walls: false,
-            blink_through_hard_walls: false,
-            unrestricted_blink: false,
-            attack: false,
-            pogo: false,
-            directional_primary: false,
-            directional_special: false,
-            rebound: false,
             reset: true,
-            ledge_grab: false,
-            swim: false,
-            glide: false,
-            dodge: false,
-            shield: false,
-            grab: false,
             interact: true,
             crouch: true,
             climb: true,
-            morph: false,
-            ranged: true,
-            blink_slow: true,
+            ..Self::NONE
         }
     }
 
@@ -524,44 +414,12 @@ impl AbilitySet {
     /// Endgame sandbox defaults. Wall bypass requires an explicit grant.
     pub const fn sandbox_all() -> Self {
         Self {
-            move_horizontal: true,
-            jump: true,
-            variable_jump: true,
-            double_jump: true,
-            fast_fall: true,
-            wall_jump: true,
-            wall_cling: true,
-            wall_climb: true,
-            dash: true,
-            double_dash: true,
+            // The dash styles and the wall bypass are lent, never owned.
             surge_dash: false,
             phase_dash: false,
             burst_dash: false,
-            fly: true,
-            fly_toggle: true,
-            blink: true,
-            precision_blink: true,
-            blink_through_soft_walls: true,
-            blink_through_hard_walls: true,
             unrestricted_blink: false,
-            attack: true,
-            pogo: true,
-            directional_primary: true,
-            directional_special: true,
-            rebound: true,
-            reset: true,
-            ledge_grab: true,
-            swim: true,
-            glide: true,
-            dodge: true,
-            shield: true,
-            grab: true,
-            interact: true,
-            crouch: true,
-            climb: true,
-            morph: true,
-            ranged: true,
-            blink_slow: true,
+            ..Self::ALL
         }
     }
 
@@ -573,46 +431,16 @@ impl AbilitySet {
     /// story states can use this as a balanced default.
     pub const fn sane_subset() -> Self {
         Self {
-            move_horizontal: true,
-            jump: true,
-            variable_jump: true,
-            double_jump: true,
-            fast_fall: true,
-            wall_jump: true,
-            wall_cling: true,
-            wall_climb: true,
-            dash: true,
-            double_dash: true,
-            surge_dash: false,
-            phase_dash: false,
-            burst_dash: false,
-            fly: true,
-            fly_toggle: true,
-            blink: true,
-            precision_blink: true,
-            blink_through_soft_walls: true,
+            // Mid-game upgrades, not part of the early-game baseline.
             blink_through_hard_walls: false,
-            unrestricted_blink: false,
-            attack: true,
-            pogo: true,
-            directional_primary: true,
-            directional_special: true,
-            rebound: true,
-            reset: true,
-            // ledge grab + swim + glide + dodge + shield are mid-game upgrades;
-            // not part of the "sane subset" early-game baseline.
             ledge_grab: false,
             swim: false,
             glide: false,
             dodge: false,
             shield: false,
             grab: false,
-            interact: true,
-            crouch: true,
-            climb: true,
             morph: false,
-            ranged: true,
-            blink_slow: true,
+            ..Self::sandbox_all()
         }
     }
 
@@ -625,195 +453,16 @@ impl AbilitySet {
     ///
     /// [`union`]: AbilitySet::union
     pub const NONE: Self = Self {
-        move_horizontal: false,
-        jump: false,
-        variable_jump: false,
-        double_jump: false,
-        fast_fall: false,
-        wall_jump: false,
-        wall_cling: false,
-        wall_climb: false,
-        dash: false,
-        double_dash: false,
-        surge_dash: false,
-        phase_dash: false,
-        burst_dash: false,
-        fly: false,
-        fly_toggle: false,
-        blink: false,
-        precision_blink: false,
-        blink_through_soft_walls: false,
-        blink_through_hard_walls: false,
-        unrestricted_blink: false,
-        attack: false,
-        pogo: false,
-        directional_primary: false,
-        directional_special: false,
-        rebound: false,
-        reset: false,
-        ledge_grab: false,
-        swim: false,
-        glide: false,
-        dodge: false,
-        shield: false,
-        grab: false,
-        interact: false,
-        crouch: false,
-        climb: false,
-        morph: false,
-        // Permissions every kit has (see the fields).
         ranged: true,
         blink_slow: true,
+        ..Self::uniform(false)
     };
 
     /// Every verb granted. Identity element for [`intersect`], so a ceiling
     /// that denies a few verbs is those verbs cleared from this.
     ///
     /// [`intersect`]: AbilitySet::intersect
-    pub const ALL: Self = Self {
-        move_horizontal: true,
-        jump: true,
-        variable_jump: true,
-        double_jump: true,
-        fast_fall: true,
-        wall_jump: true,
-        wall_cling: true,
-        wall_climb: true,
-        dash: true,
-        double_dash: true,
-        surge_dash: true,
-        phase_dash: true,
-        burst_dash: true,
-        fly: true,
-        fly_toggle: true,
-        blink: true,
-        precision_blink: true,
-        blink_through_soft_walls: true,
-        blink_through_hard_walls: true,
-        unrestricted_blink: true,
-        attack: true,
-        pogo: true,
-        directional_primary: true,
-        directional_special: true,
-        rebound: true,
-        reset: true,
-        ledge_grab: true,
-        swim: true,
-        glide: true,
-        dodge: true,
-        shield: true,
-        grab: true,
-        interact: true,
-        crouch: true,
-        climb: true,
-        morph: true,
-        ranged: true,
-        blink_slow: true,
-    };
-
-    /// Field-wise OR: a verb is granted if *either* set grants it.
-    ///
-    /// This is the composition operator. A character is not a frozen preset; it
-    /// is the `union` of the grant bundles it carries (base kit ∪ gear ∪
-    /// upgrades). `union` is commutative, associative, and idempotent, with
-    /// [`NONE`] as its identity, so grant order never matters.
-    ///
-    /// [`NONE`]: AbilitySet::NONE
-    pub const fn union(self, other: Self) -> Self {
-        Self {
-            move_horizontal: self.move_horizontal || other.move_horizontal,
-            jump: self.jump || other.jump,
-            variable_jump: self.variable_jump || other.variable_jump,
-            double_jump: self.double_jump || other.double_jump,
-            fast_fall: self.fast_fall || other.fast_fall,
-            wall_jump: self.wall_jump || other.wall_jump,
-            wall_cling: self.wall_cling || other.wall_cling,
-            wall_climb: self.wall_climb || other.wall_climb,
-            dash: self.dash || other.dash,
-            double_dash: self.double_dash || other.double_dash,
-            surge_dash: self.surge_dash || other.surge_dash,
-            phase_dash: self.phase_dash || other.phase_dash,
-            burst_dash: self.burst_dash || other.burst_dash,
-            fly: self.fly || other.fly,
-            fly_toggle: self.fly_toggle || other.fly_toggle,
-            blink: self.blink || other.blink,
-            precision_blink: self.precision_blink || other.precision_blink,
-            blink_through_soft_walls: self.blink_through_soft_walls
-                || other.blink_through_soft_walls,
-            blink_through_hard_walls: self.blink_through_hard_walls
-                || other.blink_through_hard_walls,
-            unrestricted_blink: self.unrestricted_blink || other.unrestricted_blink,
-            attack: self.attack || other.attack,
-            pogo: self.pogo || other.pogo,
-            directional_primary: self.directional_primary || other.directional_primary,
-            directional_special: self.directional_special || other.directional_special,
-            rebound: self.rebound || other.rebound,
-            reset: self.reset || other.reset,
-            ledge_grab: self.ledge_grab || other.ledge_grab,
-            swim: self.swim || other.swim,
-            glide: self.glide || other.glide,
-            dodge: self.dodge || other.dodge,
-            shield: self.shield || other.shield,
-            grab: self.grab || other.grab,
-            interact: self.interact || other.interact,
-            crouch: self.crouch || other.crouch,
-            climb: self.climb || other.climb,
-            morph: self.morph || other.morph,
-            ranged: self.ranged || other.ranged,
-            blink_slow: self.blink_slow || other.blink_slow,
-        }
-    }
-
-    /// Field-wise AND with a mask: a verb survives only if *both* grant it.
-    ///
-    /// A mask can only ever REMOVE grants, never add them, so it is the safe
-    /// operator for a session-level capability restriction (a story moment that
-    /// forbids a verb, a dev toggle that gates one off) layered over whatever a
-    /// character composed. [`Self::ALL`] is the identity mask.
-    pub const fn intersect(self, mask: Self) -> Self {
-        Self {
-            move_horizontal: self.move_horizontal && mask.move_horizontal,
-            jump: self.jump && mask.jump,
-            variable_jump: self.variable_jump && mask.variable_jump,
-            double_jump: self.double_jump && mask.double_jump,
-            fast_fall: self.fast_fall && mask.fast_fall,
-            wall_jump: self.wall_jump && mask.wall_jump,
-            wall_cling: self.wall_cling && mask.wall_cling,
-            wall_climb: self.wall_climb && mask.wall_climb,
-            dash: self.dash && mask.dash,
-            double_dash: self.double_dash && mask.double_dash,
-            surge_dash: self.surge_dash && mask.surge_dash,
-            phase_dash: self.phase_dash && mask.phase_dash,
-            burst_dash: self.burst_dash && mask.burst_dash,
-            fly: self.fly && mask.fly,
-            fly_toggle: self.fly_toggle && mask.fly_toggle,
-            blink: self.blink && mask.blink,
-            precision_blink: self.precision_blink && mask.precision_blink,
-            blink_through_soft_walls: self.blink_through_soft_walls
-                && mask.blink_through_soft_walls,
-            blink_through_hard_walls: self.blink_through_hard_walls
-                && mask.blink_through_hard_walls,
-            unrestricted_blink: self.unrestricted_blink && mask.unrestricted_blink,
-            attack: self.attack && mask.attack,
-            pogo: self.pogo && mask.pogo,
-            directional_primary: self.directional_primary && mask.directional_primary,
-            directional_special: self.directional_special && mask.directional_special,
-            rebound: self.rebound && mask.rebound,
-            reset: self.reset && mask.reset,
-            ledge_grab: self.ledge_grab && mask.ledge_grab,
-            swim: self.swim && mask.swim,
-            glide: self.glide && mask.glide,
-            dodge: self.dodge && mask.dodge,
-            shield: self.shield && mask.shield,
-            grab: self.grab && mask.grab,
-            interact: self.interact && mask.interact,
-            crouch: self.crouch && mask.crouch,
-            climb: self.climb && mask.climb,
-            morph: self.morph && mask.morph,
-            ranged: self.ranged && mask.ranged,
-            blink_slow: self.blink_slow && mask.blink_slow,
-        }
-    }
+    pub const ALL: Self = Self::uniform(true);
 
     /// Compose a slice of grant bundles into one effective set.
     ///

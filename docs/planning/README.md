@@ -60,7 +60,7 @@ links to.
 ### Sub-indexes
 
 - [`consolidation/README.md`](consolidation/README.md) — architecture
-  consolidation census, plan, metrics and ledger.
+  consolidation census, plan and metrics.
 - [`architecture-warts/README.md`](architecture-warts/README.md) — local
   semantic defects to re-measure.
 - [`triage/README.md`](triage/README.md) — diagnosed findings that are not
@@ -72,6 +72,8 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
+- [`static-code-review.md`](static-code-review.md) — open findings of the code reviews, each with a confidence.
+- [`review-coverage.md`](review-coverage.md) — which code no reviewer has opened.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine
@@ -116,12 +118,10 @@ links to.
 - [`game/reactive-characters-and-dialogue.md`](game/reactive-characters-and-dialogue.md)
 - [`game/seamless-railway.md`](game/seamless-railway.md) — the Western belt as one
   long stage, and a train that is a room of its own.
-- [`game/scouts-size.md`](game/scouts-size.md) — Scout is two times as wide as the
-  people beside them; deferred until Jon asks.
+- [`game/rescaling-campaign.md`](game/rescaling-campaign.md) — one metric scale for
+  people, doors and furniture; Scout does not change.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
-- [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
-  dimension to another.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
   roofs and streets, and storms with lightning.
@@ -161,6 +161,7 @@ links to.
 - [`game/monty-show-exhibition.md`](game/monty-show-exhibition.md) — the Monty show staged in Rhai: composed scenes, set pieces, live presence.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.
 - [`game/chargen-species-knobs-and-2d-overlays.md`](game/chargen-species-knobs-and-2d-overlays.md) — species parameters and per-view overlay art.
+- [`game/chargen-cartoon-look.md`](game/chargen-cartoon-look.md) — the small cartoon drawing layer, and how residents move to it.
 - [`game/character-generations.md`](game/character-generations.md) — audit
   distinct historical visual looks and curate presentation-only skins (Q170 ruled).
 - [`game/noodly-temple.md`](game/noodly-temple.md) — the level of keys and
@@ -558,15 +559,12 @@ is not part of it. Three classes of check are easy to forget:
 - a link to a heading. A heading rename breaks it, and only
   `scripts/checks/check_planning_anchors_resolve.py` sees that.
 
-Sentence-continuation and adjacent-heading checks are optional prose audits,
-not mandatory gates. Run the checker directly, or enable both pytest corpus
-checks when reviewing substantial Markdown edits:
+The adjacent-heading check is an optional prose audit, not a mandatory gate.
+Enable it when reviewing substantial Markdown edits:
 
 ```sh
-python3 scripts/checks/check_severed_sentences.py
 AMBITION_PLANNING_PROSE_LINT=1 python3 -m pytest -q \
-  scripts/tests/test_planning_markdown_structure.py \
-  scripts/tests/test_no_severed_sentences.py
+  scripts/tests/test_planning_markdown_structure.py
 ```
 
 ## Authority order

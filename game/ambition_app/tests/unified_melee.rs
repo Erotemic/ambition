@@ -110,7 +110,7 @@ fn observe_hostile_melee(
                     (
                         entity,
                         kin.pos,
-                        control.0.melee_pressed,
+                        control.0.melee_pressed(),
                         disp.is_hostile(),
                         target.entity.is_some(),
                         actions.melee.is_some(),

@@ -208,8 +208,8 @@ fn content_files_saved_while_the_game_runs_are_played() {
             .get_resource::<ActiveSessionCast>()
             .and_then(ActiveSessionCast::cast)
             .and_then(|cast| cast.get("player_robot_v3"))
-            .and_then(|definition| definition.scaled_move_damage.get(&FIGHTER_DAMAGE))
-            .and_then(|damage| damage.get("jab").cloned())
+            .and_then(|definition| definition.scaled_moves.get(&FIGHTER_DAMAGE))
+            .and_then(|moves| moves.damage.get("jab").cloned())
     };
     let gun_sword = |sim: &Sim| {
         item_catalog(sim.world()).display_name(ambition_platformer2d::items::test_item("gunsword")).expect("the pack names the gun-sword").to_string()

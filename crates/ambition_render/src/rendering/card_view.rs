@@ -438,6 +438,11 @@ impl CardRootDepths {
     }
 
     fn effect_depth(&self, subject: Option<&PresentationOf>, source_z: f32) -> Option<CardDepth> {
+        // What draws behind the whole cast (a loose hand's trail) is not one of
+        // its body's layers: it comes out from behind the other bodies too.
+        if source_z <= super::limb_trail::TRAIL_Z {
+            return None;
+        }
         let depth = self.roots.get(&subject?.0)?;
         let bias = source_z - depth.source_z;
         let offset = if bias < 0.0 {
@@ -587,7 +592,7 @@ impl Plugin for CardViewPlugin {
         );
         app.add_systems(
             PostUpdate,
-            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, spatial_scenery::realize_spatial_scenery, seat_scene_guests)
+            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, (spatial_scenery::realize_spatial_scenery, spatial_scenery::blow_the_scenery).chain(), seat_scene_guests)
                 .in_set(world_mesh::CardWorldMeshSet)
                 .run_if(card_outputs_enabled),
         );
@@ -939,6 +944,19 @@ impl TextureQuad {
                 }),
         )
     }
+}
+
+/// [`mesh_for_quads`] of pictures that the wind bends: `lean` is how far the
+/// bottom and the top of each quad move in a full wind, in render units
+/// (`scenery_card.wgsl` reads it as the second UV set).
+fn bending_mesh_for_quads(quads: impl IntoIterator<Item = (TextureQuad, Vec2, [f32; 2])>) -> Mesh {
+    let mut leans = Vec::new();
+    let mesh = mesh_for_quads(quads.into_iter().map(|(quad, offset, [bottom, top])| {
+        // The corners run bottom left, bottom right, top right, top left.
+        leans.extend([bottom, bottom, top, top].map(|lean| [lean, 0.0]));
+        (quad, offset)
+    }));
+    mesh.with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, leans)
 }
 
 fn mesh_for_quads(quads: impl IntoIterator<Item = (TextureQuad, Vec2)>) -> Mesh {
@@ -2787,7 +2805,7 @@ mod tests {
                 authored_faces_left: false,
                 front_row: Some("rail".into()),
                 rim_px: Some(12.0),
-                hum: None,
+                ..Default::default()
             })])))
             .add_systems(Update, realize_card_scenery);
         let origin = Vec3::new(25.0, 50.0, 5.0);
@@ -2798,7 +2816,7 @@ mod tests {
                 Sprite::from_image(image.clone()),
                 Transform::from_translation(origin),
                 InheritedVisibility::VISIBLE,
-                MovingPlatformVisual { room: LiveRoomInstance::ACTIVATION, index: 0, sheet: Some("cart".into()), front },
+                MovingPlatformVisual { room: LiveRoomInstance::ACTIVATION, index: 0, sheet: Some("cart".into()), front, gear: None },
             )).id();
             (source, image)
         };

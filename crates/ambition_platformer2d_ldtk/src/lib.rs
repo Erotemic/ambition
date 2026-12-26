@@ -5,16 +5,12 @@
 //! `ambition_platformer2d_world`. Format-independent world manifests stay in
 //! the world crate.
 //!
-//! `bevy_ecs_ldtk` integration needs the `ldtk_runtime` feature. Project
-//! parsing, validation, conversion, fields, and surfaces do not.
+//! The game draws rooms from that world IR, never from the LDtk file.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_platformer2d_core as ae;
 
-// Only the Bevy runtime adapter requires `bevy_ecs_ldtk`.
-#[cfg(feature = "ldtk_runtime")]
-pub mod bevy_runtime;
 pub mod contract;
 mod index;
 pub use index::{LdtkAreaBounds, LdtkRuntimeIndex};
@@ -27,8 +23,6 @@ pub mod scenery_file;
 mod surfaces;
 mod terrain;
 
-#[cfg(feature = "ldtk_runtime")]
-pub use bevy_runtime::*;
 // The LDtk entity-converter registry (ADR 0009): content registers game
 // converters at plugin-build time; the engine's standard vocabulary uses the
 // same registry.

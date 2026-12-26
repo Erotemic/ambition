@@ -15,9 +15,9 @@ use ambition_combat_port::{
     ArtPart, BodySound, BodySoundPort, HeldRay, HeldRayPort, PartSpot, Place, SpendMana, SpendManaPort, Spot,
     TechniqueUse, TechniqueUsePort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The technique id the worn row puts on the Projectile slot.
@@ -68,29 +68,21 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "eye_laser"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Burn::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "burn".into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: TechniqueUsePort::KEY, selector: TECHNIQUE.into() },
-            reads: Vec::new(),
             writes: vec![Burn::KEY],
             requests: vec![SpendManaPort::KEY, HeldRayPort::KEY, DrawnRowPort::KEY, BodySoundPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 4 },
             // An idle tick must run: the tick after the laser stops is the one
             // that gives the body its own row back.
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(burn),
+            ..EntryDescriptor::new(
+                "burn",
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: TechniqueUsePort::KEY, selector: TECHNIQUE.into() },
+                burn,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "eye_laser")
     }
 }
 

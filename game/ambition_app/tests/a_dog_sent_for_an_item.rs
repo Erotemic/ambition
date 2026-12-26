@@ -426,7 +426,7 @@ fn a_dog_on_an_errand_waits_at_a_shut_gate_portal() {
         }
     }
     assert!(
-        !sim.world().resource::<GatePortalPhases>().allows_traversal(&door.id),
+        !sim.world().resource::<GatePortalPhases>().is_open(&door.id),
         "premise: the portal is shut while its switch is off"
     );
     assert_eq!(

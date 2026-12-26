@@ -1,7 +1,7 @@
 # Card tables
 
-Ambition has one kind of card table, and games to play on it: Texas Hold'em
-and War. The launcher's "Cards" row opens a choice of game. A closed table
+Ambition has one kind of card table, and games to play on it: Texas Hold'em,
+War and rummy. The launcher's "Cards" row opens a choice of game. A closed table
 goes back to the choice.
 
 At Hold'em the player sits down as Scout with Galwah, Fia and the Card Shark
@@ -18,14 +18,14 @@ routes.
 | Crate | Holds |
 |---|---|
 | `bevy_cards_core` | The card, the deck and seeded shuffles |
-| `bevy_poker_core`, `bevy_war_core` | The rules of one game each |
+| `bevy_poker_core`, `bevy_war_core`, `bevy_rummy_core` | The rules of one game each |
 | `bevy_cards` | The table: cards, chips, piles, seated characters, controls |
 | `game/ambition_tables` | The tables of the world, as simulation state |
 | `game/ambition_cards` | Ambition's skin, characters and launcher route |
 
 To add a game:
 1. Write its rules crate on `bevy_cards_core`.
-2. Give it a `TableGame` in `bevy_cards`, if neither Hold'em nor piles fits.
+2. Give it a `TableGame` in `bevy_cards`, if none of Hold'em, piles and hands fits.
 3. Add a row to `CardGame` (`game/ambition_cards/src/choice.rs`) and its table
    to `open_the_game`.
 4. Write its rules in `game/ambition_cards/assets/data/rules.ron`.
@@ -35,7 +35,7 @@ To add a game:
 | What | Command |
 |---|---|
 | The choice of a game | `./run_game.sh cards` (`AMBITION_BOOT_ROUTE=card_table`) |
-| One game's table | `./run_game.sh poker` or `./run_game.sh war` (`AMBITION_CARD_GAME=poker` or `war` with the route) |
+| One game's table | `./run_game.sh poker`, `war` or `rummy` (`AMBITION_CARD_GAME` with the same name and the route) |
 | The showcase | `./run_game.sh poker-showcase` (`AMBITION_BOOT_ROUTE=poker_showcase`) |
 | From the title screen | Select "Cards" in the launcher, then a game |
 | In the story | Frontier, the Wet Whistle: talk to Elias Crane, ask "Is there a card game in this town?", then "Deal me in." |
@@ -200,6 +200,32 @@ whether one is free there, and nobody decides anything: the one press turns up
 the next card, and a battle waits for each player at the table. It has no
 stakes. `activity.ended war.<table>` answers `won`, `lost` or `left` for the
 players together, and `war.<table>.winner` has `player` or a character id.
+
+## Rummy
+
+Rummy is a third table of the same kind (`ambition_tables::rummy`, rules in
+`crates/bevy_rummy_core`, picture in `ambition_cards::in_world`; the launcher's
+game is `ambition_cards::house_rummy`). Two to four players draw and throw
+cards, and lay down a hand with few loose points. The house players see only
+`Rummy::seen_by` their own seat.
+
+Its tables are in `game/ambition_tables/assets/data/rummy.ron`. Elias offers the
+one at the Wet Whistle ("Do they play anything slower?"), with Fia, Galwah and
+the Card Shark, to 60 points and with no stakes. `rummy.sit <who> <table>` gives
+a player a hand, and a second player takes the hand of a house player.
+`rummy.open <table>` asks whether one is free. `activity.ended rummy.<table>`
+answers `won`, `lost` or `left`, and `rummy.<table>.winner` has `player` or a
+character id. One player alone can think for ever; while another waits, the
+house makes a move after a minute.
+
+The game remembers its last steps, each as the whole table (`RummyShown`), so
+a view shows a step when it is final. The row for a hosted guest has the backs of every
+hand (`RummyRow`), and the guest's own hand goes to that guest alone (`OwnHands`).
+
+The table is `TableGame::Hands` (`bevy_cards::hands`). The host runs the game.
+After each step it sends the whole table as a `HandsView`, and the table moves
+the cards to match. A press comes back as `TableCommand::Hand`. The hand keeps
+its cards in order: melds first, then loose cards, with the dearest last.
 
 ## 52 Pickup
 

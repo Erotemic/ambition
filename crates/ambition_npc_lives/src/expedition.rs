@@ -44,7 +44,7 @@ impl OpenRoad {
         world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
             catalog
                 .prepare_line(&self.when)
-                .is_ok_and(|when| catalog.ask(world, &when, &AuthoredAsk::new("expedition", "open_road")).is_satisfied())
+                .is_ok_and(|when| catalog.ask(world, &when, None, &AuthoredAsk::new("expedition", "open_road")).is_satisfied())
         })
     }
 }

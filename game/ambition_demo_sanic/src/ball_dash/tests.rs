@@ -289,7 +289,7 @@ fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
     {
         let mut control = app.world_mut().get_mut::<ActorControl>(entity).unwrap();
         control.0.locomotion.y = 1.0;
-        control.0.melee_pressed = true;
+        control.0.set_melee_pressed(true);
     }
     press_spin_dash(&mut app);
     app.update();
@@ -309,7 +309,7 @@ fn spin_dash_rev_comes_from_the_sanctioned_technique_edge_not_raw_melee() {
     {
         let mut control = app.world_mut().get_mut::<ActorControl>(entity).unwrap();
         control.0.locomotion.y = 1.0;
-        control.0.melee_pressed = true;
+        control.0.set_melee_pressed(true);
     }
     app.world_mut()
         .get_mut::<ResolvedTechniqueEdges>(entity)

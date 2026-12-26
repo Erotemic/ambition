@@ -215,6 +215,46 @@ pub struct EntryDescriptor {
     pub run: EntryCode,
 }
 
+impl EntryDescriptor {
+    /// A native entry that reads, writes and asks for nothing. State the rest
+    /// with the struct update syntax:
+    /// `EntryDescriptor { requests, ..EntryDescriptor::new(..) }`.
+    pub fn new(key: impl Into<Name>, phase: Phase, trigger: TriggerBinding, run: EntryFn) -> Self {
+        Self {
+            key: key.into(),
+            phase,
+            trigger,
+            reads: Vec::new(),
+            writes: Vec::new(),
+            requests: Vec::new(),
+            after: Vec::new(),
+            replies: Vec::new(),
+            limits: Limits::default(),
+            on_idle: IdlePolicy::default(),
+            run: EntryCode::Native(run),
+        }
+    }
+}
+
+/// A [`ModuleDescriptor`] of Rust code in the calling crate, with no state and
+/// no entries yet. A macro, because `env!` must name the crate that calls it.
+#[macro_export]
+macro_rules! native_module {
+    ($provider:expr, $key:expr) => {
+        $crate::ModuleDescriptor {
+            key: $crate::ModuleKey::new($provider, $key),
+            api: $crate::API_VERSION,
+            code: $crate::CodeIdentity::StaticNative {
+                build: None,
+                crate_name: env!("CARGO_PKG_NAME").into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+            },
+            schemas: Vec::new(),
+            entries: Vec::new(),
+        }
+    };
+}
+
 /// The complete declaration of a module.
 #[derive(Clone, Debug)]
 pub struct ModuleDescriptor {

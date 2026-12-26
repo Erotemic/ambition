@@ -8,6 +8,7 @@
             standing_height: Some(67.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("spirit_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             tags: ["story", "humanoid", "mathematician", "magical"],
             hall_dialogue_id: Some("hall_npc_wizard_of_odds"),

@@ -90,7 +90,7 @@ impl LocomotionState {
         if state.dash_timer > 0.0 {
             return LocomotionState::Dashing;
         }
-        if state.blink_aiming {
+        if state.blink.is_some_and(|hold| hold.aim.is_some()) {
             return LocomotionState::BlinkAiming;
         }
         if flight.fly_enabled {

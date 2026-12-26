@@ -154,27 +154,16 @@ pub fn fold_into_definition(
     definition.fighter_body = facet.body;
     // Lowered here, under this capability's own scale: the match and the kit
     // resolver read a scale, never the facet (AP78).
-    if facet.move_damage.is_empty() {
-        definition.scaled_move_damage.remove(&super::FIGHTER_DAMAGE);
+    let moves = crate::move_damage::MovesInScale {
+        damage: facet.move_damage.clone(),
+        verbs: facet.verbs.clone(),
+        timing: facet.move_timing.clone(),
+        knockback: facet.move_knockback.clone(),
+    };
+    if moves.is_empty() {
+        definition.scaled_moves.remove(&super::FIGHTER_DAMAGE);
     } else {
-        definition
-            .scaled_move_damage
-            .insert(super::FIGHTER_DAMAGE, facet.move_damage.clone());
-    }
-    if facet.verbs.is_empty() {
-        definition.scaled_verbs.remove(&super::FIGHTER_DAMAGE);
-    } else {
-        definition.scaled_verbs.insert(super::FIGHTER_DAMAGE, facet.verbs.clone());
-    }
-    if facet.move_timing.is_empty() {
-        definition.scaled_move_timing.remove(&super::FIGHTER_DAMAGE);
-    } else {
-        definition.scaled_move_timing.insert(super::FIGHTER_DAMAGE, facet.move_timing.clone());
-    }
-    if facet.move_knockback.is_empty() {
-        definition.scaled_move_knockback.remove(&super::FIGHTER_DAMAGE);
-    } else {
-        definition.scaled_move_knockback.insert(super::FIGHTER_DAMAGE, facet.move_knockback.clone());
+        definition.scaled_moves.insert(super::FIGHTER_DAMAGE, moves);
     }
     definition
 }

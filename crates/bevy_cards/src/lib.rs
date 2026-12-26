@@ -15,6 +15,7 @@
 //! ([`SeatSpeech`]). Nothing here knows the host's game.
 
 pub mod director;
+pub mod hands;
 pub mod input;
 pub mod layout;
 pub mod motion;
@@ -48,6 +49,7 @@ pub use session::{TablePresentation,
     StartCardSession, TableGame, WayOut,
 };
 pub use skin::TableSkin;
+pub use hands::{HandAsk, HandPlay, HandsNews, HandsView, SeatHand};
 pub use view::{Beat, PileBeat, TableView};
 pub use viewer::{InView, LayoutFit, TableCameraOrder, TableDisplayInsets, TableViewer, ViewArea};
 
@@ -163,6 +165,7 @@ impl Plugin for CardTablePlugin {
                         viewer::frame_cameras,
                         ui::build_controls,
                         ui::press_controls,
+                        hands::press_the_cards,
                         // Only where there is a keyboard and a mouse to read.
                         input::read_input.run_if(
                             resource_exists::<ButtonInput<KeyCode>>
@@ -173,7 +176,7 @@ impl Plugin for CardTablePlugin {
                         .chain()
                         .in_set(TableSystems::Input),
                     session::drive.in_set(TableSystems::Drive),
-                    (director::direct, scene::draw_beats, puppet::attach_puppets, puppet::direct_puppets, puppet::toggle_faces)
+                    (director::direct, scene::draw_beats, hands::lay_out_hands, puppet::attach_puppets, puppet::direct_puppets, puppet::toggle_faces)
                         .chain()
                         .in_set(TableSystems::Present),
                     (
@@ -185,7 +188,7 @@ impl Plugin for CardTablePlugin {
                         (scene::gather_laid_cards, motion::run_motions).chain(),
                         (peek::turn_the_hand, scene::run_flips).chain(),
                         scene::land_chips,
-                        (scene::draw_piles, scene::draw_card_piles).chain(),
+                        (scene::draw_piles, scene::draw_card_piles, hands::draw_the_stock).chain(),
                         motion::run_pulses,
                         scene::run_fades,
                         scene::show_card_faces,

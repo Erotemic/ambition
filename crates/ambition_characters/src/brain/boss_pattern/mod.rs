@@ -360,10 +360,17 @@ impl BossPattern {
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub enum BossAttackPattern {
-    /// Legacy cycle: rotate through `BossBehaviorProfile::attacks` using the
-    /// flat windup / active / cooldown durations on the profile. Cheap, but
-    /// every attack uses the same rhythm.
-    Cycle,
+    /// Rotate through `attacks`, each with the same rhythm.
+    Cycle {
+        attacks: Vec<BossAttackProfile>,
+        /// The telegraph of each attack's move ([`BossPatternCfg::beats`]).
+        windup_s: f32,
+        /// The strike window of each attack's move.
+        active_s: f32,
+        /// The rest between a move's end and the next request. The rotation
+        /// goes one attack on for each length of it.
+        cooldown_s: f32,
+    },
     /// Scripted timeline keyed off `BossEncounterPhase`. Each phase the boss
     /// attacks in carries its own ordered list of telegraph / strike / rest
     /// beats. The intro and the transition have none: the boss runs no move
@@ -378,9 +385,41 @@ pub enum BossAttackPattern {
 }
 
 impl BossAttackPattern {
+    /// Each attack that the pattern strikes with, one time, in authored order.
+    pub fn attacks(&self) -> Vec<BossAttackProfile> {
+        let mut out: Vec<BossAttackProfile> = Vec::new();
+        let mut push = |profile: &BossAttackProfile| {
+            if !out.contains(profile) {
+                out.push(profile.clone());
+            }
+        };
+        match self {
+            Self::Cycle { attacks, .. } => attacks.iter().for_each(push),
+            Self::Scripted { phase1, phase2, enrage } => {
+                for step in [phase1, phase2, enrage].into_iter().flat_map(BossPattern::every_step) {
+                    if let BossPatternStep::Strike { profile, .. } = step {
+                        push(profile);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// This pattern with the shortest lengths a body can play. `least_active_s`
+    /// is the game's shortest strike window.
+    pub fn playable(mut self, least_active_s: f32) -> Self {
+        if let Self::Cycle { windup_s, active_s, cooldown_s, .. } = &mut self {
+            *windup_s = windup_s.max(0.01);
+            *active_s = active_s.max(least_active_s).max(0.01);
+            *cooldown_s = cooldown_s.max(0.05);
+        }
+        self
+    }
+
     pub fn pattern_for(&self, phase: BossEncounterPhase) -> Option<&BossPattern> {
         match self {
-            BossAttackPattern::Cycle => None,
+            BossAttackPattern::Cycle { .. } => None,
             BossAttackPattern::Scripted { phase1, phase2, enrage } => match phase {
                 BossEncounterPhase::Phase1 => Some(phase1),
                 BossEncounterPhase::Phase2 => Some(phase2),
@@ -614,27 +653,6 @@ pub struct BossPatternCfg {
     /// Combat collision size (used for the soft world-bounds clamp on
     /// `desired_vel`). Captured from `BossRuntime::combat_size`.
     pub combat_size: ae::Vec2,
-    /// Cycle-mode windup duration (seconds) — MOVE-AUTHORING input only: it
-    /// becomes each rotation move's telegraph prefix via
-    /// [`Self::beats`] at spawn. The brain runs no windup clock of
-    /// its own; the live move's windows are the one timeline. Built from
-    /// `BossBehaviorProfile::attack_windup.max(0.01)`.
-    pub cycle_attack_windup: f32,
-    /// Cycle-mode active hit-window duration (seconds) — MOVE-AUTHORING input
-    /// only, via [`Self::special_repertoire`]. Built from
-    /// `BossBehaviorProfile::attack_active.max(combat_tuning.boss_attack_active).max(0.01)`.
-    pub cycle_attack_active: f32,
-    /// Cycle-mode rest duration between attacks (seconds) — decision policy:
-    /// the pattern waits this long after a move ends before requesting the
-    /// next. Also the historic rotation divisor. Built from
-    /// `BossBehaviorProfile::attack_cooldown.max(0.05)`.
-    pub cycle_attack_cooldown: f32,
-    /// Cycle-mode rotation of attack profiles. The brain picks
-    /// `cycle_attacks[(pattern_timer / cycle_attack_cooldown).floor() % len]`
-    /// each tick and writes that into [`BossAttackIntent::active_profile`]
-    /// (during Active) or [`BossAttackIntent::telegraph_profile`]
-    /// (during Windup). Empty for `Scripted` bosses.
-    pub cycle_attacks: Vec<BossAttackProfile>,
     /// Self-dodge horizontal amplitude (px). A boss that dodges its OWN
     /// strike adds a horizontal sway during the active window so it reads as
     /// "stepping aside to avoid its own experiment" (GNU-ton weaves out of its
@@ -660,7 +678,7 @@ impl BossPatternCfg {
         Self {
             aggressiveness: 0.0,
             encounter_id: String::new(),
-            pattern: BossAttackPattern::Cycle,
+            pattern: BossAttackPattern::Cycle { attacks: Vec::new(), windup_s: 0.5, active_s: 0.2, cooldown_s: 0.5 },
             movement: BossMovementProfile::StationaryGiant {
                 sway_amplitude: 0.0,
                 sway_frequency: 0.0,
@@ -670,10 +688,6 @@ impl BossPatternCfg {
             movement_enrage: None,
             spawn: ae::Vec2::ZERO,
             combat_size: ae::Vec2::new(100.0, 100.0),
-            cycle_attack_windup: 0.5,
-            cycle_attack_active: 0.2,
-            cycle_attack_cooldown: 0.5,
-            cycle_attacks: Vec::new(),
             self_dodge_amp: 0.0,
             self_dodge_freq: 0.0,
             macro_tuning: BossMacroTuning::disabled(),
@@ -688,9 +702,9 @@ impl BossPatternCfg {
     /// drives these profiles on its own timeline; a possessing human controller
     /// maps input onto the SAME list (unified-actors I2/I7: possession grants the
     /// body's full kit, nothing special-cased). Scripted bosses contribute their
-    /// `Strike` profiles across every phase; `Cycle` bosses contribute
-    /// `cycle_attacks`; the strike window is the authored per-step duration (or
-    /// `cycle_attack_active`), floored so a zero can't make a strike instant.
+    /// `Strike` profiles across every phase, and `Cycle` bosses their `attacks`.
+    /// The strike window is the authored one, floored so a zero can't make a
+    /// strike instant.
     pub fn special_repertoire(&self) -> Vec<(BossAttackProfile, f32)> {
         let mut out: Vec<(BossAttackProfile, f32)> = Vec::new();
         let mut push = |profile: &BossAttackProfile, duration: f32| {
@@ -699,9 +713,9 @@ impl BossPatternCfg {
             }
         };
         match &self.pattern {
-            BossAttackPattern::Cycle => {
-                for profile in &self.cycle_attacks {
-                    push(profile, self.cycle_attack_active);
+            BossAttackPattern::Cycle { attacks, active_s, .. } => {
+                for profile in attacks {
+                    push(profile, *active_s);
                 }
             }
             BossAttackPattern::Scripted { phase1, phase2, enrage } => {
@@ -722,7 +736,7 @@ impl BossPatternCfg {
     /// before it, when that step winds up the same profile. Two steps with the
     /// same profile and the same two lengths are one beat; the first one's
     /// anticipation is the beat's. `Cycle` bosses have one beat per rotation
-    /// profile, with `cycle_attack_windup` and `cycle_attack_active`.
+    /// profile, with the cycle's windup and active lengths.
     ///
     /// The boss moveset bakes one move per beat, so the moves span the whole
     /// telegraph→strike as one timeline: a move's Active window opens at its
@@ -750,9 +764,9 @@ impl BossPatternCfg {
             });
         };
         match &self.pattern {
-            BossAttackPattern::Cycle => {
-                for profile in &self.cycle_attacks {
-                    push(profile, self.cycle_attack_windup, self.cycle_attack_active, None);
+            BossAttackPattern::Cycle { attacks, windup_s, active_s, .. } => {
+                for profile in attacks {
+                    push(profile, *windup_s, *active_s, None);
                 }
             }
             BossAttackPattern::Scripted { phase1, phase2, enrage } => {
@@ -820,7 +834,7 @@ pub struct BossPatternState {
     /// sin() oscillator. Advances by `dt` each tick the brain runs.
     pub movement_timer: f32,
     /// Free-running clock the cycle-mode pattern reads to pick which
-    /// attack profile is current (`pattern_timer / cycle_attack_cooldown`).
+    /// attack profile is current (`pattern_timer / cooldown_s`).
     /// Advances by `dt` each tick.
     pub pattern_timer: f32,
     /// Cycle-mode REST clock: seconds until the pattern requests its next

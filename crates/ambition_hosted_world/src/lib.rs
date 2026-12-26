@@ -51,6 +51,7 @@
 //!
 //! The link is the caller's: `bevy_replicon` has no I/O of its own.
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_characters::actor::{BodyHealth, Corpse};
 use ambition_combat::components::DeathBeat;
@@ -254,6 +255,16 @@ pub struct GuestInput {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostTick(pub u64);
 
+/// The host's day and the whole seconds into it, beside its [`HostTick`]. The
+/// hour, the light and the weather follow from the clock, so a guest that has
+/// the host's clock has the host's sky. Whole seconds: the guest's own clock
+/// runs between them.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostDay {
+    pub day: u32,
+    pub seconds: u32,
+}
+
 /// From the host to its guests: the world's decision on a held world-value
 /// write (HP1), named by the writer's `SimId`, the entry and its request
 /// number, which the guest's run of the same writer shares. A guest settles
@@ -333,6 +344,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<RoomNamed>()
             .replicate::<PlanRow>()
             .replicate::<HostTick>()
+            .replicate::<HostDay>()
             .replicate::<BodyContinuation>()
             .replicate::<possession_rows::SeatPossessionRow>()
             .replicate::<admission::SeatAdmission>()
@@ -346,7 +358,7 @@ impl Plugin for HostedWorldPlugin {
             HostedRole::Host => {
                 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
                 app.add_visibility_filter::<RoomOf>().add_visibility_filter::<ForSeat>();
-                app.world_mut().spawn((HostTick::default(), Replicated));
+                app.world_mut().spawn((HostTick::default(), HostDay::default(), Replicated));
                 app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>()
                     .init_resource::<room_rollback::GuestInputs>()
                     .init_resource::<room_rollback::RoomRollbackStats>()
@@ -393,6 +405,7 @@ impl Plugin for HostedWorldPlugin {
                         name_body_rooms,
                         place_guests,
                         write_host_tick,
+                        write_host_day,
                         continuation::write_body_continuations,
                         possession_rows::write_seat_possessions,
                         admission::write_seat_admissions,
@@ -450,7 +463,7 @@ impl Plugin for HostedWorldPlugin {
                     (take_assigned_seat, take_input_margins, follow_own_crossing, view_own_seat).chain().after(ClientSystems::Receive),
                 );
                 app.init_resource::<ambition_platformer2d_runtime::world_values::ImportedWorldWriteDecisions>();
-                app.add_systems(PreUpdate, take_world_write_decisions.after(ClientSystems::Receive));
+                app.add_systems(PreUpdate, (take_world_write_decisions, follow_the_hosts_day).after(ClientSystems::Receive));
                 app.add_systems(
                     PreUpdate,
                     (
@@ -483,7 +496,7 @@ struct GuestGateArmed;
 /// its rows. Room changes stay awake (`RoomTransition`, inside
 /// `CoreSimulation`, so the core's other phases are listed one by one): the
 /// guest builds a room its player crossed into through its own room lifecycle.
-pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase; 16] = {
+pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase; 15] = {
     use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase as Phase;
     [
         Phase::WorldPrep,
@@ -493,7 +506,6 @@ pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platform
         Phase::PresentationSync,
         Phase::FeatureCollection,
         Phase::FeatureInteraction,
-        Phase::LdtkRuntimeSpine,
         Phase::EncounterSimulation,
         Phase::Cutscene,
         Phase::GameplayEffects,
@@ -1356,6 +1368,32 @@ fn write_host_tick(tick: Option<Res<ambition_time::SimTick>>, mut clocks: Query<
     };
     for mut clock in &mut clocks {
         clock.set_if_neq(HostTick(tick.0));
+    }
+}
+
+/// Put the host's day on the same entity, once a second.
+fn write_host_day(clock: Option<Res<ambition_time::DayClock>>, mut days: Query<&mut HostDay>) {
+    let Some(clock) = clock else { return };
+    for mut day in &mut days {
+        day.set_if_neq(HostDay { day: clock.day, seconds: clock.seconds as u32 });
+    }
+}
+
+/// How far a guest's clock may be from the host's last whole second.
+const DAY_DRIFT_S: f32 = 2.0;
+
+/// On a guest: take the host's day when the guest's own clock is not near it.
+fn follow_the_hosts_day(days: Query<&HostDay>, cycle: Option<Res<ambition_time::DayCycle>>, clock: Option<ResMut<ambition_time::DayClock>>) {
+    let (Some(host), Some(mut clock)) = (days.iter().next(), clock) else { return };
+    // The host's clock has not begun.
+    if host.day == 0 {
+        return;
+    }
+    let seconds = host.seconds as f32;
+    // At midnight the two can be on two days and one second apart.
+    let days_apart = (f64::from(clock.day) - f64::from(host.day)) * cycle.map_or(f64::from(f32::MAX), |cycle| f64::from(cycle.day_length_s));
+    if (days_apart + f64::from(clock.seconds - seconds)).abs() > f64::from(DAY_DRIFT_S) {
+        *clock = ambition_time::DayClock { day: host.day, seconds };
     }
 }
 

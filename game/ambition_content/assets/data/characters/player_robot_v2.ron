@@ -16,6 +16,8 @@
             composition: None,
             default_brain: "",
             default_action_set: "robot_duelist_kit",
+            // Its sheet has the hit shape that this blade is cut from.
+            attack_vfx: Some("robot_slash"),
             tags: ["robot", "player", "former_self", "playable_candidate"],
             // The robot's body, the same in every incarnation. Morph Ball is not
             // the robot's: the Ambition experience grants it to its home body,

@@ -48,7 +48,6 @@ fn instance(identifier: &str, size: [i32; 2], fields: &Fields) -> LdtkEntityInst
             .map(|(name, value)| LdtkFieldInstance {
                 identifier: name.clone(),
                 value: Value::String(value.clone()),
-                real_editor_values: Vec::new(),
             })
             .collect(),
     }

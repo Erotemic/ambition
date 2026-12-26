@@ -2,39 +2,27 @@
 //! the `wielded_use` trigger, and the payment rule.
 
 use ambition_combat_port::{BodySound, BodySoundPort, SpendMana, SpendManaPort, WieldedUsePort, Wielder};
-use ambition_extension_sdk::{
-    phases::WIELDED_USE, CodeIdentity, EntryCode, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, PortKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::WIELDED_USE, EntryDescriptor, EntryFn, Fault, IdlePolicy, Invocation,
+    Limits, ModuleDescriptor, Port, PortKey, TriggerBinding,
 };
 
 /// A module with one stateless entry, `use`, bound to the held item `item`.
 pub fn module(key: &'static str, item: &'static str, requests: Vec<PortKey>, max_requests: u32, run: EntryFn) -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, key),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        schemas: Vec::new(),
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "use".into(),
-            phase: WIELDED_USE,
-            trigger: TriggerBinding {
-                port: WieldedUsePort::KEY,
-                selector: item.into(),
-            },
-            reads: Vec::new(),
-            writes: Vec::new(),
             requests,
-            after: Vec::new(),
             limits: Limits { max_requests },
             // Not used this tick: nothing to do, and no state to reset.
             on_idle: IdlePolicy::ResetState,
-            run: EntryCode::Native(run),
+            ..EntryDescriptor::new(
+                "use",
+                WIELDED_USE,
+                TriggerBinding { port: WieldedUsePort::KEY, selector: item.into() },
+                run,
+            )
         }],
+        ..native_module!(crate::PROVIDER, key)
     }
 }
 

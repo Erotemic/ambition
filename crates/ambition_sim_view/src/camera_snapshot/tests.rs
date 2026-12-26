@@ -39,6 +39,7 @@ mod m2_forward_scroll_tests {
     ) -> f32 {
         let snap = resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None, cutscene: None,
                 world,
                 camera_zones: zones,
@@ -143,6 +144,7 @@ mod follow_ease_tests {
             let view = ae::Vec2::new(640.0, 360.0);
             let camera = resolve_follow_camera_snapshot(
                 CameraSnapshotResolveInput {
+                    pull: None,
                     policy: None,
                     cutscene: None,
                     world: &room,
@@ -232,6 +234,7 @@ mod zone_change_tests {
         let tick = ae::Vec2::new(2000.0, feet - BODY.y * 0.5);
         resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None,
                 cutscene: None,
                 world: &world(),
@@ -301,6 +304,7 @@ mod zone_change_tests {
             let at = ae::Vec2::new(2000.0, y);
             resolve_follow_camera_snapshot(
                 CameraSnapshotResolveInput {
+                    pull: None,
                     policy: None,
                     cutscene: None,
                     world: &world(),
@@ -751,6 +755,7 @@ mod soft_framing_tests {
     ) -> CameraSnapshot2d {
         resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None, cutscene: None,
                 world,
                 camera_zones: zones,
@@ -1265,6 +1270,7 @@ mod observer_roll_continuity_tests {
     ) -> f32 {
         let snap = resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None,
                 cutscene: None,
                 world: w,
@@ -2054,6 +2060,7 @@ mod zone_blend_tests {
                 let resolve = |mode, ease: Option<&mut CameraEaseState>| {
                     resolve_follow_camera_snapshot(
                         CameraSnapshotResolveInput {
+                            pull: None,
                             policy: None,
                             cutscene: None,
                             world: &world,
@@ -2120,6 +2127,7 @@ mod zone_blend_tests {
             let at = ae::Vec2::new(x, 2180.0);
             let snap = resolve_follow_camera_snapshot(
                 CameraSnapshotResolveInput {
+                    pull: None,
                     policy: None,
                     cutscene: None,
                     world: &world,
@@ -2172,6 +2180,7 @@ mod held_look_tests {
         let at = ae::Vec2::new(2000.0, 2000.0);
         resolve_follow_camera_snapshot(
             CameraSnapshotResolveInput {
+                pull: None,
                 policy: None,
                 cutscene: None,
                 world: &world,

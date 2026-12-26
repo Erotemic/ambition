@@ -112,8 +112,7 @@ them. Customer-gated
 work belongs in [`tracks.md`](tracks.md) until its prerequisite is met.
 
 A row that waits on a maintainer ruling names it in its `**Blocked by:**`
-field. `scripts/checks/check_blocking_set_names_every_gate.py` keeps those fields and
-the blocking-set table in `awaiting-maintainer-decision.md` in agreement.
+field, and the blocking-set table in `awaiting-maintainer-decision.md` has a row for it.
 
 If a row closes, remove it from the queue unless another open row needs a short
 receipt.

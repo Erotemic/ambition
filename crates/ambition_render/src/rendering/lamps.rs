@@ -99,11 +99,13 @@ pub struct LampsUniform {
     /// (0: its light passes through the ground).
     pub color: [Vec4; MAX_LAMPS],
     pub count: u32,
+    /// How many of the last of them a player carries.
+    pub carried: u32,
 }
 
 impl Default for LampsUniform {
     fn default() -> Self {
-        Self { at: [Vec4::ZERO; MAX_LAMPS], color: [Vec4::ZERO; MAX_LAMPS], count: 0 }
+        Self { at: [Vec4::ZERO; MAX_LAMPS], color: [Vec4::ZERO; MAX_LAMPS], count: 0, carried: 0 }
     }
 }
 
@@ -170,7 +172,7 @@ fn write_reach(mut writes: ResMut<ReachWrites>, images: Res<RenderAssets<GpuImag
 }
 
 /// The lights of `lamps` that reach into the rectangle about `center` of
-/// `size`, at most [`MAX_LAMPS`] (the nearest its centre), as the uniform and,
+/// `size`, at most [`MAX_LAMPS`] (the nearest its centre), in their order, as the uniform and,
 /// with `reaches` (each lamp's, in its order), the reach texture's bytes.
 pub fn pack(lamps: &[Lamp], reaches: Option<&[Vec<f32>]>, center: Vec2, size: Vec2) -> (LampsUniform, Option<Vec<u8>>) {
     let half = size / 2.0;
@@ -186,6 +188,7 @@ pub fn pack(lamps: &[Lamp], reaches: Option<&[Vec<f32>]>, center: Vec2, size: Ve
     if seen.len() > MAX_LAMPS {
         seen.sort_by(|a, b| lamps[*a].at.distance_squared(center).total_cmp(&lamps[*b].at.distance_squared(center)));
         seen.truncate(MAX_LAMPS);
+        seen.sort_unstable();
     }
     let mut uniform = LampsUniform { count: seen.len() as u32, ..LampsUniform::default() };
     let mut rows = reaches.map(|_| vec![0u8; REACH_RAYS as usize * MAX_LAMPS * 4]);

@@ -9,13 +9,8 @@
             manifest: "sprites/full/pirate_heavy_broadside_bess_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
-            // Its MEASURED height, authored so the number is visible and editable:
-            // `Wide` has no default, so this row rode `ldtk_box x collision_scale`.
-            // Identical output today (the legacy scale WAS height/body_h); the point
-            // is that changing the size is now one number.
-            // 210 cm, at the scale of the cast (the header of this file). It was
-            // 58.7 when a person stood 48: one of the heavy crew is taller than the crew.
-            standing_height: Some(81.3),
+            // One of the heavy crew: taller than the crew.
+            height_cm: Some(210.0),
             composition: None,
             default_brain: "",
             default_action_set: "pirate_heavy_cutlass",

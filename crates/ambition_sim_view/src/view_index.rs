@@ -1133,7 +1133,13 @@ pub fn rebuild_nameplate_index(
             let top = carrier.center.y - carrier.size().y * 0.5;
             extent.y = extent.y.max((center.y - top) * 2.0);
         }
-        index.upsert(feature_id.as_str(), identity.name(), center, extent, driven, room);
+        // A look that the catalog calls "Name (look)" is still that person: the
+        // note in parentheses is for the catalog's readers.
+        let base = worn.zip(cast.get())
+            .and_then(|(worn, cast)| cast.get(cast.get(worn.id())?.form_of.as_deref()?))
+            .map(|base| base.display_name.as_str())
+            .filter(|base| identity.name().strip_prefix(base).is_some_and(|rest| rest.starts_with(" (")));
+        index.upsert(feature_id.as_str(), base.unwrap_or(identity.name()), center, extent, driven, room);
     }
     index.end_rebuild();
 }

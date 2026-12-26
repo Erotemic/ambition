@@ -331,13 +331,15 @@ pub fn start_bark_poses(
     mut commands: Commands,
     mut messages: MessageReader<ambition_vfx::VfxInRoom>,
     visuals: Query<(Entity, &FeatureVisual)>,
+    // Two live rooms of one definition have a body with the same id.
+    rooms: LiveRooms,
 ) {
-    for message in messages.read().map(|m| &m.vfx) {
-        let ambition_vfx::VfxMessage::BarkGesture { feature_id, seconds } = message else {
+    for message in messages.read() {
+        let ambition_vfx::VfxMessage::BarkGesture { feature_id, seconds } = &message.vfx else {
             continue;
         };
         for (entity, visual) in &visuals {
-            if visual.id == *feature_id {
+            if visual.id == *feature_id && message.room.is_none_or(|room| rooms.of(entity) == Some(room)) {
                 commands.entity(entity).try_insert(BarkPose(*seconds));
             }
         }
@@ -480,7 +482,7 @@ pub const PROP_KINDS_STATIC_UNTIL_MOVING: &[&str] = &["intro_cart"];
 /// skips them.
 ///
 /// `Without<PortalSprite>` leaves the gate ring and portal to the portal
-/// systems, which drive the animator from `GatePortalPhase`.
+/// systems, which drive the animator from `ShutterPhase`.
 ///
 /// Kinds in [`PROP_KINDS_STATIC_UNTIL_MOVING`] stay at frame 0.
 pub fn animate_props(

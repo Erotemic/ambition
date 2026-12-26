@@ -43,6 +43,8 @@ pub(crate) enum ScreenPassStage {
     Spirit,
     Void,
     Filter,
+    /// The last picture of a view, held while its room changes (`held_frame`).
+    Hold,
 }
 
 pub(crate) struct ScreenPassPlugin<T>(PhantomData<fn() -> T>);
@@ -62,15 +64,8 @@ impl<T: ScreenPass> Plugin for ScreenPassPlugin<T> {
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
             return;
         };
-        use ScreenPassStage::{Filter, Spirit, Void};
+        chain_the_stages(render_app);
         render_app
-            .configure_sets(
-                Core2d,
-                (Spirit, Void, Filter)
-                    .chain()
-                    .in_set(Core2dSystems::PostProcess)
-                    .after(tonemapping),
-            )
             .add_systems(RenderStartup, init_pipeline::<T>)
             .add_systems(
                 Render,
@@ -78,16 +73,17 @@ impl<T: ScreenPass> Plugin for ScreenPassPlugin<T> {
             )
             .add_systems(Core2d, draw_pass::<T>.in_set(T::STAGE));
         #[cfg(feature = "card_view")]
-        render_app
-            .configure_sets(
-                Core3d,
-                (Spirit, Void, Filter)
-                    .chain()
-                    .in_set(Core3dSystems::PostProcess)
-                    .after(tonemapping),
-            )
-            .add_systems(Core3d, draw_pass::<T>.in_set(T::STAGE));
+        render_app.add_systems(Core3d, draw_pass::<T>.in_set(T::STAGE));
     }
+}
+
+/// Order the stages after the world's picture, in the graph of each camera.
+pub(crate) fn chain_the_stages(render_app: &mut SubApp) {
+    use ScreenPassStage::{Filter, Hold, Spirit, Void};
+    let stages = || (Spirit, Void, Filter, Hold).chain();
+    render_app.configure_sets(Core2d, stages().in_set(Core2dSystems::PostProcess).after(tonemapping));
+    #[cfg(feature = "card_view")]
+    render_app.configure_sets(Core3d, stages().in_set(Core3dSystems::PostProcess).after(tonemapping));
 }
 
 #[derive(Resource)]

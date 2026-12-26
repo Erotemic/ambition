@@ -5,9 +5,9 @@
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast, BossSummon, BossSummonPort};
 use ambition_combat_port::{AttackMark, AttackMarkPort, DamageBox, DamageBoxPort};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, IdlePolicy, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 use crate::{danger, strike};
@@ -37,31 +37,21 @@ pub const NUMBER: SchemaKey = SchemaKey::new(crate::PROVIDER, "minima_trap.numbe
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "minima_trap"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![strike::locked_schema(STRIKE), strike::number_schema(NUMBER)],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "trap".into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding {
-                port: BossSpecialCast::KEY,
-                selector: KEY.into(),
-            },
-            reads: Vec::new(),
             writes: vec![STRIKE, NUMBER],
             requests: vec![DamageBoxPort::KEY, BossSummonPort::KEY, AttackMarkPort::KEY],
-            after: Vec::new(),
             limits: Limits { max_requests: 3 },
             // An idle tick ends the strike; the number continues.
             on_idle: IdlePolicy::ResetStateExcept(vec![NUMBER]),
-            run: EntryCode::Native(trap),
+            ..EntryDescriptor::new(
+                "trap",
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: BossSpecialCast::KEY, selector: KEY.into() },
+                trap,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "minima_trap")
     }
 }
 

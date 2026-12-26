@@ -33,6 +33,18 @@ fn talkable_actors(
         .collect()
 }
 
+/// The first talkable actor with an attack. The hub's dog has none, and a body
+/// with nothing to hit with is not provoked.
+fn somebody_who_fights(
+    sim: &mut ambition_app::Platformer2dSimHarness,
+) -> Option<(Entity, String, AggressionMode)> {
+    talkable_actors(sim).into_iter().find(|(npc, ..)| {
+        sim.world()
+            .get::<ambition_platformer2d::combat::moveset::ActorMoveset>(*npc)
+            .is_some_and(|moves| !moves.0.moves.is_empty())
+    })
+}
+
 /// A persisted provocation is BUILT: the room a replay rebuilds carries the
 /// person hostile from the first frame they exist, with a grudge against
 /// whoever plays — the body that struck the blow is gone, and at startup the
@@ -47,9 +59,7 @@ fn a_room_rebuilt_after_a_persisted_provocation_builds_that_person_hostile() {
 
     // ⚠ ANTI-VACUITY: with no talkable actor in the room, every assertion below
     // is about an empty set and the test certifies nothing.
-    let (npc, id, mode) = talkable_actors(&mut sim)
-        .first()
-        .cloned()
+    let (npc, id, mode) = somebody_who_fights(&mut sim)
         .expect("the start room authors at least one talkable NPC to provoke");
     assert_ne!(
         mode,
@@ -132,9 +142,7 @@ fn a_challenged_npc_is_still_hostile_after_a_room_replay() {
     let mut sim = fixed_60hz_sim();
     sim.step_n(base(), 120);
 
-    let (npc, id, mode) = talkable_actors(&mut sim)
-        .first()
-        .cloned()
+    let (npc, id, mode) = somebody_who_fights(&mut sim)
         .expect("the start room authors at least one talkable NPC to challenge");
     assert_ne!(mode, AggressionMode::Hostile, "{id} is hostile before the challenge");
     let flag = ambition_platformer2d::persistence::save_data::npc_hostile_flag(&id);

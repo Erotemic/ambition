@@ -1,8 +1,6 @@
 # Agent 1: Western
 
-**In hand:** item 15, stage 1: a rider keeps the train's motion (2026-12-24, the
-main checkout). Files: `ambition_platformer2d_core/src/movement/`,
-`body_clusters.rs`, `snapshot_impls.rs`. After it, the trip for help.
+**In hand:** nothing.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -46,6 +44,11 @@ resident lives, `KinematicPath` and the train code.
   that is a stair to the rails; under the bins the Dead Letter Office, with a
   pneumatic tube up). The base kit goes each way through all nine
   (`the_western_line.rs`).
+- **Each street door of the capital has a place behind it** (2026-12-25,
+  `capital_lobbies.py`): a grocer, a clothier, a metal shop, the masons' house, a
+  corner store, a paper shop, a potter, a washing court, and halls of flats with a
+  stair. Seven have a keeper, who sees what you break. The inn and the livery are in pieces of the
+  same set (`frontier_furniture_props.py`), at the size of the people.
 - **The capital is a climb** (`capital_wards.py`). Its four wards are one city
   with no cut between them: great stairs join the streets, and the city railway
   crosses all of them on a trestle that a traveler can walk. The ways up are
@@ -95,8 +98,15 @@ resident lives, `KinematicPath` and the train code.
 - **The belt is one room,** `frontier_belt`, from Halfway Siding to the dunes
   behind it, and a ride has no loading zone
   ([the railway](../game/seamless-railway.md)). The Number 9 is three more.
-- **Five stretches are quiet on purpose:** those of Halfway Siding, Dry Dock,
-  the capital, Copper Ward and the dunes west of the siding have a station over
+- **The dunes west of the siding have the brakemen's yard** (2026-12-25,
+  `generators/frontier/brake_yard.py`): a course over two box cars, a signal's
+  arms, poles and a crane's load. A bell starts three clocks, and a strongroom
+  is open while their hands go round (`brakemen_run` in `cutscenes/west.ron`).
+  The first run in time opens it for good.
+- **Red Mesa's road opens from the far side** (2026-12-25): a blasting box east
+  of the rock fall clears it, and the save keeps it clear.
+- **Four stretches are quiet on purpose:** those of Halfway Siding, Dry Dock,
+  the capital and Copper Ward have a station over
   a flat road. A stretch gets its land from a module in `generators/frontier/`
   that `rail_belt.LANDS` lists.
 - **The sheriff's case plays** (`cutscenes/west.ron`, milestones
@@ -129,6 +139,30 @@ resident lives, `KinematicPath` and the train code.
   stuff goes whole, and a joined thing loses one part. Then Fia brings out a
   part of a gate's controller. They tell Oiler at the table, and he starts on a
   replacement. The site stays, and the outcrop works for anybody who finds it.
+- **The night mail is a job** (2026-12-25, `generators/frontier/night_mail.py`, scenes
+  `west_mail_*`). Nell at the terminus sends Scout to clear three bandits off a
+  moving train, alone, or with Galwah once there has been supper at home
+  (`actor.follow`). A win pays 60 coins (`wallet.pay`). A fall ends at Copper
+  Flats, and she sends Scout again. A companion does not climb ladders: the route
+  finder has no leg for one (`navigation/graph.rs`).
+- **The trip for help plays** (2026-12-25, milestones `west.galwah_is_gone`,
+  `west.fetch_emmy` and `west.fia_is_home`; the test is `the_trip_for_help.rs`).
+  It starts a day after the research is told, at the gate's declaration board,
+  and goes by the doctor's errand and the field site to the café in Math Town
+  and back to supper. No part of it has a clock. The errand ends two ways: wait
+  for the officer, or take the case. From here on `npc_fia_touched` stands in
+  the place of `npc_fia`, and the field site's outcrop is a prop with no well.
+  Dr. Willow Barker has a place in the market.
+- **The gate operation ends the act** (2026-12-25, milestone `west.keeps_its_gates`,
+  `generators/frontier/gate_night.py`, the test is `the_west_keeps_its_own_gates`).
+  It starts when Scout goes out of the shop after the trip for help. At night
+  Scout puts out four floodlights behind the backs of three guards with eyes;
+  to leave by the pump house is to try another night. The same is then done at
+  Halfway Siding. Both towns stay changed: their own banners, a declaration on the
+  board, Sheriff Crook at the checkpoint, and no guards (`west_independent`).
+- **The West has a night** (2026-12-25, `day_cycle.rs`): all its outdoor rooms follow
+  the hour, and the shop windows light the street. A prop can be a lamp
+  (`light` in `prop_sheets/*.ron`): it lights the night until it breaks.
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -143,10 +177,6 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-15. **[Trains that feel right](../game/trains-that-feel-right.md)** (Jon,
-    2026-12-24). A rider who jumps keeps the train's motion; an engine leads in both
-    directions; wheels, smoke and sound follow the motion. Do stage 1 first: it is
-    engine work in the movement core.
 16. **The room is slow.** Agent 5 has it:
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 
@@ -156,28 +186,10 @@ Give each stretch its own land and its own problem. The land makes the
 obstacle: no floating platforms without a reason. The base kit (run, one jump,
 sword) passes the main way. Better abilities find more.
 
-9. **Reasons to look:** enemies that belong here, hidden places, finds, a
-   parkour course, and a shortcut that opens from the far side.
-14. **[People see what you break](../game/property-and-witnesses.md).** **The Wet
-    Whistle has it (2026-12-24):** Mae keeps a bill for what a player breaks.
-    Next are her angry step and the next rooms.
-
-18. **Furniture at the size of the people** (Jon, 2026-12-24: "the scale of
-    things is becoming more and more inconsistent"). The rule is
-    [scale](../../authoring/level-design-guide.md#scale): a grown person is 70
-    units. Oiler's shop and the home over it are done. Measure the others and
-    fix what is wrong: the Wet Whistle, the livery, the Lie-Down Inn, the
-    lobbies of the capital, the station houses.
-
 ## Story, on top of the place
 
-The order is in `arcs/first-act-closure.md` in the story repository. Each part
-waits only for the items named here.
-
-| Part | Needs | Leaves behind |
-|---|---|---|
-| The trip for help | nothing: the field site and its research are there | Math Town as a real visit |
-| The gate operation and its result | the parts above | Two gate towns that stay changed |
+The first act plays to its end. `arcs/first-act-closure.md` in the story
+repository has the order of its parts.
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.
@@ -199,14 +211,13 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
-    space, with Eureka and the aliens' little moon in it. Scout's ship can be called and flown there. The first voyage is dinner on a comet.
-    **Jon, 2026-12-24: the flight to Eureka must go.** See item 17.
-17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
-    from the Western reaches the moons of its gas giant, and never Science. Only a
-    gate goes between dimensions.
+    space, with the aliens' little moon and a comet in it. Scout's ship can be called and flown there. The first voyage is dinner on the comet.
+17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
+    Western never reaches Science. More moons round the gas giant are content, and
+    which ones is Jon's choice.
 18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
-    Each boundary now fades to black and stops the ship dead. The plan is designed step by
-    step, one commit for each. Steps 0 to 5 do not wait for item 17. Steps 1 to 3 are small: do them first.
+    **Built 2026-12-26:** one flight, through cloud, with nothing black, at one speed. The
+    page says what was not seen: the ship in a film, a split screen, a small device.
 
 ## Order
 
@@ -223,35 +234,3 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-- **Move the arrivals that are inside a painted wall** (static review S56). The map
-  validator now warns of 10 in `frontier.ldtk`. The worst is
-  `frontier_freight_tail_rail_west`, 16 px in.
-- **Put the gate guards at a gate** (agent 3's fight; the story's gate
-  operation). Copy the three `EnemySpawn` rows and the drain from the practice
-  room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
-  guard notices a body up to 360 px away, through walls, and the one at the
-  post up to 480 px. The post guard stands at the lip of the post, or its shots
-  end in the post.
-- **Put the fight on the moving train in the story** (agent 3's fight). Copy
-  the cars, the outlaws and the strip under the train from
-  `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`
-  scenes from `cutscenes/sandbox.ron`. The scenes set one flag for each ending:
-  `train_fight_won`, `train_fight_held_out`, `train_fight_fell`. Keep the train
-  at 140 px/s: a body in the air does not keep the speed of its car, and Scout
-  has 270 px/s there. Keep the gaps at 72 px.
-- **Give an outing a companion.** `actor.follow <who> player goes_on_its_way`
-  is enough: the companion fights for Scout, leaves when it is hurt badly, and
-  mends ([a companion](../../systems/character-journeys.md#a-companion)). Bob
-  does this on the freight in `scout_and_a_companion_on_the_freight.rs`.
-  A companion does not climb ladders: the route finder has no leg for one
-  (`navigation/graph.rs`). In the capital it needs the stairs or the lift.
-- **Two hard-edged boxes in the gulch of the Halfway Trestle.** (2026-12-25, seen in a
-  screenshot) `frontier_siding_trestle`: behind the trestle, a flat rectangle of rock about
-  550 by 130 px hangs in the air at x 1016 to 1570, y 1207 to 1337, and a second one is at the
-  west side, at the floor. They come from its scenery (`frontier_high_rail_belt_study`), not
-  from the map. See them with `capture_scene frontier_siding_trestle 1200,768 OUT.png 1280x820
-  --renderer perspective --fit-room`.
-- **Three checks of rooms are red.** (2026-12-25) `no_room_has_out_of_bounds_entities_or_spawn_in_solid` names
-  breakables inside solid blocks in seven rooms, for example `metal_detector_lab` and `noodly_belfry`.
-  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` sends the dog to a place that is not on a
-  surface for its body. In `dive_drill_lunges_through_the_targets` the dive stops 42 px before the slug.

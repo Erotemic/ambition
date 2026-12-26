@@ -71,7 +71,7 @@ pub fn resolve_portal_fire_intent(
                 "a portal shot was refused: the firer carries no SimId or no \
                  SimIdCounter, so the shot could not be named"
             );
-            actor_control.0.melee_pressed = false;
+            actor_control.0.set_melee_pressed(false);
             continue;
         };
         // Minted from the firer's own counter, like every production spawner, so a
@@ -88,7 +88,7 @@ pub fn resolve_portal_fire_intent(
             room: live.of(fire.body),
         });
         // The gun answered the press, so the wearer's jab must not answer it too.
-        actor_control.0.melee_pressed = false;
+        actor_control.0.set_melee_pressed(false);
     }
 }
 
@@ -190,7 +190,7 @@ mod tests {
             app.add_message::<PortalFireIntent>();
             app.add_systems(Update, resolve_portal_fire_intent);
             let mut control = ActorControl::default();
-            control.0.melee_pressed = true;
+            control.0.set_melee_pressed(true);
             let holder = app
                 .world_mut()
                 .spawn((
@@ -217,7 +217,7 @@ mod tests {
                 .get::<ActorControl>()
                 .unwrap()
                 .0
-                .melee_pressed
+                .melee_pressed()
         };
 
         assert!(

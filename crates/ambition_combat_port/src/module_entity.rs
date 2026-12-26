@@ -120,6 +120,11 @@ impl ModuleEntityTick {
         number_at(&self.params, path)
     }
 
+    /// The number at `path`, or a fault that names the path.
+    pub fn need(&self, path: &'static str) -> Result<f32, ambition_extension_sdk::Fault> {
+        self.number(path).ok_or(ambition_extension_sdk::Fault::Module(path.into()))
+    }
+
     /// The text at `path` of the spawn's params.
     pub fn text(&self, path: &str) -> Option<&str> {
         text_at(&self.params, path)

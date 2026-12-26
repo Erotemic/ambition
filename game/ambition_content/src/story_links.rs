@@ -23,6 +23,7 @@ const FACT_FAMILIES: &[&str] = &[
     "knows.",          // `body::knowledge::learned_flag`: what a resident has learned
     "poker.",          // `ambition_tables::poker`: how a card table ended
     "war.",            // `ambition_tables::war`: how a game of War ended
+    "rummy.",          // `ambition_tables::rummy`: how a game of rummy ended
     "fifty_two.",      // `ambition_tables::fifty_two`: how a game of 52 Pickup ended
     "song.",           // `ambition_tables::band`: how a band's song ended
     "calendar.",       // `day_cycle::weekday_flag`: the day of the week
@@ -218,20 +219,20 @@ impl Story {
                 written.remove(fact);
             }
         }
-        for (file, source) in crate::dialogue::yarn_sources() {
-            for (line, body) in crate::dialogue::yarn::executable_regions(source) {
+        for file in crate::dialogue::yarn::yarn_files(pack) {
+            for (line, body) in crate::dialogue::yarn::executable_regions(&file.text) {
                 cleared.extend(taken_back_by(&body.replace(['"', '<', '>'], " ").replacen("command", "", 1)));
                 for id in ["world.flag_set", "story.now", "story.reached"] {
                     for rest in body.split(&format!("\"{id}\"")).skip(1) {
                         if let Some(subject) = rest.trim_start_matches([',', ' ']).strip_prefix('"').and_then(|rest| rest.split('"').next()) {
                             let term = Term { denied: false, id: id.to_owned(), subject: subject.to_owned() };
-                            reads.push((format!("{file}:{line}"), vec![vec![term]]));
+                            reads.push((format!("{}:{line}", file.path), vec![vec![term]]));
                         }
                     }
                 }
             }
         }
-        written.extend(crate::dialogue::dialogue_set_flags());
+        written.extend(crate::dialogue::dialogue_set_flags(pack));
         for level in &project.levels {
             let metadata = level.level_metadata();
             written.extend(metadata.while_live.as_deref().and_then(written_by));

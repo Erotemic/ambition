@@ -7,8 +7,7 @@
             manifest: "sprites/full/pirate_lookout_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 168 cm.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             default_brain: "",
             default_action_set: "pirate_flintlock",

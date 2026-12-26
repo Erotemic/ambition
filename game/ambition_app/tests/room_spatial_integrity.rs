@@ -213,11 +213,21 @@ fn no_room_has_out_of_bounds_entities_or_spawn_in_solid() {
             "chest",
             ambition_platformer2d::entity_catalog::placements::PlacementKind::Chest,
         ));
-        embeddable.extend(placement_aabbs(
+        // A breakable can be a plaque on the masonry, a clamp where a pipe goes
+        // through a floor, or a thing buried under the ground. A blow must
+        // still reach it: some open space is within this far of its box.
+        const REACH: f32 = 16.0;
+        for (label, aabb) in placement_aabbs(
             room,
             "breakable",
             ambition_platformer2d::entity_catalog::placements::PlacementKind::Breakable,
-        ));
+        ) {
+            let (center, out) = (aabb.center(), aabb.half_size() + ae::Vec2::splat(REACH));
+            let around = [-1.0, 0.0, 1.0].into_iter().flat_map(|x| [-1.0, 0.0, 1.0].map(|y| center + out * ae::Vec2::new(x, y)));
+            if { around }.all(point_in_solid) {
+                anomalies.push(format!("{}: {label} at {:?} is where no blow reaches it", room.id, aabb.center()));
+            }
+        }
         for (label, aabb) in embeddable {
             if point_in_solid(aabb.center()) {
                 anomalies.push(format!(

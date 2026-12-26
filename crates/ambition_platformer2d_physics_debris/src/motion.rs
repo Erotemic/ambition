@@ -18,6 +18,9 @@ pub(crate) const GRAVITY: f32 = 1250.0;
 const SKIN: f32 = 0.12;
 const REST_SKIN: f32 = 0.025;
 const REST_CHECK: f32 = 0.10;
+/// How far under a new piece its support can be, px: a tall body that breaks
+/// or a rider in the middle of a jump.
+const BOARD_REACH: f32 = 160.0;
 /// Side-to-side speed of a fluttering piece at `flutter` 1, px/s, once it
 /// sinks freely.
 const FLUTTER_SLIDE: f32 = 46.0;
@@ -105,6 +108,8 @@ pub struct DebrisMotion {
     sound_burst: u64,
     flutter: Flutter,
     dissolve_lifetime: f32,
+    /// It has not yet taken the motion of what is under it ([`Self::board`]).
+    new: bool,
 }
 
 /// A light piece's drift while it falls: a slide from side to side and the
@@ -149,6 +154,7 @@ impl DebrisMotion {
             sound_burst: 0,
             flutter: Flutter::default(),
             dissolve_lifetime: 0.0,
+            new: true,
         }
     }
 
@@ -228,6 +234,7 @@ impl DebrisMotion {
             sound_burst: fracture.launch_seed,
             flutter: Flutter::seeded(fracture.material.flutter, bits),
             dissolve_lifetime,
+            new: true,
         }
     }
 
@@ -291,7 +298,18 @@ impl DebrisMotion {
         self.angular_speed += FLUTTER_ROCK * flutter.strength * wave.cos() * STEP;
     }
 
+    /// What breaks on a train goes with the train: a new piece starts with the
+    /// motion of the first surface under it.
+    fn board(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
+        if let Some(hit) = sweep_ball_in_lane(room, self.pos, 1.0, down * BOARD_REACH, down, self.depth_lane) {
+            self.velocity += (hit.surface_delta / sim_dt).clamp_length_max(550.0);
+        }
+    }
+
     fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
+        if std::mem::take(&mut self.new) {
+            self.board(room, down, sim_dt);
+        }
         if self.dissolve_lifetime > 0.0 {
             // Cellular material has no physical support or landing contact.
             self.velocity = self.velocity / (1.0 + self.drag * STEP);
@@ -493,7 +511,7 @@ mod tests {
             pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
             radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0, rigid_body: None,
             support: SupportShape::default(), drag: 0.0, gravity_scale: 1.0, rest: None, cue: None,
-            contact: None, sound_burst: 0, flutter: Flutter::default(), dissolve_lifetime: 0.0,
+            contact: None, sound_burst: 0, flutter: Flutter::default(), dissolve_lifetime: 0.0, new: false,
         }
     }
 

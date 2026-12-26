@@ -11,12 +11,12 @@
             tier: MainHall,
             body_kind: Standard,
             // 168 cm, and 9 cm of geta.
-            standing_height: Some(68.6),
+            height_cm: Some(177.0),
             composition: None,
             default_brain: "stand_still",
             // A swing of her own, so a hand she is played with can take up and
             // use what lies on the ground; her brain never starts a fight.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["townsfolk", "ninja_village", "gatekeeper"],
             barks: (
                 idle: ["*tok, tok* go the geta, once round the ring.", "The gate is open. My eyes are too."],

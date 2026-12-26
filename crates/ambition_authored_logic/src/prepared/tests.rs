@@ -256,7 +256,7 @@ fn a_prepared_question_is_validated_once_and_asked_without_reassembly() {
 
     assert!(
         matches!(
-            conditions.ask(app.world(), &gate, &crate::AuthoredAsk::new("probe", "a test")),
+            conditions.ask(app.world(), &gate, None, &crate::AuthoredAsk::new("probe", "a test")),
             ConditionOutcome::NotSatisfied(_)
         ),
         "nobody has gossiped yet"
@@ -268,7 +268,7 @@ fn a_prepared_question_is_validated_once_and_asked_without_reassembly() {
         .push("encounter:town_square".to_string());
 
     assert_eq!(
-        conditions.ask(app.world(), &gate, &crate::AuthoredAsk::new("probe", "a test")),
+        conditions.ask(app.world(), &gate, None, &crate::AuthoredAsk::new("probe", "a test")),
         ConditionOutcome::Satisfied,
         "the SAME prepared question answers differently as the world moves — which \
          is what makes preparing it once legitimate"

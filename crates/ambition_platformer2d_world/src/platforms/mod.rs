@@ -889,6 +889,27 @@ impl MovingPlatformState {
         }
     }
 
+    /// The way it goes along its path; while it waits, the way it leaves by.
+    pub fn path_heading(&self) -> Option<ae::Vec2> {
+        match &self.motion {
+            MovingPlatformMotion::Path { path, phase, .. } => Some(path.heading(*phase)),
+            _ => None,
+        }
+    }
+
+    /// Whether it stands at a stop now and its timetable takes it away in
+    /// `seconds`.
+    pub fn leaves_in(&self, seconds: f64) -> bool {
+        match &self.motion {
+            MovingPlatformMotion::Path { path, phase, .. } => {
+                self.last_delta == ae::Vec2::ZERO
+                    && self.speed_fraction() > 0.0
+                    && path.position(path.phase_from(*phase, seconds)).distance(path.position(*phase)) > 0.5
+            }
+            _ => false,
+        }
+    }
+
     fn take_its_place(&mut self, place: impl FnOnce(&ae::PreparedPath) -> ae::PathPhase) {
         if !self.timetable_due {
             return;

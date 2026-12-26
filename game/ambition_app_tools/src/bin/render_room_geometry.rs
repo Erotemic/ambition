@@ -284,7 +284,7 @@ fn render_room_projected(
             &b.id,
             &b.name,
             b.aabb,
-            b.payload.clone(),
+            b.payload.brain.clone(),
         )
         .unwrap_or_else(|fault| {
             eprintln!("boss {} hurt geometry refused: {fault:?}", b.id);
@@ -356,6 +356,7 @@ fn resolve_headless_snapshot(
     let body = ae::default_player_body_size();
     resolve_follow_camera_snapshot(
         CameraSnapshotResolveInput {
+            pull: None,
             policy: None,
             cutscene: None,
             world: &room.world,

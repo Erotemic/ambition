@@ -333,16 +333,17 @@ fn lower_boss_summons<L: LowersIn>(
 fn lower_boss_dismissals<L: LowersIn>(
     mut commands: Commands,
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     minions: Query<(
         Entity,
         &ambition_combat::components::FeatureId,
         &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
     let mut gone: Vec<Entity> = Vec::new();
     for submitted in outbox.drain::<ambition_boss_special_port::BossDismissSummonPort>(&L::PHASE) {
-        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+        let Ok((boss, boss_sim, boss_room)) = bosses.get(submitted.scope) else {
             warn!(
                 "extension entry {} asked to dismiss a minion for {:?}, which is not a boss; refused",
                 submitted.entry, submitted.scope
@@ -352,11 +353,8 @@ fn lower_boss_dismissals<L: LowersIn>(
         let Some(id) = submitted.value.id(&boss.id) else {
             continue;
         };
-        gone.extend(minions.iter().filter_map(|(body, feature, origin)| {
-            let parent = matches!(
-                origin,
-                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
-            );
+        gone.extend(minions.iter().filter_map(|(body, feature, origin, at)| {
+            let parent = crate::conduct::called_by((boss_sim, boss_room), (origin, at));
             (parent && feature.0 == id).then_some(body)
         }));
     }
@@ -375,18 +373,19 @@ fn lower_boss_dismissals<L: LowersIn>(
 fn lower_boss_placements(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     mut minions: Query<(
         Entity,
         &ambition_combat::components::FeatureId,
         &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         &mut BodyKinematics,
         &mut ambition_platformer2d_core::CenteredAabb,
         Option<&mut ambition_platformer2d_core::SweepSample>,
     )>,
 ) {
     for submitted in outbox.drain::<ambition_boss_special_port::BossPlaceSummonPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+        let Ok((boss, boss_sim, boss_room)) = bosses.get(submitted.scope) else {
             warn!(
                 "extension entry {} asked to place a minion for {:?}, which is not a boss; refused",
                 submitted.entry, submitted.scope
@@ -397,11 +396,8 @@ fn lower_boss_placements(
             continue;
         };
         let to = ambition_platformer2d_core::Vec2::from(submitted.value.position);
-        for (body, feature, origin, mut kin, mut aabb, mut sweep) in &mut minions {
-            let parent = matches!(
-                origin,
-                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
-            );
+        for (body, feature, origin, at, mut kin, mut aabb, mut sweep) in &mut minions {
+            let parent = crate::conduct::called_by((boss_sim, boss_room), (origin, at));
             if !parent || feature.0 != id {
                 continue;
             }
@@ -425,10 +421,11 @@ pub struct Performing {
 #[allow(clippy::type_complexity)]
 fn lower_boss_summon_sizes(
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     mut minions: Query<(
         &ambition_combat::components::FeatureId,
         &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         &mut ambition_platformer2d_core::BodyBaseSize,
         &mut ambition_platformer2d_core::BodyKinematics,
         Option<&mut ambition_combat::components::ActorRenderSize>,
@@ -438,7 +435,7 @@ fn lower_boss_summon_sizes(
     )>,
 ) {
     for submitted in outbox.drain::<ambition_boss_special_port::BossSizeSummonPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+        let Ok((boss, boss_sim, boss_room)) = bosses.get(submitted.scope) else {
             warn!("extension entry {} sized a minion for {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
             continue;
         };
@@ -446,11 +443,8 @@ fn lower_boss_summon_sizes(
         let Some(id) = submitted.value.id(&boss.id).filter(|_| height.is_finite() && height > 1.0) else {
             continue;
         };
-        for (feature, origin, mut base, mut kin, render, offset, frame, moveset) in &mut minions {
-            let parent = matches!(
-                origin,
-                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
-            );
+        for (feature, origin, at, mut base, mut kin, render, offset, frame, moveset) in &mut minions {
+            let parent = crate::conduct::called_by((boss_sim, boss_room), (origin, at));
             if !parent || feature.0 != id || base.base_size.y <= 0.0 {
                 continue;
             }
@@ -490,11 +484,12 @@ fn lower_boss_performances(
     mut commands: Commands,
     tick: Res<ambition_time::SimTick>,
     mut outbox: ResMut<ExtensionOutbox>,
-    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     mut minions: Query<(
         Entity,
         &ambition_combat::components::FeatureId,
         &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         &mut ambition_characters::actor::BodyHealth,
         Option<&Performing>,
         Option<&mut ambition_sprite_sheet::character::PinnedRow>,
@@ -505,7 +500,7 @@ fn lower_boss_performances(
     use ambition_platformer2d_core::applications::ApplicationKey;
     const TICK_S: f32 = 1.0 / 60.0;
     for submitted in outbox.drain::<ambition_boss_special_port::BossPerformPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
-        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+        let Ok((boss, boss_sim, boss_room)) = bosses.get(submitted.scope) else {
             warn!(
                 "extension entry {} asked for a performance for {:?}, which is not a boss; refused",
                 submitted.entry, submitted.scope
@@ -515,11 +510,8 @@ fn lower_boss_performances(
         let Some(id) = submitted.value.id(&boss.id) else {
             continue;
         };
-        for (body, feature, origin, mut health, performing, pinned) in &mut minions {
-            let parent = matches!(
-                origin,
-                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
-            );
+        for (body, feature, origin, at, mut health, performing, pinned) in &mut minions {
+            let parent = crate::conduct::called_by((boss_sim, boss_room), (origin, at));
             if !parent || feature.0 != id {
                 continue;
             }
@@ -579,18 +571,7 @@ pub fn queue_boss_special_casts(
         ambition_platformer2d_core::RoomGeometry,
     >,
 ) {
-    let keys: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == BossSpecialCast::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .fold(Vec::new(), |mut keys, key| {
-            if !keys.contains(&key) {
-                keys.push(key);
-            }
-            keys
-        });
+    let keys = admitted.0.bound_on(&BossSpecialCast::KEY);
     // (actor, key, move use, the use's action interval when it sustains)
     let mut presses: Vec<(Entity, &str, Option<u32>, Option<f32>)> = Vec::new();
     for msg in messages.read() {
@@ -639,24 +620,24 @@ pub fn queue_boss_special_casts(
         });
         // The boss's OWN live room (OW1 cut 7n), never a sole room.
         let room_size = rooms.of(entity).map(|g| [g.0.size.x, g.0.size.y]);
-        for key in &keys {
+        for key in keys.iter() {
             let press = presses
                 .iter()
-                .find(|(actor, pressed, ..)| *actor == entity && pressed == key);
+                .find(|(actor, pressed, ..)| *actor == entity && *pressed == key);
             invocations.trigger_over::<BossSpecialCast>(
                 &TECHNIQUE_EXECUTION,
                 key.to_string(),
                 entity,
                 press.and_then(|p| p.2),
                 // The port's IDLE: the key is neither pressed nor telegraphed.
-                press.is_none() && telegraphed != Some(*key),
+                press.is_none() && telegraphed != Some(key),
                 // A sustained cast spends its move's action interval (ACT2):
                 // a held boss's rain waits, a dilated one's slows.
                 press.and_then(|p| p.3),
                 BossCaster {
                     pressed: press.is_some(),
-                    telegraphing: telegraphed == Some(*key),
-                    telegraph_progress: if telegraphed == Some(*key) { telegraph_progress } else { 0.0 },
+                    telegraphing: telegraphed == Some(key),
+                    telegraph_progress: if telegraphed == Some(key) { telegraph_progress } else { 0.0 },
                     alive: health.alive(),
                     position: [pos.x, pos.y],
                     facing: boss.kin.facing.signum(),

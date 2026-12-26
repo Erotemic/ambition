@@ -87,6 +87,7 @@ from ambition_ldtk_tools.edit.defs import (  # noqa: E402
     repair_and_validate,
 )
 from ambition_ldtk_tools.ldtk.fields import ensure_entity_ref_fielddef  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import need_entity_def
 
 
 def parse_add_field(spec: str) -> tuple[str, str, object | None]:
@@ -162,16 +163,6 @@ def parse_add_enum_field(spec: str) -> dict:
         "values": values,
         "default": default,
     }
-
-
-def find_entity_def(project: dict, identifier: str) -> dict:
-    for ent in project.get("defs", {}).get("entities", []):
-        if ent.get("identifier") == identifier:
-            return ent
-    raise SystemExit(
-        f"entity '{identifier}' not found in project; use `def register-entity` "
-        f"first or check the spelling."
-    )
 
 
 def main(argv=None) -> int:
@@ -263,7 +254,7 @@ def main(argv=None) -> int:
         )
 
     project = json.loads(args.ldtk.read_text())
-    ent = find_entity_def(project, args.identifier)
+    ent = need_entity_def(project, args.identifier)
     existing_field_ids = {f.get("identifier") for f in ent.get("fieldDefs", [])}
 
     added: list[str] = []

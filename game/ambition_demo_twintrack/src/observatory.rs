@@ -27,7 +27,7 @@ use crate::{
     TwinTrackTrajectory, TwinTrackViewMode, COURIER_ID, DJ_ID, DJ_POS, DOPPLER_PASSBAND_MAX,
     DOPPLER_PASSBAND_MIN, DOPPLER_TARGET_FREQUENCY, DRIFTER_ID, INVARIANT_SPEED, LAB_POS,
     LIGHT_TAG_ROUNDS, PAYLOAD_ASK_CLOCK, PAYLOAD_CLOCK_REPORT, PAYLOAD_DOPPLER_NOTE,
-    PAYLOAD_LIGHT_TAG, ROOM_WIDTH, SPINNER_ID, TAGGER_ID, TWINTRACK_EXPERIENCE, VIEW_CONSOLE_POS,
+    PAYLOAD_LIGHT_TAG, ROOM_HEIGHT, ROOM_WIDTH, SPINNER_ID, TAGGER_ID, TWINTRACK_EXPERIENCE, VIEW_CONSOLE_POS,
 };
 
 pub(crate) const OPTICAL_LAYER: usize = 28;
@@ -308,11 +308,11 @@ fn spawn_twintrack_visuals(
         TwinTrackVisible,
         LaboratoryVisual,
         Sprite::from_color(Color::srgb(0.92, 0.96, 1.0), Vec2::splat(46.0)),
-        Transform::from_translation(LAB_POS.extend(6.0)),
+        Transform::from_translation(lab_point(LAB_POS).extend(6.0)),
         Name::new("TwinTrack laboratory twin marker"),
     ));
     for beacon in TwinTrackBeacon::ALL {
-        let position = beacon.position();
+        let position = lab_point(beacon.position());
         commands.spawn((
             TwinTrackVisible,
             LabBeaconVisual(beacon),
@@ -345,14 +345,14 @@ REUNION POINT",
             ..default()
         },
         TextColor(Color::srgb(0.92, 0.96, 1.0)),
-        Transform::from_translation((LAB_POS + Vec2::new(0.0, -52.0)).extend(9.0)),
+        Transform::from_translation((lab_point(LAB_POS) + Vec2::new(0.0, -52.0)).extend(9.0)),
         Name::new("TwinTrack laboratory twin label"),
     ));
     commands.spawn((
         TwinTrackVisible,
         ViewConsoleVisual,
         Sprite::from_color(Color::srgb(0.10, 0.85, 0.65), Vec2::splat(58.0)),
-        Transform::from_translation(VIEW_CONSOLE_POS.extend(5.0)),
+        Transform::from_translation(lab_point(VIEW_CONSOLE_POS).extend(5.0)),
         Name::new("TwinTrack view console"),
     ));
     commands.spawn((
@@ -376,7 +376,7 @@ REUNION POINT",
             ..default()
         },
         TextColor(Color::srgb(0.55, 1.0, 0.85)),
-        Transform::from_translation((VIEW_CONSOLE_POS + Vec2::new(0.0, -54.0)).extend(8.0)),
+        Transform::from_translation((lab_point(VIEW_CONSOLE_POS) + Vec2::new(0.0, -54.0)).extend(8.0)),
         Name::new("TwinTrack view console label"),
     ));
     commands.spawn((
@@ -416,7 +416,7 @@ REUNION POINT",
         },
         TextColor(Color::srgb(0.78, 1.0, 0.92)),
         Visibility::Hidden,
-        Transform::from_xyz(ROOM_WIDTH * 0.5, 66.0, 17.0),
+        Transform::from_translation(lab_point(Vec2::new(ROOM_WIDTH * 0.5, ROOM_HEIGHT - 66.0)).extend(17.0)),
         Name::new("TwinTrack laboratory light-tag guide"),
     ));
     for index in 0..SIGNAL_DOT_COUNT {
@@ -448,7 +448,7 @@ REUNION POINT",
         DjFrequencyBar,
         Sprite::from_color(Color::srgb(0.25, 0.55, 1.0), Vec2::new(10.0, 12.0)),
         Visibility::Hidden,
-        Transform::from_xyz(DJ_POS.x, DJ_POS.y - 66.0, 13.0),
+        Transform::from_translation((lab_point(DJ_POS) + Vec2::new(0.0, -66.0)).extend(13.0)),
         Name::new("TwinTrack DJ continuous frequency meter"),
     ));
     commands.spawn((
@@ -461,7 +461,7 @@ REUNION POINT",
         },
         TextColor(Color::srgb(0.65, 0.82, 1.0)),
         Visibility::Hidden,
-        Transform::from_xyz(DJ_POS.x, DJ_POS.y - 94.0, 14.0),
+        Transform::from_translation((lab_point(DJ_POS) + Vec2::new(0.0, -94.0)).extend(14.0)),
         Name::new("TwinTrack DJ continuous pitch label"),
     ));
     for index in 0..3 {
@@ -470,7 +470,7 @@ REUNION POINT",
             DjBeatRing(index),
             Sprite::from_color(Color::srgba(0.25, 0.65, 1.0, 0.35), Vec2::splat(48.0)),
             Visibility::Hidden,
-            Transform::from_xyz(DJ_POS.x, DJ_POS.y, 7.0),
+            Transform::from_translation(lab_point(DJ_POS).extend(7.0)),
             Name::new(format!("TwinTrack DJ beat ring {index}")),
         ));
     }
@@ -750,11 +750,12 @@ fn update_lab_character_visuals(
             } else {
                 Visibility::Visible
             };
-            transform.translation.x = body.pos.x;
-            transform.translation.y = body.pos.y;
+            let at = lab_point(body.pos);
+            transform.translation.x = at.x;
+            transform.translation.y = at.y;
             transform.scale = Vec3::ONE;
             transform.rotation = if body.vel.length_squared() > 1.0 {
-                Quat::from_rotation_z(body.vel.y.atan2(body.vel.x))
+                Quat::from_rotation_z(on_screen(body.vel).to_angle())
             } else {
                 Quat::IDENTITY
             };
@@ -787,8 +788,9 @@ fn update_lab_character_visuals(
             } else {
                 Visibility::Visible
             };
-            transform.translation.x = body.pos.x;
-            transform.translation.y = body.pos.y - 34.0;
+            let at = lab_point(body.pos) + Vec2::new(0.0, -34.0);
+            transform.translation.x = at.x;
+            transform.translation.y = at.y;
         }
     }
 }
@@ -826,7 +828,7 @@ fn update_lab_orbit_visuals(
             continue;
         };
         let angle = dot.index as f32 / ORBIT_DOT_COUNT as f32 * std::f32::consts::TAU;
-        transform.translation = (center + Vec2::from_angle(angle) * radius).extend(3.0);
+        transform.translation = lab_point(center + Vec2::from_angle(angle) * radius).extend(3.0);
         *visibility = Visibility::Visible;
     }
 
@@ -842,7 +844,7 @@ fn update_lab_orbit_visuals(
             *visibility = Visibility::Hidden;
             continue;
         };
-        set_line(&mut sprite, &mut transform, center, body.pos, 3.0, 3.5);
+        set_line(&mut sprite, &mut transform, lab_point(center), lab_point(body.pos), 3.0, 3.5);
         *visibility = Visibility::Visible;
     }
 
@@ -860,7 +862,7 @@ fn update_lab_orbit_visuals(
             continue;
         }
         text.0 = format!("{:.0}% c", (speed_fraction * 100.0).clamp(0.0, 99.0));
-        transform.translation = (body.pos + Vec2::new(0.0, -52.0)).extend(10.0);
+        transform.translation = (lab_point(body.pos) + Vec2::new(0.0, -52.0)).extend(10.0);
         *visibility = Visibility::Visible;
     }
 }
@@ -905,11 +907,11 @@ fn update_visible_clocks(
             ClockVisualTarget::Traveler => traveler
                 .single()
                 .ok()
-                .map(|(body, clock)| (body.pos, clock.seconds, true)),
+                .map(|(body, clock)| (lab_point(body.pos), clock.seconds, true)),
             ClockVisualTarget::Laboratory => laboratory
                 .single()
                 .ok()
-                .map(|(body, clock)| (body.pos, clock.seconds, true)),
+                .map(|(body, clock)| (lab_point(body.pos), clock.seconds, true)),
             ClockVisualTarget::Character(id) => characters
                 .iter()
                 .find(|(character, _, _)| character.id == id)
@@ -918,7 +920,7 @@ fn update_visible_clocks(
                         && experiment.is_some_and(|state| {
                             state.phase == TwinTrackPhase::LightTag && state.tag_hits >= 1
                         }));
-                    (body.pos, clock.seconds, visible)
+                    (lab_point(body.pos), clock.seconds, visible)
                 }),
         }
     };
@@ -1053,7 +1055,7 @@ fn update_lab_dialogue_bubble(
         return;
     }
     text.0 = message;
-    transform.translation = (position + Vec2::new(0.0, 76.0)).extend(16.0);
+    transform.translation = (lab_point(position) + Vec2::new(0.0, 76.0)).extend(16.0);
     *visibility = Visibility::Visible;
 }
 
@@ -1103,8 +1105,9 @@ fn update_lab_signal_visuals(
         for (slot, mut sprite, mut transform, mut visibility) in &mut sprites {
             if let Some(signal) = signals.active_signals.get(slot.0) {
                 let (_, color) = signal_message(signal.payload);
-                transform.translation.x = signal.position.x;
-                transform.translation.y = signal.position.y;
+                let at = lab_point(signal.position);
+                transform.translation.x = at.x;
+                transform.translation.y = at.y;
                 sprite.color = color;
                 sprite.custom_size = Some(Vec2::splat(12.0 + signal.age as f32 * 1.5));
                 *visibility = Visibility::Visible;
@@ -1120,7 +1123,7 @@ fn update_lab_signal_visuals(
                 let (label, tint) = signal_message(signal.payload);
                 text.0 = label;
                 color.0 = tint.clone();
-                transform.translation = (signal.position + Vec2::new(0.0, 22.0)).extend(13.0);
+                transform.translation = (lab_point(signal.position) + Vec2::new(0.0, 22.0)).extend(13.0);
                 *visibility = Visibility::Visible;
             } else {
                 *visibility = Visibility::Hidden;
@@ -1195,7 +1198,7 @@ fn update_doppler_music_visuals(
     for (mut sprite, mut transform, mut visibility) in &mut bars {
         sprite.color = tint.clone();
         sprite.custom_size = Some(Vec2::new(190.0 * match_fraction, 12.0));
-        transform.translation.x = DJ_POS.x - 95.0 + 95.0 * match_fraction;
+        transform.translation.x = lab_point(DJ_POS).x - 95.0 + 95.0 * match_fraction;
         *visibility = if active {
             Visibility::Visible
         } else {
@@ -1229,7 +1232,7 @@ fn update_doppler_music_visuals(
             if accepted { 0.45 } else { 1.0 },
             (1.0 - phase) * 0.42,
         );
-        transform.translation = DJ_POS.extend(7.0);
+        transform.translation = lab_point(DJ_POS).extend(7.0);
         *visibility = if active {
             Visibility::Visible
         } else {
@@ -1292,7 +1295,7 @@ fn update_light_tag_guides(
                     .unwrap_or(local)
                     .normalize_or_zero();
                 let end = start + coordinate * 230.0;
-                set_line(&mut sprite, &mut transform, start, end, 4.0, 13.0);
+                set_line(&mut sprite, &mut transform, lab_point(start), lab_point(end), 4.0, 13.0);
                 *visibility = Visibility::Visible;
             } else {
                 *visibility = Visibility::Hidden;
@@ -1306,7 +1309,7 @@ fn update_light_tag_guides(
                 .and_then(|target| target.retarded_position)
                 .filter(|_| active)
             {
-                transform.translation = position.extend(13.0);
+                transform.translation = lab_point(position).extend(13.0);
                 *visibility = Visibility::Visible;
             } else {
                 *visibility = Visibility::Hidden;
@@ -1317,10 +1320,10 @@ fn update_light_tag_guides(
         let mut intercept = guides.p2();
         if let Ok((mut transform, mut visibility)) = intercept.single_mut() {
             if let Some(target) = target.filter(|_| active && experiment.tag_hits < 2) {
-                transform.translation = Vec2::new(
+                transform.translation = lab_point(Vec2::new(
                     target.intercept_event.position[0] as f32,
                     target.intercept_event.position[1] as f32,
-                )
+                ))
                 .extend(14.0);
                 *visibility = Visibility::Visible;
             } else {
@@ -1349,7 +1352,7 @@ fn update_light_tag_guides(
         if let Ok((mut sprite, mut transform, mut visibility)) = optical_aim.single_mut() {
             if active && experiment.view_mode == TwinTrackViewMode::Optical {
                 let start = SKY_CENTER;
-                let end = start + experiment.aim_direction.normalize_or_zero() * SKY_RADIUS;
+                let end = sky_point(experiment.aim_direction.normalize_or_zero() * SKY_RADIUS);
                 set_line(&mut sprite, &mut transform, start, end, 4.0, 14.0);
                 *visibility = Visibility::Visible;
             } else {
@@ -1365,8 +1368,7 @@ fn update_light_tag_guides(
                     && experiment.tag_hits < 2
                     && experiment.view_mode == TwinTrackViewMode::Optical
             }) {
-                transform.translation = (SKY_CENTER
-                    + target.observer_local_emission_direction.normalize_or_zero()
+                transform.translation = sky_point(target.observer_local_emission_direction.normalize_or_zero()
                         * SKY_RADIUS
                         * 0.82)
                     .extend(15.0);
@@ -1494,7 +1496,7 @@ fn update_observatory_stars(
         )
         .normalize_or_zero();
         transform.translation =
-            (SKY_CENTER + direction * SKY_RADIUS * star.radial_fraction).extend(2.0);
+            sky_point(direction * SKY_RADIUS * star.radial_fraction).extend(2.0);
         let brightness = (star.intensity * observation.beaming_factor as f32)
             .sqrt()
             .clamp(0.2, 3.0);
@@ -1583,8 +1585,8 @@ fn update_optical_aberration_beacons(
             observation.apparent_source_direction[1] as f32,
         )
         .normalize_or_zero();
-        transform.translation = (SKY_CENTER + direction * SKY_RADIUS * 0.90).extend(4.0);
-        transform.rotation = Quat::from_rotation_z(direction.y.atan2(direction.x));
+        transform.translation = sky_point(direction * SKY_RADIUS * 0.90).extend(4.0);
+        transform.rotation = Quat::from_rotation_z(on_screen(direction).to_angle());
         let beaming_size = (observation.beaming_factor as f32).cbrt().clamp(0.72, 2.0);
         sprite.custom_size = Some(Vec2::splat(13.0 * beaming_size));
         sprite.color = spectral_color(observation.doppler_factor, 1.4);
@@ -1608,7 +1610,7 @@ fn update_optical_aberration_beacons(
             &mut sprite,
             &mut transform,
             SKY_CENTER,
-            SKY_CENTER + direction * length,
+            sky_point(direction * length),
             5.0,
             16.0,
         );
@@ -1655,7 +1657,7 @@ fn update_optical_proxies(
         let Some(source) = source else {
             continue;
         };
-        let position = SKY_CENTER + source.apparent_source_direction * (SKY_RADIUS * 0.82);
+        let position = sky_point(source.apparent_source_direction * (SKY_RADIUS * 0.82));
         transform.translation = position.extend(9.0);
         sprite.custom_size = Some(Vec2::splat(source.apparent_radius.clamp(14.0, 42.0)));
         sprite.color = if proxy.0 == "Photon Fox" {
@@ -1674,8 +1676,7 @@ fn update_optical_proxies(
         let Some(source) = source else {
             continue;
         };
-        let position = SKY_CENTER
-            + source.apparent_source_direction * (SKY_RADIUS * 0.82)
+        let position = sky_point(source.apparent_source_direction * (SKY_RADIUS * 0.82))
             + Vec2::new(0.0, -28.0);
         transform.translation = position.extend(11.0);
         color.0 = if label.0 == "Photon Fox" {
@@ -1684,6 +1685,23 @@ fn update_optical_proxies(
             spectral_color(source.doppler_factor, 1.0)
         };
     }
+}
+
+/// A direction of the simulation, where `+y` is down, as the screen has it.
+fn on_screen(direction: Vec2) -> Vec2 {
+    Vec2::new(direction.x, -direction.y)
+}
+
+/// Where a place of the plaza is drawn: `world_to_bevy` of its room, which
+/// also places the bodies and the camera. Each laboratory drawable goes
+/// through it; an offset for a label is added after, in screen space.
+fn lab_point(position: Vec2) -> Vec2 {
+    on_screen(position - Vec2::new(ROOM_WIDTH, ROOM_HEIGHT) * 0.5)
+}
+
+/// Where the optical view draws a direction of the simulation.
+fn sky_point(from_center: Vec2) -> Vec2 {
+    SKY_CENTER + on_screen(from_center)
 }
 
 fn set_line(

@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
+use crate::ParamValue;
 
 /// The authored effect key. Namespaced like every other smash technique so an
 /// unrecognised key falls through other rulesets untouched.
@@ -43,65 +43,40 @@ pub struct PortalPairParams {
     pub channel_index: u8,
 }
 
-/// Author a portal pair onto `spec`, opening at `at_s`.
-pub fn author_portal_pair(mut spec: MoveSpec, at_s: f32, params: PortalPairParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` opens a portal pair at {at_s}s but only lasts {}s, so the \
-         apertures would never appear and the move would spend a recovery to do \
-         nothing",
-        spec.id,
-        spec.duration_s,
-    );
-    assert!(
-        params.rise > 0.0,
-        "move `{}` opens its exit {}px above the fighter, which is at or below \
-         where they already are — a recovery that goes nowhere",
-        spec.id,
-        params.rise,
-    );
-    assert!(
-        params.lifetime_s > 0.0,
-        "move `{}` opens apertures for {}s, so they close on the frame they \
-         open and nothing can ever transit them",
-        spec.id,
-        params.lifetime_s,
-    );
-    assert!(
-        params.half_extent.0 > 0.0 && params.half_extent.1 > 0.0,
-        "move `{}` opens a portal with a non-positive aperture {:?}, which \
-         nothing can fall into",
-        spec.id,
-        params.half_extent,
-    );
-    assert!(
-        params.channel_index >= 8,
-        "move `{}` takes channel pair {}, and indices 0..=7 overlap the eight \
-         NAMED authored pairs — a room that authored that colour would find its \
-         portals fighting this move. Use 8 or above.",
-        spec.id,
-        params.channel_index,
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: PORTAL_PAIR.to_string(),
-            params: ParamValue::from_typed(&params).expect("portal pair params serialize"),
-        }),
-    });
-    spec
+impl PortalPairParams {
+    /// Each value that makes the pair useless, or that makes it link to a
+    /// portal of the room.
+    pub fn problems(&self) -> Vec<String> {
+        crate::broken_rules([
+            (
+                self.rise > 0.0,
+                format!("`rise` is {}, so the exit is not above the fighter and the recovery goes nowhere", self.rise),
+            ),
+            (self.lifetime_s > 0.0, format!("`lifetime_s` is {}, so the pair closes as it opens", self.lifetime_s)),
+            (
+                self.half_extent.0 > 0.0 && self.half_extent.1 > 0.0,
+                format!("`half_extent` {:?} gives an opening that nothing can fall into", self.half_extent),
+            ),
+            (
+                self.channel_index >= 8,
+                format!(
+                    "`channel_index` is {}: 0 to 7 are the eight named pairs that a room can author, so its \
+                     portals would link to this one. Use 8 or more",
+                    self.channel_index
+                ),
+            ),
+        ])
+    }
+}
+
+/// Hydrate the params and refuse a useless pair.
+pub fn check_portal_pair_params(params: &ParamValue) -> Result<(), String> {
+    crate::check_params(params, PortalPairParams::problems)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn shell() -> MoveSpec {
-        ron::from_str(
-            r#"(id: "test_portal_up_b", clip: (clip: "special", fallbacks: ["idle"]), duration_s: 0.5, windows: [], events: [])"#,
-        )
-        .expect("the fixture move parses")
-    }
 
     fn params() -> PortalPairParams {
         PortalPairParams {
@@ -126,56 +101,14 @@ mod tests {
         assert_eq!(back, params());
     }
 
-    /// A pair on a named room channel is refused because unrelated portals could link.
+    /// Admission refuses a pair on a named room channel (unrelated portals
+    /// could link), one that closes as it opens and one that rises nowhere.
     #[test]
-    fn a_named_channel_index_is_refused() {
-        let refused = std::panic::catch_unwind(|| {
-            author_portal_pair(
-                shell(),
-                0.1,
-                PortalPairParams {
-                    channel_index: 2,
-                    ..params()
-                },
-            )
-        });
-        assert!(
-            refused.is_err(),
-            "a move took one of the eight NAMED channel pairs, so a room that \
-             authored that colour would find its portals linked to a fighter's"
-        );
-    }
-
-    /// Apertures that close on the frame they open are refused.
-    #[test]
-    fn a_pair_that_closes_immediately_is_refused() {
-        let refused = std::panic::catch_unwind(|| {
-            author_portal_pair(
-                shell(),
-                0.1,
-                PortalPairParams {
-                    lifetime_s: 0.0,
-                    ..params()
-                },
-            )
-        });
-        assert!(
-            refused.is_err(),
-            "a portal pair with no lifetime was accepted, so the move plays its \
-             whole animation and nothing can ever transit"
-        );
-    }
-
-    /// A recovery that rises nowhere is refused.
-    #[test]
-    fn a_rise_of_nothing_is_refused() {
-        let refused = std::panic::catch_unwind(|| {
-            author_portal_pair(shell(), 0.1, PortalPairParams { rise: 0.0, ..params() })
-        });
-        assert!(
-            refused.is_err(),
-            "a portal recovery whose exit is level with its entrance was \
-             accepted — falling in returns you where you started"
-        );
+    fn admission_refuses_a_pair_the_move_cannot_use() {
+        let check = |params: PortalPairParams| check_portal_pair_params(&ParamValue::from_typed(&params).unwrap());
+        assert_eq!(check(params()), Ok(()));
+        assert!(check(PortalPairParams { channel_index: 2, ..params() }).unwrap_err().contains("channel_index"));
+        assert!(check(PortalPairParams { lifetime_s: 0.0, ..params() }).unwrap_err().contains("lifetime_s"));
+        assert!(check(PortalPairParams { rise: 0.0, ..params() }).unwrap_err().contains("rise"));
     }
 }

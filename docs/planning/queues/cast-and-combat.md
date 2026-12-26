@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** nothing.
+**In hand:** the fantasy roster review.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,8 +12,9 @@ and modules.
 
 ## Items
 
-1. **Four weak points of the static review** ([page](../static-code-review-2026-12-26.md)).
-   None is known to show in the game. Measure the first one.
+1. **The fantasy roster review**
+   ([combat quality](../game/character-combat-quality.md#resume-the-fantasy-roster-review)).
+   Start with the Drake's bite in `npc_review_drake`.
 
 Then take a new fight from the owners' pages, or ask.
 

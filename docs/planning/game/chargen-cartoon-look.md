@@ -14,7 +14,7 @@ between builds.
 
 ## What is new
 
-`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/toon/` draws a person in about 1,600 lines, with the pen
+`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/toon/` draws a person in about 1,700 lines, with the pen
 that draws the scenery (`authoring/toon_pen.py`). Its docstring has the rules of the look. It replaces the drawing only:
 
 | Kept | Replaced for `family: toon` |
@@ -24,7 +24,11 @@ that draws the scenery (`authoring/toon_pen.py`). Its docstring has the rules of
 The seam is `draw.draw_view`: it returns the named parts of one view. A drawing package must give the same bones and channels.
 
 - A form has one contour, flat colour and one hard shade.
-- 3D says where a thing is; the outline is a 2D drawing. A head has a front and a side outline, and other views are between.
+- 3D says where a thing is; the outline is a 2D drawing.
+- There is one head (`Head`), and all five views are turned from it. A nose, an ear and a bun have one place. A haircut has one
+  edge round the head (`Shell`). Before, the three-quarter view was a guess between a front and a side drawing, and did not
+  match them (Jon, 2026-12-25: "a lot of the side profiles and the 3/4 profiles don't look like they match"). Never give a view
+  its own place for a thing.
 - Builds are exaggerated (`Proportions.exaggerate`).
 - A hat is measured on the head that wears it, and hair goes under its band (Jon, 2026-12-25: "Make sure that hats sit
   correctly on people's heads"). A test checks each hat on four heads from all sides. State the `band` of a new hat when you register it.

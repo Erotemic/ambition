@@ -1238,7 +1238,6 @@ mod tests {
                 .map(|(name, value)| LdtkFieldInstance {
                     identifier: name.to_string(),
                     value: value.clone(),
-                    real_editor_values: vec![Value::Null],
                 })
                 .collect(),
         }
@@ -1260,7 +1259,6 @@ mod tests {
                 field_instances: vec![LdtkFieldInstance {
                     identifier: "activeArea".into(),
                     value: Value::String("registry_lab".into()),
-                    real_editor_values: vec![],
                 }],
                 layer_instances: vec![LdtkLayerInstance {
                     identifier: "Ambition".into(),
@@ -1386,7 +1384,6 @@ mod tests {
         LdtkFieldInstance {
             identifier: name.to_string(),
             value,
-            real_editor_values: vec![],
         }
     }
 
@@ -1897,7 +1894,6 @@ mod tests {
         let named = |identifier: &str, value: &str| LdtkFieldInstance {
             identifier: identifier.into(),
             value: serde_json::Value::String(value.into()),
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -1949,7 +1945,6 @@ mod tests {
         let field = |identifier: &str, value: serde_json::Value| LdtkFieldInstance {
             identifier: identifier.into(),
             value,
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -1995,7 +1990,6 @@ mod tests {
         let named = |identifier: &str, value: &str| LdtkFieldInstance {
             identifier: identifier.into(),
             value: serde_json::Value::String(value.into()),
-            real_editor_values: Vec::new(),
         };
         let no_paths = BTreeMap::new();
         let convert = |entity: &LdtkEntityInstance| {
@@ -2183,7 +2177,6 @@ mod tests {
         let authored = path(vec![LdtkFieldInstance {
             identifier: "id".into(),
             value: serde_json::Value::String("lab_patrol_line".into()),
-            real_editor_values: Vec::new(),
         }]);
         assert_eq!(kinematic_path_lookup_id(&authored, name), "lab_patrol_line");
         assert_eq!(
@@ -2197,21 +2190,18 @@ mod tests {
         let mut fields = vec![LdtkFieldInstance {
             identifier: "character_id".into(),
             value: Value::String("goblin".into()),
-            real_editor_values: Vec::new(),
         }];
         if let Some(iid) = path_iid {
             fields.push(LdtkFieldInstance {
                 identifier: "path_ref".into(),
                 // LDtk's canonical EntityRef shape. `field_entity_ref` reads only this key.
                 value: serde_json::json!({ "entityIid": iid }),
-                real_editor_values: Vec::new(),
             });
         }
         if let Some(brain) = brain {
             fields.push(LdtkFieldInstance {
                 identifier: "brain".into(),
                 value: Value::String(brain.into()),
-                real_editor_values: Vec::new(),
             });
         }
         fields

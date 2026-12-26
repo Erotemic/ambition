@@ -81,14 +81,43 @@ pub(crate) fn base_key(key: &str, base: &str) -> String {
     }
 }
 
-/// The flipbook of one row of `rows`, checked, and the key of its base when
-/// the row is a look or draws from a wardrobe. The two tables are joined here,
-/// so no other code sees a table without its base parts.
-pub fn decode_row(rows: &[PartFlipbookRow], row: &PartFlipbookRow) -> Result<(RiggedSpriteAsset, Option<String>), RiggedSpriteError> {
+/// One table as a generation holds it.
+#[derive(Clone)]
+pub(crate) struct DecodedRow {
+    pub(crate) asset: RiggedSpriteAsset,
+    /// The key of the table that this one is joined with.
+    base: Option<String>,
+    landmarks: RowLandmarks,
+}
+
+/// Where the landmark table of a row comes from.
+#[derive(Clone)]
+enum RowLandmarks {
+    /// Its own tracks, as bincode. `None` for a quality tier, and for a table
+    /// that tracks no landmark.
+    Own(Option<std::sync::Arc<[u8]>>),
+    /// A look moves as its base does: it has the landmarks of the base.
+    OfTheBase,
+}
+
+/// The flipbook of one row of `rows`, checked. A look and a character that
+/// draws from a wardrobe are joined with their base here, so no other code sees
+/// a table without its base parts.
+pub(crate) fn decode_row(rows: &[PartFlipbookRow], row: &PartFlipbookRow) -> Result<DecodedRow, RiggedSpriteError> {
+    let own = |published: &Published| {
+        RowLandmarks::Own(
+            (crate::quality_variant_marker(row.0).is_none())
+                .then(|| crate::sprite_tree::landmarks_of(published))
+                .flatten()
+                .and_then(|table| bincode::serialize(&table).ok())
+                .map(Into::into),
+        )
+    };
     let published = row.1.published()?;
     let worn = published.worn.as_ref().map(|worn| worn.base.as_str());
     let Some(base) = worn.or(published.over.as_ref().map(|over| over.base.as_str())) else {
-        return RiggedSpriteAsset::from_published(published).map(|asset| (asset, None));
+        let landmarks = own(&published);
+        return Ok(DecodedRow { asset: RiggedSpriteAsset::from_published(published)?, base: None, landmarks });
     };
     let dressed = worn.is_some();
     let base = base_key(row.0, base);
@@ -96,7 +125,9 @@ pub fn decode_row(rows: &[PartFlipbookRow], row: &PartFlipbookRow) -> Result<(Ri
         .map_err(|_| RiggedSpriteError::Look(format!("its base `{base}` is not published")))?;
     let shared = rows[index].1.published()?;
     let whole = if dressed { published.dressed(&shared) } else { published.over(shared) }.map_err(RiggedSpriteError::Look)?;
-    RiggedSpriteAsset::from_published(whole).map(|asset| (asset, Some(base)))
+    // The shared tracks of a wardrobe hold the hands and feet of who wears it.
+    let landmarks = if dressed { own(&whole) } else { RowLandmarks::OfTheBase };
+    Ok(DecodedRow { asset: RiggedSpriteAsset::from_published(whole)?, base: Some(base), landmarks })
 }
 
 /// An embedded build has no file to read: `build.rs` writes no such row.
@@ -130,17 +161,15 @@ fn modified(table: &BakedPartFlipbook) -> Option<std::time::SystemTime> {
     }
 }
 
-/// A landmark projection: `(target, bincode)` sorted by target, and its
-/// digest.
-pub(crate) type Landmarks = (Vec<(&'static str, Vec<u8>)>, String);
+/// The landmark tables of a generation: `(target, bincode)` sorted by target,
+/// and their digest.
+pub(crate) type Landmarks = (Vec<(&'static str, std::sync::Arc<[u8]>)>, String);
 
 #[derive(Clone)]
 struct Decoded {
-    asset: RiggedSpriteAsset,
+    row: DecodedRow,
     /// The modification time of the file before it was read.
     seen: Option<std::time::SystemTime>,
-    /// The key of the table that this look is joined with.
-    base: Option<String>,
 }
 
 /// The part flipbooks of one sheet generation, and what is derived from
@@ -150,15 +179,21 @@ pub struct PartTables {
     aliases: std::collections::HashMap<String, String>,
     /// Each decoded table.
     parsed: std::collections::HashMap<String, Decoded>,
-    landmarks: std::sync::OnceLock<Landmarks>,
+    landmarks: Landmarks,
     decoded_landmarks: std::sync::OnceLock<Vec<std::sync::OnceLock<std::sync::Arc<ambition_characters::actor::landmarks::BodyLandmarkTable>>>>,
+}
+
+/// `tables`, sorted by target as the rows are, with their digest.
+fn digested(tables: Vec<(&'static str, std::sync::Arc<[u8]>)>) -> Landmarks {
+    let digest = crate::character::landmarks_published::landmark_tables_digest(tables.iter().map(|(key, bytes)| (*key, &**bytes)));
+    (tables, digest)
 }
 
 impl PartTables {
     /// An empty preparation result for these sources.
     pub(crate) fn new(rows: Vec<PartFlipbookRow>) -> Self {
         let aliases = crate::library_aliases(rows.iter().map(|(key, ..)| *key));
-        Self { rows, aliases, parsed: Default::default(), landmarks: Default::default(), decoded_landmarks: Default::default() }
+        Self { rows, aliases, parsed: Default::default(), landmarks: digested(Vec::new()), decoded_landmarks: Default::default() }
     }
 
     /// Every flipbook, as `(key, table, file)` sorted by key.
@@ -171,15 +206,12 @@ impl PartTables {
     }
 
     /// Decode and retain every table before publication. Reuse a table only
-    /// when its source and file stamp, and those of its base, are unchanged. Project landmarks from
-    /// the full-resolution sources. Refuse the generation if any table fails.
+    /// when its source and file stamp, and those of its base, are unchanged. Refuse the generation if any table fails.
     pub(crate) fn prepared(rows: Vec<PartFlipbookRow>, previous: &Self) -> Result<Self, Vec<(String, String)>> {
         let mut tables = Self::new(rows);
         let old = &previous.parsed;
         let mut parsed = std::collections::HashMap::new();
         let mut failed = Vec::new();
-        // The full-resolution tables that are not those of `previous`.
-        let mut changed = std::collections::BTreeSet::new();
         // Each table decodes on its own (2026-12-08: 17.2% of a launch's main
         // thread), so the decodes run in parallel and merge in key order.
         let unchanged = |(key, table, _): &PartFlipbookRow, seen: Option<std::time::SystemTime>| {
@@ -190,7 +222,7 @@ impl PartTables {
         };
         let outcomes = crate::parallel_map(&tables.rows, |row| {
             let seen = modified(&row.1);
-            let base_kept = || old.get(row.0).and_then(|held| held.base.as_deref()).is_none_or(|base| {
+            let base_kept = || old.get(row.0).and_then(|held| held.row.base.as_deref()).is_none_or(|base| {
                 tables.rows.binary_search_by(|(key, ..)| (*key).cmp(base)).ok()
                     .is_some_and(|index| unchanged(&tables.rows[index], modified(&tables.rows[index].1)))
             });
@@ -201,45 +233,45 @@ impl PartTables {
                 None => {
                     parsed.insert((*key).to_owned(), old[*key].clone());
                 }
-                Some(decoded) => {
-                    if crate::quality_variant_marker(key).is_none() { changed.insert(*key); }
-                    match decoded {
-                        Ok((asset, base)) => {
-                            parsed.insert((*key).to_owned(), Decoded { asset, seen, base });
-                        }
-                        Err(error) => {
-                            let source = if crate::quality_variant_marker(key).is_some() {
-                                file.split_once("/assets/").map_or(*file, |(_, under)| under)
-                            } else {
-                                file.rsplit('/').next().unwrap_or(file)
-                            };
-                            failed.push((source.to_owned(), error.to_string()));
-                        }
-                    }
+                Some(Ok(row)) => {
+                    parsed.insert((*key).to_owned(), Decoded { row, seen });
+                }
+                Some(Err(error)) => {
+                    let source = if crate::quality_variant_marker(key).is_some() {
+                        file.split_once("/assets/").map_or(*file, |(_, under)| under)
+                    } else {
+                        file.rsplit('/').next().unwrap_or(file)
+                    };
+                    failed.push((source.to_owned(), error.to_string()));
                 }
             }
         }
         if !failed.is_empty() {
             return Err(failed);
         }
-        let landmarks = match previous.landmarks.get() {
-            Some(landmarks) => crate::baked_landmarks::project_changed(&tables.rows, &changed, landmarks),
-            None => crate::baked_landmarks::project_rows(&tables.rows),
+        let own = |key: &str| match &parsed.get(key)?.row.landmarks {
+            RowLandmarks::Own(table) => table.clone(),
+            RowLandmarks::OfTheBase => None,
         };
-        let _ = tables.landmarks.set(landmarks);
+        tables.landmarks = digested(tables.rows.iter().filter(|(key, ..)| crate::quality_variant_marker(key).is_none()).filter_map(|(key, ..)| {
+            let row = &parsed.get(*key)?.row;
+            let table = match row.landmarks {
+                RowLandmarks::Own(_) => own(key),
+                RowLandmarks::OfTheBase => own(row.base.as_deref()?),
+            };
+            Some((*key, table?))
+        }).collect());
         tables.parsed = parsed;
         Ok(tables)
     }
 
     /// The table admitted with this immutable generation.
     pub(crate) fn decoded(&self, target: &str) -> Option<RiggedSpriteAsset> {
-        self.parsed.get(self.canonical_key(target)).map(|held| held.asset.clone())
+        self.parsed.get(self.canonical_key(target)).map(|held| held.row.asset.clone())
     }
 
-    /// The landmark tables of this generation, projected when first asked
-    /// for.
     pub(crate) fn landmarks(&self) -> &Landmarks {
-        self.landmarks.get_or_init(|| crate::baked_landmarks::project_rows(&self.rows))
+        &self.landmarks
     }
 
     /// One decode slot for each landmark table of [`Self::landmarks`].
@@ -315,10 +347,10 @@ mod tests {
         assert_ne!(second.landmarks().0[1].1, first.landmarks().0[1].1);
     }
 
-    /// A generation that changes one table projects that one. The tables are
-    /// those of a whole projection, and a row that left is not kept.
+    /// A generation that changes one table makes the landmarks of that one again.
+    /// The tables are those of a first preparation, and a row that left is not kept.
     #[test]
-    fn a_changed_table_gives_the_landmarks_of_a_whole_projection() {
+    fn a_changed_table_gives_the_landmarks_of_a_first_preparation() {
         let other = (KEYS[0].replace("bird", "cat"), BODY.replace("bird", "cat"));
         let three = |body: &str| {
             let mut three = rows(body);
@@ -329,9 +361,9 @@ mod tests {
         let edited = BODY.replace("(0.0, -6.0)", "(3.0, -6.0)");
         let next = PartTables::prepared(three(&edited), &first).unwrap();
         assert_ne!(next.landmarks(), first.landmarks());
-        assert_eq!(*next.landmarks(), crate::baked_landmarks::project_rows(&next.rows));
+        assert_eq!(*next.landmarks(), *PartTables::prepared(next.rows.clone(), &PartTables::new(Vec::new())).unwrap().landmarks());
         let without = PartTables::prepared(rows(&edited), &next).unwrap();
-        assert_eq!(*without.landmarks(), crate::baked_landmarks::project_rows(&without.rows));
+        assert_eq!(*without.landmarks(), *PartTables::prepared(without.rows.clone(), &PartTables::new(Vec::new())).unwrap().landmarks());
         assert_eq!(without.landmarks().0.len(), 2);
     }
 

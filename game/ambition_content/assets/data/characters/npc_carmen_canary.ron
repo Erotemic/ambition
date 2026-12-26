@@ -1,0 +1,26 @@
+(
+    characters: {
+        // Cam, who holds the camera for QED TV. A canary, and a person.
+        "npc_carmen_canary": (
+            display_name: "Cam Canary",
+            manifest: "sprites/full/charley_beagle_svg_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(152.0),
+            composition: None,
+            cast: (importance: Secondary, roles: {"story": ["filmmaker", "ally"]}),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["story", "bird", "canary", "qed", "peaceful"],
+            fallback_dialogue: [
+                "Walk past me again. Slower, and mean it.",
+            ],
+            barks: (
+                on_hit: ["Mind the lens!", "Still rolling."],
+                idle: ["That's a lovely light. It won't last.", "Rolling.", "Nobody look at the camera."],
+                hall: ["Walk past me again. Slower, and mean it.", "The plaque is out of focus. No, that's the plaque."],
+            ),
+        ),
+    },
+)

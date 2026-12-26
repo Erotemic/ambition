@@ -30,9 +30,9 @@ use ambition_combat_port::{
 };
 use ambition_portal_port::{HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
 use crate::cues;
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
@@ -767,19 +767,8 @@ impl Conductor {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "gnu_ton"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU_TON_ID.into() },
             reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY, EscapeTransitPort::KEY, HeldPortalPairsPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
@@ -805,13 +794,17 @@ pub fn module() -> ModuleDescriptor {
                 BodySoundPort::KEY,
                 SpeechBubblePort::KEY,
             ],
-            after: Vec::new(),
             // The telegraph ink alone is up to 58 sparks in a tick.
             limits: Limits { max_requests: 128 },
             // A living scholar is never idle.
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: GNU_TON_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "gnu_ton")
     }
 }
 

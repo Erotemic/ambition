@@ -73,10 +73,11 @@ fn walk_distance_with_hitstop(sprite_content: &ambition_sprite_sheet::SpriteCont
         // per-body `sim_dt` the hitlag branch zeroes — those being the same value
         // would be a deadlock, and this is where that would show.
         combat.decay_reaction_timers(dt, dt);
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -85,10 +86,6 @@ fn walk_distance_with_hitstop(sprite_content: &ambition_sprite_sheet::SpriteCont
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut combat,
-            // Not tumbling — this fixture is not about the floor game.
-            false,
-            // In play — a body waiting out a death window does not move at all.
-            false,
             ae::BodyContactField::NONE,
             None,
         );

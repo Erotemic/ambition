@@ -72,10 +72,11 @@ fn windup_travel(sprite_content: &ambition_sprite_sheet::SpriteContent, melee: M
     let dt = 1.0 / 60.0;
     let ticks = (windup / dt).round() as u32;
     for _ in 0..ticks {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             dt,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -83,8 +84,6 @@ fn windup_travel(sprite_content: &ambition_sprite_sheet::SpriteContent, melee: M
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut combat,
-            false,
-            false,
             ae::BodyContactField::NONE,
             None,
         );

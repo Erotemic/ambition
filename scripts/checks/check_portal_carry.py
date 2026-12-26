@@ -31,21 +31,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
-import os
-import re
-import shutil
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent.parent
-CAPTURE = REPO / "target" / "debug" / "capture_scene"
-# The gameplay view every film is drawn in (`--renderer`): plane (2D) or
-# side-on (the orthographic 2.5D card view, which must draw the same).
-RENDERER = "plane"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import capture_film  # noqa: E402
+
 
 # A channel differing by more than this is a pixel of the drawable.
 DIFFERS = 24
@@ -153,35 +146,24 @@ def region(case: Case, ap: Aperture, behind: bool):
     return across & (d > 1.5) & (d < DEPTH)
 
 
-def film(case: Case, tier: str, folder: Path, with_kind: bool, carry: str) -> tuple[int, Path]:
-    name = "with" if with_kind else "without"
-    out = folder / name
-    out.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        str(CAPTURE), case.room, f"{case.shot.focus[0]},{case.shot.focus[1]}", str(out / "f.png"), f"{SIZE[0]}x{SIZE[1]}",
+def film(case: Case, tier: str, folder: Path, with_kind: bool, args: argparse.Namespace) -> tuple[int, Path]:
+    out = folder / ("with" if with_kind else "without")
+    out.mkdir()
+    options = [
         "--warmup", str(case.first), "--frames", str(case.frames), "--stride", "1", "--tick-per-frame",
-        "--camera-zoom", "debug", "--portal-effect", "off", "--carry", carry, *case.both,
+        "--camera-zoom", "debug", "--portal-effect", "off", "--carry", args.carry, *case.both,
+        *(case.kind if with_kind else ()),
     ]
-    if with_kind:
-        cmd += list(case.kind)
-    cmd += ["--renderer", RENDERER]
-    if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
-        cmd = ["xvfb-run", "-a", *cmd]
-    env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier)
-    with open(folder / f"{name}.log", "w") as log:
-        code = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=3600).returncode
+    code = capture_film.film(case.room, case.shot.focus, out / "f.png", SIZE, options,
+                             log=out.with_suffix(".log"), tier=tier, renderer=args.renderer)
     return code, out
-
-
-def shots(log: Path) -> dict[int, int]:
-    return {int(t): int(n) for n, t in re.findall(r"capture_scene: shot (\d+) at sim tick (\d+)", log.read_text(errors="replace"))}
 
 
 def measure(case: Case, folder: Path) -> dict:
     import numpy as np
     from PIL import Image, ImageDraw
 
-    a, b = shots(folder / "with.log"), shots(folder / "without.log")
+    a, b = capture_film.shots(folder / "with.log"), capture_film.shots(folder / "without.log")
     ticks = sorted(set(a) & set(b))
     behind_mask = region(case, case.entry, True)
     out_mask = region(case, case.exit, False)
@@ -232,14 +214,12 @@ def measure(case: Case, folder: Path) -> dict:
     return {"ok": why is None, "why": why, "most_behind": most_behind, "out_px": total_out, "frames": len(rows)}
 
 
-def run_case(case: Case, tier: str, out: Path, carry: str) -> dict:
+def run_case(case: Case, tier: str, out: Path, args: argparse.Namespace) -> dict:
     folder = out / f"{case.name}_{tier}"
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
+    capture_film.fresh(folder)
     result = {"case": case.name, "what": case.what, "tier": tier, "folder": str(folder)}
     with ThreadPoolExecutor(max_workers=2) as pool:
-        films = list(pool.map(lambda with_kind: film(case, tier, folder, with_kind, carry), (True, False)))
+        films = list(pool.map(lambda with_kind: film(case, tier, folder, with_kind, args), (True, False)))
     for code, path in films:
         if code != 0:
             return {**result, "ok": False, "why": f"capture_scene exited {code} ({path}.log)"}
@@ -248,42 +228,23 @@ def run_case(case: Case, tier: str, out: Path, carry: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--tiers", default=",".join(TIERS))
-    parser.add_argument("--cases", default=",".join(c.name for c in CASES))
-    parser.add_argument("--out", default=str(REPO / "target" / "portal-carry"))
-    parser.add_argument("--jobs", type=int, default=3, help="cases run at once; each runs two renders")
-    parser.add_argument("--build", action="store_true", help="build capture_scene first")
+    capture_film.arguments(parser, name="portal-carry", cases=CASES, tiers=TIERS, jobs=3)
     parser.add_argument(
         "--carry", choices=("on", "off"), default="on",
         help="off: the pairs carry nothing, each drawable is drawn whole on its side (each case must fail)",
     )
-    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
-                        help="the gameplay view the films are drawn in")
     args = parser.parse_args()
-    global RENDERER
-    RENDERER = args.renderer
-    if args.build:
-        built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
-        if built.returncode != 0:
-            return built.returncode
-    if not CAPTURE.exists():
-        print(f"{CAPTURE} is missing: cargo build -p ambition_app_tools --features game --bin capture_scene", file=sys.stderr)
-        return 2
-    wanted = set(args.cases.split(","))
-    cases = [c for c in CASES if c.name in wanted]
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    jobs = [(case, tier) for case in cases for tier in args.tiers.split(",")]
-    with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, 3))) as pool:
-        results = list(pool.map(lambda job: run_case(job[0], job[1], out, args.carry), jobs))
-    (out / "report.json").write_text(json.dumps(results, indent=2))
+    code = capture_film.ready(args)
+    if code != 0:
+        return code
+    results = capture_film.run(args, CASES, lambda case, tier, out: run_case(case, tier, out, args), most_jobs=3)
     failed = 0
     for r in results:
         mark = "ok  " if r["ok"] else "FAIL"
         detail = r.get("why") or f"behind the entry at most {r['most_behind']} px; {r['out_px']} px out of the exit over {r['frames']} frames"
         print(f"{mark} {r['case']:>8} {r['tier']:<6} {r['what']}: {detail}")
         failed += not r["ok"]
-    print(f"{len(results) - failed}/{len(results)} kinds carried through their pairs. Report: {out / 'report.json'}")
+    print(f"{len(results) - failed}/{len(results)} kinds carried through their pairs. Report: {Path(args.out) / 'report.json'}")
     return 1 if failed else 0
 
 

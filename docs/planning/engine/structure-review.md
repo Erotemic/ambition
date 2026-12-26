@@ -19,15 +19,10 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T27 | medium | small | 80% | One statement of a melee attack |
-| T28 | medium | small | 80% | One constructor for a native module |
 | T12 | medium | medium | 85% | One value for an evade |
-| T13 | medium | medium | 80% | Split the player damage function |
+| T13 | medium | medium | 80% | One damage road for players and creatures |
 | T14 | medium | medium | 80% | One record for each boss of a room |
-| T15 | medium | medium | 80% | Hold a seen body one time |
-| T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
-| T33 | small | small | 85% | One set of shared helpers for tools |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
 
@@ -171,21 +166,17 @@ the change. The blink fields (`blink_hold_active`, `blink_hold_timer`, `blink_ai
 `blink_release_pending`, `blink_pending_dir`) have the same fault and are cleared by
 hand in five places; do them after this. Both change the rollback schema.
 
-## T13. Split the player damage function
+## T13. One damage road for players and creatures
 
 `crates/ambition_damage/src/lib.rs` (`handle_player_damage_events`).
 
-**Now:** 30 parameters. Creatures have a second road (`apply_actor_hit` in
-`actor_hit.rs`) that shares only `resolve_body_hit`, so a new rule must be written in
-both.
+**Now:** creatures have a second road (`apply_actor_hit` in `actor_hit.rs`) that shares
+only `resolve_body_hit`, so a new rule must be written in both. The parameters of the
+player road are grouped (`StruckPlayer`, `Striker`, `PlayerHitRules`, `PlayerHitWriters`).
 
-**Steps** (step 1, one reaction for both arms, is done):
-
-2. Group the rest: the victim, the effects writers, the policy of the room.
-3. Then look at one road for both kinds of body ("one body, one path"). Write down the
-   differences first: the window for repeated hits, the mortality rules,
-   `TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a
-   refactor.
+**What is left:** look at one road for both kinds of body ("one body, one path"). Write
+down the differences first: the window for repeated hits, the mortality rules,
+`TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a refactor.
 
 ## T14. One record for each boss of a room
 
@@ -211,35 +202,6 @@ pub struct BossSpawnSpec {
 
 `EnemySpawnSpec` in the same crate already does this. Prepared room artifacts must be
 made again. No rollback row changes.
-
-## T15. Hold a seen body one time
-
-`crates/ambition_platformer2d_actor/src/body/perception.rs`.
-
-**Now:** `PerceptionBody` gives 28 fields to `SelfView`, and `PerceptionPeer` gives 23
-to `PerceivedActor`, one by one. A new fact for a brain is four edits.
-
-**Better:** `PerceptionBody { seen: SelfView, launch_law, grudge, team, viewer, unseen }`,
-and one `SeenBody` in both the peer and the perceived actor, with the relation
-(`hostile`, `ally`, `provoker`) beside it. Also `captured` with `captured_for` is
-`Option<f32>`, and `holding_captive` with `pummels_landed` is `Option<Captive>`, as
-`BrainSnapshot` already has it.
-
-## T16. One condition of a body for its step
-
-`body/actors/update.rs` (`integrate_actor_body`, 24 parameters), `body/integration.rs`
-(`integrate_home_body`, 21), `body/movement.rs`,
-`ambition_characters/src/actor/body_step.rs` (`step_body`).
-
-**Now:** `tumbling`, `out_of_play` and `pose_owned_externally` go through each layer as
-three booleans in a row. `step_body` gets `pose_owned_externally` two times: as a
-parameter and in `MotionStepContext`. The actor road writes `false` in the context, and
-is correct only because `step_body` sets it.
-
-**Better:** `BodyCondition { tumbling, out_of_play, pose_owned_externally }`, made in
-one place for both roads, and no such parameter on `step_body`. `movement.rs` declares
-the 14 parameters two times for a trait with one implementation: remove the trait if
-nothing else needs it.
 
 ## T20. Gather the session roster one time
 
@@ -318,40 +280,3 @@ sessions of one process. The kept text has readers only in the extension and rel
 that digest in the section, and make the total from the digests of the sections. ⛔ A
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
-
-## T27. One statement of a melee attack
-
-`character_catalog/entry.rs` (`MeleePreset`, `MoveStylePreset`, `SpecialPreset`),
-`prepared/action_presets.rs`, `brain/action_set/mod.rs`.
-
-**Now:** the presets write six of the eight melee variants again, with all 35 fields, and
-115 lines copy one to the other. `Batter` and `Riff` were added to one side only, so a
-character file cannot name them.
-
-**Better:** the row holds `MeleeActionSpec`, `MoveStyleSpec` and `SpecialActionSpec`, which
-can already be read from RON. Keep the four short ranged names. ⛔ The authored text must
-not change: read the catalog with `unwrap_variant_newtypes`, and check that shape first.
-
-## T28. One constructor for a native module
-
-`game/*_modules/src`: 47 `ModuleDescriptor` and 58 `EntryDescriptor` literals.
-
-**Now:** 47 times the same `api` and `code` lines, 56 times `replies: Vec::new()`, 45 times
-`IdlePolicy::Invoke`, and 17 times the same closure to read a number. A new field is an edit
-in 49 files.
-
-**Better:** `Entry::new(..)` with defaults, a small macro for the two `env!` calls, and
-`need(path) -> Result<f32, Fault>` on the parameters. The values stay equal, so no digest
-or wire form changes.
-
-## T33. One set of shared helpers for tools
-
-- `tools/ambition_ldtk_tools`: `repair.py` has its own `load_project` and `write_project`, and
-  the commands define `find_entity_def`, `find_level`, `find_layer_def` and `find_tileset`
-  again. Import the ones of `ldtk/query.py`. ⛔ Some `find_*` stop the program and others
-  return `None`: keep both, with two names. (`alloc_uid` and the other copies of the load and
-  write are shared now.)
-- `scripts/checks/check_portal_carry.py`, `check_portal_seam_over_time.py`,
-  `check_limb_through_portal.py`, `check_portal_window_seams.py`: each has its own driver for
-  `capture_scene`, 60 to 80 lines. One `scripts/lib/capture_film.py`. The window check also
-  keeps old frames between runs; the seam check says why that is wrong.

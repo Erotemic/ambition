@@ -1331,20 +1331,10 @@ pub enum BrainPreset {
     },
 }
 
-/// Locomotion style. Mirrors `brain::action_set::MoveStyleSpec`.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
-pub enum MoveStylePreset {
-    #[default]
-    Walk,
-    WalkHeavy,
-    Hop,
-    Strafe,
-    Slither,
-    Float,
-}
-
-/// Mirrors `brain::action_set::MeleeActionSpec` — each variant
-/// carries its own windup/active/recover timing.
+/// The authored form of [`MeleeActionSpec`](crate::brain::MeleeActionSpec):
+/// one set of parentheses, where the spec has a struct inside each variant.
+/// The lowering names each field, so a field that one side lacks does not
+/// compile.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
 pub enum MeleePreset {
     Swipe {
@@ -1436,28 +1426,18 @@ pub enum RangedPreset {
     Weapon(crate::brain::RangedActionSpec),
 }
 
-/// Mirrors `brain::action_set::SpecialActionSpec`.
-///
-/// Keep the open `Special(String)` hatch here too: the catalog is an
-/// authoring surface, so it must be able to reach every content-defined
-/// technique the runtime action set can emit.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
-pub enum SpecialPreset {
-    Special(String),
-}
-
 /// Action-set preset (capability bundle). Each character points at
 /// one of these by name in its `default_action_set` field.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct ActionSetPreset {
     #[serde(default)]
-    pub move_style: MoveStylePreset,
+    pub move_style: crate::brain::MoveStyleSpec,
     #[serde(default)]
     pub melee: Option<MeleePreset>,
     #[serde(default)]
     pub ranged: Option<RangedPreset>,
     #[serde(default)]
-    pub special: Option<SpecialPreset>,
+    pub special: Option<crate::brain::SpecialActionSpec>,
 }
 
 /// Top-level RON shape: brain presets + action-set presets + the

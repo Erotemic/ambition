@@ -52,9 +52,9 @@ use ambition_combat_port::{
 };
 use crate::conduct_kit::{LivePart, ease, glide, play, burst, shake, riding};
 use crate::cues::{self, cue};
-use ambition_extension_sdk::{
-    phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::BOSS_CONDUCT, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
@@ -434,23 +434,8 @@ impl Conductor {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "mockingbird"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Conductor::schema()],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "conduct".into(),
-            phase: BOSS_CONDUCT,
-            trigger: TriggerBinding {
-                port: BossConductPort::KEY,
-                selector: MOCKINGBIRD_ID.into(),
-            },
-            reads: Vec::new(),
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -464,11 +449,15 @@ pub fn module() -> ModuleDescriptor {
                 BodySoundPort::KEY,
                 HeldDamageBoxPort::KEY,
             ],
-            after: Vec::new(),
             limits: Limits { max_requests: 48 },
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(conduct),
+            ..EntryDescriptor::new(
+                "conduct",
+                BOSS_CONDUCT,
+                TriggerBinding { port: BossConductPort::KEY, selector: MOCKINGBIRD_ID.into() },
+                conduct,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "mockingbird")
     }
 }
 

@@ -34,7 +34,7 @@ use ambition_combat::util::*;
 use ambition_characters::actor::BodyCombat;
 use ambition_time::WorldTime;
 use ambition_platformer2d_core::body_clusters::ActorSurfaceState;
-pub(crate) use movement::ActorMutIntegrationExt;
+pub(crate) use movement::update_actor;
 #[cfg(test)]
 pub(crate) use movement::SeedActorIntegrationTestExt;
 

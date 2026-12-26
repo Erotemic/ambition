@@ -104,7 +104,8 @@ def ensure_entity_ref_fielddef(
     `EnemySpawn`, so `"OnlySame"`; a rider `BossSpawn` points at an `EnemySpawn`
     mount, a CROSS-type ref, so `"Any"`).
     """
-    from ambition_ldtk_tools.area_authoring import allocate_iid, find_entity_def
+    from ambition_ldtk_tools.area_authoring import allocate_iid
+    from ambition_ldtk_tools.ldtk.query import need_entity_def
 
     known = ENTITY_REF_FIELDS.get(field)
     if known is None:
@@ -114,7 +115,7 @@ def ensure_entity_ref_fielddef(
             f"field nobody documented is the string convention this replaced. "
             f"Known: {sorted(ENTITY_REF_FIELDS)}"
         )
-    ent_def = find_entity_def(project, entity_identifier)
+    ent_def = need_entity_def(project, entity_identifier)
     for existing in ent_def.get("fieldDefs", []):
         if existing["identifier"] == field:
             return existing
@@ -127,7 +128,7 @@ def ensure_entity_ref_fielddef(
                 f"'{field}' declares OnlySpecificEntity but names no "
                 f"`allowed_refs_entity`; the editor would offer no targets"
             )
-        target_uid = find_entity_def(project, target)["uid"]
+        target_uid = need_entity_def(project, target)["uid"]
     _, uid = allocate_iid(project, entity_identifier)  # bumps nextUid; reuse the int
     field_def = {
         "identifier": field,

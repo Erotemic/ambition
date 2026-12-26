@@ -28,14 +28,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ambition_ldtk_tools.area_authoring import (
-    build_entity_instance,
-    find_entity_def,
-    load_project,
-    write_project,
-)
-from ambition_ldtk_tools.edit.set_field import find_ambition_layer, find_level
+from ambition_ldtk_tools.area_authoring import build_entity_instance, load_project, write_project
+from ambition_ldtk_tools.edit.set_field import find_ambition_layer
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_level
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_LDTK = default_sandbox_ldtk()
@@ -120,10 +116,10 @@ def main(argv=None) -> int:
         return spec
 
     project = load_project(args.ldtk)
-    level = find_level(project, args.level)
+    level = need_level(project, args.level)
     layer = find_ambition_layer(level)
     grid = int(project.get("defaultGridSize", 16))
-    ent_def = find_entity_def(project, "Portal")
+    ent_def = need_entity_def(project, "Portal")
     valid = {f["identifier"] for f in ent_def.get("fieldDefs", [])}
 
     added = []

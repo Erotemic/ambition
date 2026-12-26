@@ -22,9 +22,9 @@ use ambition_combat_port::{
     FighterSpecial, FighterSpecialPort, Foe, FoesPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort,
     StatusTickPort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for the dash. The Smash crate installs this
@@ -53,29 +53,17 @@ record! {
 }
 
 pub fn module() -> ModuleDescriptor {
-    let key = ModuleKey::new(crate::PROVIDER, "homing");
-    let tick_path = format!("{key}/{TICK}");
+    let module = native_module!(crate::PROVIDER, "homing");
+    let tick_path = format!("{}/{TICK}", module.key);
     let entry = |name: &'static str, port, selector: &'static str, after: Vec<String>, run| EntryDescriptor {
-        replies: Vec::new(),
-        key: name.into(),
-        phase: TECHNIQUE_EXECUTION,
-        trigger: TriggerBinding { port, selector: selector.into() },
         reads: vec![FoesPort::KEY],
         writes: vec![Dash::KEY],
         requests: vec![SetVelocityPort::KEY, HoldStatusPort::KEY],
         after: after.into_iter().map(Into::into).collect(),
         limits: Limits { max_requests: 2 },
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(run),
+        ..EntryDescriptor::new(name, TECHNIQUE_EXECUTION, TriggerBinding { port, selector: selector.into() }, run)
     };
     ModuleDescriptor {
-        key,
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Dash::schema()],
         entries: vec![
             entry(TICK, StatusTickPort::KEY, HOMING, Vec::new(), carry),
@@ -83,12 +71,13 @@ pub fn module() -> ModuleDescriptor {
             // and is not spent twice on that tick.
             entry(HOMING_DASH, FighterSpecialPort::KEY, HOMING_DASH, vec![tick_path], dash),
         ],
+        ..module
     }
 }
 
 /// The dash a move's params ask for, committed to the fighter's facing.
 pub fn dash_of(special: &FighterSpecial) -> Result<Dash, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     Ok(Dash {
         remaining_s: number("duration_s")?,
         speed: number("speed")?,

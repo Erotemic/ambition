@@ -22,9 +22,9 @@
 use ambition_combat_port::{
     FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, StatusTickPort, TimeScale, TimeScalePort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
-    ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation, Limits,
+    ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a dilation. The Smash crate installs this
@@ -49,52 +49,43 @@ record! {
 }
 
 pub fn module() -> ModuleDescriptor {
-    let key = ModuleKey::new(crate::PROVIDER, "dilation");
-    let tick_path = format!("{key}/{TICK}");
+    let module = native_module!(crate::PROVIDER, "dilation");
+    let tick_path = format!("{}/{TICK}", module.key);
     ModuleDescriptor {
-        key,
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Clock::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: TICK.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: StatusTickPort::KEY, selector: DILATED.into() },
-                reads: Vec::new(),
                 writes: vec![Clock::KEY],
                 requests: vec![TimeScalePort::KEY, HoldStatusPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(spend),
+                ..EntryDescriptor::new(
+                    TICK,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: StatusTickPort::KEY, selector: DILATED.into() },
+                    spend,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: DILATION.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: TIME_DILATION.into() },
-                reads: Vec::new(),
                 writes: vec![Clock::KEY],
                 requests: vec![TimeScalePort::KEY, HoldStatusPort::KEY],
                 after: vec![tick_path.into()],
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(dilate),
+                ..EntryDescriptor::new(
+                    DILATION,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: TIME_DILATION.into() },
+                    dilate,
+                )
             },
         ],
+        ..module
     }
 }
 
 /// A dilation a move's params ask for: its scale and its seconds. Only a slow
 /// with an end is a dilation (`0 <= scale < 1`, seconds more than 0).
 pub fn dilation_of(special: &FighterSpecial) -> Result<(f32, f32), Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let (scale, seconds) = (number("scale")?, number("seconds")?);
     if !(0.0..1.0).contains(&scale) || !(seconds.is_finite() && seconds > 0.0) {
         return Err(Fault::Module(format!("a dilation of scale {scale} for {seconds} s is not a slow with an end").into()));

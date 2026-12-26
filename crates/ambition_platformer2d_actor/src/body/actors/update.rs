@@ -2,7 +2,8 @@
 //! enemy + NPC updates, neighbor/crowding queries, and brain snapshots.
 
 use super::*;
-use crate::body::ActorMutIntegrationExt;
+use crate::body::update_actor;
+use ambition_characters::actor::BodyCondition;
 use ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut;
 use ambition_combat::components::{
     ActorDisposition, ActorIdentity, ActorInteraction, CenteredAabb,
@@ -555,7 +556,7 @@ pub fn tick_actor_brains(
                         crate::body::perception::hear_crew(
                             &crew_calls,
                             this_actor_entity,
-                            perceived.peer(this_actor_entity).map(|peer| peer.id.as_str()),
+                            perceived.peer(this_actor_entity).map(|peer| peer.seen.id.as_str()),
                             rooms.of(this_actor_entity),
                             body.kin.pos,
                             faction.copied(),
@@ -904,7 +905,6 @@ pub fn tick_actor_brains(
                             aggression,
                             motion_model,
                             snapshot.running,
-                            capture,
                             // ⚠ RAGE IS THIS BODY'S OWN, so it is resolved per
                             // body rather than once for the stage: the same
                             // derivation the hit resolver uses
@@ -1150,7 +1150,7 @@ fn bank_ahead(
 
 /// The per-body ACTOR movement integrator — the actor-species sibling of
 /// [`crate::body::integration::integrate_home_body`]. Both bottom out in the SAME engine seam
-/// (`ae::step_motion`, reached here via `ActorMut::update` →
+/// (`ae::step_motion`, reached here via `update_actor` →
 /// `integrate_body`); this wrapper adds the actor-species orchestration the home
 /// body doesn't need (dead/revive, AI evaluation, surface-walker step, flight
 /// tuning) and reacts to the integration: the revive flash on the dead→alive edge,
@@ -1179,8 +1179,7 @@ fn integrate_actor_body(
     motion_model: &mut MotionModel,
     // Somebody is riding THIS body. Guards the charge-crash suicide.
     is_being_ridden: bool,
-    // Somebody is carrying THIS body. Declines the locomotion pass.
-    pose_owned_externally: bool,
+    condition: BodyCondition,
     feature_world: &ae::World,
     steering: &ActorSteering,
     motion_frame: ae::MotionFrame,
@@ -1193,16 +1192,6 @@ fn integrate_actor_body(
     // The move PLAYING on this body — the last term of the helpless derivation,
     // and the VALUE rather than a bool because only a RECOVERY postpones it.
     playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-    // Is this body TUMBLING? The caller reads the PUBLISHED projection
-    // (`BodyMotionFacts::tumbling`), which is what the post-hit gate needs so a
-    // falling body's tech press survives the stagger. Threaded rather than
-    // derived here for the same reason `authored_tuning` below is: the fact
-    // lives on the entity and this function takes clusters.
-    tumbling: bool,
-    // Is this body's death window open (ADR 0033)? Threaded for the same reason
-    // `tumbling` is — the fact lives on the entity and this function takes
-    // clusters — and read on BOTH roads, which is the part that was missing.
-    out_of_play: bool,
     dt: f32,
     hitstun_control_scale: f32,
     // This body's own movement feel, when its character authored one.
@@ -1272,13 +1261,11 @@ fn integrate_actor_body(
     // so if hitlag ever feels too sticky, tune its DURATION or SHAPE.
     // Restoring a controlled-body/actor asymmetry here is forbidden, and a
     // comment recommending it is how the last one nearly got restored.
-    let (frame, move_events) = em.update(
+    let (frame, move_events) = update_actor(
+        em,
         feature_world,
         dt,
-        // ⛔ THE RIDER'S FACT, NOT THE MOUNT'S. `is_being_ridden` guards the
-        // charge-crash below and belongs to a body somebody is sitting ON;
-        // what `update` needs is whether somebody is carrying THIS one.
-        pose_owned_externally,
+        condition,
         brain_frame,
         motion_model,
         motion_frame,
@@ -1286,8 +1273,6 @@ fn integrate_actor_body(
         hitstun_control_scale,
         authored_tuning,
         combat,
-        tumbling,
-        out_of_play,
         contact_field,
         portal,
     );
@@ -1318,7 +1303,7 @@ fn integrate_actor_body(
             contact: None,
             pieces: Vec::new(),
             strike_sfx: None,
-            volume: em.aabb().into(),
+            volume: em.kin.aabb().into(),
             damage: em.health.current().max(1),
             source: HitSource::Contact,
             attacker: Some(actor_entity),
@@ -1361,7 +1346,7 @@ fn integrate_actor_body(
             contact: None,
             pieces: Vec::new(),
             strike_sfx: None,
-            volume: em.aabb().into(),
+            volume: em.kin.aabb().into(),
             damage: em.health.current().max(1),
             source,
             // Nobody. Crediting the last attacker for a knock-off is a RULES
@@ -1637,7 +1622,7 @@ pub fn integrate_sim_bodies(
             // still reached it.
             //
             // The player query below has always read this. Two roads, one
-            // question — see the `playing_a_move` note on `ActorMut::update`,
+            // question — see the `playing_a_move` note on `update_actor`,
             // which is the same defect on the same function.
             //
             // ACT2: and the share of this step its action may spend, and the
@@ -1777,17 +1762,12 @@ pub fn integrate_sim_bodies(
             // Ridden means somebody is IN the saddle, not merely that a saddle
             // exists: an empty `MountSlot` outlives its rider's dismount.
             mounted.is_some_and(|slot| slot.rider.is_some()),
-            pose_owned_externally,
+            BodyCondition { tumbling: motion_facts.tumbling, out_of_play, pose_owned_externally },
             feature_world,
             &steering,
             resolved_frame.get(),
             playback.map_or(1.0, |pb| pb.motion_scale_now()),
             playback,
-            // LAST TICK's published tumble, which is the read this is owed:
-            // the projection below is written after the step, and a tech window
-            // is many ticks long.
-            motion_facts.tumbling,
-            out_of_play,
             dt * room_scale(actor_entity) * action_share,
             hitstun_control_scale,
             approach.as_ref().or(authored_tuning.map(|t| &t.0)),
@@ -1879,9 +1859,7 @@ pub fn integrate_sim_bodies(
                 h.health.invulnerable
             }),
             motion_facts.evading(),
-            motion_facts.tumbling,
-            out_of_play,
-            pose_owned_externally,
+            BodyCondition { tumbling: motion_facts.tumbling, out_of_play, pose_owned_externally },
             &mut hurtbox,
             &mut frame_out,
             &mut motion_model,
@@ -2734,7 +2712,7 @@ fn build_enemy_brain_snapshot(
         captured: capture.captured,
         captured_for: capture.captured_for,
         captive: capture.captive.map(|entity| ambition_characters::brain::snapshot::Captive {
-            id: perceived.peer(entity).map(|peer| peer.id.clone()),
+            id: perceived.peer(entity).map(|peer| peer.seen.id.clone()),
             pummels_landed: capture.pummels_landed,
         }),
         target_pos,

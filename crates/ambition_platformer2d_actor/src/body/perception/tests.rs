@@ -96,7 +96,7 @@ fn a_watcher_reads_the_strike_that_the_body_can_make() {
     let actor = actors[0];
     let reach = |app: &mut bevy::prelude::App| {
         app.update();
-        app.world().resource::<PerceptionPeers>().peer(actor).unwrap().attack_reach
+        app.world().resource::<PerceptionPeers>().peer(actor).unwrap().seen.attack_reach
     };
     assert_eq!(reach(&mut app), None);
     let mut spec = reach_moveset(30.0).0.moves.remove(0);
@@ -130,8 +130,8 @@ fn a_viewport_examines_only_nearby_peers_and_preserves_the_visible_order() {
         let peers = perceived.candidates_in(None, center, Perception::Sighted { viewport_half });
         assert_eq!(peers.rows.len(), 100);
         assert_eq!(peers.examined(), 4);
-        let visible = peers.iter().filter(|peer| viewport.contains(peer.pos)).map(|peer| peer.entity).collect::<Vec<_>>();
-        let exhaustive = perceived.peers_in(None).iter().filter(|peer| viewport.contains(peer.pos)).map(|peer| peer.entity).collect::<Vec<_>>();
+        let visible = peers.iter().filter(|peer| viewport.contains(peer.seen.pos)).map(|peer| peer.entity).collect::<Vec<_>>();
+        let exhaustive = perceived.peers_in(None).iter().filter(|peer| viewport.contains(peer.seen.pos)).map(|peer| peer.entity).collect::<Vec<_>>();
         assert_eq!(visible, exhaustive);
         assert_eq!(visible.len(), 4);
     }).after(collect_test_peers));
@@ -145,63 +145,61 @@ fn perceived_reach_follows_repertoire_changes_and_body_membership() {
     let (mut app, actors) = reach_app(2);
     let [alice, bob] = actors[..] else { unreachable!() };
     for _ in 0..3 { app.update(); }
-    assert_eq!(app.world().resource::<PerceptionPeers>().peer(alice).unwrap().threat_reach, Some(30.0));
+    assert_eq!(app.world().resource::<PerceptionPeers>().peer(alice).unwrap().seen.threat_reach, Some(30.0));
     app.world_mut().get_mut::<ActorMoveset>(alice).unwrap().0 = reach_moveset(85.0).0;
     app.update();
-    assert_eq!(app.world().resource::<PerceptionPeers>().peer(alice).unwrap().threat_reach, Some(85.0));
+    assert_eq!(app.world().resource::<PerceptionPeers>().peer(alice).unwrap().seen.threat_reach, Some(85.0));
     app.world_mut().entity_mut(alice).insert(InRoomInstance(LiveRoomInstance::ACTIVATION.next()));
     app.world_mut().entity_mut(bob).insert(InRoomInstance(LiveRoomInstance::ACTIVATION));
     for _ in 0..3 {
         app.update();
         let peers = app.world().resource::<PerceptionPeers>();
-        assert_eq!(peers.peer(alice).unwrap().threat_reach, Some(85.0));
-        assert_eq!(peers.peer(bob).unwrap().threat_reach, Some(31.0));
+        assert_eq!(peers.peer(alice).unwrap().seen.threat_reach, Some(85.0));
+        assert_eq!(peers.peer(bob).unwrap().seen.threat_reach, Some(31.0));
     }
     app.world_mut().entity_mut(bob).remove::<ActorMoveset>();
     app.world_mut().despawn(alice);
     app.update();
     let peers = app.world().resource::<PerceptionPeers>();
     assert!(peers.peer(alice).is_none());
-    assert_eq!(peers.peer(bob).unwrap().threat_reach, None);
+    assert_eq!(peers.peer(bob).unwrap().seen.threat_reach, None);
 }
 
 fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
     PerceptionBody {
+        seen: SelfView {
+            pos,
+            vel: ae::Vec2::ZERO,
+            facing: 1.0,
+            half_extent: ae::Vec2::new(12.0, 18.0),
+            faction,
+            gravity_down: ae::Vec2::new(0.0, 1.0),
+            on_ground: true,
+            running: false,
+            stop_distance: 0.0,
+            ground_coast_decel: 0.0,
+            slash_recoil: 0.0,
+            alive: true,
+            can_fire: true,
+            can_blink: false,
+            burst: ae::BurstManeuver::None,
+            can_shield: false,
+            // A fresh body with its air game intact; the fixture is about what a
+            // viewer SEES, and a recovery budget of zero would be a different test.
+            air_jumps_left: 1,
+            helpless: false,
+            phase: BodyPhase::Neutral,
+            phase_remaining: 0.0,
+            protection_remaining: 0.0,
+            tumbling: false,
+            damage_taken: 0,
+            health_max: 100,
+        },
         launch_law: Default::default(),
         // A fixture hands in a peer list it built itself, with no row for the
         // viewer; there is nobody to exclude.
         viewer: None,
-        captured: false,
-        captured_for: 0.0,
-        holding_captive: false,
-        pummels_landed: 0,
-        pos,
-        vel: ae::Vec2::ZERO,
-        facing: 1.0,
-        half_extent: ae::Vec2::new(12.0, 18.0),
-        faction,
-        gravity_down: ae::Vec2::new(0.0, 1.0),
-        on_ground: true,
-        running: false,
-        stop_distance: 0.0,
-        ground_coast_decel: 0.0,
-        slash_recoil: 0.0,
-        alive: true,
-        can_fire: true,
-        can_blink: false,
-        burst: ae::BurstManeuver::None,
-        can_shield: false,
-        // A fresh body with its air game intact; the fixture is about what a
-        // viewer SEES, and a recovery budget of zero would be a different test.
-        air_jumps_left: 1,
-        helpless: false,
         team: None,
-        phase: BodyPhase::Neutral,
-        phase_remaining: 0.0,
-        protection_remaining: 0.0,
-        tumbling: false,
-        damage_taken: 0,
-        health_max: 100,
         grudge: None,
         unseen: Vec::new(),
     }
@@ -209,31 +207,34 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
 
 fn peer(id: &str, pos: ae::Vec2, faction: ActorFaction) -> PerceptionPeer {
     PerceptionPeer {
-        hurt_bounds: None,
-        damage_to_defeat: None,
-        knockback_weight: 1.0,
+        seen: PerceivedActor {
+            hurt_bounds: None,
+            damage_to_defeat: None,
+            knockback_weight: 1.0,
+            id: id.to_string(),
+            pos,
+            vel: ae::Vec2::ZERO,
+            facing: -1.0,
+            half_extent: ae::Vec2::new(12.0, 18.0),
+            gravity_down: Some(ae::DEFAULT_GRAVITY_DIR),
+            faction,
+            alive: true,
+            on_ground: true,
+            shield_raised: false,
+            phase: BodyPhase::Neutral,
+            phase_remaining: 0.0,
+            attack_reach: None,
+            attack_captures: false,
+            threat_reach: None,
+            protection_remaining: 0.0,
+            tumbling: false,
+            ledge_hanging: false,
+            damage_taken: 0,
+            health_max: 100,
+            ..Default::default()
+        },
         team: None,
         entity: bevy::prelude::Entity::PLACEHOLDER,
-        id: id.to_string(),
-        pos,
-        vel: ae::Vec2::ZERO,
-        facing: -1.0,
-        half_extent: ae::Vec2::new(12.0, 18.0),
-        gravity_down: Some(ae::DEFAULT_GRAVITY_DIR),
-        faction,
-        alive: true,
-        on_ground: true,
-        shield_raised: false,
-        phase: BodyPhase::Neutral,
-        phase_remaining: 0.0,
-        attack_reach: None,
-        attack_captures: false,
-        threat_reach: None,
-        protection_remaining: 0.0,
-        tumbling: false,
-        ledge_hanging: false,
-        damage_taken: 0,
-        health_max: 100,
         room: None,
     }
 }
@@ -271,7 +272,7 @@ fn a_body_sees_another_bodys_ledge_as_ground() {
     ledge.carrier = Some(carrier.to_bits());
     let world = arena_world().with_chains(vec![ledge]);
     let mut viewer = body(ae::Vec2::new(680.0, 160.0), ActorFaction::Enemy);
-    viewer.on_ground = false;
+    viewer.seen.on_ground = false;
     let ground = |viewer: &PerceptionBody| {
         build_world_view(viewer, &[], &[], &[], &world, &[], &FactionRelations::default(),
             Perception::Omniscient, 0.0).ground_below()
@@ -284,7 +285,7 @@ fn a_body_sees_another_bodys_ledge_as_ground() {
 #[test]
 fn the_floor_below_a_long_fall_is_available_to_the_brain() {
     let mut viewer = body(ae::Vec2::new(100.0, 40.0), ActorFaction::Enemy);
-    viewer.on_ground = false;
+    viewer.seen.on_ground = false;
     let view = build_world_view(
         &viewer, &[], &[], &[], &arena_world(), &[], &FactionRelations::default(),
         Perception::Sighted { viewport_half: ae::Vec2::splat(40.0) }, 0.0,
@@ -575,7 +576,7 @@ fn projectile_threat_resolved_relationally() {
             room: None,
         },
     ];
-    let resident = body(player.pos, ActorFaction::Npc);
+    let resident = body(player.seen.pos, ActorFaction::Npc);
     let bystander = build_world_view(
         &resident, &[], &shots, &[], &world, &[], &relations,
         Perception::Sighted { viewport_half: DEFAULT_VIEWPORT_HALF }, 0.0,
@@ -730,7 +731,7 @@ fn a_viewer_perceives_only_the_bodies_of_its_own_live_room() {
         seen.0 = [Some(first), Some(first.next()), None]
             .into_iter()
             .map(|room| {
-                let mut ids: Vec<_> = perceived.peers_in(room).iter().map(|peer| peer.id.clone()).collect();
+                let mut ids: Vec<_> = perceived.peers_in(room).iter().map(|peer| peer.seen.id.clone()).collect();
                 ids.sort();
                 ids
             })
@@ -809,13 +810,13 @@ fn collect_test_peers_snapshots_every_body() {
     let peers = app.world().resource::<PerceptionPeers>();
     assert_eq!(peers.rows.len(), 2, "every body is snapshotted");
     let a = peers.peer(alice).unwrap();
-    assert_eq!(a.id, "alice");
-    assert_eq!(a.pos, ae::Vec2::new(10.0, 20.0));
-    assert_eq!(a.faction, ActorFaction::Enemy);
-    assert!(a.alive);
+    assert_eq!(a.seen.id, "alice");
+    assert_eq!(a.seen.pos, ae::Vec2::new(10.0, 20.0));
+    assert_eq!(a.seen.faction, ActorFaction::Enemy);
+    assert!(a.seen.alive);
     let b = peers.peer(bob).unwrap();
     assert_eq!(
-        b.id, "slot:3",
+        b.seen.id, "slot:3",
         "a `FeatureId`-less body is named by its `SimId`, not by its ECS index"
     );
     // ⛔ A KEY-SPACE RATCHET: no perceived id may be an `e123`-style ECS index.
@@ -829,7 +830,7 @@ fn collect_test_peers_snapshots_every_body() {
     // a body that does have an identity, which the refusal arm cannot see.
     for peer in &peers.rows {
         let index_shaped = peer
-            .id
+            .seen.id
             .strip_prefix('e')
             .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()));
         assert!(
@@ -839,7 +840,7 @@ fn collect_test_peers_snapshots_every_body() {
              and its iteration order also breaks the tie between two \
              equally-confident hostiles — so two peers would chase different \
              targets. Name the body from `FeatureId` or `SimId`.",
-            peer.id
+            peer.seen.id
         );
     }
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
@@ -847,7 +848,7 @@ fn collect_test_peers_snapshots_every_body() {
     app.world_mut().entity_mut(bob).insert((InRoomInstance(LiveRoomInstance::ACTIVATION), ambition_combat::targeting::MatchTeam::new("blue")));
     app.update();
     let peers = app.world().resource::<PerceptionPeers>();
-    assert_eq!(peers.peer(alice).unwrap().id, "alice");
+    assert_eq!(peers.peer(alice).unwrap().seen.id, "alice");
     assert_eq!(peers.peer(bob).unwrap().team.as_ref().unwrap().0, "blue");
     app.world_mut().despawn(alice);
     app.world_mut().entity_mut(bob).insert((kin(123.0), ambition_combat::targeting::MatchTeam::new("red")));
@@ -855,8 +856,8 @@ fn collect_test_peers_snapshots_every_body() {
     let peers = app.world().resource::<PerceptionPeers>();
     assert!(peers.peer(alice).is_none());
     let bob = peers.peer(bob).unwrap();
-    assert_eq!(bob.id, "slot:3");
-    assert_eq!(bob.pos.x, 123.0);
+    assert_eq!(bob.seen.id, "slot:3");
+    assert_eq!(bob.seen.pos.x, 123.0);
     assert_eq!(bob.team.as_ref().unwrap().0, "red");
 
 }
@@ -988,7 +989,7 @@ fn the_views_half_extent_is_a_half_extent() {
         "if this ever changes, both perception fill sites must change with it"
     );
     let mut b = body(ae::Vec2::new(0.0, 100.0), ActorFaction::Enemy);
-    b.half_extent = kin_size * 0.5;
+    b.seen.half_extent = kin_size * 0.5;
     let world = corridor_world(50.0);
     let view = build_world_view(
         &b,
@@ -1612,7 +1613,7 @@ fn a_cheap_belief_agrees_with_the_view_it_replaces() {
     let full = view.nearest_hostile().map(|a| a.pos);
     let cheap = super::nearest_hostile_peer(&viewer, &peers, &relations, perception)
         .nearest_hostile
-        .map(|p| p.pos);
+        .map(|p| p.seen.pos);
 
     assert_eq!(
         full,
@@ -1672,7 +1673,7 @@ fn a_cheap_belief_agrees_with_the_view_it_replaces() {
     assert_eq!(
         super::nearest_hostile_peer(&viewer, &only_allies, &relations, perception)
             .nearest_hostile
-            .map(|p| p.pos),
+            .map(|p| p.seen.pos),
         None,
         "an ally is not a target on either road"
     );
@@ -1724,7 +1725,7 @@ fn a_cheap_belief_sees_a_same_faction_grudge_the_way_the_view_does() {
     assert_eq!(
         super::nearest_hostile_peer(&viewer, &peers, &relations, perception)
             .nearest_hostile
-            .map(|p| p.pos),
+            .map(|p| p.seen.pos),
         Some(ae::Vec2::new(160.0, 180.0)),
         "and so must the cheap one — this is the rule a restated check loses"
     );
@@ -1878,7 +1879,7 @@ fn the_tactical_attention_cap_bounds_the_evidence_a_body_admits() {
         crew_calls(
             bevy::prelude::Entity::PLACEHOLDER,
             None,
-            viewer.pos,
+            viewer.seen.pos,
             Some(ActorFaction::Enemy),
             perception,
             &memory.0,
@@ -1902,7 +1903,7 @@ fn the_tactical_attention_cap_bounds_the_evidence_a_body_admits() {
     } else {
         assert!(view.actors.is_empty(), "premise: the cheap road builds no view");
     }
-    assert_eq!(believed, Some(Some(crowd[0].pos)), "{need:?}: the belief is the nearest foe");
+    assert_eq!(believed, Some(Some(crowd[0].seen.pos)), "{need:?}: the belief is the nearest foe");
     assert_eq!(
         remembered(&memory),
         attended,
@@ -1919,7 +1920,7 @@ fn the_tactical_attention_cap_bounds_the_evidence_a_body_admits() {
 
     // Prior memory outside today's attention: retained and decaying.
     let last = format!("foe{TACTICAL_ATTENTION:02}");
-    let alone: Vec<PerceptionPeer> = crowd.iter().filter(|p| p.id == last).cloned().collect();
+    let alone: Vec<PerceptionPeer> = crowd.iter().filter(|p| p.seen.id == last).cloned().collect();
     let mut memory = PerceptionMemory::default();
     decide(&alone, &mut memory, 1);
     assert_eq!(memory.0.get(&last).map(|m| m.confidence), Some(1.0), "premise: it was seen");
@@ -2223,7 +2224,7 @@ fn an_observed_death_disconfirms_pursuit_and_an_unobserved_one_does_not() {
     let viewer = body(ae::Vec2::new(100.0, 180.0), ActorFaction::Enemy);
     let at = |id: &str, x: f32, alive: bool| {
         let mut row = peer(id, ae::Vec2::new(x, 180.0), ActorFaction::Boss);
-        row.alive = alive;
+        row.seen.alive = alive;
         row
     };
     let decide = |need, peers: &[PerceptionPeer], memory: &mut PerceptionMemory, step: u64| {

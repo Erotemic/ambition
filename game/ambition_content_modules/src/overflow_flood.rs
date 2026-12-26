@@ -4,9 +4,9 @@
 //! native system (fast-iteration I4/I7).
 
 use ambition_boss_special_port::{BossCaster, BossSpecialCast};
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, IdlePolicy, Invocation,
+    Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
@@ -32,34 +32,24 @@ pub const STRIKE: SchemaKey = SchemaKey::new(crate::PROVIDER, "overflow_flood.st
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "overflow_flood"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![strike::locked_schema(STRIKE)],
         entries: vec![EntryDescriptor {
-            replies: Vec::new(),
-            key: "flood".into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding {
-                port: BossSpecialCast::KEY,
-                selector: KEY.into(),
-            },
-            reads: Vec::new(),
             writes: vec![STRIKE],
             requests: vec![ProjectileSpawnPort::KEY],
-            after: Vec::new(),
             limits: Limits {
                 max_requests: MAX_COLUMNS,
             },
             // An idle tick (no press, no telegraph) ends any strike: the
             // same result as the call, without it.
             on_idle: IdlePolicy::ResetState,
-            run: EntryCode::Native(flood),
+            ..EntryDescriptor::new(
+                "flood",
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: BossSpecialCast::KEY, selector: KEY.into() },
+                flood,
+            )
         }],
+        ..native_module!(crate::PROVIDER, "overflow_flood")
     }
 }
 

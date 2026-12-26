@@ -53,10 +53,11 @@ fn step_with_material(
     let mut sample = ae::SweepSample::default();
     let mut em = seed.as_actor_mut();
     em.sweep = Some(&mut sample);
-    em.update(
+    super::update_actor(
+        &mut em,
         &world,
         1.0 / 60.0,
-        false,
+        Default::default(),
         ActorControlFrame::neutral(),
         &mut model,
         ae::MotionFrame::from_direction(down, ae::GRAVITY),
@@ -64,8 +65,6 @@ fn step_with_material(
         ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
         None,
         &mut combat,
-        false,
-        false,
         ae::BodyContactField::NONE,
         None,
     );

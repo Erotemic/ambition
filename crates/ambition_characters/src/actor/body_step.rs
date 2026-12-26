@@ -6,6 +6,22 @@ use ambition_platformer2d_core as ae;
 
 use super::BodyCombat;
 
+/// What the published facts of a body say about its step this tick. The driver
+/// of each road reads them from the entity, because the step takes clusters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BodyCondition {
+    /// `BodyMotionFacts::tumbling`, of the last step. The post-hit gate reads
+    /// it, so that it does not delete a falling body's tech press.
+    pub tumbling: bool,
+    /// The participant rules removed this body from play: its death window is
+    /// open (ADR 0033).
+    pub out_of_play: bool,
+    /// Something else has this body's pose (`ae::PoseOwnedExternally`): a
+    /// saddle, a grab, a scripted transit. The step still runs, and the body
+    /// does not drive itself or land.
+    pub pose_owned_externally: bool,
+}
+
 /// Step one body through the movement kernel with shared hitlag and out-of-play handling.
 /// Axis tuning is refreshed here so refresh and integration cannot diverge between body roads.
 pub fn step_body(
@@ -18,23 +34,18 @@ pub fn step_body(
     axis_tuning: &ae::MovementTuning,
     // Out-of-play is enforced here so controller-specific roads cannot define different dead-body motion.
     out_of_play: bool,
-    // SOMETHING ELSE OWNS THIS BODY'S POSE — a saddle, a lift, a grab.
-    //
-    // ⛔⛔ NOT THE SAME THING AS `out_of_play`, AND NOT ROUTED THROUGH IT. The
-    // out-of-play arm halts velocity, zeroes `dt` and leans on a control hold
-    // having already neutralised a dead body's input. A held body is not dead:
-    // a rider steers its mount and swings from the saddle, so its combat and
-    // action controls must keep working. What it must NOT do is drive itself.
-    //
-    // ⭐ SO THIS TAKES THE LOCOMOTION AND LEAVES EVERYTHING ELSE. The stick is
-    // zeroed and the movement verbs are cleared, because a jump or a dodge
-    // consumed here changes state the external constraint CANNOT undo — a snap
-    // fixes a position, not a spent double-jump or an armed dodge. Position is
-    // the constraint's to own and it is welcome to it.
-    pose_owned_externally: bool,
     mut ctx: ae::MotionStepContext<'_>,
 ) -> ae::MotionStepResult {
-    if pose_owned_externally {
+    // SOMETHING ELSE OWNS THIS BODY'S POSE — a saddle, a lift, a grab.
+    //
+    // ⛔⛔ NOT THE SAME THING AS `out_of_play`. The out-of-play arm halts
+    // velocity and zeroes `dt`. A held body is not dead: a rider steers its
+    // mount and swings from the saddle, so its combat and action controls keep
+    // working. What it must NOT do is drive itself, because a jump or a dodge
+    // consumed here changes state that the external constraint cannot undo: a
+    // snap fixes a position, not a spent double-jump. The kernel reads the same
+    // field of the context, and keeps the pending launch staged.
+    if ctx.pose_owned_externally {
         // ⛔ THE UNDAMPED STICK GOES TOO. Edge detection compares this tick's
         // stick against last tick's, so leaving it live would hand a rider who
         // simply HELD a direction through a ride a fresh press the moment they
@@ -42,14 +53,6 @@ pub fn step_body(
         ctx.input.axes = Default::default();
         ctx.input.undamped_axes = None;
         ctx.input.movement = Default::default();
-        // ⛔⛔ AND THE KERNEL IS TOLD, because zeroing the STICK is not the same
-        // as saying who owns DISPLACEMENT. Without this the kernel drains the
-        // pending launch and writes knockback into `vel` that the external
-        // constraint overwrites with zero on the same tick: measured on the
-        // pirate's shark, a launch strong enough to end the ride put him off the
-        // saddle at zero velocity, because the saddle pin runs after the step.
-        // The launch now stays staged until a tick nobody else owns the pose.
-        ctx.pose_owned_externally = true;
     }
     if let ae::movement::MotionModel::AxisSwept(axis) = model {
         axis.params = axis_tuning.axis_swept_params();

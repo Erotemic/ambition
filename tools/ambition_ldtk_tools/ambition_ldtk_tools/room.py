@@ -49,12 +49,12 @@ def _cmd_describe(args: argparse.Namespace) -> int:
 
 
 def _cmd_view(args: argparse.Namespace) -> int:
-    from ambition_ldtk_tools.edit.set_field import find_level
+    from ambition_ldtk_tools.ldtk.query import need_level
     from ambition_ldtk_tools.room_support.geometry import Rect, RoomGeometry
     from ambition_ldtk_tools.room_support.view import render
 
     project = load_project(_world(args))
-    level = find_level(project, args.level)
+    level = need_level(project, args.level)
     geo = RoomGeometry.of(project, level)
     if args.around:
         e = geo.find(args.around)

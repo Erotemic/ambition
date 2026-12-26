@@ -9,9 +9,9 @@ use ambition_combat_port::{
     FighterSpecialPort, HoldCourse, HoldCoursePort, HoldStatus, HoldStatusPort, InPlayPort, Ride, RidePort, Saddle,
     SaddlePort, StatusTickPort, SummonRide, SummonRidePort, TumblingPort,
 };
-use ambition_extension_sdk::{
-    phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
-    Limits, ModuleDescriptor, ModuleKey, Port, PortKey, SchemaKey, TriggerBinding, API_VERSION,
+use ambition_extension_sdk::{native_module, 
+    phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation,
+    Limits, ModuleDescriptor, Port, PortKey, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a summoned ride. The Smash crate
@@ -55,27 +55,19 @@ record! {
 pub fn module() -> ModuleDescriptor {
     let entry = |key: &'static str, trigger, selector: &'static str, reads, writes, requests: Vec<PortKey>, run| {
         EntryDescriptor {
-            replies: Vec::new(),
-            key: key.into(),
-            phase: TECHNIQUE_EXECUTION,
-            trigger: TriggerBinding { port: trigger, selector: selector.into() },
             reads,
             writes,
             limits: Limits { max_requests: requests.len() as u32 },
             requests,
-            after: Vec::new(),
-            on_idle: IdlePolicy::Invoke,
-            run: EntryCode::Native(run),
+            ..EntryDescriptor::new(
+                key,
+                TECHNIQUE_EXECUTION,
+                TriggerBinding { port: trigger, selector: selector.into() },
+                run,
+            )
         }
     };
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "shark"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Departure::schema()],
         entries: vec![
             entry(
@@ -115,13 +107,14 @@ pub fn module() -> ModuleDescriptor {
                 |inv| tick_departure(inv, true),
             ),
         ],
+        ..native_module!(crate::PROVIDER, "shark")
     }
 }
 
 /// The ride a press summons. Every value is the move's, which admission
 /// checked, so a missing one is a fault.
 pub fn ride_of(special: &FighterSpecial) -> Result<SummonRide, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let character_id = special.text("character_id").ok_or(Fault::Module("character_id".into()))?;
     let entry_speed = special.number("entry_speed").filter(|v| *v > 0.0);
     Ok(SummonRide {

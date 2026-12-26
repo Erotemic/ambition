@@ -54,6 +54,7 @@ from ambition_ldtk_tools.area_authoring import (  # noqa: E402
     write_project,
 )
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import need_level
 
 
 def load_spec(path: Path) -> dict:
@@ -65,16 +66,6 @@ def load_spec(path: Path) -> dict:
             raise SystemExit(f"YAML spec but pyyaml not installed: {ex}")
         return yaml.safe_load(text)
     return json.loads(text)
-
-
-def find_level(project: dict, level_id: str) -> dict:
-    for lev in project.get("levels", []):
-        if lev.get("identifier") == level_id:
-            return lev
-    raise SystemExit(
-        f"level '{level_id}' not found. Levels: "
-        + ", ".join(l.get("identifier") for l in project.get("levels", []))
-    )
 
 
 def find_level_field_def(project: dict, field_name: str) -> dict:
@@ -184,7 +175,7 @@ def main(argv=None) -> int:
     project = tx.project
     summary: list[str] = []
     for level_id, fields in edits_by_level:
-        level = find_level(project, level_id)
+        level = need_level(project, level_id)
         for fname, fvalue in fields.items():
             apply_level_field_edit(project, level, fname, fvalue)
             summary.append(f"{level_id}.{fname} = {fvalue!r}")

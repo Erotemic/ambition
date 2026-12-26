@@ -22,10 +22,9 @@ use ambition_combat_port::{
     MoveModuleEntityPort, Place, SpawnModuleEntityPort, SpawnerBody, SpawnerBodyPort, SpawnerFoesPort, SpecialParam,
     ToucherCreditsPort,
 };
-use ambition_extension_sdk::{
+use ambition_extension_sdk::{native_module, 
     phases::{MODULE_ENTITY_TICK, TECHNIQUE_EXECUTION},
-    record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits, ModuleDescriptor,
-    ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
+    record, EntryDescriptor, Fault, Invocation, Limits, ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 
 /// The effect key a move authors for a seeker. The Smash crate installs this
@@ -53,42 +52,32 @@ record! {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "seeker"),
-        api: API_VERSION,
-        code: CodeIdentity::StaticNative {
-            build: None,
-            crate_name: env!("CARGO_PKG_NAME").into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
         schemas: vec![Seek::schema()],
         entries: vec![
             EntryDescriptor {
-                replies: Vec::new(),
-                key: SEEKER.into(),
-                phase: TECHNIQUE_EXECUTION,
-                trigger: TriggerBinding { port: FighterSpecialPort::KEY, selector: SEEKER.into() },
-                reads: Vec::new(),
-                writes: Vec::new(),
                 requests: vec![SpawnModuleEntityPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 1 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(fire),
+                ..EntryDescriptor::new(
+                    SEEKER,
+                    TECHNIQUE_EXECUTION,
+                    TriggerBinding { port: FighterSpecialPort::KEY, selector: SEEKER.into() },
+                    fire,
+                )
             },
             EntryDescriptor {
-                replies: Vec::new(),
-                key: SEEKER_SHOT.into(),
-                phase: MODULE_ENTITY_TICK,
-                trigger: TriggerBinding { port: ModuleEntityTickPort::KEY, selector: SEEKER_SHOT.into() },
                 reads: vec![SpawnerBodyPort::KEY, SpawnerFoesPort::KEY, ToucherCreditsPort::KEY, CreditPort::KEY],
                 writes: vec![Seek::KEY],
                 requests: vec![MoveModuleEntityPort::KEY, EffectPort::KEY, BlastPort::KEY, EndModuleEntityPort::KEY],
-                after: Vec::new(),
                 limits: Limits { max_requests: 2 },
-                on_idle: IdlePolicy::Invoke,
-                run: EntryCode::Native(fly),
+                ..EntryDescriptor::new(
+                    SEEKER_SHOT,
+                    MODULE_ENTITY_TICK,
+                    TriggerBinding { port: ModuleEntityTickPort::KEY, selector: SEEKER_SHOT.into() },
+                    fly,
+                )
             },
         ],
+        ..native_module!(crate::PROVIDER, "seeker")
     }
 }
 
@@ -96,7 +85,7 @@ pub fn module() -> ModuleDescriptor {
 /// facing), as big as its radius, for its lifetime, carrying the move's
 /// params and the caster's facing.
 pub fn shot_of(special: &FighterSpecial) -> Result<ModuleEntitySpawn, Fault> {
-    let number = |path: &'static str| special.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| special.need(path);
     let radius = number("radius")?;
     let mut params = special.params.clone();
     params.push((FACING.into(), SpecialParam::Number(special.facing)));
@@ -151,7 +140,7 @@ pub fn advance(
     touchers: &[u64],
     own_credit: u64,
 ) -> Result<Tick, Fault> {
-    let number = |path: &'static str| tick.number(path).ok_or(Fault::Module(path.into()));
+    let number = |path: &'static str| tick.need(path);
     let mut seek = seek.clone();
     if !seek.launched {
         let facing = number(FACING)?;

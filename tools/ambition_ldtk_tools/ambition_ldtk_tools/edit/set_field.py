@@ -14,11 +14,12 @@ import json
 from pathlib import Path
 
 
-from ambition_ldtk_tools.area_authoring import (  # noqa: E402
-    coerce_field_value,
-    find_entity_def,
-    make_field_instance,
-)
+from ambition_ldtk_tools.area_authoring import coerce_field_value, make_field_instance  # noqa: E402
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_level
+
+
+#: The name the world generators import.
+find_level = need_level
 
 
 def load_spec(path: Path) -> dict:
@@ -30,16 +31,6 @@ def load_spec(path: Path) -> dict:
             raise SystemExit(f"YAML spec but pyyaml not installed: {ex}")
         return yaml.safe_load(text)
     return json.loads(text)
-
-
-def find_level(project: dict, level_id: str) -> dict:
-    for lev in project.get("levels", []):
-        if lev.get("identifier") == level_id:
-            return lev
-    raise SystemExit(
-        f"level '{level_id}' not found. Levels: "
-        + ", ".join(l.get("identifier") for l in project.get("levels", []))
-    )
 
 
 def find_ambition_layer(level: dict) -> dict:
@@ -174,7 +165,7 @@ def apply_field_edit(project: dict, entity: dict, field_name: str, new_value) ->
     expects. The repair pass (`ambition_ldtk_tools.repair`) keeps editor metadata aligned
     for common types, so we only need to write the parser-facing `__value`. Adds the field instance if
     it isn't already present."""
-    ent_def = find_entity_def(project, entity.get("__identifier"))
+    ent_def = need_entity_def(project, entity.get("__identifier"))
     field_defs = {f["identifier"]: f for f in ent_def.get("fieldDefs", [])}
     if field_name not in field_defs:
         raise SystemExit(

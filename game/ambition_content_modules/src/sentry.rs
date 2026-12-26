@@ -12,7 +12,7 @@ use ambition_combat_port::{
 };
 use ambition_combat_port::{BodySound, BodySoundPort};
 use ambition_extension_sdk::{
-    phases::MODULE_ENTITY_TICK, record, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
+    phases::MODULE_ENTITY_TICK, record, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, SchemaKey, TriggerBinding,
 };
 use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
@@ -49,21 +49,16 @@ pub fn module() -> ModuleDescriptor {
     module.entries[0].key = "deploy".into();
     module.schemas.push(Cadence::schema());
     module.entries.push(EntryDescriptor {
-        replies: Vec::new(),
-        key: "turret".into(),
-        phase: MODULE_ENTITY_TICK,
-        trigger: TriggerBinding {
-            port: ModuleEntityTickPort::KEY,
-            selector: ITEM.into(),
-        },
-        reads: Vec::new(),
         writes: vec![Cadence::KEY],
         requests: vec![ProjectileSpawnPort::KEY, BodySoundPort::KEY],
-        after: Vec::new(),
         limits: Limits { max_requests: 2 },
         // A living turret is never idle.
-        on_idle: IdlePolicy::Invoke,
-        run: EntryCode::Native(turret),
+        ..EntryDescriptor::new(
+            "turret",
+            MODULE_ENTITY_TICK,
+            TriggerBinding { port: ModuleEntityTickPort::KEY, selector: ITEM.into() },
+            turret,
+        )
     });
     module
 }

@@ -1,11 +1,11 @@
 //! Lower catalog action presets into prepared action sets.
 
 use crate::actor::character_catalog::{
-    ActionSetPreset, MeleePreset, MoveStylePreset, RangedPreset, SpecialPreset,
+    ActionSetPreset, MeleePreset, RangedPreset,
 };
 use crate::brain::action_set::{
-    ActionSet, BiteSpec, DetonateSpec, LungeSpec, MeleeActionSpec, MoveStyleSpec, PunchSpec, RangedActionSpec,
-    SlamSpec, SpecialActionSpec, SwipeSpec,
+    ActionSet, BiteSpec, DetonateSpec, LungeSpec, MeleeActionSpec, PunchSpec, RangedActionSpec, SlamSpec,
+    SwipeSpec,
 };
 
 
@@ -16,21 +16,10 @@ use crate::brain::action_set::{
 )]
 pub fn action_set_from_preset(preset: &ActionSetPreset) -> ActionSet {
     ActionSet {
-        move_style: move_style_from_preset(preset.move_style),
+        move_style: preset.move_style,
         melee: preset.melee.map(melee_from_preset),
         ranged: preset.ranged.clone().map(ranged_from_preset),
-        special: preset.special.clone().map(special_from_preset),
-    }
-}
-
-fn move_style_from_preset(p: MoveStylePreset) -> MoveStyleSpec {
-    match p {
-        MoveStylePreset::Walk => MoveStyleSpec::Walk,
-        MoveStylePreset::WalkHeavy => MoveStyleSpec::WalkHeavy,
-        MoveStylePreset::Hop => MoveStyleSpec::Hop,
-        MoveStylePreset::Strafe => MoveStyleSpec::Strafe,
-        MoveStylePreset::Slither => MoveStyleSpec::Slither,
-        MoveStylePreset::Float => MoveStyleSpec::Float,
+        special: preset.special.clone(),
     }
 }
 
@@ -133,15 +122,10 @@ fn ranged_from_preset(p: RangedPreset) -> RangedActionSpec {
     }
 }
 
-fn special_from_preset(p: SpecialPreset) -> SpecialActionSpec {
-    match p {
-        SpecialPreset::Special(key) => SpecialActionSpec::Special(key),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::brain::action_set::SpecialActionSpec;
 
     #[test]
     fn action_set_preset_can_author_open_special_key() {

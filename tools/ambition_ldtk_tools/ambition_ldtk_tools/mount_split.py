@@ -28,10 +28,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from ambition_ldtk_tools.area_authoring import allocate_iid, find_entity_def, make_field_instance
+from ambition_ldtk_tools.area_authoring import allocate_iid, make_field_instance
 from ambition_ldtk_tools.edit.postprocess import run_repair_and_validate
 from ambition_ldtk_tools.ldtk.fields import ensure_entity_ref_fielddef
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
+from ambition_ldtk_tools.ldtk.query import need_entity_def
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -98,7 +99,7 @@ def _set_string_field(field_inst: dict, value: str) -> None:
 
 def _build_mount_entity(project: dict, rider: dict, layer: dict) -> dict:
     """Create the mount EnemySpawn beside the rider, at the same position."""
-    es_def = find_entity_def(project, "EnemySpawn")
+    es_def = need_entity_def(project, "EnemySpawn")
     iid, _ = allocate_iid(project, "EnemySpawn")
     px = list(rider["px"])
     grid = list(rider.get("__grid", [px[0] // 16, px[1] // 16]))

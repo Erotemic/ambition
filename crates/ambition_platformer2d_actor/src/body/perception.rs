@@ -93,56 +93,11 @@ impl Perception {
 /// player-robot body exactly as for an enemy (guardrail #1) — this struct names
 /// no character type.
 pub struct PerceptionBody {
+    /// The view this body has of itself, as the brain gets it.
+    pub seen: SelfView,
     /// What the stage's ruleset and this body's own rage do to any launch it
     /// throws. See [`ambition_characters::perception::LaunchLaw`].
     pub launch_law: ambition_characters::perception::LaunchLaw,
-    pub pos: ae::Vec2,
-    pub vel: ae::Vec2,
-    pub facing: f32,
-    pub half_extent: ae::Vec2,
-    pub faction: ActorFaction,
-    /// Local gravity direction (unit) — carried so a brain can reason frame-local.
-    pub gravity_down: ae::Vec2,
-    pub on_ground: bool,
-    pub running: bool,
-    /// See [`SelfView::stop_distance`].
-    pub stop_distance: f32,
-    /// See [`SelfView::ground_coast_decel`].
-    pub ground_coast_decel: f32,
-    /// See [`SelfView::slash_recoil`].
-    pub slash_recoil: f32,
-    pub alive: bool,
-    pub can_fire: bool,
-    pub can_blink: bool,
-    /// What this body's shared burst button would DO if pressed this tick —
-    /// see [`ambition_characters::perception::SelfView::burst`].
-    pub burst: ae::BurstManeuver,
-    pub can_shield: bool,
-    /// Mid-air jumps left (`jump.air_jumps_available`). The recovery budget.
-    pub air_jumps_left: u8,
-    /// See [`ambition_characters::perception::SelfView::helpless`].
-    pub helpless: bool,
-    /// What this body is doing, and how long is left of it — the no-cheat
-    /// contract's "move phase / animation state" (fighter-brain.md §1).
-    pub phase: BodyPhase,
-    pub phase_remaining: f32,
-    pub protection_remaining: f32,
-    /// Falling out of a launch — the next landing is a knockdown unless it is
-    /// teched. Read off this body's OWN peer row, like `phase`, so it cannot
-    /// know itself more precisely than its opponents know it.
-    pub tumbling: bool,
-    /// The smash-percent axis (CM1) and its denominator.
-    pub damage_taken: i32,
-    pub health_max: i32,
-    /// The capture relationship, as a fact rather than a component. Read off
-    /// `CapturedBy` by the system that holds the queries and handed to the brain
-    /// — the same shape `grudge` beside it takes, and for the same reason: a
-    /// pure decision must not reach into the ECS to ask.
-    pub captured: bool,
-    /// How long it has been held, in scaled seconds. `0.0` when free.
-    pub captured_for: f32,
-    pub holding_captive: bool,
-    pub pummels_landed: u8,
     /// This viewer's GRUDGE, if any (`ActorAggression.grudge`). A body grudge
     /// makes ONE exact body a foe even when it shares the viewer's faction — the
     /// mechanism behind two same-faction NPCs dueling. Carried here so
@@ -185,51 +140,16 @@ pub struct PerceptionBody {
 /// kinematics + faction + body-state) before the per-body loop.
 #[derive(Clone)]
 pub struct PerceptionPeer {
-    pub damage_to_defeat: Option<std::num::NonZeroI32>,
+    /// What any body sees of this one. The relation to a viewer
+    /// (`hostile_to_self`, `ally`, `provoker`) is not known here and stays
+    /// `false`: [`build_world_view`] states it for each viewer.
+    pub seen: PerceivedActor,
     /// This peer's match team, when it is seated in one. Paired with
     /// [`PerceptionBody::team`]; both are needed or the relation is undecidable.
     pub team: Option<ambition_combat::targeting::MatchTeam>,
     /// The source body's `Entity` — so the viewer can excludes itself AND resolve a
     /// per-entity grudge against this exact body (grudge is keyed by `Entity`, not id).
     pub entity: bevy::prelude::Entity,
-    pub id: String,
-    pub pos: ae::Vec2,
-    pub vel: ae::Vec2,
-    pub facing: f32,
-    pub half_extent: ae::Vec2,
-    pub hurt_bounds: Option<ae::Aabb>,
-    /// See [`ambition_characters::perception::PerceivedActor::gravity_down`].
-    pub gravity_down: Option<ae::Vec2>,
-    pub faction: ActorFaction,
-    pub alive: bool,
-    pub on_ground: bool,
-    pub shield_raised: bool,
-    /// Move phase + its remaining seconds, as a watcher reads it off the
-    /// animation. This is what lets a brain punish a whiffed swing.
-    pub phase: BodyPhase,
-    pub phase_remaining: f32,
-    /// See [`ambition_characters::perception::PerceivedActor::attack_reach`].
-    pub attack_reach: Option<f32>,
-    /// A shield cannot stop a grab.
-    pub attack_captures: bool,
-    /// See [`ambition_characters::perception::PerceivedActor::threat_reach`].
-    pub threat_reach: Option<f32>,
-    pub protection_remaining: f32,
-    /// Falling out of a launch, so the next landing is a knockdown unless it is
-    /// teched. Visible from across the stage — a tumbling body is tumbling in
-    /// plain sight — which is why it rides the peer row rather than being a
-    /// private fact a body knows about itself.
-    pub tumbling: bool,
-    /// Hanging on a ledge, in plain sight, for the same reason — see
-    /// [`ambition_characters::perception::PerceivedActor::ledge_hanging`].
-    pub ledge_hanging: bool,
-    /// The smash-percent axis (CM1) and its denominator — kill potential.
-    pub damage_taken: i32,
-    pub health_max: i32,
-    /// Knockback weight (CM1), so a fighter ranking its finishers divides the
-    /// percent term by the same number the hit resolver does. See
-    /// [`ambition_characters::perception::PerceivedActor::knockback_weight`].
-    pub knockback_weight: f32,
     /// The live room this body is in. A viewer perceives only its own room's
     /// bodies (OW1 cut 4).
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
@@ -557,7 +477,7 @@ fn collect_peer_rows(
         let threat_reach = moveset.as_ref().and_then(|moveset| {
             if !moveset.is_changed() {
                 if let Some(previous) = peers.rows.get(count).filter(|peer| peer.entity == entity) {
-                    return previous.threat_reach;
+                    return previous.seen.threat_reach;
                 }
             }
             threat_reach_of(Some(moveset))
@@ -569,7 +489,7 @@ fn collect_peer_rows(
             previous.clone_from(&team.0);
             ambition_combat::targeting::MatchTeam::new(previous)
         });
-        let mut id = peers.rows.get_mut(count).map(|peer| std::mem::take(&mut peer.id)).unwrap_or_default();
+        let mut id = peers.rows.get_mut(count).map(|peer| std::mem::take(&mut peer.seen.id)).unwrap_or_default();
         id.clear();
         id.push_str(stable_id);
         let floor = scene_floor.map(|floor| floor.0).or_else(|| caps.and_then(|c| c.beaten_at()));
@@ -583,48 +503,51 @@ fn collect_peer_rows(
             }).map(|bounds| bounds.translated(-kin.pos))
         });
         let peer = PerceptionPeer {
-            hurt_bounds,
-            // How a body stands to ordinary damage: one that a plain hit cannot
-            // kill (its mortality survives a hit with no tags) has no number.
-            damage_to_defeat: if health.policy().kills_at_max()
-                && !caps.is_some_and(|c| c.standing() == ambition_characters::actor::mortality::MortalityOutcome::Survive)
-            {
-                std::num::NonZeroI32::new((health.current() - floor.unwrap_or(0)).max(0))
-            } else {
-                None
+            seen: PerceivedActor {
+                hurt_bounds,
+                // How a body stands to ordinary damage: one that a plain hit cannot
+                // kill (its mortality survives a hit with no tags) has no number.
+                damage_to_defeat: if health.policy().kills_at_max()
+                    && !caps.is_some_and(|c| c.standing() == ambition_characters::actor::mortality::MortalityOutcome::Survive)
+                {
+                    std::num::NonZeroI32::new((health.current() - floor.unwrap_or(0)).max(0))
+                } else {
+                    None
+                },
+                knockback_weight: tuning.map_or(1.0, |t| t.weight),
+                id,
+                pos: kin.pos,
+                vel: kin.vel,
+                facing: kin.facing,
+                // FB1: this was `kin.size` — the FULL body size passed as a HALF
+                // extent, so every peer read as twice its real box. `BodyKinematics`
+                // keeps full size (`aabb()` halves it); the view's contract is halves.
+                // The half is in the body's OWN frame, not turned to the world
+                // axes: see `PerceivedActor::half_extent`.
+                half_extent: kin.size() * 0.5,
+                gravity_down: frame.map(|frame| frame.down()),
+                faction: *faction,
+                alive: health.alive(),
+                on_ground: ground.is_some_and(|g| g.on_ground),
+                shield_raised: shield.is_some_and(|s| s.active),
+                phase,
+                phase_remaining,
+                attack_captures: melee.playback.is_some_and(|playback| playback.spec.attempts_capture()),
+                attack_reach: melee.playback.and_then(|playback| {
+                    strikes.for_owner(entity, kin.canonical_size).map(|body| body.reach(&playback.spec))
+                }),
+                threat_reach,
+                tumbling: facts.is_some_and(|f| f.tumbling),
+                // HANGING, not climbing: a body already pulling itself up has left
+                // the edge, which is the same distinction `resolve_ledge_trumps`
+                // draws and for the same reason — it is no longer contesting one.
+                ledge_hanging: facts.is_some_and(|f| f.ledge.is_some_and(|ledge| !ledge.climbing)),
+                protection_remaining: body_protection_remaining(combat),
+                damage_taken: health.damage_taken(),
+                health_max: health.max(),
+                ..Default::default()
             },
-            knockback_weight: tuning.map_or(1.0, |t| t.weight),
             entity,
-            id,
-            pos: kin.pos,
-            vel: kin.vel,
-            facing: kin.facing,
-            // FB1: this was `kin.size` — the FULL body size passed as a HALF
-            // extent, so every peer read as twice its real box. `BodyKinematics`
-            // keeps full size (`aabb()` halves it); the view's contract is halves.
-            // The half is in the body's OWN frame, not turned to the world
-            // axes: see `PerceivedActor::half_extent`.
-            half_extent: kin.size() * 0.5,
-            gravity_down: frame.map(|frame| frame.down()),
-            faction: *faction,
-            alive: health.alive(),
-            on_ground: ground.is_some_and(|g| g.on_ground),
-            shield_raised: shield.is_some_and(|s| s.active),
-            phase,
-            phase_remaining,
-            attack_captures: melee.playback.is_some_and(|playback| playback.spec.attempts_capture()),
-            attack_reach: melee.playback.and_then(|playback| {
-                strikes.for_owner(entity, kin.canonical_size).map(|body| body.reach(&playback.spec))
-            }),
-            threat_reach,
-            tumbling: facts.is_some_and(|f| f.tumbling),
-            // HANGING, not climbing: a body already pulling itself up has left
-            // the edge, which is the same distinction `resolve_ledge_trumps`
-            // draws and for the same reason — it is no longer contesting one.
-            ledge_hanging: facts.is_some_and(|f| f.ledge.is_some_and(|ledge| !ledge.climbing)),
-            protection_remaining: body_protection_remaining(combat),
-            damage_taken: health.damage_taken(),
-            health_max: health.max(),
             team,
             room,
         };
@@ -844,7 +767,7 @@ pub fn remember_who_struck_it(
             continue;
         };
         let facts = if let Some(striker) = perceived.peer(attacker) {
-            (striker.id.as_str(), striker.pos, striker.vel, striker.faction, striker.alive)
+            (striker.seen.id.as_str(), striker.seen.pos, striker.seen.vel, striker.seen.faction, striker.seen.alive)
         } else {
             // A resolved hit can supply evidence in a room with no viewer.
             let Ok((id, sim_id, kin, health, faction)) = strikers.get(attacker) else {
@@ -956,7 +879,7 @@ pub(crate) fn peer_is_visible_to_body(
 ) -> bool {
     Some(peer.entity) != body.viewer
         && !body.unseen.contains(&peer.entity)
-        && (perception.knows_bodies_anywhere() || viewport.contains(peer.pos))
+        && (perception.knows_bodies_anywhere() || viewport.contains(peer.seen.pos))
 }
 
 /// The foes near a body that watches (`BrainProfile::watches`) and that it does
@@ -969,14 +892,14 @@ pub(crate) fn unseen_foes(
     memory: Option<&ambition_characters::perception::PerceptionMemory>,
 ) -> Vec<bevy::prelude::Entity> {
     let noticed = memory.is_some_and(|memory| memory.0.last_known_hostile().is_some());
-    let eye = super::watch::eye_of(body.pos, body.half_extent * 2.0);
+    let eye = super::watch::eye_of(body.seen.pos, body.seen.half_extent * 2.0);
     peers
         .iter()
         .filter(|peer| peer_is_hostile_to_body(body, relations, peer))
         .filter(|peer| {
             // It has noticed: it turns, so a foe at its back is seen too.
-            let facing = if noticed { (peer.pos.x - eye.x).signum() } else { body.facing.signum() };
-            !super::watch::sees(Some(world), eye, facing, peer.pos)
+            let facing = if noticed { (peer.seen.pos.x - eye.x).signum() } else { body.seen.facing.signum() };
+            !super::watch::sees(Some(world), eye, facing, peer.seen.pos)
         })
         .map(|peer| peer.entity)
         .collect()
@@ -997,7 +920,7 @@ pub(crate) fn unseen_foes(
 /// hand-written "cheap" hostility check would get subtly wrong.
 fn grudge_names(body: &PerceptionBody, peer: &PerceptionPeer) -> bool {
     body.grudge
-        .is_some_and(|grudge| grudge.names(peer.entity, peer.faction))
+        .is_some_and(|grudge| grudge.names(peer.entity, peer.seen.faction))
 }
 
 pub(crate) fn peer_is_hostile_to_body(
@@ -1007,7 +930,7 @@ pub(crate) fn peer_is_hostile_to_body(
 ) -> bool {
     match ambition_combat::targeting::team_allows_damage(body.team.as_ref(), peer.team.as_ref()) {
         Some(allowed) => allowed || grudge_names(body, peer),
-        None => relations.is_hostile(body.faction, peer.faction) || grudge_names(body, peer),
+        None => relations.is_hostile(body.seen.faction, peer.seen.faction) || grudge_names(body, peer),
     }
 }
 
@@ -1039,7 +962,7 @@ pub(crate) fn nearest_hostile_peer<'p>(
     relations: &FactionRelations,
     perception: Perception,
 ) -> CheapPerception<'p> {
-    let viewport = Viewport::around(body.pos, perception.tactical_extent());
+    let viewport = Viewport::around(body.seen.pos, perception.tactical_extent());
     // ⛔⛔ THE COUNT IS NOT OPTIONAL, AND IT IS EASY TO LOSE HERE. `[census]
     // perception`'s `kept` IS `world_view.actors.len()` — every peer that passed
     // the VISIBILITY filter, allies included, not the hostiles. A cheap road
@@ -1051,14 +974,14 @@ pub(crate) fn nearest_hostile_peer<'p>(
     let nearest = peers.into_iter()
         .filter(|p| peer_is_visible_to_body(perception, &viewport, body, p))
         .inspect(|_| visible_count += 1)
-        .filter(|p| p.alive && peer_is_hostile_to_body(body, relations, p))
+        .filter(|p| p.seen.alive && peer_is_hostile_to_body(body, relations, p))
         .min_by(|a, b| {
             // ⛔ THE SAME ORDER AS `WorldView::nearest_hostile`, squared distance
             // included: comparing distances instead would be the same ranking
             // but a different float, and two roads that disagree on a tie are
             // two roads.
-            let da = a.pos.distance_squared(body.pos);
-            let db = b.pos.distance_squared(body.pos);
+            let da = a.seen.pos.distance_squared(body.seen.pos);
+            let db = b.seen.pos.distance_squared(body.seen.pos);
             da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
         });
     CheapPerception {
@@ -1099,38 +1022,9 @@ pub fn build_world_view<'p>(
     // THE TACTICAL EXTENT — how far this body's line-of-fire, terrain and
     // projectile queries reach. Both policies have one; they differ in whether
     // the ACTOR channel below respects it.
-    let viewport = Viewport::around(body.pos, perception.tactical_extent());
+    let viewport = Viewport::around(body.seen.pos, perception.tactical_extent());
 
-    let self_view = SelfView {
-        pos: body.pos,
-        vel: body.vel,
-        facing: body.facing,
-        half_extent: body.half_extent,
-        gravity_down: body.gravity_down,
-        on_ground: body.on_ground,
-        running: body.running,
-        stop_distance: body.stop_distance,
-        ground_coast_decel: body.ground_coast_decel,
-        slash_recoil: body.slash_recoil,
-        alive: body.alive,
-        faction: body.faction,
-        can_fire: body.can_fire,
-        can_blink: body.can_blink,
-        burst: body.burst,
-        can_shield: body.can_shield,
-        air_jumps_left: body.air_jumps_left,
-        helpless: body.helpless,
-        phase: body.phase,
-        phase_remaining: body.phase_remaining,
-        protection_remaining: body.protection_remaining,
-        tumbling: body.tumbling,
-        damage_taken: body.damage_taken,
-        health_max: body.health_max,
-        captured: body.captured,
-        captured_for: body.captured_for,
-        holding_captive: body.holding_captive,
-        pummels_landed: body.pummels_landed,
-    };
+    let self_view = body.seen;
 
     // The stage is NOT viewport-clipped: a fighter can see the blastzones. The
     // room box is "the stage"; the DEATH LINE is the room plus the margins the
@@ -1140,7 +1034,7 @@ pub fn build_world_view<'p>(
     let stage = StageView {
         bounds: ae::aabb_from_min_size(ae::Vec2::ZERO, world.size),
     };
-    let blast = Some(death_envelope(world, body.gravity_down));
+    let blast = Some(death_envelope(world, body.seen.gravity_down));
 
     // ⭐ THE ACTOR CHANNEL IS NOT CLIPPED FOR AN OMNISCIENT BODY, and this is
     // what `Perception::Omniscient` has always claimed to mean — *"the body
@@ -1166,14 +1060,6 @@ pub fn build_world_view<'p>(
     let actors = attended
         .into_iter()
         .map(|p| PerceivedActor {
-            id: p.id.clone(),
-            pos: p.pos,
-            vel: p.vel,
-            facing: p.facing,
-            half_extent: p.half_extent,
-            hurt_bounds: p.hurt_bounds,
-            gravity_down: p.gravity_down,
-            faction: p.faction,
             // A foe by faction (`FactionRelations`) OR by a personal grudge against
             // this exact body — the SAME two-part rule `select_actor_targets` uses, so
             // `nearest_hostile` sees a same-faction grudge-duel opponent (which faction
@@ -1185,24 +1071,10 @@ pub fn build_world_view<'p>(
             hostile_to_self: peer_is_hostile_to_body(body, relations, p),
             ally: match ambition_combat::targeting::team_allows_damage(body.team.as_ref(), p.team.as_ref()) {
                 Some(opposed) => !opposed,
-                None => relations.is_allied(body.faction, p.faction),
+                None => relations.is_allied(body.seen.faction, p.seen.faction),
             },
             provoker: body.grudge.and_then(ambition_combat::components::Grudge::body) == Some(p.entity),
-            damage_to_defeat: p.damage_to_defeat,
-            alive: p.alive,
-            on_ground: p.on_ground,
-            shield_raised: p.shield_raised,
-            phase: p.phase,
-            phase_remaining: p.phase_remaining,
-            attack_reach: p.attack_reach,
-            attack_captures: p.attack_captures,
-            threat_reach: p.threat_reach,
-            protection_remaining: p.protection_remaining,
-            tumbling: p.tumbling,
-            ledge_hanging: p.ledge_hanging,
-            damage_taken: p.damage_taken,
-            health_max: p.health_max,
-            knockback_weight: p.knockback_weight,
+            ..p.seen.clone()
         })
         .collect();
 
@@ -1220,7 +1092,7 @@ pub fn build_world_view<'p>(
                 damage_lands_between(
                     Some(relations),
                     Combatant { faction, driver: None, team: pr.team.as_ref() },
-                    Combatant { faction: body.faction, driver: None, team: body.team.as_ref() },
+                    Combatant { faction: body.seen.faction, driver: None, team: body.team.as_ref() },
                     DamagePolicy::default(),
                     pr.grudge,
                     body.viewer.unwrap_or(Entity::PLACEHOLDER),
@@ -1239,22 +1111,22 @@ pub fn build_world_view<'p>(
     // inside the room keeps the viewport alone, so a large room's geometry
     // is not folded into every view.
     let room = stage.bounds;
-    let outside_the_room = !(room.min.x <= body.pos.x
-        && body.pos.x <= room.max.x
-        && room.min.y <= body.pos.y
-        && body.pos.y <= room.max.y);
+    let outside_the_room = !(room.min.x <= body.seen.pos.x
+        && body.seen.pos.x <= room.max.x
+        && room.min.y <= body.seen.pos.y
+        && body.seen.pos.y <= room.max.y);
     let visible = |bounds: ae::Aabb| {
         bounds.strict_intersects(viewport_aabb) || (outside_the_room && bounds.strict_intersects(room))
     };
     // A long fall can have a landing surface below the visible terrain.
-    let landing = (!body.on_ground).then(|| {
+    let landing = (!body.seen.on_ground).then(|| {
         let frame = self_view.acceleration_frame();
-        let half = frame.project_half_extents(body.half_extent, ae::AccelerationFrame::new(ae::Vec2::Y));
+        let half = frame.project_half_extents(body.seen.half_extent, ae::AccelerationFrame::new(ae::Vec2::Y));
         (frame.down, half)
     });
     let can_land_below = |bounds: ae::Aabb| {
         landing.is_some_and(|(down, half)| {
-            ae::geometry::aabb_line_interval(body.pos, down, bounds.contact_centers(half))
+            ae::geometry::aabb_line_interval(body.seen.pos, down, bounds.contact_centers(half))
                 .is_some_and(|interval| interval.exit > 0.0)
         })
     };
@@ -1268,7 +1140,7 @@ pub fn build_world_view<'p>(
             kind,
             open_for_self: open_gates.contains(&b.name.as_str()),
         });
-    let supports = world.carried_support_bounds(body.gravity_down, body.viewer.map(Entity::to_bits))
+    let supports = world.carried_support_bounds(body.seen.gravity_down, body.viewer.map(Entity::to_bits))
         .filter(|&aabb| visible(aabb))
         .map(|aabb| PerceivedSolid { aabb, kind: SolidKind::OneWay, open_for_self: false });
     let terrain = blocks.chain(supports).collect();
@@ -1327,8 +1199,8 @@ fn attend<'p>(
             (
                 // A corpse exerts no pressure and is no candidate, so it
                 // never displaces a living foe from attention.
-                p.alive && peer_is_hostile_to_body(body, relations, p),
-                (p.pos - body.pos).length_squared(),
+                p.seen.alive && peer_is_hostile_to_body(body, relations, p),
+                (p.seen.pos - body.seen.pos).length_squared(),
                 p,
             )
         })
@@ -1342,7 +1214,7 @@ fn attend<'p>(
     visible.sort_by(|a, b| {
         b.0.cmp(&a.0)
             .then(a.1.total_cmp(&b.1))
-            .then_with(|| a.2.id.cmp(&b.2.id))
+            .then_with(|| a.2.seen.id.cmp(&b.2.seen.id))
     });
     let beyond = visible.split_off(TACTICAL_ATTENTION);
     let remainder = AttentionRemainder {
@@ -1417,13 +1289,8 @@ pub(crate) fn perception_body_for(
     // spelling `Option<&MotionModel>`, not `Option<&ae::MotionModel>`.
     motion_model: &ae::MotionModel,
     running: bool,
-    // The capture relationship, resolved by the caller. Passed rather than
-    // queried for the reason the whole signature is passed: this function reads
-    // authorities the caller already holds, and a lookup here would be a second
-    // reader of a relationship the combat layer owns.
-    capture: ambition_combat::capture::systems::CaptureFacts,
     // ⭐⭐ THE STAGE'S LAUNCH LAW, RESOLVED BY THE CALLER FOR THIS BODY —
-    // passed for the same reason `capture` is: the ruleset is an authority the
+    // passed, because the ruleset is an authority the
     // caller already holds, and a second reader here would be a second copy of
     // "what does this stage do to a launch". See
     // [`ambition_characters::perception::LaunchLaw`].
@@ -1445,66 +1312,64 @@ pub(crate) fn perception_body_for(
         axis_motion.params,
     );
     PerceptionBody {
-        launch_law,
-        stop_distance: ground_stop_distance(motion_model, body.kin.vel, gravity_down),
-        ground_coast_decel: motion_model.ground_coast_deceleration(),
-        slash_recoil: match motion_model {
-            ae::MotionModel::AxisSwept(axis) => axis.params.abilities.slash_recoil,
-            _ => 0.0,
+        seen: SelfView {
+            stop_distance: ground_stop_distance(motion_model, body.kin.vel, gravity_down),
+            ground_coast_decel: motion_model.ground_coast_deceleration(),
+            slash_recoil: match motion_model {
+                ae::MotionModel::AxisSwept(axis) => axis.params.abilities.slash_recoil,
+                _ => 0.0,
+            },
+            pos: body.kin.pos,
+            vel: body.kin.vel,
+            facing: body.kin.facing,
+            // FB1: was `body.kin.size` — the FULL size handed to a HALF
+            // extent. `WorldView::reachable` swept a box twice the body (cite-ok:
+            // that method was itself deleted later, in `db2dffa3a`; the bug it
+            // records is why this is a half extent). It is in the body's OWN
+            // frame, not turned: the recovery lens hands it to a kernel body,
+            // which turns it. See `SelfView::half_extent`.
+            half_extent: body.kin.size() * 0.5,
+            faction,
+            gravity_down,
+            on_ground: body.ground.on_ground,
+            running,
+            alive: body.health.alive(),
+            can_fire: action_set.is_some_and(|a| a.ranged.is_some()),
+            // Movement capability is read off the body's own
+            // `AbilitySet` — the single authority every body
+            // shares — not a parallel `CombatCapabilities` mirror.
+            can_blink: body.abilities.abilities.blink,
+            // THIS WAS `abilities.dash` / `abilities.dodge`,
+            // AND A CAPABILITY IS NOT AN AVAILABILITY. Dodge and
+            // dash are one button; which maneuver a press produces
+            // is decided by the body's live state, and `apply_dodge`
+            // declines on cooldown WITHOUT consuming the buffered
+            // press so `apply_dash` takes it. A brain reading the
+            // two flags decided "dodge" and the body dashed. The
+            // kernel resolves it now and perception carries the
+            // answer, so there is one rule rather than a driver
+            // re-deriving the kernel's precedence from outside.
+            burst: burst_maneuver,
+            can_shield: body.abilities.abilities.shield,
+            // The same counter `actor_movement` spends; a brain
+            // planning a recovery reads the body's real budget,
+            // not an assumption about what a fighter usually has.
+            air_jumps_left: body.jump.air_jumps_available,
+            helpless: body.jump.post_recovery_helpless && !body.ground.on_ground,
+            phase: self_peer.map(|p| p.seen.phase).unwrap_or_default(),
+            phase_remaining: self_peer.map_or(0.0, |p| p.seen.phase_remaining),
+            protection_remaining: self_peer.map_or(0.0, |p| p.seen.protection_remaining),
+            tumbling: self_peer.is_some_and(|p| p.seen.tumbling),
+            damage_taken: body.health.damage_taken(),
+            health_max: body.health.max(),
         },
+        launch_law,
         // The identity `build_world_view` uses to skip this body's own row.
         // Taken from the body's OWN peer row rather than passed separately: it
         // is the same entity `peers_seen_by` compared against, and a body with
         // no row in the snapshot has nobody to exclude.
         viewer: self_peer.map(|peer| peer.entity),
         unseen: Vec::new(),
-        captured: capture.captured,
-        captured_for: capture.captured_for,
-        holding_captive: capture.captive.is_some(),
-        pummels_landed: capture.pummels_landed,
-        pos: body.kin.pos,
-        vel: body.kin.vel,
-        facing: body.kin.facing,
-        // FB1: was `body.kin.size` — the FULL size handed to a HALF
-        // extent. `WorldView::reachable` swept a box twice the body (cite-ok:
-        // that method was itself deleted later, in `db2dffa3a`; the bug it
-        // records is why this is a half extent). It is in the body's OWN
-        // frame, not turned: the recovery lens hands it to a kernel body,
-        // which turns it. See `SelfView::half_extent`.
-        half_extent: body.kin.size() * 0.5,
-        faction,
-        gravity_down,
-        on_ground: body.ground.on_ground,
-        running,
-        alive: body.health.alive(),
-        can_fire: action_set.is_some_and(|a| a.ranged.is_some()),
-        // Movement capability is read off the body's own
-        // `AbilitySet` — the single authority every body
-        // shares — not a parallel `CombatCapabilities` mirror.
-        can_blink: body.abilities.abilities.blink,
-        // THIS WAS `abilities.dash` / `abilities.dodge`,
-        // AND A CAPABILITY IS NOT AN AVAILABILITY. Dodge and
-        // dash are one button; which maneuver a press produces
-        // is decided by the body's live state, and `apply_dodge`
-        // declines on cooldown WITHOUT consuming the buffered
-        // press so `apply_dash` takes it. A brain reading the
-        // two flags decided "dodge" and the body dashed. The
-        // kernel resolves it now and perception carries the
-        // answer, so there is one rule rather than a driver
-        // re-deriving the kernel's precedence from outside.
-        burst: burst_maneuver,
-        can_shield: body.abilities.abilities.shield,
-        // The same counter `actor_movement` spends; a brain
-        // planning a recovery reads the body's real budget,
-        // not an assumption about what a fighter usually has.
-        air_jumps_left: body.jump.air_jumps_available,
-        helpless: body.jump.post_recovery_helpless && !body.ground.on_ground,
-        phase: self_peer.map(|p| p.phase).unwrap_or_default(),
-        phase_remaining: self_peer.map_or(0.0, |p| p.phase_remaining),
-        protection_remaining: self_peer.map_or(0.0, |p| p.protection_remaining),
-        tumbling: self_peer.is_some_and(|p| p.tumbling),
-        damage_taken: body.health.damage_taken(),
-        health_max: body.health.max(),
         // A grudge makes ONE same-faction body a foe (the duel
         // mechanism); carry it so this body's `nearest_hostile`
         // matches the foe `select_actor_targets` would pick.
@@ -1646,18 +1511,18 @@ pub(crate) fn perceive_for_decision(
             attended
                 .into_iter()
                 .map(|p| ambition_characters::perception::SeenActor {
-                    id: p.id.as_str(),
-                    pos: p.pos,
-                    vel: p.vel,
-                    faction: p.faction,
+                    id: p.seen.id.as_str(),
+                    pos: p.seen.pos,
+                    vel: p.seen.vel,
+                    faction: p.seen.faction,
                     hostile_to_self: peer_is_hostile_to_body(body, relations, p),
-                    alive: p.alive,
+                    alive: p.seen.alive,
                 }),
         );
     }
     let believed = belief_from_nearest(
         perception,
-        cheap.nearest_hostile.map(|p| p.pos),
+        cheap.nearest_hostile.map(|p| p.seen.pos),
         memory.as_deref(),
     );
     note_world_view(ViewSample {
@@ -1780,7 +1645,7 @@ impl PerceivedWorld<'_, '_> {
         let Some(index) = self.peers.as_deref().and_then(|peers| peers.by_room.get(&room)) else {
             return PeerCandidates::all(rows);
         };
-        let index = index.get_or_init(|| rows.iter().map(|peer| ae::Aabb::new(peer.pos, ae::Vec2::ZERO)).collect());
+        let index = index.get_or_init(|| rows.iter().map(|peer| ae::Aabb::new(peer.seen.pos, ae::Vec2::ZERO)).collect());
         // The exact visibility test still checks the viewport edges.
         let bounds = ae::Aabb::new(center, perception.tactical_extent() + ae::Vec2::ONE);
         PeerCandidates { rows, near: Some(index.indexed_near(bounds)) }

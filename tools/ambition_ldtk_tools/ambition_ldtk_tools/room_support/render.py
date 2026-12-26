@@ -7,15 +7,15 @@ import struct
 import zlib
 from pathlib import Path
 
-from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.room_support.inspect import ENTITY_COLORS, INTGRID_COLORS, Rect, _entity_rect, _field_map, _intgrid_layers, _iter_entities, _iter_entity_layers, room_summary
+from ambition_ldtk_tools.ldtk.query import need_level
 
 def _svg_escape(s: object) -> str:
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def render_room_svg(project: dict, level_id: str, *, max_width: int = 1400) -> str:
-    level = find_level(project, level_id)
+    level = need_level(project, level_id)
     width = int(level.get("pxWid") or 0)
     height = int(level.get("pxHei") or 0)
     scale = min(1.0, max_width / max(width, 1))
@@ -116,7 +116,7 @@ def _parse_points(points: str) -> list[tuple[int, int]]:
 
 
 def render_room_png(project: dict, level_id: str, out: Path, *, max_width: int = 1400) -> None:
-    level = find_level(project, level_id)
+    level = need_level(project, level_id)
     width = int(level.get("pxWid") or 0)
     height = int(level.get("pxHei") or 0)
     scale = min(1.0, max_width / max(width, 1))

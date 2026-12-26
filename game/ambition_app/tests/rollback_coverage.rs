@@ -1900,10 +1900,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the host's request to prepare Ambition's world when its route is selected; removed when the world is prepared",
     ),
     (
-        "::bevy_runtime::indices::",
-        "derived index of authored geometry, immutable per content epoch",
-    ),
-    (
         "::hot_reload::WorldSourceHotReload",
         "dev hot-reload machinery; a commit restarts the GGRS session",
     ),

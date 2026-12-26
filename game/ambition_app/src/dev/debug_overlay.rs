@@ -140,7 +140,6 @@ pub(crate) fn draw_debug_overlay(
     collision: ambition_platformer2d::world::collision::CollisionWorld,
     developer_tools: Res<DeveloperTools>,
     room_specs: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    ldtk_spine_index: Res<ambition_platformer2d::ldtk_map::LdtkRuntimeSpineIndex>,
     views: Query<
         (
             Entity,
@@ -210,9 +209,7 @@ pub(crate) fn draw_debug_overlay(
             );
             if developer_tools.show_loading_zones {
                 draw_loading_zones(gizmos, world, &room_spec.loading_zones);
-                if ldtk_spine_index.active_area == room_spec.id {
-                    draw_ldtk_runtime_spine(gizmos, world, &ldtk_spine_index);
-                }
+                draw_authored_marks(gizmos, world, room_spec);
             }
             let combat = (developer_tools.show_feature_hitboxes || developer_tools.show_player_hitbox
                 || developer_tools.show_combat_preview || developer_tools.show_presented_comparison)

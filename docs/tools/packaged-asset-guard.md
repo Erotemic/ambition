@@ -68,9 +68,8 @@ package-relative belongs in a schema, not in a new pattern.
 
 For LDtk worlds, the guard checks tileset paths (`relPath`) and background
 paths (`bgRelPath`). It skips references to `editor_art/` in these fields.
-The [world reader](../../crates/ambition_asset_manager/src/editor_art_refs.rs)
-clears them before the game loads the world. You can build a package without
-generating the editor pictures.
+Only the LDtk editor reads them. You can build a package without generating the
+editor pictures.
 
 A pack asset that is absent from the selected sources is reported and the package ships without
 it: a development checkout may lack rendered music that the registry lists, and

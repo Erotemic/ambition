@@ -18,7 +18,7 @@ use ambition_platformer2d_shared_tangle::schedule::{
 /// transitively.
 ///
 /// Top-level chain after `CoreSimulation`:
-/// `FeatureCollection → FeatureInteraction → LdtkRuntimeSpine →
+/// `FeatureCollection → FeatureInteraction →
 /// EncounterSimulation → Cutscene → GameplayEffects → Progression`.
 ///
 /// `ResetProcessing` and `Trace` are tail consumers — they observe
@@ -52,7 +52,6 @@ pub fn configure_platformer2d_simulation_phases(app: &mut App) {
             Platformer2dSimulationPhase::CoreSimulation,
             Platformer2dSimulationPhase::FeatureCollection,
             Platformer2dSimulationPhase::FeatureInteraction,
-            Platformer2dSimulationPhase::LdtkRuntimeSpine,
             Platformer2dSimulationPhase::EncounterSimulation,
             Platformer2dSimulationPhase::Cutscene,
             Platformer2dSimulationPhase::GameplayEffects,
@@ -252,7 +251,6 @@ pub fn configure_platformer2d_simulation_phases(app: &mut App) {
             Platformer2dSimulationPhase::CoreSimulation,
             Platformer2dSimulationPhase::FeatureCollection,
             Platformer2dSimulationPhase::FeatureInteraction,
-            Platformer2dSimulationPhase::LdtkRuntimeSpine,
             Platformer2dSimulationPhase::EncounterSimulation,
             Platformer2dSimulationPhase::Cutscene,
             Platformer2dSimulationPhase::GameplayEffects,

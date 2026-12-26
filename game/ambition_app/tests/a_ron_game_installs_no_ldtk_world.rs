@@ -149,75 +149,16 @@ fn ldtk_rows(world: &ambition_platformer2d::bevy::prelude::World) -> Vec<String>
         .collect()
 }
 
-/// THE POSITIVE TERM for the half: the LDtk-authored game installs the spine.
-///
-/// without this, its sibling below passes in a build where
-/// `LdtkWorldPlugin` is added by nobody — which deletes level streaming from
-/// the shipped game while turning the pair green.
-///
-/// The format owns no rollback row in either game. Its index is prepared
-/// content, and the active area is `RoomSet`'s. So the LDtk-authored and the
-/// RON-authored wire formats do not differ by a format's row.
+/// The format owns no rollback row: its index is prepared content that no
+/// simulation system writes, and the active area is `RoomSet`'s.
 #[test]
-fn the_ldtk_authored_game_installs_the_spine_and_no_rollback_row() {
+fn the_ldtk_authored_game_installs_no_rollback_row_of_the_format() {
     let mut app = ambition_platformer2d::bevy::prelude::App::new();
     ambition_platformer2d::runtime::add_headless_foundation(&mut app);
     ambition_app::app::shell_host::compose_ambition_gameplay_host(&mut app);
-
-    assert!(
-        app.world()
-            .get_resource::<ambition_platformer2d::ldtk_map::LdtkRuntimeSpineIndex>()
-            .is_some(),
-        "the LDtk-authored game installed no LDtk runtime spine. This is the road \
-         that is supposed to add `LdtkWorldPlugin`, and an absence here is the \
-         format's index-rebuild chain silently gone, not a boundary cleanly drawn"
-    );
     assert_eq!(
         ldtk_rows(app.world()),
         Vec::<String>::new(),
-        "the LDtk-authored game's snapshot schema has rows the LDtk format owns. \
-         The format's index is prepared content that no simulation system writes, \
-         and the active area is `RoomSet`'s: a row here rewinds a second copy of it"
-    );
-}
-
-/// THE INVARIANT: a RON-authored composition never mentions LDtk.
-///
-/// a plugin that is added and then declines to run is still added: its six index resources are
-/// still initialized, its systems are still in the schedule graph, and its component is still a
-/// row in the wire format. This pins the other half — the engine group does not install an
-/// authoring format at all.
-#[test]
-fn a_ron_authored_composition_installs_no_ldtk_spine() {
-    let app = PlatformerApp::headless()
-        .mount(VersusModule)
-        .try_build()
-        .expect("the versus stage must compose through the public API");
-
-    // the composition must be REAL before its emptiness means anything. An
-    // App that failed to assemble the engine would report "no LDtk spine" for
-    // the uninteresting reason that it has nothing in it. The registry is
-    // installed by `AmbitionRollbackSchemaPlugin`, the FIRST plugin in the
-    // engine group, and a populated one is proof the group ran.
-    let registry_rows = app
-        .world()
-        .get_resource::<ambition_platformer2d::rollback::RollbackRegistry>()
-        .expect("the RON-authored composition installed no RollbackRegistry, so it never \
-                 reached the state where a stray LDtk registration could be observed")
-        .descriptors()
-        .count();
-    assert!(
-        registry_rows > 100,
-        "the RON-authored composition recorded only {registry_rows} rollback rows, so the \
-         engine group did not assemble and this test proves nothing about LDtk"
-    );
-
-    assert!(
-        app.world()
-            .get_resource::<ambition_platformer2d::ldtk_map::LdtkRuntimeSpineIndex>()
-            .is_none(),
-        "a RON-authored composition initialized the LDtk runtime spine's index. The spine \
-         is a format's, and this game has no LDtk world — the resource can only ever hold \
-         the empty value the rebuild chain declines to fill"
+        "the LDtk-authored game's snapshot schema has rows the LDtk format owns"
     );
 }

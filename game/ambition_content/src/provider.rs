@@ -217,15 +217,6 @@ fn install_ambition_game(app: &mut App) {
     if !app.is_plugin_added::<crate::AmbitionContentPlugin>() {
         app.add_plugins(crate::AmbitionContentPlugin);
     }
-    // Ambition's rooms are painted in LDtk. The painting needs a render app
-    // (`bevy_ecs_tilemap` panics without one); with none, the rooms still
-    // draw their own sprites.
-    #[cfg(feature = "ldtk_runtime")]
-    if app.get_sub_app(bevy::render::RenderApp).is_some()
-        && !app.is_plugin_added::<ambition_platformer2d_ldtk::LdtkRuntimePlugin>()
-    {
-        app.add_plugins(ambition_platformer2d_ldtk::LdtkRuntimePlugin);
-    }
     // Yarn compiles its project through the asset server; an App with no
     // asset server (a provider declaration test) gets no dialogue runtime.
     #[cfg(feature = "ui")]

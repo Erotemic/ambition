@@ -212,8 +212,6 @@ pub enum Platformer2dSimulationPhase {
     FeatureCollection,
     /// Actor/switch/chest/breakable interaction systems.
     FeatureInteraction,
-    /// LDtk runtime spine index rebuild + parity check.
-    LdtkRuntimeSpine,
     /// Moving platforms + encounter state + gameplay banner.
     EncounterSimulation,
     /// Auto-triggered cutscenes and cutscene drain/tick.

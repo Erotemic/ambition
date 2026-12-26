@@ -8,7 +8,7 @@
 |---|---|
 | [`actor_sprite_metrics`](src/actor_sprite_metrics.rs) | What a generated sheet says about the BODY inside its frames: frame size, the per-animation pixel rectangles, and the render size those imply. |
 | [`baked_body_rigs`](src/baked_body_rigs.rs) | The table of every published semantic body rig, `(target, ron_text)` sorted by target, from the full-resolution `assets/sprites` tree. |
-| [`baked_landmarks`](src/baked_landmarks.rs) | The landmark table of every published part flipbook that tracks a landmark, `(target, bincode)` sorted by target, and the one digest that covers them all. |
+| [`baked_landmarks`](src/baked_landmarks.rs) | The landmark table of every published part flipbook that tracks a landmark, `(target, bincode)` sorted by target, and the one digest that covers them all: its hands, head and feet (`sprite_tree::landmarks_of`), so a headless build reads a hand's place with no image and no draw table. |
 | [`baked_part_flipbooks`](src/baked_part_flipbooks.rs) | The table of every published part-flipbook draw table, sorted by key: `<target>` for the full-resolution table, `<target>.<tier>` for a quality tier's, from the `assets/sprites*` trees. |
 | [`baked_portrait_rons`](src/baked_portrait_rons.rs) | The table of `(asset_relative_manifest_path, ron_text)` pairs for every independently published `*_portraits.ron` under `assets/sprites/`. |
 | [`baked_sheet_rons`](src/baked_sheet_rons.rs) | Immutable sprite metadata selected by one App. |

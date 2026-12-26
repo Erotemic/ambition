@@ -205,31 +205,18 @@ pub(crate) fn draw_loading_zones(
     }
 }
 
-pub(crate) fn draw_ldtk_runtime_spine(
+/// The room's authored start, camera zones and debug labels.
+pub(crate) fn draw_authored_marks(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
     world: &ae::World,
-    spine_index: &ambition_platformer2d::ldtk_map::LdtkRuntimeSpineIndex,
+    room: &ambition_platformer2d::world::rooms::RoomSpec,
 ) {
-    for entity in &spine_index.entities {
-        let color = match entity.role {
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::PlayerStart => green(),
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::LoadingZone => {
-                Color::srgba(1.0, 1.0, 1.0, 0.70)
-            }
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::DebugLabel => magenta(),
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::CameraZone => blue(),
-            // Solid runtime rects are drawn by the dedicated Solid index pass
-            // so they can be color-keyed against the JSON-derived collision
-            // blocks during the Step 2 raw-vs-runtime overlay work.
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::Solid => continue,
-            // OneWayPlatform / DamageVolume have their own dedicated runtime
-            // indices and overlay passes; skip them in the generic spine
-            // overlay so colors don't double-stamp.
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::OneWayPlatform => continue,
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::DamageVolume => continue,
-            ambition_platformer2d::ldtk_map::LdtkRuntimeRole::Other => continue,
-        };
-        draw_aabb(gizmos, world, entity.aabb(), color);
+    draw_aabb(gizmos, world, ae::Aabb::new(room.world.spawn, ae::Vec2::splat(8.0)), green());
+    for zone in &room.camera_zones {
+        draw_aabb(gizmos, world, zone.aabb, blue());
+    }
+    for label in &room.debug_labels {
+        draw_aabb(gizmos, world, label.aabb, magenta());
     }
 }
 

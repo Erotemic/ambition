@@ -25,8 +25,8 @@ load.
    (`RoomSpec`, `RoomSet`, links/transitions), metadata, loading zones, authored
    placement records, debug labels, and moving-platform math live there.
 2. **`ambition_platformer2d_ldtk` owns LDtk.** JSON/project parsing, LDtk validation,
-   entity conversion, manifest/file loading, hot-reload state, and the
-   `bevy_ecs_ldtk` runtime spine live in the backend crate.
+   entity conversion, manifest/file loading and hot-reload state live in the
+   backend crate. The game draws rooms from the IR, not from the LDtk file.
 3. **Dependency direction is one-way.** LDtk converts into `ambition_platformer2d_world`;
    `ambition_platformer2d_world` never imports LDtk, gameplay-core, app, render, runtime, or
    content. Boundary tests enforce this.

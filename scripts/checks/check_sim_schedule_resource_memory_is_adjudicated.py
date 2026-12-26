@@ -305,11 +305,6 @@ ADJUDICATED: dict[str, str] = {
         "(`crates/ambition_platformer2d_runtime/src/sim_identity.rs:400,424`) "
         "(read 2026-09-18)"
     ),
-    "sync_plugin_spawned_ambition_entities": (
-        "⭐ AN OBSERVATION CENSUS WITH NO READER AT ALL. `LdtkRuntimeSpineStats` "
-        "counts `spawned_entities` and bumps a `revision`; a tree-wide grep for "
-        "`Res<LdtkRuntimeSpineStats>` returns nothing (read 2026-09-18)"
-    ),
     "force_a_grab_in_range": (
         "⭐ A DEMO TOOL, NOT A SHIPPED COMPOSITION. "
         "`game/ambition_demo_smash_app/src/tools/capture_probe.rs` is a capture "

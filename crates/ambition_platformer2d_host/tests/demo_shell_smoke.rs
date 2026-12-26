@@ -117,7 +117,6 @@ const SIM_PHASES: &[Platformer2dSimulationPhase] = &[
     Platformer2dSimulationPhase::PresentationSync,
     Platformer2dSimulationPhase::FeatureCollection,
     Platformer2dSimulationPhase::FeatureInteraction,
-    Platformer2dSimulationPhase::LdtkRuntimeSpine,
     Platformer2dSimulationPhase::EncounterSimulation,
     Platformer2dSimulationPhase::Cutscene,
     Platformer2dSimulationPhase::GameplayEffects,

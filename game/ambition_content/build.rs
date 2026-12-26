@@ -8,9 +8,6 @@ use std::path::Path;
 #[path = "../ambition_content_library/embed_pack.rs"]
 mod shared_library;
 
-#[path = "../../crates/ambition_asset_manager/src/editor_art_refs.rs"]
-mod editor_art_refs;
-
 fn main() {
     shared_library::embed_pack("assets");
     embed_worlds();
@@ -39,15 +36,10 @@ fn embed_worlds() {
         .unwrap_or_else(|error| panic!("{} does not parse: {error}", list.display()));
     let mut code = String::from("&[\n");
     for world in &worlds.worlds {
-        // The embedded copy has the LDtk editor's picture references cleared,
-        // as the asset reader clears them from a loose world.
         let source = Path::new(&crate_dir).join("assets/worlds").join(&world.file);
         println!("cargo:rerun-if-changed={}", source.display());
-        let text = std::fs::read_to_string(&source).unwrap_or_else(|error| panic!("{} is not readable: {error}", source.display()));
-        let embedded = Path::new(&std::env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join(&world.file);
-        std::fs::write(&embedded, editor_art_refs::without_editor_art(&text).as_bytes())
-            .unwrap_or_else(|error| panic!("{} is not writable: {error}", embedded.display()));
-        code.push_str(&format!("    ({:?}, include_str!({:?})),\n", world.file, embedded.display().to_string()));
+        assert!(source.is_file(), "{} is not readable", source.display());
+        code.push_str(&format!("    ({:?}, include_str!({:?})),\n", world.file, source.display().to_string()));
         // The world's card file (`<world>.scenery.json`), beside the world's
         // real file in the map repository, under its own name.
         let world_path = Path::new(&crate_dir).join("assets/worlds").join(&world.file);

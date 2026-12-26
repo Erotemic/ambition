@@ -1185,7 +1185,7 @@ pub use ambition_npc_lives as lives;
 pub use ambition_platformer2d_construction as construction;
 pub use ambition_platformer2d_core as engine_core;
 pub use ambition_platformer2d_host as host;
-#[cfg(any(feature = "ldtk", feature = "ldtk_runtime", feature = "static_map"))]
+#[cfg(any(feature = "ldtk", feature = "static_map"))]
 pub use ambition_platformer2d_ldtk as ldtk_map;
 /// Room publication: prepare a hidden candidate room, check its receipt, and
 /// publish or refuse it as one operation.

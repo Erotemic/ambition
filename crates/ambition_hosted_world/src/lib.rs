@@ -496,7 +496,7 @@ struct GuestGateArmed;
 /// its rows. Room changes stay awake (`RoomTransition`, inside
 /// `CoreSimulation`, so the core's other phases are listed one by one): the
 /// guest builds a room its player crossed into through its own room lifecycle.
-pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase; 16] = {
+pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase; 15] = {
     use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase as Phase;
     [
         Phase::WorldPrep,
@@ -506,7 +506,6 @@ pub const GUEST_SLEEPS: [ambition_platformer2d_shared_tangle::schedule::Platform
         Phase::PresentationSync,
         Phase::FeatureCollection,
         Phase::FeatureInteraction,
-        Phase::LdtkRuntimeSpine,
         Phase::EncounterSimulation,
         Phase::Cutscene,
         Phase::GameplayEffects,

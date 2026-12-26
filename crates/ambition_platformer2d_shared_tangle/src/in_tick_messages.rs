@@ -76,8 +76,7 @@ fn mark_phase_boundaries<M: Message>(app: &mut App, sim: bevy::ecs::schedule::In
     boundary!(P::Combat, P::PresentationSync, "Combat");
     boundary!(P::CoreSimulation, P::FeatureCollection, "CoreSimulation");
     boundary!(P::FeatureCollection, P::FeatureInteraction, "FeatureCollection");
-    boundary!(P::FeatureInteraction, P::LdtkRuntimeSpine, "FeatureInteraction");
-    boundary!(P::LdtkRuntimeSpine, P::EncounterSimulation, "LdtkRuntimeSpine");
+    boundary!(P::FeatureInteraction, P::EncounterSimulation, "FeatureInteraction");
     boundary!(P::EncounterSimulation, P::Cutscene, "EncounterSimulation");
     boundary!(P::Cutscene, P::GameplayEffects, "Cutscene");
     boundary!(P::GameplayEffects, P::Progression, "GameplayEffects");

@@ -1047,11 +1047,6 @@ impl std::fmt::Debug for LdtkVocabulary {
 /// The engine's standard LDtk vocabulary, registered through the same registry
 /// shape that content extensions use.
 ///
-/// `bevy_runtime::AmbitionLdtkRegistrationPlugin` derives its marker
-/// registrations from this vocabulary, so the two cannot disagree. The
-/// exclusion `MARKERLESS_IDENTIFIERS` holds back `SurfaceLoop` and
-/// `SurfaceRamp` (awaiting-maintainer-decision #64).
-///
 /// `contract/prover.rs` checks `ldtk_entity_contract.json` against these
 /// converters in both directions.
 /// Entities that only present the room and own no place in it: their box

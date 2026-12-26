@@ -64,9 +64,6 @@ card_view = ["render", "ambition_platformer2d/card_view", "ambition_content/card
 # so a stepping command links no renderer of the app's choosing.
 render = [
     "bevy/bevy_dev_tools",
-    # The spine indexes what `bevy_ecs_ldtk` spawns in a render app; the debug
-    # overlay under `render` reads it.
-    "ldtk_runtime",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_portal2d_presentation",
     "ambition_content/render",
@@ -84,7 +81,6 @@ visible = [
     "ambition_content/portal_render",
     "ambition_content/ui",
     "ambition_content/audio",
-    "ldtk_runtime",
     "input",
     "audio",
     "ui",
@@ -120,7 +116,6 @@ visible_web_base = [
     "render",
     "ambition_content/portal",
     "ambition_content/portal_render",
-    "ldtk_runtime",
     "input",
     "static_map",
     "static_content",
@@ -190,8 +185,6 @@ android = [
 ]
 android_dev = ["android", "dev_tools"]
 
-# The LDtk runtime that paints Ambition's world: its provider installs it.
-ldtk_runtime = ["ambition_platformer2d/ldtk_runtime", "ambition_content/ldtk_runtime"]
 audio = [
     "ambition_platformer2d/audio",
     "ambition_content/audio",
@@ -232,9 +225,6 @@ ambition_cards = { path = "../ambition_cards", optional = true }
 ambition_tables = { path = "../ambition_tables" }
 ambition_rhythm = { path = "../ambition_rhythm", optional = true }
 ambition_riff_track = { path = "../ambition_riff_track", optional = true }
-# `ldtk_runtime` is not here: the spine indexes entities `bevy_ecs_ldtk`
-# spawns, and only a render app spawns them, so the drawing personas and
-# `headless` select it through this crate's own `ldtk_runtime` feature.
 # The facade at the capabilities every persona simulates with. The renderer,
 # the menus and the inventory UI are a presentation persona's (`visible`,
 # `visible_web_base`), so the simulation family links none of them.

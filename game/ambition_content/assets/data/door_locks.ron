@@ -16,6 +16,10 @@
     "lab_key_door": Key(key: "barrowwardkey"),
     "door_lock_lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
 
+    // The Voyage of the Beagle: the flying ship over the docks takes on
+    // nobody who has not signed on.
+    "docks_voyage_gangway": Bars(until: "beagle_signed_on"),
+
     "meadow_lift_up": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "precinct_lift_down": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 

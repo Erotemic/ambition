@@ -1,0 +1,21 @@
+(
+    characters: {
+        // The set on the counter of The Drowned Compass: scenery that a
+        // player can use, as the news board is. It is not haunted.
+        "npc_tavern_television": (
+            display_name: "The Compass's Television",
+            manifest: "sprites/full/household_crt_tv_front_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            // A large set, about 75 cm high.
+            standing_height: Some(36.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["pirate", "prop_like"],
+            barks: (
+                hall: ["*It is off. It hums anyway.*"],
+            ),
+        ),
+    },
+)

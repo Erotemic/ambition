@@ -28,6 +28,8 @@
     "port_tavern_step": (),
     "port_warehouse": (),
     "port_brig": (),
+    // The flying ship that takes Charlie Beagle's party on.
+    "port_sky_ship": (),
     "port_cove_entrance": (),
     "port_dock_clutter": (),
     "port_swim_landing": (),

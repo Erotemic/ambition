@@ -53,10 +53,19 @@ stronger effects to the same technique.
 
 Sweep the Bench starts close and low. As Fia turns over the lead foot,
 the second contact reaches farther and sends the target outward. Use this
-move to check that the contact changes with the turn. Develop a backward
-throw that releases behind her and a timed redirect that changes the
-direction of incoming motion. Give each a distinct use in play. Keep the
-same timing, reach, and damage for each Smash look.
+move to check that the contact changes with the turn. Keep the same
+timing, reach, and damage for each Smash look.
+
+**Built 2026-12-26** (`movesets/fia.ron`, drawn by `turning_techniques` in
+`_fia_fighter.py`), for each of her looks:
+
+- **Idler Gear** (down special, on the ground) takes a blow on the lead palm
+  and leads the attacker past her, so the two change sides. It does little
+  damage and sends a shot back. A riposte can state where it throws
+  (`launch_dir` of `smash.riposte_strike`).
+- **Flywheel** (back throw) draws the held foe to her hip, turns under them and
+  lets go behind her.
+- Kickstand, which was the down special, is now her down smash.
 
 Sofia's work on rotations gives the techniques their structure. Oiler
 (Euler) teaches Fia the wider mathematics. Show her skill before she

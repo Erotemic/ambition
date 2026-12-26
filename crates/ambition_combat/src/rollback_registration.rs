@@ -19,6 +19,9 @@ where
     registrar.rollback_component_clone_checksum::<crate::projectile_outcomes::extension::PendingProjectileOutcomes>(
         OWNER, "combat.pending_projectile_outcomes", "bounded pending projectile facts on their observer", crate::projectile_outcomes::extension::PendingProjectileOutcomes::checksum,
     );
+    registrar.rollback_component_clone_checksum::<crate::extension::reaction::PressedAnswers>(
+        OWNER, "combat.pressed_answers", "the answers of the last tick's parries, on the body that presses them", crate::extension::reaction::PressedAnswers::checksum,
+    );
     registrar.clear_message_on_rollback::<crate::projectile_outcomes::ProjectileOutcome>(
         OWNER, "message.projectile_outcome",
     );

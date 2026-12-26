@@ -163,6 +163,7 @@ pub fn riff(spec: &crate::brain::action_set::RiffSpec) -> MoveSpec {
             half_extents: half,
             lifetime_s: 0.05,
             hit_sfx: None,
+            launch_dir: None,
         };
         beats.push(MoveBeat {
             at_s,

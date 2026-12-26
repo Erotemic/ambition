@@ -24,6 +24,11 @@ pub struct RiposteStrikeParams {
     pub lifetime_s: f32,
     /// Optional sound id for a successful cut. `None` leaves the victim's normal hurt sound.
     pub hit_sfx: Option<String>,
+    /// Where the cut throws, in the fighter's own axes: `x` along its facing,
+    /// `y` toward its feet. A negative `x` leads the attacker past the fighter.
+    /// `None` throws away from the fighter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launch_dir: Option<(f32, f32)>,
 }
 
 /// Hydrate and semantically validate a riposte-strike payload.
@@ -78,6 +83,9 @@ impl RiposteStrikeParams {
                  anybody",
                 self.half_extents,
             ));
+        }
+        if self.launch_dir.is_some_and(|(x, y)| !(x.is_finite() && y.is_finite()) || (x, y) == (0.0, 0.0)) {
+            problems.push("authors a `launch_dir` that has no direction".to_string());
         }
         if self.lifetime_s <= 0.0 {
             problems.push(format!(

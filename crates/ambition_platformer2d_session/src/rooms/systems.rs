@@ -557,6 +557,8 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             continue;
         }
         let zone_sfx = match zone.zone.activation {
+            // The air has no door.
+            _ if zone.zone.presentation == ambition_platformer2d_world::rooms::LoadingZonePresentation::Boundary => None,
             LoadingZoneActivation::Door => Some(RoomSfxId::new("world.door.open")),
             // Walk-through zones (mid-room portals and side-edge exits)
             // both use the portal-enter sfx — the door-open sound only

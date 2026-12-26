@@ -100,12 +100,9 @@ impl RoomPropSheets<'_> {
 /// A neighbour that another live room reaches is not one of them.
 fn doors_only_passed(
     rooms: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    drivers: &Query<
-        (Entity, &crate::actor::BodyKinematics, Option<&crate::engine_core::SweepSample>),
-        With<crate::characters::control::DrivingParticipant>,
-    >,
+    drivers: &crate::doors_in_reach::Goers,
 ) -> Vec<String> {
-    use crate::doors_in_reach::{door_is_approached, is_wide, speed_through_the_room};
+    use crate::doors_in_reach::{door_is_approached, is_wide};
     if !rooms.live_definitions().any(is_wide) {
         return Vec::new();
     }
@@ -113,8 +110,8 @@ fn doors_only_passed(
     for room in rooms.live_definitions() {
         let players: Vec<_> = drivers
             .iter()
-            .filter(|(body, ..)| rooms.definition_of(*body).is_some_and(|at| at.id() == room.id()))
-            .map(|(_, body, step)| (body.pos, speed_through_the_room(body, step)))
+            .filter(|(body, _)| rooms.definition_of(*body).is_some_and(|at| at.id() == room.id()))
+            .map(|(_, goer)| goer)
             .collect();
         for neighbour in rooms.rooms().neighbors_of(room) {
             let side = if door_is_approached(room, &neighbour, &players) { &mut reached } else { &mut passed };
@@ -152,10 +149,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     (quality, settings, drivers): (
         Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
         Option<Res<ambition_persistence::settings::UserSettings>>,
-        Query<
-            (Entity, &crate::actor::BodyKinematics, Option<&crate::engine_core::SweepSample>),
-            With<crate::characters::control::DrivingParticipant>,
-        >,
+        crate::doors_in_reach::Goers,
     ),
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut assets: ResMut<GameAssets>,

@@ -1716,7 +1716,7 @@ fn loading_combat_witness(host: App, loading_slot: u8, capture: bool) {
     let fighting_slot = 1 - loading_slot;
     let fighter = bodies[usize::from(fighting_slot)];
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, bodies[usize::from(loading_slot)], PlayerSlot(loading_slot), "switch_lab");
-    crate::neighbor_prefetch_prepares_rooms::cross(&mut app, fighter, PlayerSlot(fighting_slot), "intro_wake_room");
+    crate::neighbor_prefetch_prepares_rooms::cross(&mut app, fighter, PlayerSlot(fighting_slot), "frontier_livery");
     for _ in 0..1200 {
         if app.world().resource::<RoomTransitionLoadState>().presentations().next().is_none() { break; }
         app.update();

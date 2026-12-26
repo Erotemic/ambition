@@ -254,6 +254,7 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
 
     app.add_plugins(crate::host::platform::PlatformPlugin);
     app.add_plugins(ambition_platformer2d::render::screen_effects::ScreenEffectsPlugin);
+    app.add_plugins(ambition_platformer2d::render::held_frame::HeldFramePlugin);
     // Loads baked `*_spritesheet.ron` manifests for runtime sheet metadata.
     app.add_plugins(ambition_platformer2d::sprite_sheet::SpriteContentPlugin);
     app.add_plugins(crate::dev::DevToolsPlugin);

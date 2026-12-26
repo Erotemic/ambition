@@ -20,6 +20,7 @@ pub mod folded_mesh;
 pub mod fx;
 pub mod gameplay_surround;
 /// The in-world HUD overlay: health/mana bars, ability pips, banner text.
+pub mod held_frame;
 pub mod hud;
 pub mod lines;
 mod attack_marks;

@@ -545,7 +545,9 @@ mod shell_drive {
     /// Step until `route` is ready (see [`crate::app::readiness`]): the one
     /// wait, bounded by time, that tests and benchmarks also use.
     pub(super) fn shell_step_until(app: &mut App, route: &str) -> bool {
-        crate::app::readiness::step_until_ready(app, route).is_ok()
+        crate::app::readiness::step_until_ready(app, route)
+            .inspect_err(|missing| eprintln!("[acceptance] `{route}` is not ready: {missing:?}"))
+            .is_ok()
     }
 
     pub(super) fn shell_title_is_zero_state(world: &World) -> bool {
@@ -579,6 +581,7 @@ mod shell_drive {
             .filter(|entry| entry.available)
             .position(|entry| entry.route_id.as_str() == route);
         let Some(target) = target else {
+            eprintln!("[acceptance] the launcher has no row for `{route}`");
             return false;
         };
         let selectable = app
@@ -692,22 +695,30 @@ pub fn run_shared_host_acceptance_cycle() -> SharedHostAcceptanceReport {
         title_zero_state_stops += 1;
     }
 
-    for route in [
-        ambition_content::provider::AMBITION_GAMEPLAY_ROUTE,
-        "sanic_gameplay",
-        "mary_o_gameplay",
-        "sanic_gameplay",
+    let ambition = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE;
+    use ambition_demo_sanic::provider::{SANIC_GAMEPLAY_ROUTE, SANIC_SELECT_ROUTE};
+    // The row of the launcher, and the game that it leads to: Sanic starts at
+    // his character select.
+    for (row, route) in [
+        (ambition, ambition),
+        (SANIC_SELECT_ROUTE, SANIC_GAMEPLAY_ROUTE),
+        ("mary_o_gameplay", "mary_o_gameplay"),
+        (SANIC_SELECT_ROUTE, SANIC_GAMEPLAY_ROUTE),
     ] {
         if !completed {
             break;
         }
-        completed = shell_select_launcher_route(&mut app, route);
+        completed = shell_select_launcher_route(&mut app, row);
         if !completed {
             break;
         }
         app.world_mut()
             .write_message(ShellLauncherCommand::LaunchSelected);
-        completed = shell_step_until(&mut app, route);
+        completed = shell_step_until(&mut app, row);
+        if completed && row != route {
+            app.world_mut().write_message(ShellCommand::GoTo(route.into()));
+            completed = shell_step_until(&mut app, route);
+        }
         if !completed {
             break;
         }

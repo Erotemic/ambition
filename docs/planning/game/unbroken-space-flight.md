@@ -1,6 +1,6 @@
 # From the ground to another planet with no cut
 
-**State:** step 1 is BUILT (2026-12-25); the next one is step 2. Each step below is one commit, and each one can be the last.
+**State:** steps 1 to 4 are BUILT (2026-12-26); the next one is step 5. Each step below is one commit, and each one can be the last.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -74,120 +74,25 @@ also gives `Reset`.
 is at least 95% of the last tick before, and the warp does not become less by more than the limit
 of the new room asks (`limit` in `warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
 
-## Step 2: a boundary is not an arrival
+## Steps 2 to 4: no flash, a room that is ready, and no black
 
-1. `room_transition/commit.rs`: add `seamless: bool` to `StagedRoomTransition`. It is
-   `continuous || boundary`. `boundary` is true when the intent's `source_zone`, found in the
-   departing definition (the code beside `near` does this lookup), has the presentation `Boundary`.
-2. In `apply_crossing`, use `seamless` in place of `continuous` for the hit flash and for the burst.
-   **Keep `continuous` for the conversation.** A talk still ends at the sky.
-3. `rooms/systems.rs`, `zone_sfx`: `None` when the zone's presentation is `Boundary`.
+**BUILT, 2026-12-26.** What is there, for the steps that follow:
 
-**Tests:** beside the present tests of `continuous`: a boundary gives no flash, no
-`RoomArrival` cue and no sound. A plain side exit still gives all three.
+- A boundary gives no hit flash, no burst and no sound (`StagedRoomTransition::seamless`,
+  `rooms/systems.rs`). A talk still ends at it.
+- The room that a flight goes at is prepared first (`doors_in_reach.rs`:
+  `goes_at_a_boundary`, three seconds ahead). `Goer::flies` is the test for a body
+  that flies, or whose mount does. Do not add a brake for warp: the picture is held longer.
+- `RoomTransitionStyle::hold` keeps the last picture of a view until the new room is
+  drawn, and goes over into it in 120 ms (`ambition_render/src/held_frame.rs`). Where the
+  device cannot hold one, it is a short fade in the planet's cloud colour (`Look::cloud` in
+  `presentation/sky.rs`).
 
-## Step 3: the next room is ready
+Tests: `a_flight_at_an_open_boundary_prepares_the_room_past_it_first` and
+`a_view_holds_its_last_picture` (this one needs `-- --ignored`). A film of a climb on
+foot from the Leaden Saddle to space has no black frame. **Not seen:** the ship in warp, and a split screen.
 
-File: `ambition_platformer2d/src/world_flow/room_transition_assets.rs`.
-
-1. Change `speed_through_the_room` to `velocity_through_the_room(body, step) -> Vec2`. It is the
-   longer of `body.vel` and `(step.curr - step.prev) * SIM_TICK_HZ`. Its callers take `.length()`.
-2. Keep for each player `{ at, velocity, flies }`. `flies` is `BodyFlightState::fly_enabled` of
-   the body **or** of its mount (`ActiveRides::mount_of`). Without it, each jump from the
-   road prepares a sky.
-3. Add:
-
-   ```rust
-   /// How long before a boundary its far room is prepared.
-   const BOUNDARY_LEAD_S: f32 = 3.0;
-
-   /// A player goes at a boundary to `target`.
-   fn goes_at_a_boundary(source, target, players) -> bool
-   ```
-
-   For each exit to `target` whose zone is a `Boundary`: `delta = velocity * BOUNDARY_LEAD_S`, and
-   `ae::cast::aabb_path_contacts(at + delta, Vec2::splat(64.0), delta, zone.aabb)`. The first argument
-   of that function is the **end** of the path. A way up (`zone.aabb.min.y <= 0`) also needs
-   `flies`, which is the rule of the crossing itself. A way down does not: a body also falls out of a sky.
-4. `door_is_approached` returns true at once when `goes_at_a_boundary` is true. The rest of it stays, so a
-   train still prepares nothing.
-5. `neighbour_prefetch_set` gets `first: &BTreeSet<(String, String)>`, the pairs `(source, target)`
-   that are gone at. Take them before the two passes that are there, inside the same budget of four. Skip a target
-   that the set already has.
-
-Space has 64 rim zones for each planet, and all lead to one sky, so any contact is enough. In a sky the
-path finds the piece of land that the ship will meet. If it turns, the next frame finds another one.
-
-**In warp the lead is short.** A sky is 2,300 high, and warp in it is 2,460 px/s: 0.9 s from top to bottom.
-If the room is not ready, the held picture of step 4 stays longer. That is correct. Do not add a brake.
-
-**Tests**, in `neighbor_prefetch_prepares_rooms.rs`: a ship at 820 px/s straight up in the belt gets
-`sky/western`; the same ship level gets none; a train and a jump on foot get none; a ship that dives
-in the sky gets the room under it; a ship in warp toward a planet gets its sky.
-
-## Step 4: hold the last picture
-
-This is the largest step. It takes away the black at all four boundaries.
-
-### The pass
-
-New file `ambition_render/src/held_frame.rs`, made like `screen_pass.rs`:
-
-```rust
-/// On an output camera: over its picture, show the one that it had when `serial` was new.
-#[derive(Component, ExtractComponent, Clone, Copy, PartialEq)]
-pub struct HeldFrame { pub serial: u64, pub alpha: f32 }
-
-/// The device can hold a frame. False until the pipeline is compiled.
-#[derive(Resource, Clone)]
-pub struct HeldFrameReady(Arc<AtomicBool>);
-```
-
-- Add `Hold` as the last stage of `ScreenPassStage`, after `Filter`, for 2D and for the card view.
-- The render world keeps one texture for each camera: `(serial, Texture, view)`, with the size and
-  format of `ViewTarget::main_texture()`.
-- **New serial:** make or keep the texture, copy the main texture into it
-  (`copy_texture_to_texture`), and draw nothing. Cameras have `COPY_SRC` by default. Where a camera
-  sets its own `CameraMainTextureUsages` (`window_camera_stack.rs`, `card_view/gameplay.rs`), check that it keeps it.
-- **Known serial:** draw `mix(source, held, alpha)`. Send `view_in_target` in the uniform, and leave
-  pixels out of that rectangle as they are: split views share one target.
-- No component: drop the texture.
-- Queue the pipeline at startup for the format of the window, so the first flight has it.
-
-The HUD has its own camera, so it stays live over the held picture.
-
-### The style
-
-In `room_transition_cover.rs`:
-
-- `RoomTransitionStyle` gets `held: bool`, and a constructor `hold(fallback: Color, reveal_ms: u64)`:
-  `cover: Cut`, `reveal: fade(reveal_ms)`, `held: true`. The other constructors set `false`.
-- The flat fill of a held cover is clear. Its phases, its `coverage()` and `PresentationCover` do not change.
-- If `HeldFrameReady` is false when the cover starts, start `fade(fallback, 90, 160)` in its place.
-
-In `world_flow`, beside `place_transition_surfaces`, one new system `hold_the_frames` in `PostUpdate`: for
-each held cover, put `HeldFrame { serial: cover.sequence, alpha: cover.coverage() }` on each output camera
-of the cover's view (`TransitionSurface`, `PresentsView`, `GameplayOutputCamera`). Remove it when the cover is gone.
-Another player's view gets nothing.
-
-Order of frames, for a room that is ready: **N** the cover starts and the picture is copied. **N+1**
-the held picture is shown; the driver sees a cover that was whole on an earlier frame. **N+2** the
-commit. **N+3 and on** the new room settles under it. Then it fades. No change to
-`drive_room_transition_presentation` is necessary for this, except one: a held cover waits 600 ms and not 250 ms before a
-loading screen (`spec.reveal_after`). Resolve the style before `experience(&config)`.
-
-### The choice
-
-In `ambition_content`, set a resolver on `RoomTransitionStyles`: when one of the two rooms is a sky
-(`Planet::with_sky`) return `hold(cloud colour of that planet, 120)`. Else return `None`. Chain an existing resolver if
-there is one.
-
-**Tests:** the resolver, by pairs of rooms; the pass, in `ambition_render/tests/screen_pass.rs` style (red
-frame, hold, blue frame: red at alpha 1, a mix at 0.5, blue after removal, and the other half of a split target is not
-touched); the fallback when the device is not ready.
-**Frames:** no frame at a boundary is black.
-
-**This is a good place to stop.** Sky and space now have no visible cut. The ground still jumps in size.
+The ground still jumps in size. Step 5 hides that.
 
 ## Step 5: cloud between the ground and the sky
 
@@ -220,7 +125,7 @@ p     = 1 - clamp((y - 32 - half height - 60) / reach, 0, 1)
 - Multiply `p` by a gate that goes to 1 while the body flies and to 0 while it does not, at 6 Hz. On a
   change of room, take the gate's value at once. A person who stands on a high mesa gets no cloud.
 
-"Flies" is the test of step 3. Put it in one function in `ambition_mount`, and use it in both.
+"Flies" is the test of step 3 (`Goer::flies`). Put it in one function in `ambition_mount`, and use it in both.
 
 ### Engine part 1: a view that is asked to pull back
 
@@ -355,7 +260,7 @@ What is known:
 | The ship flies level in the cloud | It stays in cloud. This is correct |
 | It goes up and comes back at once | `edge_transition_cooldown` (0.14 s) holds. The cloud and zoom are the same on both sides, so nothing flickers |
 | A room under another room | It has no opening of its own (`under_another`), so no `sky_` zone and no cloud |
-| Reduced effects, or a device with no pass | Step 4's fallback: a short fade in the colour of the cloud. Never black |
+| Reduced effects, or a device with no pass | The fallback of the hold: a short fade in the colour of the cloud. Never black |
 | A rewind over a boundary | Steps 1 and 6 are simulation, and use state that rewinds. Steps 3, 4 and 5 only read it |
 
 ## Decided, and why

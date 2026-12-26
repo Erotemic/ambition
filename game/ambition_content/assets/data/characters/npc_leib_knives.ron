@@ -6,11 +6,10 @@
             manifest: "sprites/full/leib_knives_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 168 cm.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["human", "mathematician", "polymath", "courtly_duelist", "dual_blades", "playable_candidate"],
             fallback_dialogue: [
                 "An infinitesimal cut still counts.",

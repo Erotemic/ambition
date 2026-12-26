@@ -195,6 +195,7 @@ mod an_assigned_brain_is_kept_and_any_other_rider_gets_one_back {
                     recover_s: 0.2,
                     damage: 4,
                     reach_px: 44.0,
+                    half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                     armored: false,
                 },
             )),

@@ -366,6 +366,7 @@ fn gunsword_pickup_swaps_to_ranged_and_attack_fires_a_bolt() {
         recover_s: 0.1,
         damage: 1,
         reach_px: 32.0,
+        half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
         armored: false,
     }));
     app.world_mut()

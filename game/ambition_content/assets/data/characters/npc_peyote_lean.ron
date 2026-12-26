@@ -13,8 +13,7 @@
             manifest: "sprites/full/peyote_lean_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 198 cm.
-            standing_height: Some(76.6),
+            height_cm: Some(198.0),
             composition: None,
             default_action_set: "peyote_revolver",
             held_item: Some("frontier_revolver"),

@@ -7,7 +7,7 @@
             manifest: "sprites/full/authority_patrol_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(69.0),
+            height_cm: Some(178.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "authority_guard_strike",

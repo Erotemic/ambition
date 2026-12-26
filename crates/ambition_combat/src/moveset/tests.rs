@@ -496,6 +496,7 @@ fn authored_melee_adapter_matches_the_simple_melee_prefab() {
         recover_s: 0.18,
         damage: 2,
         reach_px: 40.0,
+        half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
         armored: false,
     });
     let via_adapter = attack_move_from_melee(&spec);

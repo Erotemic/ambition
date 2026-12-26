@@ -10,10 +10,10 @@
             tier: MainHall,
             body_kind: Wide,
             // 198 cm, as the Ninja Heavy.
-            standing_height: Some(76.6),
+            height_cm: Some(198.0),
             composition: None,
             default_brain: "",
-            default_action_set: "brute_lunge",
+            default_action_set: "person_lunge",
             // The brute preset's chase speed, so he closes at the pace he
             // always did.
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),

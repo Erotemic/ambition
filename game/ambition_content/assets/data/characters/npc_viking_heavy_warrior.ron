@@ -14,10 +14,10 @@
             // that changing it is now one number.
             // 196 cm, at the scale of the cast (the header of this file). It was
             // 50.8 when a person stood 48: one of the heavy crew is taller than the crew.
-            standing_height: Some(75.9),
+            height_cm: Some(196.0),
             composition: None,
             default_brain: "melee_brute_brute",
-            default_action_set: "brute_lunge",
+            default_action_set: "person_lunge",
             tags: ["enemy", "heavy"],
         barks: (
             on_hit: ["By Odin!", "Axe remembers.", "Poor choice, traveler."],

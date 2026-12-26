@@ -9,13 +9,12 @@
             manifest: "sprites/full/armsmith_odile_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 172 cm.
-            standing_height: Some(66.6),
+            height_cm: Some(172.0),
             composition: None,
             default_brain: "stand_still",
             // A swing of her own, so a hand she is played with can take up and
             // use what lies on the ground; her brain never starts a fight.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["townsfolk", "smith"],
             barks: (
                 idle: ["Grip it like you mean it.", "*tests an edge on her thumbnail*"],

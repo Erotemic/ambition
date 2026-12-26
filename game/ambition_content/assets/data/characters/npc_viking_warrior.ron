@@ -6,11 +6,10 @@
             manifest: "sprites/full/viking_warrior_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 185 cm.
-            standing_height: Some(71.6),
+            height_cm: Some(185.0),
             composition: None,
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["enemy"],
         barks: (
             on_hit: ["Death comes for you!", "Worthy foe!", "Skål — to your defeat!"],

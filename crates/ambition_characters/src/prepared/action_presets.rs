@@ -42,6 +42,7 @@ fn melee_from_preset(p: MeleePreset) -> MeleeActionSpec {
             recover_s,
             damage,
             reach_px,
+            half_height_px,
             armored,
         } => MeleeActionSpec::Swipe(SwipeSpec {
             windup_s,
@@ -49,6 +50,7 @@ fn melee_from_preset(p: MeleePreset) -> MeleeActionSpec {
             recover_s,
             damage,
             reach_px,
+            half_height_px,
             armored,
         }),
         MeleePreset::Lunge {
@@ -57,6 +59,7 @@ fn melee_from_preset(p: MeleePreset) -> MeleeActionSpec {
             recover_s,
             damage,
             reach_px,
+            half_height_px,
             step_px,
             rush_px,
             leap_speed,
@@ -67,6 +70,7 @@ fn melee_from_preset(p: MeleePreset) -> MeleeActionSpec {
             recover_s,
             damage,
             reach_px,
+            half_height_px,
             step_px,
             rush_px,
             leap_speed,
@@ -155,5 +159,27 @@ mod tests {
             Some(SpecialActionSpec::Special("eye_beam".to_string())),
             "catalog presets must reach the same open content-special seam as runtime action sets"
         );
+    }
+}
+
+#[cfg(test)]
+mod swing_height_tests {
+    use super::*;
+
+    #[test]
+    fn a_swing_has_the_height_that_its_row_states() {
+        let row = |more: &str| -> MeleePreset {
+            ron::from_str(&format!("Swipe(windup_s: 0.2, active_s: 0.1, recover_s: 0.3, damage: 1, reach_px: 35.0{more})")).expect("parses")
+        };
+        let half = |preset| {
+            let attack = crate::moveset_prefabs::attack_move_from_melee(&melee_from_preset(preset));
+            let shape = attack.windows.iter().flat_map(|window| &window.volumes).next().expect("a swing hits").shape;
+            match shape {
+                ambition_entity_catalog::VolumeShape::Rect { half_extents, .. } => half_extents.1,
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(half(row(", half_height_px: 22.0")), 22.0);
+        assert_eq!(half(row("")), crate::brain::action_set::SWING_HALF_HEIGHT_PX);
     }
 }

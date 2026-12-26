@@ -681,13 +681,6 @@ pub enum MenuPageAction {
     CloseSystemEntry,
 }
 
-/// A short, cell-sized verb hint for an item, mirroring the demo's
-/// `item_slot_detail` (e.g. "equip" / "use" / "key item"). Deliberately NOT the
-/// full description — the description lives in the detail panel.
-///
-/// One statement for each fact: an equipped cell has no hint, because the
-/// library writes "equipped" for it (`InventoryItemNode::equipped`), and an
-/// unowned cell has none, because the library writes "not owned".
 /// The state of an item that the player keeps and does not choose between.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StandingState {
@@ -727,6 +720,13 @@ pub fn standing_state(owned: &Inventory<'_>, items: &ItemCatalog, on: &[Item], i
     })
 }
 
+/// A short, cell-sized verb hint for an item, mirroring the demo's
+/// `item_slot_detail` (e.g. "equip" / "use" / "key item"). Deliberately NOT the
+/// full description — the description lives in the detail panel.
+///
+/// One statement for each fact: an equipped cell has no hint, because the
+/// library writes "equipped" for it (`InventoryItemNode::equipped`), and an
+/// unowned cell has none, because the library writes "not owned".
 fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, item: Item) -> Option<&'static str> {
     if !owned.has(item) || equipped.contains(item) {
         None

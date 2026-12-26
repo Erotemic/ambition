@@ -33,7 +33,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T29 | small | small | 80% | Read the way home from the effect of the move |
 | T30 | small | small | 85% | One map for each set with one key |
 | T33 | small | small | 85% | One set of shared helpers for tools |
-| T18 | small | small | 80% | One row for each member of a crowd |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
 
@@ -195,17 +194,12 @@ hand in five places; do them after this. Both change the rollback schema.
 
 `crates/ambition_damage/src/lib.rs` (`handle_player_damage_events`).
 
-**Now:** 32 parameters, of which `_world` and `_anim` have no use. The arms for a safe
-respawn and for a knockback are written two times, for a hit that money absorbed and
-for a hit that hurt. Creatures have a second road (`apply_actor_hit` in
+**Now:** 30 parameters. Creatures have a second road (`apply_actor_hit` in
 `actor_hit.rs`) that shares only `resolve_body_hit`, so a new rule must be written in
 both.
 
-**Steps:**
+**Steps** (step 1, one reaction for both arms, is done):
 
-1. Remove the two parameters, and make the reaction one function that both arms
-   call. The one difference is the sound of the strike: the hurt arm plays it at a safe
-   respawn. Small, and worth it alone.
 2. Group the rest: the victim, the effects writers, the policy of the room.
 3. Then look at one road for both kinds of body ("one body, one path"). Write down the
    differences first: the window for repeated hits, the mortality rules,
@@ -265,14 +259,6 @@ is correct only because `step_body` sets it.
 one place for both roads, and no such parameter on `step_body`. `movement.rs` declares
 the 14 parameters two times for a trait with one implementation: remove the trait if
 nothing else needs it.
-
-## T18. One row for each member of a crowd
-
-`crates/ambition_platformer2d_actor/src/body/actors/crowd_observation.rs`,
-`update.rs` (`compute_nearest_neighbors`, `compute_crowding_by_id`). Five maps with one
-key hold the fields of one fighter, with five copies of the id for each fighter on each
-tick. Use one `Vec<CrowdMember>` sorted by id one time, and answer by entity. ⛔ Keep
-the sort: the order decides ties.
 
 ## T20. Gather the session roster one time
 
@@ -425,11 +411,11 @@ for the teleport, the ride and the tether.
 
 ## T33. One set of shared helpers for tools
 
-- `tools/ambition_ldtk_tools`: the package `ldtk/` has `alloc_uid`, `write_project`,
-  `load_project` and the `find_*` functions, and the commands define them again:
-  `alloc_uid` in five other files, `write_project` in three. Two of those three do not refresh
-  the derived editor fields, as the shared one says each command must. Import the shared
-  ones. ⛔ Some `find_*` stop the program and others return `None`: keep both, with two names.
+- `tools/ambition_ldtk_tools`: `repair.py` has its own `load_project` and `write_project`, and
+  the commands define `find_entity_def`, `find_level`, `find_layer_def` and `find_tileset`
+  again. Import the ones of `ldtk/query.py`. ⛔ Some `find_*` stop the program and others
+  return `None`: keep both, with two names. (`alloc_uid` and the other copies of the load and
+  write are shared now.)
 - `scripts/checks/check_portal_carry.py`, `check_portal_seam_over_time.py`,
   `check_limb_through_portal.py`, `check_portal_window_seams.py`: each has its own driver for
   `capture_scene`, 60 to 80 lines. One `scripts/lib/capture_film.py`. The window check also

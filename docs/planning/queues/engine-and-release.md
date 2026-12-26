@@ -42,7 +42,8 @@ story that we can trust.
    morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
    Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
    whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
-   **Built again** 2026-12-25 21:41 with that night's code and art: 2,368 MiB, all 30,967 files checked. Nothing
+   **Built again** 2026-12-26 03:45 (`0b40a26500`): 2,396 MiB, all 31,233 files checked. It is in
+   `.agent/android/2026-12-26/` of the shared checkout, not in `target/`. Nothing
    large and safe is left to cut without a new picture format. Next: run it on a phone.
 4. **Make the dependency chain shorter.** The longest one is 20 packages, from 23 (2026-12-25, each
    workspace package counted, the tools too). The sprite sheets no longer need the world, and the body seed is a
@@ -65,7 +66,7 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 22 items are left, each one piece of work. T21 waits for
+   ([structure review](../engine/structure-review.md)): 21 items are left, each one piece of work. T21 waits for
    Jon's answer. T2, T22 and T24 can make the start faster; measure them first. T3, T4, T5, T12 and T14 to T16 change
    rollback or authored rows: one at a time, with their own test.
 

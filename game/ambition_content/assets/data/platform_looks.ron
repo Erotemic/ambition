@@ -77,6 +77,7 @@
     // the span and the top, in the `business_*_props.py` that draws each).
     "business_supply_lift": (row: "idle", frame_px: (160.0, 112.0), span_px: (12.0, 148.0), top_px: 84.0),
     "business_slop_skip": (row: "idle", frame_px: (176.0, 128.0), span_px: (16.0, 160.0), top_px: 76.0),
+    "business_loop_tray": (row: "idle", frame_px: (128.0, 64.0), span_px: (12.0, 116.0), top_px: 26.0),
     "business_summit_lift": (row: "idle", frame_px: (144.0, 136.0), span_px: (16.0, 128.0), top_px: 108.0),
     "authority_baggage_lift": (row: "idle", frame_px: (352.0, 104.0), span_px: (24.0, 328.0), top_px: 40.0),
     // The Automaton dimension's glider lifts: the top of the slab IS the

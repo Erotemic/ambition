@@ -1,0 +1,21 @@
+(
+    characters: {
+        // He consults for Phil D. Back, in the Loop.
+        "npc_business_reed_commend": (
+            display_name: "Reed Commend",
+            manifest: "sprites/full/business_reed_commend_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(185.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Let's circle back."],
+                hall: ["Strong plinth. Where does it see itself in five years?"],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_reed_commend"),
+        ),
+    },
+)

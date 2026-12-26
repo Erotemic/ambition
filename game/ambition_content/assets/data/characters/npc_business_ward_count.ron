@@ -1,0 +1,21 @@
+(
+    characters: {
+        // He sells used words from the shack in the Write-Off.
+        "npc_business_ward_count": (
+            display_name: "Ward Count",
+            manifest: "sprites/full/business_ward_count_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(164.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Synergy! Barely used!", "Two adjectives for one. I'm robbing myself."],
+                hall: ["A plaque! That's forty words. I'd give you nine for it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_ward_count"),
+        ),
+    },
+)

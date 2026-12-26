@@ -1,6 +1,6 @@
 # The Business dimension: Capital (started 2026-11-24)
 
-**State:** BEGUN. Seventeen rooms in five districts, two biomes, the gate and the dimension's art are in the game. What is under "Next" is not built.
+**State:** BEGUN. Twenty-one rooms in five districts, two biomes, the gate and the dimension's art are in the game. What is under "Next" is not built.
 
 Jon's direction (the story repo's `story_and_world_directions_2026-11-18.md`,
 "Business Dimension: everyone is doing business"): a maximalist world of
@@ -91,7 +91,8 @@ are a reference for the look, not a layout.
 - **Surprise Supplies** (`business_surprise_supplies`): the shop with Rhea's
   counter, Janet's office over it, and the racks of the warehouse, which are
   the way to the office and the roof. The **Surprise Closet**
-  (`business_surprise_closet`) has two Surprise Elementals.
+  (`business_surprise_closet`) has two Surprise Elementals. The **loading dock**
+  (`business_loading_dock`) has the takeover fight.
 - **Slop Solutions**: the campus (`business_slop_campus`: tanks, main, tower
   with the cleaners' skip, a fountain of product) and the works
   (`business_slop_works`: three vats, the high walk, the line of evaluation).
@@ -99,6 +100,14 @@ are a reference for the look, not a layout.
 - **Exchange Street** (`business_exchange_street`): the Exchange, the
   insurer's kiosk, the Patent Office and the hotel of the summit. There are
   two bulls and one bear, because the market is up.
+- **The Trading Floor** (`business_trading_floor`), behind the doors of the
+  Exchange: the board, the pit, the galleries. **Hostile Takeovers**
+  (`hostile_takeover`) are its enemies: briefcases with teeth. One is also at
+  the doors of Surprise Supplies.
+- **The Loop** (`business_the_loop`), behind the brokerage of Arm's Length
+  Lane: four firms of consultants. Each one's only client is the next, and
+  trays carry one report round past them all. Nothing goes out of it, and no
+  line explains it away.
 - **The Patent Office** (`business_patent_office`): the wall of files, the
   examiner's window, and the court with its ring. Who comes to the ring is
   served with a literal summons (bismuth).
@@ -133,18 +142,23 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_kay_note`, `npc_business_annette_works` | Kay Note, Annette Works | the summit | The speaker, and a guest. |
 | `npc_iomal_underfoot` | Iomal Otto Underfoot | pawn shop | The octopus, formerly of the Administration. Four of his arms work while two hold the news. His napkin is private, and no line or prop shows it. |
 | `npc_business_vig` | Vig | pawn shop | The owner, a loan shark of twenty-three. A first proposal for the name. |
+| `npc_business_connie_sultan`, `npc_business_reed_commend`, `npc_business_phil_d_back`, `npc_business_cy_kull` | Connie Sultan, Reed Commend, Phil D. Back, Cy Kull | the Loop | They consult for each other, in that order. |
+| `npc_paul_diracula` | Paul Diracula | the insurer's kiosk | His claim: a needle on a pivot came down on a circle, which the insurer's model calls impossible. |
+| `npc_business_ward_count` | Ward Count | the Write-Off | He sells used words. He knows that the Patent Troll has filed for "affirmative". |
 | `the_footnote` | The Footnote | plaza | A foot, and a scholar. He fights whoever says that no one reads the small print. |
 
 ## Zorlack's vacancy
 
-The places for his career are built, and they change with it; the quests are not built.
+His career is built from the sign to the office. There is no row in the quest
+log: the story wants the player to find the sign, not to be sent to it.
 
-| Step | State |
+| Step | What does it |
 | --- | --- |
-| The **HELP WANTED** sign is on the pavement of Surprise Supplies | Built (`help_wanted_sign`, `supplies.VACANCY`). It is there when `ninja_village_rank_awarded` is set and `business_vacancy_filled` is not. |
-| Rhea tells what she needs | Built. She sets `business_vacancy_known`. |
-| Scout takes the lead to Zorlack, and he comes for the post | Not built. It must set `business_vacancy_filled`: the sign goes in, and he is in the warehouse with things to say. |
-| He works with Janet, then goes to Slop Solutions | The quests are not built. When `business_zorlack_promoted` is set he is in the office over the atrium, and Janet and Moira speak of him. |
+| The **HELP WANTED** sign is on the pavement of Surprise Supplies | `help_wanted_sign`, `supplies.VACANCY`: `ninja_village_rank_awarded` is set and `business_vacancy_filled` is not. |
+| Rhea tells what she needs | She sets `business_vacancy_known`. |
+| Scout takes the lead to Zorlack in the Shadow Dojo | `ninja_leader__lead` sets `business_vacancy_filled`. He leaves the dojo, the clan calls Scout its leader, and he is in the warehouse. He still spars in the Bamboo Pass on his day off. |
+| Scout holds the loading dock (`business_loading_dock`) | A shutter stands in its way in until he has the post. The fight is `business_supplies.takeover`: three waves of hostile takeovers. |
+| Zorlack gets his letter from Slop Solutions | `business_zorlack_supplies__offer` sets `business_zorlack_promoted`. He is in the office over the atrium, and Janet and Moira speak of him. |
 
 The flag that opens the vacancy is the rank of the ninja village, because it is
 the milestone of Pirates and Ninjas that is in the game now. Change `VACANCY`

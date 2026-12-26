@@ -1358,6 +1358,9 @@
         "loan_shark_bite": (
             move_style: Walk,
         ),
+        "hostile_takeover_bite": (
+            move_style: Walk,
+        ),
         "market_bull_charge": (
             move_style: WalkHeavy,
         ),

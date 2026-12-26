@@ -308,6 +308,18 @@
     "noodle_caldera_cork": (),
     "noodle_caldera_bubble_car": (),
     "noodle_market_curry_entrance": (),
+    // The Kitchen Arena: the hall, and the parts that its contest moves.
+    "noodle_arena_hall": (),
+    "noodle_arena_stove": (),
+    "noodle_arena_dial": (),
+    "noodle_arena_needle": (),
+    "noodle_arena_marker_cook": (),
+    "noodle_arena_marker_rival": (),
+    "noodle_arena_timer": (),
+    "noodle_arena_timer_box": (),
+    "noodle_arena_lamp": (),
+    "noodle_arena_bowl": (),
+    "noodle_arena_entrance": (),
     // Sweets, refreshments, and confectionery.
     "noodle_sweet_glazed_doughnut": (),
     "noodle_sweet_chocolate_doughnut": (),

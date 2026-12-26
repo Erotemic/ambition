@@ -103,10 +103,9 @@ from changes that are in the game.
   run the same day led to these corrections: a dark backing for the money, the
   meadow sign clear of a ledge, the inn's furniture published, and the check's
   reload with the story start.
-- **Open from that run.** At the west end of `intro_high_meadow` faint vertical
-  streaks show between the trees: a landform's skirt repeats its foot row down,
-  and the row has many tones. Correct it in the landform art of each world (one
-  even tone in the last rows), not in one room.
+- **Corrected after that run.** The vertical streaks between the trees of `intro_high_meadow`: the
+  game stretches a landform's last row down as ground, and the upland hills and mountains now end in
+  one even tone (`_even_foot`, `ground_art`). Another world's landform that shows the same needs the same.
 
 1. Record one continuous run with game sound, ordinary movement, normal
    offscreen travel and time to read. Keep the controls and camera that

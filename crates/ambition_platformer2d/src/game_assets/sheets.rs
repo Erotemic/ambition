@@ -105,7 +105,7 @@ fn doors_only_passed(
         With<crate::characters::control::DrivingParticipant>,
     >,
 ) -> Vec<String> {
-    use crate::world_flow::{door_is_approached, is_wide, speed_through_the_room};
+    use crate::doors_in_reach::{door_is_approached, is_wide, speed_through_the_room};
     if !rooms.live_definitions().any(is_wide) {
         return Vec::new();
     }

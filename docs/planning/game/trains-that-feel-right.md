@@ -1,6 +1,6 @@
 # Trains that feel right
 
-**State:** built (2026-12-26). No item is open.
+**State:** the four stages are built (2026-12-26). [Three reports from play](#open-seen-in-play) are open.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
@@ -65,6 +65,21 @@ picture.
 their closed sides. The side of a car fades when a player goes into that car, and comes
 back when the player leaves. It is the `cover` of a prop sheet, so any thing with an
 inside can have one (`assets/data/prop_sheets/README.md`).
+
+## Open: seen in play
+
+Jon, 2026-12-26, on calculex, in an unattended ride of 150 s from Frontier Siding
+(`AMBITION_AUTOPLAY=railway`, `18c62780ca`). He did not watch closely, so make each
+one happen again before you change code. No cause is known.
+
+1. **The smoke and the light stay behind.** They stopped in one place while the train
+   went on to the end of its line. A puff is made to stay where it was made
+   (stage 3); the light is not.
+2. **The train runs backwards.** Stage 2 is meant to prevent this. Find out if the
+   wrong engine works, or if the coaches make it look so.
+3. **A rider in the air loses the motion of the train.** A player who flew over the
+   train got its motion, and lost it over a part of the train that is a little lower.
+   Start with the rule of stage 1 for a body in the air over a moving block.
 
 ## Not in this plan
 

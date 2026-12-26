@@ -28,7 +28,7 @@ pub use landmarks::{BodyLandmarkTable, GestureHand, Landmark, PartBox};
 pub mod surfaces;
 pub use surfaces::{SurfaceRow, SurfaceSegment, SurfaceTable};
 pub mod body_step;
-pub use body_step::step_body;
+pub use body_step::{step_body, BodyCondition};
 pub mod attack_gesture;
 pub mod character_catalog;
 pub mod control;

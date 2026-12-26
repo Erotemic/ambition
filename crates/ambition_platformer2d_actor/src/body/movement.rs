@@ -5,6 +5,7 @@
 
 use ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut;
 use super::*;
+use ambition_characters::actor::BodyCondition;
 use ambition_combat::events::{
     HitEvent, HitKnockback, HitKnockbackMagnitude, HitMode, HitSource,
     HitTarget,
@@ -31,421 +32,296 @@ pub(crate) fn fallback_movement_tuning(
     fallback
 }
 
-/// Simulation behavior layered over the spawn crate's mutable actor view.
-///
-/// `ambition_platformer2d_actor_spawn::body_seed` owns `ActorMut`. This kernel owns its live movement
-/// and action behavior. The extension keeps the seed independent of execution.
-pub(crate) trait ActorMutIntegrationExt {
-    #[allow(clippy::too_many_arguments)]
-    fn update(
-        &mut self,
-        world: &ae::World,
-        dt: f32,
-        pose_owned_externally: bool,
-        frame: ambition_characters::actor::control::ActorControlFrame,
-        motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
-        motion_frame: ae::MotionFrame,
-        playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-        hitstun_control_scale: f32,
-        authored_tuning: Option<&ae::MovementTuning>,
-        combat: &mut ambition_characters::actor::BodyCombat,
-        tumbling: bool,
-        out_of_play: bool,
-        contact_field: ae::BodyContactField<'_>,
-        portal: Option<ae::frame::thread::MotionAdmission<'_>>,
-    ) -> (
-        ambition_characters::actor::control::ActorControlFrame,
-        ae::FrameEvents,
-    );
-
-    #[allow(clippy::too_many_arguments)]
-    fn integrate_body(
-        &mut self,
-        world: &ae::World,
-        frame: &ambition_characters::actor::control::ActorControlFrame,
-        motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
-        dt: f32,
-        motion_frame: ae::MotionFrame,
-        playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-        hitstun_control_scale: f32,
-        authored_tuning: Option<&ae::MovementTuning>,
-        combat: &mut ambition_characters::actor::BodyCombat,
-        tumbling: bool,
-        out_of_play: bool,
-        pose_owned_externally: bool,
-        contact_field: ae::BodyContactField<'_>,
-        portal: Option<ae::frame::thread::MotionAdmission<'_>>,
-    ) -> ae::FrameEvents;
-
-    fn aabb(&self) -> ae::Aabb;
-}
-
-impl<'a> ActorMutIntegrationExt for ActorMut<'a> {
-    #[allow(clippy::too_many_arguments)]
-    fn update(
-        &mut self,
-        world: &ae::World,
-        dt: f32,
-        // Something else owns this body's pose. Named for the FACT rather than
-        // for the saddle: see `PoseOwnedExternally`. ⛔ This is the RIDER's side
-        // of the relationship — "somebody is carrying me" — and it is not the
-        // mount's `MountSlot` question, which the charge-crash guard asks.
-        pose_owned_externally: bool,
-        frame: ambition_characters::actor::control::ActorControlFrame,
-        motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
-        // The body's current acceleration/reference frame, resolved ONCE by the
-        // environment (the driver) for this body tick. Input projection, the
-        // active policy, and every frame-relative limb consume this same value.
-        motion_frame: ae::MotionFrame,
-        // The move PLAYING on this body, for the helpless derivation. ⛔⛔ THIS
-        // WAS HARDCODED `false` with a comment claiming no actor authors a
-        // recovery — and that stopped being true the day Smash's CPU fighters
-        // took the common moveset resolver, which spends
-        // `BodyJumpState::recovery_charges` for ANY body. A human was helpless
-        // and a CPU was not, on the same rule.
-        playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-        // Post-hit stagger (§A2 step 7): the body's own `BodyCombat`, applied to
-        // the FINAL InputState by the SAME gate the player's input bridge uses.
-        hitstun_control_scale: f32,
-        // The body's OWN feel, when its character authored one.
-        //
-        // without this the line below overwrote the axis params from the
-        // SHARED dev tuning every tick, so a seated fighter's authored feel was
-        // granted by seating and discarded by movement — the asymmetry the
-        // grant site's own comment says it exists to prevent.
-        authored_tuning: Option<&ae::MovementTuning>,
-        combat: &mut ambition_characters::actor::BodyCombat,
-        // Is this body TUMBLING? Read from the PUBLISHED projection
-        // (`BodyMotionFacts::tumbling`) by the driver, which holds it; the
-        // maneuver state behind it is model-private (ADR 0024). The post-hit
-        // gate needs it so a falling body's tech press is not deleted before
-        // the kernel can read it.
-        tumbling: bool,
-        // Is this body's death window open (ADR 0033)?
-        out_of_play: bool,
-        // Inert for every body whose composition never granted the capability, which is every
-        // body outside a smash match.
-        contact_field: ae::BodyContactField<'_>,
-        portal: Option<ae::frame::thread::MotionAdmission<'_>>,
-    ) -> (
-        ambition_characters::actor::control::ActorControlFrame,
-        ae::FrameEvents,
-    ) {
-        if !self.health.alive() {
-            self.status.respawn_timer = (self.status.respawn_timer - dt).max(0.0);
-            if matches!(
-                self.config.tuning.respawn,
-                ambition_entity_catalog::placements::RespawnPolicy::InPlace(_)
-            ) && self.status.respawn_timer <= 0.0
-            {
-                // `health.reset()` IS the revive — restoring HP makes `alive()` true.
-                self.health.reset();
-                // A revive is a RESTART. Same reasoning as the respawn below:
-                // `transit_body` keeps maneuver state on purpose, which is right
-                // for a blink and wrong for coming back from the dead, and it
-                // does not announce `ae::BodyRestarted` to any provider.
-                let spawn = self.spawn.pos;
-                ambition_characters::actor::restart_body(
-                    motion_model,
-                    &mut self.clusters_mut(),
-                    combat,
-                    spawn,
-                    // An IN-PLACE revive moves the body nowhere, so nothing
-                    // about it turned around. ⚠ The authored `SpawnFacing` is
-                    // not available to restore instead: `SpawnBaseline` records
-                    // pos, size and gravity scale and no facing, so a revive
-                    // could not return one even if it wanted to. Measured
-                    // 2026-09-21 over `mary_o.ldtk`: 30 authored entities face
-                    // Left and 0 of them author a respawn interval, so no
-                    // shipped content reaches this arm with a facing to lose —
-                    // which is why the baseline is not being widened (and its
-                    // rollback schema bumped) for it today.
-                    ae::ResetFacing::Keep,
-                    ae::DEFAULT_TUNING.air_jumps,
-                );
-                return (
-                    ambition_characters::actor::control::ActorControlFrame::neutral(),
-                    ae::FrameEvents::default(),
-                );
-            }
-            // A DEAD BODY IS STILL A BODY (Jon, 2026-10-18: "dead things are
-            // still subject to physics"). Only its will stops: it is moved
-            // by the same kernel with no intent. It cannot fly, and a crawler
-            // lets go of its surface. Its weight comes back in the frame
-            // resolution (`gravity_scale_of`), so a flyer falls under the
-            // normal gravity of its room. A revive restores its flight
-            // (`reset_body_clusters`), and a crawler takes hold again by its
-            // own contact rule.
-            self.flight.fly_enabled = false;
-            if let ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
-                crawler.detach();
-            }
-            let still = ambition_characters::actor::control::ActorControlFrame::neutral();
-            let events = self.integrate_body(
-                world,
-                &still,
+/// Step an actor's body: its revival, its step while dead, and its step.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn update_actor(
+    em: &mut ActorMut<'_>,
+    world: &ae::World,
+    dt: f32,
+    condition: BodyCondition,
+    frame: ambition_characters::actor::control::ActorControlFrame,
+    motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
+    // The body's current acceleration/reference frame, resolved ONCE by the
+    // environment (the driver) for this body tick. Input projection, the
+    // active policy, and every frame-relative limb consume this same value.
+    motion_frame: ae::MotionFrame,
+    // The move PLAYING on this body, for the helpless derivation. ⛔⛔ THIS
+    // WAS HARDCODED `false` with a comment claiming no actor authors a
+    // recovery — and that stopped being true the day Smash's CPU fighters
+    // took the common moveset resolver, which spends
+    // `BodyJumpState::recovery_charges` for ANY body. A human was helpless
+    // and a CPU was not, on the same rule.
+    playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
+    // Post-hit stagger (§A2 step 7): the body's own `BodyCombat`, applied to
+    // the FINAL InputState by the SAME gate the player's input bridge uses.
+    hitstun_control_scale: f32,
+    // The body's OWN feel, when its character authored one.
+    //
+    // without this the line below overwrote the axis params from the
+    // SHARED dev tuning every tick, so a seated fighter's authored feel was
+    // granted by seating and discarded by movement — the asymmetry the
+    // grant site's own comment says it exists to prevent.
+    authored_tuning: Option<&ae::MovementTuning>,
+    combat: &mut ambition_characters::actor::BodyCombat,
+    // Inert for every body whose composition never granted the capability, which is every
+    // body outside a smash match.
+    contact_field: ae::BodyContactField<'_>,
+    portal: Option<ae::frame::thread::MotionAdmission<'_>>,
+) -> (
+    ambition_characters::actor::control::ActorControlFrame,
+    ae::FrameEvents,
+) {
+    if !em.health.alive() {
+        em.status.respawn_timer = (em.status.respawn_timer - dt).max(0.0);
+        if matches!(
+            em.config.tuning.respawn,
+            ambition_entity_catalog::placements::RespawnPolicy::InPlace(_)
+        ) && em.status.respawn_timer <= 0.0
+        {
+            // `health.reset()` IS the revive — restoring HP makes `alive()` true.
+            em.health.reset();
+            // A revive is a RESTART. Same reasoning as the respawn below:
+            // `transit_body` keeps maneuver state on purpose, which is right
+            // for a blink and wrong for coming back from the dead, and it
+            // does not announce `ae::BodyRestarted` to any provider.
+            let spawn = em.spawn.pos;
+            ambition_characters::actor::restart_body(
                 motion_model,
-                dt,
-                motion_frame,
-                None,
-                hitstun_control_scale,
-                authored_tuning,
+                &mut em.clusters_mut(),
                 combat,
-                tumbling,
-                out_of_play,
-                pose_owned_externally,
-                contact_field,
-                portal,
+                spawn,
+                // An IN-PLACE revive moves the body nowhere, so nothing
+                // about it turned around. ⚠ The authored `SpawnFacing` is
+                // not available to restore instead: `SpawnBaseline` records
+                // pos, size and gravity scale and no facing, so a revive
+                // could not return one even if it wanted to. Measured
+                // 2026-09-21 over `mary_o.ldtk`: 30 authored entities face
+                // Left and 0 of them author a respawn interval, so no
+                // shipped content reaches this arm with a facing to lose —
+                // which is why the baseline is not being widened (and its
+                // rollback schema bumped) for it today.
+                ae::ResetFacing::Keep,
+                ae::DEFAULT_TUNING.air_jumps,
             );
-            return (still, events);
+            return (
+                ambition_characters::actor::control::ActorControlFrame::neutral(),
+                ae::FrameEvents::default(),
+            );
         }
-
-        // Melee is NOT advanced here. A body's swing is a moveset `"attack"` move
-        // (Combat set): `advance_move_playback` ticks it on the owner's proper time
-        // and spawns the active-window strike, so movement integration owns movement
-        // only. The AI reads `self.attack` (the projected `BodyMelee` read-model) as
-        // of the previous frame's advance — a consistent one-frame view.
-        // ONE integration arm for every actor: the kernel dispatches on the
-        // body's explicit MotionModel (axis-swept, surface momentum, or the
-        // adhesive crawler — the former hidden surface-walker path).
-        let move_events = self.integrate_body(
+        // A DEAD BODY IS STILL A BODY (Jon, 2026-10-18: "dead things are
+        // still subject to physics"). Only its will stops: it is moved
+        // by the same kernel with no intent. It cannot fly, and a crawler
+        // lets go of its surface. Its weight comes back in the frame
+        // resolution (`gravity_scale_of`), so a flyer falls under the
+        // normal gravity of its room. A revive restores its flight
+        // (`reset_body_clusters`), and a crawler takes hold again by its
+        // own contact rule.
+        em.flight.fly_enabled = false;
+        if let ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
+            crawler.detach();
+        }
+        let still = ambition_characters::actor::control::ActorControlFrame::neutral();
+        let events = integrate_body(
+            em,
             world,
-            &frame,
+            &still,
             motion_model,
             dt,
             motion_frame,
-            playing_a_move,
+            None,
             hitstun_control_scale,
             authored_tuning,
             combat,
-            tumbling,
-            out_of_play,
-            // ⭐⭐ AND THIS IS WHERE `_is_mounted` FINALLY MEANS SOMETHING. The
-            // parameter sat unused with a leading underscore, so a rider in a
-            // saddle ran the whole movement pass and the saddle constraint
-            // repaired the result afterwards — two authorities, and a snap
-            // cannot undo a spent double-jump.
-            //
-            // ⛔ IT READS THE MARKER, NOT THE MOUNT. `PoseOwnedExternally` says
-            // "somebody else owns this pose" without saying who, which is what
-            // lets a lift or a grab reach the same road later without this
-            // crate learning what a saddle is.
-            pose_owned_externally,
+            condition,
             contact_field,
             portal,
         );
-
-
-        (frame, move_events)
+        return (still, events);
     }
 
-    /// Integration through the shared movement kernel
-    /// (`ae::step_motion`) — the unification's core seam, for EVERY actor body.
-    /// The actor's `kin` supplies the kinematics; its persistent [`ActorBody`]
-    /// supplies the ancillary movement clusters. The brain's `ActorControlFrame`
-    /// becomes the body's typed `InputState`, so an actor runs / jumps /
-    /// coyote-grace-jumps / dashes / flies / crawls and collides through the
-    /// EXACT code the human player uses — no parallel enemy integrator.
-    ///
-    /// Grounded bodies map `locomotion → run` + `jump_pressed → buffered jump`.
-    /// Flying bodies (`flight.fly_enabled`) are steered by the brain's exact
-    /// `velocity_target` (the free-mover command): it is projected into the body
-    /// frame and normalised by the flight terminal so the shared flight limb steers
-    /// toward it at the body's own flight speed — the `velocity_target`→intent
-    /// bridge that lets aerial actors share the pipeline.
-    ///
-    /// The pipeline owns hazard/out-of-bounds as a *flag* (it never teleports an
-    /// actor to the player spawn); the actor's damage / OOB systems own that. The
-    /// pipeline `FrameEvents` are RETURNED so the driver can react to body events
-    /// it cares about (e.g. emit the blink sfx/vfx from `events.blinks`).
-    #[allow(clippy::too_many_arguments)]
-    fn integrate_body(
-        &mut self,
-        world: &ae::World,
-        frame: &ambition_characters::actor::control::ActorControlFrame,
-        motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
-        dt: f32,
-        motion_frame: ae::MotionFrame,
-        // Threaded to `update`'s helpless derivation. See its parameter.
-        playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
-        hitstun_control_scale: f32,
-        // The body's OWN feel, when its character authored one.
-        //
-        // without this the line below overwrote the axis params from the
-        // SHARED dev tuning every tick, so a seated fighter's authored feel was
-        // granted by seating and discarded by movement — the asymmetry the
-        // grant site's own comment says it exists to prevent.
-        authored_tuning: Option<&ae::MovementTuning>,
-        combat: &mut ambition_characters::actor::BodyCombat,
-        // See `update`'s own parameter: the published tumble fact, for the
-        // tech exemption in the post-hit gate.
-        tumbling: bool,
-        // See `update`'s own parameter, and the call site below.
-        out_of_play: bool,
-        // Something else owns this body's pose — see `step_body`'s own note.
-        pose_owned_externally: bool,
-        contact_field: ae::BodyContactField<'_>,
-        portal: Option<ae::frame::thread::MotionAdmission<'_>>,
-    ) -> ae::FrameEvents {
-        let flying = self.flight.fly_enabled;
-        let flight_speed = self.config.tuning.flight_speed(&self.policy.0);
-        let fallback;
-        let resolved_tuning = if let Some(tuning) = authored_tuning {
-            tuning
-        } else {
-            fallback = fallback_movement_tuning(&self.config.tuning, flight_speed);
-            &fallback
-        };
-
-        let mut input = if flying {
-            // `velocity_target` (world px/s) → flight stick intent: project onto the
-            // body frame the flight limb integrates in, normalise by the terminal so
-            // a full-speed command maps to a full-deflection stick.
-            let vt = frame.velocity_target;
-            let mut i = frame.to_input_state();
-            let local_target = motion_frame.to_local(vt.vec());
-            i.axes = ae::LocalAxes::new(
-                (local_target.x / flight_speed).clamp(-1.0, 1.0),
-                (local_target.y / flight_speed).clamp(-1.0, 1.0),
-            );
-            i
-        } else {
-            frame.to_input_state()
-        };
-        // Post-hit stagger on the FINAL InputState (§A2 step 7) — the SAME gate
-        // the player's input bridge applies: recoil-lock is a hard zero (the
-        // knockback carries the body, it can't steer back in), hitstun reduces
-        // movement authority but preserves the attack verb. Applied after the
-        // flight-axis override so a knocked flyer loses its steering too.
-        ambition_combat::attack_support::apply_post_hit_input_gates(
-            &mut input,
-            hitstun_control_scale,
-            combat,
-            self.shield,
-            tumbling,
-            // THE SAME RULE THE HUMAN ROAD ASKS. An actor with no recovery never
-            // satisfies it, so ordinary enemies are unaffected by construction —
-            // which is what the hardcoded `false` was trying to say and got
-            // wrong the moment a CPU fighter authored one.
-            ambition_combat::moveset::body_is_helpless(
-                self.jump,
-                self.ground.on_ground,
-                playing_a_move,
-            ),
-        );
-        // A press while a move plays starts nothing, so it owes no slash
-        // recoil. The kernel shoves a body back on every tick its attack is
-        // pressed, and a brain holds the press through its swing: the shoves
-        // added up to a run three times the body's own.
-        if playing_a_move.is_some() {
-            input.attack_pressed = false;
-        }
-        // The move playing may hold this body on its floor at an edge, as on
-        // the human road (`body/integration.rs`).
-        input.holds_floor_edge |= playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
-        input.ledge_catch = move_ledge_catch(playing_a_move.map(|playing| (&playing.spec.gates, playing.t)));
-        // A crawler's params are refreshed here as `step_body` refreshes the
-        // axis params: its pace is its DRIVER's, asked of the live policy like
-        // the flight speed above, so a policy a provocation installs paces the
-        // body on its next step; its fall is the body's resolved tuning.
-        if let ae::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
-            crawler.params = ae::CrawlerParams {
-                crawl_speed: self.config.tuning.crawl_speed(&self.policy.0),
-                max_fall_speed: resolved_tuning.max_fall_speed,
-            };
-        }
-        let mut clusters = self.clusters_mut();
-        clusters.grounding = if flying {
-            ae::Grounding::Airborne
-        } else {
-            ae::Grounding::RefillAirJumps(MAX_ENEMY_AIR_JUMPS)
-        };
-        let result = ambition_characters::actor::step_body(
-            motion_model,
-            &mut clusters,
-            combat,
-            resolved_tuning,
-            // ⛔⛔ THIS WAS `false`, "a fact rather than an exemption": the
-            // reasoning was that `open_death_interlude` queries
-            // `With<PlayerEntity>`, so `OutOfPlay` could only ever reach a
-            // participant's body — and an enemy dies by despawning or by its own
-            // encounter rules, not by this window. It was true when it was
-            // written and it stopped being true the day the stocks respawn beat
-            // began opening a window of its own (D201): a Smash fighter is
-            // integrated HERE, not on the player road, and it is not a
-            // `PlayerEntity`. The measured symptom was the whole beat doing
-            // nothing — the body coasted on the velocity that launched it and
-            // answered the jump button while it waited to come back.
-            //
-            // ⭐ A COMMENT STATING A RULE IS A SPECIFICATION, and the second
-            // opener of a state is what tests it. This is now READ rather than
-            // asserted, so the next opener costs nothing. (The same function
-            // already carries the same lesson about `playing_a_move`.)
-            out_of_play,
-            // ⭐ THE FACT, READ RATHER THAN INFERRED. `PoseOwnedExternally` is
-            // stamped by `mount::board` and lives in `_core` precisely so the
-            // domains that hold a body and the domains that read one need not
-            // know about each other. This is its first consumer.
-            pose_owned_externally,
-            ae::MotionStepContext {
-                admission: portal,
-                world,
-                input,
-                frame: motion_frame,
-                facing_intent: frame.facing,
-                dt,
-                contact: contact_field,
-                pose_owned_externally: false,
-                // ⭐ THE SAME PLAYBACK THE HELPLESS DERIVATION READS, asked a
-                // second question. A recovery spent on the floor must not be
-                // handed back by the grounded refresh while the move that spent
-                // it is still running — see
-                // `MotionStepContext::recovery_commitment_outstanding`.
-                recovery_commitment_outstanding:
-                    ambition_combat::moveset::recovery_commitment_outstanding(playing_a_move),
-            },
-        );
-        drop(clusters);
-        // Publish the body's support/orientation fact from the ONE kernel
-        // result: a crawler's clung surface, a supported body's contact normal,
-        // anti-down otherwise. This keeps the read-model live for every body
-        // (§B2) without any policy-specific branch.
-        self.surface.surface_normal = result.surface_normal;
-        // Route progress from the ACCEPTED position, after this step's
-        // collision: a body held short by a wall has not arrived.
-        if let Some(route) = &mut self.motion.0 {
-            route.arrive(self.kin.pos);
-        }
-        result.events
-    }
-
-    // ---- Consumer-facing geometry / combat helpers (ports of the
-    // matching the cluster component accessors.
-
-    fn aabb(&self) -> ae::Aabb {
-        // The body's box turned to the frame whose DOWN is opposite the
-        // published support normal: the rule of the published footprint
-        // (`publish_body_footprint`). A crawler on a wall and a body in
-        // sideways gravity lie ALONG their support.
-        self.kin.aabb()
-    }
-
-    // `rotation_rad()` WAS HERE and nothing ever asked for it
-    // . A body's presented
-    // rotation is derived by the RENDER family from the same surface normal;
-    // this was a second way to compute it, on the sim read-model, with no
-    // reader — the shape `reference_a_comment_describes_intent` warns about,
-    // where two derivations of one fact drift apart because only one is used.
+    // Melee is NOT advanced here. A body's swing is a moveset `"attack"` move
+    // (Combat set): `advance_move_playback` ticks it on the owner's proper time
+    // and spawns the active-window strike, so movement integration owns movement
+    // only. The AI reads `em.attack` (the projected `BodyMelee` read-model) as
+    // of the previous frame's advance — a consistent one-frame view.
+    // ONE integration arm for every actor: the kernel dispatches on the
+    // body's explicit MotionModel (axis-swept, surface momentum, or the
+    // adhesive crawler — the former hidden surface-walker path).
+    let move_events = integrate_body(
+        em,
+        world,
+        &frame,
+        motion_model,
+        dt,
+        motion_frame,
+        playing_a_move,
+        hitstun_control_scale,
+        authored_tuning,
+        combat,
+        condition,
+        contact_field,
+        portal,
+    );
 
 
-    // `begin_melee_attack` is deleted. A body's melee swing is a moveset
-    // `"attack"` move: the brain's `melee_pressed` edge starts it via
-    // `combat::moveset::trigger_moveset_moves` and `advance_move_playback` spawns
-    // the active-window strike — one melee lifecycle for every body, paced by the
-    // move's own duration rather than a separate recovery cooldown.
-
-
+    (frame, move_events)
 }
+
+/// Integration through the shared movement kernel
+/// (`ae::step_motion`) — the unification's core seam, for EVERY actor body.
+/// The actor's `kin` supplies the kinematics; its persistent [`ActorBody`]
+/// supplies the ancillary movement clusters. The brain's `ActorControlFrame`
+/// becomes the body's typed `InputState`, so an actor runs / jumps /
+/// coyote-grace-jumps / dashes / flies / crawls and collides through the
+/// EXACT code the human player uses — no parallel enemy integrator.
+///
+/// Grounded bodies map `locomotion → run` + `jump_pressed → buffered jump`.
+/// Flying bodies (`flight.fly_enabled`) are steered by the brain's exact
+/// `velocity_target` (the free-mover command): it is projected into the body
+/// frame and normalised by the flight terminal so the shared flight limb steers
+/// toward it at the body's own flight speed — the `velocity_target`→intent
+/// bridge that lets aerial actors share the pipeline.
+///
+/// The pipeline owns hazard/out-of-bounds as a *flag* (it never teleports an
+/// actor to the player spawn); the actor's damage / OOB systems own that. The
+/// pipeline `FrameEvents` are RETURNED so the driver can react to body events
+/// it cares about (e.g. emit the blink sfx/vfx from `events.blinks`).
+#[allow(clippy::too_many_arguments)]
+fn integrate_body(
+    em: &mut ActorMut<'_>,
+    world: &ae::World,
+    frame: &ambition_characters::actor::control::ActorControlFrame,
+    motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
+    dt: f32,
+    motion_frame: ae::MotionFrame,
+    // Threaded to `update`'s helpless derivation. See its parameter.
+    playing_a_move: Option<&ambition_combat::moveset::MovePlayback>,
+    hitstun_control_scale: f32,
+    // The body's OWN feel, when its character authored one.
+    //
+    // without this the line below overwrote the axis params from the
+    // SHARED dev tuning every tick, so a seated fighter's authored feel was
+    // granted by seating and discarded by movement — the asymmetry the
+    // grant site's own comment says it exists to prevent.
+    authored_tuning: Option<&ae::MovementTuning>,
+    combat: &mut ambition_characters::actor::BodyCombat,
+    condition: BodyCondition,
+    contact_field: ae::BodyContactField<'_>,
+    portal: Option<ae::frame::thread::MotionAdmission<'_>>,
+) -> ae::FrameEvents {
+    let flying = em.flight.fly_enabled;
+    let flight_speed = em.config.tuning.flight_speed(&em.policy.0);
+    let fallback;
+    let resolved_tuning = if let Some(tuning) = authored_tuning {
+        tuning
+    } else {
+        fallback = fallback_movement_tuning(&em.config.tuning, flight_speed);
+        &fallback
+    };
+
+    let mut input = if flying {
+        // `velocity_target` (world px/s) → flight stick intent: project onto the
+        // body frame the flight limb integrates in, normalise by the terminal so
+        // a full-speed command maps to a full-deflection stick.
+        let vt = frame.velocity_target;
+        let mut i = frame.to_input_state();
+        let local_target = motion_frame.to_local(vt.vec());
+        i.axes = ae::LocalAxes::new(
+            (local_target.x / flight_speed).clamp(-1.0, 1.0),
+            (local_target.y / flight_speed).clamp(-1.0, 1.0),
+        );
+        i
+    } else {
+        frame.to_input_state()
+    };
+    // Post-hit stagger on the FINAL InputState (§A2 step 7) — the SAME gate
+    // the player's input bridge applies: recoil-lock is a hard zero (the
+    // knockback carries the body, it can't steer back in), hitstun reduces
+    // movement authority but preserves the attack verb. Applied after the
+    // flight-axis override so a knocked flyer loses its steering too.
+    ambition_combat::attack_support::apply_post_hit_input_gates(
+        &mut input,
+        hitstun_control_scale,
+        combat,
+        em.shield,
+        condition.tumbling,
+        // THE SAME RULE THE HUMAN ROAD ASKS. An actor with no recovery never
+        // satisfies it, so ordinary enemies are unaffected by construction —
+        // which is what the hardcoded `false` was trying to say and got
+        // wrong the moment a CPU fighter authored one.
+        ambition_combat::moveset::body_is_helpless(
+            em.jump,
+            em.ground.on_ground,
+            playing_a_move,
+        ),
+    );
+    // A press while a move plays starts nothing, so it owes no slash
+    // recoil. The kernel shoves a body back on every tick its attack is
+    // pressed, and a brain holds the press through its swing: the shoves
+    // added up to a run three times the body's own.
+    if playing_a_move.is_some() {
+        input.attack_pressed = false;
+    }
+    // The move playing may hold this body on its floor at an edge, as on
+    // the human road (`body/integration.rs`).
+    input.holds_floor_edge |= playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
+    input.ledge_catch = move_ledge_catch(playing_a_move.map(|playing| (&playing.spec.gates, playing.t)));
+    // A crawler's params are refreshed here as `step_body` refreshes the
+    // axis params: its pace is its DRIVER's, asked of the live policy like
+    // the flight speed above, so a policy a provocation installs paces the
+    // body on its next step; its fall is the body's resolved tuning.
+    if let ae::movement::MotionModel::AdhesiveCrawler(crawler) = motion_model {
+        crawler.params = ae::CrawlerParams {
+            crawl_speed: em.config.tuning.crawl_speed(&em.policy.0),
+            max_fall_speed: resolved_tuning.max_fall_speed,
+        };
+    }
+    let mut clusters = em.clusters_mut();
+    clusters.grounding = if flying {
+        ae::Grounding::Airborne
+    } else {
+        ae::Grounding::RefillAirJumps(MAX_ENEMY_AIR_JUMPS)
+    };
+    let result = ambition_characters::actor::step_body(
+        motion_model,
+        &mut clusters,
+        combat,
+        resolved_tuning,
+        condition.out_of_play,
+        ae::MotionStepContext {
+            admission: portal,
+            world,
+            input,
+            frame: motion_frame,
+            facing_intent: frame.facing,
+            dt,
+            contact: contact_field,
+            pose_owned_externally: condition.pose_owned_externally,
+            // ⭐ THE SAME PLAYBACK THE HELPLESS DERIVATION READS, asked a
+            // second question. A recovery spent on the floor must not be
+            // handed back by the grounded refresh while the move that spent
+            // it is still running — see
+            // `MotionStepContext::recovery_commitment_outstanding`.
+            recovery_commitment_outstanding:
+                ambition_combat::moveset::recovery_commitment_outstanding(playing_a_move),
+        },
+    );
+    drop(clusters);
+    // Publish the body's support/orientation fact from the ONE kernel
+    // result: a crawler's clung surface, a supported body's contact normal,
+    // anti-down otherwise. This keeps the read-model live for every body
+    // (§B2) without any policy-specific branch.
+    em.surface.surface_normal = result.surface_normal;
+    // Route progress from the ACCEPTED position, after this step's
+    // collision: a body held short by a wall has not arrived.
+    if let Some(route) = &mut em.motion.0 {
+        route.arrive(em.kin.pos);
+    }
+    result.events
+}
+
+// ---- Consumer-facing geometry / combat helpers (ports of the
+// matching the cluster component accessors.
 
 pub(crate) fn bark_anchor(kin: &ae::BodyKinematics) -> ae::Vec2 {
     kin.pos + ae::Vec2::new(0.0, -kin.size().y * 0.72 - 16.0)
@@ -539,11 +415,11 @@ pub(crate) trait SeedActorIntegrationTestExt:
         motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
         motion_frame: ae::MotionFrame,
     ) -> ambition_characters::actor::control::ActorControlFrame {
-        self.as_actor_mut()
-            .update(
+        update_actor(
+                &mut self.as_actor_mut(),
                 world,
                 dt,
-                pose_owned_externally,
+                BodyCondition { pose_owned_externally, ..Default::default() },
                 frame,
                 motion_model,
                 motion_frame,
@@ -552,10 +428,6 @@ pub(crate) trait SeedActorIntegrationTestExt:
                 ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
                 None,
                 &mut ambition_characters::actor::BodyCombat::default(),
-                // Not tumbling — a scratch harness body is not in a floor game.
-                false,
-                // In play — a scratch rig has no death window open.
-                false,
                 // A single-body rig: nobody to be solid to.
                 ae::BodyContactField::NONE,
                 None,

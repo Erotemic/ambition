@@ -1,7 +1,7 @@
 //! Movement integration and retained step facts for home bodies.
 
 use ambition_platformer2d_core as ae;
-use ambition_characters::actor::BodyCombat;
+use ambition_characters::actor::{BodyCombat, BodyCondition};
 use ambition_combat::attack_support::engine_input_from_actor_control;
 use ambition_combat::feel::FeelTuning;
 
@@ -21,17 +21,7 @@ pub(super) fn integrate_home_body(
     combat: &mut BodyCombat,
     invulnerable: ambition_characters::actor::Invulnerability,
     evading: bool,
-    // Is this body TUMBLING? The published projection
-    // (`BodyMotionFacts::tumbling`), read by the caller for the same reason
-    // `evading` beside it is. The post-hit gate needs it so a falling body's
-    // tech press is not deleted before the kernel can read it.
-    tumbling: bool,
-    // Whether participant rules have removed this body from play.
-    out_of_play: bool,
-    // Something else has this body's pose (`ae::PoseOwnedExternally`): a
-    // scripted transit, a saddle, a grab. The step still runs, and it gives
-    // the body no landing of its own. The same fact the actor road reads.
-    pose_owned_externally: bool,
+    condition: BodyCondition,
     hurtbox: &mut ae::CenteredAabb,
     frame_out: &mut BodyFrameOutput,
     motion_model: &mut ambition_platformer2d_core::movement::MotionModel,
@@ -64,7 +54,7 @@ pub(super) fn integrate_home_body(
         combat,
         clusters.shield,
         frame_dt,
-        tumbling,
+        condition.tumbling,
         // HELPLESS, from the ONE rule `trigger_moveset_moves` also asks — so
         // this body cannot be helpless to the movement kernel and not to the
         // move-start authority, which is exactly what it was.
@@ -83,12 +73,7 @@ pub(super) fn integrate_home_body(
         clusters,
         combat,
         axis_tuning,
-        out_of_play,
-        // A home body can be held: Mary-O in a pipe is (Jon, 2026-10-11:
-        // a landing sound and dust on each tick of the ride). This was a
-        // literal `false`, so the marker did nothing on the body a human
-        // drives.
-        pose_owned_externally,
+        condition.out_of_play,
         ae::MotionStepContext {
             admission: portal,
             world,
@@ -97,7 +82,7 @@ pub(super) fn integrate_home_body(
             facing_intent: actor_control.facing,
             dt: scaled_dt,
             contact: contact_field,
-            pose_owned_externally,
+            pose_owned_externally: condition.pose_owned_externally,
             // See the actor road's note: the same playback, asked whether this
             // body is mid-recovery so the grounded refresh does not refund it.
             recovery_commitment_outstanding:
@@ -126,7 +111,7 @@ pub(super) fn integrate_home_body(
         //
         // she goes on FALLING, which is the classic behaviour and now costs nothing: the body is
         // simply no longer teleported out from under its own death.
-        (!untouched && !out_of_play).then(|| BodyReset {
+        (!untouched && !condition.out_of_play).then(|| BodyReset {
             cause,
             origin: clusters.kinematics.pos,
         })

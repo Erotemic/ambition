@@ -23,7 +23,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
 | T15 | medium | medium | 80% | Hold a seen body one time |
-| T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -221,22 +220,6 @@ and one `SeenBody` in both the peer and the perceived actor, with the relation
 (`hostile`, `ally`, `provoker`) beside it. Also `captured` with `captured_for` is
 `Option<f32>`, and `holding_captive` with `pummels_landed` is `Option<Captive>`, as
 `BrainSnapshot` already has it.
-
-## T16. One condition of a body for its step
-
-`body/actors/update.rs` (`integrate_actor_body`, 24 parameters), `body/integration.rs`
-(`integrate_home_body`, 21), `body/movement.rs`,
-`ambition_characters/src/actor/body_step.rs` (`step_body`).
-
-**Now:** `tumbling`, `out_of_play` and `pose_owned_externally` go through each layer as
-three booleans in a row. `step_body` gets `pose_owned_externally` two times: as a
-parameter and in `MotionStepContext`. The actor road writes `false` in the context, and
-is correct only because `step_body` sets it.
-
-**Better:** `BodyCondition { tumbling, out_of_play, pose_owned_externally }`, made in
-one place for both roads, and no such parameter on `step_body`. `movement.rs` declares
-the 14 parameters two times for a trait with one implementation: remove the trait if
-nothing else needs it.
 
 ## T20. Gather the session roster one time
 

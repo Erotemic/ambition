@@ -42,8 +42,6 @@ fn travel_out_of_play(body: &mut ae::BodyClusterScratch, combat: &mut BodyCombat
             combat,
             &ae::MovementTuning::default(),
             true,
-            // This fixture steps a body nothing is holding.
-            false,
             ae::MotionStepContext {
                 admission: None,
                 world: &world,
@@ -113,8 +111,6 @@ fn stepped(
             &mut clusters,
             combat,
             &tuning,
-            false,
-            // This fixture steps a body nothing is holding.
             false,
             ae::MotionStepContext {
                 admission: None,
@@ -555,7 +551,6 @@ fn a_crumple_sags_then_collapses_into_the_floor_game() {
                 &mut clusters,
                 combat,
                 &tuning,
-                false,
                 false,
                 ae::MotionStepContext {
                     admission: None,

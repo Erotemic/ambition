@@ -52,10 +52,11 @@ fn a_body_that_grabs_a_ledge_turns_to_face_it() {
     let mut em = seed.as_actor_mut();
     let mut held = false;
     for _ in 0..4 {
-        em.update(
+        super::update_actor(
+            &mut em,
             &world,
             1.0 / 60.0,
-            false,
+            Default::default(),
             frame,
             &mut model,
             ae::MotionFrame::from_direction(ae::Vec2::new(0.0, 1.0), ae::GRAVITY),
@@ -63,8 +64,6 @@ fn a_body_that_grabs_a_ledge_turns_to_face_it() {
             ambition_combat::feel::FeelTuning::default().hitstun_control_scale,
             None,
             &mut ambition_characters::actor::BodyCombat::default(),
-            false,
-            false,
             ae::BodyContactField::NONE,
             None,
         );

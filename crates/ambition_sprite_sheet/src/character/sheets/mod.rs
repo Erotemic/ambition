@@ -65,8 +65,9 @@ pub struct CharacterSheetSpec {
     /// instead of flipping it. Empty for a sheet with no mirror rows, which is
     /// every symmetric character.
     mirror_slots: Vec<Option<usize>>,
-    /// The published sheet record and its frame layout.
-    pub(crate) record: SheetRecord,
+    /// The published sheet record and its frame layout. Shared: a fighter's
+    /// has thousands of rectangles, and each body and each effect holds a spec.
+    pub(crate) record: std::sync::Arc<SheetRecord>,
     frames: PreparedFrames,
     /// Used only by the fallback in [`sprite_render_size_scaled`], for a sheet
     /// that publishes no body (almost every sheet publishes one).
@@ -726,7 +727,7 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         page_images,
         anim_slots: anim_slots.into(),
         mirror_slots,
-        record: record.clone(),
+        record: std::sync::Arc::new(record.clone()),
         frames: PreparedFrames::new(record),
         collision_scale,
         feet_anchor_x,

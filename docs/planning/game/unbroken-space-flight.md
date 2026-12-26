@@ -1,6 +1,6 @@
 # From the ground to another planet with no cut
 
-**State:** steps 1 to 5 are BUILT (2026-12-26); the next one is step 6. Each step below is one commit, and each one can be the last.
+**State:** steps 1 to 6 are BUILT (2026-12-26). What is left is the flight of step 0 with the ship, and its numbers decide on step 7.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -114,42 +114,17 @@ rides, the other actors of the room are over the cloud: they are at the depth of
 
 ## Step 6: one speed round the planet
 
-At the top of a sky the picture goes round `m` times faster than the body flies. Here `h` is the height
-over the ground, `R` the radius, and `c` the curvature that `Bend::at` gives:
+**BUILT, 2026-12-26.** High in a sky the picture goes round the planet `round_factor` times faster
+than a body flies (3.45 at the top of the Western, 14.1 at the comet). What is there:
 
-```
-m(h) = 1 + h * c(h)      Western 1.0 at the bottom, 3.45 at the top; moon 10.8; comet 14.1
-```
+- `ambition.round_the_planet` (`sky/warp.rs`) slows the flight of each body in a sky, so that the
+  *picture* goes as fast on each course. It ends at once in another room. Warp multiplies with it.
+- Warp measures the speed in the picture, so it holds round the smallest planet.
+- `RoomSource::carried_motion` is the derivative of `carried`, and `ArrivalMomentum::Mapped` takes it.
+  A course does not bend at the boundary, and the speed does not jump.
 
-1. `sky.rs`: `pub fn round_factor(planet, h) -> f32`, from `Bend::at(..).curvature`.
-2. `warp.rs`, in `fly_between_planets`: in a sky, a body that flies gets a new effect source
-   `ambition.round_the_planet`, `Mul(s)` on `NumericAttribute::Flight`, for `HOLD`. With `u` the
-   direction of its velocity (`s = 1` below 1 px/s):
-
-   ```
-   s = 1 / sqrt((u.x * m)^2 + u.y^2)
-   ```
-
-   Then the speed in the *picture* is the same in each direction. Straight up, `s` is 1, so the climb is not slower.
-   It multiplies with warp. In another room, `end` it at once: do not wait for `HOLD`.
-3. **Correct `warp()` at the same time.** It stops warp for a body under 200 px/s. Round the comet the ship
-   would now fly at 58. Give it the speed in the picture: `Vec2::new(vel.x * m, vel.y).length()`.
-4. The velocity at a boundary. Replace `ArrivalMomentum::Turned(f32)` with `Mapped(Mat2)`, and
-   `RoomSource::turned` with `fn carried_motion(&self, from, to, arrival) -> Option<Mat2>`. With `turn` the
-   angle that `turned` gives now and `r` the distance to the middle of the planet:
-
-   ```
-   sky to space:  Mat2::from_angle(turn) * Mat2::from_diagonal(vec2(r / R, 1.0))
-   space to sky:  Mat2::from_diagonal(vec2(R / r, 1.0)) * Mat2::from_angle(turn)
-   ```
-
-   That is the derivative of `to_space` and `to_sky`, so the course does not bend at the boundary. Only
-   `commit.rs`, `authority.rs`, `definition.rs` and `sky.rs` use the old names.
-
-**Tests:** the two maps undo each other, and agree with a small step through `to_space`; the speed
-in space coordinates is the same within 3% over each boundary, for a course at 45 degrees. The test
-`a_flight_leaves_the_road_goes_round…` flies 0.4 of the ring high up, which now takes about three times longer: raise its
-limit of ticks, or make it go round lower down.
+Tests: `one_speed_round_each_planet`, `a_place_in_the_sky_is_one_place_in_space`, and the app's flights
+in `the_western_sky_leads_to_space_and_back.rs`, also under rewinds.
 
 ## Step 7, only if step 0's numbers ask for it: the next room is live already
 

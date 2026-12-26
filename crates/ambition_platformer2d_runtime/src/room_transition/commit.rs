@@ -611,10 +611,10 @@ impl RoomTransitionApplication<'_, '_> {
             });
         }
         let sources = room_set.sources().clone();
-        let turned = |member: &StagedRoomMember| {
+        let carried_motion = |member: &StagedRoomMember| {
             [member.left.as_str(), plan.room_id()]
                 .iter()
-                .find_map(|end| sources.owner_of(end)?.turned(&member.left, plan.room_id(), member.arrival_pos))
+                .find_map(|end| sources.owner_of(end)?.carried_motion(&member.left, plan.room_id(), member.arrival_pos))
         };
         let publication = plan.replace_live_world_restoring(
             &mut self.commands,
@@ -628,8 +628,8 @@ impl RoomTransitionApplication<'_, '_> {
                 material: member.material,
                 momentum: if !intent.edge_exit() {
                     ae::ArrivalMomentum::Reset
-                } else if let Some(turn) = turned(member) {
-                    ae::ArrivalMomentum::Turned(turn)
+                } else if let Some(map) = carried_motion(member) {
+                    ae::ArrivalMomentum::Mapped(map)
                 } else {
                     ae::ArrivalMomentum::Preserve
                 },

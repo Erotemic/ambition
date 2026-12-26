@@ -2836,7 +2836,7 @@ mod saddle_tests {
         use ae::movement::ArrivalMomentum;
         for (momentum, expected) in [
             (ArrivalMomentum::Preserve, Vec2::new(600.0, 0.0)),
-            (ArrivalMomentum::Turned(std::f32::consts::FRAC_PI_2), Vec2::new(0.0, 600.0)),
+            (ArrivalMomentum::Mapped(bevy::math::Mat2::from_angle(std::f32::consts::FRAC_PI_2)), Vec2::new(0.0, 600.0)),
             (ArrivalMomentum::Reset, Vec2::ZERO),
         ] {
             let mut world = bevy::prelude::World::new();

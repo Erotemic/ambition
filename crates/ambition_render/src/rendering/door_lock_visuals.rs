@@ -19,7 +19,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, RoomInstanceRoot, RoomVisual, SessionSpawnScope, SpawnSessionScopedExt,
     WorldSprite,
 };
-use ambition_platformer2d_world::rooms::{DoorLockKind, DoorLockPhase, DoorLockPhases, DoorLockRegistry};
+use ambition_platformer2d_world::rooms::{DoorLockKind, ShutterPhase, DoorLockPhases, DoorLockRegistry};
 use bevy::prelude::*;
 
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
@@ -42,7 +42,7 @@ pub struct DoorLockVisual {
     zone: String,
     part: DoorLockPart,
     /// The phase this lock was drawn in last (the bar sounds play on a change).
-    last: DoorLockPhase,
+    last: ShutterPhase,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -51,21 +51,6 @@ enum DoorLockPart {
     /// One half of a chain, from a corner to the middle.
     Chain(u8),
     Padlock,
-}
-
-/// How far open a lock looks, from 0 (shut) to 1 (open).
-fn openness(phase: DoorLockPhase, kind: &DoorLockKind) -> f32 {
-    use ambition_platformer2d_world::rooms::{BARS_DROP_SECS, BARS_RISE_SECS, KEY_LOCK_OPEN_SECS};
-    let rise = match kind {
-        DoorLockKind::Bars { .. } => BARS_RISE_SECS,
-        DoorLockKind::Key { .. } => KEY_LOCK_OPEN_SECS,
-    };
-    match phase {
-        DoorLockPhase::Locked => 0.0,
-        DoorLockPhase::Open => 1.0,
-        DoorLockPhase::Opening { elapsed } => (elapsed / rise).clamp(0.0, 1.0),
-        DoorLockPhase::Closing { elapsed } => 1.0 - (elapsed / BARS_DROP_SECS).clamp(0.0, 1.0),
-    }
 }
 
 fn parts_of(kind: &DoorLockKind, zone: ae::Aabb) -> Vec<DoorLockPart> {
@@ -166,10 +151,10 @@ pub fn sync_door_lock_visuals(
         if matches!(visual.part, DoorLockPart::Bar(0) | DoorLockPart::Padlock) {
             let key = matches!(kind, DoorLockKind::Key { .. });
             let started = match (visual.last, phase) {
-                (DoorLockPhase::Locked | DoorLockPhase::Closing { .. }, DoorLockPhase::Opening { .. }) => {
+                (ShutterPhase::Shut | ShutterPhase::Closing { .. }, ShutterPhase::Opening { .. }) => {
                     Some(if key { ambition_sfx::ids::WORLD_DOOR_PADLOCK_FALL } else { ambition_sfx::ids::WORLD_GATE_RISE })
                 }
-                (DoorLockPhase::Open | DoorLockPhase::Opening { .. }, DoorLockPhase::Closing { .. }) => Some(ambition_sfx::ids::WORLD_GATE_FALL),
+                (ShutterPhase::Open | ShutterPhase::Opening { .. }, ShutterPhase::Closing { .. }) => Some(ambition_sfx::ids::WORLD_GATE_FALL),
                 _ => None,
             };
             if let (Some(id), Some(sfx)) = (started, sfx.as_mut()) {
@@ -178,7 +163,7 @@ pub fn sync_door_lock_visuals(
             }
         }
         visual.last = phase;
-        match place(visual.part, *aabb, openness(phase, kind)) {
+        match place(visual.part, *aabb, kind.times().openness(phase)) {
             Some((centre, size, turn, alpha)) => {
                 *visibility = Visibility::Inherited;
                 art.set_size_and_color(Vec2::new(size.x, size.y), colour(visual.part).with_alpha(alpha));
@@ -199,7 +184,7 @@ pub fn sync_door_lock_visuals(
             if present.contains(&(*room, zone.clone(), part)) {
                 continue;
             }
-            let placed = place(part, *aabb, openness(phase, kind));
+            let placed = place(part, *aabb, kind.times().openness(phase));
             let (centre, size, turn, alpha) = placed.unwrap_or((aabb.center(), ae::Vec2::ONE, 0.0, 0.0));
             commands.spawn_session_scoped(
                 session_scope.in_room(Some(*room)),

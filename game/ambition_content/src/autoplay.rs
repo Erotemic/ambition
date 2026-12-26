@@ -406,7 +406,7 @@ fn play_ambition(
                     };
                     return;
                 }
-                if !gates.phases.allows_traversal(&zone.id) {
+                if !gates.phases.is_open(&zone.id) {
                     *order = AutopilotOrder::Idle;
                     return;
                 }

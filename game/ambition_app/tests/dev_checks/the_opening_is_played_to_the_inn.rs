@@ -239,12 +239,12 @@ pub(crate) fn dial_and_go(app: &mut App, terminal: &str, ring: &str, address: &s
     let report = app.world().resource::<GateNetworkState>().report_for(&subject, ring).cloned().expect("the dial is answered");
     assert!(report.outcome.is_ok(), "`{address}` answers from `{ring}`: {:?}", report.outcome.err().map(|why| why.kind()));
     for _ in 0..360 {
-        if app.world().resource::<GatePortalPhases>().allows_traversal(ring) {
+        if app.world().resource::<GatePortalPhases>().is_open(ring) {
             break;
         }
         app.update();
     }
-    assert!(app.world().resource::<GatePortalPhases>().allows_traversal(ring), "the ring `{ring}` opens");
+    assert!(app.world().resource::<GatePortalPhases>().is_open(ring), "the ring `{ring}` opens");
     let from = live_room(app);
     let opening = zone(app.world_mut(), ring);
     walk_to(&mut Keys::new(app), opening.center()).unwrap_or_else(|why| panic!("into the ring `{ring}`: {why}"));

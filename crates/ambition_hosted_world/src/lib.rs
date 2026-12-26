@@ -51,6 +51,7 @@
 //!
 //! The link is the caller's: `bevy_replicon` has no I/O of its own.
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use ambition_characters::actor::{BodyHealth, Corpse};
 use ambition_combat::components::DeathBeat;

@@ -10,7 +10,7 @@ use super::primitives::{PortalSprite, PropVisual};
 use super::sprite_frame::PreparedSpriteFrame;
 use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
 use ambition_time::PresentationTime;
-use ambition_platformer2d_world::rooms::{GatePortalPhase, GatePortalPhases, GatePortalRegistry};
+use ambition_platformer2d_world::rooms::{GatePortalPhases, GatePortalRegistry, ShutterPhase, GATE_PORTAL_TIMES};
 
 /// The part of a gate that a prop pictures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,7 +64,7 @@ pub fn sync_portal_sprite_visibility(
     for (entity, zone_id) in gates.of(GatePart::Membrane) {
         let entity = *entity;
         let Ok((mut vis, marker)) = sprites.get_mut(entity) else { continue };
-        let target_visibility = if phases.phase(zone_id).portal_sprite_visible() {
+        let target_visibility = if phases.phase(zone_id) != ShutterPhase::Shut {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -84,7 +84,7 @@ pub fn sync_portal_sprite_visibility(
 /// Drive gate-portal animation from its phase.
 ///
 /// `opening` and `closing` are drawn from the phase's own progress
-/// ([`GatePortalPhase::sequence_progress`]), so the membrane is full size on
+/// ([`ambition_platformer2d_world::rooms::ShutterTimes::progress`]), so the membrane is full size on
 /// the tick traversal opens and gone on the tick it closes. `stable` loops on
 /// the sheet clock. `PortalSprite` excludes these entities from generic
 /// character/prop animation, so this system exclusively owns their animator and
@@ -107,19 +107,19 @@ pub fn sync_portal_sprite_animation(
         // The ripple of the gate in this sprite's own room.
         let ripple = passages.as_ref().and_then(|passages| passages.gate_ripple(rooms.of(entity), zone_id));
         match (phase, ripple) {
-            (GatePortalPhase::Off, _) => continue,
-            (GatePortalPhase::Opening { .. }, _) => {
+            (ShutterPhase::Shut, _) => continue,
+            (ShutterPhase::Opening { .. }, _) => {
                 animator.request_clip(["opening"], CharacterAnim::Idle);
             }
-            (GatePortalPhase::On, Some((row, _))) => animator.request_clip([row], CharacterAnim::Walk),
-            (GatePortalPhase::On, None) => animator.request(CharacterAnim::Walk),
-            (GatePortalPhase::Closing { .. }, _) => {
+            (ShutterPhase::Open, Some((row, _))) => animator.request_clip([row], CharacterAnim::Walk),
+            (ShutterPhase::Open, None) => animator.request(CharacterAnim::Walk),
+            (ShutterPhase::Closing { .. }, _) => {
                 animator.request_clip(["closing"], CharacterAnim::Run);
             }
         }
         match (phase, ripple) {
-            (GatePortalPhase::On, Some((_, progress))) => animator.slave_clip_to(Some(progress)),
-            _ => animator.slave_clip_to(phase.sequence_progress()),
+            (ShutterPhase::Open, Some((_, progress))) => animator.slave_clip_to(Some(progress)),
+            _ => animator.slave_clip_to(GATE_PORTAL_TIMES.progress(phase)),
         }
         advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
     }
@@ -149,7 +149,7 @@ pub fn sync_portal_ring_animation(
         let Ok((mut binding, mut animator, marker)) = rings.get_mut(entity) else { continue };
         let phase = phases.phase(zone_id);
         let opening = match phase {
-            GatePortalPhase::Opening { .. } => phase.sequence_progress(),
+            ShutterPhase::Opening { .. } => GATE_PORTAL_TIMES.progress(phase),
             _ => None,
         };
         if marker.is_none() {
@@ -502,7 +502,7 @@ mod tests {
         (app, ring, charge)
     }
 
-    fn step(app: &mut App, phase: GatePortalPhase) {
+    fn step(app: &mut App, phase: ShutterPhase) {
         *app.world_mut()
             .resource_mut::<GatePortalPhases>()
             .phase_mut(ZONE) = phase;
@@ -594,15 +594,15 @@ mod tests {
         for (progress, frame) in [(0.0, 0), (0.25, 7), (0.5, 15), (0.95, 28)] {
             step(
                 &mut app,
-                GatePortalPhase::Opening {
-                    elapsed: progress * ambition_platformer2d_world::rooms::PORTAL_OPENING_DURATION_SECS,
+                ShutterPhase::Opening {
+                    elapsed: progress * ambition_platformer2d_world::rooms::GATE_PORTAL_TIMES.open_s,
                 },
             );
             let (index, rotation) = drawn(&app, ring);
             assert_eq!(index, charge[frame], "opening at {progress}: charge frame {frame}");
             assert_eq!(rotation, Quat::IDENTITY, "the sprite turned at {progress}");
         }
-        step(&mut app, GatePortalPhase::On);
+        step(&mut app, ShutterPhase::Open);
         let (index, rotation) = drawn(&app, ring);
         assert!(!charge.contains(&index), "an open portal's ring is back on its idle row");
         assert_eq!(rotation, Quat::IDENTITY);
@@ -660,10 +660,10 @@ mod tests {
             .id();
         #[cfg(feature = "card_view")]
         {
-            step(&mut app, GatePortalPhase::Opening { elapsed: 0.0 });
+            step(&mut app, ShutterPhase::Opening { elapsed: 0.0 });
             app.world_mut().entity_mut(membrane).remove::<(Sprite, bevy::sprite::Anchor)>();
         }
-        step(&mut app, GatePortalPhase::On);
+        step(&mut app, ShutterPhase::Open);
         let world = app.world();
         #[cfg(not(feature = "card_view"))]
         let sprite = world.get::<Sprite>(membrane).unwrap();

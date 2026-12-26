@@ -134,7 +134,7 @@ pub fn run_gate_network(
         }
     }
     if let Some(phases) = phases.as_deref() {
-        state.release_closed(|ring| phases.phase(ring) == ambition_platformer2d_world::rooms::GatePortalPhase::Off);
+        state.release_closed(|ring| phases.phase(ring) == ambition_platformer2d_world::rooms::ShutterPhase::Shut);
     }
     let dt = world_time.sim_dt();
     if dt > 0.0 && !state.links.is_empty() {

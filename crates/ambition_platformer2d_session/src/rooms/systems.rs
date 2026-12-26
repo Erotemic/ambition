@@ -11,10 +11,75 @@ use bevy::prelude::{Entity, MessageWriter, Query, Res, ResMut, Without};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_world::rooms::{
     GatePortalPhases, GatePortalRegistry, LoadingZoneActivation, RoomSet,
-    RoomSfxId,
-    tick_gate_portal_phase,
+    RoomSfxId, ShutterPhase, ShutterTimes, ShutterWrites, ZoneShutters, GATE_PORTAL_TIMES,
 };
 use ambition_time::WorldTime;
+
+/// What each tick of the shutters reads: the clock, the live rooms, and
+/// whether one room replays.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ShutterTick<'w, 's> {
+    world_time: Res<'w, WorldTime>,
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>>,
+    replay: Option<Res<'w, ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    tick: Option<Res<'w, ambition_time::SimTick>>,
+}
+
+/// What a shutter that no tick has reached does.
+enum FirstTick {
+    /// It is shut, and opens in its own time.
+    Runs,
+    /// It is where its command puts it, with no animation.
+    Settles,
+}
+
+impl ShutterTick<'_, '_> {
+    /// Advance each zone's shutter toward what `wants_open` answers for the
+    /// room that has the zone. During a room replay only that room's shutters
+    /// tick (`RoomReplay::allows`): the other rooms already ran these ticks.
+    /// Each change goes to `log`, so a rewind of the room puts its phases back
+    /// before the replay runs them again.
+    ///
+    /// The scaled dt lets a pause, a hitstop and bullet time slow a shutter
+    /// with everything else. No shutter reads another one's phase, so the
+    /// order of the zones decides nothing.
+    fn advance<'z>(
+        &self,
+        zones: impl Iterator<Item = (&'z String, ShutterTimes)>,
+        first: FirstTick,
+        wants_open: impl Fn(&str, Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>) -> bool,
+        shutters: &mut ZoneShutters,
+        mut log: Option<&mut ShutterWrites>,
+    ) {
+        let dt = self.world_time.sim_dt();
+        if dt <= 0.0 {
+            return;
+        }
+        let live_specs = self.rooms.as_ref().map(|rooms| rooms.live_specs()).unwrap_or_default();
+        for (zone_id, times) in zones {
+            let owner = live_specs
+                .iter()
+                .find(|(_, spec)| spec.loading_zones.iter().any(|zone| &zone.id == zone_id))
+                .map(|(live, _)| *live);
+            if self.replay.as_ref().is_some_and(|replay| !replay.allows(owner)) {
+                continue;
+            }
+            let wants_open = wants_open(zone_id, owner);
+            let before = shutters.phases.get(zone_id).copied();
+            let phase = shutters.phase_mut(zone_id);
+            match (before, &first) {
+                (None, FirstTick::Settles) => *phase = ShutterPhase::settled(wants_open),
+                _ => times.tick(phase, wants_open, dt),
+            }
+            if before == Some(*phase) {
+                continue;
+            }
+            if let (Some(log), Some(room), Some(tick)) = (log.as_deref_mut(), owner, self.tick.as_deref()) {
+                log.record(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }, zone_id, before);
+            }
+        }
+    }
+}
 
 /// Advance every registered portal's phase based on its controlling
 /// switch's state + the per-phase timer. Pure state update — sprite
@@ -22,8 +87,8 @@ use ambition_time::WorldTime;
 ///
 /// The switch's "true / false" state is what tells the portal what
 /// it *should* be doing (boot or shutdown); the portal still runs
-/// its own one-shot Opening / Closing animations between Off and
-/// On, so the traversal check (only `On` allows it) remains stable
+/// its own one-shot Opening / Closing animations between Shut and
+/// Open, so the traversal check (only `Open` allows it) remains stable
 /// even when the switch flickers.
 ///
 /// this runs in the SIM schedule — `GgrsSchedule` under the shipped
@@ -34,14 +99,8 @@ use ambition_time::WorldTime;
 /// the portal opens on a different frame for each peer, and
 /// `detect_room_transition_system` below turns that into a room transition one
 /// peer takes and the other refuses.
-///
-/// A portal belongs to the live room whose spec has its zone. During a room
-/// replay only that room's portals tick (`RoomReplay::allows`): the other
-/// rooms already ran these ticks. Each change is logged in
-/// `GatePortalPhasesInRooms`, so a rewind of the room puts its phases back
-/// before the replay runs them again.
 pub fn tick_portal_phases_system(
-    world_time: Res<WorldTime>,
+    shutters: ShutterTick,
     // A switch as the portal's room reads it: its own held write where
     // rooms rewind alone (CW3), or the save's.
     (save, held_save): (
@@ -51,106 +110,47 @@ pub fn tick_portal_phases_system(
     portals: Res<GatePortalRegistry>,
     network: Res<ambition_platformer2d_world::rooms::GateNetworkState>,
     mut phases: ResMut<GatePortalPhases>,
-    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-    tick: Option<Res<ambition_time::SimTick>>,
     mut log: Option<ResMut<ambition_platformer2d_world::rooms::GatePortalPhasesInRooms>>,
 ) {
-    // Scaled dt — pause / hitstop / bullet-time naturally freezes
-    // or slows the portal boot/shutdown sequence so the ring spin
-    // and one-shot anims stay in sync with everything else.
-    let dt = world_time.sim_dt();
-    if dt <= 0.0 {
-        return;
-    }
-    // iteration order over the authored map is arbitrary and that is FINE:
-    // each portal's tick reads only its own switch and writes only its own
-    // phase, so no portal can observe another's update. Nothing here folds an
-    // order-dependent accumulator.
-    let live_specs = rooms.as_ref().map(|rooms| rooms.live_specs()).unwrap_or_default();
-    let owner_of = |zone_id: &str| {
-        live_specs
-            .iter()
-            .find(|(_, spec)| spec.loading_zones.iter().any(|zone| zone.id == zone_id))
-            .map(|(live, _)| *live)
-    };
-    for (zone_id, config) in portals.iter() {
-        let owner = owner_of(zone_id);
-        if replay.as_ref().is_some_and(|replay| !replay.allows(owner)) {
-            continue;
-        }
-        let commanded_on = match &config.command {
-            ambition_platformer2d_world::rooms::GatePortalCommand::Switch(switch) => held_save.read_in(
+    use ambition_platformer2d_world::rooms::GatePortalCommand;
+    shutters.advance(
+        portals.iter().map(|(zone, _)| (zone, GATE_PORTAL_TIMES)),
+        FirstTick::Runs,
+        |zone_id, owner| match portals.command(zone_id) {
+            Some(GatePortalCommand::Switch(switch)) => held_save.read_in(
                 owner,
                 &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Switch(switch.clone()),
                 save.data().switch(switch),
             ),
-            ambition_platformer2d_world::rooms::GatePortalCommand::Dialed => {
-                network.holds_open(zone_id)
-            }
-        };
-        let before = phases.phases.get(zone_id).copied();
-        let phase = phases.phase_mut(zone_id);
-        tick_gate_portal_phase(phase, commanded_on, dt);
-        if before == Some(*phase) {
-            continue;
-        }
-        if let (Some(log), Some(room), Some(tick)) = (log.as_deref_mut(), owner, tick.as_deref()) {
-            log.record(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }, zone_id, before);
-        }
-    }
+            Some(GatePortalCommand::Dialed) => network.holds_open(zone_id),
+            None => false,
+        },
+        &mut phases,
+        log.as_deref_mut().map(|log| &mut **log),
+    );
 }
 
 /// Advance every door lock's phase toward what its condition asks this tick
-/// (`DoorLockWants`, asked just before by `ask_door_lock_conditions`), the
-/// way [`tick_portal_phases_system`] advances portals: in the sim schedule,
-/// only the replayed room's locks during a room replay, and each change
-/// logged in `DoorLockPhasesInRooms` so a rewind of the room puts it back.
+/// (`DoorLockWants`, asked just before by `ask_door_lock_conditions`), in the
+/// sim schedule as the portals are.
 ///
 /// A lock seen for the first time starts where its condition puts it, open
 /// or shut, with no animation: a room entered, or a session loaded, with its
 /// bars already up shows them up.
 pub fn tick_door_lock_phases_system(
-    world_time: Res<WorldTime>,
+    shutters: ShutterTick,
     locks: Res<ambition_platformer2d_world::rooms::DoorLockRegistry>,
     wants: Option<Res<ambition_platformer2d_world::rooms::DoorLockWants>>,
     mut phases: ResMut<ambition_platformer2d_world::rooms::DoorLockPhases>,
-    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-    tick: Option<Res<ambition_time::SimTick>>,
     mut log: Option<ResMut<ambition_platformer2d_world::rooms::DoorLockPhasesInRooms>>,
 ) {
-    use ambition_platformer2d_world::rooms::DoorLockPhase;
-    let dt = world_time.sim_dt();
-    if dt <= 0.0 {
-        return;
-    }
-    let live_specs = rooms.as_ref().map(|rooms| rooms.live_specs()).unwrap_or_default();
-    let owner_of = |zone_id: &str| {
-        live_specs
-            .iter()
-            .find(|(_, spec)| spec.loading_zones.iter().any(|zone| zone.id == zone_id))
-            .map(|(live, _)| *live)
-    };
-    for (zone_id, lock) in locks.iter() {
-        let owner = owner_of(zone_id);
-        if replay.as_ref().is_some_and(|replay| !replay.allows(owner)) {
-            continue;
-        }
-        let wants_open = wants.as_ref().and_then(|wants| wants.by_zone.get(zone_id)).copied().unwrap_or(false);
-        let before = phases.phases.get(zone_id).copied();
-        let phase = phases.phase_mut(zone_id);
-        match before {
-            None => *phase = if wants_open { DoorLockPhase::Open } else { DoorLockPhase::Locked },
-            Some(_) => ambition_platformer2d_world::rooms::tick_door_lock_phase(phase, lock, wants_open, dt),
-        }
-        if before == Some(*phase) {
-            continue;
-        }
-        if let (Some(log), Some(room), Some(tick)) = (log.as_deref_mut(), owner, tick.as_deref()) {
-            log.record(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }, zone_id, before);
-        }
-    }
+    shutters.advance(
+        locks.iter().map(|(zone, lock)| (zone, lock.times())),
+        FirstTick::Settles,
+        |zone_id, _| wants.as_ref().and_then(|wants| wants.by_zone.get(zone_id)).copied().unwrap_or(false),
+        &mut phases,
+        log.as_deref_mut().map(|log| &mut **log),
+    );
 }
 
 // The cooldown has one countdown for each seat the detector visits.

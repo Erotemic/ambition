@@ -18,7 +18,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
-| T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
@@ -108,32 +107,6 @@ and Modifier. Axes, aims and `fire` stay as fields.
 
 ⛔ Settle S82 first: it is a fault of the same kind of change. A verb that has a rule
 of its own must have one writer.
-
-## T5. One timed shutter for gate portals and door locks
-
-`crates/ambition_platformer2d_world/src/rooms/gate_portal.rs`, `door_lock.rs`;
-`crates/ambition_platformer2d_session/src/rooms/systems.rs`.
-
-**Now:** `GatePortalPhase` (`Off`, `Opening`, `On`, `Closing`) and `DoorLockPhase`
-(`Locked`, `Opening`, `Open`, `Closing`) are one type with two names. The tick, the map
-of phases, the write log for a rewind, the checksum, the registration and the tick
-system are also there two times. `DoorLockKind::closes` returns `true` always, and the
-comment on `Closing` ("a key lock never closes") is false.
-
-**Better:**
-
-```rust
-pub enum ShutterPhase { #[default] Shut, Opening { elapsed: f32 }, Open, Closing { elapsed: f32 } }
-pub struct ShutterTimes { pub open_s: f32, pub close_s: f32 }
-pub struct ZoneShutters<K> { /* phases, writes, PhantomData<K> */ }
-```
-
-Two differences stay as data: the times, and that a lock starts at its end state when
-it is seen for the first time.
-
-**Gain:** about 200 lines, and a third shutter costs one row. **Risk:** about 70
-mentions to rename. The rollback bytes can stay as they are: both use the tags 0 to 3
-in this order.
 
 ## T12. One value for an evade
 

@@ -1220,12 +1220,12 @@ fn a_rewind_across_the_portal_opening_window_restores_the_confirmed_phase() {
     tick_n(&mut confirmed_app, 16);
     let confirmed = phases(&confirmed_app).phase(ZONE);
     assert!(
-        matches!(confirmed, GatePortalPhase::Opening { .. }),
+        matches!(confirmed, ShutterPhase::Opening { .. }),
         "frame 16 must still be mid-open or this fixture cannot see a divergence; \
          got {confirmed:?}"
     );
     assert!(
-        !confirmed.allows_traversal(),
+        !confirmed.is_open(),
         "a mid-open gate must refuse traversal — that refusal is the decision \
          this state feeds"
     );

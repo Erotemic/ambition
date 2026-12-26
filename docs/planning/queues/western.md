@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** the gate guards at a gate (2026-12-25, session yardrat-agent-1).
+**In hand:** the fight on the moving train in the story (2026-12-25, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -172,7 +172,7 @@ waits only for the items named here.
 | Part | Needs | Leaves behind |
 |---|---|---|
 | The trip for help | nothing: the field site and its research are there | Math Town as a real visit |
-| The gate operation and its result | the parts above | Two gate towns that stay changed |
+| The gate operation and its result (the checkpoint and its three guards stand at the Iron Road gate, `capital.checkpoint`) | the parts above | Two gate towns that stay changed |
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.
@@ -218,12 +218,6 @@ Alternate: one railway or place item, one story part.
 
 ## Requests
 
-- **Put the gate guards at a gate** (agent 3's fight; the story's gate
-  operation). Copy the three `EnemySpawn` rows and the drain from the practice
-  room (`generators/gate_guard_practice/make_specs.py`). Keep the distances: a
-  guard notices a body up to 360 px away, through walls, and the one at the
-  post up to 480 px. The post guard stands at the lip of the post, or its shots
-  end in the post.
 - **Put the fight on the moving train in the story** (agent 3's fight). Copy
   the cars, the outlaws and the strip under the train from
   `generators/train_fight_practice/make_specs.py`, and the two `train_fight_*`

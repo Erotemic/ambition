@@ -1256,6 +1256,38 @@ Margin: Books on the left, papers on the right. The bench is for people who are 
     Margin: The trains are on time, water is up a coin, and there's a letter from a man who says the moon is following him. I print his every week. It is.
 -> ‹go›
 ===
+title: capital_gate_officer
+---
+<<present_speaker "npc_authority_patrol">>
+Officer: Going through? One declaration each. Name, address, reason, and anything in your pockets that might surprise me.
+-> What if I don't have a reason?
+    Officer: Then you write "none", and I stamp it "insufficient", and you go back to the end of the line. I don't make the form. I've written to them about the form.
+-> Where do they all go?
+    Officer: Up the line, by rail. Somebody reads them. I think of them as very careful letters to a person who never writes back.
+-> Whose street is this?
+    Officer: The city's. Up to that bolt. Past the bolt it's ours. There's been talk about the bolt.
+-> ‹go›
+===
+title: capital_gate_trooper
+---
+<<present_speaker "npc_authority_soldier">>
+Trooper: The arm's up. When the arm's up you can walk. I still have to say so.
+-> Has it ever been down?
+    Trooper: Once. For a parade. Theirs, not ours. We were told it sent a message. A man hung his washing on it.
+-> Do people here like you?
+    Trooper: The baker charges me double and gives me the big one. I haven't worked out what that means.
+-> ‹go›
+===
+title: capital_gate_lookout
+---
+<<present_speaker "npc_authority_soldier_female">>
+Lookout: You're not meant to be up here. Good view, though.
+-> What are you looking for?
+    Lookout: Trouble. So far it's mostly been hats. The gate takes them off when it opens.
+-> Quiet post?
+    Lookout: They used to wave. Then a locomotive went missing, with our stencil on the paperwork. Now they look at the bolts.
+-> ‹go›
+===
 title: capital_vendor
 ---
 <<present_speaker "npc_capital_vendor">>

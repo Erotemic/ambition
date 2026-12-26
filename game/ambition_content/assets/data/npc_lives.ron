@@ -462,6 +462,8 @@
         ),
     },
     friend_groups: {
+        // Who strikes one gate guard fights the others.
+        "authority_gate_guards": ["npc_authority_soldier", "npc_authority_soldier_female", "npc_authority_patrol"],
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
             "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",

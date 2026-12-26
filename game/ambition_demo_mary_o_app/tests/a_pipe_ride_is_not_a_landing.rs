@@ -141,10 +141,10 @@ fn boot() -> App {
 
 /// Ride each tube of 1-1, down and then up, and say what each ride wrote.
 fn each_ride_of_1_1_is_quiet(app: &mut App, form: &str) {
-    let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+    let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
     assert_eq!(tubes.len(), 2, "premise: 1-1 has a tube down and a tube up");
     for tube in tubes {
-        let ride = ride(app, tube);
+        let ride = ride(app, &tube);
         let (link, ticks, landed, puffs) = (&tube.link, ride.ticks, ride.landings, ride.puffs);
         assert!(ticks > 15, "premise: the {form} Mary-O rode `{link}` ({ticks} frames in the transit)");
         assert_eq!(landed, 0, "{form}, `{link}`: {landed} landing cues in the {ticks} ticks of one ride");
@@ -168,7 +168,7 @@ fn the_ride_down_is_quiet_when_a_frame_is_not_a_tick() {
         for _ in 0..30 {
             step(&mut app, ControlFrame::default());
         }
-        let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+        let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
         let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
         let ride = ride(&mut app, down);
         let rate = (1.0 / frame_s).round();
@@ -222,7 +222,7 @@ fn a_second_player_goes_down_the_pipe() {
             control.0 = ActorControlFrame { locomotion: ae::LocalAxes::from_vec(ae::Vec2::new(0.0, 1.0)), ..Default::default() };
         }
     }).after(Platformer2dSimulationPhase::CoreSimulation).before(Platformer2dSimulationPhase::GameplayEffects));
-    let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+    let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
     let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
     let band = down.entrance.mouth_band();
     let (_, size) = player_body(&mut app);

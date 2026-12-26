@@ -93,6 +93,7 @@ mod tests {
             contact: ae::Vec2::ZERO,
         });
         app.update();
+        app.update();
 
         let answers: Vec<String> = app
             .world_mut()
@@ -154,6 +155,7 @@ mod tests {
                 contact: ae::Vec2::ZERO,
             });
             app.update();
+            app.update();
             let messages = app
                 .world()
                 .resource::<bevy::ecs::message::Messages<ActorActionMessage>>();
@@ -194,6 +196,7 @@ mod tests {
             hitbox: attacker,
             contact: ae::Vec2::ZERO,
         });
+        app.update();
         app.update();
 
         let answered = app
@@ -298,6 +301,8 @@ mod tests {
             let defender = app.world_mut().spawn(playback).id();
             let attacker = app.world_mut().spawn_empty().id();
             app.world_mut().write_message(ParriedBodyHit { defender, attacker, hitbox: attacker, contact: ae::Vec2::ZERO });
+            // The answer is held on the first tick and pressed on the second.
+            app.update();
             app.update();
             let answers: Vec<(bool, String)> = app
                 .world_mut()

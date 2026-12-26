@@ -347,6 +347,7 @@ fn publish_mary_o_readouts(
     // The name is the body's own (`ActorIdentity`, from her catalog's
     // `display_name`), so a rename in the catalog reaches the HUD.
     bodies: bevy::prelude::Query<(
+        bevy::prelude::Entity,
         &ambition_platformer2d::combat::actor_tuning::ActorConfig,
         &ambition_platformer2d::characters::actor::BodyHealth,
         &ambition_platformer2d::engine_core::BodyKinematics,
@@ -367,14 +368,15 @@ fn publish_mary_o_readouts(
     let her_room = player.single().ok().and_then(|her| live.of(her));
     let flag = sequences.iter().find(|(room, _)| Some(**room) == her_room).map(|(_, sequence)| sequence);
     let boss = her.single().ok().and_then(|her| {
-        bodies.iter().find(|(config, health, kin, _)| {
+        bodies.iter().find(|(body, config, health, kin, _)| {
             crate::void_lizard::is_void_lizard_brain(&config.brain)
+                && live.of(*body) == her_room
                 && health.alive()
                 && (kin.pos.x - her.pos.x).abs() <= crate::void_lizard::SIGHT
         })
     });
     match boss {
-        Some((_, health, _, identity)) => readouts.set(
+        Some((_, _, health, _, identity)) => readouts.set(
             BOSS_HUD_SLOT,
             ambition_platformer2d::platformer::gameplay_presentation::HudReadout::gauge(
                 identity.name.to_uppercase(),

@@ -341,12 +341,17 @@ pub fn install_for_actor_think(app: &mut App) {
 
 /// The bodies that hold an item an entry of `port` is bound to, in an order
 /// a rewind reproduces (the body's simulation identity, then its entity),
-/// each with its trigger value.
+/// each with its trigger value and whether it presses Blink.
+///
+/// A body that cannot act ([`ActionLocks`](ambition_combat::attack_support::ActionLocks))
+/// presses nothing. It stays in the list, so its item gets the IDLE calls that
+/// end what it holds.
 #[allow(clippy::type_complexity)]
 fn wielders_bound_to(
     port: &ambition_extension_sdk::PortKey,
     admitted: &AdmittedExtensions,
     driven: &ambition_platformer2d_interaction::DrivenBodies,
+    locks: &ambition_combat::attack_support::ActionLocks,
     wielders: &Query<(
         Entity,
         &ActorControl,
@@ -359,7 +364,7 @@ fn wielders_bound_to(
         Option<&crate::ability_cooldown::AbilityCooldown>,
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
-) -> Vec<(Entity, String, ambition_characters::actor::control::ActorControlFrame, Wielder)> {
+) -> Vec<(Entity, String, bool, Wielder)> {
     let bound = admitted.0.bound_on(port);
     if bound.is_empty() {
         return Vec::new();
@@ -376,8 +381,9 @@ fn wielders_bound_to(
         .into_iter()
         .map(|(entity, control, held, kin, frame, bank, id, counts, cooldown, model)| {
             let c = control.0;
+            let locked = locks.locked(entity);
             let wielder = wielder_of(
-                c.melee_pressed() && !c.shield_held(),
+                c.melee_pressed() && !c.shield_held() && !locked,
                 driven.contains(&entity),
                 &c,
                 kin,
@@ -387,7 +393,7 @@ fn wielders_bound_to(
                 cooldown,
                 model,
             );
-            (entity, held.id().to_owned(), c, wielder)
+            (entity, held.id().to_owned(), c.blink_pressed() && !locked, wielder)
         })
         .collect()
 }
@@ -446,6 +452,9 @@ pub fn technique_module_routes(admitted: &ambition_extension_host::Admitted) -> 
 /// invocations until its records are initial again. Without them its entry
 /// is not called, and what it holds (a pinned row, a held ray) never ends.
 ///
+/// A body that cannot act does not press, hold or let go of a slot. Its entries
+/// get the IDLE call, so what one holds (a ray, a choice) ends.
+///
 /// Whether a technique has a module route is the admission's prepared
 /// dispatch, the relation the technique link checked every binding against.
 #[allow(clippy::type_complexity)]
@@ -453,6 +462,7 @@ pub fn queue_technique_uses(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     users: Query<(
         Entity,
         &ActorControl,
@@ -502,7 +512,9 @@ pub fn queue_technique_uses(
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))
     });
     for ((entity, control, _, kin, frame, bank, id, counts, cooldown, model, _), uses) in using {
+        let locked = locks.locked(entity);
         for (technique, edge) in uses {
+            let edge = if locked { ambition_platformer2d_core::Edge::NONE } else { edge };
             let used = TechniqueUse {
                 held: edge.held,
                 released: edge.released,
@@ -531,6 +543,7 @@ pub fn queue_wielded_uses(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     wielders: Query<(
         Entity,
         &ActorControl,
@@ -544,7 +557,7 @@ pub fn queue_wielded_uses(
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
 ) {
-    for (entity, item, _, wielder) in wielders_bound_to(&WieldedUsePort::KEY, &admitted, &driven, &wielders) {
+    for (entity, item, _, wielder) in wielders_bound_to(&WieldedUsePort::KEY, &admitted, &driven, &locks, &wielders) {
         let idle = !wielder.pressed;
         invocations.trigger::<WieldedUsePort>(&WIELDED_USE, item, entity, None, idle, wielder);
     }
@@ -557,6 +570,7 @@ pub fn queue_wielded_alternates(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     wielders: Query<(
         Entity,
         &ActorControl,
@@ -570,8 +584,8 @@ pub fn queue_wielded_alternates(
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
 ) {
-    for (entity, item, control, wielder) in wielders_bound_to(&WieldedAlternatePort::KEY, &admitted, &driven, &wielders) {
-        let idle = !control.blink_pressed();
+    for (entity, item, blinks, wielder) in wielders_bound_to(&WieldedAlternatePort::KEY, &admitted, &driven, &locks, &wielders) {
+        let idle = !blinks;
         invocations.trigger::<WieldedAlternatePort>(&WIELDED_USE, item, entity, None, idle, wielder);
     }
 }

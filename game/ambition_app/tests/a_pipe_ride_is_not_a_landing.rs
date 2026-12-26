@@ -59,7 +59,7 @@ fn the_ride_down_a_pipe_writes_no_landing_cue_in_the_flagship() {
     for _ in 0..120 {
         step(&mut app, ControlFrame::default());
     }
-    let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+    let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
     let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
     let band = down.entrance.mouth_band();
     let (_, size) = player_body(&mut app);

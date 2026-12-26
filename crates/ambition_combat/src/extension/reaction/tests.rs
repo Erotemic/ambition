@@ -135,9 +135,10 @@ fn parry(app: &mut App, defender: Entity, attacker: Entity) {
     });
 }
 
-/// The presses this tick gave: on whom, which technique, with which params.
+/// The presses this tick's parries give at the head of the next: on whom, which technique, with which params.
 fn presses(app: &mut App) -> Vec<(Entity, String, ParamValue)> {
     app.world_mut().run_schedule(Sim);
+    app.world_mut().run_system_cached(press_parry_answers).unwrap();
     app.world_mut()
         .resource_mut::<bevy::ecs::message::Messages<ActorActionMessage>>()
         .drain()

@@ -11,7 +11,7 @@
                     prefixes: ["polygon_brawler", "pugnacious_polygon"],
                 )),
                 moveset: Some((
-                    verbs: {"special_forward": "npc_fia_dragon_dash"},
+                    verbs: {"special_forward": "npc_fia_dragon_dash", "special_down": "npc_fia_redirect"},
                     moves: [
                         (
                             id: "npc_fia_jab",
@@ -289,22 +289,80 @@
                             landing_lag_s: Some(0.2),
                         ),
                         (
-                            id: "npc_fia_ground_slam",
+                            id: "npc_fia_smash_down",
                             display_name: Some("Kickstand"),
                             clip: (clip: "smash_down"),
-                            duration_s: 0.65,
+                            duration_s: 0.62,
                             windows: [
-                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.0),
-                                (start_s: 0.2, end_s: 0.2833, tag: Active, motion_scale: 0.0, volumes: [(
-                                    shape: Rect(offset: (0.0, 21.0), half_extents: (36.0, 12.0)),
-                                    damage: 9, knockback: 215.0, launch_dir: Some((0.2, -1.0)),
+                                (start_s: 0.0, end_s: 0.2, tag: Startup),
+                                (start_s: 0.2, end_s: 0.2833, tag: Active, volumes: [(
+                                    shape: Rect(offset: (0.0, 17.0), half_extents: (36.0, 13.0)),
+                                    damage: 13, knockback: 142.0, knockback_growth: Some(2.82),
+                                    launch_dir: Some((0.8, -0.6)),
                                     // The ring below draws it.
                                     depicted_by_owner: true,
                                 )]),
-                                (start_s: 0.2833, end_s: 0.65, tag: Recovery, motion_scale: 0.38),
+                                (start_s: 0.2833, end_s: 0.62, tag: Recovery),
                             ],
                             events: [(at_s: 0.2, kind: Vfx(effect: "void_collapse_ring", by_form: {"npc_fia": "fia_ground_pulse"}, at: (0.0, 26.0), scale: 1.35, sfx: Some("vfx.generic_action.release_ring")))],
-                            gates: (stance: Grounded),
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.75,
+                            move_charge: Some((hold_at_s: 0.12, max_hold_s: 1.0)),
+                        ),
+                        // An idler gear changes the direction of a turn and adds
+                        // nothing to it. She takes the blow on her lead palm and leads
+                        // the attacker past her, so the two change sides. It does
+                        // little damage: what she wins is their back. A shot goes back
+                        // where it came from.
+                        (
+                            id: "npc_fia_redirect",
+                            display_name: Some("Idler Gear"),
+                            clip: (clip: "fia_redirect", fallbacks: ["parry"]),
+                            duration_s: 0.56,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.05, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.05, end_s: 0.22, tag: Active, motion_scale: 0.0, sustain_effect: Some((
+                                    key: "smash.counter",
+                                    params: ({
+                                        "absorbs_projectiles": false,
+                                        "answers_the_attacker": false,
+                                        "response": "smash.riposte_strike",
+                                        "response_params": [{
+                                            "damage": 5,
+                                            "half_extents": [30.0, 26.0],
+                                            "hit_sfx": Some("vfx.generic_action.energy_release"),
+                                            "knockback": 1.3,
+                                            "launch_dir": Some([-1.0, -0.42]),
+                                            "lifetime_s": 0.08,
+                                            "reach": 30.0,
+                                        }],
+                                        "window_s": 0.05,
+                                    }),
+                                ))),
+                                (start_s: 0.22, end_s: 0.56, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // She draws the held foe to her hip, turns under them, and lets
+                        // go behind her: it takes longer than the brawler's toss and
+                        // throws further.
+                        (
+                            id: "npc_fia_throw_back",
+                            display_name: Some("Flywheel"),
+                            clip: (clip: "fia_turn_throw", fallbacks: ["throw_back"]),
+                            duration_s: 0.46,
+                            windows: [],
+                            events: [
+                                (at_s: 0.24, kind: Sfx(cue: "swing.heavy")),
+                                (at_s: 0.264, kind: Effect((key: "smash.capture_throw", params: ({
+                                    "damage": 10,
+                                    "knockback": 132.0,
+                                    "knockback_growth": 2.5,
+                                    "launch_dir": [-1.0, -0.36],
+                                })))),
+                                (at_s: 0.264, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (-30.0, -6.0), scale: 0.9, sfx: None)),
+                            ],
+                            gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "npc_fia_body_drop",

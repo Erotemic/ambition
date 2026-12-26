@@ -28,7 +28,7 @@ central hub's door to the narthex stays.
 | Room | Where and what | Who |
 | --- | --- | --- |
 | `noodle_village_square` | Brothlehem's square: the gate ring (ALDENTE), its terminal, a shrine. The roofs of the houses step up east to the market. | Richard Duckling counts the pilgrims (a meme is a thing you catch). |
-| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance. | |
+| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance. | Chairman Quison presides over the Kitchen Arena under the racks (concept sheet of 2026-12-26, 201 cm). |
 | `noodle_village_curry_house` | Curry udon. | Marie Curry. She tells what the soda is. |
 | `noodle_durum_terraces` | Durum wheat (the wheat of pasta) on terraces, with paddies of broth (clear water). The low field climbs west, and the high field climbs back east. | noodlings |
 | `noodle_temple_stair` | The great stair and an overlook route to the temple door. | a parrot |

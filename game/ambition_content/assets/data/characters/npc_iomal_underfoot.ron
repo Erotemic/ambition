@@ -1,0 +1,21 @@
+(
+    characters: {
+        // A former official of the Gate Administration, now the clerk of a pawn shop.
+        "npc_iomal_underfoot": (
+            display_name: "Iomal Otto Underfoot",
+            manifest: "sprites/full/iomal_underfoot_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(182.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["business", "octopus", "peaceful"],
+            barks: (
+                idle: ["Hm. They have appointed *who*?", "The client is always early or always poor.", "I had a car. It had a driver. The driver had a car."],
+                hall: ["In my day this hall would have been named after someone. After me, very likely."],
+            ),
+            hall_dialogue_id: Some("hall_npc_iomal_underfoot"),
+        ),
+    },
+)

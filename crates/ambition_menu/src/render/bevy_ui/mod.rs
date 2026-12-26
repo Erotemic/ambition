@@ -106,6 +106,10 @@ pub struct BevyUiMenuView<'a, PageId, Action> {
     pub active_tab: usize,
     /// The active page's model: the body the renderer draws.
     pub page: &'a MenuPageModel<PageId, Action>,
+    /// The size of the menu's area in logical pixels, from which each text
+    /// gets its first size. A menu that covers the window reads it from
+    /// [`MenuWindow`]; a menu with a part of the window gives that part.
+    pub surface: Vec2,
     /// The focused control's focus key (cursor), if any control is focused.
     ///
     /// A control whose [`MenuFocusKey`](crate::MenuFocusKey) equals this is
@@ -115,6 +119,23 @@ pub struct BevyUiMenuView<'a, PageId, Action> {
     /// cursor, drawn with a focus ring. `None` means focus is in the body; the
     /// active tab is still highlighted via [`BevyUiMenuTab::active`].
     pub focused_tab: Option<usize>,
+}
+
+/// The surface of a menu that covers the display.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct MenuWindow<'w, 's> {
+    windows: Query<'w, 's, &'static Window, With<bevy::window::PrimaryWindow>>,
+    cameras: Query<'w, 's, &'static Camera, With<IsDefaultUiCamera>>,
+}
+
+impl MenuWindow<'_, '_> {
+    /// The window in logical pixels, or the UI camera's target in an app that
+    /// draws to an image. An app with neither has 1280x720.
+    pub fn surface(&self) -> Vec2 {
+        self.windows.single().ok().map(Window::size)
+            .or_else(|| self.cameras.iter().find_map(Camera::logical_target_size))
+            .unwrap_or(Vec2::new(1280.0, 720.0))
+    }
 }
 
 /// Convert a renderer-neutral [`MenuColor`] into a Bevy [`Color`].
@@ -235,6 +256,16 @@ fn tab_bg(active: bool, hovered: bool) -> Color {
     hover_lift(base, hovered)
 }
 
+fn tab_text(active: bool) -> Color {
+    if active { Color::BLACK } else { Color::srgba(0.85, 0.90, 0.98, 0.98) }
+}
+
+/// The ring always has its width, so the tab's text box does not change when
+/// the cursor comes.
+fn tab_ring(focused: bool) -> BorderColor {
+    BorderColor::all(if focused { TAB_FOCUS_RING } else { Color::NONE })
+}
+
 /// The pointer is over a control or tab. `Pressed` also means "under the
 /// pointer".
 fn pointer_over(interaction: PickingInteraction) -> bool {
@@ -349,6 +380,7 @@ where
             Name::new("menu panel"),
         ))
         .with_children(|panel| {
+            let mut tabs = Vec::with_capacity(view.tabs.len());
             // --- Tab bar ---------------------------------------------------------
             panel
                 .spawn((
@@ -363,24 +395,15 @@ where
                 ))
                 .with_children(|bar| {
                     for (i, tab) in view.tabs.iter().enumerate() {
-                        let active = i == active_tab;
-                        let tab_focused = view.focused_tab == Some(i);
-                        // A tab spawns unhovered; `restyle_bevy_ui_menu_tabs`
-                        // follows the pointer in place.
-                        let bg = tab_bg(active, false);
-                        let label_color = if active {
-                            Color::BLACK
-                        } else {
-                            Color::srgba(0.85, 0.90, 0.98, 0.98)
+                        let state = BevyUiMenuTab {
+                            index: i,
+                            active: i == active_tab,
+                            focused: view.focused_tab == Some(i),
                         };
-                        // A tab under the keyboard cursor gets a border focus
-                        // ring, distinct from the active tab's fill.
-                        let (border, border_color) = if tab_focused {
-                            (UiRect::all(Val::Px(TAB_FOCUS_RING_PX)), TAB_FOCUS_RING)
-                        } else {
-                            (UiRect::ZERO, Color::NONE)
-                        };
-                        bar.spawn((
+                        let fit = text::MenuTextFit::caption(
+                            &tab.label, TAB_HEIGHT - 2.0 * TAB_FOCUS_RING_PX, view.surface,
+                        );
+                        let entity = bar.spawn((
                             Button,
                             PickingInteraction::None,
                             Node {
@@ -390,17 +413,15 @@ where
                                 height: Val::Percent(100.0),
                                 justify_content: JustifyContent::Center,
                                 align_items: AlignItems::Center,
-                                border,
+                                border: UiRect::all(Val::Px(TAB_FOCUS_RING_PX)),
                                 ..default()
                             },
-                            BackgroundColor(bg),
-                            BorderColor::all(border_color),
+                            // A tab spawns unhovered; `restyle_bevy_ui_menu_tabs`
+                            // follows the pointer and the cursor in place.
+                            BackgroundColor(tab_bg(state.active, false)),
+                            tab_ring(state.focused),
                             crate::MenuSurface(view.menu),
-                            BevyUiMenuTab {
-                                index: i,
-                                active,
-                                focused: tab_focused,
-                            },
+                            state,
                             Name::new(format!("tab[{i}]")),
                         ))
                         .with_children(|btn| {
@@ -408,20 +429,18 @@ where
                                 Text::new(tab.label.clone()),
                                 Node { max_width: Val::Percent(100.0), min_width: Val::Px(0.0), ..default() },
                                 TextLayout::new(Justify::Center, bevy::text::LineBreak::NoWrap),
-                                text::MenuTextFit::box_size(FontSize::Vh(CONTROL_TEXT_VH)),
+                                fit,
                                 Pickable::IGNORE,
                                 // Tab labels are game-authored strings (see the
                                 // row-label note in `spawn.rs`). A `Text`
                                 // without `TextFont` gets the default one,
                                 // which is the ASCII subset.
-                                TextFont {
-                                    font: font.cloned().unwrap_or_default().into(),
-                                    font_size: FontSize::Vh(CONTROL_TEXT_VH),
-                                    ..default()
-                                },
-                                TextColor(label_color),
+                                fit.text_font(font),
+                                TextColor(tab_text(state.active)),
                             ));
-                        });
+                        })
+                        .id();
+                        tabs.push((entity, tab.label.clone()));
                     }
                 });
 
@@ -443,11 +462,11 @@ where
             let mut nodes = Vec::with_capacity(view.page.nodes.len());
             body.with_children(|body| {
                 for node in &view.page.nodes {
-                    let entity = spawn_node(body, view.menu, node, view.focused, assets, font);
+                    let entity = spawn_node(body, view.menu, view.surface, node, view.focused, assets, font);
                     nodes.push(entity.map(|entity| (entity, node.clone())));
                 }
             });
-            body.insert(body::RenderedBody { nodes, focused: view.focused });
+            body.insert(body::RenderedBody { nodes, tabs, font: font.cloned() });
         });
     });
 
@@ -659,29 +678,32 @@ pub fn sync_bevy_ui_menu_hover(
     }
 }
 
-/// Recolor a tab in place when the pointer enters or leaves it. Same hover
-/// rule as the controls; the active fill and the focus ring are unchanged.
-pub fn restyle_bevy_ui_menu_tabs(
+/// Recolor a tab in place when the pointer, the cursor or the active page
+/// changes. Same hover rule as the controls.
+fn restyle_bevy_ui_menu_tabs(
     mut tabs: Query<
-        (&BevyUiMenuTab, &PickingInteraction, &mut BackgroundColor),
+        (&BevyUiMenuTab, &PickingInteraction, &Children, &mut BackgroundColor, &mut BorderColor),
         Or<(Changed<PickingInteraction>, Changed<BevyUiMenuTab>)>,
     >,
+    mut texts: Query<&mut TextColor>,
 ) {
-    for (tab, interaction, mut background) in &mut tabs {
-        let color = tab_bg(tab.active, pointer_over(*interaction));
-        if background.0 != color {
-            background.0 = color;
+    for (tab, interaction, children, mut background, mut border) in &mut tabs {
+        background.set_if_neq(BackgroundColor(tab_bg(tab.active, pointer_over(*interaction))));
+        border.set_if_neq(tab_ring(tab.focused));
+        let mut labels = texts.iter_many_mut(children);
+        while let Some(mut color) = labels.fetch_next() {
+            color.set_if_neq(TextColor(tab_text(tab.active)));
         }
     }
 }
 
 /// Recolor a control when its runtime state changes, without respawning it.
 ///
-/// [`MenuVisualState`] carries everything `control_bg` needs, including the
-/// authored `important`, so a restyle never reads page data. Filtered on
-/// `Changed<MenuVisualState>`, so a quiet menu costs one empty query. Any
-/// `&mut` deref marks a change, so hosts should write only on change.
-pub fn restyle_bevy_ui_menu_controls(
+/// [`MenuVisualState`] carries everything [`spawn::control_look`] needs,
+/// including the authored `important`, so a restyle never reads page data.
+/// Filtered on `Changed<MenuVisualState>`, so a quiet menu costs one empty
+/// query. Any `&mut` deref marks a change, so hosts should write only on change.
+fn restyle_bevy_ui_menu_controls(
     mut controls: Query<
         (
             Entity,
@@ -693,35 +715,21 @@ pub fn restyle_bevy_ui_menu_controls(
     >,
     children: Query<&Children>,
     mut texts: Query<&mut TextColor>,
+    mut icons: Query<&mut ImageNode, With<text::MenuIcon>>,
 ) {
     for (entity, state, mut background, kind) in &mut controls {
-        // The text follows the background: dark on the gold of a focus that
-        // came after the spawn, light again when the focus goes.
-        let text = spawn::control_text_color(state.focused && !state.disabled);
+        let look = spawn::control_look(kind.0, state);
         for child in children.iter_descendants(entity) {
             if let Ok(mut color) = texts.get_mut(child) {
-                if color.0 != text {
-                    color.0 = text;
+                color.set_if_neq(TextColor(look.text));
+            }
+            if let Ok(mut icon) = icons.get_mut(child) {
+                if icon.color != look.icon {
+                    icon.color = look.icon;
                 }
             }
         }
-        // A dimmed control is grey only while the cursor is elsewhere: the
-        // cursor is drawn on it like on any other control.
-        let dimmed_away = state.dimmed && !(state.focused || state.hovered);
-        let color = if state.disabled || dimmed_away {
-            to_color(MenuColor::DISABLED)
-        } else {
-            control_bg(
-                kind.0,
-                state.focused,
-                state.selected,
-                state.hovered,
-                state.important,
-            )
-        };
-        if background.0 != color {
-            background.0 = color;
-        }
+        background.set_if_neq(BackgroundColor(look.background));
     }
 }
 
@@ -764,14 +772,16 @@ impl bevy::prelude::Plugin for BevyUiMenuRestylePlugin {
         );
         app.add_systems(
             bevy::prelude::Update,
+            sync_bevy_ui_menu_hover.in_set(BevyUiMenuInteractionSet),
+        );
+        // After each host's `Update`, so a cursor that moves in this frame is
+        // drawn in this frame.
+        app.add_systems(
+            PostUpdate,
             (
-                // The sync writes `hovered`; the restyle reads it in the same
-                // frame. They write different fields than the host's focus
-                // writer, so this order is not a race over focus.
-                (sync_bevy_ui_menu_hover, restyle_bevy_ui_menu_controls).chain(),
-                restyle_bevy_ui_menu_tabs,
-            )
-                .in_set(BevyUiMenuInteractionSet),
+                restyle_bevy_ui_menu_controls.run_if(any_with_component::<AmbitionMenuControlKind>),
+                restyle_bevy_ui_menu_tabs.run_if(any_with_component::<BevyUiMenuTab>),
+            ),
         );
     }
 }

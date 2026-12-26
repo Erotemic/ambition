@@ -1331,7 +1331,7 @@ fn an_open_grid_map_follows_the_owner_without_a_map_resource_change() {
 }
 
 #[test]
-fn grid_trees_rebuild_close_and_retire_with_only_their_own_menu() {
+fn grid_trees_keep_close_and_retire_with_only_their_own_menu() {
     use ambition_platformer2d::inventory_ui::{InventoryMenu, InventoryUiState};
     use ambition_platformer2d::input::ParticipantId;
     use ambition_platformer2d::menu::MenuSurface;
@@ -1356,10 +1356,9 @@ fn grid_trees_rebuild_close_and_retire_with_only_their_own_menu() {
     let child = app.world().get::<Children>(original[&second]).unwrap()[0];
     app.world_mut().get_mut::<GridMenuTabState>(second).unwrap().last_key = None;
     app.update();
-    let rebuilt = roots(&mut app);
-    assert_eq!(rebuilt[&first], original[&first]);
-    assert_ne!(rebuilt[&second], original[&second]);
-    assert!(app.world().get_entity(child).is_err());
+    // A republish changes the live tree: a new one starts its text again.
+    assert_eq!(roots(&mut app), original);
+    assert!(app.world().get_entity(child).is_ok());
 
     app.world_mut().get_mut::<InventoryUiState>(second).unwrap().visible = false;
     app.update();
@@ -1454,11 +1453,10 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
     app.world_mut().get_mut::<BindingRecipe>(person).unwrap().set_binding_override(BindingOverride { action: "Attack".into(), control: OverrideControl::Button(GamepadButton::South) });
     app.update();
     assert!(labels(&mut app).iter().any(|label| label == "Attack: A"));
-    let changed = roots(&mut app);
-    assert_eq!(changed[&first], initial[&first]);
-    assert_ne!(changed[&second], initial[&second]);
+    assert!(!labels(&mut app).iter().any(|label| label == "Attack: Y"));
+    assert!(labels(&mut app).iter().any(|label| label == "Attack: X"), "the other seat's row stays");
     for _ in 0..4 { app.update(); }
-    assert_eq!(roots(&mut app), changed);
+    assert_eq!(roots(&mut app), initial);
 }
 
 #[test]

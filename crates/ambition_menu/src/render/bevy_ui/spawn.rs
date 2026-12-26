@@ -15,6 +15,7 @@ pub(super) fn panel_layer(rect: &MenuRect) -> i32 {
 pub(super) fn spawn_node<Action>(
     body: &mut RelatedSpawnerCommands<ChildOf>,
     menu: Entity,
+    surface: Vec2,
     node: &MenuNode<Action>,
     focused: Option<crate::MenuFocusKey>,
     assets: Option<&AssetServer>,
@@ -53,7 +54,7 @@ pub(super) fn spawn_node<Action>(
             text,
             align,
             color,
-        } => Some(spawn_text_line(body, menu, *x, *y, *size, text, *align, *color, font, None)),
+        } => Some(spawn_text_line(body, menu, surface, *x, *y, *size, text, *align, *color, font, None)),
         MenuNode::Image { rect, image, column } => {
             // No asset server (a headless app) draws no picture.
             assets.map(|assets| {
@@ -80,6 +81,7 @@ pub(super) fn spawn_node<Action>(
         } => Some(spawn_text_line(
                 body,
                 menu,
+                surface,
                 *x,
                 *y,
                 *size,
@@ -89,34 +91,7 @@ pub(super) fn spawn_node<Action>(
                 font,
                 Some(*slot),
         )),
-        MenuNode::Control {
-            rect,
-            kind,
-            label,
-            detail,
-            icon,
-            selected,
-            important,
-            action,
-            dimmed,
-            thumb,
-        } => Some(spawn_control(
-                body,
-                menu,
-                *rect,
-                *kind,
-                label,
-                detail.as_deref(),
-                icon.as_deref(),
-                *selected,
-                *important,
-                action,
-                *dimmed,
-                *thumb,
-                focused,
-                assets,
-                font,
-        )),
+        MenuNode::Control { .. } => spawn_control(body, menu, surface, node, focused, assets, font),
     }
 }
 
@@ -131,6 +106,7 @@ pub(super) fn panel_order(rect: &MenuRect, layer: Option<f32>) -> i32 {
 fn spawn_text_line(
     body: &mut RelatedSpawnerCommands<ChildOf>,
     menu: Entity,
+    surface: Vec2,
     x: f32,
     y: f32,
     size: f32,
@@ -140,6 +116,7 @@ fn spawn_text_line(
     font: Option<&bevy::text::FontSource>,
     slot: Option<u32>,
 ) -> Entity {
+    let fit = super::text::MenuTextFit::line(size, surface);
     body.spawn((text_node(x, y, align), ZIndex(LAYER_TEXT), Pickable::IGNORE))
         .with_children(|line| {
             let mut entity = line.spawn((
@@ -151,12 +128,8 @@ fn spawn_text_line(
                     ..default()
                 },
                 TextColor(to_color(color)),
-                TextFont {
-                    font_size: FontSize::Px(size),
-                    font: font.cloned().unwrap_or_default(),
-                    ..default()
-                },
-                super::text::MenuTextFit::line(size),
+                fit.text_font(font),
+                fit,
                 TextLayout::new(to_justify(align), bevy::text::LineBreak::NoWrap),
                 Pickable::IGNORE,
             ));
@@ -192,16 +165,133 @@ pub(super) fn text_node(x: f32, y: f32, align: MenuTextAlign) -> Node {
     }
 }
 
-/// The colour of a control's text. Black only on the bright gold highlight:
-/// the teal selected-only background is dark, so it keeps light text.
+/// The colours of one control.
+pub(super) struct ControlLook {
+    pub(super) background: Color,
+    pub(super) text: Color,
+    pub(super) icon: Color,
+}
+
+/// One rule for the spawn and for the restyle, so a control that gets the
+/// cursor later looks like one that spawned with it.
+pub(super) fn control_look(kind: MenuControlKind, state: &MenuVisualState) -> ControlLook {
+    // A dimmed control is grey only while the cursor is elsewhere: the
+    // cursor is drawn on it like on any other control.
+    let dimmed_away = state.dimmed && !(state.focused || state.hovered);
+    ControlLook {
+        background: if state.disabled || dimmed_away {
+            to_color(MenuColor::DISABLED)
+        } else {
+            control_bg(kind, state.focused, state.selected, state.hovered, state.important)
+        },
+        // Black only on the bright gold highlight: the teal selected-only
+        // background is dark, so it keeps light text.
+        text: if state.focused && !state.disabled {
+            Color::BLACK
+        } else {
+            Color::srgba(0.90, 0.94, 1.0, 0.98)
+        },
+        // Dim when not available, warm when selected, white otherwise.
+        icon: if state.disabled || state.dimmed {
+            Color::srgba(0.55, 0.58, 0.66, 0.55)
+        } else if state.focused || state.selected {
+            Color::srgb(1.0, 0.95, 0.78)
+        } else {
+            Color::WHITE
+        },
+    }
+}
+
+/// The state that `node` and the cursor give a control. `None` for another node.
 ///
-/// One rule for the spawn and for the restyle. A control whose focus came
-/// after its spawn (the launcher's cursor) kept light text on gold.
-pub(super) fn control_text_color(focused: bool) -> Color {
-    if focused {
-        Color::BLACK
-    } else {
-        Color::srgba(0.90, 0.94, 1.0, 0.98)
+/// The three states stay apart (Q70): `focused` is the cursor only, so a
+/// selected-only control draws teal.
+pub(super) fn control_state<Action>(
+    node: &MenuNode<Action>,
+    focused: Option<crate::MenuFocusKey>,
+) -> Option<MenuVisualState> {
+    let MenuNode::Control { rect, kind, selected, important, action, dimmed, .. } = node else {
+        return None;
+    };
+    Some(MenuVisualState {
+        focused: focused == Some(focus_key_for(*rect)),
+        selected: *selected,
+        disabled: action.is_none() && *kind != MenuControlKind::Scrollbar,
+        dimmed: *dimmed,
+        important: *important,
+        ..default()
+    })
+}
+
+/// The entities that a control draws under itself, in this order.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct ControlParts {
+    pub(super) icon: bool,
+    pub(super) label: bool,
+    pub(super) detail: bool,
+    pub(super) thumb: bool,
+}
+
+impl ControlParts {
+    /// Without an `AssetServer` (headless tests) an icon draws as the label.
+    pub(super) fn of<Action>(node: &MenuNode<Action>, assets: bool) -> Option<Self> {
+        let MenuNode::Control { kind, label, detail, icon, thumb, .. } = node else {
+            return None;
+        };
+        let icon = icon.is_some() && assets;
+        Some(Self {
+            icon,
+            label: !icon && !label.is_empty(),
+            detail: detail.as_ref().is_some_and(|detail| !detail.is_empty()),
+            // Draw a thumb only when the list scrolls, as the cube does.
+            thumb: *kind == MenuControlKind::Scrollbar && thumb.is_some_and(|thumb| thumb.size < 1.0),
+        })
+    }
+
+    /// The caption's part of its control's height. A row puts its captions
+    /// side by side, and an item cell puts them one above the other.
+    fn height_share(self, kind: MenuControlKind, detail: bool) -> f32 {
+        match (kind == MenuControlKind::Item, self.icon, detail) {
+            (true, true, _) => 1.0 - ICON_SHARE,
+            (true, false, true) if self.label => 1.0 / 3.0,
+            (true, false, false) if self.detail => 2.0 / 3.0,
+            _ => 1.0,
+        }
+    }
+
+    pub(super) fn caption_fit(
+        self,
+        kind: MenuControlKind,
+        rect: MenuRect,
+        surface: Vec2,
+        text: &str,
+        detail: bool,
+    ) -> super::text::MenuTextFit {
+        let height = menu_page_size(surface).y * rect.h / 100.0 * self.height_share(kind, detail);
+        super::text::MenuTextFit::caption(text, height, surface)
+    }
+}
+
+/// The most of an item cell's width and height that its picture takes.
+const ICON_SHARE: f32 = 0.78;
+
+pub(super) fn control_node(kind: MenuControlKind, rect: MenuRect) -> Node {
+    let mut node = node_from_rect(rect);
+    if kind == MenuControlKind::Item {
+        node.flex_direction = FlexDirection::Column;
+    }
+    node
+}
+
+pub(super) fn thumb_node(thumb: ScrollThumb) -> Node {
+    let (top, height) = scrollbar_thumb_layout(thumb);
+    Node {
+        position_type: PositionType::Absolute,
+        left: Val::Percent(0.0),
+        top: Val::Percent(top * 100.0),
+        width: Val::Percent(100.0),
+        height: Val::Percent(height * 100.0),
+        ..default()
     }
 }
 
@@ -211,94 +301,50 @@ pub(super) fn control_text_color(focused: bool) -> Color {
 fn spawn_control<Action>(
     body: &mut RelatedSpawnerCommands<ChildOf>,
     menu: Entity,
-    rect: MenuRect,
-    kind: MenuControlKind,
-    label: &str,
-    // The value a settings row shows (for example a volume number), drawn
-    // like the kaleidoscope backend does (`page.rs`).
-    detail: Option<&str>,
-    icon: Option<&str>,
-    selected: bool,
-    important: bool,
-    action: &Option<Action>,
-    // Greyed out but focusable: dim unless the cursor is on it.
-    dimmed: bool,
-    thumb: Option<ScrollThumb>,
-    focused_key: Option<crate::MenuFocusKey>,
+    surface: Vec2,
+    node: &MenuNode<Action>,
+    focused: Option<crate::MenuFocusKey>,
     assets: Option<&AssetServer>,
     font: Option<&bevy::text::FontSource>,
-) -> Entity where
+) -> Option<Entity> where
     Action: Clone + Send + Sync + 'static,
 {
-    let is_scrollbar = matches!(kind, MenuControlKind::Scrollbar);
-    let focus = focus_key_for(rect);
-    let focused = focused_key == Some(focus);
-    let disabled = action.is_none() && !is_scrollbar;
-    let bg = if disabled || (dimmed && !focused) {
-        to_color(MenuColor::DISABLED)
-    } else {
-        // A control spawns unhovered; `sync_bevy_ui_menu_hover` follows the
-        // pointer in place.
-        control_bg(kind, focused, selected, false, important)
+    let MenuNode::Control { rect, kind, label, detail, icon, action, thumb, .. } = node else {
+        return None;
     };
-    let label_color = control_text_color(focused);
-
+    let (rect, kind) = (*rect, *kind);
+    let state = control_state(node, focused)?;
+    let parts = ControlParts::of(node, assets.is_some())?;
+    let look = control_look(kind, &state);
+    let is_scrollbar = kind == MenuControlKind::Scrollbar;
     let stacked = kind == MenuControlKind::Item;
-    let mut control_node = node_from_rect(rect);
-    if stacked {
-        control_node.flex_direction = FlexDirection::Column;
-    }
     let mut control = body.spawn((
         crate::MenuSurface(menu),
         Button,
         PickingInteraction::None,
-        control_node,
-        BackgroundColor(bg),
+        control_node(kind, rect),
+        BackgroundColor(look.background),
         ZIndex(LAYER_CONTROL),
         AmbitionMenuControl {
             kind,
             action: action.clone(),
-            focus,
+            focus: focus_key_for(rect),
         },
         // The kind, not generic, so one restyle system serves every menu
         // whatever its action type.
         super::AmbitionMenuControlKind(kind),
-        // The three states stay apart (Q70): `focused` is the cursor only, so
-        // a restyle draws a selected-only control teal, as this spawn does.
-        MenuVisualState {
-            focused,
-            selected,
-            disabled,
-            dimmed,
-            important,
-            ..default()
-        },
+        state,
         Name::new(if is_scrollbar { "scrollbar" } else { "control" }),
     ));
-
-    // An item cell with an icon draws the sprite (an `ImageNode`), like the
-    // cube's `spawn_icon`, tinted by state: dim when disabled (not owned),
-    // warm when selected, white otherwise. Without an icon or `AssetServer`
-    // (headless tests) it draws the label.
-    let icon_handle = icon
-        .zip(assets)
-        .map(|(path, server)| server.load::<Image>(path.to_string()));
-    if let Some(handle) = icon_handle {
-        let tint = if disabled || dimmed {
-            Color::srgba(0.55, 0.58, 0.66, 0.55)
-        } else if focused || selected {
-            Color::srgb(1.0, 0.95, 0.78)
-        } else {
-            Color::WHITE
-        };
-        control.with_children(|c| {
+    control.with_children(|c| {
+        if let Some((path, server)) = icon.as_ref().zip(assets) {
             c.spawn((
-                ImageNode::new(handle).with_color(tint),
+                ImageNode::new(server.load::<Image>(path.clone())).with_color(look.icon),
                 // As large as the cell lets it be with the picture's own shape
                 // (`text::fit_menu_icons`): square until the picture is loaded.
                 Node {
-                    width: Val::Percent(78.0),
-                    max_height: Val::Percent(78.0),
+                    width: Val::Percent(ICON_SHARE * 100.0),
+                    max_height: Val::Percent(ICON_SHARE * 100.0),
                     aspect_ratio: Some(1.0),
                     flex_shrink: 0.0,
                     ..default()
@@ -307,55 +353,40 @@ fn spawn_control<Action>(
                 Name::new("item icon"),
                 Pickable::IGNORE,
             ));
-        });
-    } else if !label.is_empty() {
-        control.with_children(|c| {
-            spawn_caption(c, label, label_color, font, false, stacked);
-        });
-    }
-    if let Some(detail) = detail.filter(|detail| !detail.is_empty()) {
-        control.with_children(|c| {
-            spawn_caption(c, detail, label_color, font, true, stacked);
-        });
-    }
-
-    if focused {
+        }
+        if parts.label {
+            let fit = parts.caption_fit(kind, rect, surface, label, false);
+            spawn_caption(c, label, look.text, font, fit, false, stacked);
+        }
+        // The value a settings row shows (for example a volume number), drawn
+        // like the kaleidoscope backend does (`page.rs`).
+        if let Some(detail) = detail.as_ref().filter(|_| parts.detail) {
+            let fit = parts.caption_fit(kind, rect, surface, detail, true);
+            spawn_caption(c, detail, look.text, font, fit, true, stacked);
+        }
+        if let Some(thumb) = thumb.filter(|_| parts.thumb) {
+            c.spawn((
+                thumb_node(thumb),
+                BackgroundColor(Color::srgba(0.85, 0.78, 0.30, 0.96)),
+                BevyUiMenuScrollbarThumb,
+                // The track owns the drag (it has `BevyUiMenuScrollbar`
+                // and the handlers). Without `IGNORE`, a press on the
+                // thumb goes to the thumb entity and the drag never
+                // starts. Same as the cube thumb.
+                Pickable::IGNORE,
+                Name::new("scrollbar thumb"),
+            ));
+        }
+    });
+    if state.focused {
         control.insert(BevyUiMenuFocused);
     }
-
     if is_scrollbar {
-        let thumb = thumb.unwrap_or(ScrollThumb {
-            start: 0.0,
-            size: 1.0,
+        control.insert(BevyUiMenuScrollbar {
+            thumb: thumb.unwrap_or(ScrollThumb { start: 0.0, size: 1.0 }),
         });
-        control.insert(BevyUiMenuScrollbar { thumb });
-        // Draw a thumb only when the list scrolls (`size < 1`), as the cube
-        // does.
-        if thumb.size < 1.0 {
-            let (top, height) = scrollbar_thumb_layout(thumb);
-            control.with_children(|track| {
-                track.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: Val::Percent(0.0),
-                        top: Val::Percent(top * 100.0),
-                        width: Val::Percent(100.0),
-                        height: Val::Percent(height * 100.0),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgba(0.85, 0.78, 0.30, 0.96)),
-                    BevyUiMenuScrollbarThumb,
-                    // The track owns the drag (it has `BevyUiMenuScrollbar`
-                    // and the handlers). Without `IGNORE`, a press on the
-                    // thumb goes to the thumb entity and the drag never
-                    // starts. Same as the cube thumb.
-                    Pickable::IGNORE,
-                    Name::new("scrollbar thumb"),
-                ));
-            });
-        }
     }
-    control.id()
+    Some(control.id())
 }
 
 fn spawn_caption(
@@ -363,6 +394,7 @@ fn spawn_caption(
     text: &str,
     color: Color,
     font: Option<&bevy::text::FontSource>,
+    fit: super::text::MenuTextFit,
     detail: bool,
     stacked: bool,
 ) {
@@ -402,14 +434,10 @@ fn spawn_caption(
                     max_width: Val::Percent(100.0),
                     ..default()
                 },
-                TextFont {
-                    font: font.cloned().unwrap_or_default(),
-                    font_size: FontSize::Vh(CONTROL_TEXT_VH),
-                    ..default()
-                },
+                fit.text_font(font),
                 TextColor(color),
                 TextLayout::new(Justify::Center, bevy::text::LineBreak::NoWrap),
-                super::text::MenuTextFit::box_size(FontSize::Vh(CONTROL_TEXT_VH)),
+                fit,
                 Pickable::IGNORE,
             ));
         });

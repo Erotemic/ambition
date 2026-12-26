@@ -17,8 +17,8 @@
 //! `false`. The menu also yields while the launcher is active.
 
 use ambition_menu::render::bevy_ui::{
-    install_bevy_ui_menu_actions, BevyUiMenuInteractionSet, BevyUiMenuRoot, BevyUiMenuTabSpec,
-    BevyUiMenuView,
+    install_bevy_ui_menu_actions, BevyUiMenuInteractionSet, BevyUiMenuPageBodies, BevyUiMenuRoot,
+    BevyUiMenuTabSpec, BevyUiMenuView, MenuWindow,
 };
 use ambition_menu::{
     MenuActionActivated, MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
@@ -692,8 +692,8 @@ impl PausePresentation {
     }
 }
 
-/// Rebuild or tear down the pause menu when its key changes (open, cursor,
-/// route facts, audio values).
+/// Update, spawn or tear down the pause menu when its key changes (open,
+/// cursor, route facts, audio values) or when the menu font arrives.
 fn render_shell_pause_menu(
     mut commands: Commands,
     instance: Single<Entity, With<ShellPauseMenuInstance>>,
@@ -704,15 +704,19 @@ fn render_shell_pause_menu(
     // `None` keeps Bevy's ASCII-only default font.
     menu_font: Option<Res<ambition_menu::render::bevy_ui::MenuFont>>,
     roots: Query<Entity, (With<BevyUiMenuRoot>, With<ShellPauseMenuRoot>)>,
+    window: MenuWindow,
+    mut bodies: BevyUiMenuPageBodies<PauseEntry>,
     mut prior: Local<Option<PausePresentation>>,
 ) {
     let presentation = menu.open.then(|| PausePresentation::read(&menu, &context, settings.as_deref()));
-    if *prior == presentation { return; }
+    if *prior == presentation && !menu_font.as_ref().is_some_and(|font| font.is_changed()) { return; }
     *prior = presentation;
-    for root in &roots {
-        commands.entity(root).despawn();
-    }
-    let Some(view_model) = prior.as_ref() else { return; };
+    let Some(view_model) = prior.as_ref() else {
+        for root in &roots {
+            commands.entity(root).despawn();
+        }
+        return;
+    };
     let heading = view_model.title;
     let mut page = MenuPageModel::new(
         PausePage::Root,
@@ -771,14 +775,22 @@ fn render_shell_pause_menu(
         tabs: &tabs,
         active_tab: 0,
         page: &page,
+        surface: window.surface(),
         focused: None,
         focused_tab: None,
     };
+    let font = menu_font.as_deref().and_then(|font| font.0.as_ref());
+    if roots.iter().any(|root| bodies.update(&mut commands, root, &view, asset_server.as_deref(), font)) {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
     let root = ambition_menu::render::bevy_ui::spawn_bevy_ui_menu_with_font(
         &mut commands,
         &view,
         asset_server.as_deref(),
-        menu_font.as_deref().and_then(|font| font.0.as_ref()),
+        font,
     );
     commands.entity(root).insert(ShellPauseMenuRoot);
 }

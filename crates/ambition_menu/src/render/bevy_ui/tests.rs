@@ -100,6 +100,7 @@ fn spawn_view(app: &mut App, active_tab: usize, focused: Option<MenuFocusKey>) {
             tabs: &tabs,
             active_tab,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
         };
@@ -151,6 +152,7 @@ fn focused_tab_is_flagged_on_the_tab_button() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
         };
@@ -483,6 +485,7 @@ fn full_size_scrollbar_draws_no_thumb() {
             tabs: &tabs,
             active_tab: 1,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -531,6 +534,7 @@ fn item_cell_with_icon_spawns_an_image_node() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -572,6 +576,7 @@ fn item_cell_without_assets_falls_back_to_label() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -757,6 +762,7 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -926,6 +932,7 @@ fn tab_app() -> App {
             tabs: &tabs,
             active_tab: 1,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
         };
@@ -954,8 +961,8 @@ fn a_hovered_tab_draws_the_hover_style() {
         "hover does not reuse the focus color"
     );
     assert_eq!(
-        border(&app, tab).0,
-        UiRect::ZERO,
+        border(&app, tab).1,
+        Color::NONE,
         "hover draws no focus ring"
     );
 
@@ -1191,6 +1198,7 @@ fn hovering_a_selected_row_does_not_move_the_selection() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -1266,6 +1274,7 @@ fn a_menu_reopened_under_a_resting_pointer_previews_its_row_again() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -1315,6 +1324,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
         };

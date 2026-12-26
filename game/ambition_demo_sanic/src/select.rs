@@ -198,6 +198,8 @@ fn draw(
     assets: Option<Res<AssetServer>>,
     content: Option<Res<ambition_platformer2d::sprite_sheet::SpriteContent>>,
     font: Option<Res<ambition_platformer2d::menu::render::bevy_ui::MenuFont>>,
+    window: ambition_platformer2d::menu::render::bevy_ui::MenuWindow,
+    mut bodies: ambition_platformer2d::menu::render::bevy_ui::BevyUiMenuPageBodies<Action>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     use ambition_platformer2d::menu::{
@@ -205,13 +207,14 @@ fn draw(
         MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
     };
 
-    if on_select(&router) && !roots.is_empty() && !cursor.is_changed() {
+    let font_arrived = font.as_ref().is_some_and(|font| font.is_changed());
+    if on_select(&router) && !roots.is_empty() && !cursor.is_changed() && !font_arrived {
         return;
     }
-    for root in &roots {
-        commands.entity(root).despawn();
-    }
     let Some(active) = router.active.as_ref().filter(|_| on_select(&router)) else {
+        for root in &roots {
+            commands.entity(root).despawn();
+        }
         return;
     };
 
@@ -264,15 +267,18 @@ fn draw(
         tabs: &[],
         active_tab: 0,
         page: &page,
+        surface: window.surface(),
         focused: None,
         focused_tab: None,
     };
-    let root = spawn_bevy_ui_menu_with_font(
-        &mut commands,
-        &view,
-        assets.as_deref(),
-        font.as_deref().and_then(|font| font.0.as_ref()),
-    );
+    let font = font.as_deref().and_then(|font| font.0.as_ref());
+    if roots.iter().any(|root| bodies.update(&mut commands, root, &view, assets.as_deref(), font)) {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    let root = spawn_bevy_ui_menu_with_font(&mut commands, &view, assets.as_deref(), font);
     commands.entity(root).insert((
         SelectRoot,
         FrontendOwnedEntity::shell(active.activation_id, FrontendPresentationKind::LauncherRoot),

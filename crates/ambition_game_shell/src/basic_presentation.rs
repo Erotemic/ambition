@@ -11,7 +11,7 @@ use ambition_input::{
 };
 use ambition_menu::render::bevy_ui::{
     install_bevy_ui_menu_actions, BevyUiMenuInteractionSet, BevyUiMenuRoot, BevyUiMenuTabSpec,
-    BevyUiMenuView,
+    BevyUiMenuPageBodies, BevyUiMenuView, MenuWindow,
 };
 use ambition_menu::{
     AmbitionMenuControl, MenuActionActivated, MenuColor, MenuControlKind, MenuFocusKey,
@@ -385,7 +385,9 @@ fn render_basic_shell(
     sequence_roots: Query<Entity, With<BasicSequenceRoot>>,
     // Identity, not species: only THIS presentation's launcher tree. Other
     // `BevyUiMenuRoot` producers (a game's pause menu) coexist in the host.
-    launcher_roots: Query<Entity, (With<BevyUiMenuRoot>, With<BasicShellUiRoot>)>,
+    launcher_roots: Query<(Entity, &FrontendOwnedEntity), (With<BevyUiMenuRoot>, With<BasicShellUiRoot>)>,
+    window: MenuWindow,
+    mut bodies: BevyUiMenuPageBodies<BasicLauncherAction>,
     mut prior_key: Local<String>,
 ) {
     let catalog = registry.launch_entries();
@@ -400,7 +402,7 @@ fn render_basic_shell(
             settings.as_deref(),
         ),
     );
-    if *prior_key == frame_key {
+    if *prior_key == frame_key && !menu_font.as_ref().is_some_and(|font| font.is_changed()) {
         return;
     }
     *prior_key = frame_key;
@@ -408,17 +410,29 @@ fn render_basic_shell(
     for entity in &sequence_roots {
         commands.entity(entity).despawn();
     }
-    for entity in &launcher_roots {
-        commands.entity(entity).despawn();
+    let activation_id = router.active.as_ref().map(|active| active.activation_id);
+    // A tree belongs to one activation of the launcher.
+    let owned = activation_id.filter(|_| launcher.active)
+        .map(|id| FrontendOwnedEntity::shell(id, FrontendPresentationKind::LauncherRoot));
+    let mut live = None;
+    for (entity, owner) in &launcher_roots {
+        if owned.as_ref() == Some(owner) && live.is_none() {
+            live = Some(entity);
+        } else {
+            commands.entity(entity).despawn();
+        }
     }
 
-    let Some(activation_id) = router.active.as_ref().map(|active| active.activation_id) else {
+    let Some(activation_id) = activation_id else {
         return;
     };
 
     if launcher.active {
-        spawn_launcher_menu(
+        show_launcher_menu(
             &mut commands,
+            &mut bodies,
+            live,
+            window.surface(),
             *menu,
             &launcher,
             &catalog,
@@ -543,8 +557,13 @@ fn render_basic_shell(
         });
 }
 
-fn spawn_launcher_menu(
+/// Show the launcher in its live tree, or in a new one.
+#[allow(clippy::too_many_arguments)]
+fn show_launcher_menu(
     commands: &mut Commands,
+    bodies: &mut BevyUiMenuPageBodies<BasicLauncherAction>,
+    live: Option<Entity>,
+    surface: Vec2,
     menu: Entity,
     launcher: &ShellLauncherState,
     catalog: &[ShellLaunchEntry],
@@ -736,15 +755,18 @@ fn spawn_launcher_menu(
             LauncherTab::Settings => 1,
         },
         page: &page,
+        surface,
         focused: None,
         focused_tab: None,
     };
-    let root = ambition_menu::render::bevy_ui::spawn_bevy_ui_menu_with_font(
-        commands,
-        &view,
-        asset_server,
-        menu_font.and_then(|font| font.0.as_ref()),
-    );
+    let font = menu_font.and_then(|font| font.0.as_ref());
+    if let Some(root) = live {
+        if bodies.update(commands, root, &view, asset_server, font) {
+            return;
+        }
+        commands.entity(root).despawn();
+    }
+    let root = ambition_menu::render::bevy_ui::spawn_bevy_ui_menu_with_font(commands, &view, asset_server, font);
     commands.entity(root).insert((
         BasicShellUiRoot,
         FrontendOwnedEntity::shell(activation_id, FrontendPresentationKind::LauncherRoot),
@@ -1512,6 +1534,7 @@ mod pointer_hover_tests {
                 tabs: &tabs,
                 active_tab: 0,
                 page: &page,
+                surface: Vec2::new(1280.0, 720.0),
                 focused: None,
                 focused_tab: None,
             };

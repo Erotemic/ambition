@@ -8716,7 +8716,79 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    168,
+                    152,
+                    704,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_exercise_reader",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_npc_exercise_reader",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    296,
+                    704,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_dispatcher",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    448,
+                    704,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_doctor",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    600,
+                    704,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_vendor",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    744,
                     704,
                 ],
                 size: [
@@ -8734,7 +8806,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    312,
+                    888,
                     704,
                 ],
                 size: [
@@ -8752,7 +8824,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    456,
+                    1032,
                     704,
                 ],
                 size: [
@@ -8770,7 +8842,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    608,
+                    1184,
                     704,
                 ],
                 size: [
@@ -8788,7 +8860,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    760,
+                    1336,
                     704,
                 ],
                 size: [
@@ -8806,7 +8878,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    896,
+                    1472,
                     704,
                 ],
                 size: [
@@ -8824,7 +8896,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1032,
+                    1608,
                     704,
                 ],
                 size: [
@@ -8842,7 +8914,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1176,
+                    1752,
                     704,
                 ],
                 size: [
@@ -8851,78 +8923,6 @@
                 ],
                 fields: (
                     character_id: "npc_capital_bookseller",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1320,
-                    672,
-                ],
-                size: [
-                    48,
-                    80,
-                ],
-                fields: (
-                    character_id: "arena_pan_1",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1480,
-                    672,
-                ],
-                size: [
-                    48,
-                    80,
-                ],
-                fields: (
-                    character_id: "arena_pan_2",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1640,
-                    672,
-                ],
-                size: [
-                    48,
-                    80,
-                ],
-                fields: (
-                    character_id: "arena_pan_3",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1768,
-                    672,
-                ],
-                size: [
-                    48,
-                    80,
-                ],
-                fields: (
-                    character_id: "arena_bell",
                     prompt: "Inspect",
                     dialogue_id: "",
                     patrol_radius: 0,
@@ -8946,7 +8946,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    184,
+                    200,
                     816,
                 ],
                 size: [
@@ -8964,7 +8964,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    320,
+                    336,
                     816,
                 ],
                 size: [
@@ -8982,7 +8982,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    464,
+                    480,
                     816,
                 ],
                 size: [
@@ -9000,7 +9000,79 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    624,
+                    632,
+                    816,
+                ],
+                size: [
+                    48,
+                    80,
+                ],
+                fields: (
+                    character_id: "arena_pan_1",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    792,
+                    816,
+                ],
+                size: [
+                    48,
+                    80,
+                ],
+                fields: (
+                    character_id: "arena_pan_2",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    952,
+                    816,
+                ],
+                size: [
+                    48,
+                    80,
+                ],
+                fields: (
+                    character_id: "arena_pan_3",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1080,
+                    816,
+                ],
+                size: [
+                    48,
+                    80,
+                ],
+                fields: (
+                    character_id: "arena_bell",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1216,
                     848,
                 ],
                 size: [
@@ -9018,7 +9090,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    776,
+                    1368,
                     848,
                 ],
                 size: [
@@ -9036,7 +9108,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    904,
+                    1496,
                     848,
                 ],
                 size: [
@@ -9054,7 +9126,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1040,
+                    1632,
                     848,
                 ],
                 size: [
@@ -9072,7 +9144,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1176,
+                    1768,
                     848,
                 ],
                 size: [
@@ -9083,78 +9155,6 @@
                     character_id: "npc_foldweaver",
                     prompt: "Inspect",
                     dialogue_id: "hall_npc_foldweaver",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1304,
-                    848,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_exercise_reader",
-                    prompt: "Inspect",
-                    dialogue_id: "hall_npc_exercise_reader",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1448,
-                    848,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_capital_dispatcher",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1600,
-                    848,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_capital_doctor",
-                    prompt: "Inspect",
-                    dialogue_id: "",
-                    patrol_radius: 0,
-                    brain_override: "stand_still",
-                ),
-            ),
-            (
-                type: "NpcSpawn",
-                px: [
-                    1752,
-                    848,
-                ],
-                size: [
-                    32,
-                    48,
-                ],
-                fields: (
-                    character_id: "npc_capital_vendor",
-                    prompt: "Inspect",
-                    dialogue_id: "",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),

@@ -25,6 +25,7 @@ from pathlib import Path
 
 PKG_DIR = Path(__file__).resolve().parent
 
+from ambition_ldtk_tools.ldtk.io import load_project, write_project
 from ambition_ldtk_tools.area.spec import load_spec
 from ambition_ldtk_tools.ldtk.fields import entity_field_value
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
@@ -34,16 +35,6 @@ from ambition_ldtk_tools.area.plan import (
     AreaPatchPlan,
     ReplaceExistingLevelOp,
 )
-
-
-def load_project(path: Path) -> dict:
-    return json.loads(path.read_text())
-
-
-def write_project(path: Path, project: dict) -> None:
-    from .editor_format import dump_editor_style
-
-    path.write_text(dump_editor_style(project))
 
 
 def find_entity_def(project: dict, identifier: str) -> dict:

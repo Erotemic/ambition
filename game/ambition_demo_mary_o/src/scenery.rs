@@ -145,7 +145,6 @@ pub struct LavaVisual;
 pub fn dress_fire(
     mut commands: Commands,
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
     visuals: Query<
         (Entity, &ambition_platformer2d::render::rendering::FeatureVisual),
         (
@@ -157,13 +156,14 @@ pub fn dress_fire(
     use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
     use ambition_platformer2d::render::rendering::EntityArt;
     use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
-    let room = subject
-        .and_then(|subject| subject.0)
-        .and_then(|body| rooms.as_ref()?.spec_of(body));
-    let Some(room) = room.filter(|room| room.metadata.mode.as_deref() == Some(crate::MARY_O_MODE)) else {
+    let Some(rooms) = rooms else {
         return;
     };
     for (entity, visual) in &visuals {
+        // The room of the picture: a second player can be in another one.
+        let Some(room) = rooms.spec_of(entity).filter(|room| room.metadata.mode.as_deref() == Some(crate::MARY_O_MODE)) else {
+            continue;
+        };
         let hazard = room.placements.iter().find(|placement| {
             matches!(placement.schema, PlacementSchema::Hazard(_)) && placement.id.as_str() == visual.id
         });

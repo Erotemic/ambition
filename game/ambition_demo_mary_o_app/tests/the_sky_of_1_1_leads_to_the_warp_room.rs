@@ -7,7 +7,7 @@
 //! debug easier."
 
 use ambition_demo_mary_o::pipe::PipeTransit;
-use ambition_demo_mary_o::{warp_pipes_for_room, LEVEL_1_1_ROOM_ID};
+use ambition_demo_mary_o::{warp_pipes, LEVEL_1_1_ROOM_ID};
 use ambition_demo_mary_o_app::build_demo_app;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::input::ControlFrame;
@@ -120,7 +120,7 @@ fn she_goes_up_out_of_1_1_and_takes_a_pipe_to_a_level() {
     assert_eq!(active_room(&mut app), WARP_ROOM, "she did not stay in the warp room");
 
     // A pipe for each level of the file that is not this room.
-    let pipes = warp_pipes_for_room(WARP_ROOM);
+    let pipes = warp_pipes(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), WARP_ROOM));
     for level in ["mary_o_1_1", "mary_o_1_2", "mary_o_1_3", "mary_o_1_4"] {
         assert!(
             pipes.iter().any(|pipe| pipe.room == level),

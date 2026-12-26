@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A dog, who keeps the Corner Store.
+        "npc_capital_shopkeeper": (
+            display_name: "Otis Bend",
+            manifest: "sprites/full/capital_shopkeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.8),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            max_health: Some(4),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background, roles: {"service": ["shopkeeper"]}),
+            barks: (
+                idle: ["Open when the door's open.", "People ask about the corner. We're saving up for one."],
+                occasions: {
+                    "property.broken": ["Well, now. That's a sale.", "I'll fetch the broom. And the ledger."],
+                    "property.enough": ["All right, all right, that's plenty of shopping.", "Hold on, friend. We settle up before the next one."],
+                    "property.someone_else": ["Don't fret. I saw it wasn't you.", "He's buying that, whether he likes it or not."],
+                },
+            ),
+        ),
+    },
+)

@@ -4,6 +4,9 @@
 //! player breaks one of the owner's things in the owner's sight, the owner says
 //! so and keeps its worth in the ledger, which saves. A payment goes in the
 //! same ledger, so a rewound room takes back what it wrote and nothing else.
+//!
+//! What breaks while the owner is out goes in the ledger with no name. The owner
+//! finds it on their return, and wonders who did it until somebody owns up.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,6 +56,71 @@ impl RoomProperty {
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct PropertyBook(pub BTreeMap<String, RoomProperty>);
 
+/// Who a row blames while the owner is out, and once the owner has found it.
+const NOT_FOUND: &str = "";
+const WHO_DID_IT: &str = "?";
+/// How long an owner looks at the floor before they speak.
+const FOUND_AFTER_TICKS: u64 = 90;
+
+fn say(owner: Entity, form: &CharacterForm, at: &BodyKinematics, room: LiveRoomInstance, occasion: &str, now: u64, catalog: &CharacterCatalog, vfx: &mut MessageWriter<ambition_vfx::vfx::VfxInRoom>) {
+    let Some(line) = catalog.occasion_line(form.id(), occasion, (now / 60) as u32) else { return };
+    vfx.write(ambition_vfx::vfx::VfxInRoom {
+        room: Some(room),
+        vfx: ambition_vfx::vfx::VfxMessage::SpeechBubble {
+            speaker: Some(owner),
+            pos: at.pos - Vec2::new(0.0, at.size().y * 0.5 + 20.0),
+            text: line.to_owned(),
+        },
+    });
+}
+
+/// An owner who was out comes on what broke, with a player there to hear it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn find_what_broke(
+    book: Res<PropertyBook>,
+    mut witnesses: ResMut<ResidentWitnesses>,
+    catalog: Res<CharacterCatalog>,
+    tick: Option<Res<SimTick>>,
+    senses: SenseExtent,
+    rooms: LiveRooms,
+    specs: Option<LiveRoomSpecs>,
+    players: Query<(Entity, &BodyKinematics), With<DrivingParticipant>>,
+    owners: Query<(Entity, &CharacterForm, &BodyKinematics, &BodyHealth)>,
+    mut vfx: MessageWriter<ambition_vfx::vfx::VfxInRoom>,
+) {
+    let (Some(tick), Some(specs)) = (tick, specs) else { return };
+    let now = tick.0;
+    if now < FOUND_AFTER_TICKS {
+        return;
+    }
+    // A settled row can be of an earlier session, whose ticks are not these.
+    let recent = witnesses.bills.recent.iter().map(|(_, row)| row).filter(|row| row.tick + FOUND_AFTER_TICKS <= now);
+    let waiting: BTreeSet<String> = witnesses.bills.settled.iter().chain(recent)
+        .filter(|row| row.source == NOT_FOUND && row.worth > 0)
+        .map(|row| row.owner.clone())
+        .collect();
+    for name in waiting {
+        let worth = witnesses.bills.owed(&name, NOT_FOUND);
+        if worth == 0 {
+            continue;
+        }
+        let Some(extent) = senses.resolve() else { return };
+        let there = owners.iter().find_map(|(body, form, at, health)| {
+            let room = rooms.of(body).filter(|_| form.id() == name && health.alive())?;
+            let home = specs.definition_in(room).and_then(|room| book.0.get(room.id())).is_some_and(|property| property.owner == name);
+            let view = Viewport::around(at.pos, extent);
+            let heard = players.iter().any(|(player, near)| rooms.of(player) == Some(room) && view.contains(near.pos));
+            (home && heard).then_some((body, form, at, room))
+        });
+        let Some((body, form, at, room)) = there else { continue };
+        for (source, worth) in [(NOT_FOUND, -worth), (WHO_DID_IT, worth)] {
+            let row = BillRow { owner: name.clone(), source: source.into(), thing: "found".into(), tick: now, worth };
+            witnesses.bills.write(RoomWrite { room, tick: now }, row);
+        }
+        say(body, form, at, room, "property.found", now, &catalog, &mut vfx);
+    }
+}
+
 /// An owner sees a player break something of theirs.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn see_what_broke(
@@ -86,10 +154,21 @@ pub(crate) fn see_what_broke(
             save.as_ref().is_some_and(|save| save.data().flag(from) && !save.data().flag(until))
         });
         let Some(by) = broken.by.filter(|_| worth > 0 && !excused) else { continue };
+        let is_owner = |body: Entity, form: &CharacterForm| form.id() == property.owner && rooms.of(body) == Some(broken.room);
+        if !owners.iter().any(|(body, form, ..)| is_owner(body, form)) {
+            // The same piece, whole again on the next visit, counts once.
+            let told = witnesses.bills.rows().any(|row| {
+                row.owner == property.owner && row.source == NOT_FOUND && row.thing == broken.thing
+            });
+            if players.contains(by) && !told {
+                let row = BillRow { owner: property.owner.clone(), source: NOT_FOUND.into(), thing: broken.thing.clone(), tick: now, worth: worth as i32 };
+                witnesses.bills.write(RoomWrite { room: broken.room, tick: now }, row);
+            }
+            continue;
+        }
         let Some(extent) = senses.resolve() else { continue };
         let seen_by = owners.iter().find(|(body, form, at, health)| {
-            form.id() == property.owner && health.alive() && rooms.of(*body) == Some(broken.room)
-                && Viewport::around(at.pos, extent).contains(broken.at)
+            is_owner(*body, form) && health.alive() && Viewport::around(at.pos, extent).contains(broken.at)
         });
         let Some((owner, ..)) = seen_by else { continue };
         // A guest of the house who breaks a thing gets the blame for it, and
@@ -118,17 +197,7 @@ pub(crate) fn see_what_broke(
     }
     for (room, (occasion, owner)) in remarks {
         let Ok((_, form, at, _)) = owners.get(owner) else { continue };
-        let line = catalog.occasion_line(form.id(), occasion, (now / 60) as u32);
-        if let Some(line) = line {
-            vfx.write(ambition_vfx::vfx::VfxInRoom {
-                room: Some(room),
-                vfx: ambition_vfx::vfx::VfxMessage::SpeechBubble {
-                    speaker: Some(owner),
-                    pos: at.pos - Vec2::new(0.0, at.size().y * 0.5 + 20.0),
-                    text: line.to_owned(),
-                },
-            });
-        }
+        say(owner, form, at, room, occasion, now, &catalog, &mut vfx);
     }
 }
 
@@ -204,7 +273,51 @@ fn clear_bill(world: &mut World, args: &[AuthoredArg], pays: bool) -> CommandOut
     CommandOutcome::Done
 }
 
+/// The body says that it broke what the owner found, and owes for it.
+fn own_up(world: &mut World, args: &[AuthoredArg]) -> CommandOutcome {
+    let (Some(owner), Some(who)) = (args[0].as_name(), args[1].as_reference().cloned()) else {
+        return CommandOutcome::refused("an owner, and the body that owns up");
+    };
+    let worth = world.get_resource::<ResidentWitnesses>().map_or(0, |witnesses| witnesses.bills.owed(owner, WHO_DID_IT));
+    if worth == 0 {
+        return CommandOutcome::Done;
+    }
+    let mut bodies = world.query::<(&SimId, &InRoomInstance)>();
+    let Some(room) = bodies.iter(world).find(|(id, _)| **id == who).map(|(_, at)| at.0) else {
+        return CommandOutcome::refused(format!("{} is not here to own up", who.as_str()));
+    };
+    let tick = world.get_resource::<SimTick>().map_or(0, |tick| tick.0);
+    let bills = &mut world.resource_mut::<ResidentWitnesses>().bills;
+    for (source, worth) in [(WHO_DID_IT, -worth), (who.as_str(), worth)] {
+        let row = BillRow { owner: owner.to_owned(), source: source.to_owned(), thing: "owned_up".into(), tick, worth };
+        bills.write(RoomWrite { room, tick }, row);
+    }
+    CommandOutcome::Done
+}
+
 pub(crate) fn publish(app: &mut App) {
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("resident", "wonders_who"),
+            summary: "true while the resident has found things broken in their absence and nobody has owned up",
+            params: &[RESIDENT],
+        },
+        |world, args| {
+            let Some(owner) = args[0].as_name() else {
+                return ConditionOutcome::unanswerable("`resident.wonders_who` takes an owner".to_owned());
+            };
+            let found = world.get_resource::<ResidentWitnesses>().is_some_and(|witnesses| witnesses.bills.owed(owner, WHO_DID_IT) > 0);
+            ConditionOutcome::from_bool(found, || WhyNot::new("resident.wonders_who".to_owned(), owner.to_owned(), "nothing found".to_owned()))
+        },
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("resident", "own_up"),
+            summary: "a body takes the blame for things that the resident found broken, and owes for them",
+            params: &[RESIDENT, WHO],
+        },
+        |world: &mut World, args: &[AuthoredArg], _: &CommandContext| own_up(world, args),
+    );
     app.publish_condition(
         ConditionDescriptor {
             id: ConditionId::new("resident", "is_owed"),

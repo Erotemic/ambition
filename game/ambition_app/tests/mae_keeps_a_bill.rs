@@ -154,3 +154,69 @@ fn mae_keeps_a_bill_and_takes_payment_or_work() {
     smash(&mut sim, "whistle_mug");
     assert_eq!(bill(&mut sim), 0);
 }
+
+/// Each owned room of the game has its owner in it, and a thing to break for
+/// each price.
+#[test]
+fn every_price_is_of_a_thing_that_stands_there() {
+    use ambition_platformer2d::lives::property::PropertyBook;
+    let mut sim = room_with(WHISTLE, Default::default());
+    let world = sim.world_mut();
+    let specs = world.query::<&ambition_platformer2d::world::rooms::RoomSet>().single(world).unwrap().clone();
+    for (id, property) in &sim.world().resource::<PropertyBook>().0 {
+        let room = specs.rooms().iter().find(|room| room.id == *id).unwrap_or_else(|| panic!("no room `{id}`"));
+        let placed = format!("{:?}", room.placements);
+        assert!(placed.contains(&property.owner), "`{}` stands in `{id}`", property.owner);
+        for thing in property.worth.keys() {
+            assert!(placed.contains(thing.as_str()), "`{id}` has a `{thing}`");
+        }
+    }
+}
+
+/// The grocer goes out at ten. What breaks then goes on nobody's bill: she
+/// finds it, and the player can own up.
+#[test]
+fn the_grocer_finds_what_broke_while_she_was_out() {
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+    const SHOP: &str = "frontier_capital_lobby_arcade_grocer";
+    const TILLY: &str = "npc_capital_grocer";
+    let hour = |sim: &mut Sim, hour: f32| {
+        let cycle = *sim.world().resource::<DayCycle>();
+        *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, hour);
+    };
+    let there = |sim: &mut Sim| {
+        let world = sim.world_mut();
+        world.query::<&ambition_platformer2d::characters::actor::CharacterForm>().iter(world).any(|form| form.id() == TILLY)
+    };
+    let wonders = |sim: &Sim| {
+        let ask = AuthoredAsk::new("test", "tilly");
+        let answer = sim.world().resource::<ConditionCatalog>()
+            .evaluate(sim.world(), &ConditionId::new("resident", "wonders_who"), &[AuthoredArg::Name(TILLY.into())], &ask);
+        matches!(answer, ConditionOutcome::Satisfied)
+    };
+    let mut sim = room_with(SHOP, Default::default());
+    hour(&mut sim, 10.2);
+    for _ in 0..60 * 20 {
+        if !there(&mut sim) { break }
+        sim.step(base());
+    }
+    assert!(!there(&mut sim), "she has gone to the market");
+    smash(&mut sim, &format!("{SHOP}_jars"));
+    let (_, me) = player(&mut sim);
+    assert_eq!(owed(sim.world(), TILLY, &me), 0, "nobody saw it");
+    assert!(!wonders(&sim));
+    // Her walk to the market and back takes a minute. On a new morning she is
+    // at the counter, with the day before in the ledger.
+    let day_before = serde_json::to_value(save(&mut sim)).unwrap();
+    let mut morning = serde_json::to_value(ambition_platformer2d::session::AmbitionGameSaveData::default()).unwrap();
+    morning["durable_sections"] = serde_json::json!({ "actor.property_owed": day_before["durable_sections"]["actor.property_owed"] });
+    let morning = serde_json::from_value(morning).unwrap();
+    drop(sim);
+    let mut sim = room_with(SHOP, morning);
+    sim.step_n(base(), 60 * 3);
+    assert!(there(&mut sim) && wonders(&sim), "she is back, and has found it");
+    let args = vec![AuthoredArg::Name(TILLY.into()), AuthoredArg::Reference(me.clone())];
+    sim.world_mut().write_message(RunAuthoredCommand::new(CommandId::new("resident", "own_up"), args, AuthoredAsk::new("test", "tilly")));
+    sim.step_n(base(), 2);
+    assert_eq!((owed(sim.world(), TILLY, &me), wonders(&sim)), (3, false));
+}

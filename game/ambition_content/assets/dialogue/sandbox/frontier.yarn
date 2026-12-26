@@ -293,6 +293,23 @@ title: frontier_station_agent__topics
 title: frontier_innkeeper
 ---
 <<present_speaker "npc_frontier_innkeeper">>
+<<if condition_pair("resident.is_owed", "npc_frontier_innkeeper", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_frontier_innkeeper", "@initiator")>>
+        Pearl: {owed_to("npc_frontier_innkeeper")} coins for the buckets. Nobody in here has a spare.
+    <<else>>
+        Pearl: {owed_to("npc_frontier_innkeeper")} for the buckets, dear.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_frontier_innkeeper", "@initiator")>>
+        <<command "resident.settle" "npc_frontier_innkeeper" "@initiator">>
+        Pearl: Thank you, dear. They'll be glad of a new one.
+    -> I could mop.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_frontier_innkeeper" "@initiator">>
+        Pearl: Not a word about the smell. You're a good soul. We're even.
+    -> Later.
+        Pearl: Later, then. Walk round the wet part.
+    <<stop>>
+<<endif>>
 <<if verdict("world.flag_set", "frontier_innkeeper_met") == "satisfied">>
     Pearl: Lie down or move along, dear. The cots are for lying down.
     -> Can I charge up here?
@@ -1039,6 +1056,204 @@ Nell: Stand clear of the baggage line. I've a crew due back from the cut and a p
     Nell: The westbound does. Ask for the Siding when you buy a ticket. If you just say "the station," they'll sell you a seat here and wish you a pleasant wait.
 -> Is there a train to the salt plains? <<if verdict("world.flag_set", "region.rail_frontier_salt_line.closed") == "satisfied">>
     Nell: Not today. It was the Contrary Mary's run, and there's a chain on her wheels. Nine days late with a certificate. I've got conductors older than that ink.
+-> ‹go›
+===
+title: capital_grocer
+---
+<<present_speaker "npc_capital_grocer">>
+<<if condition("resident.wonders_who", "npc_capital_grocer")>>
+    Tilly: Somebody was in here while I was out. Did you see who?
+    -> That was me.
+        <<command "resident.own_up" "npc_capital_grocer" "@initiator">>
+        Tilly: Oh. Well. Most people say it was the wind.
+    -> No idea.
+        Tilly: Hm. Funny sort of wind, then.
+        <<stop>>
+<<endif>>
+<<if condition_pair("resident.is_owed", "npc_capital_grocer", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_grocer", "@initiator")>>
+        Tilly: {owed_to("npc_capital_grocer")} coins. I'm not serving you till the slate's clean.
+    <<else>>
+        Tilly: That's {owed_to("npc_capital_grocer")} coins on the slate. I weighed it.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_grocer", "@initiator")>>
+        <<command "resident.settle" "npc_capital_grocer" "@initiator">>
+        Tilly: Thank you. Wiped clean. I like that part.
+    -> I could stack the crates.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_grocer" "@initiator">>
+        Tilly: You stacked them by weight! Nobody stacks them by weight. We're even.
+    -> Later.
+        Tilly: The slate isn't going anywhere.
+    <<stop>>
+<<endif>>
+Tilly: Everything's by weight. Put it on the scale and tell me what it says. I'll know.
+-> Your sign says you're back at noon.
+    Tilly: I go up to the market at ten. The door sticks, so I leave it open. Nobody's ever taken anything.
+-> Who's Tare?
+    Tilly: My dad. He's in the back, asleep on the oats. You have to take him off the total.
+-> ‹go›
+===
+title: capital_clothier
+---
+<<present_speaker "npc_capital_clothier">>
+<<if condition_pair("resident.is_owed", "npc_capital_clothier", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_clothier", "@initiator")>>
+        Merino: {owed_to("npc_capital_clothier")} coins. Until then I'm not taking your measurements.
+    <<else>>
+        Merino: {owed_to("npc_capital_clothier")} coins, for the breakage. I measured twice.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_clothier", "@initiator")>>
+        <<command "resident.settle" "npc_capital_clothier" "@initiator">>
+        Merino: Paid in full. A clean finish.
+    -> I can hold pins.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_clothier" "@initiator">>
+        Merino: You didn't drop one. The account is closed.
+    -> Later.
+        Merino: Later. Everyone who owes a tailor says that.
+    <<stop>>
+<<endif>>
+Merino: Hems today. Sleeves tomorrow. If you want both, come on Wednesday.
+-> Is that your own wool?
+    Merino: The scarf is. I was very warm that spring, and then I was very cold.
+-> Could you make something for a robot?
+    Merino: You've no shoulders to speak of. I'd start with a hat and work down until one of us gave up.
+-> ‹go›
+===
+title: capital_tinsmith
+---
+<<present_speaker "npc_capital_tinsmith">>
+<<if condition_pair("resident.is_owed", "npc_capital_tinsmith", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_tinsmith", "@initiator")>>
+        Ned: {owed_to("npc_capital_tinsmith")} coins, or no more metal for you.
+    <<else>>
+        Ned: {owed_to("npc_capital_tinsmith")} coins for the buckets.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_tinsmith", "@initiator")>>
+        <<command "resident.settle" "npc_capital_tinsmith" "@initiator">>
+        Ned: Good coin. I can tell by the sound.
+    -> I could hammer out the dents.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_tinsmith" "@initiator">>
+        Ned: Straighter than I had it. Call it quits.
+    -> Later.
+        Ned: I'll be here. So will the anvil.
+    <<stop>>
+<<endif>>
+Ned: Metal by the foot. Whose foot, that's up to you.
+-> Where's the other Pewter?
+    Ned: Tom? In the back, on the tin roof job. We haven't spoken in nine years. Not cross. He just hasn't got to a stopping place.
+-> What do people buy here?
+    Ned: Pipe. It's a railway town in a desert. Everyone here is trying to move water or steam from where it is to where it isn't.
+-> ‹go›
+===
+title: capital_shopkeeper
+---
+<<present_speaker "npc_capital_shopkeeper">>
+<<if condition_pair("resident.is_owed", "npc_capital_shopkeeper", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_shopkeeper", "@initiator")>>
+        Otis: {owed_to("npc_capital_shopkeeper")} coins now. Let's square that before you look at anything else.
+    <<else>>
+        Otis: Comes to {owed_to("npc_capital_shopkeeper")} coins. No bag, I take it.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_shopkeeper", "@initiator")>>
+        <<command "resident.settle" "npc_capital_shopkeeper" "@initiator">>
+        Otis: Thank you kindly. Come again. Slower.
+    -> I could mind the shop a while.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_shopkeeper" "@initiator">>
+        Otis: Sold two umbrellas, in a desert. I owe you, if anything. We're square.
+    -> Later.
+        Otis: Suits me. It'll keep.
+    <<stop>>
+<<endif>>
+Otis: Come in, come in. If we haven't got it, we've got something near it.
+-> Why is it called the Corner Store?
+    Otis: My grandfather had it on a corner. Then they moved the street.
+-> Do you sell many umbrellas?
+    Otis: One, in eleven years. She brought it back. Said it worked fine.
+-> ‹go›
+===
+title: capital_landlady
+---
+<<present_speaker "npc_capital_landlady">>
+<<if condition_pair("resident.is_owed", "npc_capital_landlady", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_landlady", "@initiator")>>
+        Mrs. Quill: {owed_to("npc_capital_landlady")} coins, or I read your page of the book aloud.
+    <<else>>
+        Mrs. Quill: {owed_to("npc_capital_landlady")} coins. It's in the book.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_landlady", "@initiator")>>
+        <<command "resident.settle" "npc_capital_landlady" "@initiator">>
+        Mrs. Quill: I'll cross you out. Lightly. In case.
+    -> I could sweep the stairs.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_landlady" "@initiator">>
+        Mrs. Quill: Under the runner, too. You may have your good name back.
+    -> Later.
+        Mrs. Quill: The book is patient. I'm not.
+    <<stop>>
+<<endif>>
+Mrs. Quill: No rooms this week. No music, no trumpets, and nobody sleeps on the palm.
+-> Who lives here?
+    Mrs. Quill: Nell, from the railway. Out before six, in after seven. Closes a door like a feather. The other two I hear through the floor.
+-> Has someone slept on the palm?
+    Mrs. Quill: Twice.
+-> ‹go›
+===
+title: capital_potter
+---
+<<present_speaker "npc_capital_potter">>
+<<if condition_pair("resident.is_owed", "npc_capital_potter", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_potter", "@initiator")>>
+        Clay: {owed_to("npc_capital_potter")} coins for the clay. I'd let it go, but the clay man won't.
+    <<else>>
+        Clay: {owed_to("npc_capital_potter")} coin for the clay. The rest was fun.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_potter", "@initiator")>>
+        <<command "resident.settle" "npc_capital_potter" "@initiator">>
+        Clay: Perfect. That's tomorrow's mud paid for.
+    -> I could wedge some clay.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_potter" "@initiator">>
+        Clay: You've got the hands for it. Cold ones. We're even.
+    -> Later.
+        Clay: No hurry. It has to dry anyway.
+    <<stop>>
+<<endif>>
+Clay: Go on, pick one up. If you drop it I get to make another.
+-> Doesn't it bother you when they break?
+    Clay: The first hundred did. Then my teacher broke one of mine in front of me, and I made a better one before lunch. I've been cross about it ever since.
+-> What are you working on?
+    Clay: A teapot. The lid fits, the spout pours, and the handle's on the inside. I'll get there.
+-> ‹go›
+===
+title: capital_bookseller
+---
+<<present_speaker "npc_capital_bookseller">>
+<<if condition_pair("resident.is_owed", "npc_capital_bookseller", "@initiator")>>
+    <<if condition_pair("resident.bars", "npc_capital_bookseller", "@initiator")>>
+        Margin: {owed_to("npc_capital_bookseller")} coins. Until then you may read the spines.
+    <<else>>
+        Margin: {owed_to("npc_capital_bookseller")} coins. I've written you a receipt already.
+    <<endif>>
+    -> Pay for it. <<if condition_pair("resident.can_settle", "npc_capital_bookseller", "@initiator")>>
+        <<command "resident.settle" "npc_capital_bookseller" "@initiator">>
+        Margin: Thank you. Here is the receipt. It has a footnote.
+    -> I could alphabetize something.
+        <<command "world.wait" 1>>
+        <<command "resident.forgive" "npc_capital_bookseller" "@initiator">>
+        Margin: You put the atlases under W, for World. I'm charmed. We're even.
+    -> Later.
+        Margin: Overdue, then. I'm familiar with the idea.
+    <<stop>>
+<<endif>>
+Margin: Books on the left, papers on the right. The bench is for people who are nearly finished.
+-> What does the sign mean, no scrolling?
+    Margin: We had a scroll. Somebody opened it in here. It took four of us and the door to get it shut.
+-> What's in the paper?
+    Margin: The trains are on time, water is up a coin, and there's a letter from a man who says the moon is following him. I print his every week. It is.
 -> ‹go›
 ===
 title: capital_vendor

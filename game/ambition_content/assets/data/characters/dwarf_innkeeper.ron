@@ -12,7 +12,14 @@
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_innkeeper"),
             max_health: Some(6),
-            barks: (hall: ["Leave wet boots by the hearth. I have stew enough for everyone."]),
+            barks: (
+                hall: ["Leave wet boots by the hearth. I have stew enough for everyone."],
+                occasions: {
+                    "property.broken": ["That held beer.", "I heard that. I'll put a mark on the beam."],
+                    "property.enough": ["That's the cask! No stew until it's put right.", "Enough! The mice have better manners."],
+                    "property.someone_else": ["It wasn't you. I have a good view from down here.", "He can drink out of his boot."],
+                },
+            ),
         ),
     },
 )

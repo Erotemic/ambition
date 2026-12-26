@@ -42,7 +42,6 @@ use bevy::prelude::{Entity, MessageWriter, Query, Res, ResMut};
 use ambition_platformer2d_core as ae;
 use ambition_vfx::vfx::{DebrisBurstMessage, VfxForRoom, VfxMessage, VfxWriter};
 
-use ambition_characters::actor::BodyAnimFacts;
 use ambition_characters::actor::{BodyCombat, BodyHealth, BodyWallet, BodyWalletShield};
 use ambition_characters::equipment::WornEquipment;
 use ambition_combat::death_rules::ActorDiedMessage;
@@ -566,7 +565,6 @@ pub(crate) fn handle_player_damage_events(
     heavy_attacker: bool,
     // The room's line between light and heavy hits (its game's rule).
     strike_weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
-    _world: &ae::World,
     sfx: &mut SfxWriter,
     // Bound to the live room of the struck body.
     vfx: &mut VfxForRoom<'_, '_>,
@@ -596,7 +594,6 @@ pub(crate) fn handle_player_damage_events(
     undying: bool,
     // The controlled body's held locomotion (local frame) for DI (CM2).
     di_input_local: ae::Vec2,
-    _anim: &mut BodyAnimFacts,
     combat: &mut BodyCombat,
     motion_model: &mut ae::MotionModel,
     // The published maneuver facts (ADR 0024): dodge-roll i-frames gate at
@@ -757,58 +754,6 @@ pub(crate) fn handle_player_damage_events(
             banner_requests.write(GameplayBannerRequested::in_room(vfx.room(), "POWERUP LOST", 1.4));
             false
         }
-        BodyHitResolution::WalletShielded { spent } => {
-            wallet_shield_spent.write(WalletShieldSpent {
-                victim: player_entity,
-                amount: spent,
-                pos: clusters.kinematics.pos,
-            });
-            // The shield prevents HP loss and death, not the ordinary physical
-            // reaction. This preserves hazard reset and knockback feel without
-            // making positive currency a no-recoil invincibility exploit.
-            match damage.mode {
-                ambition_combat::HitMode::Capture => false,
-                ambition_combat::HitMode::SafeRespawn => {
-                    reaction_taken = reception::HitReaction::Reset;
-                    safe_respawn_player(
-                        sfx,
-                        victim_source,
-                        vfx,
-                        clusters,
-                        clock_resets,
-                        safety,
-                        combat,
-                        tuning,
-                        feel,
-                        impact_pos,
-                        motion_model,
-                    );
-                    true
-                }
-                ambition_combat::HitMode::Knockback => {
-                    let reaction = apply_player_knockback(
-                        sfx,
-                        motion_model,
-                        vfx,
-                        debris,
-                        clusters,
-                        combat,
-                        gravity_dir,
-                        feel,
-                        &damage,
-                        di_input_local,
-                        attacker_source,
-                        victim_source,
-                        heavy_attacker,
-                        strike_weight,
-                        pose_held,
-                    );
-                    reaction_taken = reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move };
-                    publish_reaction(death_writers, player_entity, reaction.outcome);
-                    false
-                }
-            }
-        }
         BodyHitResolution::Damaged { died: true, .. } => {
             // ONE DEATH ARM (ADR 0033). The second was an undo racing everything that wanted to
             // react — and it was unreachable for a match, which is how seat 0 came to be unable to
@@ -848,62 +793,75 @@ pub(crate) fn handle_player_damage_events(
             // never does now — nothing here moves anything.
             false
         }
-        BodyHitResolution::Damaged { died: false, .. } => match damage.mode {
-            ambition_combat::HitMode::Capture => false,
-            ambition_combat::HitMode::SafeRespawn => {
-                reaction_taken = reception::HitReaction::Reset;
-                // CM8: a safe-respawn is a "reset" reaction, not a hurt, so it
-                // keeps its own Reset cue — but the striking attack's sound
-                // (e.g. the spike) still plays, since the body did touch it.
-                if let Some(id) = damage.strike_sfx {
-                    // The ATTACK's sound, so the attacker's source — the same
-                    // split `emit_hit_feedback` makes (A13).
-                    sfx.in_space(vfx.sfx_space()).write_for_body(
-                        attacker_source,
-                        SfxMessage::Play {
-                            id,
-                            emitter: (impact_pos).into(),
-                        },
+        BodyHitResolution::WalletShielded { .. } | BodyHitResolution::Damaged { died: false, .. } => {
+            // The shield prevents HP loss and death, not the ordinary physical
+            // reaction. This preserves hazard reset and knockback feel without
+            // making positive currency a no-recoil invincibility exploit.
+            if let BodyHitResolution::WalletShielded { spent } = resolution {
+                wallet_shield_spent.write(WalletShieldSpent {
+                    victim: player_entity,
+                    amount: spent,
+                    pos: clusters.kinematics.pos,
+                });
+            }
+            match damage.mode {
+                ambition_combat::HitMode::Capture => false,
+                ambition_combat::HitMode::SafeRespawn => {
+                    reaction_taken = reception::HitReaction::Reset;
+                    // CM8: a safe-respawn is a "reset" reaction, not a hurt, so it
+                    // keeps its own Reset cue — but the striking attack's sound
+                    // (e.g. the spike) still plays, since the body did touch it.
+                    let hurt = matches!(resolution, BodyHitResolution::Damaged { .. });
+                    if let Some(id) = damage.strike_sfx.filter(|_| hurt) {
+                        // The ATTACK's sound, so the attacker's source — the same
+                        // split `emit_hit_feedback` makes (A13).
+                        sfx.in_space(vfx.sfx_space()).write_for_body(
+                            attacker_source,
+                            SfxMessage::Play {
+                                id,
+                                emitter: (impact_pos).into(),
+                            },
+                        );
+                    }
+                    safe_respawn_player(
+                        sfx,
+                        victim_source,
+                        vfx,
+                        clusters,
+                        clock_resets,
+                        safety,
+                        combat,
+                        tuning,
+                        feel,
+                        impact_pos,
+                        motion_model,
                     );
+                    true
                 }
-                safe_respawn_player(
-                    sfx,
-                    victim_source,
-                    vfx,
-                    clusters,
-                    clock_resets,
-                    safety,
-                    combat,
-                    tuning,
-                    feel,
-                    impact_pos,
-                    motion_model,
-                );
-                true
+                ambition_combat::HitMode::Knockback => {
+                    let reaction = apply_player_knockback(
+                        sfx,
+                        motion_model,
+                        vfx,
+                        debris,
+                        clusters,
+                        combat,
+                        gravity_dir,
+                        feel,
+                        &damage,
+                        di_input_local,
+                        attacker_source,
+                        victim_source,
+                        heavy_attacker,
+                        strike_weight,
+                        pose_held,
+                    );
+                    reaction_taken = reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move };
+                    publish_reaction(death_writers, player_entity, reaction.outcome);
+                    false
+                }
             }
-            ambition_combat::HitMode::Knockback => {
-                let reaction = apply_player_knockback(
-                    sfx,
-                    motion_model,
-                    vfx,
-                    debris,
-                    clusters,
-                    combat,
-                    gravity_dir,
-                    feel,
-                    &damage,
-                    di_input_local,
-                    attacker_source,
-                    victim_source,
-                    heavy_attacker,
-                    strike_weight,
-                    pose_held,
-                );
-                reaction_taken = reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move };
-                publish_reaction(death_writers, player_entity, reaction.outcome);
-                false
-            }
-        },
+        }
     };
     death_writers.receptions.finalize(reception, reaction_taken);
     relocated
@@ -1522,7 +1480,6 @@ pub fn apply_player_hit_events(
             // whether a positive wallet balance is defensive currency.
             Option<&mut BodyWallet>,
             Option<&BodyWalletShield>,
-            &mut BodyAnimFacts,
             &mut BodyCombat,
             &mut PlayerSafetyState,
             // Does a RULESET own this body's death? A match fighter's zero
@@ -1591,7 +1548,6 @@ pub fn apply_player_hit_events(
         worn,
         wallet,
         wallet_shield,
-        mut anim,
         mut combat,
         mut safety,
         ruleset_owns_death,
@@ -1603,16 +1559,13 @@ pub fn apply_player_hit_events(
     {
         // The walls of this player's own live room (OW1 cut 7p). This read the
         // sole live room, so while two rooms were live no player took damage
-        // and no safe point was remembered. `room` is the bare authored room,
-        // for the death path that must NOT see moving platforms or overlay
-        // solids; `safe_world` is the composed one.
+        // and no safe point was remembered.
         let player_room = rooms
             .of(player_entity)
             .map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
         let Some(room_collision) = collision.room(player_room.as_ref()) else {
             continue;
         };
-        let room = room_collision.base();
         let Some(safe_world) = room_collision.solids() else {
             continue;
         };
@@ -1676,7 +1629,6 @@ pub fn apply_player_hit_events(
             victim_source.as_ref(),
             heavy_attacker,
             combat_rules.strike_weight,
-            room,
             &mut sfx_writer,
             &mut vfx_writer.for_room(player_room.map(|stamp| stamp.0)),
             &mut debris_writer,
@@ -1700,7 +1652,6 @@ pub fn apply_player_hit_events(
             difficulty_multiplier,
             undying,
             di_input_local,
-            &mut anim,
             &mut combat,
             &mut motion_model,
             facts,

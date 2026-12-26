@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** the trip for help (2026-12-25, session yardrat-agent-1).
+**In hand:** the gate operation and its result (2026-12-25, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -145,6 +145,14 @@ resident lives, `KinematicPath` and the train code.
   (`actor.follow`). A win pays 60 coins (`wallet.pay`). A fall ends at Copper
   Flats, and she sends Scout again. A companion does not climb ladders: the route
   finder has no leg for one (`navigation/graph.rs`).
+- **The trip for help plays** (2026-12-25, milestones `west.galwah_is_gone`,
+  `west.fetch_emmy` and `west.fia_is_home`; the test is `the_trip_for_help.rs`).
+  It starts a day after the research is told, at the gate's declaration board,
+  and goes by the doctor's errand and the field site to the café in Math Town
+  and back to supper. No part of it has a clock. The errand ends two ways: wait
+  for the officer, or take the case. From here on `npc_fia_touched` stands in
+  the place of `npc_fia`, and the field site's outcrop is a prop with no well.
+  Dr. Willow Barker has a place in the market.
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -177,8 +185,7 @@ waits only for the items named here.
 
 | Part | Needs | Leaves behind |
 |---|---|---|
-| The trip for help | nothing: the field site and its research are there | Math Town as a real visit |
-| The gate operation and its result (the checkpoint and its three guards stand at the Iron Road gate, `capital.checkpoint`) | the parts above | Two gate towns that stay changed |
+| The gate operation and its result (the checkpoint stands at the Iron Road gate, `capital.checkpoint`; the replacement part is on Oiler's bench) | nothing | Two gate towns that stay changed |
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.

@@ -1186,6 +1186,12 @@
             dormant_brain: Some("keeps_to_its_tasks"),
             places: {"bench": "fia_bench", "loft": "fia_loft"},
         ),
+        "npc_fia_touched": (
+            domain: "workshop_day",
+            active_after_flag: Some("west_supper_again"),
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"bench": "fia_bench", "loft": "fia_loft"},
+        ),
         "npc_capital_vendor": (
             domain: "roll_stall_day",
             dormant_brain: Some("keeps_to_its_tasks"),

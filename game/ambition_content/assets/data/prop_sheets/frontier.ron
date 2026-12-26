@@ -171,6 +171,8 @@
     "frontier_high_vent": (),
     "frontier_high_jet": (),
     "frontier_high_outcrop": (),
+    "frontier_high_outcrop_empty": (),
+    "frontier_high_stream": (),
     // The brine mills (`targets/props/frontier_windmill_props.py`).
     "frontier_mill_880": (backdrop: true),
     "frontier_mill_752": (backdrop: true),

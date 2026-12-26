@@ -512,13 +512,13 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
 const STEPS: [&str; 9] = ["west_line_clear", "west_witnesses_wanted", "west_witnesses_agreed", "west_warrant_read",
     "west_bear_beaten", "west_bear_in_custody", "west_bear_away", "west_rode_the_mary", "west_bear_acquitted"];
 
-fn has(app: &App, flag: &str) -> bool {
+pub(crate) fn has(app: &App, flag: &str) -> bool {
     app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().flag(flag)
 }
 
 /// A session in `room` that knows `facts`, of a player who came to the West by
 /// Halfway Siding.
-fn begin(room: &str, facts: &[&str]) -> App {
+pub(crate) fn begin(room: &str, facts: &[&str]) -> App {
     use crate::common::world::settle;
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use ambition_platformer2d::characters::control::PlayerSlot;
@@ -535,7 +535,7 @@ fn begin(room: &str, facts: &[&str]) -> App {
 }
 
 /// The characters of the live room, but the player's.
-fn residents(app: &mut App) -> Vec<String> {
+pub(crate) fn residents(app: &mut App) -> Vec<String> {
     let world = app.world_mut();
     let mut here: Vec<String> = world.query::<&CharacterForm>().iter(world).map(|form| form.id().to_owned()).filter(|id| id.starts_with("npc_")).collect();
     here.sort();
@@ -543,7 +543,7 @@ fn residents(app: &mut App) -> Vec<String> {
 }
 
 /// Play on, and press Confirm for each line and each first choice.
-fn play_until(app: &mut App, seconds: usize, what: &str, done: impl Fn(&mut App) -> bool) {
+pub(crate) fn play_until(app: &mut App, seconds: usize, what: &str, done: impl Fn(&mut App) -> bool) {
     use crate::alices_reading_reaches_bob::{dialog_active, tap};
     for frame in 0..60 * seconds {
         if done(app) {
@@ -557,6 +557,16 @@ fn play_until(app: &mut App, seconds: usize, what: &str, done: impl Fn(&mut App)
         .map(|(form, body)| format!("{} at {:.0}", form.id(), body.pos)).collect();
     let active = app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
     let called: Vec<_> = STEPS.into_iter().filter(|flag| has(app, flag)).collect();
+    // A test that wants what a failed scene asked for puts in the log.
+    use ambition_platformer2d::authored_logic::{AuthoredVerdict, AuthoredVerdictLog};
+    let failed: Vec<_> = active.failures().iter().map(|run| run.script.clone()).collect();
+    if let Some(log) = app.world().get_resource::<AuthoredVerdictLog>() {
+        for entry in log.recent() {
+            if let AuthoredVerdict::Ran(run) = &entry {
+                if failed.iter().any(|script| script == run.asked_by.subject()) || run.refusal().is_some() { eprintln!("RAN {run:?}") }
+            }
+        }
+    }
     panic!("{what}: in {room} with {here:?}, after {called:?}, talk {}, playing {:?}, failures {:?}", dialog_active(app),
         active.iter().map(|run| (run.script_id().to_owned(), format!("{:?}", run.runtime.current_beat()))).collect::<Vec<_>>(), active.failures());
 }

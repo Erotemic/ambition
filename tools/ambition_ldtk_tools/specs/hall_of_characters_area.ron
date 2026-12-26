@@ -8536,7 +8536,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    304,
+                    176,
                     464,
                 ],
                 size: [
@@ -8554,7 +8554,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    472,
+                    344,
                     464,
                 ],
                 size: [
@@ -8572,7 +8572,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    640,
+                    512,
                     464,
                 ],
                 size: [
@@ -8581,6 +8581,24 @@
                 ],
                 fields: (
                     character_id: "npc_capital_dispatcher",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    640,
+                    464,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_capital_doctor",
                     prompt: "Inspect",
                     dialogue_id: "",
                     patrol_radius: 0,

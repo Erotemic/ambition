@@ -53,10 +53,7 @@ fn set_effect(app: &mut App, enable: impl FnOnce(&mut ScreenShaderSettings)) {
     enable(&mut settings.video.shaders);
 }
 
-// Run with `cargo test -p ambition_render --test screen_pass -- --ignored`.
-#[test]
-#[ignore = "requires a GPU or a software graphics adapter"]
-fn camera_passes_render_independently_and_together() {
+fn render_app() -> App {
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -78,12 +75,77 @@ fn camera_passes_render_independently_and_together() {
         bevy::sprite::SpritePlugin,
         bevy::text::TextPlugin,
         bevy::sprite_render::SpriteRenderPlugin,
+    ));
+    app.init_resource::<UserSettings>();
+    app.init_resource::<Pixels>();
+    app
+}
+
+/// A held picture stays over the new one, goes over into it, and leaves the
+/// other half of a shared target alone.
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn a_view_holds_its_last_picture() {
+    use ambition_render::held_frame::{HeldFrame, HeldFramePlugin, HeldFrameReady};
+    let mut app = render_app();
+    app.add_plugins(HeldFramePlugin);
+    app.insert_resource(ClearColor(Color::BLACK));
+    app.finish();
+    app.cleanup();
+    let mut image = Image::new_target_texture(64, 64, TextureFormat::Rgba8UnormSrgb, None);
+    image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
+    let target = app.world_mut().resource_mut::<Assets<Image>>().add(image);
+    let camera = app.world_mut().spawn((Camera2d, RenderTarget::Image(target.clone().into()), Msaa::Off)).id();
+    let room = app.world_mut().spawn((Sprite::from_color(Color::srgb(1.0, 0.0, 0.0), Vec2::splat(200.0)), Transform::default())).id();
+    let at = |pixels: &[u8], x: usize| -> [u8; 3] { pixels[(32 * 64 + x) * 4..][..3].try_into().unwrap() };
+    assert_eq!(at(&capture(&mut app, &target), 32), [255, 0, 0]);
+    assert!(app.world().resource::<HeldFrameReady>().get(), "it is compiled before the first hold");
+    let mut hold = |app: &mut App, serial: u32, alpha: f32| {
+        let view = app.world().get::<Camera>(camera).unwrap().clone();
+        app.world_mut().entity_mut(camera).insert(HeldFrame::new(serial, alpha, &view));
+    };
+    hold(&mut app, 1, 1.0);
+    app.update();
+    app.world_mut().get_mut::<Sprite>(room).unwrap().color = Color::srgb(0.0, 0.0, 1.0);
+    assert_eq!(at(&capture(&mut app, &target), 32), [255, 0, 0], "the old picture");
+    hold(&mut app, 1, 0.5);
+    let mixed = at(&capture(&mut app, &target), 32);
+    assert!(mixed[0] > 60 && mixed[2] > 60, "half of each: {mixed:?}");
+    app.world_mut().entity_mut(camera).remove::<HeldFrame>();
+    assert_eq!(at(&capture(&mut app, &target), 32), [0, 0, 255], "the new picture");
+
+    // The left half of the target is this view. The right half is another's.
+    let half = Viewport { physical_size: UVec2::new(32, 64), ..default() };
+    app.world_mut().get_mut::<Camera>(camera).unwrap().viewport = Some(half);
+    app.world_mut().spawn((
+        Camera2d,
+        RenderTarget::Image(target.clone().into()),
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            viewport: Some(Viewport { physical_position: UVec2::new(32, 0), physical_size: UVec2::new(32, 64), ..default() }),
+            ..default()
+        },
+        Msaa::Off,
+    ));
+    capture(&mut app, &target);
+    hold(&mut app, 2, 1.0);
+    app.update();
+    app.world_mut().get_mut::<Sprite>(room).unwrap().color = Color::srgb(0.0, 1.0, 0.0);
+    let split = capture(&mut app, &target);
+    assert_eq!((at(&split, 8), at(&split, 56)), ([0, 0, 255], [0, 255, 0]));
+}
+
+// Run with `cargo test -p ambition_render --test screen_pass -- --ignored`.
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn camera_passes_render_independently_and_together() {
+    let mut app = render_app();
+    app.add_plugins((
         ScreenEffectsPlugin,
         SpiritFieldPlugin,
         VoidFieldPlugin,
     ));
-    app.init_resource::<UserSettings>();
-    app.init_resource::<Pixels>();
     app.insert_resource(ClearColor(Color::srgb(0.68, 0.40, 0.45)));
     app.finish();
     app.cleanup();

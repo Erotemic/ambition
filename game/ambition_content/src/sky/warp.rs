@@ -235,12 +235,13 @@ fn fly_between_planets(
 }
 
 pub(crate) fn install(app: &mut App) {
+    use ambition_platformer2d::runtime::in_base_mode;
     use ambition_platformer2d::actors::control::{AcceptedControlReaders, BodyControlGate};
     use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt};
     let sim = app.sim_schedule();
     declare_native_technique_route(app, DRIVE, "ambition_content::sky::warp", "Burst, in `work_the_drive`");
-    app.add_systems(sim, keep_the_down.before(FrameResolveSet));
-    app.add_systems(sim, fit_the_drive.before(BodyControlGate));
+    app.add_systems(sim, keep_the_down.run_if(in_base_mode).before(FrameResolveSet));
+    app.add_systems(sim, fit_the_drive.run_if(in_base_mode).before(BodyControlGate));
     app.add_systems(sim, work_the_drive.in_set(AcceptedControlReaders));
     app.add_systems(sim, fly_between_planets.in_set(GameplayGated));
 }

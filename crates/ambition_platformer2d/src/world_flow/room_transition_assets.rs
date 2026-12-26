@@ -1374,6 +1374,9 @@ pub(crate) struct NeighbourPrefetchSet {
 /// One live room gets the first `budget` of its neighbours. A room that is a
 /// neighbour of two live rooms is one room of the budget, and it names the two.
 ///
+/// `first` are the pairs `(source, target)` that a player goes at through an
+/// open boundary: they come before all the others.
+///
 /// ⛔ A NEIGHBOUR THAT IS LIVE IS NOT IN THE SET. A crossing into a live room
 /// joins it and builds no room, so its plan is work that nothing uses. Two
 /// live rooms that are neighbours of each other each had the other as a
@@ -1384,6 +1387,7 @@ pub(crate) fn neighbour_prefetch_set(
     live: &[crate::world::rooms::LiveRoomDefinition],
     budget: usize,
     standing: &BTreeMap<String, Vec<crate::engine_core::Vec2>>,
+    first: &BTreeSet<(String, String)>,
 ) -> NeighbourPrefetchSet {
     let neighbours = live
         .iter()
@@ -1402,10 +1406,13 @@ pub(crate) fn neighbour_prefetch_set(
     let mut left_out = BTreeSet::new();
     // The rooms that a walk leads to first. The sky over a room is a
     // neighbour of every outdoor room, and takes only what they leave.
-    for (across, rank) in [false, true].into_iter().flat_map(|across| (0..deepest).map(move |rank| (across, rank))) {
+    // A body that goes at it now comes before them all.
+    for (pass, rank) in (0..3).flat_map(|pass| (0..deepest).map(move |rank| (pass, rank))) {
         for (source, neighbours) in live.iter().zip(&neighbours) {
-            let Some(target) = neighbours.get(rank).filter(|target| rooms.only_across_a_boundary(source, target) == across)
-            else {
+            let Some(target) = neighbours.get(rank).filter(|target| {
+                let gone_at = first.contains(&(source.id().to_string(), (*target).clone()));
+                pass == if gone_at { 0 } else if rooms.only_across_a_boundary(source, target) { 2 } else { 1 }
+            }) else {
                 continue;
             };
             let source = source.id().to_string();
@@ -1516,10 +1523,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     (quality, props, drivers): (
         Res<ResolvedVisualQuality>,
         crate::game_assets::RoomPropSheets,
-        bevy::prelude::Query<
-            (bevy::prelude::Entity, &crate::actor::BodyKinematics, Option<&crate::engine_core::SweepSample>),
-            bevy::prelude::With<crate::characters::control::DrivingParticipant>,
-        >,
+        crate::doors_in_reach::Goers,
     ),
     time: Res<Time<Real>>,
     active_session: Option<Res<ActiveSessionScope>>,
@@ -1594,14 +1598,22 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // world rather than a general principle about prefetching. See
     // [`NEIGHBOR_PREFETCH_ROOM_BUDGET`].
     let mut standing: BTreeMap<String, Vec<crate::engine_core::Vec2>> = BTreeMap::new();
-    let mut players: BTreeMap<&str, Vec<(crate::engine_core::Vec2, f32)>> = BTreeMap::new();
-    for (body, kinematics, step) in &drivers {
+    let mut players: BTreeMap<&str, Vec<crate::doors_in_reach::Goer>> = BTreeMap::new();
+    for (body, goer) in drivers.iter() {
         if let Some(definition) = room_set.definition_of(body) {
-            standing.entry(definition.id().to_string()).or_default().push(kinematics.pos);
-            players.entry(definition.id()).or_default().push((kinematics.pos, crate::doors_in_reach::speed_through_the_room(kinematics, step)));
+            standing.entry(definition.id().to_string()).or_default().push(goer.at);
+            players.entry(definition.id()).or_default().push(goer);
         }
     }
-    let prefetch = neighbour_prefetch_set(rooms, &live_rooms, NEIGHBOR_PREFETCH_ROOM_BUDGET, &standing);
+    let first = live_rooms.iter()
+        .filter_map(|source| Some((source, players.get(source.id())?)))
+        .flat_map(|(source, goers)| {
+            rooms.neighbors_of(source).into_iter()
+                .filter(|target| crate::doors_in_reach::goes_at_a_boundary(source, target, goers))
+                .map(|target| (source.id().to_string(), target))
+        })
+        .collect();
+    let prefetch = neighbour_prefetch_set(rooms, &live_rooms, NEIGHBOR_PREFETCH_ROOM_BUDGET, &standing, &first);
     // What is prepared already stays while its room has a share of the budget, so
     // a player who turns back finds it ready.
     let approached = |target: &str, sources: &[String]| {
@@ -2557,7 +2569,7 @@ mod tests {
                 .collect()
         };
 
-        let alone = neighbour_prefetch_set(&rooms, &[index("hub")], 4, &BTreeMap::new());
+        let alone = neighbour_prefetch_set(&rooms, &[index("hub")], 4, &BTreeMap::new(), &BTreeSet::new());
         assert_eq!(
             named(&alone),
             of(&[("a", &["hub"]), ("b", &["hub"]), ("c", &["hub"]), ("d", &["hub"])]),
@@ -2565,7 +2577,7 @@ mod tests {
         );
         assert_eq!(alone.skipped, 2, "control: `e` and `f` are the two rooms left out");
 
-        let both = neighbour_prefetch_set(&rooms, &[index("hub"), index("side")], 4, &BTreeMap::new());
+        let both = neighbour_prefetch_set(&rooms, &[index("hub"), index("side")], 4, &BTreeMap::new(), &BTreeSet::new());
         assert_eq!(
             named(&both),
             of(&[("a", &["hub", "side"]), ("b", &["hub"]), ("g", &["side"]), ("c", &["hub"])]),
@@ -2576,7 +2588,7 @@ mod tests {
 
         // `a` is the first door of the hub, and it is live: the budget goes to
         // the four doors after it.
-        let beside = neighbour_prefetch_set(&rooms, &[index("hub"), index("a")], 4, &BTreeMap::new());
+        let beside = neighbour_prefetch_set(&rooms, &[index("hub"), index("a")], 4, &BTreeMap::new(), &BTreeSet::new());
         assert_eq!(
             named(&beside),
             of(&[("b", &["hub"]), ("c", &["hub"]), ("d", &["hub"]), ("e", &["hub"])]),
@@ -2585,7 +2597,7 @@ mod tests {
         assert_eq!(beside.skipped, 1, "`f` is the one room left out");
 
         // A budget of zero prepares nothing and says so.
-        let none = neighbour_prefetch_set(&rooms, &[index("side")], 0, &BTreeMap::new());
+        let none = neighbour_prefetch_set(&rooms, &[index("side")], 0, &BTreeMap::new(), &BTreeSet::new());
         assert_eq!((none.rooms.len(), none.skipped), (0, 3));
 
         // ⭐ NEAREST DOOR FIRST. A player beside the hub's last door (`f`,
@@ -2594,7 +2606,7 @@ mod tests {
         // prepared from the hub, as the hall of characters was not (the 15th
         // of the central hub's 21 doors).
         let beside_f = BTreeMap::from([("hub".to_string(), vec![crate::engine_core::Vec2::new(510.0, 10.0)])]);
-        let walking = neighbour_prefetch_set(&rooms, &[index("hub")], 4, &beside_f);
+        let walking = neighbour_prefetch_set(&rooms, &[index("hub")], 4, &beside_f, &BTreeSet::new());
         assert_eq!(
             named(&walking),
             of(&[("f", &["hub"]), ("e", &["hub"]), ("d", &["hub"]), ("c", &["hub"])]),
@@ -2626,7 +2638,9 @@ mod tests {
         let ask = |width: f32, x: f32, speed: f32| {
             let rooms = set(width);
             let belt = rooms.definition_by_id("belt").unwrap();
-            crate::doors_in_reach::door_is_approached(&belt, "town", &[(Vec2::new(x, 500.0), speed)])
+            crate::doors_in_reach::door_is_approached(&belt, "town", &[crate::doors_in_reach::Goer {
+                at: Vec2::new(x, 500.0), velocity: Vec2::new(speed, 0.0), flies: false,
+            }])
         };
         assert!(ask(20_000.0, 4500.0, 270.0), "a walk toward the door");
         assert!(!ask(20_000.0, 4500.0, 900.0), "a train past it");
@@ -2636,9 +2650,47 @@ mod tests {
         // A passenger stands still in a train that carries them 10 px a tick.
         let passenger = crate::actor::BodyKinematics { pos: Vec2::new(4500.0, 500.0), ..Default::default() };
         let mut step = crate::engine_core::SweepSample::at_rest(passenger, Vec2::Y);
-        assert_eq!(crate::doors_in_reach::speed_through_the_room(&passenger, Some(&step)), 0.0);
+        assert_eq!(crate::doors_in_reach::velocity_through_the_room(&passenger, Some(&step)).length(), 0.0);
         step.prev.x -= 10.0;
-        assert_eq!(crate::doors_in_reach::speed_through_the_room(&passenger, Some(&step)), 600.0);
+        assert_eq!(crate::doors_in_reach::velocity_through_the_room(&passenger, Some(&step)).length(), 600.0);
+    }
+
+    /// A flight straight up prepares the sky over a wide room, before the
+    /// rooms that its doors lead to. A level flight and a jump do not.
+    #[test]
+    fn a_flight_at_an_open_boundary_prepares_the_room_past_it_first() {
+        use crate::doors_in_reach::{door_is_approached, goes_at_a_boundary, Goer};
+        use crate::engine_core::{Aabb, Vec2};
+        use crate::world::rooms::{LoadingZone, LoadingZoneActivation, LoadingZonePresentation, RoomLink, RoomSpec};
+        let empty = |id: &str, size: Vec2| RoomSpec::new(id, crate::engine_core::World::new(id, size, Vec2::ZERO, Vec::new()));
+        let mut belt = empty("belt", Vec2::new(20_000.0, 1536.0));
+        let mut zone = |id: &str, activation, presentation, center: Vec2, half: Vec2| belt.loading_zones.push(LoadingZone {
+            presentation, id: id.into(), name: id.into(), activation, aabb: Aabb::new(center, half),
+        });
+        zone("to_town", LoadingZoneActivation::Door, Default::default(), Vec2::new(5000.0, 1400.0), Vec2::splat(32.0));
+        zone("sky", LoadingZoneActivation::Walk, LoadingZonePresentation::Boundary, Vec2::new(10_000.0, 8.0), Vec2::new(10_000.0, 8.0));
+        let link = |zone: &str, to: &str| RoomLink {
+            from_room: "belt".into(), from_zone: zone.into(), to_room: to.into(), to_zone: "in".into(), bidirectional: false,
+        };
+        let rooms = RoomSet::from_parts_or_panic(
+            "belt", vec![belt, empty("town", Vec2::splat(600.0)), empty("sky", Vec2::splat(600.0))],
+            vec![link("to_town", "town"), link("sky", "sky")],
+        );
+        let belt = rooms.definition_by_id("belt").unwrap();
+        let goer = |velocity: Vec2, flies: bool| [Goer { at: Vec2::new(5000.0, 1400.0), velocity, flies }];
+        let up = goer(Vec2::new(0.0, -820.0), true);
+        assert!(goes_at_a_boundary(&belt, "sky", &up) && door_is_approached(&belt, "sky", &up));
+        assert!(!goes_at_a_boundary(&belt, "sky", &goer(Vec2::new(820.0, 0.0), true)), "a level flight");
+        assert!(!goes_at_a_boundary(&belt, "sky", &goer(Vec2::new(0.0, -820.0), false)), "a jump");
+        assert!(!goes_at_a_boundary(&belt, "town", &up), "a door is not a boundary");
+
+        let first = |pairs: &[(&str, &str)]| pairs.iter().map(|(from, to)| (from.to_string(), to.to_string())).collect();
+        let order = |first: &BTreeSet<(String, String)>| -> Vec<String> {
+            neighbour_prefetch_set(&rooms, &[rooms.definition_by_id("belt").unwrap()], 4, &BTreeMap::new(), first)
+                .rooms.into_iter().map(|(room, _)| room).collect()
+        };
+        assert_eq!(order(&first(&[])), ["town", "sky"], "control: the sky takes what the doors leave");
+        assert_eq!(order(&first(&[("belt", "sky")])), ["sky", "town"]);
     }
 
     /// The stall report names the room and the outstanding assets, and caps the

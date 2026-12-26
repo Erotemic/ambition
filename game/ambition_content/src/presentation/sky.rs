@@ -54,6 +54,8 @@ struct Look {
     day: &'static str,
     ground: [(f32, [f32; 4]); 6],
     air: [(f32, [f32; 4]); 4],
+    /// Its cloud, which hides the country between the ground and the sky.
+    cloud: [f32; 3],
 }
 
 /// The look of each of [`PLANETS`], in that order.
@@ -74,6 +76,7 @@ static LOOKS: [Look; 4] = [
             (300.0, [0.26, 0.28, 0.52, 0.16]),
             (760.0, [0.05, 0.08, 0.25, 0.0]),
         ],
+        cloud: [0.80, 0.52, 0.33],
     },
     Look {
         day: "backgrounds/parallax_layers/full/open_sky_sky.png",
@@ -91,6 +94,7 @@ static LOOKS: [Look; 4] = [
             (200.0, [0.12, 0.30, 0.72, 0.16]),
             (520.0, [0.03, 0.08, 0.35, 0.0]),
         ],
+        cloud: [0.86, 0.91, 0.95],
     },
     Look {
         day: "backgrounds/parallax_layers/full/space_ringed_giant_sky_sky.png",
@@ -109,6 +113,7 @@ static LOOKS: [Look; 4] = [
             (80.0, [0.10, 0.40, 0.25, 0.08]),
             (190.0, [0.02, 0.10, 0.08, 0.0]),
         ],
+        cloud: [0.20, 0.30, 0.22],
     },
     // Blue-grey ice, and the bright haze round a comet's head.
     Look {
@@ -127,6 +132,7 @@ static LOOKS: [Look; 4] = [
             (240.0, [0.25, 0.55, 0.90, 0.14]),
             (700.0, [0.06, 0.20, 0.45, 0.0]),
         ],
+        cloud: [0.72, 0.86, 0.92],
     },
 ];
 
@@ -164,7 +170,26 @@ const MARK_Z: f32 = 60.0;
 /// How many pieces the ring's ground and air are cut into.
 const RING_PIECES: usize = 240;
 
+/// Between the ground, a sky and space the last picture is held, and no
+/// cover comes over it: they are parts of one open place.
+fn hold_the_picture_at_a_sky(app: &mut App) {
+    use ambition_render::rendering::room_transition_cover::{RoomTransitionStyle, RoomTransitionStyles};
+    let mut styles = app.world_mut().get_resource_or_init::<RoomTransitionStyles>();
+    let before = styles.resolver.take();
+    *styles = std::mem::take(&mut *styles).with_resolver(move |change| {
+        let sky = Planet::with_sky(change.source_room).or_else(|| Planet::with_sky(change.target_room));
+        match sky {
+            Some(planet) => {
+                let [r, g, b] = LOOKS[planet.index()].cloud;
+                Some(RoomTransitionStyle::hold(Color::linear_rgb(r, g, b), 120))
+            }
+            None => before.as_ref().and_then(|resolve| resolve(change)),
+        }
+    });
+}
+
 pub fn install(app: &mut App) {
+    hold_the_picture_at_a_sky(app);
     if app.world().get_resource::<Assets<Mesh>>().is_none() {
         return;
     }

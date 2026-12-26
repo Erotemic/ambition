@@ -240,6 +240,10 @@ fn owner_for(sequence: u64) -> LoadPresentationOwnerId {
     LoadPresentationOwnerId::new(format!("room-transition:{sequence}"))
 }
 
+/// A held picture looks like the game: a player waits longer at it before a
+/// loading screen helps.
+const HELD_REVEAL_AFTER: Duration = Duration::from_millis(600);
+
 fn experience(config: &RoomTransitionPresentationConfig) -> LoadExperienceSpec {
     let mut spec = LoadExperienceSpec::basic(ROOM_TRANSITION_EXPERIENCE);
     spec.reveal_after = config.loading_reveal_after;
@@ -380,7 +384,7 @@ fn drive_room_transition_presentation(
     // the engine animates it out and despawns it.
     mut covers: Query<(Entity, &mut RoomTransitionCover, Option<&TransitionSurface>)>,
     surfaces: TransitionSurfaces,
-    styles: Res<RoomTransitionStyles>,
+    (styles, held_ready): (Res<RoomTransitionStyles>, Option<Res<crate::render::held_frame::HeldFrameReady>>),
     // Features the sim published that no render family has drawn yet. The cover
     // waits on these: see the retirement block below.
     //
@@ -441,7 +445,13 @@ fn drive_room_transition_presentation(
                     presentation.write(LoadPresentationCommand::Cancel { owner: owner_for(cover.sequence) });
                 }
             }
+            let held_view = held_ready.as_ref().filter(|ready| ready.get()).and_then(|_| surfaces.view(target));
+            let style = styles.resolve(&active_snapshot.source_room_id, active_snapshot.target_room_id());
+            let style = if held_view.is_some() { style } else { style.without_hold() };
             let mut spec = experience(&config);
+            if style.held {
+                spec.reveal_after = spec.reveal_after.max(HELD_REVEAL_AFTER);
+            }
             spec.input_owner = if active_snapshot.intent.subject().is_none() {
                 Some(crate::input::InputOwner::AllParticipants)
             } else {
@@ -449,9 +459,11 @@ fn drive_room_transition_presentation(
                     crate::input::InputOwner::Participant(crate::input::ParticipantId(participant.0)))
             };
             presentation.write(LoadPresentationCommand::Begin { owner: owner.clone(), barrier: active_snapshot.barrier.clone(), spec });
-            let style = styles.resolve(&active_snapshot.source_room_id, active_snapshot.target_room_id());
             let cover = spawn_room_transition_cover(&mut commands, sequence, style, from_coverage);
             commands.entity(cover).insert(target);
+            if let Some(view) = held_view.filter(|_| style.held) {
+                commands.entity(cover).insert(crate::render::held_frame::HoldsView(view));
+            }
             let spawned_whole = style.cover == CoverStroke::Cut || from_coverage >= 1.0;
             runtime.entries.insert(sequence, TransitionPresentation {
                 cover_opaque_at: spawned_whole.then_some(update_serial), ..default()

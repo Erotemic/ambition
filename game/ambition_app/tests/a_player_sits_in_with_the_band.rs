@@ -277,7 +277,7 @@ fn each_players_track_is_drawn_in_its_view() {
         let half = app.world().get::<BodyKinematics>(body).unwrap().size().y * 0.5;
         put_body_at(&mut app, body, floor - Vec2::new(0.0, half));
         for _ in 0..10 { app.update(); }
-        tap(&mut app, *pad, GamepadButton::RightTrigger);
+        tap(&mut app, *pad, GamepadButton::North);
         for _ in 0..10 { app.update(); }
         assert_eq!(app.world().get::<SittingIn>(body).map(SittingIn::slot), Some(PIANO));
     }

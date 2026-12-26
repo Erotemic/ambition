@@ -22,6 +22,7 @@ pub fn controls() -> GameControls {
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger),   verbs::SHIELD),
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger2),  verbs::SHIELD),
         bind(gameplay, OverrideControl::Button(Pad::RightTrigger),  verbs::SHORT_HOP),
+        bind(gameplay, OverrideControl::Button(Pad::RightTrigger2), verbs::BURST),
         bind(gameplay, OverrideControl::Button(Pad::RightThumb),    verbs::STRONG_ATTACK),
         bind(gameplay, OverrideControl::Key(KeyCode::KeyB),        verbs::STRONG_ATTACK),
     ])

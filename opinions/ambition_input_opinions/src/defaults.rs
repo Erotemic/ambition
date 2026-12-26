@@ -41,15 +41,18 @@ const KEYBOARD_SESSION: &[Binding] = &[
 
 // The left stick's click is free on purpose: a hard push of the stick, as for a
 // strong attack, presses it by accident. The pause menu and `M` open the map.
+// Blink and Projectile aim with the right stick while they are held, so they are
+// on the shoulder and the trigger that leave the right thumb free. Back is B in
+// menus and talks.
 const GAMEPAD_GAMEPLAY: &[Binding] = &[
     pad(Context::Gameplay, Pad::South,         verbs::JUMP),
-    pad(Context::Gameplay, Pad::East,          verbs::BLINK),
+    pad(Context::Gameplay, Pad::East,          verbs::BURST),
     pad(Context::Gameplay, Pad::West,          verbs::ATTACK),
-    pad(Context::Gameplay, Pad::North,         verbs::PROJECTILE),
+    pad(Context::Gameplay, Pad::North,         verbs::INTERACT),
     pad(Context::Gameplay, Pad::LeftTrigger,   verbs::UTILITY),
     pad(Context::Gameplay, Pad::LeftTrigger2,  verbs::SHIELD),
-    pad(Context::Gameplay, Pad::RightTrigger,  verbs::INTERACT),
-    pad(Context::Gameplay, Pad::RightTrigger2, verbs::BURST),
+    pad(Context::Gameplay, Pad::RightTrigger,  verbs::BLINK),
+    pad(Context::Gameplay, Pad::RightTrigger2, verbs::PROJECTILE),
     pad(Context::Gameplay, Pad::RightThumb,    Action::Inventory),
     pad(Context::Gameplay, Pad::Select,        Action::Reset),
     pad(Context::Gameplay, Pad::Start,         Action::Start),

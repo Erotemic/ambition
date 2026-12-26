@@ -72,7 +72,7 @@ fn scripted(steps: Vec<BossPatternStep>) -> BossAttackPattern {
 }
 
 fn beats(pattern: &BossAttackPattern) -> Vec<Beat> {
-    fight_beats(pattern, &[], 0.0, 0.0, 0.0)
+    fight_beats(pattern)
 }
 
 /// There is no per-attack recovery; the punish window is the `Rest` that
@@ -174,7 +174,7 @@ fn a_fight_that_never_demands_a_core_verb_warns() {
 #[test]
 fn a_cycle_boss_is_validated_off_its_flat_timings() {
     let attacks = vec![BossAttackProfile::Strike("floor_slam".to_string())];
-    let b = fight_beats(&BossAttackPattern::Cycle, &attacks, 0.44, 0.28, 0.9);
+    let b = fight_beats(&BossAttackPattern::Cycle { attacks, windup_s: 0.44, active_s: 0.28, cooldown_s: 0.9 });
     assert_eq!(b.len(), 1);
     assert_eq!(b[0].recovery_s, 0.9);
     // 0.44s = 26 ticks against a heavy's 30-tick floor: 13% under, a warning.

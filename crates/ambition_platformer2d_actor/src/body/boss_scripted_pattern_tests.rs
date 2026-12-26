@@ -9,7 +9,6 @@ use ambition_boss_encounter::behavior::BossBehaviorProfile;
 use ambition_boss_encounter::behavior::BossBehaviorProfileExt;
 use ambition_characters::brain::boss_pattern::BossAttackPattern;
 use ambition_characters::brain::boss_pattern::BossPatternStep;
-use ambition_combat::events::FeatureCombatTuning;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 
@@ -303,7 +302,7 @@ fn gradient_sentinel_uses_scripted_pattern() {
     let behavior = BossBehaviorProfile::clockwork_warden();
     match behavior.attack_pattern {
         BossAttackPattern::Scripted { .. } => {}
-        BossAttackPattern::Cycle => {
+        BossAttackPattern::Cycle { .. } => {
             panic!("Gradient Sentinel should use Scripted, not Cycle");
         }
     }
@@ -412,9 +411,6 @@ fn gradient_sentinel_every_special_strike_is_a_moveset_effect() {
     cfg.movement = behavior.movement.clone();
     cfg.movement_phase2 = behavior.movement_phase2.clone();
     cfg.movement_enrage = behavior.movement_enrage.clone();
-    cfg.cycle_attack_windup = behavior.attack_windup.max(0.01);
-    cfg.cycle_attack_active = behavior.attack_active.max(0.01);
-    cfg.cycle_attack_cooldown = behavior.attack_cooldown.max(0.05);
 
     let capability = BossCapability::from_cfg(&cfg);
     let moveset = boss_attack_moveset(
@@ -582,12 +578,6 @@ fn boss_motion_respects_world_collision_against_a_wall() {
     cfg.movement = behavior.movement.clone();
     cfg.spawn = spawn;
     cfg.combat_size = combat_size;
-    cfg.cycle_attack_windup = behavior.attack_windup.max(0.01);
-    cfg.cycle_attack_active = behavior
-        .attack_active
-        .max(FeatureCombatTuning::default().boss_attack_active)
-        .max(0.01);
-    cfg.cycle_attack_cooldown = behavior.attack_cooldown.max(0.05);
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
     let dt = 1.0 / 60.0;

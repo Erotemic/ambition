@@ -190,9 +190,9 @@ fn every_telegraphing_special_is_one_the_profiles_actually_declare() {
     let declared: BTreeSet<String> = catalog
         .encounter_specs()
         .filter_map(|spec| catalog.behavior(&spec.id))
-        .flat_map(|behavior| behavior.attacks.iter())
+        .flat_map(|behavior| behavior.attack_pattern.attacks())
         .filter_map(|profile| match profile {
-            BossAttackProfile::Special(key) => Some(key.clone()),
+            BossAttackProfile::Special(key) => Some(key),
             BossAttackProfile::Strike(_) => None,
         })
         .collect();

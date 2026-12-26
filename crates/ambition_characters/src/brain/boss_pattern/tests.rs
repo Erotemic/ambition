@@ -46,6 +46,10 @@ fn ctx(phase: BossEncounterPhase, dt: f32) -> BossPatternContext {
     }
 }
 
+fn cycle(attacks: Vec<BossAttackProfile>, active_s: f32, cooldown_s: f32) -> BossAttackPattern {
+    BossAttackPattern::Cycle { attacks, windup_s: 0.5, active_s, cooldown_s }
+}
+
 fn cfg_with(pattern: BossAttackPattern) -> BossPatternCfg {
     let mut c = BossPatternCfg::neutral_test();
     c.aggressiveness = 1.0;
@@ -300,14 +304,13 @@ fn debris_rain_strike_emits_profile_intent_only() {
 /// Cycle mode is rest-then-request policy: the brain requests a telegraph edge
 /// when rested, sustains the request while its own move winds up (a vanished
 /// intent aborts the windup at the trigger), goes quiet once the move strikes
-/// (committed), and rests for `cycle_attack_cooldown` after the move ends. The
+/// (committed), and rests for `cooldown_s` after the move ends. The
 /// move's own windows are the only windup/active timeline; the brain runs no
 /// parallel clock.
 #[test]
 fn boss_pattern_cycle_requests_sustains_then_rests_off_the_observed_move() {
-    let mut cfg = cfg_with(BossAttackPattern::Cycle);
+    let mut cfg = cfg_with(cycle(Vec::new(), 0.2, 0.2));
     cfg.spawn = ae::Vec2::ZERO;
-    cfg.cycle_attack_cooldown = 0.2;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
     let mut out = crate::actor::control::ActorControlFrame::default();
@@ -535,7 +538,7 @@ fn world_arena_lateral_boss_preserves_world_y_during_approach() {
 // -----------------------------------------------------------
 
 fn macro_cfg() -> BossPatternCfg {
-    let mut cfg = cfg_with(BossAttackPattern::Cycle);
+    let mut cfg = cfg_with(cycle(Vec::new(), 0.2, 0.5));
     cfg.spawn = ae::Vec2::new(640.0, 400.0);
     cfg.movement = BossMovementProfile::AnchorSway {
         x_radius: 100.0,
@@ -1015,15 +1018,15 @@ fn scripted_repertoire_dedups_strike_profiles_in_first_seen_order() {
 
 #[test]
 fn cycle_repertoire_is_the_attack_list_with_the_active_window() {
-    // A Cycle boss contributes its `cycle_attacks`, each with the flat
-    // `cycle_attack_active` strike window.
-    let mut cfg = cfg_with(BossAttackPattern::Cycle);
-    cfg.cycle_attack_active = 0.28;
-    cfg.cycle_attacks = vec![
-        BossAttackProfile::Strike("wing_sweep".to_string()),
-        BossAttackProfile::Strike("dive_lane".to_string()),
-        BossAttackProfile::Special("echo_fan".into()),
-    ];
+    let cfg = cfg_with(cycle(
+        vec![
+            BossAttackProfile::Strike("wing_sweep".to_string()),
+            BossAttackProfile::Strike("dive_lane".to_string()),
+            BossAttackProfile::Special("echo_fan".into()),
+        ],
+        0.28,
+        0.5,
+    ));
     let cap = BossCapability::from_cfg(&cfg);
     assert_eq!(
         cap.slot(0).unwrap().0,
@@ -1032,7 +1035,7 @@ fn cycle_repertoire_is_the_attack_list_with_the_active_window() {
     assert_eq!(
         cap.slot(0).unwrap().1,
         0.28,
-        "strike window = cycle_attack_active"
+        "the strike window is the cycle's active_s"
     );
     assert_eq!(
         cap.signature_special().unwrap().0,
@@ -1045,7 +1048,7 @@ fn cycle_repertoire_is_the_attack_list_with_the_active_window() {
 fn empty_repertoire_maps_to_no_move() {
     // A boss with no authored strikes exposes no capability — possession maps to
     // a no-op, the body simply has nothing to command.
-    let cfg = cfg_with(BossAttackPattern::Cycle); // cycle_attacks empty
+    let cfg = cfg_with(cycle(Vec::new(), 0.2, 0.5));
     let cap = BossCapability::from_cfg(&cfg);
     assert!(cap.is_empty());
     assert!(cap.slot(0).is_none());
@@ -1639,7 +1642,7 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
 fn a_self_dodging_giant_steps_aside_only_while_its_strike_is_live() {
     let at = ae::Vec2::new(500.0, 500.0);
     let tick_x = |amp: f32, striking: Option<bool>| {
-        let mut cfg = cfg_with(BossAttackPattern::Cycle);
+        let mut cfg = cfg_with(cycle(Vec::new(), 0.2, 0.5));
         cfg.spawn = at;
         cfg.self_dodge_amp = amp;
         cfg.self_dodge_freq = 1.6;

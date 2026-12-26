@@ -19,8 +19,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T7 | medium | small | 90% | Put the numbers of the `Cycle` pattern in `Cycle` |
-| T23 | medium | small | 88% | Let the map cells go after the rooms are built |
 | T26 | medium | small | 82% | One optional value for the live part of a boss move |
 | T27 | medium | small | 80% | One statement of a melee attack |
 | T28 | medium | small | 80% | One constructor for a native module |
@@ -145,20 +143,6 @@ it is seen for the first time.
 **Gain:** about 200 lines, and a third shutter costs one row. **Risk:** about 70
 mentions to rename. The rollback bytes can stay as they are: both use the tags 0 to 3
 in this order.
-
-## T7. Put the numbers of the `Cycle` pattern in `Cycle`
-
-`crates/ambition_boss_encounter/src/pattern/profile.rs` (`BossBehaviorProfile`),
-`crates/ambition_characters/src/brain/boss_pattern/`.
-
-**Now:** `attacks`, `attack_cooldown`, `attack_windup` and `attack_active` are read
-only by `BossAttackPattern::Cycle`. All 20 shipped bosses are `Scripted`, and each must
-still author the four. Many have numbers that look true and change nothing.
-
-**Better:** `Cycle { attacks, windup_s, active_s, cooldown_s }`. Four fields leave the
-profile, four leave `BossPatternCfg`, and about 80 lines leave `boss_profiles.ron`.
-Keep `Cycle`: no shipped boss uses it, but that is not a reason to remove it. Raise the
-version of the boss profile schema, and move the floor from `assembly.rs`.
 
 ## T12. One value for an evade
 
@@ -323,19 +307,6 @@ start waits for it (`startup_loading.rs`, "world data").
 
 If Jon wants painted tiles in Ambition soon, do a smaller change: install the plugin only
 when a world file has a painted layer. The reload of maps does not use this plugin.
-
-## T23. Let the map cells go after the rooms are built
-
-`game/ambition_content/src/world_preparation.rs` (`ActiveLdtkProject`),
-`crates/ambition_platformer2d_ldtk/src/project.rs`.
-
-**Now:** the parsed project stays as a resource: about 14.9 million cells of 4 bytes, 59 MB.
-In a game build two systems read it one time each, the rooms of the map screen and the
-places of the gate rings, and neither reads a cell. A developer reload does need the
-cells.
-
-**Better:** in a build with no developer reload, clear the cells before the insert. Also
-drop `real_editor_values` from the struct: only tests name it.
 
 ## T24. Hash the world one time, not at each session start
 

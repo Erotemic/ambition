@@ -44,7 +44,7 @@ pub const BOSS_ENCOUNTER_SCHEMA: &str = "boss_encounter";
 
 pub const BOSS_SEEDS_VERSION: SchemaVersion = SchemaVersion(1);
 pub const BOSS_VALIDATOR_BANDS_VERSION: SchemaVersion = SchemaVersion(1);
-pub const BOSS_PROFILES_VERSION: SchemaVersion = SchemaVersion(1);
+pub const BOSS_PROFILES_VERSION: SchemaVersion = SchemaVersion(2);
 pub const BOSS_ENCOUNTER_VERSION: SchemaVersion = SchemaVersion(1);
 
 /// The canonical form an entry contributes to the pack fingerprint.
@@ -547,22 +547,24 @@ impl ContentSchemaHandler for BossProfilesSchema {
                 );
             }
 
-            for (field, value) in [
-                ("attack_cooldown", profile.attack_cooldown),
-                ("attack_windup", profile.attack_windup),
-                ("attack_active", profile.attack_active),
-            ] {
-                if value < 0.0 {
-                    out.report(
-                        facet
-                            .diagnostic(
-                                DiagnosticCode::MalformedProviderBinding,
-                                format!("boss `{key}` has a negative `{field}` ({value})"),
-                            )
-                            .about(id.clone())
-                            .at_field(field),
-                    );
-                }
+            if let ambition_characters::brain::boss_pattern::BossAttackPattern::Cycle { windup_s, active_s, cooldown_s, .. } = &profile.attack_pattern {
+                for (field, value) in [
+                    ("attack_pattern.cooldown_s", *cooldown_s),
+                    ("attack_pattern.windup_s", *windup_s),
+                    ("attack_pattern.active_s", *active_s),
+                ] {
+                    if value < 0.0 {
+                        out.report(
+                            facet
+                                .diagnostic(
+                                    DiagnosticCode::MalformedProviderBinding,
+                                    format!("boss `{key}` has a negative `{field}` ({value})"),
+                                )
+                                .about(id.clone())
+                                .at_field(field),
+                        );
+                    }
+            }
             }
         }
 

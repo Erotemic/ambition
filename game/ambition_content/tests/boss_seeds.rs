@@ -38,8 +38,7 @@ struct Occurrence {
 ///
 /// Two shapes to walk. A `Scripted` boss carries per-step `Telegraph`/`Strike`
 /// durations across its five phases. A `Cycle` boss has none — it rotates its
-/// `attacks` on the profile's flat `attack_windup` / `attack_active`, which is
-/// why the mockingbird's four moves all read 0.44s / 0.28s. Both are real
+/// attacks on one windup and one active length. Both are real
 /// occurrences; a band that ignored the `Cycle` bosses would be a lie about half
 /// the roster.
 fn occurrences_by_move_key() -> BTreeMap<String, Vec<Occurrence>> {
@@ -49,13 +48,13 @@ fn occurrences_by_move_key() -> BTreeMap<String, Vec<Occurrence>> {
     let mut out: BTreeMap<String, Vec<Occurrence>> = BTreeMap::new();
     for profile in profiles.values() {
         match &profile.attack_pattern {
-            BossAttackPattern::Cycle => {
-                for attack in &profile.attacks {
+            BossAttackPattern::Cycle { attacks, windup_s, active_s, .. } => {
+                for attack in attacks {
                     out.entry(move_key(attack).to_string())
                         .or_default()
                         .push(Occurrence {
-                            telegraph_s: profile.attack_windup,
-                            active_s: profile.attack_active,
+                            telegraph_s: *windup_s,
+                            active_s: *active_s,
                         });
                 }
             }

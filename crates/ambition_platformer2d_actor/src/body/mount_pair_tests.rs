@@ -926,13 +926,18 @@ fn a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back() {
 fn limb_routed_rider() -> ambition_boss_encounter::BossProfile {
     use ambition_characters::actor::limb::{LimbMotion, LimbRoute};
     use ambition_characters::actor::limb::LimbSlot;
-    use ambition_characters::brain::BossAttackProfile;
     let mut profile = ambition_boss_encounter::BossProfile::from_id(
         ambition_boss_encounter::test_boss_catalog(),
         "gnu_ton_rider",
     )
     .expect("the rider profile loads");
-    profile.behavior.attacks = vec![BossAttackProfile::Strike("hand_slam".into())];
+    // Its one attack: the verb map can only pick a move that the pattern has.
+    profile.behavior.attack_pattern = ambition_characters::brain::boss_pattern::BossAttackPattern::Cycle {
+        attacks: vec![ambition_characters::brain::BossAttackProfile::Strike("hand_slam".into())],
+        windup_s: 0.3,
+        active_s: 0.3,
+        cooldown_s: 0.5,
+    };
     profile.behavior.possessed_verbs = vec![("attack_down".into(), "hand_slam".into())];
     profile.behavior.limb_routing = vec![(
         "hand_slam".into(),
@@ -1386,7 +1391,8 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     let capability = BossCapability {
         specials: profile
             .behavior
-            .attacks
+            .attack_pattern
+            .attacks()
             .iter()
             .map(|p| (p.clone(), 0.3))
             .collect(),

@@ -22,13 +22,7 @@ fn profiles() -> BTreeMap<String, BossBehaviorProfile> {
 }
 
 fn findings_for(id: &str, profile: &BossBehaviorProfile) -> Vec<FightFinding> {
-    let beats = fight_beats(
-        &profile.attack_pattern,
-        &profile.attacks,
-        profile.attack_windup,
-        profile.attack_active,
-        profile.attack_cooldown,
-    );
+    let beats = fight_beats(&profile.attack_pattern);
     validate_fight(id, &beats, seed_library_of(ambition_content::pack::shipped()), validator_bands_of(ambition_content::pack::shipped()))
 }
 

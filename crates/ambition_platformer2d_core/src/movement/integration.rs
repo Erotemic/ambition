@@ -759,7 +759,7 @@ pub(super) fn integrate_velocity_clusters(
     }
 
     if tuning.locomotion.keeps_support_motion {
-        super::support_frame::settle(clusters, &events.contacts, frame, stood, tick);
+        super::support_frame::settle(world, clusters, &events.contacts, frame, stood, tick);
     }
 
     if was_grounded && clusters.ground.on_ground {

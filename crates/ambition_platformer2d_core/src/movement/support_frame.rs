@@ -22,6 +22,9 @@ use crate::{MotionFrame, Vec2, World};
 /// under its feet (px). A train that brakes does not leave its rider ahead.
 const FOLLOW_SPEED: f32 = 60.0;
 const FOLLOW_DROP: f32 = 420.0;
+/// A surface is beside a body that has just walked off it: within this distance
+/// (px), along the ground and in height.
+const STEP_OFF: f32 = 64.0;
 
 fn add_run(kinematics: &mut BodyKinematics, frame: MotionFrame, run: f32) {
     if run != 0.0 {
@@ -141,8 +144,25 @@ pub(super) fn meet_wall(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact]
     clusters.flight.frame_run = wall;
 }
 
+/// The surface that carried the body at `kept` px/s still goes on beside it: the
+/// body walked off it. When the train itself stops, none goes on, and its rider
+/// stops with it.
+fn goes_on_beside(world: &World, clusters: &BodyClustersMut<'_>, frame: MotionFrame, kept: f32, tick: f32) -> bool {
+    let (down, side) = (frame.down(), frame.side());
+    let body = clusters.kinematics.aabb();
+    let (feet, at) = (body.feet_coord(down), clusters.kinematics.pos.dot(side));
+    world.blocks.iter().any(|block| {
+        let (a, b) = (block.aabb.min.dot(side), block.aabb.max.dot(side));
+        let top = block.aabb.min.dot(down).min(block.aabb.max.dot(down));
+        (block.velocity.dot(side) - kept * tick).abs() < 0.05
+            && (top - feet).abs() < STEP_OFF
+            && at > a.min(b) - STEP_OFF
+            && at < a.max(b) + STEP_OFF
+    })
+}
+
 /// The end of a step. `stood` says if the body stood when the sweeps began.
-pub(super) fn settle(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, stood: bool, tick: f32) {
+pub(super) fn settle(world: &World, clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], frame: MotionFrame, stood: bool, tick: f32) {
     if !clusters.ground.on_ground {
         if stood {
             leave(clusters.kinematics, clusters.flight, frame);
@@ -154,6 +174,13 @@ pub(super) fn settle(clusters: &mut BodyClustersMut<'_>, contacts: &[Contact], f
         // The velocity is relative to the new support from here on.
         add_run(clusters.kinematics, frame, -run);
         clusters.flight.frame_run = 0.0;
+    } else {
+        // A walk from the train to a floor beside it: the body arrives there at
+        // the speed that it had, and its own stop brings it to rest.
+        let kept = clusters.flight.support_run;
+        if kept != 0.0 && run != kept && goes_on_beside(world, clusters, frame, kept, tick) {
+            add_run(clusters.kinematics, frame, kept - run);
+        }
     }
     clusters.flight.support_run = run;
 }

@@ -132,6 +132,33 @@ fn a_body_that_leaves_the_train_lands_at_its_speed_and_stops() {
     assert!(run.1.ground.on_ground && run.1.kinematics.vel.x.abs() < 1.0, "she stops: {:?}", run.1.kinematics.vel);
 }
 
+/// A floor beside the car, at its height: a walk off the end arrives there at
+/// the train's speed and stops. A train that stops itself throws nobody.
+#[test]
+fn a_walk_from_the_train_to_a_floor_beside_it_keeps_its_speed() {
+    let mut run = on_the_roof(TRAIN);
+    run.0.blocks.push(Block::one_way("platform", Vec2::new(0.0, 400.0), Vec2::new(60_000.0, 16.0)));
+    let end = run.1.kinematics.pos.x - 40.0;
+    run.0.blocks[0].aabb.min.x = end;
+    let mut arrived = 0.0;
+    for _ in 0..60 {
+        tick(&mut run, TRAIN, stick(-1.0, false));
+        if run.1.flight.support_run == 0.0 {
+            arrived = run.1.kinematics.vel.x;
+            break;
+        }
+    }
+    assert!(run.1.ground.on_ground && arrived > 200.0, "she arrives at speed: {arrived}");
+    for _ in 0..90 {
+        tick(&mut run, TRAIN, InputState::default());
+    }
+    assert!(run.1.kinematics.vel.x.abs() < 1.0, "she stops: {:?}", run.1.kinematics.vel);
+
+    let mut rider = on_the_roof(TRAIN);
+    tick(&mut rider, 0.0, InputState::default());
+    assert!(rider.1.kinematics.vel.x.abs() < 1.0, "a stopped train throws her: {:?}", rider.1.kinematics.vel);
+}
+
 /// The train brakes while the rider is in the air over it.
 #[test]
 fn a_rider_in_the_air_brakes_with_the_train() {

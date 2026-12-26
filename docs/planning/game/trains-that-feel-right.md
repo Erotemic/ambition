@@ -1,12 +1,10 @@
 # Trains that feel right
 
-**State:** the three stages are built (2026-12-25). Each has a short list of what is
-open.
+**State:** built (2026-12-26). No item is open.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
 backwards."
-**Queue:** [Western, Railway](../queues/western.md#railway), item 15.
 **Related:** [the railway](seamless-railway.md) owns the lines and the timetable;
 [the frame cost of the belt](../engine/belt-frame-cost.md) is a plan of its own.
 
@@ -25,19 +23,14 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
   blink keeps it.
 - A body in the air over a moving block takes the block's present speed, so a
   train that brakes does not leave its rider ahead.
+- A walk from a train that goes on to a floor beside it keeps the speed also. A
+  train that stops throws nobody.
 - What a body drops, throws or fires starts with the same motion
   (`frame_env::SupportMotion`, one rule for items and shots). A shot that another
   shot makes does not get it twice.
+- A piece of what breaks starts with the motion of the first surface under it
+  (`DebrisMotion::board`), in each game.
 - **Only sideways.** A lift does not change the height of a jump.
-
-**Open in this stage:**
-
-- **Pieces of a thing that breaks** on a train start at rest in the room.
-  `DebrisBurstMessage` needs the motion of what broke.
-- **A walk from a train to a floor beside it** keeps no speed: only a body that
-  leaves the ground does.
-- **One platform that must drop its rider** has no field for it. Add it when a
-  level needs it.
 
 ## Stage 2: an engine at the front in both directions
 
@@ -63,12 +56,13 @@ platform:
   `headlight_px` is the lens of the headlight: at night the engine in front lights
   the line ahead of it.
 
-**Open:**
-
-- The Number 9 and the outlaw engine of the freight still have fixed wheels.
+The Number 9 is parked, so its wheels and those of its engine are part of its
+picture.
 
 ## Not in this plan
 
+- One platform that must drop its rider. There is no field for it: add one when a
+  level needs it.
 - A train as a room of its own ([step 2 of the railway](seamless-railway.md)).
 - What a passenger does when the train brakes hard.
 - Whether a rising platform adds to a jump.

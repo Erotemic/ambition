@@ -177,8 +177,6 @@ resident lives, `KinematicPath` and the train code.
 
 ## Railway
 
-15. **[Trains that feel right](../game/trains-that-feel-right.md)**: built. What is
-    open is small, and is in that plan.
 16. **The room is slow.** Agent 5 has it:
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 

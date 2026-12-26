@@ -524,7 +524,7 @@ impl DifficultyProfile {
 /// per actor and feeds it through [`BrainSnapshot`]; the brain
 /// stages just read it.
 ///
-/// Only ALLIES crowd: the producer (`compute_crowding_by_id`) skips any
+/// Only ALLIES crowd: the producer (`crowd_observation`) skips any
 /// other-faction body and any body this one is fighting, because an opponent
 /// is to close on, not a neighbour to spread from. So there is no
 /// other-faction term to carry.

@@ -16,8 +16,11 @@ use ambition_platformer2d::platformer::sim_id::SimId;
 /// begins at `hour`: its plan's steps, what it is doing, its facts, and the
 /// place of its journey when the place is in another room.
 fn plan_at(room: &str, character: &str, hour: f32) -> String {
-    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(hour))
-        .expect("the room boots");
+    plan_with(fixed_60hz_room_options(room).with_start_hour(hour), room, character)
+}
+
+fn plan_with(options: ambition_app::rl_sim::Platformer2dSimHarnessOptions, room: &str, character: &str) -> String {
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the room boots");
     sim.step_n(base(), 10);
     let world = sim.world_mut();
     let mut cast = world.query::<(&SimId, &CharacterForm, &Life)>();
@@ -45,6 +48,20 @@ fn gherkin_takes_vegetables_to_the_inn_and_his_cabbage_to_the_commons() {
     keeps("intro_hobford", "npc_hobford_gherkin", 8.0, "opened_stall", "@gherkin_stall");
     keeps("intro_hobford", "npc_hobford_gherkin", 12.0, "delivered_vegetables", "@inn_common_arrival");
     keeps("intro_hobford", "npc_hobford_gherkin", 14.0, "showed_the_cabbage", "@hobford_mayor_commons");
+}
+
+/// His stall has no roof: while it rains he is at the Drover's Rest.
+#[test]
+fn gherkin_goes_in_from_the_rain() {
+    let under = |sky: &str| {
+        let mut save = ambition_platformer2d::persistence::save_data::AmbitionGameSaveData::default();
+        save.set_flag(format!("region.weather_hobford.{sky}"), true);
+        plan_with(fixed_60hz_room_options("intro_hobford").with_start_hour(8.0).with_save(save), "intro_hobford", "npc_hobford_gherkin")
+    };
+    let inn = "journey Some(\"@inn_common_arrival\")";
+    let (clear, rain) = (under("clear"), under("rain"));
+    assert!(clear.contains("opened_stall") && !clear.contains(inn), "control: {clear}");
+    assert!(rain.contains(inn), "he stays out: {rain}");
 }
 
 #[test]

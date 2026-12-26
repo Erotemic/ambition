@@ -205,6 +205,7 @@ pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;
 pub mod worn_gear_visuals;
+mod wind;
 mod world;
 
 pub use actors::{

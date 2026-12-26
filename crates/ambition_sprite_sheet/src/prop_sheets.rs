@@ -70,6 +70,10 @@ pub struct AuthoredPropSheet {
     /// Width in room units of one horizontal repeat. The prop box sets the height.
     #[serde(default)]
     pub repeat_width: Option<f32>,
+    /// How far the picture leans in a full wind, as a part of its height: a
+    /// plant (grass 0.05, a tree 0.01). It bends from its foot. 0 stands still.
+    #[serde(default)]
+    pub sways: f32,
 }
 
 fn one() -> f32 {
@@ -128,6 +132,8 @@ pub struct PropSheetSource {
     pub over: PropOver,
     /// Horizontal period in room units ([`AuthoredPropSheet::repeat_width`]).
     pub repeat_width: Option<f32>,
+    /// How far it leans in the wind ([`AuthoredPropSheet::sways`]).
+    pub sways: f32,
 }
 
 /// Prop sheet declarations shared by asset loading and presentation.
@@ -226,6 +232,11 @@ impl PropSheets {
             .filter(|width| width.is_finite() && *width >= 1.0)
     }
 
+    /// How far a prop of `kind` leans in a full wind, as a part of its height.
+    pub fn sways(&self, kind: &str) -> f32 {
+        self.0.iter().find(|(known, _)| known == kind).map_or(0.0, |(_, source)| source.sways)
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (&str, &PropSheetSource)> {
         self.0.iter().map(|(kind, source)| (kind.as_str(), source))
     }
@@ -301,6 +312,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         integrated_control: row.integrated_control.clone(),
         over: row.over,
         repeat_width: row.repeat_width,
+        sways: row.sways,
     }
 }
 
@@ -347,6 +359,9 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
         }
         if !(row.scale.is_finite() && row.scale > 0.0) {
             problems.push(format!("`{kind}.scale` is {}; it is finite and more than 0", row.scale));
+        }
+        if !(0.0..=0.3).contains(&row.sways) {
+            problems.push(format!("`{kind}.sways` is a part of the height from 0 to 0.3"));
         }
         if row.repeat_width.is_some_and(|width| !width.is_finite() || width < 1.0) {
             problems.push(format!("`{kind}.repeat_width` must be finite and at least 1 room unit"));
@@ -646,7 +661,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0 };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -701,7 +716,7 @@ fn a_prop_kind_has_one_sheet() {
         packed: false,
         resident: false, backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
-        repeat_width: None,
+        repeat_width: None, sways: 0.0,
     };
     let mut sheets = PropSheets::default();
     sheets.register("a", source());

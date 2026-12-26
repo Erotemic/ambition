@@ -10,6 +10,7 @@ use ambition_platformer2d::input::participant::SeatInputContexts;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_tables::claim::{games_everywhere, AtActivity, ACTIVITY_CONTEXT};
 use ambition_tables::poker::{rules::PlayerAction, Ask, PokerGame, PokerGames, PokerTables, Sitter};
+use ambition_tables::rummy::{Phase, Rummy, RummyAsk, RummyGames, RummyMove, RummyTables};
 use ambition_tables::war::{WarGames, WarTables, TURN_UP};
 use bevy::prelude::*;
 
@@ -440,6 +441,96 @@ fn two_peers_fight_a_war() {
     );
     let game = &games_everywhere::<WarGames>(alice.world())[0].0["hobford_inn"];
     assert!(game.war.battles() >= 2, "{} battles", game.war.battles());
+}
+
+/// What a simple player in `seat` asks: draw, throw the dearest card that can
+/// go, and lay down when that is allowed.
+pub(crate) fn a_turn_of_rummy(game: &Rummy, seat: usize) -> Option<RummyAsk> {
+    use ambition_tables::rummy::points;
+    match game.phase() {
+        Phase::Shown { .. } => Some(RummyAsk::GoOn),
+        Phase::Draw { player } if player == seat => Some(RummyAsk::Move(RummyMove::DrawStock)),
+        Phase::Throw { player, .. } if player == seat => {
+            let mut hand = game.hand(seat).to_vec();
+            hand.sort_by_key(|card| std::cmp::Reverse(points(*card)));
+            let least = hand.iter().copied().min_by_key(|card| game.after_throwing(seat, *card))?;
+            Some(RummyAsk::Move(RummyMove::Throw { card: least, lay_down: game.can_lay_down(seat, least) }))
+        }
+        _ => None,
+    }
+}
+
+fn rummy(app: &App) -> Option<std::sync::Arc<ambition_tables::rummy::RummyGame>> {
+    games_everywhere::<RummyGames>(app.world()).into_iter().find_map(|games| games.0.get("wet_whistle")).cloned()
+}
+
+/// Elias sits Scout down with Fia, Galwah and the Card Shark. The game goes
+/// to its end, the story has the result, and Elias knows it.
+#[test]
+fn scout_plays_rummy_at_the_wet_whistle_and_elias_knows_who_won() {
+    use crate::alices_reading_reaches_bob::{converse, the_shipped_session};
+    use crate::neighbor_prefetch_prepares_rooms::cross;
+    const ELIAS: &str = "npc_frontier_prospector";
+    const CARDS: &str = "Is there a card game in this town?";
+    const SLOWER: &str = "Do they play anything slower?";
+    let mut app = the_shipped_session();
+    let scout = the_primary(&mut app);
+    cross(&mut app, scout, PlayerSlot(0), "frontier_wet_whistle");
+    converse(&mut app, ELIAS, &["Lead?"]);
+    converse(&mut app, ELIAS, &[CARDS, SLOWER, "Deal me in."]);
+    until(&mut app, 60, "seat at the table", |app| rummy(app).is_some());
+    let characters: Vec<String> = rummy(&app).unwrap().chairs.iter().map(|chair| chair.character.clone()).collect();
+    assert_eq!(characters[1..], ["npc_fia", "npc_galwah", "card_shark"]);
+    updates(&mut app, 10);
+    assert!(app.world().resource::<ambition_cards::in_world::WatchedTable>().is_open(), "the table is drawn");
+
+    let mut serial = None;
+    until(&mut app, 120_000, "end of the game", |app| {
+        let game = rummy(app).expect("Scout still sits");
+        let now = game.shown.last().map(|shown| shown.serial);
+        if serial != now {
+            if let Some(ask) = a_turn_of_rummy(&game.rummy, 0) {
+                press(app, 0, ask.press());
+                serial = now;
+            }
+        }
+        !ended(app, "rummy.wet_whistle.winner").is_empty()
+    });
+    let winner = ended(&app, "rummy.wet_whistle.winner");
+    assert_eq!(ended(&app, "rummy.wet_whistle"), [if winner == ["player"] { "won" } else { "lost" }]);
+    press(&mut app, 0, ActivityPress::LEAVE);
+    updates(&mut app, 3);
+    assert!(rummy(&app).is_none() && app.world().get::<AtActivity>(scout).is_none());
+    let said = converse(&mut app, ELIAS, &[CARDS, SLOWER, "Maybe later."]).join("\n");
+    let words = if winner == ["player"] { "underlined it" } else { "your score sheet" };
+    assert!(said.contains(words), "{winner:?} won, and Elias says: {said}");
+}
+
+/// Two peers draw and throw at one table, and agree on every row.
+#[test]
+fn two_peers_play_rummy() {
+    // Each press is right at some ticks and refused at the others.
+    static SCRIPT: fn(i32) -> ControlFrame = |frame| {
+        let ask = match frame % 3 {
+            0 => RummyAsk::Move(RummyMove::DrawStock),
+            _ => RummyAsk::Move(RummyMove::Throw { card: ambition_tables::rummy::Card::from_index((frame / 3 % 52) as u8).unwrap(), lay_down: false }),
+        };
+        pressing(ask.press(), true)
+    };
+    let alice = at_a_table_of_two_peers(
+        |frame| SCRIPT(frame),
+        |frame| SCRIPT(frame + 1),
+        |sim| {
+            let def = sim.world().resource::<RummyTables>().get("wet_whistle").unwrap().clone();
+            for body in the_players(sim) {
+                ambition_tables::rummy::sit_down(sim.world_mut(), body, &def).unwrap();
+            }
+        },
+    );
+    let games = games_everywhere::<RummyGames>(alice.world());
+    let game = &games[0].0["wet_whistle"];
+    assert!(game.shown.last().unwrap().serial >= 2, "a player drew and threw");
+    assert_eq!((0..4).filter(|seat| game.is_player(*seat)).count(), 2);
 }
 
 /// The capture has the cameras of the activities too.

@@ -193,6 +193,22 @@ pub enum Observation {
     Knows(String),
     /// The resident saw this person take harm.
     WitnessedHarm(String),
+    /// It rains in this climate in the hour that the body plans.
+    Raining(String),
+}
+
+/// Whether it rains in `climate` in the hour `at` (day * 24 + hour). Rain
+/// begins and ends on the hour, so the middle of the hour answers for it.
+fn raining(
+    climates: Option<&ambition_time::weather::Climates>,
+    cycle: &ambition_time::DayCycle,
+    save: Option<&AmbitionGameSave>,
+    climate: &str,
+    at: i64,
+) -> bool {
+    let (Some(climates), Ok(day)) = (climates, u32::try_from(at.div_euclid(24))) else { return false };
+    let clock = ambition_time::DayClock { day, ..ambition_time::DayClock::at_hour(cycle, at.rem_euclid(24) as f32 + 0.5) };
+    climates.now(climate, &clock, cycle, |flag| save.is_some_and(|save| save.data().flag(flag))).rain > 0.0
 }
 
 /// Each character's life as its body last lived it: what it knows, and the
@@ -486,6 +502,10 @@ pub fn put_returning_lives(
 struct RoomFacts<'a> {
     claims: BTreeMap<(Option<LiveRoomInstance>, String), Entity>,
     present: &'a dyn Fn(Option<LiveRoomInstance>, &str) -> bool,
+    /// Whether it rains in a climate in an hour (day * 24 + hour).
+    raining: &'a dyn Fn(&str, i64) -> bool,
+    /// The hour it is (day * 24 + hour).
+    hour: i64,
     /// Lines spoken this tick: the room, where the bubble goes, the line.
     said: Vec<(Option<LiveRoomInstance>, Entity, ae::Vec2, String)>,
     /// The hours an hour away (day * 24 + hour) already has each thing held,
@@ -574,6 +594,7 @@ impl RoomFacts<'_> {
                 .is_some_and(|room| look.place.as_deref() == Some(room))),
             Observation::Knows(fact) => Value::Bool(look.social.is_some_and(|(book, _, resident)| book.knows(resident, fact))),
             Observation::WitnessedHarm(person) => Value::Bool(look.social.is_some_and(|(_, memory, resident)| memory.witnessed(resident, person, false))),
+            Observation::Raining(climate) => Value::Bool((self.raining)(climate, self.hour)),
         }
     }
 
@@ -674,6 +695,9 @@ pub fn start_dormant_lives(world: &mut World) {
                 Observation::WitnessedHarm(person) => world
                     .get_resource::<ambition_platformer2d_actor::body::witnesses::ResidentWitnesses>()
                     .is_some_and(|witnesses| witnesses.witnessed(&name, person, false)),
+                Observation::Raining(climate) => raining(
+                    world.get_resource(), world.resource(), world.get_resource(), climate, i64::from(now.0) * 24 + hour,
+                ),
                 Observation::Free(_) | Observation::Present(_) => {
                     facts.remove(key);
                     continue;
@@ -736,8 +760,12 @@ fn elsewhere<'t>(target: &'t str, here: Option<&str>) -> Option<(&'t str, &'t st
 pub(crate) fn live_lives(
     mut commands: Commands,
     book: Res<LifeBook>,
-    clock: Res<ambition_time::DayClock>,
-    cycle: Option<Res<ambition_time::DayCycle>>,
+    (clock, cycle, climates, save): (
+        Res<ambition_time::DayClock>,
+        Option<Res<ambition_time::DayCycle>>,
+        Option<Res<ambition_time::weather::Climates>>,
+        Option<Res<AmbitionGameSave>>,
+    ),
     specs: LiveRoomSpecs,
     rooms: LiveRooms,
     #[cfg(feature = "dialogue")] conversation: Option<Res<ambition_conversation::ActiveConversation>>,
@@ -782,7 +810,7 @@ pub(crate) fn live_lives(
                 match observation {
                     Observation::Present(character) => Some(character.clone()),
                     Observation::Free(_) | Observation::InRoom(_) | Observation::AtPlace(_)
-                    | Observation::Knows(_) | Observation::WitnessedHarm(_) => None,
+                    | Observation::Knows(_) | Observation::WitnessedHarm(_) | Observation::Raining(_) => None,
                 }
             }),
         );
@@ -809,7 +837,10 @@ pub(crate) fn live_lives(
             })
             .contains(&(room, character))
     };
+    let raining = |climate: &str, at: i64| raining(climates.as_deref(), &cycle, save.as_deref(), climate, at);
     let mut facts = RoomFacts {
+        raining: &raining,
+        hour: i64::from(clock.day) * 24 + hour,
         claims: chairs.iter().map(|(body, chair)| ((Some(chair.room), chair.slot.clone()), body))
             .chain(bodies.iter().filter_map(|(body, life, ..)| life.claim.clone().map(|thing| ((rooms.of(body), thing), body))))
             // A player's part is before that of a resident.
@@ -1055,6 +1086,7 @@ fn facts_to_plan_by(life: &mut Life, facts: &RoomFacts, look: &Look, day: i64, h
         for (name, observation) in &spec.observes {
             let seen = match (observation, offscreen) {
                 (Observation::Free(thing), Some(at)) => Value::Bool(facts.booked(look.place.as_deref(), thing, at) < 1.0),
+                (Observation::Raining(climate), _) => Value::Bool((facts.raining)(climate, day * 24 + hour)),
                 (observation, _) => facts.observe(look, observation),
             };
             life.facts.insert(name.clone(), seen);
@@ -2018,7 +2050,7 @@ mod tests {
         let book = LifeBook { holds: [("use".to_string(), use_hours), ("read".to_string(), 0.25)].into(), ..Default::default() };
         let spec = spec();
         let mut facts =
-            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
+            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
         let look = Look {
             body: Entity::PLACEHOLDER,
             room: None,
@@ -2094,7 +2126,7 @@ mod tests {
     fn a_plan_that_would_overrun_a_thing_is_never_booked() {
         let book = LifeBook { holds: [("use".to_string(), 1.0)].into(), ..Default::default() };
         let mut facts =
-            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
+            RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
         let observing = spec();
         let blind = LifeSpec { observes: BTreeMap::new(), ..spec() };
         fn plan(planner: &dyn LifePlanner, spec: &LifeSpec, book: &LifeBook, facts: &mut RoomFacts) -> Option<String> {
@@ -2225,7 +2257,7 @@ mod tests {
         let at = 24 + 9;
         let catch_up_on_a_tick = |bookings: &BTreeMap<(String, String, i64), f32>| {
             let mut facts =
-                RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, said: Vec::new(), booked: booked_from(bookings), added: Vec::new() };
+                RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(bookings), added: Vec::new() };
             let plan = plan_an_hour_away(&Bench, &mut Life::new(&spec), &book, &mut facts, &look, at).expect("a plan");
             (plan[0].task.clone(), bookings_to_keep(&facts, at + 1))
         };
@@ -2238,7 +2270,7 @@ mod tests {
         assert_eq!(control, "claim", "control: with no ledger the second body double-books");
         // An hour no catch-up can reach is forgotten.
         assert!(bookings_to_keep(
-            &RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, said: Vec::new(), booked: booked_from(&kept), added: Vec::new() },
+            &RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, raining: &|_, _| false, hour: 0, said: Vec::new(), booked: booked_from(&kept), added: Vec::new() },
             at + CATCH_UP_HOURS + 2
         )
         .is_empty());

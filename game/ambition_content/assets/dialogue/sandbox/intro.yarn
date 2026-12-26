@@ -874,6 +874,9 @@ Gherkin: Thirty-eight pounds! Go on, pick it up!
 -> Do you sell much here?
     Gherkin: Depends what you grow. I can't sell a winter cabbage for what I used to. But Tuppence says she's got someone who wants a whole crate of my carrots.
     Gherkin: Never sold a carrot outside the valley before.
+-> Aren't you out at the stall? <<if condition_pair("world.weather", "hobford", "rain")>>
+    Gherkin: In this? The cabbages like it. I don't.
+    Gherkin: It'll be off by supper, or it won't.
 -> ‹go›
 ===
 

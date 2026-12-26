@@ -322,6 +322,14 @@ impl Rummy {
         }
         seen
     }
+
+    /// Put `hand` in the place of `player`'s in a game that [`Self::seen_by`]
+    /// has hidden: a view that is told one hand apart from the table.
+    pub fn show_hand(&mut self, player: Player, hand: &[Card]) {
+        if let Some(held) = self.hands.get_mut(player) {
+            *held = hand.to_vec();
+        }
+    }
 }
 
 #[cfg(test)]

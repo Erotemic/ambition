@@ -674,6 +674,10 @@ pub(crate) fn install(app: &mut App) {
                 .after(super::ViewCameraSet)
                 .after(crate::rendering::BodyOwnedDrawableSync),
             sound::hear_the_weather.run_if(session_world_exists).after(draw_the_weather),
+            super::wind::sway_the_props
+                .run_if(any_with_component::<super::wind::SwayingProp>)
+                .after(read_the_skies)
+                .after(super::ViewCameraSet),
         ),
     );
 }

@@ -82,6 +82,8 @@ pub enum Observation {
     AtPlace(String),
     Knows(String),
     WitnessedHarm(String),
+    /// It rains in this climate (`day.weather` in the game's rules).
+    Raining(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

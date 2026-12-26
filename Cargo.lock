@@ -2241,6 +2241,7 @@ dependencies = [
  "bevy",
  "bevy_note_highway_core",
  "bevy_poker_core",
+ "bevy_rummy_core",
  "bevy_war_core",
  "ron 0.11.0",
  "serde",

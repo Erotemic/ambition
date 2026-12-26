@@ -543,7 +543,7 @@ fn the_departure(app: &mut App, phases: &Phases) {
 }
 
 fn reopen_inn(mut app: App) {
-    use ambition_app::app::{build_visible_app, VisibleRenderMode};
+    use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
     let (root, written) = crate::a_playthrough_of_the_persistent_world::the_save_file(&mut app);
@@ -551,9 +551,9 @@ fn reopen_inn(mut app: App) {
     drop(app);
 
     let mut restored = if let Some(dir) = opening_review::directory() {
-        opening_review::app(dir, None, |_| {})
+        opening_review::app(dir, None, story_start)
     } else {
-        let mut restored = build_visible_app(VisibleRenderMode::NoWindow, true);
+        let mut restored = build_visible_app_with(VisibleRenderMode::NoWindow, true, story_start);
         restored.finish();
         restored
     };
@@ -565,6 +565,8 @@ fn reopen_inn(mut app: App) {
         request: None,
     });
     crate::common::step_until_route_is_active_and_settled(&mut restored, "ambition_gameplay");
+    restored.world_mut().resource_mut::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>().god_mode.enabled = false;
+    restored.update();
     assert_eq!(live_room(&mut restored), INN);
     for id in ["npc_bob", "npc_alice"] {
         crate::alices_reading_reaches_bob::npc(&mut restored, id);

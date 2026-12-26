@@ -41,6 +41,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                             Authored::AtPlace(anchor) => Observation::AtPlace(anchor.clone()),
                             Authored::Knows(fact) => Observation::Knows(fact.clone()),
                             Authored::WitnessedHarm(person) => Observation::WitnessedHarm(person.clone()),
+                            Authored::Raining(climate) => Observation::Raining(climate.clone()),
                         };
                         (name.clone(), observation)
                     })

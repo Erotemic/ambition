@@ -22,6 +22,7 @@ pub mod fifty_two;
 #[cfg(feature = "hosted_world")]
 pub mod hosted;
 pub mod poker;
+pub mod rummy;
 pub mod war;
 
 use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
@@ -49,6 +50,12 @@ impl DomainDeclaration for TablesDomain {
                 "tables.poker_games",
                 "each open table: its cards, chips, players, pace and pending arrivals",
                 poker::PokerGames::checksum,
+            )
+            .rollback_component_clone_checksum::<rummy::RummyGames>(
+                OWNER,
+                "tables.rummy_games",
+                "each room's games of rummy in progress: the hands, the stock, the scores and who holds them",
+                rummy::RummyGames::checksum,
             )
             .rollback_component_clone_checksum::<war::WarGames>(
                 OWNER,
@@ -80,11 +87,13 @@ impl Plugin for TablesPlugin {
     fn build(&self, app: &mut App) {
         app.register_required_components::<RoomInstanceRoot, poker::PokerGames>();
         app.register_required_components::<RoomInstanceRoot, war::WarGames>();
+        app.register_required_components::<RoomInstanceRoot, rummy::RummyGames>();
         app.register_required_components::<RoomInstanceRoot, band::BandSongs>();
         app.register_required_components::<RoomInstanceRoot, fifty_two::ScatteredDeck>();
         app.init_resource::<ambition_platformer2d::characters::control::SeatActivityPresses>()
             .insert_resource(poker::PokerTables::load())
-            .insert_resource(war::WarTables::load());
+            .insert_resource(war::WarTables::load())
+            .insert_resource(rummy::RummyTables::load());
         let bands = band::Bands::load();
         app.insert_resource(bands.slots()).insert_resource(bands);
         ambition_platformer2d::engine::declare_domain_rows::<TablesDomain>(app);
@@ -107,6 +116,7 @@ impl Plugin for TablesPlugin {
                 (
                     poker::play.run_if(|games: Query<&poker::PokerGames>| games.iter().any(|games| !games.0.is_empty())),
                     war::play.run_if(|games: Query<&war::WarGames>| games.iter().any(|games| !games.0.is_empty())),
+                    rummy::play.run_if(|games: Query<&rummy::RummyGames>| games.iter().any(|games| !games.0.is_empty())),
                     fifty_two::play.run_if(|decks: Query<&fifty_two::ScatteredDeck>| decks.iter().any(|deck| deck.0.is_some())),
                     band::play.run_if(|songs: Query<&band::BandSongs>| songs.iter().any(|songs| !songs.0.is_empty())),
                     band::join.run_if(any_with_component::<ambition_platformer2d::lives::performance::SittingIn>),
@@ -123,6 +133,7 @@ impl Plugin for TablesPlugin {
         );
         poker::publish(app);
         war::publish(app);
+        rummy::publish(app);
         fifty_two::publish(app);
     }
 }

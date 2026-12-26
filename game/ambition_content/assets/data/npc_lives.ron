@@ -996,6 +996,8 @@
         // biggest of his cabbages (their rivalry over the vegetable show).
         "grocer_day": (
             otherwise: Some("$stall"),
+            // His stall has no roof.
+            in_rain: Some((climate: "hobford", hours: (6, 19), go_to: "$inn")),
             windows: [
                 (id: "opened_stall", hours: (6, 11), activity: Visit("$stall"), remain: Some("$stall")),
                 (id: "delivered_vegetables", hours: (11, 13), at: Some("$inn"),

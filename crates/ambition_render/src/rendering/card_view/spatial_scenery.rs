@@ -8,14 +8,18 @@
 use std::collections::HashMap;
 
 use bevy::camera::visibility::RenderLayers;
+use bevy::mesh::MeshTag;
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::camera_layers::CARD_VIEW_LAYER;
+use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_sprite_sheet::game_assets::GameAssets;
+use ambition_sprite_sheet::prop_sheets::PropSheets;
 
 use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, SceneryCoreMaterial};
-use super::{mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
+use super::{bending_mesh_for_quads, mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
 use crate::rendering::per_view::ViewCopy;
+use crate::rendering::rain::{RoomSkies, RoomSky};
 use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard, PLAY_PLANE_CARD};
 
 /// How far behind the play plane a card must stand for its opaque interior
@@ -38,11 +42,34 @@ pub(super) struct SceneryCardQuad;
 #[derive(Component)]
 pub(super) struct SceneryCoreQuad;
 
+/// The tag of a draw that the wind bends: how strong it is, and its side.
+/// `scenery_card.wgsl` reads it. Time moves the plants in the shader, so a
+/// draw is written again only when the wind changes.
+fn wind_tag(sky: Option<&RoomSky>) -> MeshTag {
+    let (strength, side) = crate::rendering::wind::wind_of(sky);
+    // In steps, so that a rising wind is not a change in each frame.
+    let steps = (strength.clamp(0.0, 1.0) * 32.0).round() as u32;
+    MeshTag(steps | if side < 0.0 { 64 } else { 0 })
+}
+
+/// Blow on the plants of each room as its weather does.
+pub(super) fn blow_the_scenery(
+    skies: Option<Res<RoomSkies>>,
+    cards: Query<&InRoomInstance, With<SpatialSceneryCard>>,
+    mut quads: Query<(&CardScope, &mut MeshTag), Or<(With<SceneryCardQuad>, With<SceneryCoreQuad>)>>,
+) {
+    for (scope, mut tag) in &mut quads {
+        let CardScope::Source(card) = scope else { continue };
+        let sky = cards.get(*card).ok().and_then(|room| skies.as_ref()?.open.get(&room.0));
+        tag.set_if_neq(wind_tag(sky));
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_spatial_scenery(
     mut commands: Commands,
     cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>), Without<ViewCopy>>,
-    assets: Option<Res<GameAssets>>,
+    (assets, prop_sheets): (Option<Res<GameAssets>>, Option<Res<PropSheets>>),
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
     (time, quality): (Option<Res<Time>>, Option<Res<crate::quality::ResolvedVisualQuality>>),
@@ -141,8 +168,9 @@ pub(super) fn realize_spatial_scenery(
         let [hr, hg, hb, amount] = card.spec.haze;
         let haze = Vec4::new(hr, hg, hb, amount);
         let rotation = card.plane_rotation();
-        let draws = card_draws(&drawn, rotation, merged.get(&entity), &mut cache, &mut meshes);
-        if let [_, _, ..] = drawn.as_slice() {
+        let sways = prop_sheets.as_ref().map_or(0.0, |sheets| sheets.sways(&card.spec.kind));
+        let draws = card_draws(&drawn, rotation, sways, merged.get(&entity), &mut cache, &mut meshes);
+        if !draws.is_empty() && (drawn.len() > 1 || sways > 0.0) {
             merged.insert(entity, draws[0].1.clone());
         }
         let pieces = &mut realized.pieces;
@@ -172,7 +200,7 @@ pub(super) fn realize_spatial_scenery(
                     let quad = commands.spawn((
                         SceneryCardQuad,
                         CardScope::Source(entity),
-                        Mesh3d(mesh),
+                        (Mesh3d(mesh), wind_tag(None)),
                         MeshMaterial3d(material),
                         place,
                         GlobalTransform::from(place),
@@ -206,11 +234,11 @@ pub(super) fn realize_spatial_scenery(
             Vec::new()
         };
         let (core_quad, core_mesh) = cores.get(&entity).cloned().map_or((None, None), |(quad, mesh)| (Some(quad), mesh));
-        match card_draws(&core_drawn, rotation, core_mesh.as_ref(), &mut cache, &mut meshes).into_iter().next() {
+        match card_draws(&core_drawn, rotation, sways, core_mesh.as_ref(), &mut cache, &mut meshes).into_iter().next() {
             Some((mut place, mesh, image)) => {
                 place.translation.z -= CORE_SET_BACK;
                 let material = looks.core(&image, tint, haze, &mut core_materials);
-                let merged_mesh = (core_drawn.len() > 1).then(|| mesh.clone());
+                let merged_mesh = (core_drawn.len() > 1 || sways > 0.0).then(|| mesh.clone());
                 match core_quad.and_then(|quad| core_quads.get_mut(quad).ok()) {
                     Some((mut old_mesh, mut old_material, mut transform, mut global, mut shown)) => {
                         if old_mesh.0 != mesh {
@@ -228,7 +256,7 @@ pub(super) fn realize_spatial_scenery(
                         let quad = commands.spawn((
                             SceneryCoreQuad,
                             CardScope::Source(entity),
-                            Mesh3d(mesh),
+                            (Mesh3d(mesh), wind_tag(None)),
                             MeshMaterial3d(material),
                             place,
                             GlobalTransform::from(place),
@@ -263,9 +291,13 @@ pub(super) fn realize_spatial_scenery(
 /// so they are one mesh in the frame of the first card, drawn once: a tiled
 /// wall of forty courses is one draw, not forty. `merged` is the mesh of a
 /// former drawing, rewritten in place when the drawing changes.
+///
+/// A picture that the wind bends (`sways` over 0) has a mesh of its own: each
+/// corner has its height over the foot of its card.
 fn card_draws(
     drawn: &[(&SpatialSceneryCard, DrawnPiece)],
     rotation: Quat,
+    sways: f32,
     merged: Option<&Handle<Mesh>>,
     cache: &mut CardMeshes,
     meshes: &mut Assets<Mesh>,
@@ -282,7 +314,7 @@ fn card_draws(
     };
     match drawn {
         [] => Vec::new(),
-        [(card, piece)] => {
+        [(card, piece)] if sways <= 0.0 => {
             let (center, size) = measure(card, piece);
             let place = Transform { translation: center, rotation, scale: size.extend(1.0) };
             vec![(place, cache.quad(quad(piece, Vec2::ONE), meshes), piece.image.clone())]
@@ -291,10 +323,17 @@ fn card_draws(
             let place = Transform { translation: first.render_point(0.5, 0.5), rotation, scale: Vec3::ONE };
             // Every piece lies in the plane of the first: one depth, one plane.
             let local = place.compute_affine().inverse();
-            let mesh = mesh_for_quads(drawn.iter().map(|(card, piece)| {
+            let placed = drawn.iter().map(|(card, piece)| {
                 let (center, size) = measure(card, piece);
                 (quad(piece, size), local.transform_point3(center).truncate())
-            }));
+            });
+            let mesh = if sways > 0.0 {
+                let lean = |card: &SpatialSceneryCard, v: f32| (card.spec.foot - v).max(0.0) * card.spec.size.y * sways;
+                let leans = drawn.iter().map(|(card, piece)| [lean(card, piece.on_card.max.y), lean(card, piece.on_card.min.y)]);
+                bending_mesh_for_quads(placed.zip(leans).map(|((quad, offset), lean)| (quad, offset, lean)))
+            } else {
+                mesh_for_quads(placed)
+            };
             let handle = match merged.filter(|handle| meshes.contains(*handle)) {
                 Some(handle) => {
                     if let Some(mut old) = meshes.get_mut(handle) {
@@ -340,6 +379,26 @@ mod tests {
         }).collect()
     }
 
+    /// Grass bends from its foot: its bottom stays, its top leans by the part
+    /// of its height that its sheet states, and the ground under it is still.
+    #[test]
+    fn a_plant_leans_from_its_foot() {
+        use bevy::mesh::VertexAttributeValues::Float32x2;
+        let grass = card(0.0, 0.0, SceneryPlane::Xy, [1, 1]);
+        let mut drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = pieces(&grass).into_iter().map(|piece| (&grass, piece)).collect();
+        // The ground that a card continues under its foot.
+        let mut skirt = drawn[0].1.clone();
+        skirt.on_card = Rect::new(0.0, 1.0, 1.0, 3.0);
+        drawn.push((&grass, skirt));
+        let mut meshes = Assets::<Mesh>::default();
+        let draws = card_draws(&drawn, grass.plane_rotation(), 0.06, None, &mut CardMeshes::default(), &mut meshes);
+        let Some(Float32x2(leans)) = meshes.get(&draws[0].1).unwrap().attribute(Mesh::ATTRIBUTE_UV_1) else { panic!("no lean") };
+        let leans: Vec<f32> = leans.iter().map(|lean| lean[0]).collect();
+        assert_eq!(leans, [0.0, 0.0, 6.0, 6.0, 0.0, 0.0, 0.0, 0.0]);
+        let still = card_draws(&drawn, grass.plane_rotation(), 0.0, None, &mut CardMeshes::default(), &mut meshes);
+        assert!(meshes.get(&still[0].1).unwrap().attribute(Mesh::ATTRIBUTE_UV_1).is_none());
+    }
+
     /// One merged draw of a repeated card and of a batch (coplanar cards)
     /// puts every corner of every piece where the card's own room-space place
     /// puts it.
@@ -357,7 +416,7 @@ mod tests {
                 .flat_map(|card| pieces(card).into_iter().map(move |piece| (card, piece)))
                 .collect();
             let mut meshes = Assets::<Mesh>::default();
-            let draws = card_draws(&drawn, a.plane_rotation(), None, &mut CardMeshes::default(), &mut meshes);
+            let draws = card_draws(&drawn, a.plane_rotation(), 0.0, None, &mut CardMeshes::default(), &mut meshes);
             assert_eq!(draws.len(), 1);
             let (place, mesh, _) = &draws[0];
             let Some(Float32x3(positions)) = meshes.get(mesh).unwrap().attribute(Mesh::ATTRIBUTE_POSITION) else {

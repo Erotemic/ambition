@@ -95,6 +95,19 @@ from changes that are in the game.
   reaction. The bear can complete a swipe against a close group
   (`732083be00`).
 
+- **Continuous run, 2026-12-25** (`cd1f11901f`, `act_zero_walk.sh`, route
+  `delivery`, Medium, normal travel, game sound). 16 min 23 s from the vanity
+  card to a reload at the Lie-Down Inn. The check passes. Inspected in frames,
+  one each 8 s, and by its levels; nobody has listened to it or judged its feel.
+  A room change is black for 0.15 s at most. The peak is -3.3 dB. An earlier
+  run the same day led to these corrections: a dark backing for the money, the
+  meadow sign clear of a ledge, the inn's furniture published, and the check's
+  reload with the story start.
+- **Open from that run.** At the west end of `intro_high_meadow` faint vertical
+  streaks show between the trees: a landform's skirt repeats its foot row down,
+  and the row has many tones. Correct it in the landform art of each world (one
+  even tone in the last rows), not in one room.
+
 1. Record one continuous run with game sound, ordinary movement, normal
    offscreen travel and time to read. Keep the controls and camera that
    a player uses. Start at the vanity card and finish after a reload at

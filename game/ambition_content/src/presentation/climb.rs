@@ -1,0 +1,194 @@
+//! The cloud between the ground and the sky
+//! (`docs/planning/game/unbroken-space-flight.md`, step 5).
+//!
+//! A sky is a small chart of its country, so the land in the view is not the
+//! same on the two sides of the way up. The land is hidden in cloud there, and
+//! the view of the room goes to the view that the sky begins with, so that the
+//! body keeps its size and its place on the screen.
+//!
+//! This reads the body that a view follows and asks its view. It decides
+//! nothing.
+
+use std::collections::HashMap;
+
+use bevy::prelude::*;
+
+use ambition_platformer2d_core::{BodyKinematics, SweepSample, Vec2 as AeVec2};
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
+use ambition_platformer2d_world::rooms::LiveRoomSpecs;
+use ambition_render::rendering::view_haze::ViewHaze;
+use ambition_sim_view::camera_snapshot::{ViewPullBack, ViewRequestSet};
+use ambition_sim_view::presented_pose::PresentedPose;
+use ambition_sim_view::{LocalView, ResolvedViewSubject};
+
+use super::sky::cloud_of;
+use crate::sky::{smoothstep, Planet, COUNTRY, GROUND_Y};
+
+/// Where the climb ends: a body that comes down out of a sky is this far under
+/// the edge of the room, past its own half height (px).
+const ARRIVES: f32 = 32.0 + 60.0;
+/// How far under that the climb begins: at most, and as a share of the room (px).
+const REACH: (f32, f32) = (900.0, 0.6);
+/// The parts of the climb in which the cloud comes, the view goes back, and
+/// the view lets go of the room. The room is let go only in full cloud: past
+/// its edges there is nothing to see.
+const CLOUD: [f32; 2] = [0.15, 0.60];
+const ZOOM: [f32; 2] = [0.0, 0.60];
+const RELEASE: [f32; 2] = [0.60, 0.95];
+/// The heights in a sky between which the cloud goes. A body arrives at 1000.
+const CLEAR: [f32; 2] = [1150.0, 1400.0];
+/// How fast the climb comes and goes when a body begins or ends its flight (Hz).
+const GATE_HZ: f32 = 6.0;
+
+/// What a place on the way up asks of a view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Climb {
+    cloud: f32,
+    /// `None`: the room has its own views.
+    view: Option<ViewPullBack>,
+}
+
+/// The climb of a body that flies in a room under a sky: its middle at `y`, in
+/// a room `height` high. `flies` is 1 for a body that flies.
+fn room_climb(y: f32, half: f32, height: f32, flies: f32) -> Climb {
+    let reach = REACH.0.min(REACH.1 * height);
+    let p = (1.0 - ((y - half - ARRIVES) / reach).clamp(0.0, 1.0)) * flies;
+    Climb {
+        cloud: smoothstep(CLOUD, p),
+        view: Some(ViewPullBack {
+            zoom: 1.0 + (COUNTRY.zoom - 1.0) * smoothstep(ZOOM, p),
+            lean: AeVec2::new(0.0, COUNTRY.lean),
+            release: smoothstep(RELEASE, p),
+        }),
+    }
+}
+
+/// The climb `height` over the ground, in a sky. The sky has its own views.
+fn sky_climb(height: f32) -> Climb {
+    Climb { cloud: 1.0 - smoothstep(CLEAR, height), view: None }
+}
+
+/// What a view keeps of its climb.
+#[derive(Clone, Copy)]
+struct Kept {
+    room: LiveRoomInstance,
+    in_a_sky: bool,
+    at: AeVec2,
+    drift: AeVec2,
+    gate: f32,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn climb(
+    mut commands: Commands,
+    time: Res<Time>,
+    rooms: LiveRoomSpecs,
+    live: LiveRooms,
+    controlled: Res<ControlledSubject>,
+    (fliers, rides): (ambition_mount::Fliers, ambition_mount::ActiveRides),
+    bodies: Query<(&BodyKinematics, Option<&PresentedPose>, Option<&SweepSample>)>,
+    mut views: Query<(Entity, &ResolvedViewSubject, Option<&mut ViewPullBack>, Option<&mut ViewHaze>), With<LocalView>>,
+    mut kept: Local<HashMap<Entity, Kept>>,
+) {
+    kept.retain(|view, _| views.contains(*view));
+    let dt = time.delta_secs();
+    for (view, subject, pull, haze) in &mut views {
+        let asked = subject.0.or(controlled.0).and_then(|body| {
+            let (kinematics, pose, step) = bodies.get(body).ok()?;
+            let room = live.of(body)?;
+            let spec = rooms.rooms().spec(rooms.definition_in(room)?);
+            let sky = Planet::with_sky(&spec.id);
+            let planet = sky.or_else(|| Planet::over(spec))?;
+            let at = kinematics.pos + pose.map_or(AeVec2::ZERO, |pose| pose.delta());
+            let flies = if fliers.flies(body) { 1.0 } else { 0.0 };
+            let before = kept.get(&view).copied();
+            let mut now = match before {
+                Some(before) if before.room == room => Kept {
+                    drift: before.drift - (at - before.at),
+                    gate: before.gate + (flies - before.gate) * (1.0 - (-GATE_HZ * dt).exp()),
+                    ..before
+                },
+                // Another chart: the cloud goes by at the body's own speed. A
+                // body that falls out of a sky comes out of its cloud too.
+                before => {
+                    let step = step.map_or(AeVec2::ZERO, |step| step.curr - step.prev);
+                    let speed = if kinematics.vel != AeVec2::ZERO { kinematics.vel * dt } else { step };
+                    Kept {
+                        room,
+                        in_a_sky: sky.is_some(),
+                        at,
+                        drift: before.map_or(AeVec2::ZERO, |before| before.drift - speed),
+                        gate: if before.is_some_and(|before| before.in_a_sky) { 1.0 } else { flies },
+                    }
+                }
+            };
+            now.at = at;
+            kept.insert(view, now);
+            let climb = match sky {
+                Some(_) => sky_climb(GROUND_Y - at.y),
+                None => room_climb(at.y, kinematics.size().y * 0.5, spec.world.size.y, now.gate),
+            };
+            Some((climb, ViewHaze { colour: cloud_of(planet), amount: climb.cloud, over_actors: rides.mount_of(body).is_none(), drift: Vec2::new(now.drift.x, now.drift.y) }))
+        });
+        let (next_pull, next_haze) = match asked {
+            Some((climb, haze)) => (climb.view.filter(|pull| pull.zoom > 1.0), Some(haze).filter(|haze| haze.amount > 0.0)),
+            None => {
+                kept.remove(&view);
+                (None, None)
+            }
+        };
+        // A write only: this frame's camera reads the components.
+        match (pull, next_pull) {
+            (Some(mut pull), next) => {
+                pull.set_if_neq(next.unwrap_or_default());
+            }
+            (None, Some(next)) => {
+                commands.entity(view).insert(next);
+            }
+            (None, None) => {}
+        }
+        match (haze, next_haze) {
+            (Some(mut haze), next) => {
+                haze.set_if_neq(next.unwrap_or_default());
+            }
+            (None, Some(next)) => {
+                commands.entity(view).insert(next);
+            }
+            (None, None) => {}
+        }
+    }
+}
+
+pub fn install(app: &mut App) {
+    app.add_systems(
+        Update,
+        climb.in_set(ViewRequestSet).run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On the two sides of the way up a view asks for one picture, and past
+    /// the edge of a room there is only cloud.
+    #[test]
+    fn the_room_and_the_sky_agree_where_they_meet() {
+        for height in [640.0, 768.0, 1536.0, 3000.0] {
+            let half = 24.0;
+            let up = room_climb(half + ARRIVES, half, height, 1.0);
+            let view = up.view.unwrap();
+            assert_eq!((up.cloud, view.zoom, view.lean.y, view.release), (1.0, COUNTRY.zoom, COUNTRY.lean, 1.0));
+            assert_eq!(sky_climb(crate::sky::BOTTOM + half + ARRIVES).cloud, 1.0);
+            for step in 0..200 {
+                let here = room_climb(height * step as f32 / 200.0, half, height, 1.0);
+                assert!(here.view.unwrap().release == 0.0 || here.cloud == 1.0, "the room is let go in the clear: {here:?}");
+                // One who stands on a high place is in no cloud.
+                let stands = room_climb(height * step as f32 / 200.0, half, height, 0.0);
+                assert_eq!((stands.cloud, stands.view.unwrap().zoom, stands.view.unwrap().release), (0.0, 1.0, 0.0));
+            }
+        }
+        assert_eq!(sky_climb(CLEAR[1]).cloud, 0.0);
+    }
+}

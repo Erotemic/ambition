@@ -193,6 +193,16 @@ impl Plugin for SessionRoomVisualsPlugin {
                     .or_else(any_with_component::<crate::rendering::daylight::DaylightVeil>))
                 .after(crate::rendering::ViewCameraSet),
         );
+        // The cloud that a game puts behind the actors of a view.
+        app.add_systems(
+            Update,
+            (crate::rendering::view_haze::hang_the_haze, crate::rendering::view_haze::sink_behind_the_haze)
+                .after(crate::rendering::ParallaxLayerPlacementSet)
+                .after(crate::rendering::label_layout::WorldLabelLayoutSet)
+                .run_if(any_with_component::<crate::rendering::view_haze::ViewHaze>
+                    .or_else(any_with_component::<crate::rendering::view_haze::HazeSheet>))
+                .after(crate::rendering::ViewCameraSet),
+        );
         crate::rendering::rain::install(app);
         // Each view gets the darkness and ambient color of its room.
         app.add_systems(

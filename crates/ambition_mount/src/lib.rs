@@ -736,6 +736,21 @@ impl ActiveRides<'_, '_> {
     }
 }
 
+/// Which bodies fly, by themselves or on what they ride.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Fliers<'w, 's> {
+    flights: Query<'w, 's, &'static ambition_platformer2d_core::BodyFlightState>,
+    rides: ActiveRides<'w, 's>,
+}
+
+impl Fliers<'_, '_> {
+    /// Whether `body` flies, or its mount does.
+    pub fn flies(&self, body: Entity) -> bool {
+        [Some(body), self.rides.mount_of(body)].into_iter().flatten()
+            .any(|flier| self.flights.get(flier).is_ok_and(|flight| flight.fly_enabled))
+    }
+}
+
 /// Why a rider may not take a mount's saddle now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoardRefusal {

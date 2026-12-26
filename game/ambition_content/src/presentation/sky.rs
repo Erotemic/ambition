@@ -94,7 +94,7 @@ static LOOKS: [Look; 4] = [
             (200.0, [0.12, 0.30, 0.72, 0.16]),
             (520.0, [0.03, 0.08, 0.35, 0.0]),
         ],
-        cloud: [0.86, 0.91, 0.95],
+        cloud: [0.52, 0.66, 0.80],
     },
     Look {
         day: "backgrounds/parallax_layers/full/space_ringed_giant_sky_sky.png",
@@ -113,7 +113,7 @@ static LOOKS: [Look; 4] = [
             (80.0, [0.10, 0.40, 0.25, 0.08]),
             (190.0, [0.02, 0.10, 0.08, 0.0]),
         ],
-        cloud: [0.20, 0.30, 0.22],
+        cloud: [0.055, 0.095, 0.065],
     },
     // Blue-grey ice, and the bright haze round a comet's head.
     Look {
@@ -186,6 +186,12 @@ fn hold_the_picture_at_a_sky(app: &mut App) {
             None => before.as_ref().and_then(|resolve| resolve(change)),
         }
     });
+}
+
+/// The cloud between the ground of `planet` and its sky (linear light).
+pub(super) fn cloud_of(planet: &Planet) -> LinearRgba {
+    let [r, g, b] = LOOKS[planet.index()].cloud;
+    LinearRgba::rgb(r, g, b)
 }
 
 pub fn install(app: &mut App) {

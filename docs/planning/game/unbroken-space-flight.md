@@ -1,6 +1,6 @@
 # From the ground to another planet with no cut
 
-**State:** steps 1 to 4 are BUILT (2026-12-26); the next one is step 5. Each step below is one commit, and each one can be the last.
+**State:** steps 1 to 5 are BUILT (2026-12-26); the next one is step 6. Each step below is one commit, and each one can be the last.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -92,104 +92,25 @@ Tests: `a_flight_at_an_open_boundary_prepares_the_room_past_it_first` and
 `a_view_holds_its_last_picture` (this one needs `-- --ignored`). A film of a climb on
 foot from the Leaden Saddle to space has no black frame. **Not seen:** the ship in warp, and a split screen.
 
-The ground still jumps in size. Step 5 hides that.
-
 ## Step 5: cloud between the ground and the sky
 
-The ship must be the same on the two sides. A sky starts with a zoom of 4 and the view 500 px
-under the ship (`COUNTRY`). So the *room* goes to those numbers before the ship leaves it.
+**BUILT, 2026-12-26.** The formulas and the reasons are in
+`game/ambition_content/src/presentation/climb.rs`; its test checks that the room and the
+sky ask for one picture where they meet. What is there:
 
-### The climb, as numbers
+- `ViewPullBack` (`ambition_sim_view`): a view is asked to show more, and to let go of its room.
+  Write it in `ViewRequestSet`.
+- `ViewHaze` (`ambition_render/src/rendering/view_haze.rs`): cloud over the room of one view.
+  The near scenery and the names go behind it. For a body on foot the other actors do too.
+- `Fliers` (`ambition_mount`): whether a body flies, or what it rides does.
+- `Look::cloud` in `presentation/sky.rs` is the colour. It has the light of the hour.
 
-`p` goes from 0 to 1 as a **flying** body nears the open top. `y` is the middle of the body the view follows:
+Three things are not as the plan was: the cloud is over the front pieces of the room, not only over its
+walls; the moon's cloud is much darker, and Eureka's has more blue; and a body that falls out of a sky comes out of cloud.
 
-```
-reach = min(900, 0.6 * room height)                         tune
-p     = 1 - clamp((y - 32 - half height - 60) / reach, 0, 1)
-```
-
-| | In the room, by `p` | In the sky, by height over the ground |
-|---|---|---|
-| Cloud | `smoothstep(0.15, 0.60, p)` | `1 - smoothstep(1150, 1400, h)` |
-| Zoom that is asked for | 1 to 4 over `smoothstep(0, 0.60, p)` | the sky's own: 4 at `h` 1000, 5.1 at 1400 |
-| Free of the room's bounds | `smoothstep(0.60, 0.95, p)` | always free |
-| View under the ship | 500 px, times the line above | the sky's own: 500 to 656 |
-
-- A body arrives in the sky at `h` of about 1,000, so there it is in full cloud first. It
-  arrives in a room about 60 px under the opening, so there `p` is 1.
-- At 820 px/s over the belt: 0.5 s of cloud that thickens, 0.4 s of full cloud, the change of room, 0.2 s of full cloud,
-  0.3 s of cloud that thins. The ground is in the view again before the cloud is gone.
-- **Why the bounds let go only in full cloud:** at a zoom of 4 the view is 2,560 by 1,440. A town is 768
-  high, which fits only to 2.13; the moon's rooms fit to 2.67. Under full cloud nobody sees past the
-  room. The belt is 1,536 high, and fits.
-- Multiply `p` by a gate that goes to 1 while the body flies and to 0 while it does not, at 6 Hz. On a
-  change of room, take the gate's value at once. A person who stands on a high mesa gets no cloud.
-
-"Flies" is the test of step 3 (`Goer::flies`). Put it in one function in `ambition_mount`, and use it in both.
-
-### Engine part 1: a view that is asked to pull back
-
-In `ambition_sim_view`, a component on the view:
-
-```rust
-/// Asked of this view for now. It writes nothing in the simulation.
-#[derive(Component, Clone, Copy, Default, PartialEq)]
-pub struct ViewPullBack { pub zoom: f32, pub lean: Vec2, pub release: f32 }
-```
-
-In `resolve_follow_camera_snapshot`:
-
-1. `target_scale = target_scale.max(pull.zoom)`, **before** the fit to `hold_bounds`. The fit then stops the
-   zoom at the size of the room, as for all others.
-2. After the fit: `target_scale = lerp(fitted, pull.zoom, release)`.
-3. After `goal` is made: `goal = lerp(goal, desired_target_world + lean, release)`.
-4. The last clamp (`clamp_to_world_bounds` into `presented_x`, `presented_y`):
-   `lerp(clamped, not clamped, release)`.
-5. While `pull.zoom > 1`, the zoom follows at 10 Hz and the target at 12 Hz, as the sky's zones state.
-
-A view with no component must give the same result as before: assert it on the snapshot tests that are there.
-Add a set `ViewRequestSet` between `resolve_view_subjects` and `resolve_camera_observation`.
-
-### Engine part 2: haze behind the actors
-
-In `ambition_render/src/rendering/`, new file `view_haze.rs`, kept for each view as `light_the_world` in
-`daylight.rs` keeps its veil (`GameplayOutputs::view_bounds`, `PresentedForView`, `lighting_layers`):
-
-```rust
-#[derive(Component, Clone, Copy, Default, PartialEq)]
-pub struct ViewHaze { pub colour: LinearRgba, pub amount: f32, pub drift: Vec2 }
-```
-
-- One flat sheet at z 9.0 with alpha `amount`, then two sheets of streaks at 9.1 and 9.2. That is over the
-  world (0) and under the actors (`WORLD_Z_DUMMY` 10, `WORLD_Z_PLAYER` 20), so the ship stays in view.
-- There is no cloud art. Make one 256 px tile in code at startup: value noise that tiles, of periods 4, 8 and 16
-  cells, weights 0.5, 0.3 and 0.2; white, with alpha `0.35 * smoothstep(0.45, 0.80, noise)`. Draw it tiled, as
-  `star_field` does, at 1 and at 0.5 of `drift`, and at two sizes. **Tune.**
-- The daylight veil is over it, so cloud is dark at night with no more work.
-- Outside effects (z 30) and the foreground layer (z 45) are over the haze. Look at the frames. If a
-  foreground layer shows in full cloud, give its per-view copy the alpha `1 - amount`.
-
-### Content: the climb
-
-New file `game/ambition_content/src/presentation/climb.rs`, one system in `ViewRequestSet`:
-
-1. For each view: its subject (`ResolvedViewSubject`), the room it is in, and the planet: `Planet::with_sky(room)`,
-   or the planet whose `is_land(room)` is true **and** whose room has a `sky_` zone. Neither: remove both
-   components.
-2. Work out the table. Take `COUNTRY.zoom` and `COUNTRY.lean` from `sky.rs`, not their numbers.
-3. `drift` is kept by the view, and is not reset at a change of room: add minus the step of the body's presented
-   place. On the frame of a change, add minus its velocity times the frame's time. So the streaks go by at one speed all the way.
-4. Put the formulas in plain functions (`room_climb(y, half, height) -> Climb`,
-   `sky_climb(h) -> Climb`), so that a test needs no app.
-
-Colours, new field `cloud` in `Look` (linear, **tune**): Western dust `[0.80, 0.52, 0.33]`,
-Eureka cloud `[0.86, 0.91, 0.95]`, little moon `[0.20, 0.30, 0.22]`, comet `[0.72, 0.86, 0.92]`.
-`hang_the_sky` and all heights stay as they are.
-
-**Tests:** at the crossing height the two functions both give cloud 1, zoom 4, lean 500 and
-release 1, for each room in `PLANETS` with an opening; cloud is 1 wherever release is over 0; a body on foot at the top of a mesa gets none.
-In a no-window app: the ship's size and place on the screen differ by less than 2% across the change.
-**Frames:** road to sky and back, at noon and at midnight, and one from `frontier_ore_corral` (640 high).
+Seen in films of flight on foot: a yard, the ore corral at midnight, the little moon and Eureka.
+**Not seen:** the ship, the way down, and a split screen. When a player
+rides, the other actors of the room are over the cloud: they are at the depth of the ship.
 
 ## Step 6: one speed round the planet
 

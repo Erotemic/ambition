@@ -356,6 +356,7 @@ fn resolve_headless_snapshot(
     let body = ae::default_player_body_size();
     resolve_follow_camera_snapshot(
         CameraSnapshotResolveInput {
+            pull: None,
             policy: None,
             cutscene: None,
             world: &room.world,

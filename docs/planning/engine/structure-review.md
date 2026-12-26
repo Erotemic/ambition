@@ -19,7 +19,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T26 | medium | small | 82% | One optional value for the live part of a boss move |
 | T27 | medium | small | 80% | One statement of a melee attack |
 | T28 | medium | small | 80% | One constructor for a native module |
 | T12 | medium | medium | 85% | One value for an evade |
@@ -29,7 +28,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T29 | small | small | 80% | Read the way home from the effect of the move |
-| T30 | small | small | 85% | One map for each set with one key |
 | T33 | small | small | 85% | One set of shared helpers for tools |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -322,18 +320,6 @@ that digest in the section, and make the total from the digests of the sections.
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
 
-## T26. One optional value for the live part of a boss move
-
-`game/ambition_content_modules/src`: seven conductors and `gnu_ton/conductor.rs`.
-
-**Now:** each record has `part_move` (0 for none), `part_striking`, `part_t`, `part_dur`
-and `last_remaining`, with a `part` and `set_part` pair of about 28 lines. Three modules
-write the test for a new part by hand, and four use `entered_from`.
-
-**Better:** `record_value! { pub struct LivePart; .. }` beside `BossMovePhase`, one
-`part: Option<LivePart>` in each record, and one `follow(&mut part, live, dt) -> bool`. The
-SDK has both parts already. Each schema revision goes up by one; the records are not saved.
-
 ## T27. One statement of a melee attack
 
 `character_catalog/entry.rs` (`MeleePreset`, `MoveStylePreset`, `SpecialPreset`),
@@ -366,19 +352,6 @@ or wire form changes.
 The builder that kept them equal is not used now, so a tuned distance leaves the computer
 player with the old one. `frame_data` already reads the flyline from its effect: do the same
 for the teleport, the ride and the tether.
-
-## T30. One map for each set with one key
-
-- `characters/src/actor/definition.rs`: `scaled_move_damage`, `scaled_verbs`,
-  `scaled_move_timing` and `scaled_move_knockback` are written together. One
-  `BTreeMap<DamageScale, MovesInScale>`.
-- `boss_encounter/src/catalog.rs`: the four maps of the art of a move, and a fifth that
-  keeps them together. One `BTreeMap<String, MoveArt>` (confidence 72%).
-- `demo_smash/src/sing.rs` and `paralysis.rs`: the rule "press buttons to get out" is
-  written four times and its list of buttons three times. One `ActorControlFrame::mashed`
-  and one system for the four timers.
-- `extension_rhai/src/declare.rs` (`initial_of`): a converter that the SDK has already
-  (`value_from_script`), and the two differ for whole numbers.
 
 ## T33. One set of shared helpers for tools
 

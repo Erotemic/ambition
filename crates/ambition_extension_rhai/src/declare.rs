@@ -278,24 +278,11 @@ fn kind_text(text: &str, depth: usize) -> Result<FieldKind, String> {
     }
 }
 
+/// The first value of a field. A record's fields that the table leaves out keep
+/// their own first values.
 fn initial_of(value: &Dynamic, kind: &FieldKind) -> Result<Value, String> {
     let wrong = || format!("expected {kind:?}, got {}", value.type_name());
     Ok(match kind {
-        FieldKind::Object => ambition_extension_sdk::script::value_from_script(kind, &crate::from_dynamic(value.clone())?)?,
-        FieldKind::Bool => Value::Bool(value.as_bool().map_err(|_| wrong())?),
-        FieldKind::U32 => Value::U32(u32::try_from(value.as_int().map_err(|_| wrong())?).map_err(|_| wrong())?),
-        FieldKind::I32 => Value::I32(i32::try_from(value.as_int().map_err(|_| wrong())?).map_err(|_| wrong())?),
-        FieldKind::U64 => Value::U64(value.clone().into_string().map_err(|_| wrong())?.parse().map_err(|_| wrong())?),
-        FieldKind::F32 => Value::F32(value.as_float().map_err(|_| wrong())?),
-        FieldKind::Vec2 => {
-            let items = value.clone().into_array().map_err(|_| wrong())?;
-            match items.as_slice() {
-                [x, y] => Value::Vec2([x.as_float().map_err(|_| wrong())?, y.as_float().map_err(|_| wrong())?]),
-                _ => return Err(wrong()),
-            }
-        }
-        FieldKind::Ref(_) => Value::Ref(value.clone().into_string().map_err(|_| wrong())?),
-        FieldKind::Text { .. } => Value::Text(value.clone().into_string().map_err(|_| wrong())?),
         FieldKind::Opt(_) if value.is_unit() => Value::Opt(None),
         FieldKind::Opt(inner) => Value::some(initial_of(value, inner)?),
         FieldKind::Seq { elem, max_len } => {
@@ -316,6 +303,8 @@ fn initial_of(value: &Dynamic, kind: &FieldKind) -> Result<Value, String> {
                 }
             }).collect::<Result<_, _>>()?))
         }
+        // One value: read as a state's value is, so `1` is a number too.
+        kind => ambition_extension_sdk::script::value_from_script(kind, &crate::from_dynamic(value.clone())?)?,
     })
 }
 

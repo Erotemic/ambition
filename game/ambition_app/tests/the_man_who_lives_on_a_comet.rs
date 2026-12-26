@@ -18,7 +18,7 @@ const TO_WESTERN: &str = "A man on a comet wants dinner guests.";
 /// Where each guest with a home in the game stands when there is no dinner.
 const HOMES: [(&str, &str); 4] = [
     ("frontier_wet_whistle", "npc_frontier_prospector"),
-    ("eureka_patent_office", "special_patent_clerk"),
+    ("business_patent_office", "special_patent_clerk"),
     ("eureka_observatory", "npc_carl_stargan"),
     ("alien_moon_flats", "green_alien_mechanic"),
 ];
@@ -66,7 +66,7 @@ fn three_guests_come_to_dinner_on_a_comet() {
 
     go(&mut app, "frontier_wet_whistle");
     converse(&mut app, "npc_frontier_prospector", &[TO_WESTERN]);
-    go(&mut app, "eureka_patent_office");
+    go(&mut app, "business_patent_office");
     converse(&mut app, "special_patent_clerk", &["You are invited to dinner on a comet."]);
     assert!(!flag(&app, "comet_guests_ready"), "two are not three");
     go(&mut app, LAWN);

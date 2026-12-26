@@ -110,7 +110,7 @@ are a reference for the look, not a layout.
   trays carry one report round past them all. Nothing goes out of it, and no
   line explains it away.
 - **The Patent Office** (`business_patent_office`): the wall of files, the
-  examiner's window, and the court with its ring. Who comes to the ring is
+  Patent Clerk's window, and the court with its ring. Who comes to the ring is
   served with a literal summons (bismuth).
 - **The Perpetual Summit** (`business_perpetual_summit`): a ballroom of two
   storeys and a gallery, with a talk that does not end.
@@ -139,7 +139,7 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_rhea_ream` | Rhea Ream | Surprise Supplies | The owner. A first proposal: the story leaves the owner open. |
 | `npc_business_moira_volume` | Moira Volume | Slop Solutions | The regional manager. A first proposal. |
 | `npc_business_justin_case` | Justin Case | Exchange Street | The insurer. |
-| `npc_business_art_pryor` | Art Pryor | Patent Office | The examiner. The Patent Clerk stays at the branch in Eureka, where the comet's dinner needs him. |
+| `special_patent_clerk` | Patent Clerk | Patent Office | He has the window (Jon, 2026-12-26). He goes to the dinner on the comet from here. Art Pryor has the branch in Eureka. |
 | `npc_business_kay_note`, `npc_business_annette_works` | Kay Note, Annette Works | the summit | The speaker, and a guest. |
 | `npc_iomal_underfoot` | Iomal Otto Underfoot | pawn shop | The octopus, formerly of the Administration. Four of his arms work while two hold the news. His napkin is private, and no line or prop shows it. |
 | `npc_business_vig` | Vig | pawn shop | The owner, a loan shark of twenty-three. A first proposal for the name. |

@@ -1,0 +1,21 @@
+(
+    characters: {
+        // The owner of the pawn shop: a loan shark, twenty-three years old.
+        "npc_business_vig": (
+            display_name: "Vig",
+            manifest: "sprites/full/vig_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["business", "shark", "peaceful"],
+            barks: (
+                idle: ["Up four percent. Up five.", "He's a good employee. He's just, like, a lot."],
+                hall: ["I bought a building before I bought a tie. I never bought the tie."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_vig"),
+        ),
+    },
+)

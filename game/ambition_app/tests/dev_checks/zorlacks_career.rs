@@ -4,7 +4,8 @@
 //! The village rank opens the vacancy. The player hears of the post from Rhea,
 //! takes the lead to Zorlack in the Shadow Dojo, finds him in the warehouse of
 //! Surprise Supplies, walks out to the loading dock and holds it, and brings
-//! him the news. He is then in his office at Slop Solutions.
+//! him the news. He is then in his office at Slop Solutions, and he buys the
+//! firm for Janet.
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::combat::components::EncounterMob;
@@ -100,4 +101,22 @@ fn zorlack_is_hired_and_then_promoted() {
     assert!(flag(&app, "business_zorlack_promoted"), "Slop Solutions has him");
     settle(&mut app);
     assert!(!npc_stands(&mut app, ZORLACK), "he leaves the warehouse");
+    drop(app);
+
+    // The epilogue: he buys the firm, and Janet has a desk by the stair.
+    let mut app = a_session_in("business_slop_works");
+    set_flags(&mut app, &["business_vacancy_known", "business_vacancy_filled", "business_zorlack_promoted"]);
+    settle(&mut app);
+    assert!(npc_stands(&mut app, ZORLACK), "he has the office");
+    assert!(!npc_stands(&mut app, "npc_business_janet"), "Janet is at the shop");
+    take(&mut app, ZORLACK, &["What's in the folder?", "You'd do that to Janet?", "So you'll all work together again."]);
+    for _ in 0..40 {
+        tap(&mut app, bevy::prelude::KeyCode::Space);
+        if flag(&app, "business_merged") {
+            break;
+        }
+    }
+    settle(&mut app);
+    assert!(flag(&app, "business_merged"), "the takeover is done");
+    assert!(npc_stands(&mut app, "npc_business_janet"), "Janet starts today");
 }

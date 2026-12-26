@@ -204,7 +204,9 @@ pub(super) fn integrate_velocity_clusters(
             || clusters.body_mode.body_mode == BodyMode::Submerged
             || state.wire.is_some()
             || clusters.env_contact.water.is_some()
-            || (clusters.flight.fly_enabled && clusters.abilities.abilities.fly))
+            || (clusters.flight.fly_enabled
+                && clusters.abilities.abilities.fly
+                && !super::support_frame::goes_on_under(world, clusters, frame)))
     {
         clusters.flight.frame_run = 0.0;
     }

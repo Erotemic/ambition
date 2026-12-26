@@ -81,9 +81,10 @@ pub(super) fn reconcile(clusters: &mut BodyClustersMut<'_>, frame: MotionFrame) 
     }
 }
 
-/// Each moving block that a body in the air is a short way over: how far (px),
-/// and how far the block goes to the side in this tick (px).
-fn moving_under<'w>(world: &'w World, clusters: &BodyClustersMut<'_>, frame: MotionFrame) -> impl Iterator<Item = (f32, f32)> + 'w {
+/// Each moving block that a body in the air is a short way over, or beside by
+/// less than `beside` (px): how far under (px), and how far the block goes to the
+/// side in this tick (px).
+fn moving_under<'w>(world: &'w World, clusters: &BodyClustersMut<'_>, frame: MotionFrame, beside: f32) -> impl Iterator<Item = (f32, f32)> + 'w {
     let (down, side) = (frame.down(), frame.side());
     let body = clusters.kinematics.aabb();
     let feet = body.feet_coord(down);
@@ -100,7 +101,7 @@ fn moving_under<'w>(world: &'w World, clusters: &BodyClustersMut<'_>, frame: Mot
             let (a, b) = across(&block.aabb);
             // The head side of the block is its top.
             let drop = block.aabb.min.dot(down).min(block.aabb.max.dot(down)) - feet;
-            (a < right && b > left && (-1.0..FOLLOW_DROP).contains(&drop)).then_some((drop, block.velocity.dot(side)))
+            (a < right + beside && b > left - beside && (-1.0..FOLLOW_DROP).contains(&drop)).then_some((drop, block.velocity.dot(side)))
         })
 }
 
@@ -109,7 +110,7 @@ pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: M
     if clusters.ground.on_ground || clusters.flight.frame_run == 0.0 || tick <= 0.0 {
         return;
     }
-    let near = moving_under(world, clusters, frame)
+    let near = moving_under(world, clusters, frame, 0.0)
         .map(|(drop, step)| (drop, step / tick))
         .filter(|(_, run)| (run - clusters.flight.frame_run).abs() < FOLLOW_SPEED)
         .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
@@ -119,6 +120,13 @@ pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: M
     }
 }
 
+/// Whether the train that a body left still goes on under it, a gap between two
+/// cars included. A body that flies stays with its train while this is so.
+pub(super) fn goes_on_under(world: &World, clusters: &BodyClustersMut<'_>, frame: MotionFrame) -> bool {
+    let kept = clusters.flight.frame_run;
+    moving_under(world, clusters, frame, STEP_OFF).any(|(_, step)| step * kept > 0.0)
+}
+
 /// How far the train goes in this tick under a body that a hit holds in the air
 /// over it (px, sideways). The hold is the body's own and the train goes on.
 pub(super) fn step_under_a_held_body(world: &World, clusters: &BodyClustersMut<'_>, frame: MotionFrame) -> f32 {
@@ -126,7 +134,7 @@ pub(super) fn step_under_a_held_body(world: &World, clusters: &BodyClustersMut<'
     if clusters.ground.on_ground || kept == 0.0 {
         return 0.0;
     }
-    moving_under(world, clusters, frame)
+    moving_under(world, clusters, frame, 0.0)
         .filter(|(_, step)| step * kept > 0.0)
         .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))
         .map_or(0.0, |(_, step)| step)

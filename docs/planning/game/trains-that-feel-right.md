@@ -1,6 +1,6 @@
 # Trains that feel right
 
-**State:** the four stages are built (2026-12-26). [Three reports from play](#open-seen-in-play) are open.
+**State:** the four stages are built (2026-12-26). [Two reports from play](#open-seen-in-play) are open.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
@@ -19,8 +19,9 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 - The stick, the stop assist, a dash, a second jump and a hit work on the
   velocity without `frame_run`. So a jump on a roof is the jump on still ground.
 - At a landing the velocity becomes relative to the new support. A wall gives the
-  body the wall's motion. Water, a ladder, a rope, flight and a ledge end it. A
-  blink keeps it.
+  body the wall's motion. Water, a ladder, a rope and a ledge end it. A
+  blink keeps it. A body that flies keeps it while the train is less than 420 px
+  under it, over a low car and a gap also.
 - A body in the air over a moving block takes the block's present speed, so a
   train that brakes does not leave its rider ahead.
 - A walk from a train that goes on to a floor beside it keeps the speed also. A
@@ -78,9 +79,6 @@ one happen again before you change code. No cause is known.
    (stage 3); the light is not.
 2. **The train runs backwards.** Stage 2 is meant to prevent this. Find out if the
    wrong engine works, or if the coaches make it look so.
-3. **A rider in the air loses the motion of the train.** A player who flew over the
-   train got its motion, and lost it over a part of the train that is a little lower.
-   Start with the rule of stage 1 for a body in the air over a moving block.
 
 ## Not in this plan
 

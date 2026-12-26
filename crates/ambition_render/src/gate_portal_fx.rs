@@ -26,7 +26,7 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-use ambition_platformer2d_world::rooms::{GatePortalPhase, GatePortalPhases, GatePortalRegistry};
+use ambition_platformer2d_world::rooms::{GatePortalPhases, GatePortalRegistry, ShutterPhase, GATE_PORTAL_TIMES};
 
 use crate::quality::ResolvedVisualQuality;
 use crate::rendering::{PortalSprite, PropVisual};
@@ -130,13 +130,13 @@ fn prepare_gate_tunnel(art: Res<GatePortalFxArt>, mut images: ResMut<Assets<Imag
 
 /// How strong the layer is in a phase: up with the opening, down with the
 /// closing, none while the gate is shut.
-fn phase_strength(phase: GatePortalPhase) -> f32 {
+fn phase_strength(phase: ShutterPhase) -> f32 {
     let smooth = |t: f32| t * t * (3.0 - 2.0 * t);
     match phase {
-        GatePortalPhase::Off => 0.0,
-        GatePortalPhase::On => 1.0,
-        GatePortalPhase::Opening { .. } => smooth(phase.sequence_progress().unwrap_or(0.0)),
-        GatePortalPhase::Closing { .. } => 1.0 - smooth(phase.sequence_progress().unwrap_or(1.0)),
+        ShutterPhase::Shut => 0.0,
+        ShutterPhase::Open => 1.0,
+        ShutterPhase::Opening { .. } => smooth(GATE_PORTAL_TIMES.progress(phase).unwrap_or(0.0)),
+        ShutterPhase::Closing { .. } => 1.0 - smooth(GATE_PORTAL_TIMES.progress(phase).unwrap_or(1.0)),
     }
 }
 
@@ -239,12 +239,11 @@ mod tests {
     /// shows nothing while the gate is shut.
     #[test]
     fn the_layer_follows_the_gates_phase() {
-        use ambition_platformer2d_world::rooms::{PORTAL_CLOSING_DURATION_SECS, PORTAL_OPENING_DURATION_SECS};
-        assert_eq!(phase_strength(GatePortalPhase::Off), 0.0);
-        assert_eq!(phase_strength(GatePortalPhase::On), 1.0);
-        assert_eq!(phase_strength(GatePortalPhase::Opening { elapsed: 0.0 }), 0.0);
-        assert_eq!(phase_strength(GatePortalPhase::Opening { elapsed: PORTAL_OPENING_DURATION_SECS }), 1.0);
-        assert_eq!(phase_strength(GatePortalPhase::Closing { elapsed: 0.0 }), 1.0);
-        assert_eq!(phase_strength(GatePortalPhase::Closing { elapsed: PORTAL_CLOSING_DURATION_SECS }), 0.0);
+        assert_eq!(phase_strength(ShutterPhase::Shut), 0.0);
+        assert_eq!(phase_strength(ShutterPhase::Open), 1.0);
+        assert_eq!(phase_strength(ShutterPhase::Opening { elapsed: 0.0 }), 0.0);
+        assert_eq!(phase_strength(ShutterPhase::Opening { elapsed: GATE_PORTAL_TIMES.open_s }), 1.0);
+        assert_eq!(phase_strength(ShutterPhase::Closing { elapsed: 0.0 }), 1.0);
+        assert_eq!(phase_strength(ShutterPhase::Closing { elapsed: GATE_PORTAL_TIMES.close_s }), 0.0);
     }
 }

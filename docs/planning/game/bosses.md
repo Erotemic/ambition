@@ -1020,7 +1020,7 @@ apples, and one-way platforms from the Science arena.
 
 GNU-ton and each giant are separate combatants who fight together; neither
 rides nor carries the other (2026-12-11). The arena's `BossSpawn` names its
-giant by `fights_beside` (`RoomSpec::boss_partners`), and his conductor reads
+giant by `fights_beside` (`BossSpawnSpec::fights_beside`), and his conductor reads
 and directs the giant through the boss domain's conducted host
 (`conducted_host`: the partner, else a mount the boss genuinely rides). His
 seat on the shoulder is where his conductor poses him each tick; the giant's

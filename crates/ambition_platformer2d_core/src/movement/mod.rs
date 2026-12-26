@@ -99,7 +99,7 @@ pub use kernel::{step_motion, MotionStepContext, MotionStepResult, SupportFact};
 pub use settled::{SettledMotion, SettledMotionStatus};
 pub use model::{
     catch_the_grapple, catch_the_wire, coast_displacement, cut_the_wire, footstool_victim, knock_off_ledge, let_go_of_the_wire, switch_motion_model,
-    AxisManeuverState, AxisSweptMotion, BodySpawnShape, MotionModel, MotionModelKind, MotionModelSpec, WallHold,
+    AirDodgeAim, AxisManeuverState, AxisSweptMotion, BlinkHold, BodySpawnShape, Evade, MotionModel, MotionModelKind, MotionModelSpec, WallHold,
     GrappleRope, PhasedJumpState, SurfaceMomentumMotion, WireState,
 };
 pub use ops::MovementOp;
@@ -407,8 +407,8 @@ fn shed_dodge_roll_push(
     state: &mut AxisManeuverState,
     frame: MotionFrame,
 ) {
-    let push = std::mem::replace(&mut state.dodge_roll_push, 0.0);
-    shed_side_push(kinematics, push, frame);
+    let Evade::Roll { push, .. } = &mut state.evade else { return };
+    shed_side_push(kinematics, std::mem::take(push), frame);
 }
 
 /// The roll's travel, eased: it leaves fast and glides to a stop, the same
@@ -427,20 +427,72 @@ fn ease_dodge_roll_push(
     window: f32,
     speed: f32,
 ) {
-    let push = state.dodge_roll_push;
-    if push == 0.0 || window <= 0.0 {
+    let Evade::Roll { left, push, .. } = &mut state.evade else { return };
+    if *push == 0.0 || window <= 0.0 {
         return;
     }
     let side = frame.side();
     let along = kinematics.vel.dot(side);
-    if along != push {
+    if along != *push {
         return;
     }
-    let u = (1.0 - state.dodge_roll_timer / window).clamp(0.0, 1.0);
+    let u = (1.0 - *left / window).clamp(0.0, 1.0);
     let eased = push.signum() * speed * (4.0 / 3.0) * (1.0 - 0.75 * u * u);
     kinematics.vel += side * (eased - along);
     // Exactly the push, so the shed at the end finds it untouched.
-    state.dodge_roll_push = kinematics.vel.dot(side);
+    *push = kinematics.vel.dot(side);
+}
+
+/// Run the clock of the evade, and hand it to its recovery when it is spent.
+fn run_evade(
+    kinematics: &mut crate::body_clusters::BodyKinematics,
+    state: &mut AxisManeuverState,
+    frame: MotionFrame,
+    tuning: AxisSweptParams,
+    dt: f32,
+) {
+    let abilities = &tuning.abilities;
+    let spent = |left: f32| (left - dt).max(0.0);
+    state.evade = match state.evade {
+        Evade::None => return,
+        Evade::Roll { left, push, back } => match spent(left) {
+            left if left > 0.0 => Evade::Roll { left, push, back },
+            _ => {
+                shed_dodge_roll_push(kinematics, state, frame);
+                Evade::RollRecovery { left: abilities.dodge_roll_endlag, back }
+            }
+        },
+        // ⛔ Not the roll's recovery: a spot dodge covers no distance, and owes
+        // its own.
+        Evade::Spot { left } => match spent(left) {
+            left if left > 0.0 => Evade::Spot { left },
+            _ => Evade::SpotRecovery { left: abilities.spot_dodge_endlag },
+        },
+        Evade::Air { left, push, aim } => {
+            // The push runs down evenly to nothing at the window's end. Only
+            // what it still holds along its own aim is taken back, never more,
+            // so a velocity something else added survives it.
+            let mut push = push;
+            let speed = push.length();
+            let window = abilities.air_dodge_window(aim.is_directional());
+            if speed > 0.0 && window > 0.0 {
+                let along_push = push / speed;
+                let along = kinematics.vel.dot(along_push).max(0.0);
+                let shed = (abilities.air_dodge_speed * dt / window).min(along).min(speed);
+                kinematics.vel -= along_push * shed;
+                push = along_push * (speed - shed);
+            }
+            match spent(left) {
+                left if left > 0.0 => Evade::Air { left, push, aim },
+                _ => Evade::AirRecovery { left: abilities.air_dodge_recovery(aim.is_directional()), aim },
+            }
+        }
+        Evade::RollRecovery { left, back } => Evade::RollRecovery { left: spent(left), back },
+        Evade::SpotRecovery { left } => Evade::SpotRecovery { left: spent(left) },
+        Evade::AirRecovery { left, aim } => Evade::AirRecovery { left: spent(left), aim },
+        Evade::LandingLag { left } => Evade::LandingLag { left: spent(left) },
+    }
+    .lasting();
 }
 
 /// Take back `push`, the side speed a maneuver authored, when the body still
@@ -673,8 +725,7 @@ fn update_body_simulation_inner(
         clusters.effects.spend(dt);
         state.held_velocity_timer = dec(state.held_velocity_timer);
         state.rebound_cooldown = dec(state.rebound_cooldown);
-        // ⭐⭐ THE ROLL HANDS OFF TO ITS OWN ENDLAG, exactly as the air dodge
-        // below does: "invulnerable" and "committed" become separable states
+        // ⭐⭐ EACH EVADE HANDS OFF TO ITS OWN RECOVERY: "invulnerable" and "committed" become separable states
         // rather than one fused timer, and the gap between them is what a
         // defender reads. Jon, 2026-08-24, asking for a roll that leaves the
         // character *"punishable for a frame or two."*
@@ -697,27 +748,8 @@ fn update_body_simulation_inner(
         // ⇒ a maneuver that ends must not reach into a shared velocity it does
         // not own. If a roll ever DOES need to shed its own push, the push has
         // to be tracked separately from whatever else moved the body.
-        if state.dodge_roll_timer > 0.0 && !state.spot_dodging {
-            ease_dodge_roll_push(clusters.kinematics, state, frame, tuning.abilities.dodge_roll_time, tuning.abilities.dodge_roll_speed);
-        }
-        if state.dodge_roll_timer > 0.0 {
-            state.dodge_roll_timer = dec(state.dodge_roll_timer);
-            if state.dodge_roll_timer <= 0.0 && !state.spot_dodging {
-                // ⛔ NOT THE ROLL'S RECOVERY AFTER A SPOT DODGE. The spot dodge
-                // runs on this SAME timer — `spot_dodging` is a refinement of
-                // `dodge_rolling`, not a sibling — so an endlag hung off the
-                // expiry alone is charged to a maneuver that covers no distance
-                // and never asked for one. It owes its own, below.
-                state.dodge_roll_endlag_timer = tuning.abilities.dodge_roll_endlag;
-                shed_dodge_roll_push(clusters.kinematics, state, frame);
-            } else if state.dodge_roll_timer <= 0.0 {
-                // The spot dodge's own recovery, on the ground evade's one
-                // endlag clock (`dodge_roll_endlag` publishes it).
-                state.dodge_roll_endlag_timer = tuning.abilities.spot_dodge_endlag;
-            }
-        } else {
-            state.dodge_roll_endlag_timer = dec(state.dodge_roll_endlag_timer);
-        }
+        ease_dodge_roll_push(clusters.kinematics, state, frame, tuning.abilities.dodge_roll_time, tuning.abilities.dodge_roll_speed);
+        run_evade(clusters.kinematics, state, frame, tuning, dt);
         // ⭐ THE SAFE HALF OF AN EVADE RUNS DOWN ON ITS OWN. It is armed shorter
         // than the maneuver for a body that has been spamming evades, so a stale
         // roll finishes its travel with the last of it already hittable — which
@@ -734,31 +766,6 @@ fn update_body_simulation_inner(
         state.ledge_vulnerable_timer = dec(state.ledge_vulnerable_timer);
         if state.ledge_vulnerable_timer <= 0.0 {
             state.ledge_invuln_timer = dec(state.ledge_invuln_timer);
-        }
-        // The air dodge hands off to its own endlag the tick its window closes,
-        // so "invulnerable" and "committed" are separable states rather than one
-        // fused timer — the punish window is the half a defender reads.
-        if state.air_dodge_timer > 0.0 {
-            state.air_dodge_timer = dec(state.air_dodge_timer);
-            // The push runs down evenly to nothing at the window's end. Only
-            // what it still holds along its own aim is taken back, never more,
-            // so a velocity something else added survives it.
-            let push = state.air_dodge_push.length();
-            let window = tuning.abilities.air_dodge_window(state.air_dodge_directional);
-            if push > 0.0 && window > 0.0 {
-                let aim = state.air_dodge_push / push;
-                let along = clusters.kinematics.vel.dot(aim).max(0.0);
-                let shed = (tuning.abilities.air_dodge_speed * dt / window).min(along).min(push);
-                clusters.kinematics.vel -= aim * shed;
-                state.air_dodge_push = aim * (push - shed);
-            }
-            if state.air_dodge_timer <= 0.0 {
-                state.air_dodge_endlag_timer =
-                    tuning.abilities.air_dodge_recovery(state.air_dodge_directional);
-                state.air_dodge_push = bevy_math::Vec2::ZERO;
-            }
-        } else {
-            state.air_dodge_endlag_timer = dec(state.air_dodge_endlag_timer);
         }
         clusters.dodge.cooldown = dec(clusters.dodge.cooldown);
         // ⭐ DODGE STALING BLEEDS OFF, one evade at a time. A fighter who stops
@@ -784,8 +791,7 @@ fn update_body_simulation_inner(
         //
         // ⛔ ENDLAG IS NOT COUNTED: recovery is what the roll OWES, not part of
         // the evade, and a body in endlag has stopped evading.
-        let still_evading = state.dodge_roll_timer > 0.0 || state.air_dodge_timer > 0.0;
-        if !still_evading
+        if !state.evade.is_evading()
             && clusters.dodge.evades_recent > 0
             && tuning.abilities.dodge_stale_recovery > 0.0
         {
@@ -827,7 +833,9 @@ fn update_body_simulation_inner(
             state.coyote_timer = tuning.locomotion.coyote_time;
             // Landing gives the ledge grabs back.
             state.ledge_grabs = 0;
-            state.air_dodge_timer = 0.0;
+            if state.evade.is_in_the_air() {
+                state.evade = Evade::None;
+            }
             crate::body_clusters::refresh_movement_resources_clusters(
                 clusters.abilities,
                 clusters.dash,

@@ -2360,7 +2360,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;
     use ambition_platformer2d::world::rooms::{
-        GateNetworkCatalog, GateNetworkState, GatePortalCommand, GatePortalPhase, GatePortalPhases, GatePortalRegistry,
+        GateNetworkCatalog, GateNetworkState, GatePortalCommand, ShutterPhase, GatePortalPhases, GatePortalRegistry,
     };
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -2378,7 +2378,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         app
     }
 
-    fn gate_phase(app: &App, zone: &str) -> GatePortalPhase {
+    fn gate_phase(app: &App, zone: &str) -> ShutterPhase {
         app.world().resource::<GatePortalPhases>().phase(zone)
     }
 
@@ -2416,7 +2416,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         // edge that carries state look the same as one that resets it.
         assert_eq!(
             gate_phase(&veteran, &zone),
-            GatePortalPhase::On,
+            ShutterPhase::Open,
             "{succession:?}: the first session did not open the portal `{zone}`, \
              so it leaves no phase for the next session to inherit"
         );
@@ -2460,7 +2460,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
         // a window that ends before it compares a portal that never moved.
         assert_eq!(
             gate_phase(&fresh, &zone),
-            GatePortalPhase::On,
+            ShutterPhase::Open,
             "{succession:?}: the fresh host's portal is not open after {TICKS} \
              ticks, so the window does not span its opening"
         );

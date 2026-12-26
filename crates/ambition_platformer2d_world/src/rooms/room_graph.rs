@@ -41,7 +41,7 @@ pub struct RoomSpec {
     // Generic placement families lower through `placements`; the typed vectors
     // below are domain-specific room facets that still need direct access here.
     pub enemy_spawns: Vec<Authored<crate::rooms::EnemySpawnSpec>>,
-    pub boss_spawns: Vec<Authored<ambition_entity_catalog::placements::BossBrain>>,
+    pub boss_spawns: Vec<Authored<crate::rooms::BossSpawnSpec>>,
     pub debug_labels: Vec<Authored<crate::debug_label::DebugLabel>>,
     /// Lamps: what a dark room's light map draws (presentation only).
     #[serde(default)]
@@ -52,35 +52,6 @@ pub struct RoomSpec {
     /// `ambition.mount` relation, matched by
     /// `FeatureId` and installs the `RidingOn`/`MountSlot` link.
     pub mount_links: Vec<(String, String)>,
-    /// Authored boss successions: `(successor, predecessor)` placement ids. A
-    /// `BossSpawn` with a `wakes_after` entity-ref emits one. The successor
-    /// sleeps (`Dormant`) until the save records its predecessor `Cleared`
-    /// (Wolfenstein's head rises as the Inugami when he falls).
-    pub boss_successions: Vec<(String, String)>,
-    /// Authored boss partners: `(boss, partner)` placement ids. A `BossSpawn`
-    /// with a `fights_beside` entity-ref emits one: an enemy it fights beside
-    /// and conducts (GNU-ton's giant). A member of its fight, not a mount:
-    /// nothing carries or steers the other, and the partner's defeat is not
-    /// the fight's.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub boss_partners: Vec<(String, String)>,
-    /// Authored boss presence: `(boss_id, condition)`. A `BossSpawn` with a
-    /// `present_when` emits one. The boss is in its room only while the
-    /// condition holds, answered when the room's plan is prepared, as an
-    /// `NpcSpawn`'s is ([`crate::placements::PlacementRecord::present_when`]):
-    /// the car of a game show is in the closet only when it was won.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub boss_presence: Vec<(String, crate::placements::PresenceCondition)>,
-    /// Each boss (by placement id) that sleeps until a world flag condition
-    /// holds, and then wakes wherever the player is: a scene plays out
-    /// before the fight (the car of a game show waits for its reveal).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub boss_wakes: Vec<(String, crate::placements::PresenceCondition)>,
-    /// Each boss (by placement id) that arrives behind the playable plane
-    /// when its `present_when` comes true while the room is live
-    /// (`PlacementRecord::arrives_in`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub bosses_arriving_behind: Vec<String>,
     /// Authored placement records consumed by the lowering registry.
     pub placements: Vec<crate::placements::PlacementRecord>,
     /// Authored encounter trigger volumes in this room (at most one today).
@@ -132,11 +103,6 @@ impl RoomSpec {
             debug_labels: Vec::new(),
             lights: Vec::new(),
             mount_links: Vec::new(),
-            boss_successions: Vec::new(),
-            boss_partners: Vec::new(),
-            boss_presence: Vec::new(),
-            boss_wakes: Vec::new(),
-            bosses_arriving_behind: Vec::new(),
             placements: Vec::new(),
             encounter_triggers: Vec::new(),
             lock_walls: Vec::new(),
@@ -145,30 +111,17 @@ impl RoomSpec {
         }
     }
 
-    /// The condition the boss `id` sleeps until, if it has one
-    /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
-    pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {
-        self.boss_wakes.iter().find(|(boss, _)| boss == id).map(|(_, condition)| condition)
-    }
-
-    /// The enemy placement the boss `boss` fights beside
-    /// ([`Self::boss_partners`]), or `None`.
-    pub fn boss_partner_of(&self, boss: &str) -> Option<&str> {
-        self.boss_partners.iter().find(|(of, _)| of == boss).map(|(_, partner)| partner.as_str())
+    /// What the boss placement `id` states, if this room has it.
+    pub fn boss_spec(&self, id: &str) -> Option<&crate::rooms::BossSpawnSpec> {
+        self.boss_spawns.iter().find(|boss| boss.id == id).map(|boss| &boss.payload)
     }
 
     /// The boss that fights beside the enemy placement `partner`, or `None`.
     pub fn partner_boss_of(&self, partner: &str) -> Option<&str> {
-        self.boss_partners.iter().find(|(_, of)| of == partner).map(|(boss, _)| boss.as_str())
-    }
-
-    /// The boss placement that `successor` wakes after
-    /// ([`Self::boss_successions`]), or `None` for a boss that follows none.
-    pub fn boss_predecessor_of(&self, successor: &str) -> Option<&str> {
-        self.boss_successions
+        self.boss_spawns
             .iter()
-            .find(|(after, _)| after == successor)
-            .map(|(_, predecessor)| predecessor.as_str())
+            .find(|boss| boss.payload.fights_beside.as_deref() == Some(partner))
+            .map(|boss| boss.id.as_str())
     }
 
     /// The full-collision blocks of this room that `body` is inside: a body

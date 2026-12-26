@@ -554,7 +554,7 @@ fn boss_defeat_ids(
             ambition_boss_encounter::behavior::authored_boss_behavior(
                 boss_catalog,
                 &boss.name,
-                &boss.payload,
+                &boss.payload.brain,
             )
             .id
         })
@@ -1368,7 +1368,7 @@ mod tests {
                 boss.id.clone(),
                 boss.name.clone(),
                 boss.aabb,
-                boss.payload.clone(),
+                boss.payload.brain.clone(),
             );
             assert!(
                 ids.bosses.contains(&built.config.behavior.id),

@@ -157,7 +157,7 @@ pub struct SpatialSceneryDepth(pub f32);
 /// Tag on the portal and gate-ring visuals so `animate_characters` and
 /// `animate_props` skip them. Otherwise the generic animator sets `Idle`
 /// every frame and overrides the row the gate-portal systems request from
-/// `GatePortalPhase`. Those systems own these entities' animator request,
+/// `ShutterPhase`. Those systems own these entities' animator request,
 /// frame tick, and atlas index.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PortalSprite;

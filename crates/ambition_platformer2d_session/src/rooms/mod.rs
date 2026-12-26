@@ -63,35 +63,4 @@ mod rooms_unit_tests {
         assert!(!zone(LoadingZoneActivation::Door).is_ready(false));
         assert!(zone(LoadingZoneActivation::Door).is_ready(true));
     }
-
-    #[test]
-    fn portal_phase_opens_holds_and_closes_with_the_switch() {
-        let mut p = GatePortalPhase::Off;
-        assert!(!p.allows_traversal());
-
-        // Switch on → starts opening.
-        tick_gate_portal_phase(&mut p, true, 0.016);
-        assert!(matches!(p, GatePortalPhase::Opening { .. }));
-        assert!(!p.allows_traversal(), "not traversable while opening");
-
-        // Hold the switch long enough to finish opening → On.
-        tick_gate_portal_phase(&mut p, true, 100.0);
-        assert_eq!(p, GatePortalPhase::On);
-        assert!(p.allows_traversal());
-        assert!(p.portal_sprite_visible());
-
-        // Switch off → closes.
-        tick_gate_portal_phase(&mut p, false, 0.016);
-        assert!(matches!(p, GatePortalPhase::Closing { .. }));
-        assert!(!p.allows_traversal());
-    }
-
-    #[test]
-    fn portal_interrupted_mid_open_reverses_to_closing() {
-        let mut p = GatePortalPhase::Off;
-        tick_gate_portal_phase(&mut p, true, 0.05); // partway open
-        assert!(matches!(p, GatePortalPhase::Opening { .. }));
-        tick_gate_portal_phase(&mut p, false, 0.016); // switch released mid-open
-        assert!(matches!(p, GatePortalPhase::Closing { .. }));
-    }
 }

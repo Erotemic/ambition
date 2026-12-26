@@ -599,14 +599,9 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         gravity_zones: Vec::new(),
         enemy_spawns: Vec::new(),
         boss_spawns: Vec::new(),
-        boss_partners: Vec::new(),
         debug_labels: Vec::new(),
         lights: Vec::new(),
         mount_links: Vec::new(),
-        boss_successions: Vec::new(),
-        boss_presence: Vec::new(),
-        boss_wakes: Vec::new(),
-        bosses_arriving_behind: Vec::new(),
         placements: Vec::new(),
         encounter_triggers: Vec::new(),
         lock_walls: Vec::new(),
@@ -1225,12 +1220,12 @@ fn a_rewind_across_the_portal_opening_window_restores_the_confirmed_phase() {
     tick_n(&mut confirmed_app, 16);
     let confirmed = phases(&confirmed_app).phase(ZONE);
     assert!(
-        matches!(confirmed, GatePortalPhase::Opening { .. }),
+        matches!(confirmed, ShutterPhase::Opening { .. }),
         "frame 16 must still be mid-open or this fixture cannot see a divergence; \
          got {confirmed:?}"
     );
     assert!(
-        !confirmed.allows_traversal(),
+        !confirmed.is_open(),
         "a mid-open gate must refuse traversal — that refusal is the decision \
          this state feeds"
     );

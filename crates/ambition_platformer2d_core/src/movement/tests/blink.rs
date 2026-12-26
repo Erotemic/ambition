@@ -17,6 +17,16 @@ fn scratch_with(abilities: AbilitySet, spawn: Vec2) -> BodyClusterScratch {
     BodyClusterScratch::new_with_abilities(spawn, abilities)
 }
 
+/// A hold that has had its least preparation, so its release blinks at once.
+fn prepared_blink() -> crate::BlinkHold {
+    crate::BlinkHold { held_for: TEST_TUNING.blink_min_preparation, ..Default::default() }
+}
+
+/// How far from the body its precision cursor is. `0.0` with no cursor.
+fn aim_of(body: &BodyClusterScratch) -> f32 {
+    body.axis().blink.and_then(|hold| hold.aim).map_or(0.0, |aim| aim.length())
+}
+
 #[test]
 fn held_blink_arms_when_cooldown_clears_without_new_press() {
     let world = test_world();
@@ -41,7 +51,7 @@ fn held_blink_arms_when_cooldown_clears_without_new_press() {
         1.0 / 60.0,
         TEST_TUNING,
     );
-    assert!(!scratch.axis().blink_hold_active);
+    assert!(scratch.axis().blink.is_none());
 
     // Cooldown clears in simulation time.
     let _ = update_player_simulation_with_tuning_scratch(
@@ -72,7 +82,7 @@ fn held_blink_arms_when_cooldown_clears_without_new_press() {
         1.0 / 60.0,
         TEST_TUNING,
     );
-    assert!(scratch.axis().blink_hold_active);
+    assert!(scratch.axis().blink.is_some());
 }
 
 #[test]
@@ -165,7 +175,7 @@ fn quick_blink_moves_once_its_preparation_is_had() {
     // One tick of hold is less than the least preparation (Q179): the
     // release is owed its blink, and the body is still where it was.
     assert!(events.blinks.is_empty(), "a tap blinks only once it is prepared");
-    assert!(scratch.axis().blink_release_pending);
+    assert!(scratch.axis().blink.is_some_and(|hold| hold.released));
     let mut events = events;
     let mut ticks = 0;
     while events.blinks.is_empty() && ticks < 10 {
@@ -185,7 +195,7 @@ fn held_blink_enters_precision_aiming() {
     let world = test_world();
     let mut scratch = scratch_with(AbilitySet::sandbox_all(), world.spawn);
     for _ in 0..20 {
-        let blink_pressed = !scratch.axis().blink_hold_active;
+        let blink_pressed = scratch.axis().blink.is_none();
         step_scratch(
             &world,
             &mut scratch,
@@ -203,7 +213,7 @@ fn held_blink_enters_precision_aiming() {
             },
         );
     }
-    assert!(scratch.axis().blink_aiming);
+    assert!(scratch.axis().blink.is_some_and(|hold| hold.aim.is_some()));
     let events = step_scratch(
         &world,
         &mut scratch,
@@ -234,10 +244,8 @@ fn repeated_blinks_clamp_downward_velocity_each_time() {
     for _ in 0..2 {
         scratch.kinematics.vel = Vec2::new(25.0, 900.0);
         scratch.blink.cooldown = 0.0;
-        scratch.axis_mut().blink_hold_active = true;
         // The hold has had its least preparation, so the release blinks at once.
-        scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
-        scratch.axis_mut().blink_aiming = false;
+        scratch.axis_mut().blink = Some(prepared_blink());
         let events = update_player_with_tuning_scratch(
             &world,
             &mut scratch,
@@ -273,9 +281,8 @@ fn post_blink_grace_suspends_gravity_for_tiny_window() {
     let mut scratch = scratch_at(world.spawn);
     scratch.kinematics.pos = Vec2::new(420.0, 620.0);
     scratch.kinematics.vel = Vec2::new(0.0, 900.0);
-    scratch.axis_mut().blink_hold_active = true;
     // The hold has had its least preparation, so the release blinks at once.
-    scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
+    scratch.axis_mut().blink = Some(prepared_blink());
     let _events = update_player_with_tuning_scratch(
         &world,
         &mut scratch,
@@ -379,9 +386,8 @@ fn a_blink_with_no_free_destination_emits_no_committed_effect() {
     world.blocks.push(crate::world::Block::solid(
         "flush wall", scratch.kinematics.pos + Vec2::new(scratch.kinematics.size().x * 0.5, -100.0),
         Vec2::new(200.0, 300.0)));
-    scratch.axis_mut().blink_hold_active = true;
     // The hold has had its least preparation, so the release blinks at once.
-    scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
+    scratch.axis_mut().blink = Some(prepared_blink());
     let from = scratch.kinematics.pos;
     let input = InputState {
         movement: crate::ActionEdges::EMPTY.with(crate::MovementAction::Blink,
@@ -393,7 +399,7 @@ fn a_blink_with_no_free_destination_emits_no_committed_effect() {
     assert_eq!(scratch.kinematics.pos, from);
     assert!(events.blinks.is_empty());
     assert!(!events.operations.contains(&MovementOp::Blink));
-    assert!(!scratch.axis().blink_hold_active);
+    assert!(scratch.axis().blink.is_none());
     assert_eq!(scratch.blink.cooldown, 0.0);
 }
 
@@ -420,9 +426,8 @@ fn god_blink_cursor_can_move_beyond_normal_range() {
         let mut set = AbilitySet::sandbox_all();
         set.unrestricted_blink = unrestricted;
         let mut body = scratch_with(set, world.spawn);
-        body.axis_mut().blink_hold_active = true;
-        body.axis_mut().blink_aiming = true;
-        body.axis_mut().blink_aim_offset = Vec2::new(TEST_TUNING.precision_blink_distance, 0.0);
+        let aim = Some(Vec2::new(TEST_TUNING.precision_blink_distance, 0.0));
+        body.axis_mut().blink = Some(crate::BlinkHold { aim, ..Default::default() });
         let input = InputState {
             movement: crate::ActionEdges::EMPTY.with(crate::MovementAction::Blink,
                 crate::Edge { held: true, ..Default::default() }),
@@ -432,7 +437,7 @@ fn god_blink_cursor_can_move_beyond_normal_range() {
         for _ in 0..120 {
             update_player_control_with_tuning_scratch(&world, &mut body, input, 1.0 / 60.0, TEST_TUNING);
         }
-        let range = body.axis().blink_aim_offset.length();
+        let range = aim_of(&body);
         if unrestricted { assert!(range > TEST_TUNING.precision_blink_distance * 2.0); }
         else { assert!(range <= TEST_TUNING.precision_blink_distance + 0.001); }
     }
@@ -444,17 +449,15 @@ fn leaving_god_blink_restores_the_range_before_a_stationary_hold_or_release() {
     world.blocks.clear();
     for released in [false, true] {
         let mut body = scratch_at(Vec2::new(140.0, 140.0));
-        body.axis_mut().blink_hold_active = true;
-        body.axis_mut().blink_aiming = true;
-        body.axis_mut().blink_hold_timer = 10.0;
-        body.axis_mut().blink_aim_offset = Vec2::new(TEST_TUNING.precision_blink_distance * 5.0, 0.0);
+        let aim = Some(Vec2::new(TEST_TUNING.precision_blink_distance * 5.0, 0.0));
+        body.axis_mut().blink = Some(crate::BlinkHold { held_for: 10.0, aim, ..Default::default() });
         let from = body.kinematics.pos;
         let event = update_player_control_with_tuning_scratch(&world, &mut body, InputState {
             movement: crate::ActionEdges::EMPTY.with(crate::MovementAction::Blink,
                 crate::Edge { held: !released, released, ..Default::default() }),
             ..Default::default()
         }, 1.0 / 60.0, TEST_TUNING);
-        assert!(body.axis().blink_aim_offset.length() <= TEST_TUNING.precision_blink_distance + 0.001);
+        assert!(aim_of(&body) <= TEST_TUNING.precision_blink_distance + 0.001);
         if released {
             assert_eq!(event.blinks.len(), 1);
             assert!((body.kinematics.pos - from).length() <= TEST_TUNING.precision_blink_distance + 0.001);

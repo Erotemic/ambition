@@ -403,7 +403,7 @@ pub fn spawn_room_visuals(
             &boss.name,
             boss.aabb,
             FeatureVisualKind::Actor,
-            game_assets::entity_sprite_for_boss(&boss.payload),
+            game_assets::entity_sprite_for_boss(&boss.payload.brain),
             assets,
         );
     }

@@ -3,7 +3,7 @@
 
 use super::events::FrameEvents;
 use super::input::InputState;
-use super::model::AxisManeuverState;
+use super::model::{AirDodgeAim, AxisManeuverState, Evade};
 use super::ops::MovementOp;
 use super::tuning::AxisSweptParams;
 use crate::body_clusters::{
@@ -84,7 +84,10 @@ fn available_dodge(
         return None;
     }
     if ground.on_ground {
-        return (dodge.cooldown <= 0.0).then_some(BurstManeuver::GroundDodge {
+        // The landing lag of an air dodge plants the body: a dodge out of it
+        // would give that dodge back its safety for nothing.
+        let planted = matches!(state.evade, Evade::LandingLag { .. });
+        return (dodge.cooldown <= 0.0 && !planted).then_some(BurstManeuver::GroundDodge {
             can_spot_dodge: tuning.abilities.spot_dodge_time > 0.0,
         });
     }
@@ -95,8 +98,8 @@ fn available_dodge(
     // an autonomous driver must ask this resolver rather than `abilities.dodge`.
     (!dodge.air_dodge_spent
         && tuning.abilities.air_dodge_time > 0.0
-        && state.air_dodge_timer <= 0.0
-        && state.air_dodge_endlag_timer <= 0.0)
+        && !state.evade.is_in_the_air()
+        && !state.evade.recovers_from_the_air())
         .then_some(BurstManeuver::AirDodge)
 }
 
@@ -325,8 +328,8 @@ pub(super) fn apply_intent(
 
     // The stick selects travel relative to the facing at the start of the evade.
     // Keep that facing until the recovery ends.
-    let ground_evade = state.dodge_roll_timer > 0.0
-        || state.dodge_roll_endlag_timer > 0.0
+    let ground_evade = state.evade.is_on_the_floor()
+        || state.evade.recovers_from_the_floor()
         || (state.buffer_burst > 0.0
             && matches!(
                 available_dodge(abilities, ground, dodge, state, tuning, input.shield_held),
@@ -499,8 +502,7 @@ pub(super) fn apply_fly_toggle(
 /// [`AxisManeuverState::buffer_burst`] before `apply_dash` would).
 ///
 /// The two share the buffer, the ability gate and the i-frame *idea*, and
-/// nothing else — see [`AxisManeuverState::air_dodge_timer`] for why they do not
-/// share a timer. Their commitments differ in kind:
+/// nothing else — see [`Evade`]: a body has one at a time. Their commitments differ in kind:
 ///
 /// ```text
 ///                  gate                travel            spent against
@@ -542,10 +544,8 @@ pub(super) fn apply_dodge(
             // on a floor has none, and one that spot-dodged off a ledge edge
             // must not hang in the air for the window.
             kinematics.vel = frame.down() * kinematics.vel.dot(frame.down()).max(0.0);
-            state.dodge_roll_timer =
-                spend_evade(state, dodge, tuning.abilities.spot_dodge_time, tuning);
-            state.spot_dodging = true;
-            state.dodge_roll_back = false;
+            let left = spend_evade(state, dodge, tuning.abilities.spot_dodge_time, tuning);
+            state.evade = Evade::Spot { left }.lasting();
             state.phased_jump.clear();
             dodge.cooldown = tuning.abilities.dodge_roll_cooldown;
             state.buffer_burst = 0.0;
@@ -560,13 +560,13 @@ pub(super) fn apply_dodge(
         let descend = kinematics.vel.dot(frame.down()).min(0.0);
         kinematics.vel =
             frame.side() * (dir * tuning.abilities.dodge_roll_speed) + frame.down() * descend;
-        state.dodge_roll_timer =
-            spend_evade(state, dodge, tuning.abilities.dodge_roll_time, tuning);
-        // What this roll ADDED, so its end can take back exactly that and
-        // nothing a hit or a platform contributed. See `dodge_roll_push`.
-        state.dodge_roll_push = dir * tuning.abilities.dodge_roll_speed;
-        state.dodge_roll_back = dir * kinematics.facing < 0.0;
-        state.spot_dodging = false;
+        let left = spend_evade(state, dodge, tuning.abilities.dodge_roll_time, tuning);
+        state.evade = Evade::Roll {
+            left,
+            push: dir * tuning.abilities.dodge_roll_speed,
+            back: dir * kinematics.facing < 0.0,
+        }
+        .lasting();
         state.phased_jump.clear();
         dodge.cooldown = tuning.abilities.dodge_roll_cooldown;
         state.buffer_burst = 0.0;
@@ -589,15 +589,18 @@ pub(super) fn apply_dodge(
     // stage" upward, which is the exact input a recovering body uses.
     let push = (frame.side() * aim.x + frame.down() * aim.y) * tuning.abilities.air_dodge_speed;
     kinematics.vel = push;
-    state.air_dodge_push = push;
-    // Local `y` points toward the feet, so up is `-y`.
-    state.air_dodge_up = (-aim.y).clamp(-1.0, 1.0);
     // AIMED OR NEUTRAL, decided here once: the two have their own window,
     // endlag and landing lag (`TraversalAbilityTuning::air_dodge_window`).
     let directional = aim != bevy_math::Vec2::ZERO;
-    state.air_dodge_directional = directional;
     let window = tuning.abilities.air_dodge_window(directional);
-    state.air_dodge_timer = spend_evade(state, dodge, window, tuning);
+    let left = spend_evade(state, dodge, window, tuning);
+    state.evade = Evade::Air {
+        left,
+        push,
+        // Local `y` points toward the feet, so up is `-y`.
+        aim: if directional { AirDodgeAim::Aimed { up: (-aim.y).clamp(-1.0, 1.0) } } else { AirDodgeAim::Neutral },
+    }
+    .lasting();
     // An aimed dodge holds the body where its own travel takes it: no gravity
     // for the window, then an endlag that falls normally. A neutral dodge
     // keeps the body's own arc.
@@ -605,7 +608,6 @@ pub(super) fn apply_dodge(
         effects.apply(crate::effects::EffectSource::MANEUVER_GRAVITY, crate::effects::NumericAttribute::Gravity,
             crate::effects::NumericOp::Mul(0.0), window);
     }
-    state.air_dodge_endlag_timer = 0.0;
     state.fast_falling = false;
     state.phased_jump.clear();
     dodge.air_dodge_spent = true;
@@ -1106,7 +1108,7 @@ mod burst_maneuver_tests {
                     tuning,
                     &mut events,
                 );
-                let dodged = run_state.dodge_roll_timer > 0.0;
+                let dodged = run_state.evade.is_on_the_floor();
                 apply_dash(
                     &mut kinematics,
                     &mut dash,
@@ -1118,7 +1120,7 @@ mod burst_maneuver_tests {
                     &mut events,
                 );
                 if dodged {
-                    BurstManeuver::GroundDodge { can_spot_dodge: run_state.spot_dodging }
+                    BurstManeuver::GroundDodge { can_spot_dodge: matches!(run_state.evade, Evade::Spot { .. }) }
                 } else if run_state.dash_timer > 0.0 {
                     BurstManeuver::Dash
                 } else {
@@ -1160,9 +1162,9 @@ mod burst_maneuver_tests {
             tuning,
             &mut events,
         );
-        let dodged = if state.dodge_roll_timer > 0.0 {
-            Some(BurstManeuver::GroundDodge { can_spot_dodge: state.spot_dodging })
-        } else if state.air_dodge_timer > 0.0 {
+        let dodged = if state.evade.is_on_the_floor() {
+            Some(BurstManeuver::GroundDodge { can_spot_dodge: matches!(state.evade, Evade::Spot { .. }) })
+        } else if state.evade.is_in_the_air() {
             Some(BurstManeuver::AirDodge)
         } else {
             None

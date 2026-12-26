@@ -292,7 +292,10 @@ impl Plugin for SimCoreResourcesPlugin {
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,
             "resource.gate_portal_phases_in_rooms",
-            ambition_platformer2d_world::rooms::retract_room_gate_portal_phases,
+            ambition_platformer2d_world::rooms::retract_room_shutters::<
+                ambition_platformer2d_world::rooms::GatePortalPhases,
+                ambition_platformer2d_world::rooms::GatePortalPhasesInRooms,
+            >,
         );
         // …and the door-lock phases its locks changed.
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<
@@ -301,7 +304,10 @@ impl Plugin for SimCoreResourcesPlugin {
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,
             "resource.door_lock_phases_in_rooms",
-            ambition_platformer2d_world::rooms::retract_room_door_lock_phases,
+            ambition_platformer2d_world::rooms::retract_room_shutters::<
+                ambition_platformer2d_world::rooms::DoorLockPhases,
+                ambition_platformer2d_world::rooms::DoorLockPhasesInRooms,
+            >,
         );
 
         // The engine's closed actor construction recipes. `init_resource` above

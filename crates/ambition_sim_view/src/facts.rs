@@ -1868,9 +1868,7 @@ mod blink_preview_room_tests {
             ));
         }
         let mut axis = ae::AxisSweptMotion::default();
-        axis.state.blink_hold_active = true;
-        axis.state.blink_release_pending = true;
-        axis.state.blink_pending_dir = ae::Vec2::X;
+        axis.state.blink = Some(ae::BlinkHold { quick_dir: ae::Vec2::X, released: true, ..Default::default() });
         axis.params.abilities.blink_distance = 100.0;
         let subject = app
             .world_mut()

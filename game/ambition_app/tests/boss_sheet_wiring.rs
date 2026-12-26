@@ -233,7 +233,7 @@ fn every_authored_boss_placement_resolves_the_profile_the_sim_will_spawn() {
             placed += 1;
             let canonical = ambition_platformer2d::boss_encounter::behavior::canonical_boss_id_from(
                 &spawn.name,
-                &spawn.payload,
+                &spawn.payload.brain,
             );
             let profile = ambition_platformer2d::boss_encounter::pattern::profile::BossBehaviorProfile::for_authored_boss(
                 &boss_catalog,

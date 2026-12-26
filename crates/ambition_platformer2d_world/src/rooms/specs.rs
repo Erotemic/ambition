@@ -730,6 +730,51 @@ impl SpawnPlane {
     }
 }
 
+/// What a boss placement states: its driver, and how it stands to its room and
+/// to the other bodies of its fight.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct BossSpawnSpec {
+    pub brain: ambition_entity_catalog::placements::BossBrain,
+    /// The boss is in its room only while the condition holds, answered when
+    /// the room's plan is prepared, as an `NpcSpawn`'s is
+    /// ([`crate::placements::PlacementRecord::present_when`]): the car of a
+    /// game show is in the closet only when it was won.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub present_when: Option<crate::placements::PresenceCondition>,
+    /// The boss placement that this one succeeds. It sleeps (`Dormant`) until
+    /// the save records its predecessor `Cleared` (Wolfenstein's head rises as
+    /// the Inugami when he falls).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wakes_after: Option<String>,
+    /// It sleeps until the condition holds, and then wakes wherever the player
+    /// is: a scene plays out before the fight. It replaces the wake radius.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wakes_when: Option<crate::placements::PresenceCondition>,
+    /// The enemy placement it fights beside and conducts (GNU-ton's giant). A
+    /// member of its fight, not a mount: nothing carries or steers the other,
+    /// and the partner's defeat is not the fight's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fights_beside: Option<String>,
+    /// The plane it arrives in when its `present_when` comes true while the
+    /// room is live (`PlacementRecord::arrives_in`).
+    #[serde(default, skip_serializing_if = "SpawnPlane::is_default")]
+    pub arrives_in: SpawnPlane,
+}
+
+/// A boss that states only its driver.
+impl From<ambition_entity_catalog::placements::BossBrain> for BossSpawnSpec {
+    fn from(brain: ambition_entity_catalog::placements::BossBrain) -> Self {
+        Self {
+            brain,
+            present_when: None,
+            wakes_after: None,
+            wakes_when: None,
+            fights_beside: None,
+            arrives_in: SpawnPlane::default(),
+        }
+    }
+}
+
 /// How a placed body starts near a surface.
 ///
 /// A placement is drawn in an editor, and it is seldom exactly on its floor.

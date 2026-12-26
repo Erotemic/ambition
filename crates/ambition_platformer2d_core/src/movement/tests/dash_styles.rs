@@ -152,7 +152,7 @@ fn the_guard_button_rolls_a_body_whose_burst_is_its_dash() {
         }
         assert!(scratch.ground.on_ground, "the fixture never landed");
         update_player_with_tuning_scratch(&world, &mut scratch, input, DT, TEST_TUNING);
-        (scratch.axis().dodge_roll_timer > 0.0, scratch.axis().dash_timer > 0.0)
+        (scratch.axis().evade.is_on_the_floor(), scratch.axis().dash_timer > 0.0)
     };
     const ROLLS: (bool, bool) = (true, false);
     const DASHES: (bool, bool) = (false, true);

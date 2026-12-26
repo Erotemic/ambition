@@ -81,7 +81,7 @@ pub struct BossEncounterSpec {
     /// beat by default, or its conductor's.
     #[serde(default)]
     pub name_card: BossNameCardCue,
-    /// When a boss that wakes after this one (`RoomSpec::boss_successions`)
+    /// When a boss that wakes after this one (`BossSpawnSpec::wakes_after`)
     /// wakes: when this one is cleared, or already when it enrages.
     #[serde(default)]
     pub successors_wake: SuccessorWake,

@@ -12,7 +12,7 @@
 //! its switch red with no second write to forget.
 //!
 //! A succession is one fight (the Inugami rises when Wolfenstein falls,
-//! `RoomSpec::boss_successions`): the switch sets the life of its placement
+//! `BossSpawnSpec::wakes_after`): the switch sets the life of its placement
 //! and of every boss that wakes after it.
 
 use bevy::prelude::{Commands, Entity, Query, Res, ResMut, With};

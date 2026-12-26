@@ -482,7 +482,7 @@ pub const PROP_KINDS_STATIC_UNTIL_MOVING: &[&str] = &["intro_cart"];
 /// skips them.
 ///
 /// `Without<PortalSprite>` leaves the gate ring and portal to the portal
-/// systems, which drive the animator from `GatePortalPhase`.
+/// systems, which drive the animator from `ShutterPhase`.
 ///
 /// Kinds in [`PROP_KINDS_STATIC_UNTIL_MOVING`] stay at frame 0.
 pub fn animate_props(

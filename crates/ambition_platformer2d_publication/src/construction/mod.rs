@@ -673,15 +673,12 @@ impl RoomFeatureConstructionPlan {
         // A boss with a `present_when` is answered as a placement's is, and an
         // absent boss has no row.
         let capped_room;
-        let actor_room = if admission.cap().cap().is_some() || !room.boss_presence.is_empty() {
+        let actor_room = if admission.cap().cap().is_some() || room.boss_spawns.iter().any(|boss| boss.payload.present_when.is_some()) {
             let mut room = room.clone();
             if admission.cap().cap().is_some() {
                 room.enemy_spawns.retain(|_| admission.admit_actor());
             }
-            let presence_of = |id: &str| room.boss_presence.iter().find(|(boss, _)| boss == id).map(|(_, c)| c.clone());
-            let conditions: Vec<_> = room.boss_spawns.iter().map(|boss| presence_of(&boss.id)).collect();
-            let mut kept = conditions.into_iter();
-            room.boss_spawns.retain(|_| match kept.next().flatten() {
+            room.boss_spawns.retain(|boss| match &boss.payload.present_when {
                 None => true,
                 Some(condition) => {
                     for name in condition.flags() {

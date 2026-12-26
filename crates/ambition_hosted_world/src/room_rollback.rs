@@ -21,6 +21,7 @@
 //! The measurements and witnesses are in
 //! `docs/systems/hosted-multiplayer.md`.
 
+#[cfg(test)]
 use ambition_platformer2d_core::{ControlButton, ControlButtons};
 use std::collections::BTreeMap;
 

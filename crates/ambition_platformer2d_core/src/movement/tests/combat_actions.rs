@@ -46,7 +46,7 @@ fn dodge_roll_triggers_on_ground_with_ability() {
         "dash on ground with dodge ability should trigger DodgeRoll"
     );
     assert!(
-        scratch.axis().dodge_roll_timer > 0.0,
+        scratch.axis().evade.is_on_the_floor(),
         "dodge_roll_timer should be set"
     );
     assert!(
@@ -347,7 +347,7 @@ fn guard_and_down_drops_through_a_soft_platform_but_spot_dodges_on_solid_ground(
     let floor_feet = feet(&grounded);
     update_player_with_tuning_scratch(&world, &mut grounded, guard_and_down, 1.0 / 60.0, smash);
     assert!(
-        grounded.axis().dodge_roll_timer > 0.0 || grounded.axis().buffer_burst > 0.0,
+        grounded.axis().evade.is_on_the_floor() || grounded.axis().buffer_burst > 0.0,
         "guard + down on solid ground did not start an evade"
     );
     assert!(
@@ -622,12 +622,7 @@ fn an_air_dodge_travels_along_the_stick_and_is_its_own_maneuver() {
         !events.operations.contains(&MovementOp::DodgeRoll),
         "and NOT a ground roll"
     );
-    assert!(scratch.axis().air_dodge_timer > 0.0, "its own window opens");
-    assert_eq!(
-        scratch.axis().dodge_roll_timer,
-        0.0,
-        "the roll's timer is untouched — the two maneuvers do not share state"
-    );
+    assert!(scratch.axis().evade.is_in_the_air(), "its own window opens");
     let vel = scratch.kinematics.vel;
     assert!(
         vel.x > 100.0 && vel.y > 100.0,
@@ -1946,7 +1941,7 @@ fn a_roll_stops_when_its_window_closes_and_owes_recovery() {
     // Step the window out. The roll's own timer decides when, so this reads it
     // rather than counting frames against the constant.
     let mut steps = 0;
-    while scratch.axis().dodge_roll_timer > 0.0 && steps < 120 {
+    while scratch.axis().evade.is_on_the_floor() && steps < 120 {
         update_player_with_tuning_scratch(
             &world,
             &mut scratch,
@@ -1975,7 +1970,7 @@ fn a_roll_stops_when_its_window_closes_and_owes_recovery() {
 
     // ⭐ AND THE PUNISH WINDOW IS OPEN: committed, and no longer evading.
     assert!(
-        scratch.axis().dodge_roll_endlag_timer > 0.0,
+        scratch.axis().evade.recovers_from_the_floor(),
         "the roll handed off to nothing, so it ends instantly actionable"
     );
     let facts = crate::movement::BodyMotionFacts::from_model(&scratch.model, &scratch.effects);
@@ -2329,7 +2324,7 @@ fn a_ground_roll_ends_stopped_but_never_eats_a_launch() {
     let mut rolling = settle();
     update_player_with_tuning_scratch(&world, &mut rolling, guard_right, 1.0 / 60.0, tuning);
     assert!(
-        rolling.axis().dodge_roll_timer > 0.0,
+        rolling.axis().evade.is_on_the_floor(),
         "guard + direction did not start a roll"
     );
     assert!(
@@ -2339,7 +2334,7 @@ fn a_ground_roll_ends_stopped_but_never_eats_a_launch() {
     );
 
     // ARM 2 — THE STOP. Run the roll out and the body is left standing.
-    while rolling.axis().dodge_roll_timer > 0.0 {
+    while rolling.axis().evade.is_on_the_floor() {
         update_player_with_tuning_scratch(&world, &mut rolling, guard_right, 1.0 / 60.0, tuning);
     }
     assert!(
@@ -2352,10 +2347,10 @@ fn a_ground_roll_ends_stopped_but_never_eats_a_launch() {
     // its roll ever pushed it, and the end of the roll must not touch that.
     let mut launched = settle();
     update_player_with_tuning_scratch(&world, &mut launched, guard_right, 1.0 / 60.0, tuning);
-    assert!(launched.axis().dodge_roll_timer > 0.0, "arm 3 never rolled");
+    assert!(launched.axis().evade.is_on_the_floor(), "arm 3 never rolled");
     let launch = side * 3000.0;
     launched.kinematics.vel = launch;
-    while launched.axis().dodge_roll_timer > 0.0 {
+    while launched.axis().evade.is_on_the_floor() {
         update_player_with_tuning_scratch(&world, &mut launched, guard_right, 1.0 / 60.0, tuning);
     }
     assert!(
@@ -2373,14 +2368,14 @@ fn a_ground_roll_ends_stopped_but_never_eats_a_launch() {
     // NOBODY in a whole match was ever knocked out of the room.
     let mut nudged = settle();
     update_player_with_tuning_scratch(&world, &mut nudged, guard_right, 1.0 / 60.0, tuning);
-    assert!(nudged.axis().dodge_roll_timer > 0.0, "arm 4 never rolled");
+    assert!(nudged.axis().evade.is_on_the_floor(), "arm 4 never rolled");
     let gentle = 300.0;
     assert!(
         gentle < tuning.params().abilities.dodge_roll_speed,
         "arm 4 must use a launch SLOWER than the roll or it is a copy of arm 3"
     );
     nudged.kinematics.vel = side * gentle;
-    while nudged.axis().dodge_roll_timer > 0.0 {
+    while nudged.axis().evade.is_on_the_floor() {
         update_player_with_tuning_scratch(&world, &mut nudged, guard_right, 1.0 / 60.0, tuning);
     }
     assert!(
@@ -2674,7 +2669,7 @@ fn an_aimed_air_dodge_has_its_own_timing_and_landing_in_one_costs_its_lag() {
     assert!(landed, "the fixture landed inside the dodge");
     // The floor's fact lands at the end of a step; the next one charges it.
     step(&mut scratch, InputState::default());
-    let lag = scratch.axis().air_dodge_endlag_timer + dt;
+    let lag = scratch.axis().evade.left() + dt;
     // The fixture dodges straight DOWN, and the landing lag follows the
     // dodge's angle: down lands at 0.73x the authored lag, up at 1.27x
     // (Ultimate's 11 to 19 frames around a 15-frame middle).
@@ -2694,6 +2689,10 @@ fn an_aimed_air_dodge_has_its_own_timing_and_landing_in_one_costs_its_lag() {
         "a body in landing lag walked {} px",
         scratch.kinematics.pos.x - x0
     );
+    // Nor does it dodge: that would give the spent dodge its safety back.
+    step(&mut scratch, air_dodge_input(1.0, 0.0));
+    let facts = crate::movement::BodyMotionFacts::from_model(&scratch.model, &scratch.effects);
+    assert!(facts.air_dodge_endlag && !facts.dodge_rolling, "a dodge cancelled the landing lag");
     // And the lag ENDS: it is charged once, on landing, not on every grounded
     // tick (which held a landed body still forever).
     for _ in 0..30 {

@@ -109,17 +109,17 @@ fn the_arena_authors_the_scholar_beside_his_giant_not_on_it() {
     let arena = room_set.rooms().iter().find(|r| r.id == "gnu_ton_arena").expect("gnu_ton_arena room exists");
 
     assert!(arena.mount_links.is_empty(), "nothing in the arena rides anything: {:?}", arena.mount_links);
-    assert_eq!(arena.boss_partners.len(), 1, "the scholar fights beside one giant");
-    let (scholar_id, giant_id) = &arena.boss_partners[0];
+    let partnered: Vec<_> = arena.boss_spawns.iter().filter(|boss| boss.payload.fights_beside.is_some()).collect();
+    let [scholar] = partnered[..] else { panic!("the scholar fights beside one giant: {partnered:?}") };
+    let giant_id = scholar.payload.fights_beside.as_ref().expect("filtered on it");
     let giant = arena.enemy_spawns.iter().find(|e| &e.id == giant_id).expect("the partner is an authored EnemySpawn");
     assert!(
         matches!(&giant.payload.brain, CharacterBrain::Custom(id) if id == "giant_gnu"),
         "the partner is the giant_gnu, got {:?}",
         giant.payload
     );
-    let scholar = arena.boss_spawns.iter().find(|b| &b.id == scholar_id).expect("the partner's boss is an authored BossSpawn");
     assert!(
-        matches!(&scholar.payload, BossBrain::PhaseScript { script_id } if script_id == "gnu_ton_rider"),
+        matches!(&scholar.payload.brain, BossBrain::PhaseScript { script_id } if script_id == "gnu_ton_rider"),
         "the boss is the scholar's phase script, got {:?}",
         scholar.payload
     );

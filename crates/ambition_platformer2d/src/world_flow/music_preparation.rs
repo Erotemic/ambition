@@ -155,7 +155,7 @@ pub(super) fn room_music_sources(
         let behavior = crate::boss_encounter::behavior::authored_boss_behavior(
             bosses,
             &boss.name,
-            &boss.payload,
+            &boss.payload.brain,
         );
         let seed = bosses
             .encounter(&behavior.id)

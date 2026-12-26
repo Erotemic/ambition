@@ -662,7 +662,7 @@ pub fn boss_sheet_keys_for_room(
             let profile = ambition_boss_encounter::behavior::authored_boss_behavior(
                 boss_catalog,
                 &spawn.name,
-                &spawn.payload,
+                &spawn.payload.brain,
             );
             profile.id.to_ascii_lowercase().replace('-', "_")
         })

@@ -83,12 +83,11 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     authored: &ambition_platformer2d_world::rooms::Authored<
-        ambition_entity_catalog::placements::BossBrain,
+        ambition_platformer2d_world::rooms::BossSpawnSpec,
     >,
     overrides: &BossOverrides,
     fate: RecordedFate,
     practice: bool,
-    wakes_after: Option<String>,
 ) {
     // A boss is an instance of its character. The pack refused a profile that
     // names no character, so a miss here is a composition that did not
@@ -114,7 +113,6 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
         authored,
         overrides,
         practice,
-        wakes_after,
     );
 }
 
@@ -127,13 +125,11 @@ pub fn build_boss_body<'w, 's, 'a>(
     // planned (`BossCatalog::resolve`): building reads no catalog.
     resolved: &ResolvedBoss,
     authored: &ambition_platformer2d_world::rooms::Authored<
-        ambition_entity_catalog::placements::BossBrain,
+        ambition_platformer2d_world::rooms::BossSpawnSpec,
     >,
     overrides: &BossOverrides,
     // It stands in a practice room (`RoomMetadata::practice`).
     practice: bool,
-    // The placement it sleeps until is cleared (`RoomSpec::boss_successions`).
-    wakes_after: Option<String>,
 ) -> WornCharacterBody<'w, 's, 'a> {
     let sprite_content = body.sprite_content;
     let authored_sheets = body.sheets;
@@ -145,10 +141,10 @@ pub fn build_boss_body<'w, 's, 'a>(
         authored.id.clone(),
         authored.name.clone(),
         authored.aabb,
-        authored.payload.clone(),
+        authored.payload.brain.clone(),
     );
     boss.config.practice = practice;
-    boss.config.wakes_after = wakes_after;
+    boss.config.wakes_after = authored.payload.wakes_after.clone();
     // A boss is an instance of its character: its body is the character's, at
     // its encounter's scale.
     boss.size_from_character(sprite_content, authored_sheets, character, resolved);
@@ -169,7 +165,7 @@ pub fn build_boss_body<'w, 's, 'a>(
         "spawn_boss id={} name={:?} brain={:?} → behavior.id={} combat_size={:?}",
         boss.config.id,
         boss.config.name,
-        authored.payload,
+        authored.payload.brain,
         boss.config.behavior.id,
         boss.as_ref().combat_size(),
     );

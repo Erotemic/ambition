@@ -58,7 +58,7 @@ ENTITY_REF_FIELDS: dict[str, dict[str, str]] = {
             "A body this boss fights beside and conducts in its fight (GNU-ton's "
             "giant): a member of its encounter, not a mount. Nothing carries "
             "or steers anything; the boss's conductor reads and directs it. "
-            "Resolved into RoomSpec::boss_partners."
+            "Resolved into BossSpawnSpec::fights_beside."
         ),
         # a boss names an EnemySpawn (the giant), another entity type.
         "allowed_refs": "Any",
@@ -67,7 +67,7 @@ ENTITY_REF_FIELDS: dict[str, dict[str, str]] = {
         "doc": (
             "The BossSpawn this boss wakes after: it sleeps until that "
             "placement is cleared, and rises from that body (the Inugami out "
-            "of Wolfenstein). Resolved into RoomSpec::boss_successions."
+            "of Wolfenstein). Resolved into BossSpawnSpec::wakes_after."
         ),
         "allowed_refs": "OnlySame",
     },

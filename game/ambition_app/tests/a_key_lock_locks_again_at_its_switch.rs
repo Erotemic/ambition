@@ -5,7 +5,7 @@
 //! taken, so the door can be opened again.
 
 use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
-use ambition_platformer2d::world::rooms::{DoorLockPhase, DoorLockPhases};
+use ambition_platformer2d::world::rooms::{ShutterPhase, DoorLockPhases};
 
 use crate::common::{base, door_to, fixed_60hz_room_options, walk_through_the_door_to};
 
@@ -15,7 +15,7 @@ const HUB: &str = "central_hub_complex";
 const DOOR: &str = "lab_key_door";
 const KEY: &str = "barrowwardkey";
 
-fn phase(sim: &Platformer2dSimHarness) -> DoorLockPhase {
+fn phase(sim: &Platformer2dSimHarness) -> ShutterPhase {
     sim.world().resource::<DoorLockPhases>().phase(DOOR)
 }
 
@@ -80,7 +80,7 @@ fn press_the_switch(sim: &mut Platformer2dSimHarness, id: &str) {
 fn a_key_lock_locks_again_at_its_switch() {
     let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(LAB)).expect("the lab boots");
     settle(&mut sim, 10);
-    assert_eq!(phase(&sim), DoorLockPhase::Locked, "the chained door starts locked");
+    assert_eq!(phase(&sim), ShutterPhase::Shut, "the chained door starts locked");
 
     // The lab is the hub's: through its door and back.
     assert_eq!(walk_through_the_door_to(&mut sim, HUB), HUB);
@@ -91,7 +91,7 @@ fn a_key_lock_locks_again_at_its_switch() {
     take_the_key(&mut sim);
     assert_eq!(keys(&mut sim), 1, "the key on the lab floor is taken");
     press_the_door(&mut sim);
-    assert_eq!(phase(&sim), DoorLockPhase::Open, "the key opens the chained door");
+    assert_eq!(phase(&sim), ShutterPhase::Open, "the key opens the chained door");
     assert_eq!(keys(&mut sim), 0, "and is spent");
 
     // Locked again from the far side: the way back out is not the lock.
@@ -99,14 +99,14 @@ fn a_key_lock_locks_again_at_its_switch() {
     press_the_switch(&mut sim, "door_lock_lab_keyed_reset");
     assert_eq!(walk_through_the_door_to(&mut sim, LAB), LAB);
     settle(&mut sim, 60);
-    assert_eq!(phase(&sim), DoorLockPhase::Locked, "the far switch locked the chained door");
+    assert_eq!(phase(&sim), ShutterPhase::Shut, "the far switch locked the chained door");
 
     // The key has come back: open it again and lock it at the lab's switch.
     settle(&mut sim, 180);
     take_the_key(&mut sim);
     assert_eq!(keys(&mut sim), 1, "the key comes back after it is taken");
     press_the_door(&mut sim);
-    assert_eq!(phase(&sim), DoorLockPhase::Open);
+    assert_eq!(phase(&sim), ShutterPhase::Open);
     press_the_switch(&mut sim, "door_lock_lab_reset");
-    assert_eq!(phase(&sim), DoorLockPhase::Locked, "the lab's switch locked the chained door");
+    assert_eq!(phase(&sim), ShutterPhase::Shut, "the lab's switch locked the chained door");
 }

@@ -284,7 +284,7 @@ fn render_room_projected(
             &b.id,
             &b.name,
             b.aabb,
-            b.payload.clone(),
+            b.payload.brain.clone(),
         )
         .unwrap_or_else(|fault| {
             eprintln!("boss {} hurt geometry refused: {fault:?}", b.id);

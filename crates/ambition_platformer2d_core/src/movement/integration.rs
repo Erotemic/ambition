@@ -162,7 +162,7 @@ use super::abilities::DashStyle;
 use super::dec;
 use super::events::{AirborneArc, FrameEvents};
 use super::input::InputState;
-use super::model::{AxisManeuverState, PhasedJumpState};
+use super::model::{AirDodgeAim, AxisManeuverState, Evade, PhasedJumpState};
 use super::ops::MovementOp;
 use super::tuning::{AxisHorizontalLaw, AxisJumpLaw, AxisSweptParams};
 use crate::MotionFrame;
@@ -360,7 +360,7 @@ pub(super) fn integrate_velocity_clusters(
     let follows_terrain = !climbing && state.wire.is_none();
     // A roll can cross a body even when it slows below run speed.
     use super::knockdown::GetupKind;
-    let rolling = (state.dodge_roll_timer > 0.0 && !state.spot_dodging)
+    let rolling = state.evade.is_rolling()
         || state.floor_recovery.is_some_and(|recovery| {
             matches!(recovery.kind, GetupKind::GetupRoll | GetupKind::TechRoll)
         });
@@ -774,24 +774,29 @@ pub(super) fn integrate_velocity_clusters(
     // ⛔ ON THE LANDING TICK ONLY (`!was_grounded`). The landing lag is itself
     // an endlag that runs on the ground; charged on every grounded tick, it
     // held a landed body still forever.
-    if !was_grounded
-        && clusters.ground.on_ground
-        && (state.air_dodge_timer > 0.0 || state.air_dodge_endlag_timer > 0.0)
-    {
-        if state.air_dodge_timer > 0.0 && state.air_dodge_directional {
-            // The weightless window ends with the dodge.
-            clusters.effects.end_on(crate::effects::EffectSource::MANEUVER_GRAVITY, crate::effects::NumericAttribute::Gravity);
-        }
-        // An aimed dodge's landing lag follows its angle: a dodge aimed down
-        // lands lighter, one aimed up heavier (Ultimate: 11 to 19 frames).
-        let angle = if state.air_dodge_directional {
-            1.0 + AIR_DODGE_ANGLE_LAG_SPAN * state.air_dodge_up
-        } else {
-            1.0
+    if !was_grounded && clusters.ground.on_ground {
+        let landed = match state.evade {
+            Evade::Air { aim, .. } => {
+                if aim.is_directional() {
+                    // The weightless window ends with the dodge.
+                    clusters.effects.end_on(crate::effects::EffectSource::MANEUVER_GRAVITY, crate::effects::NumericAttribute::Gravity);
+                }
+                Some(aim)
+            }
+            Evade::AirRecovery { aim, .. } => Some(aim),
+            _ => None,
         };
-        state.air_dodge_endlag_timer = tuning.abilities.air_dodge_landing(state.air_dodge_directional) * angle;
-        state.air_dodge_timer = 0.0;
-        state.air_dodge_push = crate::Vec2::ZERO;
+        if let Some(aim) = landed {
+            // An aimed dodge's landing lag follows its angle: a dodge aimed
+            // down lands lighter, one aimed up heavier (Ultimate: 11 to 19
+            // frames).
+            let angle = match aim {
+                AirDodgeAim::Aimed { up } => 1.0 + AIR_DODGE_ANGLE_LAG_SPAN * up,
+                AirDodgeAim::Neutral => 1.0,
+            };
+            state.evade =
+                Evade::LandingLag { left: tuning.abilities.air_dodge_landing(aim.is_directional()) * angle }.lasting();
+        }
     }
     if clusters.ground.on_ground {
         crate::body_clusters::refresh_movement_resources_clusters(
@@ -911,7 +916,7 @@ pub(super) fn integrate_velocity_clusters(
         || clusters.ground.on_ground
         || state.wall_hold.is_held()
         || state.gliding
-        || state.air_dodge_timer > 0.0
+        || state.evade.is_in_the_air()
         || clusters.env_contact.water.is_some()
         || !events.chart_changes.is_empty()
         || events.operations.contains(&MovementOp::Rebound)
@@ -1038,20 +1043,18 @@ pub(super) fn integrate_normal_clusters(
             // evade: the velocity was authored, so the stick does not edit it.
             can_move_horizontal: (steers || ground.on_ground)
                 && !(input.shield_held && ground.on_ground)
-                && state.dodge_roll_timer <= 0.0
-                && state.air_dodge_timer <= 0.0
+                && !state.evade.is_evading()
                 // A floor recovery owns its travel the way an evade does.
                 && state.floor_recovery.is_none()
                 // An air dodge's landing lag plants the body: it skids out
                 // whatever it carried, and does not walk.
-                && !(ground.on_ground && state.air_dodge_endlag_timer > 0.0)
+                && !(ground.on_ground && state.evade.recovers_from_the_air())
                 && state.held_velocity_timer <= 0.0,
             // ⭐ PLANTED, NOT MERELY UNSTEERABLE. A guard raised mid-run sheds
             // the run; an EVADE does not, because a roll and a spot dodge set
             // their own velocity and this law must not brake them.
             settling: ground.on_ground
-                && state.dodge_roll_timer <= 0.0
-                && state.air_dodge_timer <= 0.0
+                && !state.evade.is_evading()
                 && state.floor_recovery.is_none()
                 && state.held_velocity_timer <= 0.0,
             can_variable_jump: abilities.abilities.variable_jump,

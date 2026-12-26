@@ -76,10 +76,13 @@ title: noodle_quison
 Chairman Quison: Welcome, traveller, to my Kitchen Arena. Two cooks enter. Both leave. One leaves with honour.
 -> [shout]Allez cuisine![/shout] Let me compete.
     <<jump noodle_arena__call>>
+-> I want to practise.
+    <<jump noodle_arena__practice>>
 -> How does a contest go?
-    Chairman Quison: Four rounds! First, the BOARD. Vegetables fly, and you cut them in the air. But never the noodles. A long noodle is a long life.
-    Chairman Quison: Second, the DOUGH. Strike it, keep it up, and never let it land. Third, the FIRE. You beat the bellows until my needle stands in the green.
-    Chairman Quison: Fourth, the SERVICE. One bowl to each judge, up on the gallery. A noodle goes soft while you think about it. So do not think.
+    Chairman Quison: Four rounds! There is the BOARD. Vegetables fly, and you cut them in the air. But never the noodles. A long noodle is a long life.
+    Chairman Quison: There is the DOUGH. Strike it, keep it up, and never let it land. There is the FIRE. You beat the bellows until my needle stands in the green.
+    Chairman Quison: There is the SERVICE. One bowl to each judge, up on the gallery. A noodle goes soft while you think about it. So do not think.
+    Chairman Quison: And each of my cooks has a round of their own. They invented it. They are PROUD of it. Beat them at it, and watch their face.
 -> What is today's secret ingredient?
     Chairman Quison: The secret ingredient... is noodles.
     Chairman Quison: It was noodles last week as well. It will be noodles next week. Do not let that diminish the drama.
@@ -96,6 +99,40 @@ Chairman Quison: Welcome, traveller, to my Kitchen Arena. Two cooks enter. Both 
     Chairman Quison: ...Five. Out of ten.
 -> I must go.
     Chairman Quison: Then go. Come back hungry.
+===
+
+// One round alone, as often as the player likes. No rival, no purse.
+title: noodle_arena__practice
+---
+<<present_speaker "npc_quison">>
+Chairman Quison: Practice! It is free. Honour is not. Which round?
+-> The Board.
+    <<command "world.set_flag" "arena_try_1" true>>
+-> The Dough.
+    <<command "world.set_flag" "arena_try_2" true>>
+-> The Fire.
+    <<command "world.set_flag" "arena_try_3" true>>
+-> The Service.
+    <<command "world.set_flag" "arena_try_4" true>>
+-> A round of the Metal Cooks.
+    <<jump noodle_arena__practice_cooks>>
+-> I am ready as I am.
+===
+
+title: noodle_arena__practice_cooks
+---
+<<present_speaker "npc_quison">>
+Chairman Quison: Ha! You want to look into their pots! Which one?
+-> The Oil, of Fe Lafel.
+    <<command "world.set_flag" "arena_try_5" true>>
+-> The Pull, of Al Dente.
+    <<command "world.set_flag" "arena_try_6" true>>
+-> The Gold, of Au Gratin.
+    <<command "world.set_flag" "arena_try_7" true>>
+-> The Layers, of Ti Ramisu.
+    <<command "world.set_flag" "arena_try_8" true>>
+-> The Secret Ingredient. Yours.
+    <<command "world.set_flag" "arena_try_9" true>>
 ===
 
 title: noodle_arena__call
@@ -160,7 +197,8 @@ title: noodle_fe_lafel
 <<present_speaker "npc_noodle_fe_lafel">>
 Fe Lafel: Iron Cook. You want to eat, or you want to lose?
 -> How do I beat you?
-    Fe Lafel: At the board, wait for the top of the throw. It hangs there. Cut it there. I tell everyone. Nobody waits.
+    Fe Lafel: My round is the oil. Three pans. They do not cook at the same speed. Stand by the one that is nearly gold, not the one that you like.
+    Fe Lafel: And at the board, wait for the top of the throw. It hangs there. Cut it there. I tell everyone. Nobody waits.
 -> I want to eat.
     Fe Lafel: Good. It is hot. That was the warning.
 -> Neither.
@@ -171,7 +209,8 @@ title: noodle_al_dente
 <<present_speaker "npc_noodle_al_dente">>
 Al Dente: Aluminium Cook. Forgive me if I do not stop. I never stop. I only finish early.
 -> How do I beat you?
-    Al Dente: The fire. Everyone beats the bellows until the needle runs away. Three blows, then listen, then one, then one.
+    Al Dente: I pull noodles. Post to post, and each time there are twice as many. Do not stop for the cheese. Jump it. I have never once stopped for cheese.
+    Al Dente: Then the fire. Everyone beats the bellows until the needle runs away. Three blows, then listen, then one, then one.
 -> Is the gate named after you?
     Al Dente: ...Do you think so? Did somebody say so?
 -> I will let you work.
@@ -182,7 +221,8 @@ title: noodle_au_gratin
 <<present_speaker "npc_noodle_au_gratin">>
 Au Gratin: The Golden Cook, darling. Stand back from the grill. No, further. No. There.
 -> How do I beat you?
-    Au Gratin: The dough. Stay under it. You run to where it is, and it is not there any more. Run to where it will be bored of flying.
+    Au Gratin: Gold leaf, darling. It falls the way it wants to. Do not chase one. Stand where two of them will be. And if it has a red edge, it is not gold. It is my first husband's cooking.
+    Au Gratin: Then the dough. Stay under it. You run to where it is, and it is not there any more. Run to where it will be bored of flying.
 -> Is that real gold?
     Au Gratin: The coat is mustard. The crust is gold.
 -> I will stand further back.
@@ -193,7 +233,8 @@ title: noodle_ti_ramisu
 <<present_speaker "npc_noodle_ti_ramisu">>
 Ti Ramisu: Titanium. Strong, light, cold in the middle. Yes?
 -> How do I beat you?
-    Ti Ramisu: The service. There are two stairs. Everyone goes up the one they came down. Take the bowl from the stove and go up the side of the judge who waits.
+    Ti Ramisu: Layers. The rail slows down at its ends and it hurries in the middle. So strike before the middle. Not at the middle. Before.
+    Ti Ramisu: Then the service. There are two stairs. Everyone goes up the one they came down. Take the bowl from the stove and go up the side of the judge who waits.
 -> What are you making?
     Ti Ramisu: Something that needs six hours. The contest is two minutes long. So I started it yesterday.
 -> Nothing. Sorry.

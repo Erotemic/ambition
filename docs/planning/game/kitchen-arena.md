@@ -30,7 +30,8 @@ Quison. A cook who does not compete is a judge.
 ## A contest
 
 A contest has four rounds. Each round is worth ten points, and each uses moves
-that the player already has.
+that the player already has. Four rounds are common, and each rival has one of
+their own.
 
 | Round | What the player does | What costs points |
 | --- | --- | --- |
@@ -38,6 +39,23 @@ that the player already has.
 | The Dough (20 s) | Strikes a ball of dough to keep it in the air. | A landing costs time. |
 | The Fire (20 s) | Strikes the bellows to hold the needle in the green. | Time out of the green. |
 | The Service (26 s) | Takes a bowl from the stove to each of three judges on the gallery. | A bowl loses value with time. |
+| The Oil (22 s), Fe Lafel | Strikes each of three pans when its fritter is golden. The pans cook at different speeds. | A pale or burnt fritter gives nothing. |
+| The Pull (24 s), Al Dente | Runs a noodle from post to post. The strands double each time. | A cheese wheel: the noodle slips, and the player goes back to the post. |
+| The Gold (22 s), Au Gratin | Catches gold leaf as it falls. There is nothing to strike. | A flake of soot (red edge): 0.9 points. |
+| The Layers (24 s), Ti Ramisu | Strikes a bell to drop a swinging layer on the cake. Eight layers. | A layer that is not straight; a layer that misses is lost. |
+| The Secret Ingredient (24 s), Quison | Cuts only the food that Quison calls. The board shows it too. | A wrong cut: 1 point. |
+
+| Rival | The four rounds |
+| --- | --- |
+| Fe Lafel | Board, Oil, Dough, Service |
+| Al Dente | Board, Pull, Fire, Service |
+| Au Gratin | Dough, Gold, Board, Service |
+| Ti Ramisu | Fire, Layers, Board, Service |
+| Quison | Three of the four cooks' own rounds (one is left out at random), then the Secret Ingredient |
+
+The player can ask Quison to practise. Each of the nine rounds can then be
+played alone, from the start of the game, with no rival and no purse. This is
+the quick way to try a change.
 
 The gauge on the wall shows the two scores. The long noodle next to it is the
 clock: it goes up as the time goes.
@@ -48,14 +66,20 @@ A win pays 60 coins. The first win over Quison pays 500.
 
 - `game/ambition_content/rhai/kitchen_arena.rhai`: the rounds, the scores and
   the staged scenes. The numbers that set the difficulty are its constants
-  (`SKILL`, `SECONDS`) and the points in each round.
+  (`MENUS`, `SKILL`, `SECONDS`) and the points in each round. A new round is a
+  function, a line in `TITLES`, `ORDERS` and `SECONDS`, and a place in `MENUS`.
+  The script is built into the game, so a change needs a build.
 - `dialogue/sandbox/noodle.yarn`: `noodle_quison`, `noodle_arena__call`,
   `noodle_arena__verdict`, and one talk for each cook. Each cook gives a true
   hint about one round.
 - `generators/noodle_village/make_specs.py`, `kitchen_arena`: the room. The
   walks are drawn in `targets/props/noodle_kitchen_arena_props.py`, so change
   the two together.
-- `targets/characters/noodle_arena_ingredients.py`: the food and the bellows.
+- `arena_rounds` in the same file: the pieces that only one round shows. The
+  script hides, slides and turns them. A piece has no body: the script knows
+  where it is, and it compares that with the player's place.
+- `targets/characters/noodle_arena_ingredients.py`: the food, and the things
+  that a player strikes (the bellows, the pans, the bell).
   Each food takes the drawing that the pantry has. A new food is one line there,
   one character file, and its id in `FOODS`.
 - Sounds: `kitchen.chop`, `kitchen.dough`, `kitchen.bellows`, `kitchen.gong`,
@@ -66,13 +90,9 @@ A win pays 60 coins. The first win over Quison pays 500.
 
 If the player leaves the room, the contest ends with no result.
 
-Check: `dev_checks::the_kitchen_arena`. A simple player cooks a contest with
-Fe Lafel and one with Quison. On 2026-12-26 it beat the first and lost to the
-second.
+Check: `dev_checks::the_kitchen_arena`. A simple player practises each round, and
+cooks a contest with Fe Lafel and one with Quison.
 
 ## Open
 
-- Each rival cooks the same four rounds, with a different skill. A round that
-  belongs to one cook (oil for Fe Lafel, layers for Ti Ramisu) would make them
-  differ more.
-- The carried bowl is not drawn in the player's hands.
+- Jon has not played the rounds yet. Their speeds and points are a first guess.

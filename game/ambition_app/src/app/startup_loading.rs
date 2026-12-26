@@ -16,10 +16,6 @@ use bevy::window::PrimaryWindow;
 
 use ambition_platformer2d::publication::construction::RoomContentStagingRegistry;
 use ambition_platformer2d::content::hole;
-// The world asset handles are the `bevy_ecs_ldtk` runtime's, which `render`
-// selects; only the loading screen under `render` waits on them.
-#[cfg(feature = "render")]
-use ambition_platformer2d::ldtk_map::LdtkWorldAssets;
 use ambition_platformer2d::platformer::lifecycle::{InitialGameplayReadiness, SessionRoot};
 #[cfg(feature = "render")]
 use ambition_platformer2d::render::ui_fonts::{UiFontWeight, UiFonts};
@@ -221,7 +217,6 @@ struct StartupAssetInputs<'w, 's> {
     /// Registered character definitions: a real source of sheets, since a
     /// character may be declared only through `register_character`.
     prepared_characters: ambition_platformer2d::characters::prepared::SessionCast<'w>,
-    ldtk_worlds: Option<Res<'w, LdtkWorldAssets>>,
     ui_fonts: Option<Res<'w, UiFonts>>,
     #[cfg(feature = "audio")]
     audio_library: Option<Res<'w, ambition_platformer2d::audio::library::AudioLibrary>>,
@@ -650,14 +645,6 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
     let room_spec = Some(std::sync::Arc::new(room.clone()));
 
     let mut supporting = Vec::new();
-    if let Some(worlds) = inputs.ldtk_worlds.as_deref() {
-        for (index, handle) in worlds.0.iter().enumerate() {
-            supporting.push(StartupAssetDependency {
-                label: format!("world data {}", index + 1),
-                asset_id: UntypedAssetId::from(handle),
-            });
-        }
-    }
     if let Some(fonts) = inputs.ui_fonts.as_deref() {
         for (label, handle) in [
             ("dialogue font", fonts.regular.as_ref()),

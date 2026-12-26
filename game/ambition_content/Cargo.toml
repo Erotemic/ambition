@@ -50,9 +50,6 @@ static_map = ["ambition_platformer2d/static_map"]
 # downstream of it. Turn this ON wherever there is no filesystem to read from
 # (web, Android) or the binary ships without the source tree (Steam Deck).
 static_content = ["dep:ambition_content_library"]
-# The LDtk runtime that paints this game's rooms, which the provider installs
-# where the host has a render app.
-ldtk_runtime = ["ambition_platformer2d_ldtk/ldtk_runtime", "bevy/bevy_render"]
 # The LDtk world watcher's status names Bevy's file watching (the app's
 # `dev_hot_reload` forwards here).
 dev_hot_reload = []

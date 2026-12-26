@@ -110,9 +110,6 @@ pub fn init_sandbox_resources(app: &mut App) {
             &music_registry,
             &world_manifest,
         );
-    #[cfg(feature = "ldtk_runtime")]
-    app.insert_resource(ldtk_world::LdtkRuntimeSpineStats::default())
-        .insert_resource(ldtk_world::LdtkRuntimeSpineIndex::default());
     app.insert_resource(music_registry)
         .insert_resource(sfx_registry)
         .insert_resource(sandbox_catalog);
@@ -212,9 +209,6 @@ fn init_host_resources_without_ambition(app: &mut App) {
     app.insert_resource(sandbox_catalog)
         .insert_resource(music_registry)
         .insert_resource(sfx_registry);
-    #[cfg(feature = "ldtk_runtime")]
-    app.insert_resource(ldtk_world::LdtkRuntimeSpineStats::default())
-        .insert_resource(ldtk_world::LdtkRuntimeSpineIndex::default());
 }
 
 // what replaced it is `shell_host::compose_ambition_gameplay_host`: the shell host booted straight

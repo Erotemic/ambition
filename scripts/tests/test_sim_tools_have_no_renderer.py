@@ -8,9 +8,8 @@ only the selected package's features, so this reads that selection's closure.
 Measured 2026-11-25: 443 crate lines on the normal edges (496 before this
 cut). The three edges that had kept the renderer:
 
-- the LDtk runtime spine (`bevy_ecs_ldtk`, whose `bevy_ecs_tilemap` asks Bevy
-  for `bevy_render`), now under the app's `render`, since only a render app
-  spawns what the spine indexes;
+- the second LDtk loader (`bevy_ecs_ldtk`, whose `bevy_ecs_tilemap` asks Bevy
+  for `bevy_render`), which no build links now;
 - `bevy_dev_tools` (the FPS counter and the F1 panel), also under `render`;
 - Avian's default `debug-plugin`, which only `smash_match_profile` (a `game`
   bin) needs.
@@ -29,7 +28,7 @@ import subprocess
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CARGO = pathlib.Path.home() / ".cargo" / "bin" / "cargo"
 
-# Exact crate names: the renderer, the window, the GPU and the LDtk runtime.
+# Exact crate names: the renderer, the window, the GPU and the LDtk tilemap loader.
 FORBIDDEN = (
     "bevy_render",
     "bevy_core_pipeline",
@@ -85,5 +84,5 @@ def test_the_sim_tools_link_no_renderer() -> None:
 def test_the_game_tools_still_link_the_renderer() -> None:
     # The control: the same instrument sees the renderer where it must be.
     closure = _closure("game")
-    for required in ("bevy_render", "ambition_render", "bevy_ecs_ldtk"):
+    for required in ("bevy_render", "ambition_render"):
         assert required in closure, f"`game` lost {required}; the instrument or the cut is wrong"

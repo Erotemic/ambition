@@ -103,7 +103,7 @@ web_platform = [
 # `bevy = { … }` dep above. Anything that uses `Sprite`, `Camera2d`,
 # `BackgroundColor`, `Window`, etc. should sit behind a presentation
 # `cfg(feature = "visible")` gate.
-# ⛔ NO `ldtk_runtime`, `portal`, `portal_render` OR `portal_ldtk` HERE. A
+# ⛔ NO `portal`, `portal_render` OR `portal_ldtk` HERE. A
 # windowed build must select the same capabilities as the headless build of the
 # same game; presentation does not add mechanics (Q146). A game that uses
 # portals or LDtk asks for them through the facade's own features. Until
@@ -181,7 +181,7 @@ web_served = ["ambition_sprite_sheet/web_served"]
 # lever is `--no-default-features --features headless`, i.e. "the base without
 # `visible`", so the value is in what it leaves OFF. Keep it empty; adding
 # subsystem gates here is how heavy deps (Kira / Avian / inspector /
-# bevy_ecs_ldtk) get stripped further.
+# the LDtk adapter) get stripped further.
 headless = []
 
 dev_tools = ["dep:bevy-inspector-egui"]

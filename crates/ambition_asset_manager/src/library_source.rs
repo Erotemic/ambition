@@ -183,16 +183,6 @@ impl AssetReader for LibraryAssetReader {
             return self.read_file(file).await;
         }
         if self.namespaced { return Err(AssetReaderError::NotFound(path.to_path_buf())); }
-        if path.extension().is_some_and(|ext| ext == "ldtk") {
-            // A world names the LDtk editor's pictures; the game must not load them.
-            let mut reader = self.fallback.read(path).await?;
-            let mut bytes = Vec::new();
-            AsyncReadExt::read_to_end(&mut reader, &mut bytes).await?;
-            return Ok(Box::new(VecReader::new(match std::str::from_utf8(&bytes) {
-                Ok(text) => crate::editor_art_refs::without_editor_art(text).into_owned().into_bytes(),
-                Err(_) => bytes,
-            })));
-        }
         self.fallback.read(path).await
     }
 

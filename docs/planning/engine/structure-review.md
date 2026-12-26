@@ -14,7 +14,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 
 | ID | Gain | Work | Confidence | Item |
 |---|---|---|---|---|
-| T22 | large | medium | 85% | Do not load the Ambition maps a second time |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
 | T20 | small | medium | 65% | Gather the session roster one time |
@@ -89,35 +88,3 @@ and keep the consolidation plan: C03, C08 and C09 are open.
 
 AGENTS.md already says that a guard for a migration goes when the migration is complete.
 
-## T22. Do not load the Ambition maps a second time
-
-`crates/ambition_platformer2d_ldtk/src/bevy_runtime/` (`LdtkRuntimePlugin`), installed at
-one place: `install_ambition_game` in `game/ambition_content/src/provider.rs`.
-
-**Now:** at `Startup` the plugin loads each world file through `bevy_ecs_ldtk` and keeps
-it for the life of the process. This is beside the reader that makes the rooms. It then
-spawns the levels of each live room. The comment there says "Ambition's rooms are painted
-in LDtk". That is no longer true: its world files are about 63 MB of JSON with
-**no** `gridTiles` and **no** `autoLayerTiles` (counted 2026-12-26). The settings also
-switch off the background and the cell colours, so nothing that it spawns can be seen.
-Sanic and Mary-O have auto tiles, but they read their files by another road.
-
-The parse also runs when the player stays at the title or starts Sanic, and the direct
-start waits for it (`startup_loading.rs`, "world data").
-
-**Readers of what it spawns:** the developer overlay (`draw_ldtk_runtime_spine` in
-`gizmos.rs`), and a test that counts `LdtkWorldRoot`. The simulation reads none of it.
-
-**Steps:**
-
-1. Measure the start time and the memory with and without the install, on toothbrush
-   and on Android.
-2. Remove the install and the "world data" wait. Draw the zones of the overlay from the
-   room specs, which it has already.
-3. Delete `bevy_runtime/`, the spine index, its two simulation systems,
-   `editor_art_refs.rs` (only this loader needs it) and the dependency on
-   `bevy_ecs_ldtk`. Change the line in ADR 0021 that names the spine. ⛔
-   `LdtkRuntimeIndex` in `index.rs` is another type: the session reads it, so it stays.
-
-If Jon wants painted tiles in Ambition soon, do a smaller change: install the plugin only
-when a world file has a painted layer. The reload of maps does not use this plugin.

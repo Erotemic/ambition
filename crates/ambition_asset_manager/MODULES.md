@@ -10,7 +10,6 @@
 | [`asset_publish`](src/asset_publish/mod.rs) | Publish/install boundary for generated sprite assets. |
 | [`bevy_integration`](src/bevy_integration.rs) | Bevy plugin / resource / helper layer. |
 | [`content_library`](src/content_library.rs) | Explicit content libraries and their immutable runtime file selections. |
-| [`editor_art_refs`](src/editor_art_refs.rs) | Editor-only image references in an LDtk world, cleared before the game loads it. |
 | [`exe_bundle`](src/exe_bundle.rs) | The asset tree inside the executable: one file to give a player. |
 | [`id`](src/id.rs) | [`AssetId`] — stable logical identifier for an asset entry. |
 | [`image_stages`](src/image_stages.rs) | Per-image stage ledger: when an image was demanded, when its decoded pixels reached `Assets<Image>`, and when the GPU copy was prepared. |
@@ -24,7 +23,7 @@
 | [`profile`](src/profile.rs) | [`AssetProfile`] — the active platform/runtime persona that drives which [`crate::location::AssetLocation`] the resolver returns for a given [`crate::AssetId`]. |
 | [`resolver`](src/resolver.rs) | Resolve `(AssetId, AssetProfile)` into a runtime asset location. |
 
-_17 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_16 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

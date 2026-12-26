@@ -653,7 +653,7 @@ def scan_manifest_declarations(
         sheet_manifest = logical.endswith("_spritesheet.ron") or logical.endswith("_portraits.ron")
         for match in DECLARATION_FIELD_RE.finditer(text):
             raw = match.group("value")
-            # The LDtk loader clears these paths in editor_art_refs::without_editor_art.
+            # Pictures for the LDtk editor: the game does not read these fields.
             if suffix == ".ldtk" and match.group("field") in ("relPath", "bgRelPath") and "editor_art/" in raw:
                 continue
             line = text.count("\n", 0, match.start()) + 1

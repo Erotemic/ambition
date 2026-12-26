@@ -1,15 +1,15 @@
 //! A developer world reload draws the rebuilt room once (view half V4).
 //!
 //! The reload publishes the rebuilt room as the session's next live room. Each
-//! live room's visuals (V4a), parallax (V4c) and LDtk levels (V4b) are given to
-//! it by their own reconcilers, so a reload that also spawned them itself drew
+//! live room's visuals (V4a) and parallax (V4c) are given to it by their own
+//! reconcilers, so a reload that also spawned them itself drew
 //! the room twice.
 
 use bevy::prelude::{App, With, Without};
 
-/// The room's drawn population: static visuals, their per-room markers, the
-/// parallax roots, and the LDtk bundles.
-fn drawn(app: &mut App) -> (usize, usize, usize, usize) {
+/// The room's drawn population: static visuals, their per-room markers and
+/// the parallax roots.
+fn drawn(app: &mut App) -> (usize, usize, usize) {
     let world = app.world_mut();
     let visuals = world
         .query_filtered::<(), With<ambition_platformer2d::platformer::lifecycle::RoomVisual>>()
@@ -26,11 +26,7 @@ fn drawn(app: &mut App) -> (usize, usize, usize, usize) {
         )>()
         .iter(world)
         .count();
-    let ldtk = world
-        .query_filtered::<(), With<ambition_platformer2d::ldtk_map::LdtkWorldRoot>>()
-        .iter(world)
-        .count();
-    (visuals, markers, parallax, ldtk)
+    (visuals, markers, parallax)
 }
 
 /// An equivalent reload (the same project read again) rebuilds the same room,
@@ -60,5 +56,5 @@ fn an_equivalent_world_reload_draws_its_room_once() {
     for _ in 0..10 {
         app.update();
     }
-    assert_eq!(drawn(&mut app), before, "the reloaded room is not drawn exactly as before (visuals, markers, parallax, LDtk)");
+    assert_eq!(drawn(&mut app), before, "the reloaded room is not drawn exactly as before (visuals, markers, parallax)");
 }

@@ -6,7 +6,7 @@
 //! slots. Only a domain that keeps a section depends on the save.
 
 use ambition_persistence::save::AmbitionGameSave;
-use ambition_persistence::save_data::{DurableSection, SectionOwner, SectionRead};
+use ambition_persistence::save_data::{DurableSection, SectionOwner, SectionRead, SectionReader};
 use ambition_platformer2d_shared_tangle::lifecycle::{DurableHorizonSet, DurableRestoreSet, SaveRestored};
 use bevy::prelude::*;
 
@@ -24,6 +24,17 @@ impl RestoreSection {
 /// The owner of section `S` in this composition: inserted by its declaration.
 #[derive(Resource)]
 struct OwnedSection<S: DurableSection>(SectionOwner<S>);
+
+/// The two directions of all of the sections. Each is asked for one time a tick
+/// for them all: a section has no part in the answer.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum SectionWork {
+    Mirror,
+    Restore,
+}
+
+#[derive(Resource, Default)]
+struct SectionWorkInstalled;
 
 /// A domain's part in the durable save, declared once.
 pub trait DurableSectionApp {
@@ -67,20 +78,27 @@ impl DurableSectionApp for App {
         }
         self.insert_resource(OwnedSection(owner));
         let sim = ambition_platformer2d_shared_tangle::schedule::SimScheduleExt::sim_schedule(self);
+        if !self.world().contains_resource::<SectionWorkInstalled>() {
+            self.init_resource::<SectionWorkInstalled>().configure_sets(
+                sim,
+                (
+                    SectionWork::Mirror.run_if(save_is_applied).in_set(DurableHorizonSet::DomainMirror),
+                    SectionWork::Restore.run_if(save_is_being_applied).in_set(DurableRestoreSet::Domains),
+                ),
+            );
+        }
         self.add_systems(
             sim,
             saved_for_mirror::<S>
                 .pipe(mirror)
                 .pipe(write_mirrored::<S>)
-                .run_if(save_is_applied)
-                .in_set(DurableHorizonSet::DomainMirror),
+                .in_set(SectionWork::Mirror),
         );
         self.add_systems(
             sim,
             saved_for_restore::<S>
                 .pipe(restore)
-                .run_if(save_is_being_applied)
-                .in_set(DurableRestoreSet::Domains)
+                .in_set(SectionWork::Restore)
                 .in_set(RestoreSection::of::<S>()),
         );
         self
@@ -99,18 +117,19 @@ fn save_is_being_applied(
     restored.is_some_and(|restored| !restored.0) && save.is_some() && ready.single().is_ok()
 }
 
-fn saved_for_mirror<S: DurableSection>(save: Res<AmbitionGameSave>) -> Option<S::Value> {
-    save.data().section::<S>().value()
+fn saved_for_mirror<S: DurableSection>(save: Res<AmbitionGameSave>, mut reader: Local<SectionReader<S>>) -> Option<S::Value> {
+    reader.read(save.data()).clone().value()
 }
 
 fn write_mirrored<S: DurableSection>(
     In(value): In<Option<S::Value>>,
     owner: Res<OwnedSection<S>>,
     mut save: ResMut<AmbitionGameSave>,
+    mut reader: Local<SectionReader<S>>,
 ) {
     let Some(value) = value else { return };
-    match save.data().section::<S>() {
-        SectionRead::Read(saved) if saved == value => return,
+    match reader.read(save.data()) {
+        SectionRead::Read(saved) if *saved == value => return,
         // Kept for the build that can read it; the restore said why.
         SectionRead::Unreadable(_) => return,
         SectionRead::Read(_) | SectionRead::Missing => {}

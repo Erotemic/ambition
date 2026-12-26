@@ -122,8 +122,8 @@ pub(super) fn install(app: &mut App) {
 /// no card has drawn for a while is dropped, and with it its hold on the page.
 #[derive(Resource, Default)]
 pub(super) struct SceneryCardMaterials {
-    by_look: std::collections::HashMap<(AssetId<Image>, [u32; 8]), (Handle<SceneryCardMaterial>, u32)>,
-    cores: std::collections::HashMap<(AssetId<Image>, [u32; 8]), (Handle<SceneryCoreMaterial>, u32)>,
+    by_look: bevy::platform::collections::HashMap<(AssetId<Image>, [u32; 8]), (Handle<SceneryCardMaterial>, u32)>,
+    cores: bevy::platform::collections::HashMap<(AssetId<Image>, [u32; 8]), (Handle<SceneryCoreMaterial>, u32)>,
     frame: u32,
 }
 

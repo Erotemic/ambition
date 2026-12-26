@@ -7,7 +7,7 @@ use ambition_sprite_sheet::character::CharacterSpriteAsset;
 use ambition_sprite_sheet::prop_sheets::{PropSheetSource, PropSheets};
 #[cfg(feature = "ambition_render")]
 use std::collections::BTreeMap;
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_sprite_sheet::boss as sprites;
 use ambition_platformer2d_assets::character_sprites;

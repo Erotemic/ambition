@@ -8,7 +8,7 @@
             body_kind: Standard,
             // 110 cm. Her sheet is her own drawing (`targets/characters/history_lucy.py`):
             // the character generator draws only modern people.
-            standing_height: Some(42.6),
+            height_cm: Some(110.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

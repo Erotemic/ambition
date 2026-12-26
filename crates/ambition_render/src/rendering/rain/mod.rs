@@ -8,7 +8,8 @@
 //! no shader, and no entity for each drop. A dry room draws nothing. [`sound`]
 //! is what is heard of it.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use bevy::{camera::visibility::NoFrustumCulling, ecs::system::SystemParam, prelude::*, sprite_render::AlphaMode2d};
 

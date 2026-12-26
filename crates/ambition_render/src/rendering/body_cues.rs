@@ -46,7 +46,7 @@ struct ChargeMemory {
 /// dies with the charge that made it.
 #[derive(Default)]
 pub struct SmashChargeCueState {
-    live: std::collections::HashMap<BodyCueKey, ChargeMemory>,
+    live: bevy::platform::collections::HashMap<BodyCueKey, ChargeMemory>,
 }
 
 /// The fraction at or above which a charge counts as loaded.
@@ -73,8 +73,8 @@ pub fn emit_smash_charge_cues(
             .map(|charge| (BodyCueKey::Body(entity), rooms.of(entity), pose.pos, charge))
     });
 
-    let mut still_charging: std::collections::HashSet<BodyCueKey> =
-        std::collections::HashSet::new();
+    let mut still_charging: bevy::platform::collections::HashSet<BodyCueKey> =
+        bevy::platform::collections::HashSet::new();
     for (key, room, pos, charge) in actors.chain(bodies) {
         let fresh = !state.live.contains_key(&key);
         if fresh {
@@ -105,7 +105,7 @@ pub fn emit_smash_charge_cues(
 /// edge, not every frame of the beat.
 #[derive(Default)]
 pub struct ParryCueState {
-    live: std::collections::HashSet<BodyCueKey>,
+    live: bevy::platform::collections::HashSet<BodyCueKey>,
 }
 
 /// Clang for every perfect shield that caught a strike.
@@ -133,7 +133,7 @@ pub fn emit_parry_cues(
         (pose.parry_flash_secs > 0.0).then(|| (BodyCueKey::Body(entity), rooms.of(entity), pose.pos))
     });
 
-    let mut sounding: std::collections::HashSet<BodyCueKey> = std::collections::HashSet::new();
+    let mut sounding: bevy::platform::collections::HashSet<BodyCueKey> = bevy::platform::collections::HashSet::new();
     for (key, room, pos) in actors.chain(bodies) {
         if !state.live.contains(&key) && !sounding.contains(&key) {
             sfx.in_space(sfx_space(room)).write(SfxMessage::Play {

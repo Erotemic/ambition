@@ -6,8 +6,7 @@
             manifest: "sprites/full/history_katsushika_oi_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 150 cm.
-            standing_height: Some(58.1),
+            height_cm: Some(150.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

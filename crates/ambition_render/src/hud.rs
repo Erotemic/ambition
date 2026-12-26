@@ -517,7 +517,7 @@ pub fn update_player_hud(
     time: Option<Res<Time>>,
     // Each purse label's last body and balance, and the loss it shows and for
     // how much longer.
-    mut purse_losses: Local<std::collections::HashMap<Entity, (Option<Entity>, i32, i32, f32)>>,
+    mut purse_losses: Local<bevy::platform::collections::HashMap<Entity, (Option<Entity>, i32, i32, f32)>>,
 ) {
     let dt = time.as_deref().map_or(0.0, Time::delta_secs);
     let facts_of = |of: &HudOfView, seat: Option<&HudOfSeat>| {

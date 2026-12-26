@@ -691,7 +691,7 @@ pub fn mark_bodies_the_death_look_took(
             Or<(With<ambition_combat::death_rules::OutOfPlay>, With<TakenByDeathLook>)>,
         ),
     >,
-    mut out_for: bevy::prelude::Local<std::collections::HashMap<Entity, f32>>,
+    mut out_for: bevy::prelude::Local<bevy::platform::collections::HashMap<Entity, f32>>,
 ) {
     let dt = time.map_or(0.0, |time| time.delta_secs());
     out_for.retain(|body, _| bodies.get(*body).is_ok_and(|(_, out, _)| out));

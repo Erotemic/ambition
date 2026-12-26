@@ -8,7 +8,7 @@
 //! adds gameplay tuning the generator cannot infer.
 
 #![allow(unused_imports)]
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 use std::sync::OnceLock;
 
 use bevy::math::URect;

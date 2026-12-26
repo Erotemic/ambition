@@ -116,7 +116,7 @@ pub fn present_visiting_bodies(
     let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
         return;
     };
-    let known: std::collections::HashSet<_> =
+    let known: bevy::platform::collections::HashSet<_> =
         drawn.iter().map(|(visual, room)| (room.map(|room| room.0), visual.id.as_str())).collect();
     for (id, view) in views.iter() {
         if view.kind != FeatureVisualKind::Actor || known.contains(&(view.room, id)) {
@@ -2321,7 +2321,7 @@ pub fn sync_lock_wall_visuals(
     // Each live room: its root, the name of its geometry, and for how many
     // runs it has been that room.
     mut settled: Local<
-        std::collections::HashMap<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, (Entity, String, u32)>,
+        bevy::platform::collections::HashMap<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, (Entity, String, u32)>,
     >,
     active_session: Option<Res<ActiveSessionScope>>,
     // Every live room's walls, each drawn in its own room and stamped with
@@ -2397,11 +2397,11 @@ pub fn sync_lock_wall_visuals(
     // time. Two live rooms can hold a wall with one name (two instances of
     // one room).
     type Key = (Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, String);
-    let mut existing_by_name: std::collections::HashMap<Key, (Entity, ae::Vec2, bool)> = std::collections::HashMap::new();
+    let mut existing_by_name: bevy::platform::collections::HashMap<Key, (Entity, ae::Vec2, bool)> = bevy::platform::collections::HashMap::new();
     // A wall drawn with the tile while its look's sheet loaded is drawn
     // again with its look once the sheet is there: a room built before the
     // sheet came (a body put straight into it) kept the tile for good.
-    let mut redrawn: std::collections::HashSet<Key> = std::collections::HashSet::new();
+    let mut redrawn: bevy::platform::collections::HashSet<Key> = bevy::platform::collections::HashSet::new();
     for (entity, visual, room, animator) in &existing {
         let key = (room.map(|room| room.0), visual.block_name.clone());
         let look_came = visual
@@ -2419,8 +2419,8 @@ pub fn sync_lock_wall_visuals(
     }
     // Count the runs each live room has been the same room. A room that is
     // new, or that took the place of another, starts again from none.
-    let mut heard_rooms = std::collections::HashSet::new();
-    let mut now = std::collections::HashMap::new();
+    let mut heard_rooms = bevy::platform::collections::HashSet::new();
+    let mut now = bevy::platform::collections::HashMap::new();
     for (root, room, world, _) in &rooms {
         let runs = match settled.get(room) {
             Some((was_root, was_name, runs)) if *was_root == root && *was_name == world.0.name => runs + 1,
@@ -2441,7 +2441,7 @@ pub fn sync_lock_wall_visuals(
 
     // Pass 1: spawn a visual for each lock-wall block without one. Mark
     // consumed keys so pass 2 keeps them.
-    let mut consumed: std::collections::HashSet<Key> = std::collections::HashSet::new();
+    let mut consumed: bevy::platform::collections::HashSet<Key> = bevy::platform::collections::HashSet::new();
     let blocks = rooms.iter().flat_map(|(_, room, world, overlay)| {
         overlay.gate_solids.iter().map(move |block| (*room, world, block))
     });
@@ -3004,7 +3004,7 @@ mod lock_wall_visual_tests {
             .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
             .add_systems(Update, crumble_lock_wall_visuals);
         let wall = app.world_mut().spawn((LockWallCrumble, animator, PreparedSpriteFrame { raster, anchor })).id();
-        let mut indices = std::collections::HashSet::new();
+        let mut indices = bevy::platform::collections::HashSet::new();
         for _ in 0..240 {
             app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_millis(16));
             app.update();

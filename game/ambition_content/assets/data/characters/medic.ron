@@ -7,8 +7,7 @@
             manifest: "sprites/full/medic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 168 cm.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             // The brawler archetype's preset, for the reason the Officer's row
             // gives: an unarmed MainHall melee fighter is still a MainHall
@@ -16,7 +15,7 @@
             // and would be a BALANCE decision nobody has made; she borrows the
             // archetype's brain for as long as she borrows its table.
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // Its strikes draw its own sheet (`medic_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("medic_strike_fx"),
             // THE BODY. Faster than the archetype she borrows, and this number is hers:

@@ -6,8 +6,7 @@
             manifest: "sprites/full/eureka_dmitri_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 184 cm.
-            standing_height: Some(71.2),
+            height_cm: Some(184.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

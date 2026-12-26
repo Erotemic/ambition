@@ -9,8 +9,7 @@
             manifest: "sprites/full/evil_heavy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 205 cm.
-            standing_height: Some(79.4),
+            height_cm: Some(205.0),
             composition: None,
             default_action_set: "evil_chain_gun",
             held_item: Some("evil_chain_gun"),

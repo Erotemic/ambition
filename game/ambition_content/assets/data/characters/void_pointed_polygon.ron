@@ -23,9 +23,9 @@
             tier: Basement,
             body_kind: Standard,
             // 175 cm, as the polygon it is the void of.
-            standing_height: Some(67.7),
+            height_cm: Some(175.0),
             composition: None,
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             attack_vfx: Some("void_pointed_polygon_strike_fx"),
             locomotion: Some((run_speed: 220.0, move_style: Walk)),
             // The fighter's kit, in a room: no ledge to catch, because a room

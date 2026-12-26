@@ -10,8 +10,7 @@
             manifest: "sprites/full/ninja_shadow_oni_leader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             // He points his sword at the foe, then holds the middle distance
             // and sends the great star out and back. Whoever comes inside

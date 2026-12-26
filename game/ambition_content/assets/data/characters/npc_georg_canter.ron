@@ -7,10 +7,10 @@
             tier: MainHall,
             body_kind: Standard,
             // 200 cm to the top of his head: a man on a horse's shoulders.
-            standing_height: Some(77.4),
+            height_cm: Some(200.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             attack_vfx: Some("blade_strike_fx"),
             tags: ["centaur", "mathematician", "set_theorist", "transfinite", "lancer", "playable_candidate"],
             fallback_dialogue: [

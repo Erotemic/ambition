@@ -19,7 +19,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_sim_view::{ActorRenderIndex, BossRenderIndex, FeatureViewIndex};
 use bevy::ecs::system::SystemParam;
-use std::collections::HashSet;
+use bevy::platform::collections::HashSet;
 
 /// One boss health bar: what it shows, over which view, in which rectangle.
 /// The bar is rebuilt only when this changes.

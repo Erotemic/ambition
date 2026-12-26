@@ -5,7 +5,7 @@
 //! or a parallax factor: the perspective camera alone makes the card's
 //! apparent size and parallax, and a pan, zoom or orbit cannot move it.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::camera::visibility::RenderLayers;
 use bevy::mesh::MeshTag;
@@ -160,6 +160,19 @@ pub(super) fn realize_spatial_scenery(
             }
             Some(drawn)
         }).flatten();
+        if !shown.visible {
+            // A card out of sight keeps no quads: in a wide room most of the
+            // cards are far from every view (`far_art`).
+            for piece in realized.pieces.drain(..) {
+                commands.entity(piece).try_despawn();
+            }
+            if let Some((core, _)) = cores.remove(&entity) {
+                commands.entity(core).try_despawn();
+            }
+            merged.remove(&entity);
+            realized.shown = Some(shown);
+            continue;
+        }
         // Until its page loads, a card is drawn again each frame.
         realized.shown = (drawn.is_some() || !shown.visible).then_some(shown);
         let drawn = drawn.unwrap_or_default();

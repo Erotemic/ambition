@@ -7,13 +7,12 @@
             manifest: "sprites/full/gnu_ton_scholar_fighter_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 168 cm.
-            standing_height: Some(65.0),
+            height_cm: Some(168.0),
             composition: None,
             default_brain: "",
             // He authors his own repertoire (`movesets/gnu_ton.ron`): the
             // action set says only that this body can attack.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             // The stroke of his quill: ink, as a pen makes it.
             attack_vfx: Some("gnu_ton_slash"),
             // THE BODY. A light, fast fencer: he runs, and what hits him sends

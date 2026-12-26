@@ -7,7 +7,7 @@
             manifest: "sprites/full/officer_buff_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
-            standing_height: Some(78.0),
+            height_cm: Some(202.0),
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "officer_sidearm",

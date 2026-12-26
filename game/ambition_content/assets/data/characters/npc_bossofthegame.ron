@@ -9,8 +9,7 @@
             manifest: "sprites/full/bossofthegame_boss_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
-            // 190 cm.
-            standing_height: Some(73.5),
+            height_cm: Some(190.0),
             // He sits where he stopped: his body stays after his death row.
             death_traits: Some((corpse: Some(Stay))),
             composition: None,

@@ -1,6 +1,7 @@
 (
     characters: {
-        // The Element of Surprise, a living pop-up illustration.
+        // The Element of Surprise, a living pop-up illustration. It floats about
+        // small and pale (`idle`), and has its colors near its foe (`fight_idle`).
         "surprise_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Surprise Elemental",
@@ -17,9 +18,9 @@
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 350.0,
-                attack_range: 52.0,
+                attack_range: 62.0,
                 shares_sightings: false,
-                tactics: (dive_tell_s: 0.20, notice_s: 0.25),
+                tactics: (dive_tell_s: 0.20, notice_s: 0.52),
             )),
             max_health: Some(3),
             tags: ["enemy", "art", "elemental", "surprise", "paper"],

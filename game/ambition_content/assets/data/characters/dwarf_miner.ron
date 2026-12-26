@@ -5,7 +5,7 @@
             manifest: "sprites/full/dwarf_miner_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(48.0),
+            height_cm: Some(124.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             locomotion_preset: Some("hall_walk"),

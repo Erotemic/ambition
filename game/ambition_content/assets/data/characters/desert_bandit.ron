@@ -9,7 +9,7 @@
             manifest: "sprites/full/desert_bandit_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(58.0),
+            height_cm: Some(150.0),
             composition: None,
             default_action_set: "desert_bandit_slash",
             locomotion: Some((run_speed: 260.0, move_style: Walk)),

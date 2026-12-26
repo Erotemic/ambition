@@ -6,7 +6,7 @@
             manifest: "sprites/full/dwarf_guard_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(50.0),
+            height_cm: Some(129.0),
             default_brain: "patrol_peaceful",
             default_action_set: "dwarf_guard_defense",
             provoked_profile: Some("dwarf_guard_defender"),

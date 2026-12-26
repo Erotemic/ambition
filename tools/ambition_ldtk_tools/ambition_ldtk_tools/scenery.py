@@ -21,7 +21,10 @@ origin; or `fit` places a generic composition by its reference actor (see
 across a wider room; a mirrored copy is the composition reflected about its
 origin. `recede_play_plane` moves a generic composition's play-plane art (its
 mesas, paths and dressing) that many units behind the play plane, off the
-interaction plane; `drop_play_plane` leaves it out instead; and
+interaction plane; `drop_play_plane` leaves it out instead. A world with `air`
+in the table (`{depth, haze, color}`) sends the land of that layer `depth` back,
+in at least `haze`, and leaves out its man-made pieces: they look like routes of
+the room, and are not; and
 `foreground_below` (the composition's walk line, scene y) leaves out each card
 in front of the play plane that rises above it. `"ground_in_play": false`
 leaves out a floating card whose ground copy would draw a ledge in the play
@@ -96,6 +99,10 @@ WALK_TOLERANCE = 24.0
 #: A generic composition's cards this near the play plane are its play-plane
 #: art (`recede_play_plane`).
 PLAY_PLANE_BAND = 10.0
+#: How much of a card's tint stays in a row with its own `air`.
+AIR_TINT = 0.3
+#: How far behind the play the least haze of a row's `air` starts.
+AIR_NEAR = 100.0
 #: How far a foreground vault may hang under a ceiling's underside.
 CEILING_TOLERANCE = 32.0
 
@@ -159,6 +166,12 @@ class Sizes:
             except Exception:
                 self._cache[target] = None
         return self._cache[target]
+
+    def role(self, target: str) -> str:
+        """What the art is, as its own module states it: `terrain`,
+        `foreground` (a plant or a stone), `middle` (man-made), and so on."""
+        _, module = self._registry.registry(self._repo)[0][target]
+        return getattr(module, "ROLES", {}).get(target, "middle")
 
 
 class Crowns:
@@ -640,7 +653,11 @@ def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
 
 
 def load_table(path: Path = TABLE) -> list[dict]:
-    rows = json.loads(path.read_text())["rooms"]
+    table = json.loads(path.read_text())
+    rows = table["rooms"]
+    for row in rows:
+        if row.get("world") in table.get("air", {}):
+            row.setdefault("air", table["air"][row["world"]])
     seen = set()
     for row in rows:
         if row["room"] in seen:
@@ -668,6 +685,7 @@ def _excluded(row: dict, doc: dict, also: dict[str, str] | None = None) -> dict[
     `also`), with every card supported (directly or not) by one that is left
     out."""
     bands = (STAND_IN_BANDS | set(row.get("exclude_bands", ()))) - set(row.get("include_bands", ()))
+    bands |= set(row.get("air", {}).get("leave", ())) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
     included = set(row.get("include_ids", ()))
     only = set(row["only_bands"]) if row.get("only_bands") else None
@@ -719,6 +737,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
     fog_distance = float(doc.get("fog_distance") or 0)
     fog_max = float(doc.get("fog_max") or 0)
     haze_scale = float(row.get("haze_scale", 1.0))
+    air = row.get("air")
+    if air:
+        fog_color = air["color"]
     excluded = _excluded(row, doc, _magnified(row, doc))
     prefix = row.get("id_prefix", "")
     entities, left_out = [], []
@@ -748,8 +769,20 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
         if abs(z) < 1 and card.get("band") in set(row.get("play_plane_exclude_bands", ())):
             left_out.append((cid, f"band {card.get('band')!r} on the play plane is the room's own (it draws it)"))
             continue
-        recede = row.get("recede_play_plane")
+        recede, near_haze = row.get("recede_play_plane"), 0.0
         if recede and abs(z) < PLAY_PLANE_BAND and cid not in set(row.get("include_ids", ())):
+            role = sizes.role(card["target"]) if air else None
+            if role == "middle":
+                # A cabin, a ladder, a hanging walk or a rail span of a study
+                # is a route there. Here it goes nowhere, and a player tries it.
+                left_out.append((cid, "a route or a building of the study's play layer, and nothing here"))
+                continue
+            if role == "terrain":
+                # Its land stands well behind the play, pale with air.
+                recede, near_haze = float(air["depth"]), float(air["haze"])
+            elif air and y > float(row.get("foreground_below", 0)) + 60:
+                left_out.append((cid, "it grows on a ledge of the study's play layer, which is not near here"))
+                continue
             # A generic composition's play-plane art stands for terrain and
             # dressing of a room it was not made for: it keeps its place in
             # the picture just behind the room's play, off the interaction plane.
@@ -784,6 +817,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             top, depth = y + ay * h, z - ax * w
             box = (x, oy - top, w, h)
         tint = tuple(a * b for a, b in zip(_rgb(card.get("tint")), ambient))
+        if air:
+            # The air makes it pale. A grey tint makes it dull.
+            tint = tuple(1 - (1 - v) * AIR_TINT for v in tint)
         fields = {
             "id": f"{prefix}{cid}",
             "kind": card["target"],
@@ -797,10 +833,15 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             fields["tint"] = _hex(tint)
         if float(card.get("opacity", 1)) < 1:
             fields["opacity"] = round(float(card["opacity"]), 4)
-        if fog_color and fog_distance > 0:
+        if near_haze:
+            fields["haze_color"] = fog_color
+            fields["haze"] = near_haze
+        elif fog_color and (air or fog_distance > 0):
             # The composer's fog at a plane: a card's mean depth.
             mean = z if plane == "xy" else depth + (-h / 2 if plane == "xz" else w / 2)
-            haze = min(fog_max, max(0.0, -mean / fog_distance)) * haze_scale
+            haze = min(fog_max, max(0.0, -mean / fog_distance)) * haze_scale if fog_distance > 0 else 0.0
+            if air and mean < -AIR_NEAR and sizes.role(card["target"]) != "foreground":
+                haze = max(haze, float(air["least"]))
             if haze > 1e-3:
                 fields["haze_color"] = fog_color
                 fields["haze"] = round(haze, 4)
@@ -917,7 +958,7 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             if delta:
                 entity["px"][1] = round(entity["px"][1] + delta, 2)
     for source in row.get("extra_recipes", ()):
-        extra, dropped = resolve(source, sizes, scenes, floors=floors, crowns=crowns, cores=cores,
+        extra, dropped = resolve({"air": air, **source}, sizes, scenes, floors=floors, crowns=crowns, cores=cores,
                                  covers=covers, feet=feet, lit=lit, room_size=room_size)
         entities.extend(extra)
         left_out.extend(dropped)

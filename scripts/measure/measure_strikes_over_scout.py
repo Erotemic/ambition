@@ -22,16 +22,47 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "scripts/lib"), str(REPO / "scripts/maintenance")]
 from content_tables import CATALOG, height_in_units, units_per_metre  # noqa: E402
-from state_heights_in_cm import block_of  # noqa: E402
+from state_heights_in_cm import GRAB, HALF, OFFSET, block_of  # noqa: E402
 
 DATA = REPO / "game/ambition_content/assets/data"
 SCOUT, STANDARD = "player_robot_v3", 48.0
 N = r"(-?[\d.]+)"
-PIECE = re.compile(rf'\n\s+id: "([a-z0-9_]+)"|Rect\(offset: \({N}, {N}\), half_extents: \({N}, {N}\)|Circle\(offset: \({N}, {N}\), radius: {N}')
+PAIR = rf"\(\s*{N},\s*{N},?\s*\)"
+PIECE = re.compile(rf'\n\s+id: "([a-z0-9_]+)"|Rect\(\s*offset: {PAIR},\s*half_extents: {PAIR}|Circle\(\s*offset: {PAIR},\s*radius: {N}')
 AIR = re.compile(r"_air_|_up_|_climb|_rising_up|aerial")
+
+
+SHEETS = REPO / "game/ambition_content_library/generated/runtime/full"
+
+
+def drawn_low(row: str, height: float) -> dict[str, float]:
+    """How low the drawn strike of each clip comes, over the floor: the sheet's
+    hit box, which a `geometry: Sprite` volume uses in place of its own shape
+    and which grows with the body. Empty with no published sheet or no yaml."""
+    named = re.search(r'manifest: "([^"]+)\.ron"', row)
+    path = SHEETS / "sprites" / f"{Path(named[1]).name}.yaml" if named else None
+    if yaml is None or path is None or not path.is_file():
+        return {}
+    metrics = (yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.CSafeLoader) or {}).get("body_metrics") or {}
+    body, feet = metrics.get("body_pixel_bbox"), metrics.get("feet_pixel")
+    if not body or not feet:
+        return {}
+    unit = height / body["h"]
+    drawn = {}
+    for clip, parts in (metrics.get("animations") or {}).items():
+        box = (parts.get("hitbox") or {}).get("bbox")
+        if box:
+            _x, y, _w, h = (box[k] for k in "xywh") if isinstance(box, dict) else box
+            drawn[clip] = (feet["y"] - y - h) * unit
+    return drawn
 
 
 def scouts_top() -> float:
@@ -57,13 +88,24 @@ def main() -> int:
             found = block_of(text, name)
             if not found:
                 continue
-            lowest, move = {}, None
+            lowest, move, drawn = {}, None, drawn_low(row, height)
             for piece in PIECE.finditer(text[found[0]:found[1]]):
                 if piece[1]:
                     move = piece[1]
                     continue
                 y, half = (float(piece[3]), float(piece[5])) if piece[2] else (float(piece[7]), float(piece[8]))
                 lowest[move] = min(lowest.get(move, 1e9), height / 2 - y - half)
+            for move in lowest:
+                span = block_of(text[found[0]:found[1]], move)
+                body = text[found[0]:found[1]][slice(*span)] if span else ""
+                clip = re.search(r'clip: "([^"]+)"', body)
+                if "geometry: Sprite" in body and clip and clip[1] in drawn:
+                    lowest[move] = min(height / 2, drawn[clip[1]])
+            for grab in GRAB.finditer(text, *found):
+                offset, half = OFFSET.search(grab[0]), HALF.search(grab[0])
+                named = [m[1] for m in re.finditer(r'\n\s+id: "([a-z0-9_]+)"', text[found[0]:grab.start()])]
+                if offset and half and named:
+                    lowest[f"{named[-1]} (grab)"] = height / 2 - float(offset[2]) - float(half[2])
             for move, low in lowest.items():
                 if low > top and not AIR.search(move or ""):
                     count += 1

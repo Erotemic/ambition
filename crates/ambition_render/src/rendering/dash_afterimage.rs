@@ -55,7 +55,7 @@ pub struct DashAfterimage {
 #[derive(Default)]
 pub struct AfterimageMemory {
     tick: Option<u64>,
-    left: std::collections::HashMap<Entity, u64>,
+    left: bevy::platform::collections::HashMap<Entity, u64>,
 }
 
 /// Leave a copy of each dashing body's picture.

@@ -133,7 +133,7 @@ pub fn sync_door_lock_visuals(
         }
     }
     let geometry = |room: LiveRoomInstance| rooms.iter().find(|(live, _)| **live == room).map(|(_, geometry)| geometry);
-    let mut present: std::collections::HashSet<(LiveRoomInstance, String, DoorLockPart)> = Default::default();
+    let mut present: bevy::platform::collections::HashSet<(LiveRoomInstance, String, DoorLockPart)> = Default::default();
     for (entity, mut visual, mut art, mut transform, mut visibility) in &mut drawn {
         let found = wanted.iter().find(|(room, zone, ..)| *room == visual.room && *zone == visual.zone);
         let (Some((_, _, kind, aabb)), Some(geometry)) = (found, geometry(visual.room)) else {

@@ -6,8 +6,7 @@
             manifest: "sprites/full/history_sei_shonagon_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 153 cm.
-            standing_height: Some(59.3),
+            height_cm: Some(153.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

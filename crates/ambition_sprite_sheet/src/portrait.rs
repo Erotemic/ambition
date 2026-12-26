@@ -6,7 +6,8 @@
 
 use bevy::prelude::Rect;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use bevy::platform::collections::HashMap;
+use std::collections::BTreeMap;
 use tracing::{info, warn};
 
 /// The clip that holds a character's face alone, square.

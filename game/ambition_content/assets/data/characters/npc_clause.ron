@@ -9,7 +9,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 176 cm on the character generator's scale (185 cm stands 71.6).
-            standing_height: Some(68.1),
+            height_cm: Some(176.0),
             composition: None,
             default_action_set: "bare_hands",
             attack_vfx: Some("clause_strike_fx"),

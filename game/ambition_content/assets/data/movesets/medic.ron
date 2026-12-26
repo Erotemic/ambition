@@ -133,7 +133,7 @@
                                 ),
                             ],
                             events: [
-                                (at_s: 0.35, kind: Vfx(effect: "dash_streak", at: (-12.0, 0.0), scale: 0.8, sfx: None)),
+                                (at_s: 0.35, kind: Vfx(effect: "dash_streak", at: (-15.0, 0.0), scale: 1.00, sfx: None)),
                                 (at_s: 0.35, kind: Impulse(local: (410.0, -55.0), mode: Set)),
                                 (
                                     at_s: 0.35,
@@ -202,8 +202,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (71.0, -6.0),
-                                                half_extents: (10.0, 5.0),
+                                                offset: (89.0, 3.5),
+                                                half_extents: (12.5, 17.3),
                                             ),
                                             damage: 4,
                                             knockback: 12.0,
@@ -434,7 +434,7 @@
                                 (at_s: 0.12, kind: Effect((
                                     key: "smash.summon_ride",
                                     params: ({
-                                        "character_id": "rescue_chicken", "half_extents": [20.0, 18.0],
+                                        "character_id": "rescue_chicken", "half_extents": [25.1, 22.6],
                                         "seconds": 1.1, "reach": 300.0, "health": 14,
                                         "board_radius": 90.0, "board_deadline_s": 0.25,
                                         "depart_up": true,

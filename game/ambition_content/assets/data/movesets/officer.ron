@@ -42,7 +42,7 @@
                             windows: [
                                 (start_s: 0.0, end_s: 0.24, tag: Startup),
                                 (start_s: 0.24, end_s: 0.36, tag: Active, volumes: [(
-                                    shape: Rect(offset: (44.0, -5.0), half_extents: (31.0, 9.0)),
+                                    shape: Rect(offset: (55.1, 3.0), half_extents: (38.8, 20.6)),
                                     geometry: Sprite,
                                     damage: 16, knockback: 162.0, knockback_growth: Some(3.25),
                                     launch_dir: Some((1.0, -0.31)),
@@ -71,12 +71,12 @@
                             events: [
                                 // Stop the fall while the car arrives.
                                 (at_s: 0.0, kind: Impulse(local: (170.0, 0.0), mode: Set)),
-                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-32.0, 28.0), scale: 0.85, sfx: None)),
+                                (at_s: 0.12, kind: Vfx(effect: "skid_puff", at: (-40.1, 35.1), scale: 1.06, sfx: None)),
                                 (at_s: 0.12, kind: Sfx(cue: "officer.siren")),
                                 (at_s: 0.12, kind: Effect((
                                     key: "smash.summon_ride",
                                     params: ({
-                                        "character_id": "patrol_car", "half_extents": [54.0, 23.0],
+                                        "character_id": "patrol_car", "half_extents": [67.6, 28.8],
                                         "seconds": 0.75, "reach": 282.0, "health": 22,
                                         "board_radius": 90.0, "board_deadline_s": 0.25,
                                         "depart_up": false,
@@ -113,8 +113,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (30.0, 2.0),
-                                                half_extents: (30.0, 22.0),
+                                                offset: (37.6, 2.5),
+                                                half_extents: (37.6, 27.6),
                                             ),
                                             damage: 0,
                                             knockback: 96.0,
@@ -141,7 +141,7 @@
                                 ),
                             ],
                             events: [
-                                (at_s: 0.2, kind: Vfx(effect: "skid_puff", at: (-4.0, 30.0), scale: 1.1, sfx: None)),
+                                (at_s: 0.2, kind: Vfx(effect: "skid_puff", at: (-5.0, 37.6), scale: 1.38, sfx: None)),
                                 (at_s: 0.2, kind: Impulse(local: (45.0, -935.0), mode: Set)),
                                 (at_s: 0.2, kind: Sfx(cue: "player.robot.slash.air")),
                             ],

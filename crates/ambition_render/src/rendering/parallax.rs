@@ -10,7 +10,7 @@ use ambition_platformer2d_core as ae;
 use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 #[cfg(feature = "portal_render")]
-use std::collections::HashSet;
+use bevy::platform::collections::HashSet;
 
 use super::primitives::RoomVisual;
 use super::view_isolation::ProjectionRestingLayers;
@@ -1108,7 +1108,7 @@ mod tests {
             );
         let world_size = Vec2::new(1000.0, 600.0);
         let mut viewers = portal::PortalViewers::default();
-        let mut source_for_room = std::collections::HashMap::new();
+        let mut source_for_room = bevy::platform::collections::HashMap::new();
         let world = app.world_mut();
         let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::from_ordinal(1)];
         for (room, eyes) in rooms.into_iter().zip([&[300.0, 470.0][..], &[400.0][..]]) {

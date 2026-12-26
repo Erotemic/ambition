@@ -234,14 +234,21 @@ impl CharacterCatalog {
         )
     }
 
-    /// The sheet this character's melee draws from, if it authored one.
+    /// The sheet this character's melee draws from: its own, or the one of the
+    /// kit it fights with.
     ///
     /// `None` covers both "no such character" and "authored no attack VFX", and
     /// the caller treats them the same: draw the hit volume rather than
     /// borrowing somebody else's blade.
     pub fn attack_vfx(&self, character_id: &str) -> Option<&str> {
-        self.get(character_id)
-            .and_then(|entry| entry.attack_vfx.as_deref())
+        let entry = self.get(character_id)?;
+        entry.attack_vfx.as_deref().or_else(|| {
+            self.data()
+                .action_set_presets
+                .get(&entry.default_action_set)?
+                .attack_vfx
+                .as_deref()
+        })
     }
 
     /// Does this catalog know `character_id`?

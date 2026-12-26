@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("peck_strike_fx"),
             tags: ["townsfolk", "eureka", "pigeon", "peaceful"],
             barks: (
                 idle: ["Shoo. Not you. Them.", "Forty years on this quad. Never once fed the birds."],

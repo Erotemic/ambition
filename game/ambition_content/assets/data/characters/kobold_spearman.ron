@@ -9,6 +9,7 @@
             standing_height: Some(44.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("blade_strike_fx"),
             provoked_profile: Some("kobold_spear_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "spearman"],

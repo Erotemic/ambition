@@ -13,6 +13,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("spirit_strike_fx"),
             provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "adventurer", "peaceful"],
             barks: (

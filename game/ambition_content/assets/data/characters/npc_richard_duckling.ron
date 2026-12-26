@@ -10,6 +10,8 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("honk_rebuttal"),
+            attack_vfx: Some("peck_strike_fx"),
             tags: ["story", "bird", "scientist", "science_communicator", "memeticist", "summoner", "peaceful"],
             fallback_dialogue: [
                 "That criticism lacked peer review!",

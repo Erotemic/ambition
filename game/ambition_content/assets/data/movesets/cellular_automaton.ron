@@ -1377,7 +1377,7 @@
                                             // It still flies where the pulse sends it.
                                             status: Some((kind: Freeze, duration_s: 1.2)),
                                             on_hit: None,
-                                            vfx: None,
+                                            vfx: None, depicted_by_owner: true,
                                             hit_sfx: None,
                                         ),
                                     ],

@@ -2138,7 +2138,7 @@ fn finalize_character(
     let kit = match action_set {
         // The definition authored capabilities. Nothing else gets a vote.
         Some(set) => PreparedKit::Authored {
-            moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref()),
+            moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref(), catalog_row.and_then(|row| row.attack_clip.as_deref())),
             action_set: set,
         },
         //  the question is "does the catalog know this id" (AC6.3). It was
@@ -2163,7 +2163,7 @@ fn finalize_character(
                     ActionSet::peaceful()
                 });
             PreparedKit::Authored {
-                moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref()),
+                moveset: derive_moveset(&id, &set, moveset, ranged_execution, strike_cues(catalog_row).as_ref(), catalog_row.and_then(|row| row.attack_clip.as_deref())),
                 action_set: set,
             }
         }
@@ -2525,6 +2525,7 @@ fn derive_moveset(
     authored: Option<MovesetContract>,
     execution: crate::brain::RangedExecution,
     cues: Option<&crate::actor::character_catalog::CharacterCues>,
+    attack_clip: Option<&str>,
 ) -> MovesetContract {
     //  THE LOW CRATE'S, not this monolith's. This read
     // `crate::combat::moveset::build_actor_moveset`, and `ambition_combat`
@@ -2540,13 +2541,16 @@ fn derive_moveset(
         crate::brain::RangedExecution::ChargedProjectile => None,
         crate::brain::RangedExecution::MovesetVerb => action_set.ranged.as_ref(),
     };
-    let derived = crate::moveset_prefabs::build_actor_moveset(
+    let mut derived = crate::moveset_prefabs::build_actor_moveset(
         None,
         action_set.melee.as_ref(),
         ranged,
         action_set.special.as_ref(),
     )
     .unwrap_or_default();
+    if let Some(clip) = attack_clip {
+        crate::moveset_prefabs::show_strikes_as(clip, &mut derived);
+    }
     let mut moveset = owned_by_execution(id, overlay_authored_moves(derived, authored), execution);
     // The character's own sounds on its strikes, its authored moves' too.
     if let Some(cues) = cues {

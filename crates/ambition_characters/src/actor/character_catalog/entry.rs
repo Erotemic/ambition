@@ -795,20 +795,27 @@ pub struct CharacterCatalogEntry {
     /// dialogue. These are authoring defaults rather than immutable canon.
     #[serde(default)]
     pub fallback_dialogue: Vec<String>,
-    /// The sheet this character's melee draws its swing from. `None` means
-    /// UNAUTHORED, which is a real authored answer and not a gap to paper over.
+    /// The sheet this character's melee draws its swing from. `None` takes the
+    /// sheet of the character's kit ([`ActionSetPreset::attack_vfx`]). When the
+    /// kit has none either, the attack is UNAUTHORED, which is a real authored
+    /// answer and not a gap to paper over.
     ///
     /// Several characters MAY name the same sheet; that is sharing, and it is
     /// fine as long as their polygons are compatible. What is not fine is
     /// inheriting one by default, which is why the default is `None`.
     ///
-    /// `None` does not mean invisible. A body with no authored attack VFX
+    /// Unauthored does not mean invisible. A body with no authored attack VFX
     /// draws its hit volume directly, as a translucent shape, so an unauthored
     /// attack is legible in play instead of silent — see
     /// `ambition_render`'s unauthored-volume pass. An unresolvable id is a
     /// different thing entirely and is reported, not defaulted.
     #[serde(default)]
     pub attack_vfx: Option<String>,
+    /// The row of its sheet that shows its kit's blow, for a sheet that has no
+    /// `attack_side` (`cleave`). Without it such a character strikes standing
+    /// still. A move it authors names its own clip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_clip: Option<String>,
     /// Gameplay sprite tuning (collision scale / sample inset / feet
     /// anchor override). `None` = defaults. Replaces the old
     /// hardcoded `*_SHEET` statics in `character_sprites/sheets.rs` (that <!-- cite-ok: records a path that is GONE; naming it is the point -->
@@ -1438,6 +1445,10 @@ pub struct ActionSetPreset {
     pub ranged: Option<RangedPreset>,
     #[serde(default)]
     pub special: Option<crate::brain::SpecialActionSpec>,
+    /// The sheet that shows this kit's melee: a bite for a kit that bites. A
+    /// character's own [`CharacterCatalogEntry::attack_vfx`] wins over it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_vfx: Option<String>,
 }
 
 /// Top-level RON shape: brain presets + action-set presets + the

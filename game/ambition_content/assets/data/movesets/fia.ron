@@ -104,9 +104,9 @@
                                 ]),
                                 (start_s: 0.1167, end_s: 0.2333, tag: Active, motion_scale: 0.9, volumes: [
                                     (shape: Rect(offset: (19.0, 13.0), half_extents: (16.0, 10.0)),
-                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6))),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6)), depicted_by_owner: true),
                                     (shape: Rect(offset: (-13.0, 14.0), half_extents: (14.0, 10.0)),
-                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6))),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6)), depicted_by_owner: true),
                                 ]),
                                 (start_s: 0.2333, end_s: 0.33, tag: Recovery, motion_scale: 0.9),
                             ],

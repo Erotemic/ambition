@@ -10,6 +10,7 @@
             standing_height: Some(34.0),
             composition: None,
             default_action_set: "searchlight_crawler_strike",
+            attack_clip: Some("strike"),
             locomotion: Some((
                 run_speed: 150.0,
                 move_style: Walk,

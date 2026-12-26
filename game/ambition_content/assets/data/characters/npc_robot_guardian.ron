@@ -9,6 +9,7 @@
             standing_height: Some(68.0),
             default_brain: "melee_brute_brute",
             default_action_set: "brute_lunge",
+            attack_vfx: Some("servo_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             tags: ["robot"],
             hall_dialogue_id: Some("hall_npc_robot_guardian"),

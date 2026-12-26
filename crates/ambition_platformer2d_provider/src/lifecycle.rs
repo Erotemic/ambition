@@ -109,6 +109,7 @@ impl Plugin for PlatformerProviderRuntimePlugin {
         let gate = app.world_mut().register_system(candidate_session_gate);
         app.insert_resource(CandidateSessionGateEvaluator(gate));
         app.init_resource::<PlatformerStreamingReadiness>()
+            .init_resource::<OpenPreparationRequests>()
             .init_resource::<crate::SessionContentsCatalog>()
             .init_resource::<PreparedPlatformerSessions>()
             .init_resource::<CandidateSessionSlot>()
@@ -144,6 +145,10 @@ impl Plugin for PlatformerProviderRuntimePlugin {
             .add_systems(
                 Update,
                 (
+                    collect_preparation_requests
+                        .run_if(on_message::<ShellEvent>)
+                        .before(PlatformerPreparationSet)
+                        .in_set(AmbitionLoadSet::Contributors),
                     update_streamable_packed_sfx.in_set(AmbitionLoadSet::Contributors),
                     cleanup_prepared_platformer_sessions
                         .after(PlatformerPreparationSet)
@@ -3689,44 +3694,58 @@ fn a_native_birth_kit_reaches_the_prepared_content_identity() {
 
 }
 
-/// True when the shell requested preparation for `experience_id` this frame —
-/// the run gate that keeps a provider's session-world source from building
-/// worlds on frames nobody asked for.
+/// The preparation requests that no provider has answered.
+///
+/// A provider whose world takes many frames to build leaves its request here
+/// until the world is ready ([`crate::PlatformerExperienceAuthoring::install_when`]).
+/// A transaction that ends before that leaves with its
+/// [`ShellEvent::TransactionEnded`], so a late world never answers it.
+#[derive(Resource, Default)]
+pub(crate) struct OpenPreparationRequests(Vec<ProviderLoadTransaction>);
+
+/// Keep [`OpenPreparationRequests`] in step with the shell.
+pub(crate) fn collect_preparation_requests(
+    mut events: MessageReader<ShellEvent>,
+    mut open: ResMut<OpenPreparationRequests>,
+) {
+    for event in events.read() {
+        match event {
+            ShellEvent::PreparationRequested(transaction) => open.0.push(transaction.clone()),
+            ShellEvent::TransactionEnded { barrier, .. } => {
+                open.0.retain(|transaction| transaction.barrier != *barrier);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// True while a preparation request for `experience_id` is open: the run gate
+/// that keeps a provider's session-world source from building worlds on frames
+/// nobody asked for.
 pub(crate) fn preparation_requested(
     experience_id: String,
-) -> impl FnMut(MessageReader<ShellEvent>) -> bool {
-    move |mut events: MessageReader<ShellEvent>| {
-        events.read().any(|event| {
-            matches!(
-                event,
-                ShellEvent::PreparationRequested(transaction)
-                    if transaction.experience_id.as_str() == experience_id
-            )
-        })
+) -> impl FnMut(Res<OpenPreparationRequests>) -> bool {
+    move |open: Res<OpenPreparationRequests>| {
+        open.0.iter().any(|transaction| transaction.experience_id.as_str() == experience_id)
     }
 }
 
 /// The shared preparation system body: piped after a provider's session-world
-/// source (tagged with its experience id), it gives every matching transaction
-/// an owned copy of that authored world value, or fails its world preparation
+/// source (tagged with its experience id), it takes every matching open
+/// transaction and gives it an owned copy of that authored world value, or fails its world preparation
 /// with the source's refusal.
 pub(crate) fn prepare_requested_sessions(
     In((experience_id, source)): In<(String, Result<PreparedPlatformerSource, WorldRefusal>)>,
-    mut events: MessageReader<ShellEvent>,
+    mut open: ResMut<OpenPreparationRequests>,
     mut preparation: PlatformerPreparation,
 ) {
-    for event in events.read() {
-        let ShellEvent::PreparationRequested(transaction) = event else {
-            continue;
-        };
-        if transaction.experience_id.as_str() != experience_id {
-            continue;
-        }
+    let requested = |transaction: &mut ProviderLoadTransaction| transaction.experience_id.as_str() == experience_id;
+    for transaction in open.0.extract_if(.., requested) {
         match &source {
             Ok(source) => {
-                preparation.prepare(transaction, source.clone());
+                preparation.prepare(&transaction, source.clone());
             }
-            Err(refusal) => preparation.refuse_world(transaction, refusal),
+            Err(refusal) => preparation.refuse_world(&transaction, refusal),
         }
     }
 }

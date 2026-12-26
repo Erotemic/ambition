@@ -16,6 +16,7 @@ use ambition_asset_manager::platformer_assets::{
 use ambition_asset_manager::{AssetManifest, AssetProfile};
 
 use ambition_platformer2d_world::world_manifest::{WorldManifest, WorldSource};
+use bevy::tasks::AsyncComputeTaskPool;
 use super::project::LdtkProject;
 
 impl LdtkProject {
@@ -213,7 +214,8 @@ fn parse_world_text(text: &str, source: &WorldSource) -> Result<LdtkProject, Str
 /// tagged with that secondary's id ([`LdtkLevel::world_source`]). Per row:
 /// prefer the catalog's on-disk copy; fall back to the row's embedded text;
 /// skip (secondaries are optional) when neither is available. Malformed
-/// files log a warning and the primary keeps booting.
+/// files log a warning and the primary keeps booting. The files are read side
+/// by side and appended in manifest order.
 ///
 /// [`LdtkLevel::world_source`]: super::project::LdtkLevel::world_source
 fn merge_secondary_worlds(
@@ -222,37 +224,34 @@ fn merge_secondary_worlds(
     manifest: &WorldManifest,
 ) {
     tag_world_source(project, manifest.primary().id.as_str());
-    for source in manifest.secondaries() {
-        if let Ok(resolved) = catalog.resolve(&source.id) {
-            if let Some(local) = resolved.location.as_local_path() {
-                if local.exists() {
-                    match LdtkProject::load_from_path(local) {
-                        Ok(secondary) => {
-                            append_levels(project, secondary, source.id.as_str());
-                        }
-                        Err(error) => {
-                            eprintln!(
-                                "LDtk warning: could not load secondary world '{}' from {}: \
-                                 {error}; continuing without it",
-                                source.id,
-                                local.display()
-                            );
-                        }
-                    }
-                    continue;
-                }
+    let sources: Vec<&WorldSource> = manifest.secondaries().collect();
+    let loaded: Vec<Option<Result<LdtkProject, String>>> = match AsyncComputeTaskPool::try_get() {
+        Some(pool) => pool.scope(|scope| {
+            for &source in &sources {
+                scope.spawn(async move { load_secondary(source, catalog) });
             }
-        }
-        // No usable on-disk copy — embedded fallback (static profiles),
-        // else skip: secondaries are optional so a partial checkout boots.
-        let Some(text) = source.embedded_text else {
-            continue;
-        };
-        match parse_world_text(text, source) {
-            Ok(secondary) => append_levels(project, secondary, source.id.as_str()),
-            Err(error) => eprintln!("LDtk warning: {error}; continuing without it"),
+        }),
+        None => sources.iter().map(|source| load_secondary(source, catalog)).collect(),
+    };
+    for (source, secondary) in sources.into_iter().zip(loaded) {
+        match secondary {
+            Some(Ok(secondary)) => append_levels(project, secondary, source.id.as_str()),
+            Some(Err(error)) => eprintln!("LDtk warning: {error}; continuing without it"),
+            None => {}
         }
     }
+}
+
+/// One secondary world: its on-disk copy, else its embedded text, else `None`.
+fn load_secondary(source: &WorldSource, catalog: &Platformer2dAssetCatalog) -> Option<Result<LdtkProject, String>> {
+    if let Ok(resolved) = catalog.resolve(&source.id) {
+        if let Some(local) = resolved.location.as_local_path().filter(|local| local.exists()) {
+            return Some(LdtkProject::load_from_path(local).map_err(|error| {
+                format!("could not load secondary world '{}' from {}: {error}", source.id, local.display())
+            }));
+        }
+    }
+    Some(parse_world_text(source.embedded_text?, source))
 }
 
 fn tag_world_source(project: &mut LdtkProject, source_id: &str) {

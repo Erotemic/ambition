@@ -1,6 +1,7 @@
 //! Authored provider identity: what an experience declares before any session
 //! exists, and the one registration call that installs the shared lifecycle.
 
+use bevy::ecs::schedule::SystemCondition;
 use bevy::prelude::*;
 
 use ambition_game_shell::{
@@ -237,17 +238,44 @@ impl PlatformerExperienceAuthoring {
         S: IntoSystem<(), Out, Marker>,
         Out: IntoPreparedSource,
     {
+        let source = self.register_source(app, source);
+        app.add_systems(Update, source);
+    }
+
+    /// [`install`](Self::install) for a provider whose world takes many frames
+    /// to build. A request stays open, and its load stays in progress, until
+    /// `ready` is true; `source` runs in that update. The provider starts the
+    /// build itself, before [`PlatformerPreparationSet`](lifecycle::PlatformerPreparationSet).
+    pub fn install_when<S, Out, Marker, ReadyMarker>(
+        self,
+        app: &mut App,
+        source: S,
+        ready: impl SystemCondition<ReadyMarker>,
+    ) where
+        S: IntoSystem<(), Out, Marker>,
+        Out: IntoPreparedSource,
+    {
+        let source = self.register_source(app, source);
+        app.add_systems(Update, source.run_if(ready));
+    }
+
+    fn register_source<S, Out, Marker>(
+        self,
+        app: &mut App,
+        source: S,
+    ) -> bevy::ecs::schedule::ScheduleConfigs<bevy::ecs::system::ScheduleSystem>
+    where
+        S: IntoSystem<(), Out, Marker>,
+        Out: IntoPreparedSource,
+    {
         self.register(app);
         let experience_id = self.experience_id.clone();
         let tag = move |In(world): In<Out>| (experience_id.clone(), world.into_prepared_source());
-        app.add_systems(
-            Update,
-            source
-                .pipe(tag)
-                .pipe(crate::lifecycle::prepare_requested_sessions)
-                .run_if(crate::lifecycle::preparation_requested(self.experience_id))
-                .in_set(lifecycle::PlatformerPreparationSet),
-        );
+        source
+            .pipe(tag)
+            .pipe(crate::lifecycle::prepare_requested_sessions)
+            .run_if(crate::lifecycle::preparation_requested(self.experience_id))
+            .in_set(lifecycle::PlatformerPreparationSet)
     }
 
     /// Authoring-only registration: experience, route, authored catalogs, and
@@ -262,6 +290,7 @@ impl PlatformerExperienceAuthoring {
         // SystemParam validation failures.
         app.init_resource::<PlatformerAuthoredCatalogRegistry>()
             .init_resource::<PlatformerStreamingReadiness>()
+            .init_resource::<lifecycle::OpenPreparationRequests>()
             .init_resource::<crate::SessionContentsCatalog>();
         if !app.is_plugin_added::<PlatformerProviderRuntimePlugin>() {
             app.add_plugins(PlatformerProviderRuntimePlugin);

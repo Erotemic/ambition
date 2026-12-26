@@ -129,7 +129,7 @@ pub struct PreparedSeat {
     pub definition: PreparedCharacterDefinition,
     /// The owned pre-spawn cluster, built from the character authorities
     /// during preparation and never re-derived.
-    pub seed: ambition_body_seed::ActorClusterSeed,
+    pub seed: ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed,
     /// The body box this fighter was resolved to occupy.
     pub body_px: Vec2,
     pub faction: ambition_characters::actor::ActorFaction,
@@ -701,7 +701,7 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
 
         // The authored physical identity, read through `PhysicalBaseline`
         // like the exploration player.
-        let baseline = ambition_body_seed::PhysicalBaseline::of(&sprite_content, definition);
+        let baseline = ambition_platformer2d_actor_spawn::body_seed::PhysicalBaseline::of(&sprite_content, definition);
         // `hint_px` is only a hint: for a named catalog character,
         // `ActorClusterSeed::new_peaceful_npc_in` resizes to the authored
         // sprite's collision, and `seat.body_px` reads that size back.
@@ -740,7 +740,7 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
         // A seat attacks through its moves. Its character may be a hazard to
         // touch in the game it comes from; in a match its touch costs nothing.
         body.contact_damage = None;
-        let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+        let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
             authored_sheets,
             body_id.clone(),
             body,

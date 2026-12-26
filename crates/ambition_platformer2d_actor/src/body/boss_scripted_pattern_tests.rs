@@ -527,7 +527,7 @@ fn boss_motion_respects_world_collision_against_a_wall() {
     // `integrate_sim_bodies` → `ActorMut::update`, direct-velocity). This
     // exercises the flight-limb wall-collision sweep — the same guard the old
     // bespoke float had — over the REAL integration a boss now uses.
-    let mut seed = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "test_warden",
         "Clockwork Warden",
         aabb,
@@ -544,7 +544,7 @@ fn boss_motion_respects_world_collision_against_a_wall() {
     seed.config.tuning.flight_direct_velocity = true;
     // A floating boss: is_aerial forces flight into the body's movement kit.
     seed.body =
-        ambition_body_seed::ActorBody::from_abilities(ambition_platformer2d_core::AbilitySet::classic_actor(), true, seed.kin.size());
+        ambition_platformer2d_actor_spawn::body_seed::ActorBody::from_abilities(ambition_platformer2d_core::AbilitySet::classic_actor(), true, seed.kin.size());
     let behavior = BossBehaviorProfile::clockwork_warden();
     // World: a wall at x=400 blocks any rightward chase past it.
     let world = ae::World::new(

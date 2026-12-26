@@ -3,7 +3,7 @@
 //! The body's explicit motion model selects its physics policy. This module
 //! supplies live movement and contact behavior for the body seed's ECS view.
 
-use ambition_body_seed::clusters::ActorMut;
+use ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut;
 use super::*;
 use ambition_combat::events::{
     HitEvent, HitKnockback, HitKnockbackMagnitude, HitMode, HitSource,
@@ -33,7 +33,7 @@ pub(crate) fn fallback_movement_tuning(
 
 /// Simulation behavior layered over the spawn crate's mutable actor view.
 ///
-/// `ambition_body_seed` owns `ActorMut`. This kernel owns its live movement
+/// `ambition_platformer2d_actor_spawn::body_seed` owns `ActorMut`. This kernel owns its live movement
 /// and action behavior. The extension keeps the seed independent of execution.
 pub(crate) trait ActorMutIntegrationExt {
     #[allow(clippy::too_many_arguments)]
@@ -525,7 +525,7 @@ impl ContactAttack {
 
 #[cfg(test)]
 pub(crate) trait SeedActorIntegrationTestExt:
-    ambition_body_seed::clusters::SeedActorMut
+    ambition_platformer2d_actor_spawn::body_seed::clusters::SeedActorMut
 {
     /// One integration tick over a pre-spawn seed, with optional runtime inputs
     /// defaulted exactly as the historical actor-movement scratch harness did.
@@ -565,7 +565,7 @@ pub(crate) trait SeedActorIntegrationTestExt:
 }
 
 #[cfg(test)]
-impl SeedActorIntegrationTestExt for ambition_body_seed::ActorClusterSeed {}
+impl SeedActorIntegrationTestExt for ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed {}
 
 #[cfg(test)]
 mod body_box_tests;

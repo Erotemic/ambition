@@ -46,7 +46,7 @@ fn spawn_hostile_actor(app: &mut App) -> bevy::prelude::Entity {
     app.init_resource::<ambition_sprite_sheet::SpriteContent>();
     let sprite_content = app.world().resource::<ambition_sprite_sheet::SpriteContent>().clone();
     let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0));
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "kernel_guide".to_string(),
         "Kernel Guide".to_string(),
         aabb,
@@ -991,7 +991,7 @@ fn spawn_talkable_npc_with_threshold(
             brain_override: None,
         },
     );
-    let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
         "alice",
         "Alice",
         aabb,
@@ -1567,7 +1567,7 @@ fn spawn_shielding_actor(app: &mut App, shield_raised: bool) -> bevy::prelude::E
     app.init_resource::<ambition_sprite_sheet::SpriteContent>();
     let sprite_content = app.world().resource::<ambition_sprite_sheet::SpriteContent>().clone();
     let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0));
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut enemy = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "guard".to_string(),
         "Guard".to_string(),
         aabb,

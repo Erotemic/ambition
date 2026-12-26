@@ -42,11 +42,11 @@ story that we can trust.
    morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
    Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
    whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
-4. **Make the dependency chain shorter.** The longest one is 21 packages, from 23 (2026-12-25, each
-   workspace package counted, the tools too). The sprite sheets no longer need the world: `RoomMetadata`
-   is in the core crate, and the renderer answers for authored rooms. Only four links shorten it now
-   (`actor` to `construction` to `actor_spawn` to `body_seed` to `combat`). Each is a true use, and the
-   smallest is about 70 files. Join two crates when that makes the graph clearer. Do not carve only
+4. **Make the dependency chain shorter.** The longest one is 20 packages, from 23 (2026-12-25, each
+   workspace package counted, the tools too). The sprite sheets no longer need the world, and the body seed is a
+   module of `ambition_platformer2d_actor_spawn`: nine of its ten users used that crate too. Only three links
+   shorten it now (`actor` to `construction` to `actor_spawn` to `combat`), and each joins or cuts a large crate
+   for one package. Join two crates when that makes the graph clearer. Do not carve only
    because a crate is large.
 5. **Reduce what the VM can count.** See the numbers below. Next: the art of a wide room by distance
    ([stage 6](../engine/belt-frame-cost.md)).

@@ -248,9 +248,9 @@ fn aerial_actors_crowd_at_a_wider_radius_than_ground() {
     );
 }
 
-fn burning_shark_enemy(sprite_content: &ambition_sprite_sheet::SpriteContent) -> ambition_body_seed::ActorClusterSeed {
+fn burning_shark_enemy(sprite_content: &ambition_sprite_sheet::SpriteContent) -> ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed {
     let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(126.0, 52.0));
-    let mut seed = ambition_body_seed::ActorClusterSeed::new(&sprite_content,
+    let mut seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new(&sprite_content,
         "burning_shark".to_string(),
         "Burning Shark".to_string(),
         aabb,

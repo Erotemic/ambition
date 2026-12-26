@@ -5,7 +5,7 @@
 
 use ambition_platformer2d_core::snapshot::{put_bool, put_u32, SnapshotCursor};
 
-use crate::ActorMotionPath;
+use crate::body_seed::ActorMotionPath;
 
 impl SnapshotCursor for ActorMotionPath {
     fn encode_cursor(&self, out: &mut Vec<u8>) {

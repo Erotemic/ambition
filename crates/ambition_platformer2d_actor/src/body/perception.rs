@@ -1406,7 +1406,7 @@ fn ground_stop_distance(motion_model: &ae::MotionModel, vel: ae::Vec2, gravity_d
 /// won each argument.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn perception_body_for(
-    body: &ambition_body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
+    body: &ambition_platformer2d_actor_spawn::body_seed::clusters::ActorClusterQueryDataReadOnlyItem<'_, '_>,
     faction: ActorFaction,
     gravity_down: ae::Vec2,
     action_set: Option<&ambition_characters::brain::ActionSet>,

@@ -172,15 +172,15 @@ fn realize_seat(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // keep its archetype's rather than be overwritten with the ambient 1.0.
     // Health and geometry are already on the seed, so this is all the boundary
     // has left to do.
-    ambition_body_seed::PhysicalBaseline::of(&sprite_content, &seat.definition).apply_to_body(
-        ambition_body_seed::BaselineBoundary::Construction,
+    ambition_platformer2d_actor_spawn::body_seed::PhysicalBaseline::of(&sprite_content, &seat.definition).apply_to_body(
+        ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Construction,
         &mut commands.entity(body),
         None,
         // The weight rode the SEED (`seat.body_weight`), the way health and
         // geometry did — this boundary has only the mass left to write.
         None,
         None,
-        ambition_body_seed::PhysicalRetraction::NONE,
+        ambition_platformer2d_actor_spawn::body_seed::PhysicalRetraction::NONE,
     );
     // removing `RecharacterizeBody` silences the PERSONA derive and nothing else.
     // `project_prepared_character_definitions` is a SECOND template observer, it fires on
@@ -195,7 +195,7 @@ fn realize_seat(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // character's overlaid with the match's override — so the grant must not
     // write the kit, but must do everything else and stamp BOTH records.
     ambition_platformer2d_actor_spawn::grant_prepared_character_body(&sprite_content,
-                ambition_body_seed::BaselineBoundary::Construction,
+                ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Construction,
         &mut ambition_platformer2d_shared_tangle::construction::EntityScope::new(commands, body),
         &seat.definition,
         cast_generation,

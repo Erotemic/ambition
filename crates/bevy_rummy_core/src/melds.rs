@@ -29,7 +29,7 @@ impl Layout {
     /// The best layout of `hand`: the fewest points loose.
     pub fn best(hand: &[Card]) -> Self {
         let mut hand = hand.to_vec();
-        hand.sort_by_key(|card| (card.suit.index(), low(*card)));
+        hand.sort_by_key(|card| (card.suit, low(*card)));
         let melds = melds_in(&hand);
         let mut best = Layout { melds: Vec::new(), loose: hand.clone() };
         let mut least = best.loose_points();
@@ -43,7 +43,7 @@ impl Layout {
             }
         });
         // The dearest loose card is the last: the one a player thinks of first.
-        best.loose.sort_by_key(|card| (low(*card), card.suit.index()));
+        best.loose.sort_by_key(|card| (low(*card), card.suit));
         best
     }
 

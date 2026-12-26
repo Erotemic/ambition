@@ -137,7 +137,7 @@ fn prepared_route(path: &ambition_platformer2d_core::KinematicPath, path_id: &st
 /// SAME bundle the player nests), so the per-frame integration borrows them as
 /// the non-kinematics half of a `BodyClustersMut` view exactly like the player.
 /// `ActorBody` only holds the scratch while a [`ActorClusterSeed`] is being
-/// assembled (so [`Self::from_caps`] can derive the ability mask before the
+/// assembled (so `from_caps` can derive the ability mask before the
 /// entity exists); [`ActorClusterSeed::into_components`] then explodes it into
 /// the real components.
 #[derive(Clone, Debug)]
@@ -453,7 +453,7 @@ impl ActorClusterSeed {
         // `sanic` (who authors one hit point and no locomotion) with the
         // unauthored default of 4, and left the persona derive to correct it a
         // tick later. The same holds for the weight and the death traits below.
-        let physical = prepared_character.map(|prepared| crate::PhysicalBaseline::of(&sprite_content, prepared));
+        let physical = prepared_character.map(|prepared| crate::body_seed::PhysicalBaseline::of(&sprite_content, prepared));
         let max_health = physical.map_or(
             ambition_characters::actor::DEFAULT_UNAUTHORED_BODY_HEALTH,
             |physical| {

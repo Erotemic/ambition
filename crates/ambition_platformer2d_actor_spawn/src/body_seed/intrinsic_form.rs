@@ -159,7 +159,7 @@ mod tests {
     }
 
     fn built(form: IntrinsicForm) -> Live {
-        let body = crate::ActorBody::from_abilities(form.abilities, form.free_flight, ambition_platformer2d_core::Vec2::ONE);
+        let body = crate::body_seed::ActorBody::from_abilities(form.abilities, form.free_flight, ambition_platformer2d_core::Vec2::ONE);
         Live {
             base: body.0.abilities.abilities,
             surface: ActorSurfaceState { surface_normal: ambition_platformer2d_core::Vec2::new(0.0, -1.0), gravity_scale: form.gravity_scale() },

@@ -81,7 +81,7 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     // edits only that domain, and the runtime contains no gameplay type paths.
     <ambition_held_items::HeldItemsDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_abilities::AbilitiesDomain as DomainDeclaration>::rollback_rows(registrar);
-    <ambition_body_seed::BodySeedDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_actor_spawn::body_seed::BodySeedDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_platformer2d_actor_spawn::ActorSpawnDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_encounter::EncounterDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_combat::CombatDomain as DomainDeclaration>::rollback_rows(registrar);

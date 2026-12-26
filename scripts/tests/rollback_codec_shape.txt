@@ -1,4 +1,3 @@
-crates/ambition_body_seed/src/snapshot_impls.rs	4	f6a58fd6b6a7c6c7
 crates/ambition_boss_encounter/src/clusters.rs	7	74d25c89ab527d86
 crates/ambition_boss_encounter/src/conduct.rs	2	335fa17331478011
 crates/ambition_characters/src/snapshot_impls.rs	492	282b5348df529594
@@ -14,6 +13,7 @@ crates/ambition_geometry/src/snapshot_impls.rs	3	e0ef1bcfa031cd62
 crates/ambition_held_items/src/release.rs	6	408c18bc7463cdf5
 crates/ambition_hit_spec/src/snapshot_impls.rs	25	be88fb4838c1b6d1
 crates/ambition_match/src/snapshot_impls.rs	86	d0d7c5197bdcc06e
+crates/ambition_platformer2d_actor_spawn/src/body_seed/snapshot_impls.rs	4	f6a58fd6b6a7c6c7
 crates/ambition_platformer2d_core/src/effects.rs	15	0832ef7bb3fc8433
 crates/ambition_platformer2d_core/src/frame/environmental_profile.rs	1	8cb767108eacb527
 crates/ambition_platformer2d_core/src/frame/material.rs	4	67dcb51a1f947910

@@ -26,7 +26,7 @@ the member lists, not the totals; a stable total can hide a moved member.
 
 ## Rules
 
-- `kit` has the most readers and consumer crates. `ambition_body_seed` and
+- `kit` has the most readers and consumer crates. `ambition_platformer2d_actor_spawn` and
   `ambition_combat` each read one coherent group, so they are the clean slices.
 - `ambition_app_tools` writes several fields into the moveset bundle. That JSON
   has a schema id. A field move changes a versioned schema.

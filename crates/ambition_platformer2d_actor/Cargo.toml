@@ -283,7 +283,6 @@ ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
 ambition_held_items = { path = "../ambition_held_items" }
-ambition_body_seed = { path = "../ambition_body_seed" }
 # ADR 0019; Stage 19.
 # The reusable projectile MODEL (E2): shot vocabulary + components + spawn pool +
 # portal transit. The sim heart retains only the victim/world/anim-woven steppers.
@@ -380,7 +379,7 @@ ambition_breakables = { path = "../ambition_breakables" }
 ambition_dev_tools = { path = "../ambition_dev_tools" }
 # Cross-crate fixtures require the test-support feature in dev builds only.
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
-ambition_body_seed = { path = "../ambition_body_seed", features = ["test-support"] }
+ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn", features = ["test-support"] }
 # The boss FIXTURES (`test_boss_catalog`, `clusters::test_support`) the
 # boss-adjacent tests here build against — damage routing, mount dissolution,
 # construction, spawn. Same reason as the line above: `#[cfg(test)]` does not

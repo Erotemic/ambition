@@ -79,7 +79,7 @@ fn combat_body_pogo_geometry_stays_entity_side() {
             brain_override: None,
         },
     );
-    let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
         "guide",
         "Guide",
         aabb,
@@ -401,7 +401,7 @@ fn interact_buffered_starts_npc_dialogue() {
             brain_override: None,
         },
     );
-    let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_peaceful_npc(&sprite_content,
         "guide",
         "Guide",
         npc_aabb,

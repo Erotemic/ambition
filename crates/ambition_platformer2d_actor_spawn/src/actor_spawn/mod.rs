@@ -233,7 +233,7 @@ pub(super) struct EnemyActorSpawnPlan {
     entity_name: String,
     feature_id: String,
     feature_name: String,
-    enemy: ambition_body_seed::ActorClusterSeed,
+    enemy: crate::body_seed::ActorClusterSeed,
     ceiling_grip: bool,
     faction: ambition_characters::actor::ActorFaction,
     disposition: ambition_combat::components::ActorDisposition,
@@ -249,7 +249,7 @@ impl EnemyActorSpawnPlan {
         entity_name: impl Into<String>,
         feature_id: impl Into<String>,
         feature_name: impl Into<String>,
-        enemy: ambition_body_seed::ActorClusterSeed,
+        enemy: crate::body_seed::ActorClusterSeed,
     ) -> Self {
         let brain = self::brain_builders::enemy_default_brain(
             &enemy.config,
@@ -379,7 +379,7 @@ pub(super) struct NpcActorSpawnPlan {
     feature_name: String,
     /// Peaceful actors are the SAME unified cluster as enemies, built with
     /// peaceful tuning + a `Passive`/`Patrol` AI brain.
-    seed: ambition_body_seed::ActorClusterSeed,
+    seed: crate::body_seed::ActorClusterSeed,
     interactable: ambition_interaction::Interactable,
     brain: ambition_characters::brain::Brain,
     /// The explicit brain binding (default preset + current selection) and the
@@ -469,7 +469,7 @@ impl NpcActorSpawnPlan {
         let provoked_baseline = authored_kit
             .cloned()
             .unwrap_or_else(ambition_characters::brain::ActionSet::peaceful);
-        let seed = ambition_body_seed::ActorClusterSeed::new_peaceful_npc_in(&sprite_content,
+        let seed = crate::body_seed::ActorClusterSeed::new_peaceful_npc_in(&sprite_content,
             authored_sheets,
             Some(prepared),
             id.clone(),
@@ -749,7 +749,7 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
     // fact, and the copy did not agree ("Slop Lurker" for the character "Ai
     // Slop").
     let name = body.display_name.to_string();
-    let mut enemy = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+    let mut enemy = crate::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
         authored_sheets,
         id.clone(),
         body,
@@ -907,7 +907,7 @@ pub fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet
         scope.insert(ambition_characters::actor::CarriedGoods(definition.goods.clone()));
     }
     crate::character_body::grant_prepared_character_body(&sprite_content,
-                ambition_body_seed::BaselineBoundary::Construction,
+                crate::body_seed::BaselineBoundary::Construction,
         &mut scope.entity_scope(),
         definition,
         generation,
@@ -1028,7 +1028,7 @@ pub fn spawn_enemy_with_faction_into(sprite_content: &ambition_sprite_sheet::Spr
                 ),
             }
         }
-        let mut enemy = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+        let mut enemy = crate::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
             authored_sheets,
             plan.context().feature_id.to_string(),
             body,
@@ -1378,7 +1378,7 @@ fn defeat_drops_of(source: &str, reward: &ambition_platformer2d_world::rooms::Pi
 }
 
 /// Construct the same physical envelope that body integration publishes.
-fn built_footprint(seed: &ambition_body_seed::ActorClusterSeed) -> CenteredAabb {
+fn built_footprint(seed: &crate::body_seed::ActorClusterSeed) -> CenteredAabb {
     let mut footprint = CenteredAabb::from_center_size(seed.kin.pos, seed.kin.size());
     ambition_combat::body_geometry::publish_body_footprint(
         &mut footprint,
@@ -1393,7 +1393,7 @@ fn built_footprint(seed: &ambition_body_seed::ActorClusterSeed) -> CenteredAabb 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn spawn_solo_enemy_into(
     scope: &mut RootScope,
-    enemy: ambition_body_seed::ActorClusterSeed,
+    enemy: crate::body_seed::ActorClusterSeed,
     authored: &ambition_platformer2d_world::rooms::Authored<
         ambition_platformer2d_world::rooms::EnemySpawnSpec,
     >,
@@ -1635,7 +1635,7 @@ pub fn spawn_encounter_mob_into(sprite_content: &ambition_sprite_sheet::SpriteCo
     //  AC6 removed the fallback rather than the silence.
     let mut enemy = match definition {
         Some(definition) => {
-            let enemy = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
+            let enemy = crate::body_seed::ActorClusterSeed::new_character_in(&sprite_content,
                 authored_sheets,
                 // The instance identity.  NOT the character: two goblins in one
                 // wave are two bodies, and every id-keyed index in the actor

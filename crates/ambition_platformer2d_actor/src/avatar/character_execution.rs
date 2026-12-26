@@ -6,7 +6,7 @@ use bevy::prelude::{Component, Entity, Has, Name, Res, With};
 use ambition_characters::actor::CharacterForm;
 use ambition_characters::brain::{ActionSet, RangedExecution};
 
-use ambition_body_seed::PersonaBaseline;
+use ambition_platformer2d_actor_spawn::body_seed::PersonaBaseline;
 use ambition_combat::moveset::ActorMoveset;
 use ambition_combat::worn_kit::WornKit;
 use ambition_platformer2d_core::movement::MotionModel;
@@ -281,7 +281,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             Option<&mut ambition_platformer2d_core::body_clusters::ActorSurfaceState>,
             Option<&mut ambition_combat::actor_tuning::ActorConfig>,
             Option<&mut ambition_platformer2d_core::body_clusters::BodyFlightState>,
-            Has<ambition_body_seed::FlightStatedByRole>,
+            Has<ambition_platformer2d_actor_spawn::body_seed::FlightStatedByRole>,
         ),
         ),
         WornCharacterBody,
@@ -363,7 +363,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             let incoming = registry
                 .as_deref()
                 .and_then(|registry| registry.get(id))
-                .map(|prepared| ambition_body_seed::PhysicalBaseline::of(&sprite_content, prepared));
+                .map(|prepared| ambition_platformer2d_actor_spawn::body_seed::PhysicalBaseline::of(&sprite_content, prepared));
             // A seated body's pool is the match's, as its movement is below: a
             // form's own would make each percent one of another pool.
             let mut own_health = health
@@ -383,12 +383,12 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 );
             if let Some(physical) = incoming {
                 physical.apply_to_body(
-                    ambition_body_seed::BaselineBoundary::Replacement,
+                    ambition_platformer2d_actor_spawn::body_seed::BaselineBoundary::Replacement,
                     &mut commands.entity(entity),
                     own_health.as_deref_mut(),
                     combat_tuning.as_deref_mut(),
                     None,
-                    ambition_body_seed::PhysicalRetraction::resolve(incoming, displaced),
+                    ambition_platformer2d_actor_spawn::body_seed::PhysicalRetraction::resolve(incoming, displaced),
                 );
             }
             // THE FORM'S ABILITIES (Q159): a home body is built with the base
@@ -408,12 +408,12 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             // aerial tuning, except where a role stated its own
             // (`FlightStatedByRole`). A body with
             // no record was built as this form, and has nothing to rebind.
-            let form = ambition_body_seed::IntrinsicForm::of(registry.as_deref().and_then(|registry| registry.get(id)));
+            let form = ambition_platformer2d_actor_spawn::body_seed::IntrinsicForm::of(registry.as_deref().and_then(|registry| registry.get(id)));
             if let Some(previous) = baseline.map(|baseline| baseline.form).filter(|previous| *previous != form) {
                 previous.rebind(
                     &form,
-                    ambition_body_seed::FormOwners { verbs: !is_home_body && seat.is_none(), flight: !role_flight },
-                    ambition_body_seed::FormRebindTargets {
+                    ambition_platformer2d_actor_spawn::body_seed::FormOwners { verbs: !is_home_body && seat.is_none(), flight: !role_flight },
+                    ambition_platformer2d_actor_spawn::body_seed::FormRebindTargets {
                         base: ability_base.as_deref_mut(),
                         contributions,
                         surface: surface.as_deref_mut(),
@@ -491,7 +491,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             let authored = registry
                 .as_deref()
                 .and_then(|registry| registry.get(id))
-                .and_then(|prepared| ambition_body_seed::worn_death_capabilities(&sprite_content, prepared));
+                .and_then(|prepared| ambition_platformer2d_actor_spawn::body_seed::worn_death_capabilities(&sprite_content, prepared));
             // What the previous application installed, from its record: the
             // previous id in this cast may no longer say what was applied.
             let previous_authored = baseline.is_some_and(|baseline| baseline.death_traits_applied);

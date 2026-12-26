@@ -5260,7 +5260,7 @@ fn a_candidate_that_changes_a_moveset_and_a_catalog_row_publishes_both_or_neithe
 
     // A body built after the activation, from the admitted cast alone.
     let goblin = app.world().resource::<PreparedCharacterRegistry>().get("goblin").unwrap().clone();
-    let seed = ambition_body_seed::ActorClusterSeed::new_character_in(
+    let seed = ambition_platformer2d_actor_spawn::body_seed::ActorClusterSeed::new_character_in(
         app.world().resource::<ambition_platformer2d::sprite_sheet::SpriteContent>(),
         &Default::default(),
         "goblin",

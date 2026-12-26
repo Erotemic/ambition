@@ -1,6 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush.
+**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 waits
+for a yes to T21.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -66,10 +67,11 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 3 items are left, each one piece of work. T21 waits for
-   Jon's answer. The second load of the maps is removed (175 MB of memory and 0.4 s of parsing on the VM). Measured on 4 CPUs of the VM,
-   optimized, 2026-12-26: the identity of the world costs a session start 65 ms (T24, not worth a new format), and
-   the launch decodes 3926 part tables in 600 ms (the landmarks are made there now).
+   ([structure review](../engine/structure-review.md)): 32 of 33 items are settled. The last one, T21, deletes
+   the checks of finished campaigns and waits for Jon's answer. Measured on the VM, 2026-12-26: the second load of
+   the maps cost 175 MB and 0.4 s, and is removed. The identity of the world costs a session start 65 ms (T24), and
+   a scan of the session roster at most 0.24 ms in a debug build (T20): neither is worth a change. The launch
+   decodes 3926 part tables in 600 ms on 4 CPUs.
 
 ## Story route
 

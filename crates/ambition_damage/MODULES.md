@@ -11,10 +11,11 @@
 | [`ray_jump`](src/ray_jump.rs) | A ray can start a second strike after a body takes damage. |
 | [`reception`](src/reception.rs) | Native hit decisions with identity captured at the reception cut. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declarations for health effects. |
+| [`strike`](src/strike.rs) | One strike on one body, whoever drives it. |
 | [`wallet_shield`](src/wallet_shield.rs) | Where a wallet absorbs a hit. |
 | [`wounds`](src/wounds.rs) | Who wounded a body: the identities whose hits took health from it. |
 
-_7 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_8 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

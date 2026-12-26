@@ -14,29 +14,7 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 
 | ID | Gain | Work | Confidence | Item |
 |---|---|---|---|---|
-| T13 | medium | medium | 80% | One damage road for players and creatures |
-| T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
-
-## T13. One damage road for players and creatures
-
-`crates/ambition_damage/src/lib.rs` (`handle_player_damage_events`).
-
-**Now:** creatures have a second road (`apply_actor_hit` in `actor_hit.rs`) that shares
-only `resolve_body_hit`, so a new rule must be written in both. The parameters of the
-player road are grouped (`StruckPlayer`, `Striker`, `PlayerHitRules`, `PlayerHitWriters`).
-
-**What is left:** look at one road for both kinds of body ("one body, one path"). Write
-down the differences first: the window for repeated hits, the mortality rules,
-`TurnsBlows`, `DefeatCommitted` and the floor of health. That is a design, not a refactor.
-
-## T20. Gather the session roster one time
-
-`crates/ambition_platformer2d_publication/src/construction/`. The publication of a room
-scans the whole session three times, for the actor lane, the gravity lane and the
-projection. `ScopeMember::owner` already says which transaction owns a member, so one
-gather can serve the three. Not measured, and probably small. Measure a room change in a
-full hub before this work.
 
 ## T21. Remove the checks of finished campaigns
 

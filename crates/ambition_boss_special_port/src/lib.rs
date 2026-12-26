@@ -392,18 +392,7 @@ pub struct BossDismissSummon {
 impl BossDismissSummon {
     /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
     pub fn id(&self, boss_id: &str) -> Option<String> {
-        BossSummon {
-            label: self.label.clone(),
-            serial: self.serial.clone(),
-            position: [0.0; 2],
-            half_size: [0.0; 2],
-            character_id: String::new(),
-            health: None,
-            keeps_contact_damage: false,
-            side: SummonSide::Enemy,
-            holds: Vec::new(),
-        }
-        .id(boss_id)
+        minion_id(&self.label, &self.serial, boss_id)
     }
 }
 
@@ -457,7 +446,7 @@ pub struct BossPlaceSummon {
 impl BossPlaceSummon {
     /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
     pub fn id(&self, boss_id: &str) -> Option<String> {
-        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+        minion_id(&self.label, &self.serial, boss_id)
     }
 }
 
@@ -516,7 +505,7 @@ pub struct BossPerform {
 impl BossPerform {
     /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
     pub fn id(&self, boss_id: &str) -> Option<String> {
-        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+        minion_id(&self.label, &self.serial, boss_id)
     }
 }
 
@@ -560,7 +549,7 @@ pub struct BossSizeSummon {
 impl BossSizeSummon {
     /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
     pub fn id(&self, boss_id: &str) -> Option<String> {
-        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+        minion_id(&self.label, &self.serial, boss_id)
     }
 }
 
@@ -582,16 +571,22 @@ impl BossSummon {
     /// The minion's id for the boss `boss_id`, or `None` when the label is
     /// refused.
     pub fn id(&self, boss_id: &str) -> Option<String> {
-        if self.label.is_empty() || self.label.contains(':') {
-            return None;
-        }
-        let mut id = format!("{}:{boss_id}", self.label);
-        for n in &self.serial {
-            id.push(':');
-            id.push_str(&n.to_string());
-        }
-        Some(id)
+        minion_id(&self.label, &self.serial, boss_id)
     }
+}
+
+/// The id of the minion that the boss `boss_id` summoned with this name, or
+/// `None` when the label is refused.
+fn minion_id(label: &str, serial: &[u32], boss_id: &str) -> Option<String> {
+    if label.is_empty() || label.contains(':') {
+        return None;
+    }
+    let mut id = format!("{label}:{boss_id}");
+    for n in serial {
+        id.push(':');
+        id.push_str(&n.to_string());
+    }
+    Some(id)
 }
 
 pub mod conduct;

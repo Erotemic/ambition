@@ -70,6 +70,7 @@ text, so fault A applies. That can be the map flicker of T429 and T431 (60%).
 | P11 | The grid's item description is 1.55% of the page: under 8 px on a 720p window. | 95% that it is this size |
 | P12 | The ring of a focused tab adds a 3 px border, so the tab's text box shrinks when the cursor arrives. | 88% |
 | P13 | With 9 rows on a 360 px high phone, a pause row is 10 px high. That is too small to read or to touch. | 90% |
+| P14 | Back always puts the cursor on the first row, not on the row that opened the page. The grid does it right for a page inside a page (`close_system_entry`), but not for the top list, and `ShellPauseMenu::open_page` always writes 0. | 95% |
 
 ## The steps
 
@@ -91,14 +92,17 @@ It must fail now, with the title about five times too small. For a picture,
 
 ### 1. Start at the right size
 
-- `spawn_text_line`: use `FontSize::Vh(size * PAGE_VH)`, with
-  `const PAGE_VH: f32 = 0.68`. The page is 74% of the window less the 44 px tab bar: 0.70 of a
-  1080 px window, 0.68 of 720, 0.62 of 360. The fit then corrects by 10% at most, and by nothing
-  on a common screen. Do the same in `patch_node` when `size` changes.
+- Give `BevyUiMenuView` a field `surface: Vec2`, the size of the menu's area in logical pixels.
+  The grid has it in `MenuRegion` (in split screen it is the player's part of the window, so the
+  window's own size is wrong there). The shell pause menu, the launcher and Sanic's select use the
+  window. `menu_page_size(surface)` then gives the page, with the 44 px tab bar taken off.
+- `spawn_text_line`: start at `FontSize::Px(page.y * size / 100)`. That is the exact size that the
+  fit asks for, so nothing changes in the next frame. Do the same in `patch_node` when `size`
+  changes.
 - `spawn_caption`: start at the smaller of `CONTROL_TEXT_VH` and what the box height allows,
-  `rect.h * PAGE_VH * share / 1.2`. `share` is the caption's part of the control's height: 1 in a
-  row, 2/3 and 1/3 for the label and detail of a stacked cell, 0.22 under an icon. Pass
-  `rect.h` and `share` in.
+  `page.y * rect.h / 100 * share / 1.2` px. `share` is the caption's part of the control's height:
+  1 in a row, 2/3 and 1/3 for the label and detail of a stacked cell, 0.22 under an icon.
+- `place_menu_nodes` already gives a new grid tree its area in the same frame. Leave it.
 - Only text that is too **wide** can still change after its first frame.
 
 ### 2. Keep the tree when the cursor moves
@@ -171,6 +175,9 @@ control kind, or skip `OptionChoice` in `spawn_control`, so ◀ does not share t
   cell stays as it is.
 - P8: add `image_rect: Option<(..)>` to the control's icon, and use Smash's `portrait_art`.
 - P9: the tab says what the heading says.
+- P14: `close_system_entry` finds the closed entry's row for the top list too (drop the
+  `.filter(..)`), and `open_page(None)` puts the cursor on the row of the page that it leaves. The
+  cube shares `close_system_entry` and gets this too.
 
 ## Done when
 

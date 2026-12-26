@@ -66,9 +66,10 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    Next: Jon plays the belt and says if it feels right.
 7. **Improve the structure of existing code**
-   ([structure review](../engine/structure-review.md)): 8 items are left, each one piece of work. T21 waits for
-   Jon's answer. T2, T22 and T24 can make the start faster; measure them first. T3 and T4 change
-   rollback or authored rows: one at a time, with their own test.
+   ([structure review](../engine/structure-review.md)): 6 items are left, each one piece of work. T21 waits for
+   Jon's answer. T2 and T22 can make the start faster. T4 changes rollback rows. Measured on 4 CPUs of the VM,
+   optimized, 2026-12-26: the identity of the world costs a session start 65 ms (T24, not worth a new format), and
+   the launch decodes 3926 part tables in 600 ms and makes the landmarks in 50 ms.
 
 ## Story route
 

@@ -16,10 +16,8 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 |---|---|---|---|---|
 | T2 | large | medium | 90% | Read each part table one time at launch |
 | T22 | large | medium | 85% | Do not load the Ambition maps a second time |
-| T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T13 | medium | medium | 80% | One damage road for players and creatures |
-| T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
 
@@ -49,37 +47,6 @@ order, so equal bytes give an equal digest. The test
 the module names a `build.rs` that does not exist: correct it.
 
 **Measure first:** the time of `PartTables::prepared` in a packaged build.
-
-## T3. Make the ability set a set, not 38 booleans
-
-`crates/ambition_platformer2d_core/src/abilities.rs`, `snapshot_impls.rs`,
-`crates/ambition_dev_tools/src/dev_tools/editable.rs`.
-
-**Now:** a new ability is a field, and also a line in `verb_mut`,
-`while_pose_is_held`, `union`, `intersect`, five constants, the snapshot, and the copy
-of the whole struct in the inspector. A line that is missed compiles.
-
-**Better:**
-
-```rust
-#[repr(u8)] pub enum Ability { MoveHorizontal, Jump, VariableJump, /* .. */ }
-pub struct AbilitySet(u64);
-impl AbilitySet { pub const fn has(self, a: Ability) -> bool; pub const fn with(self, a: Ability) -> Self; }
-```
-
-`union` is `|`, `intersect` is `&`, the held mask is one constant, and `verb_mut` is
-`Ability::from_name`. The inspector goes through `Ability::ALL`.
-
-**Steps, one commit each:**
-
-1. Add `Ability` and `has`, and change the 180 reads of `abilities.<flag>`. The fields
-   stay.
-2. Change the constants and the struct literals to `with`.
-3. Change the storage to `u64`, with a serde form that still reads and writes the
-   named fields: `MatchAbilities` is authored. ⛔ `fly_toggle` and `interact` are true
-   when the data does not say; keep that.
-4. Change the snapshot, raise the schema number one time, and delete the mirror in
-   `editable.rs`.
 
 ## T4. Give the actor control frame the typed edges
 
@@ -182,17 +149,3 @@ start waits for it (`startup_loading.rs`, "world data").
 
 If Jon wants painted tiles in Ambition soon, do a smaller change: install the plugin only
 when a world file has a painted layer. The reload of maps does not use this plugin.
-
-## T24. Hash the world one time, not at each session start
-
-`crates/ambition_platformer2d_provider/src/world_identity.rs`
-(`add_world_fingerprint_sections`), `content_identity.rs` (`finish`).
-
-**Now:** each start of a session copies all rooms to sort them, writes them all as one RON
-text, hashes the text two times, and keeps it. The world does not change between two
-sessions of one process. The kept text has readers only in the extension and reload roads.
-
-**Better:** make the digest where the world is built and keep it beside the `RoomSet`. Put
-that digest in the section, and make the total from the digests of the sections. ⛔ A
-reload must replace the digest with the rooms. The fingerprint changes one time, so raise
-`CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.

@@ -39,7 +39,7 @@ pub(super) fn spawn_node<Action>(
                     AmbitionMenuControl {
                         kind: MenuControlKind::Action,
                         action: Some(action.clone()),
-                        focus: focus_key_for(*rect),
+                        focus: crate::MenuFocusKey::of(MenuControlKind::Action, *rect),
                     },
                 ));
             } else {
@@ -214,7 +214,7 @@ pub(super) fn control_state<Action>(
         return None;
     };
     Some(MenuVisualState {
-        focused: focused == Some(focus_key_for(*rect)),
+        focused: focused == Some(crate::MenuFocusKey::of(*kind, *rect)),
         selected: *selected,
         disabled: action.is_none() && *kind != MenuControlKind::Scrollbar,
         dimmed: *dimmed,
@@ -328,7 +328,7 @@ fn spawn_control<Action>(
         AmbitionMenuControl {
             kind,
             action: action.clone(),
-            focus: focus_key_for(rect),
+            focus: crate::MenuFocusKey::of(kind, rect),
         },
         // The kind, not generic, so one restyle system serves every menu
         // whatever its action type.

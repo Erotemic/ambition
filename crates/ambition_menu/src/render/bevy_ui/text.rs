@@ -475,7 +475,7 @@ mod tests {
             active_tab: 0,
             page,
             surface: SURFACE,
-            focused: Some(focus_key_for(row(cursor))),
+            focused: Some(crate::MenuFocusKey::of(MenuControlKind::Action, row(cursor))),
             focused_tab: None,
         };
         if !root.is_some_and(|root| bodies.update(&mut commands, root, &view, None, None)) {

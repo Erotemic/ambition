@@ -152,17 +152,6 @@ fn to_justify(align: MenuTextAlign) -> Justify {
     }
 }
 
-/// Derive a control's stable [`MenuFocusKey`] from its rect, the same way the
-/// cube renderer does (ambition_menu_kaleidoscope). A key computed against
-/// one renderer then addresses the same control in the other.
-fn focus_key_for(rect: MenuRect) -> crate::MenuFocusKey {
-    crate::MenuFocusKey {
-        row: (rect.y * 10.0).round() as i32,
-        col: (rect.x * 10.0).round() as i32,
-        order: (rect.y * 100.0 + rect.x).round() as i32,
-    }
-}
-
 /// Absolutely-positioned [`Node`] from a normalized page rect (percent space).
 fn node_from_rect(rect: MenuRect) -> Node {
     Node {

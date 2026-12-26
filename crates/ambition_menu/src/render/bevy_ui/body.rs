@@ -165,7 +165,7 @@ fn patch_node<Action: Clone + PartialEq + Send + Sync + 'static>(
                     panel.insert(AmbitionMenuControl {
                         kind: MenuControlKind::Action,
                         action: Some(action.clone()),
-                        focus: focus_key_for(*rect),
+                        focus: crate::MenuFocusKey::of(MenuControlKind::Action, *rect),
                     });
                 }
             }
@@ -256,7 +256,7 @@ fn patch_node<Action: Clone + PartialEq + Send + Sync + 'static>(
                 control.insert(AmbitionMenuControl {
                     kind: *kind,
                     action: action.clone(),
-                    focus: focus_key_for(*rect),
+                    focus: crate::MenuFocusKey::of(*kind, *rect),
                 });
             }
             true

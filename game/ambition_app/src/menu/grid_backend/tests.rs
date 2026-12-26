@@ -484,9 +484,9 @@ fn cursor_focus_key_matches_a_rendered_control() {
     // action maps back to the gun-sword slot — i.e. it addresses a real tagged control.
     let rows = system_rows_with_quality_prompt(&model, None, None);
     let matching = items.nodes.iter().any(|n| {
-        matches!(n, MenuNode::Control { rect, action: Some(a), .. }
+        matches!(n, MenuNode::Control { rect, kind, action: Some(a), .. }
             if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(crate::menu::model::flat_cell("gunsword"))
-                && focus_key_for(*rect) == key)
+                && MenuFocusKey::of(*kind, *rect) == key)
     });
     assert!(
         matching,

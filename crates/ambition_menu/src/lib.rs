@@ -786,6 +786,21 @@ pub struct MenuFocusKey {
     pub order: i32,
 }
 
+impl MenuFocusKey {
+    /// The key of the control at `rect`. Each renderer and each host makes its
+    /// keys here, so a cursor key addresses the same control in all of them.
+    ///
+    /// A step zone (`OptionChoice`) can lie on the left edge of its row. Its
+    /// own `order` keeps the two apart.
+    pub fn of(kind: MenuControlKind, rect: MenuRect) -> Self {
+        Self {
+            row: (rect.y * 10.0).round() as i32,
+            col: (rect.x * 10.0).round() as i32,
+            order: (rect.y * 100.0 + rect.x).round() as i32 + i32::from(kind == MenuControlKind::OptionChoice),
+        }
+    }
+}
+
 /// ECS component attached to rendered controls.
 ///
 /// Controls in the world carry their semantic action and kind as components,

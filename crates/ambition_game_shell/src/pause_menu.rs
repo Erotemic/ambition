@@ -21,7 +21,7 @@ use ambition_menu::render::bevy_ui::{
     BevyUiMenuTabSpec, BevyUiMenuView, MenuWindow,
 };
 use ambition_menu::{
-    MenuActionActivated, MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
+    MenuActionActivated, MenuColor, MenuControlKind, MenuFocusKey, MenuPageModel, MenuRect, MenuTextAlign,
 };
 use ambition_platformer2d_shared_tangle::schedule::GameMode;
 use ambition_platformer2d_shared_tangle::lifecycle::{LocalMenuPauseVotes, MenuPauseHold, MenuPauseRoster, NetworkMenuPause, SessionScopeId};
@@ -733,13 +733,14 @@ fn render_shell_pause_menu(
     );
     let row_span = if view_model.scroll_page.is_some() { ROWS_SPAN - 9.0 } else { ROWS_SPAN };
     let row_height = row_height_that_fits(row_span, ROW_GAP, view_model.rows.len(), 10.0);
+    let row = |index: usize| MenuRect::new(28.0, ROWS_TOP + index as f32 * (row_height + ROW_GAP), 44.0, row_height);
     for (index, (entry, label, value)) in view_model.rows.iter().enumerate() {
         page.control(
-            MenuRect::new(28.0, ROWS_TOP + index as f32 * (row_height + ROW_GAP), 44.0, row_height),
+            row(index),
             MenuControlKind::Action,
             label.clone(),
             Some(value.clone()),
-            view_model.focused == index,
+            false,
             false,
             Some(entry.clone()),
         );
@@ -776,7 +777,7 @@ fn render_shell_pause_menu(
         active_tab: 0,
         page: &page,
         surface: window.surface(),
-        focused: None,
+        focused: Some(MenuFocusKey::of(MenuControlKind::Action, row(view_model.focused))),
         focused_tab: None,
     };
     let font = menu_font.as_deref().and_then(|font| font.0.as_ref());

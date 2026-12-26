@@ -78,7 +78,7 @@ fn sample_page() -> (MenuPageModel<Page, Action>, MenuFocusKey) {
     );
     // A scrolling scrollbar (size < 1 → thumb drawn).
     page.scrollbar(MenuRect::new(92.0, 20.0, 4.0, 60.0), 0.25, 0.5);
-    let focus0 = focus_key_for(r0);
+    let focus0 = MenuFocusKey::of(MenuControlKind::Action, r0);
     (page, focus0)
 }
 
@@ -189,7 +189,7 @@ fn controls_present_tagged_with_action_and_focus_key() {
         .unwrap();
     assert_eq!(
         item.focus,
-        focus_key_for(MenuRect::new(10.0, 20.0, 30.0, 8.0))
+        MenuFocusKey::of(MenuControlKind::Action, MenuRect::new(10.0, 20.0, 30.0, 8.0))
     );
 }
 
@@ -771,7 +771,7 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
     });
     app.update();
 
-    let (key_a, key_b) = (focus_key_for(a), focus_key_for(b));
+    let (key_a, key_b) = (MenuFocusKey::of(MenuControlKind::Action, a), MenuFocusKey::of(MenuControlKind::Action, b));
     assert_ne!(key_a, key_b, "the two rows must be distinguishable at all");
     let row = |app: &mut App, key: MenuFocusKey| {
         let mut q = app
@@ -1314,7 +1314,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
             _ => None,
         })
         .collect();
-    let focused = focus.map(|index| focus_key_for(rects[index]));
+    let focused = focus.map(|index| MenuFocusKey::of(MenuControlKind::Item, rects[index]));
     let mut app = build_app();
     install_bevy_ui_menu_tabs(&mut app);
     let tabs = tab_set();
@@ -1578,4 +1578,35 @@ fn changing_a_controls_action_cancels_its_old_press() {
     app.world_mut().get_mut::<AmbitionMenuControl<Action>>(row).unwrap().action = Some(Action::Setting);
     release(&mut app, row);
     assert!(drain_activations(&mut app).is_empty());
+}
+
+/// The left step zone of a value row starts at the row's own corner.
+#[test]
+fn a_step_zone_does_not_take_the_cursor_of_its_row() {
+    let row = MenuRect::new(16.0, 20.0, 68.0, 8.0);
+    let zone = MenuRect::new(16.0, 20.0, 11.0, 8.0);
+    let mut page = MenuPageModel::new(Page::Inventory, "System", MenuColor::BLACK);
+    page.control(row, MenuControlKind::OptionToggle, "Volume", None, false, false, Some(Action::Setting));
+    page.control(zone, MenuControlKind::OptionChoice, "<", None, false, false, Some(Action::Equip));
+    let mut app = build_app();
+    app.world_mut().commands().queue(move |world: &mut World| {
+        let view = BevyUiMenuView {
+            menu: menu_id(world),
+            tabs: &tab_set(),
+            active_tab: 0,
+            page: &page,
+            surface: Vec2::new(1280.0, 720.0),
+            focused: Some(MenuFocusKey::of(MenuControlKind::OptionToggle, row)),
+            focused_tab: None,
+        };
+        spawn_bevy_ui_menu(&mut world.commands(), &view);
+    });
+    app.update();
+    let focused: Vec<_> = app
+        .world_mut()
+        .query_filtered::<&AmbitionMenuControl<Action>, With<BevyUiMenuFocused>>()
+        .iter(app.world())
+        .map(|control| control.kind)
+        .collect();
+    assert_eq!(focused, [MenuControlKind::OptionToggle]);
 }

@@ -18,7 +18,7 @@ use ambition_platformer2d::menu::render::bevy_ui::{
     BevyUiMenuPageBodies, BevyUiMenuRoot, BevyUiMenuTabSpec, BevyUiMenuView, MenuWindow,
 };
 use ambition_platformer2d::menu::{
-    ActiveMenuPages, MenuActionActivated, MenuFocusKey, MenuNode, MenuRect, MenuTabActivated,
+    ActiveMenuPages, MenuActionActivated, MenuFocusKey, MenuNode, MenuTabActivated,
 };
 
 use crate::menu::effects::MenuBodySource;
@@ -261,18 +261,6 @@ fn page_tab_label(page: MenuPage) -> &'static str {
     }
 }
 
-/// Derive a control's stable [`MenuFocusKey`] from its rect, the SAME formula the
-/// engine renderer (`render::bevy_ui::focus_key_for`) and the cube use. Keeping this
-/// identical means the cursor key we pass as `view.focused` addresses exactly the
-/// tagged control the renderer drew — the cross-backend nav contract.
-fn focus_key_for(rect: MenuRect) -> MenuFocusKey {
-    MenuFocusKey {
-        row: (rect.y * 10.0).round() as i32,
-        col: (rect.x * 10.0).round() as i32,
-        order: (rect.y * 100.0 + rect.x).round() as i32,
-    }
-}
-
 /// The [`MenuFocusKey`] of the control the shared cursor sits on, for the active
 /// page. We match the cube cursor ([`MenuFocus`]) to a rendered control by walking
 /// the page's actionable nodes and asking [`focus_for_action`] which `MenuFocus`
@@ -298,6 +286,7 @@ fn cursor_focus_key(
     for node in &page.nodes {
         let MenuNode::Control {
             rect,
+            kind,
             action: Some(action),
             ..
         } = node
@@ -305,7 +294,7 @@ fn cursor_focus_key(
             continue;
         };
         if focus_for_action(*action, active_page, &rows) == cursor {
-            return Some(focus_key_for(*rect));
+            return Some(MenuFocusKey::of(*kind, *rect));
         }
     }
     None

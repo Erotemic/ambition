@@ -747,6 +747,12 @@ fn show_launcher_menu(
         BevyUiMenuTabSpec::new(BasicLauncherPage::Home, LauncherTab::Home.label()),
         BevyUiMenuTabSpec::new(BasicLauncherPage::Settings, LauncherTab::Settings.label()),
     ];
+    // The cursor is on the row that carries its index.
+    let focused = page.nodes.iter().find_map(|node| match node {
+        ambition_menu::MenuNode::Control { kind, rect, action: Some(BasicLauncherAction(index)), .. }
+            if *index == launcher.selected => Some(MenuFocusKey::of(*kind, *rect)),
+        _ => None,
+    });
     let view = BevyUiMenuView::<BasicLauncherPage, BasicLauncherAction> {
         menu,
         tabs: &tabs,
@@ -756,7 +762,7 @@ fn show_launcher_menu(
         },
         page: &page,
         surface,
-        focused: None,
+        focused,
         focused_tab: None,
     };
     let font = menu_font.and_then(|font| font.0.as_ref());

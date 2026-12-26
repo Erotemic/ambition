@@ -204,7 +204,7 @@ fn draw(
 ) {
     use ambition_platformer2d::menu::{
         render::bevy_ui::{spawn_bevy_ui_menu_with_font, BevyUiMenuView},
-        MenuColor, MenuControlKind, MenuPageModel, MenuRect, MenuTextAlign,
+        MenuColor, MenuControlKind, MenuFocusKey, MenuPageModel, MenuRect, MenuTextAlign,
     };
 
     let font_arrived = font.as_ref().is_some_and(|font| font.is_changed());
@@ -229,6 +229,7 @@ fn draw(
         MenuTextAlign::Center,
         MenuColor::WHITE,
     );
+    let row = |index: usize| MenuRect::new(23.0, 31.0 + 18.0 * index as f32, 54.0, 14.0);
     for (index, action) in ACTIONS.into_iter().enumerate() {
         let (label, icon) = match action {
             Action::RunAs(runner) => {
@@ -252,12 +253,12 @@ fn draw(
             Action::Back => (crate::text::line(&text, "select.back"), None),
         };
         page.control_with_icon(
-            MenuRect::new(23.0, 31.0 + 18.0 * index as f32, 54.0, 14.0),
+            row(index),
             MenuControlKind::Action,
             label,
             None,
             icon,
-            cursor.0 == index,
+            false,
             false,
             Some(action),
         );
@@ -268,7 +269,7 @@ fn draw(
         active_tab: 0,
         page: &page,
         surface: window.surface(),
-        focused: None,
+        focused: Some(MenuFocusKey::of(MenuControlKind::Action, row(cursor.0))),
         focused_tab: None,
     };
     let font = font.as_deref().and_then(|font| font.0.as_ref());

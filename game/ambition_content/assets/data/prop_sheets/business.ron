@@ -51,5 +51,13 @@
     "business_associates_water_cooler": (),
     "business_associates_bookcase": (),
     "business_associates_print": (),
+    "business_associates_tank_back": (),
+    "business_associates_tank_wires": (),
+    "business_associates_tank_feed": (),
+    "business_associates_tank_bubbles": (),
+    "business_associates_tank_lamps": (),
+    "business_associates_tank_slot": (),
+    "business_associates_tank_front": (),
+    "business_associates_readout": (),
     "business_paternoster_car": (),
 }

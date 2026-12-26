@@ -6734,6 +6734,12 @@ Surprise Elemental: ...
     Surprise Elemental: SURPRISE!
 -> Are you hiding?
     Surprise Elemental: No. SURPRISE! Oh dear. You were looking right at me.
+-> Where do you hide, then?
+    <<transform "surprise_elemental_box">>
+    Surprise Elemental: Where you have already looked.
+-> Come out.
+    <<transform "surprise_elemental">>
+    Surprise Elemental: SURPRISE! I practiced that one.
 -> See you around.
 ===
 

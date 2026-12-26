@@ -1100,6 +1100,7 @@
         (path: "data/characters/sulawesi_warty_pig.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/sunk_cost_fallacy.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/surprise_elemental.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/surprise_elemental_box.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/tanuki.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/taotie_spirit.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/teacup.ron", schema: "character_catalog", version: 2),

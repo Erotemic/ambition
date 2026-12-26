@@ -1,0 +1,21 @@
+(
+    characters: {
+        // A lawyer at the Patent Office. Her summons are literal.
+        "npc_business_sue_poena": (
+            display_name: "Sue Poena",
+            manifest: "sprites/full/business_sue_poena_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(183.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Consider yourself served.", "Without prejudice. Mostly."],
+                hall: ["You have the right to remain silent. I would."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_sue_poena"),
+        ),
+    },
+)

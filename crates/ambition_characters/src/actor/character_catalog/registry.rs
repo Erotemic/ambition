@@ -13,19 +13,13 @@ use bevy::prelude::Resource;
 
 use super::{try_parse_catalog, validator, CharacterCatalog, CharacterCatalogData};
 
-/// One provider's immutable character definitions.
+/// One provider's immutable character definitions. Both constructors refuse a
+/// catalog with a problem, so a fragment that exists is a valid one.
 #[derive(Clone, Debug)]
 pub struct CharacterCatalogFragment {
     provider_id: String,
     default_character_id: Option<String>,
     catalog: CharacterCatalogData,
-    source_ron: String,
-    /// WHERE the RON came from, for diagnostics — a path, an `include_str!`
-    /// argument, any label the author recognises.
-    ///
-    /// Optional because a fragment can legitimately be built from a literal in
-    /// a test, and `None` reads as "no file to name" rather than as a lie.
-    source: Option<String>,
     /// What this provider answers for its characters when they are silent.
     declaration: ProviderDeclaration,
 }
@@ -130,12 +124,7 @@ impl CharacterCatalogFragment {
         Ok(Self {
             provider_id,
             default_character_id,
-            // The fragment keeps a RON rendering for diagnostics only. It is
-            // re-serialised from the PREPARED value rather than carried from the
-            // authored text, so it cannot drift from what was registered.
-            source_ron: ron::ser::to_string(&catalog).unwrap_or_default(),
             catalog,
-            source,
             declaration: ProviderDeclaration::default(),
         })
     }
@@ -180,8 +169,6 @@ impl CharacterCatalogFragment {
             provider_id,
             default_character_id,
             catalog,
-            source_ron: catalog_ron.to_string(),
-            source,
             declaration: ProviderDeclaration::default(),
         })
     }
@@ -235,30 +222,6 @@ impl CharacterCatalogFragment {
     pub fn catalog(&self) -> &CharacterCatalogData {
         &self.catalog
     }
-
-    fn validate(&self) -> Result<(), CharacterCatalogAssemblyError> {
-        if self.provider_id.trim().is_empty() {
-            return Err(CharacterCatalogAssemblyError::EmptyProviderId);
-        }
-        let errors = validator::validate(&self.catalog);
-        if !errors.is_empty() {
-            return Err(CharacterCatalogAssemblyError::InvalidFragment {
-                provider_id: self.provider_id.clone(),
-                source: self.source.clone(),
-                errors,
-            });
-        }
-        if let Some(default_id) = self.default_character_id.as_deref() {
-            if !self.catalog.characters.contains_key(default_id) {
-                return Err(CharacterCatalogAssemblyError::MissingDefaultCharacter {
-                    provider_id: self.provider_id.clone(),
-                    source: self.source.clone(),
-                    character_id: default_id.to_string(),
-                });
-            }
-        }
-        Ok(())
-    }
 }
 
 /// All linked provider fragments for one Bevy `App`.
@@ -272,10 +235,9 @@ impl CharacterCatalogRegistry {
         &mut self,
         fragment: CharacterCatalogFragment,
     ) -> Result<(), CharacterCatalogAssemblyError> {
-        fragment.validate()?;
         if let Some(existing) = self.fragments.get(&fragment.provider_id) {
             if existing.default_character_id == fragment.default_character_id
-                && existing.source_ron == fragment.source_ron
+                && existing.catalog == fragment.catalog
                 && existing.declaration == fragment.declaration
             {
                 return Ok(());
@@ -336,7 +298,6 @@ impl CharacterCatalogRegistry {
         &self,
         fragment: CharacterCatalogFragment,
     ) -> Result<(Self, AssembledCharacterCatalog), CharacterCatalogAssemblyError> {
-        fragment.validate()?;
         let mut next = self.clone();
         next.fragments.insert(fragment.provider_id.clone(), fragment);
         let assembled = next.assemble()?;
@@ -354,7 +315,10 @@ impl CharacterCatalogRegistry {
         let mut declarations = BTreeMap::new();
         let mut owners: BTreeMap<String, String> = BTreeMap::new();
         let mut hit_tags: Vec<String> = Vec::new();
-        let mut tree_problems: Vec<String> = Vec::new();
+        // Each fragment is valid alone. A join can break two things: a tree of
+        // a row, and a display name that two providers use.
+        let mut problems: Vec<String> = Vec::new();
+        let mut display_names: BTreeMap<String, String> = BTreeMap::new();
 
         for (provider_id, fragment) in &self.fragments {
             let brain_names: BTreeMap<String, String> = fragment
@@ -399,11 +363,15 @@ impl CharacterCatalogRegistry {
                     });
                 }
                 let mut entry = entry.clone();
+                let display = entry.display_name.trim();
+                if let Some(first) = display_names.insert(display.to_owned(), character_id.clone()) {
+                    problems.push(format!("characters '{first}' and '{character_id}' share display_name '{display}'"));
+                }
                 // A row's trees name fragments of its own provider; the
                 // assembled catalog holds the fragments in place.
                 if let Some(traits) = entry.death_traits.as_mut() {
                     if let Err(problem) = inline_death_trees(traits, &fragment.catalog) {
-                        tree_problems.push(format!("character '{character_id}': {problem}"));
+                        problems.push(format!("character '{character_id}': {problem}"));
                     }
                 }
                 // the provider, stated rather than inferred later. See
@@ -470,10 +438,8 @@ impl CharacterCatalogRegistry {
             death_fragments: BTreeMap::new(),
             characters,
         });
-        let mut validation = validator::validate(catalog.data());
-        validation.extend(tree_problems);
-        if !validation.is_empty() {
-            return Err(CharacterCatalogAssemblyError::InvalidAssembly(validation));
+        if !problems.is_empty() {
+            return Err(CharacterCatalogAssemblyError::InvalidAssembly(problems));
         }
         let brain_profiles = BrainProfileRegistry {
             profiles: autonomous_profiles_for_registry,

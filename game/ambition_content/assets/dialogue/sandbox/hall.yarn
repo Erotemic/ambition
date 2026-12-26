@@ -7932,3 +7932,39 @@ title: hall_help_wanted_sign
 ---
 (HELP WANTED. The post is filled. The sign is an exhibit.)
 ===
+title: hall_npc_business_connie_sultan
+---
+Connie: I've drawn up a plan for this hall. It recommends a plan.
+-> Who's it for?
+    Connie: The next hall.
+===
+title: hall_npc_business_reed_commend
+---
+Reed: Let's put a pin in that plaque.
+-> It's screwed on.
+    Reed: Then let's unpack it.
+===
+title: hall_npc_business_phil_d_back
+---
+Phil: I love it. I'd change the hall, and the characters.
+-> Anything you'd keep?
+    Phil: The "of".
+===
+title: hall_npc_business_cy_kull
+---
+Cy: You've walked past me before. You will again.
+-> How do you know?
+    Cy: It's a corridor with one way round.
+===
+title: hall_npc_business_ward_count
+---
+Ward: "Hall." "Of." "Characters." Lovely set. Twelve coins.
+-> They're on the wall.
+    Ward: Then I'll throw in the wall.
+===
+title: hall_hostile_takeover
+---
+Hostile Takeover: Sign here.
+-> What does it say?
+    Hostile Takeover: It says you signed.
+===

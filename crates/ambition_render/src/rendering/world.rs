@@ -575,6 +575,12 @@ const OVER_BACKDROP_BODIES_Z: f32 = super::primitives::feature_z(ambition_platfo
     + 0.02;
 const OVER_BACKDROP_BODIES_Z_FRONT: f32 = OVER_BACKDROP_BODIES_Z + 0.1;
 const _: () = assert!(OVER_BACKDROP_BODIES_Z_FRONT < super::primitives::feature_z(ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor));
+/// A prop over the room's actors (`PropOver::Actors`): above an actor and the
+/// things drawn on it, under the haze and the player.
+const OVER_ACTORS_Z: f32 =
+    super::primitives::feature_z(ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor) + super::BODY_DEPTH_BAND;
+const OVER_ACTORS_Z_FRONT: f32 = OVER_ACTORS_Z + 1.0;
+const _: () = assert!(OVER_ACTORS_Z_FRONT < WORLD_Z_PLAYER - 1.0);
 /// Where a backdrop prop (a wall of the room, `AuthoredPropSheet::backdrop`)
 /// draws: behind the room's blocks and its back motes (`WORLD_Z_BLOCK - 1`
 /// and further), and the water backdrop (`WATER_BACKDROP_Z`), in front of
@@ -659,6 +665,8 @@ pub(super) fn prop_depth(look: &str, draw: PropDraw, index: usize, sheets: Optio
     let over = sheets.map_or(PropOver::Nothing, |sheets| sheets.over(look));
     if draw.occludes_bodies() || over == PropOver::Cast {
         WORLD_Z_PLAYER + super::BODY_DEPTH_BAND + offset
+    } else if over == PropOver::Actors {
+        (OVER_ACTORS_Z + offset).min(OVER_ACTORS_Z_FRONT)
     } else if over == PropOver::BackdropBodies {
         (OVER_BACKDROP_BODIES_Z + offset).min(OVER_BACKDROP_BODIES_Z_FRONT)
     } else if sheets.is_some_and(|sheets| sheets.is_backdrop(look)) {

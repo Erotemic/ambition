@@ -36,7 +36,23 @@ pub(super) struct MenuTextFit {
     maximum: TextMaximum,
     fit_height: bool,
     pub(super) start: FontSize,
+    row: Option<RowCaption>,
 }
+
+/// A caption of a row, which has its label at the left and its value at the right.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum RowCaption {
+    /// Takes the width that the value leaves.
+    Label,
+    /// Takes the width that it needs, to [`VALUE_WIDTH`] of the row.
+    Value,
+}
+
+/// The most of a row's width that its value takes.
+pub(super) const VALUE_WIDTH: f32 = 0.65;
+/// A row's text shrinks to this part of its size at the least. Text that is
+/// still too wide is cut at its box: rows of one list keep near one size.
+const LEAST_ROW_TEXT: f32 = 0.75;
 
 #[derive(Clone, Copy, PartialEq)]
 enum TextMaximum {
@@ -56,6 +72,7 @@ impl MenuTextFit {
             maximum: TextMaximum::PageHeight(percent),
             fit_height: false,
             start: FontSize::Px(menu_page_size(surface).y * percent / 100.0),
+            row: None,
         }
     }
 
@@ -68,7 +85,12 @@ impl MenuTextFit {
             maximum: TextMaximum::Target(maximum),
             fit_height: true,
             start: if room < surface.y * CONTROL_TEXT_VH / 100.0 { FontSize::Px(room) } else { maximum },
+            row: None,
         }
+    }
+
+    pub(super) fn in_row(self, row: RowCaption) -> Self {
+        Self { row: Some(row), ..self }
     }
 
     pub(super) fn text_font(&self, font: Option<&bevy::text::FontSource>) -> TextFont {
@@ -117,10 +139,11 @@ pub(super) fn fit_menu_text(
         let Ok((node, page_parent)) = boxes.get(parent.parent()) else {
             continue;
         };
-        let page = match fit.maximum {
-            TextMaximum::PageHeight(_) => page_parent.and_then(|parent| boxes.get(parent.parent()).ok()),
-            TextMaximum::Target(_) => None,
-        };
+        // The page of a line, or the row of a value.
+        let is_value = fit.row == Some(RowCaption::Value);
+        let page = (is_value || matches!(fit.maximum, TextMaximum::PageHeight(_)))
+            .then(|| page_parent.and_then(|parent| boxes.get(parent.parent()).ok()))
+            .flatten();
         if !node.is_changed()
             && !page.as_ref().is_some_and(|(page, _)| page.is_changed())
             && !layout.is_changed()
@@ -130,6 +153,11 @@ pub(super) fn fit_menu_text(
         {
             continue;
         }
+        // A value's box follows its text, so the row gives the room.
+        let available = match &page {
+            Some((row, _)) if is_value => row.content_box().size().x * row.inverse_scale_factor() * VALUE_WIDTH,
+            _ => node.content_box().size().x * node.inverse_scale_factor(),
+        };
         let maximum_font = match fit.maximum {
             TextMaximum::Target(size) => size,
             TextMaximum::PageHeight(percent) => {
@@ -137,7 +165,6 @@ pub(super) fn fit_menu_text(
                 FontSize::Px(page.content_box().size().y * page.inverse_scale_factor() * percent / 100.0)
             }
         };
-        let available = node.content_box().size().x * node.inverse_scale_factor();
         let measured = layout.size.x;
         if available <= 0.0 { continue; }
         if measured <= 0.0 {
@@ -146,15 +173,16 @@ pub(super) fn fit_menu_text(
         }
         let maximum = maximum_font.eval(target.logical_size(), rem.0);
         let current = font.font_size.eval(target.logical_size(), rem.0);
-        let mut ratio = available / measured;
+        let mut tallest = f32::INFINITY;
         if fit.fit_height && layout.size.y > 0.0 {
             let height = node.content_box().size().y * node.inverse_scale_factor();
             if height <= 0.0 {
                 continue;
             }
-            ratio = ratio.min(height / layout.size.y);
+            tallest = current * height / layout.size.y;
         }
-        let fitted = current * ratio;
+        let least = if fit.row.is_some() { maximum.min(tallest) * LEAST_ROW_TEXT } else { 0.0 };
+        let fitted = (current * available / measured).max(least).min(tallest);
         let wanted = if fitted >= maximum {
             maximum_font
         } else {
@@ -564,5 +592,29 @@ mod tests {
             app.update();
         }
         assert_eq!(first, drawn(&mut app));
+    }
+
+    /// A value too long for its row keeps 75% of the size of the other rows
+    /// and is cut at its box. The label keeps its size and its place.
+    #[test]
+    fn a_long_value_stays_near_the_size_of_its_list() {
+        let mut app = real_text_app();
+        show(&mut app, &cursor_page(&[(0, "80%"), (1, &LONG.repeat(2))]), 0);
+        for _ in 0..12 {
+            app.update();
+        }
+        let mut texts = app.world_mut().query::<(&Text, &TextFont, &UiGlobalTransform, &ComputedNode, &ChildOf)>();
+        let mut read = |text: &str| {
+            let (_, font, at, node, parent) = texts.iter(app.world()).find(|(it, ..)| it.0 == text).unwrap();
+            let size = font.font_size.eval(SURFACE, 16.0);
+            (size, at.translation.x - node.size().x * 0.5, app.world().get::<ComputedNode>(parent.parent()).unwrap().size().x)
+        };
+        let (short, long) = (read("80%"), read(&LONG.repeat(2)));
+        assert!((short.0 - 20.0).abs() < 0.01 && long.0 == 15.0, "{short:?} {long:?}");
+        let row_width = menu_page_size(SURFACE).x * 0.76;
+        assert!(long.2 <= row_width * VALUE_WIDTH + 1.0, "{long:?}");
+        let labels = (read("Row 0"), read("Row 1"));
+        assert_eq!((labels.0.0, labels.0.1), (labels.1.0, labels.1.1));
+        assert!(labels.0.1 < short.1, "the label is at the left of its value");
     }
 }

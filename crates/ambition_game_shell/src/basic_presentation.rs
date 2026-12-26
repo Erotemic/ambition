@@ -557,6 +557,15 @@ fn render_basic_shell(
         });
 }
 
+/// The height of each of `count` rows that share `span` with `gap` between
+/// two of them, and no more than `most`.
+///
+/// `span / count` is not it: `count` rows of that height and their gaps are
+/// `span + gap * (count - 1)`, and the last rows go past the span.
+fn row_height_that_fits(span: f32, gap: f32, count: usize, most: f32) -> f32 {
+    ((span + gap) / count.max(1) as f32 - gap).min(most)
+}
+
 /// Show the launcher in its live tree, or in a new one.
 #[allow(clippy::too_many_arguments)]
 fn show_launcher_menu(
@@ -654,7 +663,7 @@ fn show_launcher_menu(
         // under the footer.
         let rows_top = 21.0;
         let row_gap = 1.8;
-        let row_height = crate::pause_menu::row_height_that_fits(
+        let row_height = row_height_that_fits(
             90.0 - rows_top,
             row_gap,
             catalog.len() + exit_rows,
@@ -1021,6 +1030,18 @@ pub(super) fn pointer_release(app: &mut App, entity: Entity) {
 #[cfg(test)]
 mod fade_tests {
     use super::card_alpha;
+
+    /// Rows of the height that fits, and their gaps, are in the span for
+    /// each count, and few rows keep the cap.
+    #[test]
+    fn rows_and_their_gaps_are_in_the_span() {
+        for count in 1..=12usize {
+            let height = super::row_height_that_fits(69.0, 1.8, count, 16.0);
+            let used = height * count as f32 + 1.8 * (count - 1) as f32;
+            assert!(height > 0.0 && used <= 69.0 + 1e-3, "{count} rows use {used}");
+        }
+        assert_eq!(super::row_height_that_fits(69.0, 1.8, 3, 16.0), 16.0);
+    }
 
     #[test]
     fn vanity_card_eases_in_holds_then_eases_out() {

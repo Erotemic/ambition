@@ -812,8 +812,13 @@ struct BevyUiMenuTabsInstalled;
 /// [`MenuScrollDragged`](crate::MenuScrollDragged) message (idempotent if the
 /// cube added it) and the press/drag/release observers and tracker. The host
 /// applies the emitted fraction to its scroll window (like the cube's
-/// `kaleidoscope_apply_scroll_drag`).
+/// `kaleidoscope_apply_scroll_drag`). Idempotent: each host with a scrollbar
+/// calls it.
 pub fn install_bevy_ui_menu_scroll(app: &mut App) {
+    if app.world().contains_resource::<BevyUiMenuScrollInstalled>() {
+        return;
+    }
+    app.init_resource::<BevyUiMenuScrollInstalled>();
     crate::install_menu_scroll_interactions(app);
     app.add_observer(bevy_ui_scrollbar_press);
     app.add_observer(bevy_ui_scrollbar_drag);
@@ -827,6 +832,10 @@ pub fn install_bevy_ui_menu_scroll(app: &mut App) {
             .run_if(a_flat_menu_is_up_or_was()),
     );
 }
+
+/// Marker: [`install_bevy_ui_menu_scroll`] has registered its observers in this App.
+#[derive(bevy::prelude::Resource, Default)]
+struct BevyUiMenuScrollInstalled;
 
 #[cfg(test)]
 mod tests;

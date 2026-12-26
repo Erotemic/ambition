@@ -1,4 +1,6 @@
 use super::*;
+use super::text::{RowCaption, VALUE_WIDTH};
+
 /// Background panels sort by size, like the cube's DEPTH_BACKGROUND /
 /// LARGE_PANEL / CARD bands: a near-full-page panel is furthest back.
 pub(super) fn panel_layer(rect: &MenuRect) -> i32 {
@@ -230,6 +232,9 @@ pub(super) struct ControlParts {
     pub(super) label: bool,
     pub(super) detail: bool,
     pub(super) thumb: bool,
+    /// A row with a value, also when the value is empty: its label is at the
+    /// left, so each label of a list starts at one place.
+    pub(super) sided: bool,
 }
 
 impl ControlParts {
@@ -245,6 +250,7 @@ impl ControlParts {
             detail: detail.as_ref().is_some_and(|detail| !detail.is_empty()),
             // Draw a thumb only when the list scrolls, as the cube does.
             thumb: *kind == MenuControlKind::Scrollbar && thumb.is_some_and(|thumb| thumb.size < 1.0),
+            sided: *kind != MenuControlKind::Item && detail.is_some(),
         })
     }
 
@@ -268,7 +274,12 @@ impl ControlParts {
         detail: bool,
     ) -> super::text::MenuTextFit {
         let height = menu_page_size(surface).y * rect.h / 100.0 * self.height_share(kind, detail);
-        super::text::MenuTextFit::caption(text, height, surface)
+        let fit = super::text::MenuTextFit::caption(text, height, surface);
+        if kind == MenuControlKind::Item {
+            fit
+        } else {
+            fit.in_row(if detail { RowCaption::Value } else { RowCaption::Label })
+        }
     }
 }
 
@@ -317,7 +328,6 @@ fn spawn_control<Action>(
     let parts = ControlParts::of(node, assets.is_some())?;
     let look = control_look(kind, &state);
     let is_scrollbar = kind == MenuControlKind::Scrollbar;
-    let stacked = kind == MenuControlKind::Item;
     let mut control = body.spawn((
         crate::MenuSurface(menu),
         Button,
@@ -356,13 +366,13 @@ fn spawn_control<Action>(
         }
         if parts.label {
             let fit = parts.caption_fit(kind, rect, surface, label, false);
-            spawn_caption(c, label, look.text, font, fit, false, stacked);
+            spawn_caption(c, label, look.text, font, fit, caption_node(kind, parts.sided, false));
         }
         // The value a settings row shows (for example a volume number), drawn
         // like the kaleidoscope backend does (`page.rs`).
         if let Some(detail) = detail.as_ref().filter(|_| parts.detail) {
             let fit = parts.caption_fit(kind, rect, surface, detail, true);
-            spawn_caption(c, detail, look.text, font, fit, true, stacked);
+            spawn_caption(c, detail, look.text, font, fit, caption_node(kind, parts.sided, true));
         }
         if let Some(thumb) = thumb.filter(|_| parts.thumb) {
             c.spawn((
@@ -389,54 +399,72 @@ fn spawn_control<Action>(
     Some(control.id())
 }
 
+/// The box of a control's label or detail.
+fn caption_node(kind: MenuControlKind, sided: bool, detail: bool) -> Node {
+    let node = Node {
+        flex_basis: Val::Px(0.0),
+        flex_grow: 1.0,
+        min_width: Val::Px(0.0),
+        min_height: Val::Px(0.0),
+        justify_content: JustifyContent::Center,
+        align_items: AlignItems::Center,
+        ..default()
+    };
+    if kind == MenuControlKind::Item {
+        return Node {
+            flex_grow: if detail { 1.0 } else { 2.0 },
+            width: Val::Percent(100.0),
+            ..node
+        };
+    }
+    let node = Node { height: Val::Percent(100.0), overflow: Overflow::clip(), ..node };
+    let gap = Val::Vh(12.0 / 7.2);
+    match (sided, detail) {
+        (false, _) => node,
+        (true, false) => Node {
+            justify_content: JustifyContent::FlexStart,
+            margin: UiRect::left(gap),
+            ..node
+        },
+        (true, true) => Node {
+            flex_basis: Val::Auto,
+            flex_grow: 0.0,
+            flex_shrink: 1.0,
+            max_width: Val::Percent(VALUE_WIDTH * 100.0),
+            justify_content: JustifyContent::FlexStart,
+            margin: UiRect::horizontal(gap),
+            ..node
+        },
+    }
+}
+
 fn spawn_caption(
     parent: &mut RelatedSpawnerCommands<ChildOf>,
     text: &str,
     color: Color,
     font: Option<&bevy::text::FontSource>,
     fit: super::text::MenuTextFit,
-    detail: bool,
-    stacked: bool,
+    node: Node,
 ) {
+    // A text at the start of its box keeps its own width, and the box cuts it.
+    let sided = node.justify_content == JustifyContent::FlexStart;
     parent
-        .spawn((
-            Node {
-                flex_basis: Val::Px(0.0),
-                flex_grow: if stacked && !detail { 2.0 } else { 1.0 },
-                min_width: Val::Px(0.0),
-                min_height: Val::Px(0.0),
-                width: if stacked {
-                    Val::Percent(100.0)
-                } else {
-                    Val::Auto
-                },
-                height: if stacked {
-                    Val::Auto
-                } else {
-                    Val::Percent(100.0)
-                },
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                margin: if detail && !stacked {
-                    UiRect::left(Val::Vh(12.0 / 7.2))
-                } else {
-                    UiRect::ZERO
-                },
-                ..default()
-            },
-            Pickable::IGNORE,
-        ))
+        .spawn((node, Pickable::IGNORE))
         .with_children(|caption| {
             caption.spawn((
                 Text::new(text),
                 Node {
                     min_width: Val::Px(0.0),
-                    max_width: Val::Percent(100.0),
+                    max_width: if sided { Val::Auto } else { Val::Percent(100.0) },
+                    flex_shrink: if sided { 0.0 } else { 1.0 },
                     ..default()
                 },
                 fit.text_font(font),
                 TextColor(color),
-                TextLayout::new(Justify::Center, bevy::text::LineBreak::NoWrap),
+                TextLayout::new(
+                    if sided { Justify::Left } else { Justify::Center },
+                    bevy::text::LineBreak::NoWrap,
+                ),
                 fit,
                 Pickable::IGNORE,
             ));

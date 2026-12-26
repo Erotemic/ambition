@@ -55,7 +55,8 @@ enum PauseEntry {
     Audio(ShellAudioControl),
     Page(ShellPausePageId),
     Option(ShellPausePageId, String),
-    PageStep(ShellPausePageId, i32),
+    /// Scroll the open list (a page's, or the root's) by one window.
+    PageStep(Option<ShellPausePageId>, i32),
     Back,
     QuitToTitle,
     QuitToDesktop,
@@ -125,18 +126,20 @@ impl PauseEntry {
 struct PauseLocation {
     page: Option<ShellPausePageId>,
     cursor: usize,
+    /// The first row that shows, after the pinned Back row. See [`PauseWindow`].
+    start: usize,
 }
 
 /// The pause menu's open state and cursor. The cursor indexes the current rows.
 #[derive(Resource, Default)]
 pub struct ShellPauseMenu {
     pub open: bool,
-    cursor: usize,
+    /// Where the displayed menu is.
+    at: PauseLocation,
     /// The seat that drives the currently displayed menu.
     owner: Option<u8>,
-    /// Each seat with an open menu and its own saved cursor.
+    /// Each seat with an open menu and its own saved location.
     seats: BTreeMap<u8, PauseLocation>,
-    page: Option<ShellPausePageId>,
     scope: Option<SessionScopeId>,
 }
 
@@ -148,14 +151,13 @@ impl ShellPauseMenu {
 
     /// Return the foreground participant's page.
     pub fn page(&self) -> Option<ShellPausePageId> {
-        self.page
+        self.at.page
     }
 
     /// Fold the menu shut and release its input owner.
     pub fn close(&mut self) {
         self.open = false;
-        self.page = None;
-        self.cursor = 0;
+        self.at = PauseLocation::default();
         self.owner = None;
         self.seats.clear();
     }
@@ -164,13 +166,11 @@ impl ShellPauseMenu {
         if self.owner == Some(owner) { return; }
         if let Some(previous) = self.owner {
             if let Some(location) = self.seats.get_mut(&previous) {
-                *location = PauseLocation { page: self.page, cursor: self.cursor };
+                *location = self.at;
             }
         }
         self.owner = Some(owner);
-        let location = self.seats.get(&owner).copied().unwrap_or_default();
-        self.page = location.page;
-        self.cursor = location.cursor;
+        self.at = self.seats.get(&owner).copied().unwrap_or_default();
     }
 
     fn open_for(&mut self, slot: u8) {
@@ -183,24 +183,93 @@ impl ShellPauseMenu {
         self.seats.remove(&slot);
         if self.owner == Some(slot) {
             self.owner = None;
-            self.page = None;
-            self.cursor = 0;
+            self.at = PauseLocation::default();
             if let Some(next) = self.seats.keys().next().copied() { self.select_owner(next); }
         }
         self.open = !self.seats.is_empty();
     }
 
-    fn open_page(&mut self, page: Option<ShellPausePageId>) {
-        self.page = page;
-        self.cursor = 0;
+    fn open_page(&mut self, page: ShellPausePageId) {
+        self.at = PauseLocation { page: Some(page), ..default() };
+    }
+
+    /// Go back to the first list, on the row of the page that closes.
+    fn leave_page(&mut self, context: &PauseMenuContext) {
+        let left = std::mem::take(&mut self.at).page;
+        self.at.cursor = context.rows(self).iter()
+            .position(|row| matches!(row, PauseEntry::Page(id) if Some(*id) == left))
+            .unwrap_or(0);
+        self.follow_cursor(context);
+    }
+
+    /// Scroll no more than it takes to show the cursor's row.
+    fn follow_cursor(&mut self, context: &PauseMenuContext) {
+        self.at.start = context.window(self).follow(self.at.start, self.at.cursor);
     }
 
     fn location(&self, owner: u8) -> Option<ShellPausePageId> {
-        if self.owner == Some(owner) { self.page } else { self.seats.get(&owner)?.page }
+        if self.owner == Some(owner) { self.at.page } else { self.seats.get(&owner)?.page }
     }
 
     fn close_foreground(&mut self) {
         if let Some(owner) = self.owner { self.close_for(owner); } else { self.close(); }
+    }
+}
+
+/// The slots that the rows of the menu have on the page. A row has one height
+/// on each page, and a list with more rows than slots scrolls.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct PauseSlots {
+    count: usize,
+    height: f32,
+}
+
+impl PauseSlots {
+    fn of(surface: Vec2) -> Self {
+        if surface.y < SHORT_SURFACE {
+            Self { count: 5, height: 11.0 }
+        } else {
+            Self { count: 9, height: 6.0 }
+        }
+    }
+
+    fn rect(self, slot: usize) -> MenuRect {
+        MenuRect::new(12.0, ROWS_TOP + slot as f32 * (self.height + ROW_GAP), 76.0, self.height)
+    }
+}
+
+/// Which rows of a list show: the `pinned` first rows (a page's Back row), and
+/// `visible` of the other `total`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct PauseWindow {
+    pinned: usize,
+    total: usize,
+    visible: usize,
+    /// The last slot has the two scroll buttons.
+    buttons: bool,
+}
+
+impl PauseWindow {
+    fn new(rows: usize, pinned: usize, slots: PauseSlots, touch: bool) -> Self {
+        let total = rows.saturating_sub(pinned);
+        let room = slots.count - pinned;
+        let buttons = touch && total > room;
+        Self { pinned, total, visible: room - usize::from(buttons), buttons }
+    }
+
+    fn last_start(self) -> usize {
+        self.total.saturating_sub(self.visible)
+    }
+
+    fn follow(self, start: usize, cursor: usize) -> usize {
+        match cursor.checked_sub(self.pinned) {
+            Some(row) => ambition_ui_nav::scroll_into_view(start, row, self.total, self.visible),
+            None => start.min(self.last_start()),
+        }
+    }
+
+    fn shows(self, start: usize, row: usize) -> bool {
+        row.checked_sub(self.pinned).is_none_or(|row| (start..start + self.visible).contains(&row))
     }
 }
 
@@ -214,7 +283,7 @@ pub struct ShellPauseMenuSuppressed(pub bool);
 /// Route and session facts that decide which menu rows to show. Shared by the
 /// three menu systems.
 #[derive(SystemParam)]
-struct PauseMenuContext<'w> {
+struct PauseMenuContext<'w, 's> {
     session: Res<'w, ActiveGameplaySession>,
     router: Res<'w, ShellRouter>,
     host: Res<'w, ShellHostConfiguration>,
@@ -222,9 +291,21 @@ struct PauseMenuContext<'w> {
     /// What the active experience offers to leave, if it offers anything.
     abandon: Option<Res<'w, ShellAbandonOffer>>,
     activity: Option<Res<'w, PauseRows>>,
+    screen: MenuWindow<'w, 's>,
+    devices: Option<Res<'w, ambition_input::SeatActiveDevices>>,
 }
 
-impl PauseMenuContext<'_> {
+impl PauseMenuContext<'_, '_> {
+    fn slots(&self) -> PauseSlots {
+        PauseSlots::of(self.screen.surface())
+    }
+
+    fn window(&self, menu: &ShellPauseMenu) -> PauseWindow {
+        let touch = self.devices.as_deref().zip(menu.owner())
+            .is_some_and(|(devices, owner)| devices.for_seat(owner) == ambition_input::ActiveDevice::Touch);
+        PauseWindow::new(self.rows(menu).len(), usize::from(self.page(menu).is_some()), self.slots(), touch)
+    }
+
     fn in_session(&self) -> bool {
         self.session.0.is_some()
     }
@@ -285,22 +366,12 @@ impl PauseMenuContext<'_> {
 
 /// Where the footer line of the open menu starts (percent of the panel).
 const FOOTER_TOP: f32 = 90.0;
-/// Where the first row starts, how much of the panel the rows and their gaps
-/// have, and the gap between two rows (percent of the panel). The rows end 2
-/// above the footer.
-const ROWS_TOP: f32 = 30.0;
-const ROWS_SPAN: f32 = FOOTER_TOP - 2.0 - ROWS_TOP;
-const ROW_GAP: f32 = 2.0;
-const PAGE_OPTIONS_VISIBLE: usize = 6;
-
-/// The height of each of `count` rows that share `span` with `gap` between
-/// two of them, and no more than `most`.
-///
-/// `span / count` is not it: `count` rows of that height and their gaps are
-/// `span + gap * (count - 1)`, and the last rows go past the span.
-pub(crate) fn row_height_that_fits(span: f32, gap: f32, count: usize, most: f32) -> f32 {
-    ((span + gap) / count.max(1) as f32 - gap).min(most)
-}
+/// Where the first row starts, and the gap between two rows (percent of the panel).
+const ROWS_TOP: f32 = 22.0;
+const ROW_GAP: f32 = 1.4;
+/// A window lower than this (logical pixels) has fewer and taller rows, that a
+/// finger can hit. The inventory's `SHORT_MENU_HEIGHT` is the same rule.
+const SHORT_SURFACE: f32 = 480.0;
 
 /// Page id for the single-page pause menu model.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -327,6 +398,7 @@ impl Plugin for ShellPauseMenuPlugin {
     fn build(&self, app: &mut App) {
         app.world_mut().spawn(ShellPauseMenuInstance);
         install_bevy_ui_menu_actions::<PauseEntry>(app);
+        ambition_menu::render::bevy_ui::install_bevy_ui_menu_scroll(app);
         // The menu edits `UserSettings`, so it must supply them. Otherwise the
         // audio rows draw defaults but every adjust does nothing (as in the
         // Sanic and Mary-O binaries). Use `init_resource` so settings that a
@@ -349,6 +421,7 @@ impl Plugin for ShellPauseMenuPlugin {
             .add_message::<ShellPauseOption>()
             .add_message::<PauseRowChosen>()
             .add_message::<PauseRequested>()
+            .add_message::<bevy::input::mouse::MouseWheel>()
             .add_message::<OwnedSfxMessage>()
             .init_resource::<ambition_sfx::SfxEmissionContext>()
             // Input consumers: after every producer, in the same frame.
@@ -357,6 +430,7 @@ impl Plugin for ShellPauseMenuPlugin {
                 (
                     drive_shell_pause_menu,
                     shell_pause_menu_pointer.after(BevyUiMenuInteractionSet),
+                    scroll_shell_pause_menu,
                     render_shell_pause_menu,
                 )
                     .chain()
@@ -481,7 +555,7 @@ fn drive_shell_pause_menu(
         if context.captures(&menu, *slot) { continue; }
         if open && edges.back && menu.location(*slot).is_some() {
             menu.select_owner(*slot);
-            menu.open_page(None);
+            menu.leave_page(&context);
             play(&mut sfx, ids::UI_MENU_BACK);
             toggled = true;
         } else if edges.pause || (open && edges.back) {
@@ -508,18 +582,21 @@ fn drive_shell_pause_menu(
 
     // Use the shared `ListCursor` (wraps at both ends), like the other menus.
     // Play the move cue only when the selection changed.
-    let mut cursor = ambition_ui_nav::ListCursor::new(menu.cursor, rows.len());
-    if cursor.apply_directional(edges.previous, edges.next) {
+    let mut cursor = ambition_ui_nav::ListCursor::new(menu.at.cursor, rows.len());
+    let moved = cursor.apply_directional(edges.previous, edges.next);
+    menu.at.cursor = cursor.selected();
+    if moved {
         play(&mut sfx, ids::UI_MENU_MOVE);
+        menu.follow_cursor(&context);
     }
-    menu.cursor = cursor.selected();
 
-    let focused = rows.get(menu.cursor).cloned().unwrap_or(PauseEntry::Close);
+    let focused = rows.get(menu.at.cursor).cloned().unwrap_or(PauseEntry::Close);
     let direction = i32::from(edges.increase) - i32::from(edges.decrease);
     if edges.confirm || direction != 0 {
         activate_pause_entry(
             focused,
             if edges.confirm { 0 } else { direction },
+            &context,
             &mut menu,
             &mut shell,
             &mut abandon,
@@ -553,10 +630,11 @@ fn shell_pause_menu_pointer(
             continue;
         }
         if let PauseEntry::PageStep(page, direction) = activation.action {
-            if menu.page() == Some(page) && !menu.owner.is_some_and(|owner| context.captures(&menu, owner)) {
-                let last = context.rows(&menu).len().saturating_sub(1);
-                let step = PAGE_OPTIONS_VISIBLE as isize * direction as isize;
-                menu.cursor = menu.cursor.saturating_add_signed(step).clamp(1, last.max(1));
+            if menu.page() == page && !menu.owner.is_some_and(|owner| context.captures(&menu, owner)) {
+                let window = context.window(&menu);
+                let step = window.visible as isize * direction as isize;
+                menu.at.start = menu.at.start.saturating_add_signed(step).min(window.last_start());
+                menu.at.cursor = window.pinned + menu.at.start;
             }
             continue;
         }
@@ -568,10 +646,11 @@ fn shell_pause_menu_pointer(
         {
             continue;
         }
-        menu.cursor = cursor;
+        menu.at.cursor = cursor;
         activate_pause_entry(
             activation.action.clone(),
             0,
+            &context,
             &mut menu,
             &mut shell,
             &mut abandon,
@@ -583,10 +662,35 @@ fn shell_pause_menu_pointer(
     }
 }
 
+/// The mouse wheel and the scroll bar move the rows, not the cursor. The next
+/// cursor move shows the cursor's row again.
+fn scroll_shell_pause_menu(
+    instance: Single<Entity, With<ShellPauseMenuInstance>>,
+    context: PauseMenuContext,
+    mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
+    mut dragged: MessageReader<ambition_menu::MenuScrollDragged>,
+    mut menu: ResMut<ShellPauseMenu>,
+) {
+    let steps: isize = wheel.read()
+        .map(|event| isize::from(event.y < 0.0) - isize::from(event.y > 0.0))
+        .sum();
+    let drag = dragged.read().filter(|drag| drag.menu == *instance).last();
+    if !menu.open || (steps == 0 && drag.is_none()) {
+        return;
+    }
+    let last = context.window(&menu).last_start();
+    let start = match drag {
+        Some(drag) => (drag.fraction * last as f32).round() as usize,
+        None => menu.at.start.saturating_add_signed(steps),
+    };
+    menu.at.start = start.min(last);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn activate_pause_entry(
     entry: PauseEntry,
     direction: i32,
+    context: &PauseMenuContext,
     menu: &mut ShellPauseMenu,
     shell: &mut MessageWriter<ShellCommand>,
     // Written here; the experience acts on it. See [`ShellAbandonOffer`].
@@ -610,8 +714,8 @@ fn activate_pause_entry(
             }
         }
         _ if direction != 0 => {}
-        PauseEntry::Page(page) => menu.open_page(Some(page)),
-        PauseEntry::Back => menu.open_page(None),
+        PauseEntry::Page(page) => menu.open_page(page),
+        PauseEntry::Back => menu.leave_page(context),
         PauseEntry::PageStep(_, _) => {}
         PauseEntry::Close => {
             menu.close_foreground();
@@ -653,9 +757,14 @@ fn activate_pause_entry(
 #[derive(PartialEq)]
 struct PausePresentation {
     title: &'static str,
-    focused: usize,
+    page: Option<ShellPausePageId>,
+    /// The cursor's place in `rows`. `None` while its row is scrolled away.
+    focused: Option<usize>,
     capture_hint: Option<&'static str>,
-    scroll_page: Option<ShellPausePageId>,
+    slots: PauseSlots,
+    window: PauseWindow,
+    start: usize,
+    /// The rows that show.
     rows: Vec<(PauseEntry, String, String)>,
 }
 
@@ -670,23 +779,27 @@ impl PausePresentation {
             }
         };
         let page = context.page(menu);
-        let rows = context.rows(menu);
-        let scroll_page = page.filter(|_| rows.len() > PAGE_OPTIONS_VISIBLE + 1).map(|page| page.id);
-        let start = if scroll_page.is_some() { menu.cursor.saturating_sub(PAGE_OPTIONS_VISIBLE) } else { 0 };
-        let rows = rows.into_iter().enumerate().filter_map(|(index, entry)| {
-            (scroll_page.is_none() || index == 0 || (start + 1..=start + PAGE_OPTIONS_VISIBLE).contains(&index))
-                .then_some(entry)
-        }).map(|entry| {
+        let window = context.window(menu);
+        // A page can lose rows while it is open.
+        let start = menu.at.start.min(window.last_start());
+        let mut focused = None;
+        let mut rows = Vec::new();
+        for (index, entry) in context.rows(menu).into_iter().enumerate() {
+            if !window.shows(start, index) { continue; }
+            if index == menu.at.cursor { focused = Some(rows.len()); }
             let (label, value) = entry.presentation(settings, context, menu);
-            (entry, label, value)
-        }).collect();
+            rows.push((entry, label, value));
+        }
         let capture_hint = menu.owner.filter(|owner| context.captures(menu, *owner))
             .and_then(|_| page?.capture_hint);
         Self {
             title: page.map_or(if context.in_session() { "Paused" } else { "Settings" }, |page| page.title),
-            focused: menu.cursor.saturating_sub(start),
+            page: menu.page(),
+            focused,
             capture_hint,
-            scroll_page,
+            slots: context.slots(),
+            window,
+            start,
             rows,
         }
     }
@@ -704,7 +817,6 @@ fn render_shell_pause_menu(
     // `None` keeps Bevy's ASCII-only default font.
     menu_font: Option<Res<ambition_menu::render::bevy_ui::MenuFont>>,
     roots: Query<Entity, (With<BevyUiMenuRoot>, With<ShellPauseMenuRoot>)>,
-    window: MenuWindow,
     mut bodies: BevyUiMenuPageBodies<PauseEntry>,
     mut prior: Local<Option<PausePresentation>>,
 ) {
@@ -731,12 +843,10 @@ fn render_shell_pause_menu(
         MenuTextAlign::Center,
         MenuColor::WHITE,
     );
-    let row_span = if view_model.scroll_page.is_some() { ROWS_SPAN - 9.0 } else { ROWS_SPAN };
-    let row_height = row_height_that_fits(row_span, ROW_GAP, view_model.rows.len(), 10.0);
-    let row = |index: usize| MenuRect::new(28.0, ROWS_TOP + index as f32 * (row_height + ROW_GAP), 44.0, row_height);
+    let slots = view_model.slots;
     for (index, (entry, label, value)) in view_model.rows.iter().enumerate() {
         page.control(
-            row(index),
+            slots.rect(index),
             MenuControlKind::Action,
             label.clone(),
             Some(value.clone()),
@@ -745,11 +855,23 @@ fn render_shell_pause_menu(
             Some(entry.clone()),
         );
     }
-    if let Some(id) = view_model.scroll_page {
-        for (x, direction, label) in [(28.0, -1, "Previous options"), (51.0, 1, "More options")] {
+    let window = view_model.window;
+    if window.last_start() > 0 {
+        let (top, bottom) = (slots.rect(window.pinned), slots.rect(window.pinned + window.visible - 1));
+        page.scrollbar(
+            MenuRect::new(90.0, top.y, 2.5, bottom.y + bottom.h - top.y),
+            view_model.start as f32 / window.last_start() as f32,
+            window.visible as f32 / window.total as f32,
+        );
+    }
+    if window.buttons {
+        let slot = slots.rect(slots.count - 1);
+        let half = (slot.w - 2.0) / 2.0;
+        for (x, direction, label) in [(slot.x, -1, "Previous options"), (slot.x + half + 2.0, 1, "More options")] {
             page.control(
-                MenuRect::new(x, FOOTER_TOP - 9.0, 21.0, 7.0),
-                MenuControlKind::Action, label, None, false, false, Some(PauseEntry::PageStep(id, direction)),
+                MenuRect::new(x, slot.y, half, slot.h),
+                MenuControlKind::Action, label, None, false, false,
+                Some(PauseEntry::PageStep(view_model.page, direction)),
             );
         }
     }
@@ -776,8 +898,8 @@ fn render_shell_pause_menu(
         tabs: &tabs,
         active_tab: 0,
         page: &page,
-        surface: window.surface(),
-        focused: Some(MenuFocusKey::of(MenuControlKind::Action, row(view_model.focused))),
+        surface: context.screen.surface(),
+        focused: view_model.focused.map(|index| MenuFocusKey::of(MenuControlKind::Action, slots.rect(index))),
         focused_tab: None,
     };
     let font = menu_font.as_deref().and_then(|font| font.0.as_ref());
@@ -994,10 +1116,10 @@ mod tests {
         );
 
         // The PRIMARY seat's navigation is ignored: this menu is not theirs.
-        let cursor_before = app.world().resource::<ShellPauseMenu>().cursor;
+        let cursor_before = app.world().resource::<ShellPauseMenu>().at.cursor;
         seat_intent(&mut app, 0, |f| f.down = true);
         assert_eq!(
-            app.world().resource::<ShellPauseMenu>().cursor,
+            app.world().resource::<ShellPauseMenu>().at.cursor,
             cursor_before,
             "seat zero does not drive a menu seat one opened"
         );
@@ -1005,7 +1127,7 @@ mod tests {
         // The owner's navigation moves it.
         seat_intent(&mut app, 1, |f| f.down = true);
         assert_ne!(
-            app.world().resource::<ShellPauseMenu>().cursor,
+            app.world().resource::<ShellPauseMenu>().at.cursor,
             cursor_before,
             "the seat that paused moves the cursor"
         );
@@ -1234,20 +1356,6 @@ mod tests {
         }
     }
 
-    /// Rows of the height that fits, and their gaps, are in the span for
-    /// each count, and few rows keep the cap. The launcher's five rows keep
-    /// the height they had.
-    #[test]
-    fn rows_and_their_gaps_are_in_the_span() {
-        for count in 1..=12usize {
-            let height = row_height_that_fits(ROWS_SPAN, ROW_GAP, count, 10.0);
-            let used = height * count as f32 + ROW_GAP * (count - 1) as f32;
-            assert!(height > 0.0 && used <= ROWS_SPAN + 1e-3, "{count} rows use {used} of {ROWS_SPAN}");
-        }
-        assert_eq!(row_height_that_fits(ROWS_SPAN, ROW_GAP, 3, 10.0), 10.0);
-        assert!((row_height_that_fits(72.0, 1.5, 5, 16.0) - 13.2).abs() < 1e-4);
-    }
-
     /// Left / right edit the focused setting through the shared settings code.
     #[test]
     fn adjusting_a_volume_row_writes_the_persisted_setting() {
@@ -1455,6 +1563,128 @@ mod tests {
         assert!(sent.iter().any(|c| matches!(c, ShellCommand::ExitProcess)));
     }
 
+    const LONG_PAGE: ShellPausePageId = "long";
+
+    /// The menu, open on a page with a Back row and `rows` options.
+    fn long_page_app(rows: usize) -> App {
+        let mut app = app();
+        let mut pages = app.world_mut().resource_mut::<ShellPausePages>();
+        pages.register(LONG_PAGE, "Long");
+        pages.publish(LONG_PAGE, ParticipantId(0), (0..rows).map(|row| crate::pause_pages::ShellPauseRow {
+            id: row.to_string(), label: format!("Option {row}"), value: "On".into(),
+        }).collect(), None);
+        press_start(&mut app);
+        let root = shown(&mut app);
+        let page = root.iter().position(|(_, entry)| *entry == PauseEntry::Page(LONG_PAGE)).unwrap();
+        for _ in 0..page { intent(&mut app, |f| f.down = true); }
+        intent(&mut app, |f| f.select = true);
+        assert_eq!(app.world().resource::<ShellPauseMenu>().page(), Some(LONG_PAGE));
+        app
+    }
+
+    /// Each drawn row from the top: its top in tenths of a percent, and its action.
+    fn shown(app: &mut App) -> Vec<(i32, PauseEntry)> {
+        let mut rows: Vec<_> = app.world_mut()
+            .query::<&ambition_menu::AmbitionMenuControl<PauseEntry>>()
+            .iter(app.world())
+            .filter_map(|control| Some((control.focus.row, control.action.clone()?)))
+            .filter(|(_, action)| !matches!(action, PauseEntry::PageStep(..)))
+            .collect();
+        rows.sort_by_key(|row| row.0);
+        rows
+    }
+
+    fn focused(app: &mut App) -> Option<PauseEntry> {
+        app.world_mut()
+            .query_filtered::<&ambition_menu::AmbitionMenuControl<PauseEntry>, With<ambition_menu::render::bevy_ui::BevyUiMenuFocused>>()
+            .iter(app.world()).next().and_then(|control| control.action.clone())
+    }
+
+    fn option(row: usize) -> PauseEntry { PauseEntry::Option(LONG_PAGE, row.to_string()) }
+
+    /// The cursor moves in the rows that show, and the list scrolls by one row
+    /// only when the cursor is at its edge, in the two directions.
+    #[test]
+    fn a_long_page_scrolls_by_one_row_and_only_at_its_edge() {
+        let mut app = long_page_app(14);
+        let first = |app: &mut App| shown(app)[1].1.clone();
+        let tops: Vec<_> = shown(&mut app).iter().map(|row| row.0).collect();
+        assert_eq!(tops.len(), 9);
+        for row in 0..14 {
+            intent(&mut app, |f| f.down = true);
+            assert_eq!(focused(&mut app), Some(option(row)));
+            assert_eq!(first(&mut app), option(row.saturating_sub(7)));
+            assert_eq!(shown(&mut app).iter().map(|row| row.0).collect::<Vec<_>>(), tops, "a row moved");
+        }
+        for row in (0..13).rev() {
+            intent(&mut app, |f| f.up = true);
+            assert_eq!(focused(&mut app), Some(option(row)));
+            assert_eq!(first(&mut app), option(row.min(6)));
+        }
+    }
+
+    #[test]
+    fn the_wheel_and_the_bar_scroll_the_rows_and_not_the_cursor() {
+        let mut app = long_page_app(14);
+        intent(&mut app, |f| f.down = true);
+        app.world_mut().write_message(bevy::input::mouse::MouseWheel {
+            unit: bevy::input::mouse::MouseScrollUnit::Line,
+            x: 0.0,
+            y: -1.0,
+            window: Entity::PLACEHOLDER,
+            phase: bevy::input::touch::TouchPhase::Moved,
+        });
+        app.update();
+        assert_eq!(shown(&mut app)[1].1, option(1));
+        assert_eq!(focused(&mut app), None, "the cursor's row is scrolled away");
+        let menu = app.world_mut().query_filtered::<Entity, With<ShellPauseMenuInstance>>().single(app.world()).unwrap();
+        app.world_mut().write_message(ambition_menu::MenuScrollDragged { menu, fraction: 1.0 });
+        app.update();
+        assert_eq!(shown(&mut app).last().unwrap().1, option(13));
+        intent(&mut app, |f| f.down = true);
+        assert_eq!(focused(&mut app), Some(option(1)), "a cursor move shows the cursor again");
+    }
+
+    /// A finger has two buttons, and each one shows rows that did not show.
+    #[test]
+    fn more_options_shows_the_next_rows_to_a_finger() {
+        let mut app = long_page_app(14);
+        app.init_resource::<ambition_input::SeatActiveDevices>();
+        app.world_mut().resource_mut::<ambition_input::SeatActiveDevices>().mark(0, ambition_input::ActiveDevice::Touch);
+        app.update();
+        assert_eq!(shown(&mut app).len(), 8);
+        let menu = app.world_mut().query_filtered::<Entity, With<ShellPauseMenuInstance>>().single(app.world()).unwrap();
+        let step = |app: &mut App, direction| {
+            app.world_mut().write_message(MenuActionActivated { menu, action: PauseEntry::PageStep(Some(LONG_PAGE), direction) });
+            app.update();
+        };
+        step(&mut app, 1);
+        assert_eq!(shown(&mut app)[1].1, option(7));
+        assert_eq!(focused(&mut app), Some(option(7)));
+        step(&mut app, -1);
+        assert_eq!(shown(&mut app)[1].1, option(0));
+    }
+
+    #[test]
+    fn back_returns_to_the_row_that_opened_the_page() {
+        let mut app = long_page_app(3);
+        intent(&mut app, |f| f.back = true);
+        assert_eq!(app.world().resource::<ShellPauseMenu>().page(), None);
+        assert_eq!(focused(&mut app), Some(PauseEntry::Page(LONG_PAGE)));
+    }
+
+    /// A low window has fewer rows of a height that a finger can hit.
+    #[test]
+    fn a_low_window_has_fewer_and_taller_rows() {
+        let page = |surface| ambition_menu::render::bevy_ui::menu_page_size(surface).y / 100.0;
+        for surface in [Vec2::new(640.0, 360.0), Vec2::new(1280.0, 720.0), Vec2::new(1920.0, 1080.0)] {
+            let slots = PauseSlots::of(surface);
+            assert!(slots.height * page(surface) >= 24.0, "{surface}: {}", slots.height * page(surface));
+            let last = slots.rect(slots.count - 1);
+            assert!(last.y + last.h < FOOTER_TOP);
+        }
+    }
+
     /// The pause cursor wraps at both ends, like `ListCursor` in other menus.
     /// The test does not need the row count: up from the top must not stay at
     /// the top.
@@ -1466,11 +1696,11 @@ mod tests {
             app.world().resource::<ShellPauseMenu>().open,
             "the menu never opened, so nothing below measures a cursor"
         );
-        assert_eq!(app.world().resource::<ShellPauseMenu>().cursor, 0);
+        assert_eq!(app.world().resource::<ShellPauseMenu>().at.cursor, 0);
 
         intent(&mut app, |f| f.up = true);
         assert_ne!(
-            app.world().resource::<ShellPauseMenu>().cursor,
+            app.world().resource::<ShellPauseMenu>().at.cursor,
             0,
             "pressing up on the first row stopped dead instead of wrapping to \
              the last, which is what the dialogue picker beside it does"
@@ -1478,7 +1708,7 @@ mod tests {
 
         intent(&mut app, |f| f.down = true);
         assert_eq!(
-            app.world().resource::<ShellPauseMenu>().cursor,
+            app.world().resource::<ShellPauseMenu>().at.cursor,
             0,
             "pressing down from the last row did not come back to the first"
         );

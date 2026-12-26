@@ -968,7 +968,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             (
                 launch_trail::emit_launch_trails.run_if(launch_trail::a_body_is_launched),
                 locomotion_dust::emit_locomotion_dust,
-                engines::run_the_engines.run_if(engines::engines_are_authored),
+                (engines::run_the_engines, engines::light_the_line).run_if(engines::engines_are_authored),
                 (
                     dash_afterimage::fade_dash_afterimages,
                     dash_afterimage::leave_dash_afterimages.after(actors::rigged::RiggedDriveSet),

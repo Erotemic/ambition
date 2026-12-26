@@ -182,7 +182,7 @@
     // One engine at each end of the train: the one in front works, and the
     // other is dark. A driver goes round in 220 px, with two beats.
     "frontier_line_engine": (row: "idle", frame_px: (1544.0, 560.0), span_px: (24.0, 484.0), top_px: 176.0,
-        engine: Some((chimney_px: (1360.0, 14.0), faces_right: true, beat_px: 110.0,
+        engine: Some((chimney_px: (1360.0, 14.0), headlight_px: Some((1490.0, 144.0)), faces_right: true, beat_px: 110.0,
             beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake")),
         running_gear: [
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (96.0, 524.0), radius_px: 36.0),
@@ -199,7 +199,7 @@
                 moves: drives(crank_px: 24.0, reach_px: 144.0, slide_y_px: 440.0), over: true),
         ]),
     "frontier_line_engine_west": (row: "idle", frame_px: (1544.0, 560.0), span_px: (1060.0, 1520.0), top_px: 176.0,
-        engine: Some((chimney_px: (184.0, 14.0), faces_right: false, beat_px: 110.0,
+        engine: Some((chimney_px: (184.0, 14.0), headlight_px: Some((54.0, 144.0)), faces_right: false, beat_px: 110.0,
             beat: "world.train.beat", whistle: "world.train.whistle", brake: "world.train.brake")),
         running_gear: [
             (sheet: "frontier_line_truck_wheel", size_px: (80.0, 80.0), axle_px: (1448.0, 524.0), radius_px: 36.0),

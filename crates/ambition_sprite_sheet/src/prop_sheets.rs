@@ -572,6 +572,10 @@ impl RunningGear {
 pub struct PlatformEngine {
     /// The mouth of its chimney, in the pixels of the look's frame.
     pub chimney_px: [f32; 2],
+    /// The lens of its headlight, which lights the way at night, in the same
+    /// pixels.
+    #[serde(default)]
+    pub headlight_px: Option<[f32; 2]>,
     /// It leads on the way to the right.
     pub faces_right: bool,
     /// The distance (world px) between two beats: a puff and its sound.

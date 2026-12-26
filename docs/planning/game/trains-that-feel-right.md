@@ -60,11 +60,12 @@ platform:
   is a puff that stays where it was made (`chimney_puff`), and a sound. The whistle
   comes 2.4 s before the train leaves, and the brakes just before it stops
   (`rendering/engines.rs`). Sound gets quieter with distance and stays in its room.
+  `headlight_px` is the lens of the headlight: at night the engine in front lights
+  the line ahead of it.
 
 **Open:**
 
 - The Number 9 and the outlaw engine of the freight still have fixed wheels.
-- At night, the headlight of the engine in front does not light the line.
 
 ## Not in this plan
 

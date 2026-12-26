@@ -1014,11 +1014,12 @@ pub fn show_speech_bubbles(
     }
 }
 
-/// Drain this tick's `ambition.feedback.caption` requests, for [`show_captions`].
-pub fn drain_captions(
+/// The `ambition.feedback.caption` requests of this tick in the phase `L`, for
+/// [`show_captions`].
+pub fn drain_captions<L: ambition_extension_host::LowersIn>(
     mut outbox: ResMut<ExtensionOutbox>,
 ) -> Vec<ambition_extension_host::Submitted<ambition_combat_port::Caption>> {
-    outbox.drain::<ambition_combat_port::CaptionPort>(&<ambition_extension_host::InBossConduct as ambition_extension_host::LowersIn>::PHASE)
+    outbox.drain::<ambition_combat_port::CaptionPort>(&L::PHASE)
 }
 
 /// Lower `ambition.feedback.caption` into `VfxMessage::Caption`, in the live

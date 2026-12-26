@@ -18,18 +18,19 @@ valley, and it is the hub of the dimension.
            |  (low)
     [village square]==[village market]--[fizzy flats]--[Fizzuvius slopes]==[Fizzuvius caldera]
                          | door                          (the rim and the soda tube)
-                     [curry house]
+                     [curry house], [kitchen arena]
 ```
 
 `==` is a join at two heights, so each of the two regions has a loop. The
-temple and the curry house are buildings, so their ways in are doors. The
+temple, the curry house and the arena are buildings, so their ways in are doors. The
 central hub's door to the narthex stays.
 
 | Room | Where and what | Who |
 | --- | --- | --- |
 | `noodle_village_square` | Brothlehem's square: the gate ring (ALDENTE), its terminal, a shrine. The roofs of the houses step up east to the market. | Richard Duckling counts the pilgrims (a meme is a thing you catch). |
-| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance. | Chairman Quison presides over the Kitchen Arena under the racks (concept sheet of 2026-12-26, 201 cm). |
+| `noodle_village_market` | The drying racks form the high road. A crate and bench give access from the springs road. A cloth awning marks the curry house entrance, and a red arch marks the Kitchen Arena. | |
 | `noodle_village_curry_house` | Curry udon. | Marie Curry. She tells what the soda is. |
+| `noodle_village_kitchen_arena` | The [Kitchen Arena](kitchen-arena.md): a dais, a gallery on a stage, a great stove, and the floor of the contest. | Chairman Quison (201 cm) and his four Metal Cooks. |
 | `noodle_durum_terraces` | Durum wheat (the wheat of pasta) on terraces, with paddies of broth (clear water). The low field climbs west, and the high field climbs back east. | noodlings |
 | `noodle_temple_stair` | The great stair and an overlook route to the temple door. | a parrot |
 | `noodle_fizzy_flats` | Soda springs in a crust of sugar at the foot of the volcano. | The Weird Hermit watches the springs, and he has no mints. |

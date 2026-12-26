@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_noodle_au_gratin": (
+            display_name: "Au Gratin",
+            hall_dialogue_id: Some("hall_npc_noodle_au_gratin"),
+            // The Golden Cook of the Kitchen Arena. The room's script gives each their work (`rhai/kitchen_arena.rhai`).
+            manifest: "sprites/full/noodle_au_gratin_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "noodle", "chef", "peaceful"],
+            barks: (
+                idle: ["If it has no crust, it is not finished. If it has a crust, add another.", "Gold does not rust. Neither does my casserole dish."],
+                hall: ["I once put a crust on a glass of water. It took second place."],
+            ),
+        ),
+    },
+)

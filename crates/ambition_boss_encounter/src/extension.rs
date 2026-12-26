@@ -161,7 +161,7 @@ pub fn install_conduct(app: &mut App) {
     app.install_extension_submitted_request::<ambition_combat_port::CaptionPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
-        crate::conduct::drain_captions.pipe(crate::conduct::show_captions),
+        crate::conduct::drain_captions::<InBossConduct>.pipe(crate::conduct::show_captions),
     );
     app.install_extension_submitted_request::<DrawnRowPort, _>(
         BOSS_CONDUCT,
@@ -227,6 +227,18 @@ pub fn install_conduct(app: &mut App) {
         ACTOR_THINK,
         "ambition_boss_encounter",
         crate::conduct::lower_lightning::<InActorThink>,
+    );
+    // A room script (a show, a contest) speaks for its people and titles its
+    // rounds as a conductor does.
+    app.install_extension_submitted_request::<ambition_combat_port::SpeechBubblePort, _>(
+        ACTOR_THINK,
+        "ambition_boss_encounter",
+        crate::conduct::drain_speech_bubbles::<InActorThink>.pipe(crate::conduct::show_speech_bubbles),
+    );
+    app.install_extension_submitted_request::<ambition_combat_port::CaptionPort, _>(
+        ACTOR_THINK,
+        "ambition_boss_encounter",
+        crate::conduct::drain_captions::<InActorThink>.pipe(crate::conduct::show_captions),
     );
     app.install_extension_submitted_request::<ambition_combat_port::LightningAuraPort, _>(
         BOSS_CONDUCT,

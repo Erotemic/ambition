@@ -45,6 +45,9 @@ pub(crate) mod the_fantasy_country;
 /// Run when you change the rooms or portals of the Gnu-ton Handle.
 pub(crate) mod the_gnu_ton_handle;
 
+/// Run when you change the Kitchen Arena, its cooks or its food.
+pub(crate) mod the_kitchen_arena;
+
 /// Run when you change the rooms or people of the Magical dimension.
 pub(crate) mod the_magical_dimension;
 

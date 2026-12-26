@@ -309,16 +309,7 @@ impl Invocation {
             selected.map_err(failure)?;
             assets = Box::new(library_assets::LibraryAssetSource::new(assets, &libraries, self.asset_check == AssetCheck::Advisory).map_err(failure)?);
         }
-        if self.report == Report::Art {
-            ambition_content_pack::compile_with_advisory_references(
-                &draft,
-                &registry,
-                assets.as_ref(),
-                |reference| reference.schema.0 == ambition_audio::content_schema::MUSIC_TRACK_SCHEMA,
-            )
-        } else {
-            ambition_content_pack::compile(&draft, &registry, assets.as_ref())
-        }
+        ambition_content_pack::compile(&draft, &registry, assets.as_ref())
     }
 }
 

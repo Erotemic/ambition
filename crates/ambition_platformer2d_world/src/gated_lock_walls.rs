@@ -427,10 +427,8 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                     "lock_wall",
                     cached.wall.id.clone(),
                 );
-                let verdict = match world.get::<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>(*root) {
-                    Some(room) => catalog.ask_in(world, &question, *room, &asked_by),
-                    None => catalog.ask(world, &question, &asked_by),
-                };
+                let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>(*root).copied();
+                let verdict = catalog.ask(world, &question, room, &asked_by);
                 // A per-actor wall stands whatever the population answer is;
                 // the answer is still published, as the explanation.
                 let stands = !opens(&verdict)

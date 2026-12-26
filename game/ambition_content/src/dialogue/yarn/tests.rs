@@ -83,7 +83,7 @@ fn the_player_pedestal_has_a_self_branch_because_the_default_character_is_the_pl
 /// a dialogue that does not exist is dead content.
 #[test]
 fn every_self_branch_has_a_root_node() {
-    for file in yarn_files() {
+    for file in own_yarn_files() {
         let (name, titles) = (&file.path, &file.titles);
         for title in titles {
             if let Some(root) = title.strip_suffix("__self") {

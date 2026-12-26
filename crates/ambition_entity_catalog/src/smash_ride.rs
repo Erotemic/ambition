@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue, WhileHeld};
+use crate::ParamValue;
 
 /// The authored effect key. Namespaced like every other smash technique so an
 /// unrecognised key falls through other rulesets untouched.
@@ -72,36 +72,4 @@ pub fn summon_ride_character_refs(effect: &crate::EffectRef) -> Vec<String> {
         .hydrate::<SummonRideParams>()
         .map(|params| vec![params.character_id])
         .unwrap_or_default()
-}
-
-/// Author a summon-and-ride event. The move cannot begin while the rider is already held, and its recovery route is sustained movement authority.
-///
-/// # Panics
-///
-/// Panics if `at_s` is after the move duration.
-pub fn author_summon_ride(mut spec: MoveSpec, at_s: f32, params: SummonRideParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` summons its mount at {at_s}s but only lasts {}s, so the \
-         summon would never fire and the move would spend a recovery to do nothing",
-        spec.id,
-        spec.duration_s,
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: SUMMON_RIDE.to_string(),
-            params: ParamValue::from_typed(&params).expect("summon-ride params serialize"),
-        }),
-    });
-    // A rider cannot summon another mount while already held.
-    spec.gates.while_held = WhileHeld::Refused;
-    // The planner models this as sustained movement authority, not as a fabricated launch impulse.
-    spec.gates.recovery_route = Some(
-        crate::AuthoredRecoveryRoute::SustainedAuthority {
-            seconds: params.seconds,
-            reach: params.reach,
-        },
-    );
-    spec
 }

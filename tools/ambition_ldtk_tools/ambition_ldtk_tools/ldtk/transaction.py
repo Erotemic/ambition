@@ -279,6 +279,8 @@ class LdtkTransaction:
         target = self.target
         if target is None:  # pragma: no cover - guarded by require_write_target
             return None
+        # A save in the LDtk editor since the load must not be lost.
+        self._source_version.check()
         if self.backup and self.in_place:
             backup_path = self.source.with_suffix(self.source.suffix + ".bak")
             shutil.copy2(self.source, backup_path)

@@ -73,7 +73,7 @@ fn fly(from: &str, rewinding: bool) -> Trip {
     let turned = loop {
         let (_, pos) = step(&mut sim, held(1.0, 0.0));
         ticks += 1;
-        assert!(ticks < 2700, "the body does not go round");
+        assert!(ticks < 6000, "the body does not go round");
         if pos.x > start.x + PLANETS[0].ring * 0.4 {
             break pos;
         }
@@ -149,7 +149,7 @@ fn cross(east: &Planet, rewinding: bool) -> Vec<String> {
     let mut act = base();
     for tick in 0..6000 {
         let seen = sim.try_step(act).unwrap_or_else(|refusal| panic!("rewinding {rewinding}: {refusal}"));
-        let before = std::mem::replace(&mut speed, crate::the_ship_of_the_imagination::ship_speed(&mut sim));
+        let before = std::mem::replace(&mut speed, crate::the_ship_of_the_imagination::ship_speed_seen(&mut sim, &seen.active_room));
         if rooms.last() != Some(&seen.active_room) {
             assert!(before > 100.0 && speed >= before * 0.95, "tick {tick}: the ship keeps its speed into {}: {before} to {speed}", seen.active_room);
             rooms.push(seen.active_room.clone());

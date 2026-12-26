@@ -583,13 +583,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let bird: BossConduct = inv.trigger::<BossConductPort>()?.clone();
     let dt = inv.dt();
     let mut c = Conductor::load(inv)?;
-    if bird.alive && c.dead_t > 0.0 {
-        // Brought back (a Hall of Bosses life switch): it starts again from
-        // where its body was put.
-        let room = (c.room_known, c.room_w, c.room_h);
-        c = Conductor::default();
-        (c.room_known, c.room_w, c.room_h) = room;
-    }
     if !c.pos_known {
         c.pos_known = true;
         c.pos_x = bird.position[0];

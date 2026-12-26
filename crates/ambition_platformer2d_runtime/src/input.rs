@@ -1071,7 +1071,9 @@ pub fn decode_menu_frame(
 ///
 /// Repeat state is per seat too.
 pub fn populate_seat_menu_frames(
-    world_time: Option<Res<ambition_time::WorldTime>>,
+    // The clock of the drawn frame: this runs once for each one, not for each
+    // simulation step.
+    time: Option<Res<Time>>,
     // the whole point of a per-seat frame: each seat's stick is filtered by
     // the pad actually in that seat's hands.
     devices: Option<Res<ambition_input::SeatActiveDevices>>,
@@ -1092,7 +1094,7 @@ pub fn populate_seat_menu_frames(
 ) {
     frames.clear();
     let enabled = !input_suppressed_by_unfocus(&user_settings, windows.iter().map(|w| w.focused));
-    let wall_dt = world_time.as_deref().map_or(0.0, |time| time.wall_dt());
+    let wall_dt = time.as_deref().map_or(0.0, Time::delta_secs);
     // Sorted by slot so the order this writes in is the order it reads in — a
     // menu whose seats resolve in query order is a menu that resolves
     // differently between runs (ADR 0023).

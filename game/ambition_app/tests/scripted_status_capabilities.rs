@@ -70,7 +70,7 @@ fn scripts_can_compose_status_clocks_credit_and_area_strikes_for_any_controller(
     // An accepted Paralyze hit on each road: the player's staged hit is
     // drained by the home receiver, the teacher's by the actor receiver.
     let paralyze = |target| HitEvent {
-        status: Some(HitStatus { kind: HitStatusKind::Paralyze, duration_s: 0.3 }),
+        status: Some(HitStatus { kind: HitStatusKind::Paralyze, duration_s: 0.303 }),
         origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),
         strike_sfx: None, volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(8.0)).into(),
         damage: 1, source: HitSource::Contact, attacker: None, room: None,

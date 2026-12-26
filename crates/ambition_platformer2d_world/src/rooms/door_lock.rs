@@ -255,7 +255,7 @@ pub fn ask_door_lock_conditions(
         .iter()
         .map(|(zone, question)| {
             question.as_ref().is_some_and(|question| {
-                let outcome = catalog.ask(world, question, &AuthoredAsk::new("door_lock", zone.clone()));
+                let outcome = catalog.ask(world, question, None, &AuthoredAsk::new("door_lock", zone.clone()));
                 crate::gated_lock_walls::opens(&outcome)
             })
         })

@@ -509,8 +509,14 @@ fn take_what_the_watch_found(watch: Option<ResMut<SpriteSheetWatch>>) {
     };
     let found = std::mem::take(&mut *watch.found.lock().unwrap_or_else(PoisonError::into_inner));
     for look in found {
-        let paths = look.logical_images;
-
+        // A look lists only what changed since the look before it, so the
+        // images wait here for their publication through any later look, a
+        // refused table's too.
+        for path in look.logical_images {
+            if !watch.images.contains(&path) {
+                watch.images.push(path);
+            }
+        }
         match look.table {
             None => {}
             Some(Ok(table)) => {
@@ -519,7 +525,6 @@ fn take_what_the_watch_found(watch: Option<ResMut<SpriteSheetWatch>>) {
                 watch.staged.extend(look.manifests);
                 watch.candidate = Some(table);
                 watch.snapshot = look.snapshot;
-                watch.images = paths;
                 watch.candidate_changes_mechanics = look.changes_mechanics;
                 watch.refused = None;
             }
@@ -531,7 +536,6 @@ fn take_what_the_watch_found(watch: Option<ResMut<SpriteSheetWatch>>) {
                 watch.staged.clear();
                 watch.candidate = None;
                 watch.snapshot = None;
-                watch.images.clear();
                 watch.refused = Some(why);
             }
         }

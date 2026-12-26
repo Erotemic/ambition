@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** step 6 of item 18 (2026-12-26, session yardrat-agent-1).
+**In hand:** step 0 of item 18, then item 17 (2026-12-26, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -219,8 +219,8 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     from the Western reaches the moons of its gas giant, and never Science. Only a
     gate goes between dimensions.
 18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
-    Steps 1 to 5 are built: one flight, through cloud, with nothing black. The next is
-    step 6, one speed round the planet.
+    Steps 1 to 6 are built: one flight, through cloud, with nothing black, at one speed
+    round the planet. The next is the flight with the ship to the moon and back (step 0).
 
 ## Order
 

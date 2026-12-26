@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from .ids import alloc_uid
@@ -35,7 +36,8 @@ def ensure_entities_layer_def(
     if template is None:
         raise SystemExit("project has no Entities layer definition to clone")
 
-    new_def = dict(template)
+    # Deep: the tag lists must not be shared with the template.
+    new_def = copy.deepcopy(template)
     new_def["identifier"] = identifier
     new_def["uid"] = alloc_uid(project)
     new_def.setdefault("requiredTags", [])

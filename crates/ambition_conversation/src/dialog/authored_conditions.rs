@@ -169,12 +169,14 @@ fn ask_outcome<const N: usize>(raw_id: &str, raw_args: [YarnValue; N], world: &m
             .map_or("<no live conversation>", |live| live.instance.node()),
     );
     let roles = crate::dialog::conversation_roles(crate::speaking_conversation_instance(world).as_ref());
+    // The room the talk is in, so it reads its own copy of a door or a boss.
+    let room = crate::speaking_room(world);
     let outcome = world.resource_scope::<ConditionCatalog, _>(|world, catalog| {
         let args = match prepare_arguments(&catalog, &id, raw_args, &roles) {
             Ok(args) => args,
             Err(refusal) => return refusal,
         };
-        catalog.evaluate(world, &id, &args, &asked_by)
+        catalog.evaluate_in(world, &id, room, &args, &asked_by)
     });
     match &outcome {
         ConditionOutcome::Unanswerable(reason) => {

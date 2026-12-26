@@ -30,12 +30,21 @@ use crate::actions::InputAction;
 #[cfg(feature = "input")]
 pub const WALK_AXIS_CAP: f32 = 0.5;
 
-/// Every verb's button, as the device has it. No verb is named here, so a
-/// verb of a game's own reaches the frame as Jump does.
+/// The verbs whose press, hold and release come from a device rule of their
+/// own (the tap jump, the trigger's hysteresis, the attack stick). The rule is
+/// the only writer of their buttons: a press can be added to a frame and not
+/// taken from it, so a second writer would press twice, or release while held.
+#[cfg(feature = "input")]
+const RULED_BY_THE_DEVICE: [ControlButton; 3] = [ControlButton::JUMP, ControlButton::BURST, ControlButton::ATTACK];
+
+/// Every other verb's button, as the device has it. No verb is named here, so
+/// a verb of a game's own reaches the frame as Blink does.
 #[cfg(feature = "input")]
 fn verb_buttons(actions: &ActionState<InputAction>) -> ControlButtons {
     actions.all_action_data().keys().fold(ControlButtons::NONE, |buttons, action| {
-        let Some(button) = action.button() else { return buttons };
+        let Some(button) = action.button().filter(|button| !RULED_BY_THE_DEVICE.contains(button)) else {
+            return buttons;
+        };
         buttons
             .press_if(button, actions.just_pressed(action))
             .hold_if(button, actions.pressed(action))
@@ -116,16 +125,23 @@ pub fn read_gameplay_control_frame_with_settings(
         controls.trigger_release_threshold,
         controls.trigger_press_threshold,
     );
-    let burst_pressed = match controls.burst_input_mode {
-        crate::settings::BurstInputMode::Trigger => trigger_edge_pressed,
+    // The trigger is bound to the analog value and to the button, and the two
+    // cross on different frames of one pull. So one edge tracker reads the
+    // larger of both, and one pull is one press.
+    let (burst_pressed, burst_held) = match controls.burst_input_mode {
+        crate::settings::BurstInputMode::Trigger | crate::settings::BurstInputMode::Both => (
+            trigger_edge_pressed,
+            next_burst_state == crate::settings::TriggerEdgeState::Pressed,
+        ),
         // Button mode: ignore trigger hysteresis, only the configured Burst
         // button counts (e.g. RB on a 360 pad).
         crate::settings::BurstInputMode::Button => {
-            actions.just_pressed(&verbs::BURST)
+            (actions.just_pressed(&verbs::BURST), actions.pressed(&verbs::BURST))
         }
-        crate::settings::BurstInputMode::Both => {
-            trigger_edge_pressed || actions.just_pressed(&verbs::BURST)
-        }
+    };
+    let burst_released = match controls.burst_input_mode {
+        crate::settings::BurstInputMode::Button => actions.just_released(&verbs::BURST),
+        _ => edges.burst == crate::settings::TriggerEdgeState::Pressed && !burst_held,
     };
 
     // Deadzone the aim stick so controller drift does not move the blink target.
@@ -167,8 +183,8 @@ pub fn read_gameplay_control_frame_with_settings(
         && edges.aim_stick == crate::settings::TriggerEdgeState::Pressed
         && !stick_attack_held;
     // TAP JUMP: the stick's up flick is a jump press, and the stick held up is
-    // the jump held. The frame's `axis_y` is `-axis.y`, so up is `-axis.y`.
-    let stick_up = if controls.tap_jump { (-axis.y).clamp(0.0, 1.0) } else { 0.0 };
+    // the jump held. `axis` is the device's pair, where up is `+y`.
+    let stick_up = if controls.tap_jump { axis.y.clamp(0.0, 1.0) } else { 0.0 };
     let (next_tap_jump_state, tap_jumped) = crate::settings::update_trigger_edge(
         edges.tap_jump,
         stick_up,
@@ -177,6 +193,7 @@ pub fn read_gameplay_control_frame_with_settings(
     );
     let tap_jump_held = controls.tap_jump
         && matches!(next_tap_jump_state, crate::settings::TriggerEdgeState::Pressed);
+    let jump_held = actions.pressed(&verbs::JUMP) || tap_jump_held;
     let strong_pressed = actions.just_pressed(&verbs::STRONG_ATTACK);
     let attack_held = actions.pressed(&verbs::ATTACK)
         || actions.pressed(&verbs::STRONG_ATTACK)
@@ -236,8 +253,8 @@ pub fn read_gameplay_control_frame_with_settings(
         input_interrupted: false,
         // An activity writes its presses itself (`SeatActivityPresses`).
         activity: Default::default(),
-        // Each verb on its own button. The overlays below are the presses a
-        // device makes some other way.
+        // Each verb on its own button, then the three that a device rule
+        // decides ([`RULED_BY_THE_DEVICE`]).
         buttons: verb_buttons(actions)
             // A short-hop press is a jump press with no hold: the squat sees the
             // button up at takeoff and launches the short hop.
@@ -245,15 +262,17 @@ pub fn read_gameplay_control_frame_with_settings(
                 ControlButton::JUMP,
                 actions.just_pressed(&verbs::JUMP) || actions.just_pressed(&verbs::SHORT_HOP) || tap_jumped,
             )
-            .hold_if(ControlButton::JUMP, actions.pressed(&verbs::JUMP) || tap_jump_held)
+            .hold_if(ControlButton::JUMP, jump_held)
             .release_if(
                 ControlButton::JUMP,
-                actions.just_released(&verbs::JUMP)
-                    || (controls.tap_jump
-                        && matches!(edges.tap_jump, crate::settings::TriggerEdgeState::Pressed)
-                        && !tap_jump_held),
+                !jump_held
+                    && (actions.just_released(&verbs::JUMP)
+                        || (controls.tap_jump
+                            && matches!(edges.tap_jump, crate::settings::TriggerEdgeState::Pressed))),
             )
             .press_if(ControlButton::BURST, burst_pressed)
+            .hold_if(ControlButton::BURST, burst_held)
+            .release_if(ControlButton::BURST, burst_released)
             .press_if(
                 ControlButton::ATTACK,
                 actions.just_pressed(&verbs::ATTACK) || strong_pressed || stick_attack.is_some(),

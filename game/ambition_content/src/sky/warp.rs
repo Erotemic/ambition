@@ -26,11 +26,14 @@ use ambition_mount::{ActiveRides, EnclosesRider, MountSlot};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::items::{ItemCatalogRead, OwnedItems};
 
-use super::{Planet, PLANETS, SPACE};
+use super::{round_factor, Planet, GROUND_Y, PLANETS, SPACE};
 use crate::imagination_ship::SHIP;
 
 /// The effect source of warp: its term is how many times faster the ship flies.
 pub const WARP: EffectSource = EffectSource::named("ambition.warp");
+/// The effect source of one speed round a planet: high in a sky the picture
+/// goes round faster than the body flies, so the flight slows by as much.
+const ROUND_THE_PLANET: EffectSource = EffectSource::named("ambition.round_the_planet");
 /// The effect source of the free fall between the planets.
 const ADRIFT: EffectSource = EffectSource::named("ambition.adrift");
 
@@ -89,9 +92,22 @@ fn limit(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
     }
 }
 
+/// A velocity in the room `id`, as the picture moves: a way round a planet
+/// counts for more, the higher it is flown.
+fn in_the_picture(id: &str, at: ae::Vec2, vel: ae::Vec2) -> ae::Vec2 {
+    let round = Planet::with_sky(id).map_or(1.0, |planet| round_factor(planet, GROUND_Y - at.y));
+    ae::Vec2::new(vel.x * round, vel.y)
+}
+
+/// The share of its speed that a body with the velocity `vel` flies at, so
+/// that the picture goes as fast on each course.
+fn round_the_planet(id: &str, at: ae::Vec2, vel: ae::Vec2) -> f32 {
+    if vel.length() < 1.0 { 1.0 } else { 1.0 / in_the_picture(id, at, vel.normalize()).length() }
+}
+
 /// How many times faster the ship flies now, from how much faster it did.
 fn warp(id: &str, at: ae::Vec2, vel: ae::Vec2, before: f32, dt: f32) -> f32 {
-    if vel.length() < UNDER_WAY {
+    if in_the_picture(id, at, vel).length() < UNDER_WAY {
         return 1.0;
     }
     (before + (FASTEST - 1.0) * dt / SECONDS_TO_FASTEST).min(limit(id, at, vel))
@@ -221,6 +237,12 @@ fn fly_between_planets(
         if room.id() == SPACE && adrift(body.pos) {
             effects.grant(ADRIFT, &[(NumericAttribute::Gravity, NumericOp::Mul(0.0))], HOLD);
         }
+        if Planet::with_sky(room.id()).is_some() {
+            let share = round_the_planet(room.id(), body.pos, body.vel);
+            effects.grant(ROUND_THE_PLANET, &[(NumericAttribute::Flight, NumericOp::Mul(share))], HOLD);
+        } else if effects.holds(ROUND_THE_PLANET) {
+            effects.end(ROUND_THE_PLANET);
+        }
         if !warping {
             continue;
         }
@@ -272,6 +294,23 @@ mod tests {
         assert_eq!(most, FASTEST);
         assert!(times < FASTEST_IN_A_SKY * 1.1, "it comes in at {times} times its speed");
         assert!(seconds < leg / OWN * 0.25, "{seconds} s, and {} s without warp", leg / OWN);
+    }
+
+    /// The picture goes as fast round a planet as up from it, at each height,
+    /// and warp holds on the smallest one.
+    #[test]
+    fn one_speed_round_each_planet() {
+        for planet in &PLANETS {
+            for height in [900.0, 1800.0, 3200.0] {
+                let at = ae::Vec2::new(planet.home_x(), GROUND_Y - height);
+                for course in [ae::Vec2::X, ae::Vec2::NEG_Y, ae::Vec2::new(0.6, -0.8)] {
+                    let vel = course * 820.0 * round_the_planet(planet.sky, at, course * 820.0);
+                    let seen = in_the_picture(planet.sky, at, vel).length();
+                    assert!((seen - 820.0).abs() < 1.0, "{} at {height}: {seen}", planet.title);
+                    assert!(warp(planet.sky, at, vel, 1.5, DT) > 1.5, "warp stops round {}", planet.title);
+                }
+            }
+        }
     }
 
     /// A stick held up takes a body out of one pull and into the next, and does

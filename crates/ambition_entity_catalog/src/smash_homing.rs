@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
+use crate::ParamValue;
 
 /// The authored effect key.
 pub const HOMING_DASH: &str = "smash.homing_dash";
@@ -23,38 +23,24 @@ pub struct HomingDashParams {
     pub max_range: f32,
 }
 
-/// Author a homing dash on a move timeline.
-///
-/// # Panics
-///
-/// Panics if `at_s` is after the move duration or if the targeting cone is invalid.
-pub fn author_homing_dash(mut spec: MoveSpec, at_s: f32, params: HomingDashParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` homes at {at_s}s but only lasts {}s",
-        spec.id,
-        spec.duration_s,
-    );
-    assert!(
-        params.cone_degrees > 0.0,
-        "move `{}` authors a {}° cone, so it can never find a target and is a \
-         plain impulse wearing a technique's name",
-        spec.id,
-        params.cone_degrees,
-    );
-    assert!(
-        params.cone_degrees <= 90.0,
-        "move `{}` authors a {}° cone, which reaches BEHIND the fighter — a \
-         homing move nobody has to aim is a tracking move, and this is not one",
-        spec.id,
-        params.cone_degrees,
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: HOMING_DASH.to_string(),
-            params: ParamValue::from_typed(&params).expect("homing-dash params serialize"),
-        }),
-    });
-    spec
+impl HomingDashParams {
+    /// Each value that makes the dash no homing dash.
+    pub fn problems(&self) -> Vec<String> {
+        crate::broken_rules([
+            (self.speed > 0.0, format!("`speed` is {}, so the dash goes nowhere", self.speed)),
+            (self.duration_s > 0.0, format!("`duration_s` is {}, so the dash ends on the frame it starts", self.duration_s)),
+            (
+                self.cone_degrees > 0.0 && self.cone_degrees <= 90.0,
+                format!(
+                    "`cone_degrees` is {}: at 0 it finds no target, and past 90 it reaches behind the fighter",
+                    self.cone_degrees
+                ),
+            ),
+        ])
+    }
+}
+
+/// Hydrate the params and refuse a dash that cannot home.
+pub fn check_homing_dash_params(params: &ParamValue) -> Result<(), String> {
+    crate::check_params(params, HomingDashParams::problems)
 }

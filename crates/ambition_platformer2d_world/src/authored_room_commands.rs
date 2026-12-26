@@ -138,7 +138,7 @@ pub fn request_authored_room_commands(
         let held = line.when.as_ref().is_some_and(|when| {
             !world
                 .get_resource::<ConditionCatalog>()
-                .is_some_and(|conditions| conditions.ask(world, when, &ask).is_satisfied())
+                .is_some_and(|conditions| conditions.ask(world, when, Some(room), &ask).is_satisfied())
         });
         if !held {
             world.write_message(RunAuthoredCommand::prepared(&line.call, ask).in_room(Some(room)));

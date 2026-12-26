@@ -670,10 +670,9 @@ fn selection_is_replaceable_until_consumed_and_idempotent_after() {
 ///   `validate_content_graph`);
 /// * `worlds.rs` — `world_manifest`, read by boot preparation before any App
 ///   exists (the loader, the catalog and the hot reload take it by reference);
-/// * `dialogue/yarn.rs` — `yarn_sources`, the boot pack's Yarn files, read
-///   once per process: the Yarn plugin is built before an App selects a pack
-///   (it read the files off disk the same way before they were sources), and
-///   the running project reloads its own files (`content_watch::yarn`);
+/// * `dialogue/yarn.rs` — the shipped Yarn files: for tools and tests about
+///   the shipped game, for the parse that Apps of that dialogue share, and for
+///   a project that states no dialogue of its own;
 ///
 /// A module that `lib.rs` declares under `#[cfg(test)]`, or whose file opens
 /// with `#![cfg(test)]`, is test code and is skipped.

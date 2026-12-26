@@ -1522,6 +1522,7 @@ fn lies_where_placed(
 pub fn pickup_held_item_system(
     mut commands: Commands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     mut bodies: Query<(&mut ActorControl, &BodyKinematics, RepertoireQuery)>,
     mut grounds: Query<
         (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>,
@@ -1533,6 +1534,9 @@ pub fn pickup_held_item_system(
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
 ) {
     for player in driven.entities() {
+        if locks.locked(player) {
+            continue;
+        }
         let Ok((mut control, kin, mut repertoire)) = bodies.get_mut(player) else {
             continue;
         };
@@ -1769,6 +1773,7 @@ impl BagSpendsSinceCheckpoint {
 pub fn throw_held_item_system(
     mut commands: SessionCommands,
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     // With the live room the thrower is in: a minted throw lands there.
     mut bodies: Query<
@@ -1794,6 +1799,9 @@ pub fn throw_held_item_system(
         return;
     }
     for player in driven.entities() {
+        if locks.locked(player) {
+            continue;
+        }
         let Ok((mut control, kin, mut repertoire, room, (gesture, tuning, ground))) = bodies.get_mut(player) else {
             continue;
         };
@@ -2095,6 +2103,7 @@ pub fn ability_aim_world(
 /// discharge unchanged.
 pub fn fire_held_ranged_system(
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     bodies: Query<(
         &ActorControl,
         &BodyKinematics,
@@ -2104,6 +2113,9 @@ pub fn fire_held_ranged_system(
     mut actions: MessageWriter<ambition_characters::brain::ActorActionMessage>,
 ) {
     for subject in driven.entities() {
+        if locks.locked(subject) {
+            continue;
+        }
         let Ok((control, kin, resolved_frame, held)) = bodies.get(subject) else {
             continue;
         };

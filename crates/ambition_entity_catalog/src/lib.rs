@@ -363,6 +363,24 @@ pub fn check_hydrates<T: serde::de::DeserializeOwned>(params: &ParamValue) -> Re
     params.hydrate::<T>().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// [`check_hydrates`], then the rules of the technique's own `T`: params with
+/// the right shape can still make a move that does nothing (a reel that ends
+/// before it arrives, a stance that never opens). `problems` states each one.
+pub fn check_params<T: serde::de::DeserializeOwned>(
+    params: &ParamValue,
+    problems: impl FnOnce(&T) -> Vec<String>,
+) -> Result<(), String> {
+    let typed: T = params.hydrate().map_err(|error| error.to_string())?;
+    let problems = problems(&typed);
+    if problems.is_empty() { Ok(()) } else { Err(problems.join("; ")) }
+}
+
+/// Each `(holds, why)` whose rule does not hold. A comparison with a NaN is
+/// false, so a rule states what must be true.
+pub(crate) fn broken_rules<const N: usize>(rules: [(bool, String); N]) -> Vec<String> {
+    rules.into_iter().filter(|(holds, _)| !holds).map(|(_, why)| why).collect()
+}
+
 /// Install-time param-schema validation registry. A content-owned
 /// technique/prefab may register a [`ParamCheck`] under its effect key. The
 /// content-validation pass runs every authored [`EffectRef`] through

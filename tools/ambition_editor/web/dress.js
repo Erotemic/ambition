@@ -94,6 +94,8 @@
       $("set-fields").onclick = () => {
         let fields; try { fields = JSON.parse($("sel-fields").value); } catch (e) { return status(`Fields are not JSON: ${e.message}`, true); }
         const changed = Object.fromEntries(Object.entries(fields).filter(([k, v]) => JSON.stringify(it.fields[k]) !== JSON.stringify(v)));
+        const dropped = Object.keys(it.fields).filter((k) => !(k in fields));
+        if (dropped.length) return status(`A field stays on its entity: put ${dropped.join(", ")} back, and set it to null to clear it.`, true);
         if (Object.keys(changed).length) queue({op: "set_prop", iid: it.iid, fields: changed});
       };
     } else {

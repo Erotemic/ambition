@@ -58,7 +58,7 @@ pub use rules::{
 };
 pub use ui_bridge::{
     close_conversation_on_narrative_end, project_the_dialog_ui_from_the_conversation,
-    publish_the_narrative_end, speaking_conversation_instance, ConversationEnded, PresentedConversation,
+    publish_the_narrative_end, speaking_conversation_instance, speaking_room, ConversationEnded, PresentedConversation,
     RunnerConversation, SlotConversation, SpeakingConversation,
 };
 

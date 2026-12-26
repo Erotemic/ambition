@@ -196,7 +196,7 @@ pub fn request_authored_switch_commands(
         let allowed = verbs.requires.as_ref().is_none_or(|when| {
             world
                 .get_resource::<ConditionCatalog>()
-                .is_some_and(|conditions| conditions.ask(world, when, &ask).is_satisfied())
+                .is_some_and(|conditions| conditions.ask(world, when, room, &ask).is_satisfied())
         });
         let Some(call) = (if allowed { Some(&verbs.call) } else { verbs.otherwise.as_ref() }) else {
             continue;

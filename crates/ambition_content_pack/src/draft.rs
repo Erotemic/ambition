@@ -55,6 +55,9 @@ pub struct SourceFile {
     pub schema: SchemaId,
     pub version: SchemaVersion,
     pub text: String,
+    /// A producer makes this library file, so it can be older than the
+    /// sources that name what it defines.
+    pub generated: bool,
 }
 
 /// The authored pack, read off disk and deduplicated. Nothing here is valid yet.
@@ -142,6 +145,7 @@ impl ContentPackDraft {
                     schema: declaration.schema.clone(),
                     version: declaration.version,
                     text: text.clone(),
+                    generated: false,
                 }),
                 None => diagnostics.push(
                     Diagnostic::error(
@@ -335,6 +339,9 @@ impl ContentPackDraft {
                 schema: declaration.schema.clone(),
                 version: declaration.version,
                 text,
+                generated: declaration.library.as_ref()
+                    .and_then(|id| selected_libraries.libraries.get(id))
+                    .is_some_and(|library| library.producer_of(&declaration.path).is_some()),
             });
         }
 

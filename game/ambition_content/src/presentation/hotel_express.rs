@@ -134,7 +134,7 @@ fn press_express_buttons(
     express: Res<HotelExpress>,
     mut presses: ResMut<ExpressPresses>,
 ) {
-    let scroll: i32 = wheel.read().map(|wheel| -wheel.y.signum() as i32).sum();
+    let scroll: i32 = wheel.read().map(|wheel| if wheel.y == 0.0 { 0 } else { -wheel.y.signum() as i32 }).sum();
     if express.open.is_some() {
         presses.scroll += scroll;
     }

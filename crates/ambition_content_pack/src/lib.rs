@@ -61,17 +61,6 @@ pub fn compile(
     registry: &SchemaRegistry,
     assets: &dyn AssetSource,
 ) -> Result<PreparedContentPack, CompileFailure> {
-    compile_with_advisory_references(draft, registry, assets, |_| false)
-}
-
-/// Compile for inspection. A missing reference selected by `advisory` gives
-/// a warning and has no resolved target.
-pub fn compile_with_advisory_references(
-    draft: &ContentPackDraft,
-    registry: &SchemaRegistry,
-    assets: &dyn AssetSource,
-    advisory: impl Fn(&PendingRef) -> bool,
-) -> Result<PreparedContentPack, CompileFailure> {
     let namespace = &draft.manifest.namespace;
 
     // ── schema resolution ────────────────────────────────────────────────
@@ -182,6 +171,9 @@ pub fn compile_with_advisory_references(
     let mut defined: BTreeMap<ContentId, Entry> = BTreeMap::new();
     let mut duplicates: Vec<Diagnostic> = Vec::new();
     let mut pending_refs: Vec<PendingRef> = Vec::new();
+    // The kinds that an authored source defines. The others come from
+    // generated files alone.
+    let mut authored_kinds: BTreeSet<SchemaId> = BTreeSet::new();
     let mut asset_needs: Vec<AssetRequirement> = Vec::new();
     let mut prepared_sources: Vec<Source> = Vec::new();
     let mut facet_requirements: BTreeSet<CapabilityId> = BTreeSet::new();
@@ -225,6 +217,9 @@ pub fn compile_with_advisory_references(
             defining_schemas.insert(source.schema.clone());
         }
         for entry in outcome.defines {
+            if !source.generated {
+                authored_kinds.insert(entry.id.schema.clone());
+            }
             source_canonical.push_str(&entry.id.to_string());
             source_canonical.push('\n');
             source_canonical.push_str(&entry.canonical);
@@ -500,7 +495,10 @@ pub fn compile_with_advisory_references(
                 continue;
             }
             let mut diagnostic = pending.unresolved(&available);
-            if advisory(pending) {
+            // A name that a generated file does not have can be a typo, or the
+            // file can be older than the source that names it. A pack must
+            // compile on a checkout that has not made its content again.
+            if !available.is_empty() && !authored_kinds.contains(&pending.schema) {
                 diagnostic.severity = Severity::Warning;
                 diagnostics.push(diagnostic);
             } else {

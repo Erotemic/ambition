@@ -23,7 +23,7 @@ they remember it. A player can put it right.
 - `BrokenCommitted` says what broke, where, and who broke it. Only a player gets
   a bill, and only when the owner is in the room, alive and near enough to see.
 - The bill is in `ResidentWitnesses`: it rolls back and it is saved. The owner
-  says a `property.broken` line, or a `property.enough` line at the limit.
+  says a line of their `property` barks: one for a broken thing, and one at the limit.
 - At the row's `patience`, `resident.out_of_patience` is true. What the owner
   does is a scene. Mae knocks Scout into the street, once for a bill
   (`west_thrown_out_of_the_whistle` in `cutscenes/west.ron`).

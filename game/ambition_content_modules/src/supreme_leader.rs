@@ -637,11 +637,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.hall_floor = h.floor;
         c.hall_left = h.left;
         c.hall_right = h.right;
-    }
-    if boss.alive && c.dead_for.is_some() {
-        // Brought back (the hall's life switch): a new fight, from his
-        // address, at his own size.
-        c = Conductor { hall_known: true, hall_floor: c.hall_floor, hall_left: c.hall_left, hall_right: c.hall_right, ..Default::default() };
+        // A new fight, at his own size: a body that the hall's life switch
+        // brought back has the size and the guard of its last one.
         inv.submit::<BossScalePort>(BossScale { scale: 1.0 })?;
         inv.submit::<BossGuardPort>(BossGuard { guarded: false })?;
     }

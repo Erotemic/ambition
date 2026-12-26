@@ -252,7 +252,7 @@ impl Scenario {
         let prepared = catalog
             .prepare_line(line)
             .unwrap_or_else(|problem| panic!("the scenario condition `{line}` does not prepare: {problem}"));
-        let outcome = catalog.ask(world, &prepared, &AuthoredAsk::new("scenario", line));
+        let outcome = catalog.ask(world, &prepared, None, &AuthoredAsk::new("scenario", line));
         let why = outcome.why_not().map_or_else(|| format!("{outcome:?}"), |why| why.to_string());
         (outcome.is_satisfied(), why)
     }

@@ -662,6 +662,7 @@ pub fn compose_versus_experience(app: &mut App) {
             sim,
             super::versus_rules::settle_versus_round
                 .in_set(CombatSet::Settle)
+                .before(ambition_platformer2d::platformer::lifecycle::RoundScopeSet)
                 // ONLY WHILE THIS STAGE IS THE ONE BEING PLAYED.
                 //
                 // It ran unconditionally, and `VersusMatch` defaults to

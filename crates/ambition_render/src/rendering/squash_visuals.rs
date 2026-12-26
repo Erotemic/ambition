@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_shared_tangle::lifecycle::PlayerVisual;
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, PlayerVisual};
 use ambition_sim_view::squash_view::SquashedViews;
 
 use super::primitives::FeatureVisual;
@@ -21,7 +21,7 @@ fn drawn_scale(ratio: Vec2) -> Vec2 {
 pub(crate) fn present_squashed_bodies(
     squashed: Res<SquashedViews>,
     mut players: Query<(Entity, &mut Transform), With<PlayerVisual>>,
-    mut features: Query<(&FeatureVisual, &mut Transform), Without<PlayerVisual>>,
+    mut features: Query<(&FeatureVisual, Option<&InRoomInstance>, &mut Transform), Without<PlayerVisual>>,
 ) {
     if squashed.is_empty() {
         return;
@@ -36,8 +36,8 @@ pub(crate) fn present_squashed_bodies(
     if squashed.by_feature.is_empty() {
         return;
     }
-    for (visual, mut transform) in &mut features {
-        if let Some(ratio) = squashed.by_feature.get(visual.id.as_str()) {
+    for (visual, room, mut transform) in &mut features {
+        if let Some(ratio) = squashed.by_feature.get(&(visual.id.clone(), room.map(|at| at.0))) {
             let scale = drawn_scale(*ratio);
             transform.scale.x *= scale.x;
             transform.scale.y *= scale.y;
@@ -69,7 +69,7 @@ mod tests {
         let other_visual = app.world_mut().spawn((FeatureVisual { id: "other".into() }, Transform::default())).id();
         let mut squashed = SquashedViews::default();
         squashed.by_body.insert(player, Vec2::new(1.0, 0.25));
-        squashed.by_feature.insert("slug".into(), Vec2::new(1.0, 0.5));
+        squashed.by_feature.insert(("slug".into(), None), Vec2::new(1.0, 0.5));
         app.insert_resource(squashed);
         app.update();
         let scale = |app: &App, entity| app.world().get::<Transform>(entity).unwrap().scale;

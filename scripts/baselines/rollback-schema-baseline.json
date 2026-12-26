@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v619",
+    "version": "ggrs-rollback-schema-v620",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -201,6 +201,7 @@
       "scope.mode\tcomponent-canonical\tModeScopedEntity",
       "scope.room\tcomponent-canonical\tRoomScopedEntity",
       "scope.room_instance\tcomponent-canonical\tInRoomInstance",
+      "scope.round\tcomponent-canonical\tRoundScopedEntity",
       "script.behavior_instance\tcomponent-canonical\tBehaviorInstance",
       "script.cutscene_asks\tcomponent-canonical\tCutsceneAsks",
       "script.local_call_watches\tcomponent-canonical\tLocalCallWatches",
@@ -354,6 +355,7 @@
     "ambition_platformer2d_shared_tangle::ObjectOccurrence",
     "ambition_platformer2d_shared_tangle::ObjectOccurrenceSequence",
     "ambition_platformer2d_shared_tangle::ObjectScopeOwner",
+    "ambition_platformer2d_shared_tangle::RoundScopedEntity",
     "ambition_platformer2d_shared_tangle::construction::SpawnOrigin",
     "ambition_platformer2d_shared_tangle::construction::TransactionId",
     "ambition_platformer2d_shared_tangle::frame_env::CarriedAcceleration",

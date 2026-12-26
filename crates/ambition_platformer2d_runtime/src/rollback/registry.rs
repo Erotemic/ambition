@@ -567,7 +567,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 617 -> 618: A hit's source may be `Drowned`.
 // 618 -> 619: `BrainProfile` says whether its driver notices only what it sees
 // (`watches`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 619;
+// 619 -> 620: `RoundScopedEntity` rewinds with its entity (`scope.round`), and
+// TwinTrack's experiment keeps how far its light tagger's orbit is ahead
+// (`tag_orbit_lead`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 620;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

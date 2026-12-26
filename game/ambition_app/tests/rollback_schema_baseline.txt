@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v619
+ggrs-rollback-schema-v620
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -689,6 +689,7 @@ scope.keeps_its_whereabouts	component-clone	KeepsItsWhereabouts	bevy_ggrs clone 
 scope.mode	component-canonical	ModeScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.room	component-canonical	RoomScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.room_instance	component-canonical	InRoomInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+scope.round	component-canonical	RoundScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.session	component-clone	SessionScopedEntity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 script.behavior_instance	component-canonical	BehaviorInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 script.cutscene_asks	component-canonical	CutsceneAsks	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

@@ -309,8 +309,13 @@ pub struct TwinTrackExperiment {
     pub last_receive_lab_time: f64,
     pub last_message_departure_time: f64,
     pub doppler_frequency: f64,
+    /// The shots that left, with the shots before the last hit counted as
+    /// hits: more than `tag_hits` means that the last shot has not hit.
     pub tag_attempts: u32,
     pub tag_hits: u32,
+    /// How far the light tagger's orbit is ahead of a constant angular speed.
+    /// Each hit makes it faster from its angle at that time.
+    pub tag_orbit_lead: f32,
     pub replay_cursor: f32,
     pub result_lab_time: f64,
     pub result_traveler_time: f64,
@@ -332,6 +337,7 @@ impl Default for TwinTrackExperiment {
             doppler_frequency: 0.0,
             tag_attempts: 0,
             tag_hits: 0,
+            tag_orbit_lead: 0.0,
             replay_cursor: 1.0,
             result_lab_time: 0.0,
             result_traveler_time: 0.0,
@@ -357,6 +363,7 @@ impl ambition_platformer2d::engine_core::snapshot::SnapshotState for TwinTrackEx
         put_u64(out, self.doppler_frequency.to_bits());
         put_u32(out, self.tag_attempts);
         put_u32(out, self.tag_hits);
+        put_f32(out, self.tag_orbit_lead);
         put_f32(out, self.replay_cursor);
         put_u64(out, self.result_lab_time.to_bits());
         put_u64(out, self.result_traveler_time.to_bits());
@@ -401,6 +408,7 @@ impl ambition_platformer2d::engine_core::snapshot::SnapshotState for TwinTrackEx
             doppler_frequency: f64::from_bits(reader.u64()?),
             tag_attempts: reader.u32()?,
             tag_hits: reader.u32()?,
+            tag_orbit_lead: reader.f32()?,
             replay_cursor: reader.f32()?.clamp(0.0, 1.0),
             result_lab_time: f64::from_bits(reader.u64()?),
             result_traveler_time: f64::from_bits(reader.u64()?),
@@ -944,6 +952,7 @@ fn capture_twintrack_interaction(
             &ambition_platformer2d::characters::control::ActorControl,
             &ae::BodyKinematics,
             &ProperTimeElapsed,
+            Option<&ProperTimeCooldown2d>,
         ),
         With<TravelerTwin>,
     >,
@@ -954,7 +963,7 @@ fn capture_twintrack_interaction(
     mut requests: MessageWriter<LightEmissionRequest2d>,
 ) {
     let (
-        Ok((traveler_entity, control, traveler_body, traveler_clock)),
+        Ok((traveler_entity, control, traveler_body, traveler_clock, emitter_cooldown)),
         Ok(mut experiment),
         Ok((lab_body, lab_clock)),
     ) = (traveler.single(), experiment.single_mut(), lab.single())
@@ -962,7 +971,7 @@ fn capture_twintrack_interaction(
         return;
     };
 
-    let direct_aim = Vec2::new(control.0.aim.x, -control.0.aim.y);
+    let direct_aim = control.0.aim.vec();
     let movement_aim = Vec2::new(control.0.locomotion.x, control.0.locomotion.y);
     if direct_aim.length_squared() > 0.04 {
         experiment.aim_direction = direct_aim.normalize();
@@ -1063,7 +1072,9 @@ fn capture_twintrack_interaction(
                 return;
             };
             let local = experiment.aim_direction.normalize_or_zero();
-            if local == Vec2::ZERO {
+            // The emitter refuses a press in its cooldown: no light leaves, so
+            // it is no shot.
+            if local == Vec2::ZERO || emitter_cooldown.is_some_and(|cooldown| !cooldown.ready()) {
                 return;
             }
             let coordinate = coordinate_photon_direction_from_observer(
@@ -1113,6 +1124,7 @@ fn consume_twintrack_signal_arrivals(
         &ProperTimeElapsed,
     )>,
     lab_clock: Query<&ProperTimeElapsed, With<LaboratoryTwin>>,
+    coordinate_time: Query<&SpacetimeCoordinateTime2d>,
     mut experiment: Query<&mut TwinTrackExperiment, With<LaboratoryTwin>>,
     mut requests: MessageWriter<LightEmissionRequest2d>,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
@@ -1165,7 +1177,7 @@ fn consume_twintrack_signal_arrivals(
                         emitter: (arrival.position).into(),
                     },
                 );
-                if experiment.clock_report_mask == CLOCK_REPORT_MASK {
+                if experiment.phase == TwinTrackPhase::ClockCensus && experiment.clock_report_mask == CLOCK_REPORT_MASK {
                     experiment.phase = TwinTrackPhase::DopplerDance;
                 }
             }
@@ -1183,12 +1195,28 @@ fn consume_twintrack_signal_arrivals(
                         emitter: (arrival.position).into(),
                     },
                 );
-                if arrival.accepted {
+                // A signal can arrive late; it never takes the phase back.
+                if arrival.accepted && experiment.phase == TwinTrackPhase::DopplerDance {
                     experiment.phase = TwinTrackPhase::LightTag;
                 }
             }
-            PAYLOAD_LIGHT_TAG if arrival.receiver_channel == TAG_RECEIVER_CHANNEL => {
+            PAYLOAD_LIGHT_TAG
+                if arrival.receiver_channel == TAG_RECEIVER_CHANNEL
+                    && experiment.phase == TwinTrackPhase::LightTag =>
+            {
+                let speed_before = chase_beacon::tag_speed_scale(experiment.tag_hits);
                 experiment.tag_hits = experiment.tag_hits.saturating_add(1);
+                experiment.tag_attempts = experiment.tag_hits;
+                let faster = chase_beacon::tag_speed_scale(experiment.tag_hits) - speed_before;
+                let orbit = characters.iter().find_map(|(_, character, _, _)| match character.trajectory {
+                    TwinTrackTrajectory::Orbit { angular_speed, .. } if character.role == TwinTrackRole::LightTagger => {
+                        Some(angular_speed)
+                    }
+                    _ => None,
+                });
+                if let (Some(angular_speed), Ok(now)) = (orbit, coordinate_time.single()) {
+                    experiment.tag_orbit_lead -= angular_speed * faster * now.seconds as f32;
+                }
                 experiment.last_speaker_id = TAGGER_ID;
                 experiment.last_receive_clock = traveler_clock.seconds;
                 experiment.last_receive_lab_time = lab_clock.seconds;

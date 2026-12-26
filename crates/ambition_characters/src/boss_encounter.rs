@@ -495,17 +495,17 @@ impl ActorPhaseState {
 
     /// Fire any `External(gate)` trigger eligible from the current phase. The
     /// gauntlet / scripted hook (R2's encounter script drives this).
+    ///
+    /// A gate says a thing once, so one that arrives in a tell beat is not
+    /// dropped: it is asked of the phase that the beat leads to, and the beat
+    /// then leads to where the gate goes.
     pub fn notify_external(&mut self, gate: &str) -> Vec<BossPhaseEvent> {
-        if self.transition_lock > 0.0
-            || matches!(
-                self.phase,
-                BossEncounterPhase::Dormant | BossEncounterPhase::Death
-            )
-        {
+        if matches!(self.phase, BossEncounterPhase::Dormant | BossEncounterPhase::Death) {
             return Vec::new();
         }
+        let from = self.pending.unwrap_or(self.phase);
         let hit = self.triggers.iter().find_map(|trig| {
-            if !trig.matches_from(self.phase) {
+            if !trig.matches_from(from) {
                 return None;
             }
             match &trig.when {
@@ -514,6 +514,11 @@ impl ActorPhaseState {
             }
         });
         match hit {
+            Some((to, lock)) if self.transition_lock > 0.0 => {
+                self.transition_lock = self.transition_lock.max(lock);
+                self.pending = Some(to);
+                vec![BossPhaseEvent::TransitionLockStarted { to }]
+            }
             Some((to, lock)) => self.fire(to, lock),
             None => Vec::new(),
         }

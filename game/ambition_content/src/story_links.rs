@@ -219,20 +219,20 @@ impl Story {
                 written.remove(fact);
             }
         }
-        for (file, source) in crate::dialogue::yarn_sources() {
-            for (line, body) in crate::dialogue::yarn::executable_regions(source) {
+        for file in crate::dialogue::yarn::yarn_files(pack) {
+            for (line, body) in crate::dialogue::yarn::executable_regions(&file.text) {
                 cleared.extend(taken_back_by(&body.replace(['"', '<', '>'], " ").replacen("command", "", 1)));
                 for id in ["world.flag_set", "story.now", "story.reached"] {
                     for rest in body.split(&format!("\"{id}\"")).skip(1) {
                         if let Some(subject) = rest.trim_start_matches([',', ' ']).strip_prefix('"').and_then(|rest| rest.split('"').next()) {
                             let term = Term { denied: false, id: id.to_owned(), subject: subject.to_owned() };
-                            reads.push((format!("{file}:{line}"), vec![vec![term]]));
+                            reads.push((format!("{}:{line}", file.path), vec![vec![term]]));
                         }
                     }
                 }
             }
         }
-        written.extend(crate::dialogue::dialogue_set_flags());
+        written.extend(crate::dialogue::dialogue_set_flags(pack));
         for level in &project.levels {
             let metadata = level.level_metadata();
             written.extend(metadata.while_live.as_deref().and_then(written_by));

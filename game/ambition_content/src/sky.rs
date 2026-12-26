@@ -261,6 +261,13 @@ impl Bend {
     }
 }
 
+/// How many times faster the picture goes round `planet` than a body flies
+/// across its sky at `height` above the ground: 1 on flat ground, and more as
+/// the ground bends.
+pub fn round_factor(planet: &Planet, height: f32) -> f32 {
+    1.0 + height * Bend::at(planet, 0.0, height).curvature
+}
+
 /// The turn of the ring that brings a thing at `x` nearest to `anchor`, in px
 /// to add to `x`.
 pub fn nearest_turn(ring: f32, x: f32, anchor: f32) -> f32 {
@@ -451,17 +458,21 @@ impl RoomSource for Skies {
         }
     }
 
-    fn turned(&self, from: &str, to: &str, arrival: ae::Vec2) -> Option<f32> {
-        // Out of a sky, the sky's down becomes the way to the planet's middle.
+    fn carried_motion(&self, from: &str, to: &str, arrival: ae::Vec2) -> Option<ae::Mat2> {
+        // Out of a sky, the sky's down becomes the way to the planet's middle,
+        // and a way round grows with the distance from it.
         match (from, to) {
             (sky, SPACE) => {
                 let planet = Planet::with_sky(sky)?;
                 let out = arrival - planet.at();
-                Some(out.x.atan2(-out.y))
+                let wider = ae::Vec2::new(out.length() / planet.radius(), 1.0);
+                Some(ae::Mat2::from_angle(out.x.atan2(-out.y)) * ae::Mat2::from_diagonal(wider))
             }
             (SPACE, sky) => {
                 let planet = Planet::with_sky(sky)?;
-                Some(-(arrival.x - planet.home_x()) / planet.radius())
+                let turn = -(arrival.x - planet.home_x()) / planet.radius();
+                let narrower = ae::Vec2::new(planet.radius() / (planet.radius() + GROUND_Y - arrival.y), 1.0);
+                Some(ae::Mat2::from_diagonal(narrower) * ae::Mat2::from_angle(turn))
             }
             _ => None,
         }
@@ -774,10 +785,18 @@ mod tests {
                 assert!((back - at).length() < 0.1, "{at:?} comes back as {back:?}");
                 // A body that falls in the sky falls to the planet's middle.
                 let out = planet.to_space(at);
-                let turn = Skies.turned(planet.sky, SPACE, out).unwrap();
-                let falls = ae::Vec2::new(-turn.sin(), turn.cos());
+                let to_space = Skies.carried_motion(planet.sky, SPACE, out).unwrap();
+                let falls = to_space * ae::Vec2::Y;
                 assert!((falls - (planet.at() - out).normalize()).length() < 1.0e-3, "{falls:?}");
-                assert!((turn + Skies.turned(SPACE, planet.sky, at).unwrap()).abs() < 1.0e-3);
+                // A course does not bend at the boundary: the map is what a
+                // small step in the sky is in space, and its inverse leads back.
+                for course in [ae::Vec2::X, ae::Vec2::new(0.7, -0.7)] {
+                    let stepped = planet.to_space(at + course * 4.0) - planet.to_space(at - course * 4.0);
+                    let carried = to_space * course * 8.0;
+                    assert!((carried - stepped).length() < 0.03 * stepped.length(), "{carried:?} for {stepped:?}");
+                    let home = Skies.carried_motion(SPACE, planet.sky, at).unwrap() * (to_space * course);
+                    assert!((home - course).length() < 1.0e-3, "{course:?} comes back as {home:?}");
+                }
             }
         }
     }

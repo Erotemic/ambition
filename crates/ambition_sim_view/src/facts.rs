@@ -29,6 +29,9 @@ use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
 #[derive(Resource, Default, Clone, Copy, Debug, PartialEq)]
 pub struct PlayerHudFacts {
     pub present: bool,
+    /// The body these are the meters of. Another body's purse is not a gain
+    /// or a loss of this one's.
+    pub body: Option<Entity>,
     pub hp_current: i32,
     pub hp_max: i32,
     /// `None` for a body that holds no Mana.
@@ -51,6 +54,7 @@ fn meters_of(body: Entity, bodies: &HudBodies) -> Option<PlayerHudFacts> {
     let (health, resources, wallet) = bodies.get(body).ok()?;
     Some(PlayerHudFacts {
         present: true,
+        body: Some(body),
         hp_current: health.current(),
         hp_max: health.max(),
         // The pool the entity catalog declares as Mana. A body that holds

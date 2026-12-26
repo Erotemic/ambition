@@ -103,11 +103,10 @@ pub trait RoomSource: Send + Sync + 'static {
         None
     }
 
-    /// How far the axes of the room `to` are turned from those of the room
-    /// `from`, for a body that arrives at `arrival` in `to` through an edge: its
-    /// velocity turns by this many radians (positive from +x toward +y). `None`
-    /// for two rooms that stand the same way.
-    fn turned(&self, _from: &str, _to: &str, _arrival: ambition_platformer2d_core::Vec2) -> Option<f32> {
+    /// What a velocity in the room `from` is in the room `to`, for a body that
+    /// arrives at `arrival` in `to` through an edge: the derivative of
+    /// [`Self::carried`]. `None` for two rooms that stand the same way at one scale.
+    fn carried_motion(&self, _from: &str, _to: &str, _arrival: ambition_platformer2d_core::Vec2) -> Option<ambition_platformer2d_core::Mat2> {
         None
     }
 

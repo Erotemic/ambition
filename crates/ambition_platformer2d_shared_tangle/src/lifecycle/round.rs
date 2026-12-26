@@ -7,6 +7,10 @@
 
 use bevy::prelude::*;
 
+use ambition_platformer2d_core::snapshot::{put_u64, Reader, SnapshotState};
+
+use crate::schedule::SimScheduleExt as _;
+
 /// Stable identity of one round.
 ///
 /// Minted from a deterministic monotonic counter, so the same sequence of rounds
@@ -138,6 +142,21 @@ pub fn despawn_departed_round_entities(
     }
 }
 
+/// The cull of a departed round's entities. The rules that begin and end a
+/// round run before it.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RoundScopeSet;
+
+impl SnapshotState for RoundScopedEntity {
+    fn encode(&self, out: &mut Vec<u8>) {
+        put_u64(out, self.0 .0);
+    }
+
+    fn decode(r: &mut Reader<'_>) -> Option<Self> {
+        Some(Self(RoundScopeId(r.u64()?)))
+    }
+}
+
 /// Installs the round lifetime: the allocator and the culler.
 ///
 /// Separate from `SessionScopePlugin` because the lifetimes nest — a session
@@ -148,13 +167,18 @@ pub struct RoundScopePlugin;
 
 impl Plugin for RoundScopePlugin {
     fn build(&self, app: &mut App) {
+        let sim = app.sim_schedule();
         app.init_resource::<ActiveRoundScope>()
-            // In `Update` and not the sim schedule: a round boundary is a rules
-            // decision, and the entities it culls are already gone from the sim's
-            // point of view the moment the rules said so. Matching
-            // `despawn_retired_session_entities`, which is the same shape.
-            // It despawns round-scoped entities whose round is over: with none, nothing to do.
-            .add_systems(Update, despawn_departed_round_entities.run_if(any_with_component::<RoundScopedEntity>));
+            .add_systems(
+                sim,
+                // In the simulation, after the rules settle the round: a frame
+                // can run more than one tick, and an entity of the round that
+                // ended must not act in the next one. It despawns the entities
+                // whose round is over: with none, nothing to do.
+                despawn_departed_round_entities
+                    .run_if(any_with_component::<RoundScopedEntity>)
+                    .in_set(RoundScopeSet),
+            );
     }
 }
 

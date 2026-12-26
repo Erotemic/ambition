@@ -83,6 +83,8 @@
         (id: "world.alien_moon_ldtk", file: "alien_moon.ldtk", map_title: Some("The Little Moon")),
         // The comet, with one house on it. The way there is through space.
         (id: "world.comet_ldtk", file: "comet.ldtk", map_title: Some("The Comet")),
+        // The Voyage of the Beagle: two ships in the air, and the parrots' island.
+        (id: "world.voyage_ldtk", file: "voyage.ldtk", map_title: Some("The Voyage of the Beagle")),
         // The Automaton dimension, by the gate CELLS: clockwork and cells.
         // The Works, the Life field, and the Tape Room.
         (id: "world.automaton_ldtk", file: "automaton.ldtk"),

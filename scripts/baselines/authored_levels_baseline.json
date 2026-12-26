@@ -771,6 +771,11 @@
     "unfinished_site_office",
     "unfinished_staging"
   ],
+  "voyage.ldtk": [
+    "pvn_voyage_isle",
+    "pvn_voyage_rival",
+    "pvn_voyage_ship"
+  ],
   "warden.ldtk": [
     "warden_bridge",
     "warden_yard"

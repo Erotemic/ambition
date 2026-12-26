@@ -786,6 +786,7 @@ triceratops
 dire_wolf
 megatherium
 stegosaurus
+npc_jean
 spinosaurus
 quetzalcoatlus
 

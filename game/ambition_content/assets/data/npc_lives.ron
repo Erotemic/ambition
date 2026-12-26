@@ -804,6 +804,9 @@
         "mutton_flock": (arrival: "@meadow_flock"),
         "meadow_bothy": (arrival: "@bothy_hearth", beds: ["bothy_bed_2", "bothy_bed_1", "bothy_bed_0"]),
         "forge_home": (arrival: "@forge_home_arrival", beds: ["anvil_bed"]),
+        "jean_kitchen": (arrival: "@jean_kitchen_spot"),
+        "jean_parlour": (arrival: "@jean_window_spot"),
+        "jean_bedroom": (arrival: "@jean_bedroom_spot", beds: ["jean_bed"]),
         "goose_home": (arrival: "@goose_kitchen", beds: ["goose_bed"]),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
@@ -1131,6 +1134,18 @@
                 (id: "sorted_the_afternoon", hours: (11, 18), activity: Visit("$yard"), remain: Some("$yard")),
             ],
         ),
+        // Jean's day. She draws her cards at noon, looks out of the parlour
+        // window, and goes to bed early.
+        "jean_day": (
+            otherwise: Some("$kitchen"),
+            windows: [
+                (id: "slept", hours: (21, 6), at: Some("$bedroom"), activity: Sleep(["$bedroom"])),
+                (id: "cooked", hours: (6, 11), activity: Visit("$kitchen"), remain: Some("$kitchen")),
+                (id: "drew_a_card", hours: (11, 14), activity: Visit("jean_table_spot"), remain: Some("jean_table_spot")),
+                (id: "looked_out", hours: (14, 18), activity: Visit("$parlour"), remain: Some("$parlour")),
+                (id: "supper", hours: (18, 21), activity: Visit("$kitchen"), remain: Some("$kitchen")),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -1200,6 +1215,11 @@
             places: {"home": "rima_home", "stall": "rima_stall", "yard": "merritt_yard"},
             lines: {"bread": "Merritt. Your bread. It's been aside since nine."},
             activity_rows: {"use": "interact"},
+        ),
+        "npc_jean": (
+            domain: "jean_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"kitchen": "jean_kitchen", "parlour": "jean_parlour", "bedroom": "jean_bedroom"},
         ),
         "npc_capital_grocer": (
             domain: "tare_day",

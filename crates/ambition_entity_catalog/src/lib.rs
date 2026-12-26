@@ -1804,10 +1804,11 @@ impl RecoveryUse {
 
 /// The kind of way home this move offers, as its author states it.
 ///
-/// Not every recovery is one commanded burst. A fighter can teleport, and the
-/// pirate's up-B summons a steerable shark that gives its rider seconds of
-/// movement authority. For both, `lift_speed` reads `0.0`, so the planner needs
-/// this authored statement. Do not fake a lift (the planner would certify a
+/// Not every recovery is one commanded burst. The pirate's up-B summons a
+/// steerable shark that gives its rider seconds of movement authority.
+/// `lift_speed` reads `0.0` for it, so the planner needs this authored
+/// statement. (A teleport and a line are read from their effects:
+/// [`MoveSpec::transit`].) Do not fake a lift (the planner would certify a
 /// rise the move does not give) and do not match on names.
 ///
 /// `None` means "what the frame data implies": a burst when the move commands
@@ -1820,13 +1821,16 @@ pub enum AuthoredRecoveryRoute {
     /// `reach` is authored: "this gets you home from within this far". The
     /// planner cannot see the summoned body's locomotion to derive it.
     SustainedAuthority { seconds: f32, reach: f32 },
-    /// A discontinuity: the body is somewhere else, up to `distance` away.
-    Teleport { distance: f32 },
     /// The technique can return the body above a support at any distance.
     ReturnToSupport,
-    /// A line that bites a ledge within `reach` of the body and takes it
-    /// there (`smash.tether_pull`). The move's own rise, if it commands one,
-    /// still counts: the line is thrown on top of it.
+}
+
+/// How a move takes its body to another place ([`MoveSpec::transit`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Transit {
+    /// A discontinuity: the body is somewhere else, up to `distance` away.
+    Teleport { distance: f32 },
+    /// A line that bites a ledge within `reach` of the body and takes it there.
     Tether { reach: f32 },
 }
 
@@ -1857,11 +1861,11 @@ pub enum RecoveryRoute {
     DirectedRide { reach: f32, travel: (f32, f32) },
     /// See [`AuthoredRecoveryRoute::SustainedAuthority`].
     SustainedAuthority { seconds: f32, reach: f32 },
-    /// See [`AuthoredRecoveryRoute::Teleport`].
+    /// See [`Transit::Teleport`].
     Teleport { distance: f32 },
     /// See [`AuthoredRecoveryRoute::ReturnToSupport`].
     ReturnToSupport,
-    /// See [`AuthoredRecoveryRoute::Tether`]: the line's `reach`, and the
+    /// See [`Transit::Tether`]: the line's `reach`, and the
     /// move's own burst (`speed` `0.0` when it commands none).
     Tether { reach: f32, speed: f32, side: f32, at_s: f32 },
 }
@@ -3227,6 +3231,30 @@ impl MoveSpec {
             .unwrap_or(self.duration_s)
     }
 
+    /// How this move takes the body to another place, as its effect states it:
+    /// an aimed teleport, or a line that bites a ledge. A teleport behind a foe
+    /// goes to the foe, and a move of the ground is no way home, so neither
+    /// counts.
+    pub fn transit(&self) -> Option<Transit> {
+        if self.gates.stance == MoveStance::Grounded {
+            return None;
+        }
+        self.events.iter().find_map(|event| {
+            let MoveEventKind::Effect(effect) = &event.kind else { return None };
+            match effect.key.as_str() {
+                smash_teleport::TELEPORT => {
+                    let teleport = effect.params.hydrate::<smash_teleport::TeleportParams>().ok()?;
+                    (!teleport.behind_nearest_foe).then_some(Transit::Teleport { distance: teleport.distance })
+                }
+                smash_tether::TETHER_PULL => {
+                    let line = effect.params.hydrate::<smash_tether::TetherPullParams>().ok()?;
+                    Some(Transit::Tether { reach: line.reach })
+                }
+                _ => None,
+            }
+        })
+    }
+
     /// Derive this move's frame data: the startup / active / recovery /
     /// cancel windows and the strike's reach. A pure derivation from
     /// `windows` + `duration_s`, with no stored state. The fighter brain
@@ -3510,28 +3538,26 @@ impl MoveSpec {
             lift_at_s,
             lift_side,
             // Explicit routes take precedence over motion on the timeline.
-            recovery_route: match self.gates.recovery_route {
-                Some(AuthoredRecoveryRoute::SustainedAuthority { seconds, reach }) => {
+            recovery_route: match (self.gates.recovery_route, self.transit()) {
+                (Some(AuthoredRecoveryRoute::SustainedAuthority { seconds, reach }), _) => {
                     RecoveryRoute::SustainedAuthority { seconds, reach }
                 }
-                Some(AuthoredRecoveryRoute::Teleport { distance }) => {
-                    RecoveryRoute::Teleport { distance }
+                (Some(AuthoredRecoveryRoute::ReturnToSupport), _) => RecoveryRoute::ReturnToSupport,
+                // The planner reads the distance from the effect itself.
+                (None, Some(Transit::Teleport { distance })) => RecoveryRoute::Teleport { distance },
+                // The rise of the move, if it commands one, still counts: the
+                // line is thrown on top of it.
+                (None, Some(Transit::Tether { reach })) => {
+                    RecoveryRoute::Tether { reach, speed: lift_speed, side: lift_side, at_s: lift_at_s }
                 }
-                Some(AuthoredRecoveryRoute::ReturnToSupport) => RecoveryRoute::ReturnToSupport,
-                Some(AuthoredRecoveryRoute::Tether { reach }) => RecoveryRoute::Tether {
-                    reach,
-                    speed: lift_speed,
-                    side: lift_side,
-                    at_s: lift_at_s,
-                },
                 // A move that needs the ground is used from the ground: it
                 // is no way home, whatever it lifts.
-                None if lift_speed > 0.0 && self.gates.stance != MoveStance::Grounded => RecoveryRoute::Burst {
+                (None, None) if lift_speed > 0.0 && self.gates.stance != MoveStance::Grounded => RecoveryRoute::Burst {
                     speed: lift_speed,
                     side: lift_side,
                     at_s: lift_at_s,
                 },
-                None if self.gates.stance != MoveStance::Grounded && self.gates.overhead_anchor.is_none() => {
+                (None, None) if self.gates.stance != MoveStance::Grounded && self.gates.overhead_anchor.is_none() => {
                     self.events.iter().find_map(|event| {
                         let MoveEventKind::Effect(effect) = &event.kind else { return None };
                         if effect.key != smash_flyline::FLYLINE { return None; }
@@ -3547,7 +3573,7 @@ impl MoveSpec {
                         }))
                     }).unwrap_or_default()
                 }
-                None => RecoveryRoute::None,
+                (None, None) => RecoveryRoute::None,
             },
         }
     }

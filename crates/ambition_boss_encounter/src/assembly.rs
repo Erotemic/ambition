@@ -204,12 +204,6 @@ pub fn build_boss_body<'w, 's, 'a>(
         DeathBeat::with_row(boss_anim_frame.spec.row_seconds(ambition_sprite_sheet::boss::BossAnim::Death));
     let combat_tuning =
         ambition_combat::feel::FeelTuning::default().feature_combat_tuning();
-    let cycle_attack_active = boss
-        .config
-        .behavior
-        .attack_active
-        .max(combat_tuning.boss_attack_active)
-        .max(0.01);
     // A self-dodging boss side-steps during its strike window (GNU-ton weaves
     // out of its own apple rain); the amplitude/frequency are authored boss
     // DATA (`self_dodge` in `boss_profiles.ron`), so the engine names no boss.
@@ -217,16 +211,12 @@ pub fn build_boss_body<'w, 's, 'a>(
     let brain_cfg = ambition_characters::brain::BossPatternCfg {
         aggressiveness: 1.0,
         encounter_id: encounter_id.clone(),
-        pattern: boss.config.behavior.attack_pattern.clone(),
+        pattern: boss.config.behavior.attack_pattern.clone().playable(combat_tuning.boss_attack_active),
         movement: boss.config.behavior.movement.clone(),
         movement_phase2: boss.config.behavior.movement_phase2.clone(),
         movement_enrage: boss.config.behavior.movement_enrage.clone(),
         spawn: boss.config.spawn,
         combat_size: boss.as_ref().combat_size(),
-        cycle_attack_windup: boss.config.behavior.attack_windup.max(0.01),
-        cycle_attack_active,
-        cycle_attack_cooldown: boss.config.behavior.attack_cooldown.max(0.05),
-        cycle_attacks: boss.config.behavior.attacks.clone(),
         self_dodge_amp,
         self_dodge_freq,
         macro_tuning: boss.config.behavior.macro_tuning,

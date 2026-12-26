@@ -95,14 +95,8 @@ struct PreparedCharacterOverrides {
     /// See [`CharacterDefinition::hands`]. FOLDED with the catalog row's.
     hands: Option<crate::actor::CharacterHands>,
     moveset: Option<MovesetContract>,
-    /// See [`CharacterDefinition::scaled_move_damage`].
-    scaled_move_damage: crate::move_damage::ScaledMoveDamage,
-    /// See [`CharacterDefinition::scaled_verbs`].
-    scaled_verbs: crate::move_damage::ScaledVerbMoves,
-    /// See [`CharacterDefinition::scaled_move_timing`].
-    scaled_move_timing: crate::move_damage::ScaledMoveTimings,
-    /// See [`CharacterDefinition::scaled_move_knockback`].
-    scaled_move_knockback: crate::move_damage::ScaledMoveKnockback,
+    /// See [`CharacterDefinition::scaled_moves`].
+    scaled_moves: crate::move_damage::ScaledMoves,
     /// See [`CharacterDefinition::fighter_body`].
     fighter_body: Option<crate::smash_fighter::FighterBodyAuthoring>,
     /// The authored action set, carried through preparation unchanged.
@@ -1414,21 +1408,11 @@ pub struct PreparedCharacterDefinition {
     /// attack is. Without this field the two cases are indistinguishable and
     /// the grant wins over both.
     pub authored_moveset: Option<MovesetContract>,
-    /// The damage its moves deal in each damage scale other than its
-    /// moveset's own. See [`CharacterDefinition::scaled_move_damage`].
-    /// Preparation has checked each scale's map against the authored moves; a
-    /// problem is in [`Self::unresolved_references`].
-    pub scaled_move_damage: crate::move_damage::ScaledMoveDamage,
-    /// The move each verb names in each scale other than its moveset's own.
-    /// See [`CharacterDefinition::scaled_verbs`]. Preparation has checked
-    /// each scale's map against the authored moves.
-    pub scaled_verbs: crate::move_damage::ScaledVerbMoves,
-    /// See [`CharacterDefinition::scaled_move_timing`]. Preparation has
-    /// checked each scale's map against the authored moves.
-    pub scaled_move_timing: crate::move_damage::ScaledMoveTimings,
-    /// See [`CharacterDefinition::scaled_move_knockback`]. Preparation has
-    /// checked each scale's map against the authored moves.
-    pub scaled_move_knockback: crate::move_damage::ScaledMoveKnockback,
+    /// Its moves in each damage scale other than its moveset's own. See
+    /// [`CharacterDefinition::scaled_moves`]. Preparation has checked each
+    /// scale against the authored moves; a problem is in
+    /// [`Self::unresolved_references`].
+    pub scaled_moves: crate::move_damage::ScaledMoves,
     /// See [`CharacterDefinition::fighter_body`]: the patch, not yet laid over
     /// any base, because the base is the match's.
     pub fighter_body: Option<crate::smash_fighter::FighterBodyAuthoring>,
@@ -1501,26 +1485,27 @@ impl PreparedCharacterDefinition {
         moveset: MovesetContract,
         scale: crate::move_damage::DamageScale,
     ) -> Result<MovesetContract, Vec<String>> {
+        let Some(scaled) = self.scaled_moves.get(&scale) else { return Ok(moveset) };
         let mut problems = Vec::new();
         let mut moveset = moveset;
         let mut apply = |moveset: &mut MovesetContract, step: Result<MovesetContract, Vec<String>>| match step {
             Ok(scaled) => *moveset = scaled,
             Err(found) => problems.extend(found),
         };
-        if let Some(damage) = self.scaled_move_damage.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_damage_over(damage, moveset.clone());
+        if !scaled.damage.is_empty() {
+            let step = crate::move_damage::move_damage_over(&scaled.damage, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(verbs) = self.scaled_verbs.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::verb_moves_over(verbs, moveset.clone());
+        if !scaled.verbs.is_empty() {
+            let step = crate::move_damage::verb_moves_over(&scaled.verbs, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(timing) = self.scaled_move_timing.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_timing_over(timing, moveset.clone());
+        if !scaled.timing.is_empty() {
+            let step = crate::move_damage::move_timing_over(&scaled.timing, moveset.clone());
             apply(&mut moveset, step);
         }
-        if let Some(knockback) = self.scaled_move_knockback.get(&scale).filter(|facet| !facet.is_empty()) {
-            let step = crate::move_damage::move_knockback_over(knockback, moveset.clone());
+        if !scaled.knockback.is_empty() {
+            let step = crate::move_damage::move_knockback_over(&scaled.knockback, moveset.clone());
             apply(&mut moveset, step);
         }
         if problems.is_empty() {
@@ -1993,10 +1978,7 @@ fn prepare_character(
         carries: definition.carries,
         hands: definition.hands,
         moveset: definition.moveset,
-        scaled_move_damage: definition.scaled_move_damage,
-        scaled_verbs: definition.scaled_verbs,
-        scaled_move_timing: definition.scaled_move_timing,
-        scaled_move_knockback: definition.scaled_move_knockback,
+        scaled_moves: definition.scaled_moves,
         fighter_body: definition.fighter_body,
         action_set: definition.action_set,
         motion_model: definition.motion_model,
@@ -2078,10 +2060,7 @@ fn finalize_character(
         carries,
         hands,
         moveset,
-        scaled_move_damage,
-        scaled_verbs,
-        scaled_move_timing,
-        scaled_move_knockback,
+        scaled_moves,
         fighter_body,
         action_set,
         techniques,
@@ -2361,10 +2340,7 @@ fn finalize_character(
         carries,
         hands,
         authored_moveset,
-        scaled_move_damage,
-        scaled_verbs,
-        scaled_move_timing,
-        scaled_move_knockback,
+        scaled_moves,
         fighter_body,
         // Resolve canonical identity during preparation from the definition's provider. Spawn
         // consumes the prepared identity and does not reinterpret authored references.
@@ -2405,14 +2381,7 @@ fn finalize_character(
     // is checked here by the rule the match uses (`scale_moveset`), over the
     // same moves: a scale naming a move only the action set derives fits, and
     // a character with no moves reports every move a scale names.
-    let scales: std::collections::BTreeSet<_> = prepared
-        .scaled_move_damage
-        .keys()
-        .chain(prepared.scaled_verbs.keys())
-        .chain(prepared.scaled_move_timing.keys())
-        .chain(prepared.scaled_move_knockback.keys())
-        .copied()
-        .collect();
+    let scales: Vec<_> = prepared.scaled_moves.keys().copied().collect();
     let moves = prepared.kit.projectable_moveset().cloned().unwrap_or_default();
     for scale in scales {
         if let Err(problems) = prepared.scale_moveset(moves.clone(), scale) {

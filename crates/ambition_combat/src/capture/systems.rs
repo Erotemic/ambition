@@ -685,17 +685,7 @@ pub fn sample_capture_escape(
 ) {
     for (captive, mut held, control) in &mut captives {
         let rules = tuning.of(captive).unwrap_or_default();
-        let frame = &control.0;
-        // Any action press. Asking for one specific button would be a
-        // control-scheme decision this has no reason to make, and a captive
-        // mashing the "wrong" one would look like a broken mechanic.
-        let pressed = frame.melee_pressed
-            || frame.jump_pressed
-            || frame.burst_pressed
-            || frame.special_pressed
-            || frame.grab_pressed
-            || frame.projectile_pressed;
-        if pressed {
+        if control.0.mashed() {
             held.mash_credit += rules.grab_mash_seconds;
         }
     }

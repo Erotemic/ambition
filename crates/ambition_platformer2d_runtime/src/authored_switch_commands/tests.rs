@@ -22,7 +22,6 @@ fn field(identifier: &str, value: &str) -> LdtkFieldInstance {
     LdtkFieldInstance {
         identifier: identifier.into(),
         value: Value::String(value.into()),
-        real_editor_values: vec![Value::Null],
     }
 }
 

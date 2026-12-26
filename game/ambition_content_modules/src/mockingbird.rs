@@ -50,7 +50,7 @@ use ambition_boss_special_port::{
 use ambition_combat_port::{
     BodySoundPort, BurstPort, CuePort, CameraShakePort, HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
 };
-use crate::conduct_kit::{ease, glide, play, burst, shake, riding};
+use crate::conduct_kit::{LivePart, ease, glide, play, burst, shake, riding};
 use crate::cues::{self, cue};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -292,18 +292,13 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the Mockingbird.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "mockingbird.conductor", 1);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "mockingbird.conductor", 2);
     /// The room, measured once.
     1 room_known: bool,
     2 room_w: f32,
     3 room_h: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, its full length, and last tick's time remaining in it.
-    4 part_move: u32,
-    5 part_striking: bool,
-    6 part_t: f32,
-    7 part_dur: f32,
-    8 last_remaining: f32,
+    /// The live part, or none.
+    4 live: Option<LivePart>,
     9 clock: f32,
     10 ticks: u32,
     /// The strike's onset has been spent.
@@ -369,13 +364,7 @@ record! {
     45 moonstruck: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 impl Conductor {
     /// The move being performed and whether it is striking, for tests and
@@ -426,24 +415,16 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part { mv, striking: self.part_striking, t: self.part_t, dur: self.part_dur })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        match part {
-            Some(p) => {
-                self.part_move = p.mv.code();
-                self.part_striking = p.striking;
-                self.part_t = p.t;
-                self.part_dur = p.dur;
-            }
-            None => {
-                self.part_move = 0;
-                self.part_striking = false;
-                self.part_t = 0.0;
-                self.part_dur = 0.0;
-            }
-        }
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 
     fn stage(&self) -> usize {
@@ -742,7 +723,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let live = bird.move_phase(Move::from_key);
     let prev = c.part();
     let fresh = live.is_some_and(|phase| phase.entered_from(
-        prev.map(|part| (part.mv, part.striking)), c.last_remaining));
+        prev.map(|part| (part.mv, part.striking)), c.last_remaining()));
     let part = match live {
         Some(ambition_boss_special_port::BossMovePhase { mv, striking, remaining }) => {
             if fresh {
@@ -786,8 +767,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         None => None,
     };
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |phase| phase.remaining);
+    c.set_part(part, live.map_or(0.0, |phase| phase.remaining));
 
     // ── Between phases: it rears and screeches, the core blazing ──
     if bird.between_phases {

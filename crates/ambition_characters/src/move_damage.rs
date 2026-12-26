@@ -28,9 +28,25 @@ pub type MoveDamage = std::collections::BTreeMap<String, Vec<i32>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 pub struct DamageScale(pub &'static str);
 
-/// A character's damage per scale. Empty: every move keeps its moveset damage
-/// in every scale.
-pub type ScaledMoveDamage = std::collections::BTreeMap<DamageScale, MoveDamage>;
+/// What one scale states of a character's moves. An empty map keeps the
+/// moveset's own values.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct MovesInScale {
+    pub damage: MoveDamage,
+    pub verbs: VerbMoves,
+    pub timing: MoveTimings,
+    pub knockback: MoveKnockback,
+}
+
+impl MovesInScale {
+    pub fn is_empty(&self) -> bool {
+        self.damage.is_empty() && self.verbs.is_empty() && self.timing.is_empty() && self.knockback.is_empty()
+    }
+}
+
+/// Each scale's reading of a character's moves. A scale that is not here is
+/// the moves unchanged.
+pub type ScaledMoves = std::collections::BTreeMap<DamageScale, MovesInScale>;
 
 /// The move each verb names in a scale other than the moveset's own: a verb,
 /// and the id of a move of the same moveset. A verb the map does not name
@@ -42,10 +58,6 @@ pub type ScaledMoveDamage = std::collections::BTreeMap<DamageScale, MoveDamage>;
 /// verbs, as it states its own damage, and the frames and the geometry of
 /// each move stay in one place.
 pub type VerbMoves = std::collections::BTreeMap<String, String>;
-
-/// A character's verbs per scale. Empty: every verb names its moveset's own
-/// move in every scale.
-pub type ScaledVerbMoves = std::collections::BTreeMap<DamageScale, VerbMoves>;
 
 /// `moveset` with each verb of `verbs` naming that move.
 ///
@@ -294,8 +306,6 @@ const SWING_AT_HIT_SHARE: f32 = 0.3;
 /// Move id -> its clock in one scale.
 pub type MoveTimings = std::collections::BTreeMap<String, MoveTiming>;
 
-/// Each scale's move clocks.
-pub type ScaledMoveTimings = std::collections::BTreeMap<DamageScale, MoveTimings>;
 
 /// Retime each named move to its `MoveTiming`.
 ///
@@ -407,8 +417,6 @@ pub fn move_timing_over(
 /// often does not. `1.0` is the move's own.
 pub type MoveKnockback = std::collections::BTreeMap<String, f32>;
 
-/// Each scale's move knockback.
-pub type ScaledMoveKnockback = std::collections::BTreeMap<DamageScale, MoveKnockback>;
 
 /// Scale the base knockback of each named move's striking volumes. The growth
 /// (`knockback_growth`) is untouched: this moves the floor of the launch, not

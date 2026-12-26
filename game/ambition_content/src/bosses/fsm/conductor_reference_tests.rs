@@ -34,21 +34,21 @@ use ambition_characters::brain::{BossAttackProfile, BossAttackState};
 use ambition_combat::strike::{DamageBox, DepictedByOwner, Hitbox, HitboxAnchor, HitboxHits, HitboxKnockback, HitboxLifetime};
 use ambition_platformer2d::sfx::{BodySfxWriter, SfxId, SfxMessage};
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
-use ambition_platformer2d::vfx::{CueAt, ParticleCue, ParticleKind, VfxMessage};
-
-/// A cue as the module's port lowers it: its size goes with its strength.
-fn cue(cue: ParticleCue, at: Vec2, strength: f32) -> VfxMessage {
-    VfxMessage::Cue(CueAt { strength, size: 200.0 * strength, ..CueAt::new(cue, at) })
-}
-
+use ambition_platformer2d::vfx::{ParticleKind, VfxMessage};
 use ambition_platformer2d::vfx::VfxWriter;
 use ambition_characters::control::DrivingParticipant;
 use ambition_combat::components::ActorTarget;
 use ambition_projectiles::{ProjectileSpawn};
 use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart};
+use ambition_vfx::cue::{CueAt, ParticleCue};
 use ambition_vfx::HitSide;
 
 use crate::bosses::hall::{measure_hall, Hall};
+
+/// A cue of a boss as large as the god (`ambition_content_modules::cues`).
+fn giant_cue(cue: ParticleCue, at: Vec2, strength: f32) -> VfxMessage {
+    VfxMessage::Cue(CueAt { size: 200.0 * strength, ..CueAt::new(cue, at) }.strength(strength))
+}
 
 pub const FSM_ID: &str = "flying_spaghetti_monster_boss";
 
@@ -402,7 +402,7 @@ pub fn conduct_fsm(
                 hitbox.anchor = HitboxAnchor::World { center };
             }
             if conductor.ticks % 3 == 0 {
-                vfx.write(cue(ParticleCue::GroundWave, center, 0.6));
+                vfx.write(giant_cue(ParticleCue::GroundWave, center, 0.6));
             }
             conductor.waves[slot] = Some(wave);
         }
@@ -719,7 +719,7 @@ fn land(
         conductor.waves[slot] = Some(Wave { hitbox, x: wx, dir });
     }
     play(sfx, god, SFX_SPLASH, feet);
-    vfx.write(cue(ParticleCue::HeavyLanding, feet, 0.9));
+    vfx.write(giant_cue(ParticleCue::HeavyLanding, feet, 0.9));
 }
 
 /// The row the god is drawn with: the live move's, played so its tell frames

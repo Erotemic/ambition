@@ -8,14 +8,21 @@
 
 use bevy::prelude::*;
 
-/// A paralyzed fighter's press buys back time: one credit per tick, not per
-/// button, read from the raw `ActorControl` as the sleeper's mash is
-/// ([`crate::sing::mash_out_of_sleep`]). Its own rate: a paralysis is short
-/// and a sleep is long, so one rate would make one of them meaningless.
+/// A held fighter's press buys back time: the counterplay of a sleep, a
+/// paralysis, a burial and a freeze. Each hold has its own rate, because a
+/// paralysis is short and a sleep is long.
 ///
-/// Rollback: nothing new. `paralysis_timer` is on `BodyCombat`, which
-/// snapshots, and `ActorControl` is re-derived from rolled-back input.
-pub fn mash_out_of_paralysis(
+/// It reads `ActorControl`, not the gated input.
+/// `attack_support::apply_post_hit_input_gates` blanks every verb while
+/// `hard_lock_timer() > 0.0`, but it runs on a transient `InputState` built by
+/// `engine_input_from_actor_control`; the component keeps the raw press.
+///
+/// One credit per tick, not per button (as in `sample_capture_escape`), so a
+/// chord does not beat a mash.
+///
+/// Rollback: nothing new. The timers are on `BodyCombat`, which snapshots,
+/// and `ActorControl` is re-derived from rolled-back input each tick.
+pub fn mash_out_of_holds(
     mut held: Query<(
         &mut ambition_platformer2d::characters::actor::BodyCombat,
         &ambition_platformer2d::characters::control::ActorControl,
@@ -24,72 +31,24 @@ pub fn mash_out_of_paralysis(
 ) {
     let selected_generation = packs.of(&crate::smash_pack::PACK);
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
-    let mash = crate::rules::smash_rules_in(selected_pack).paralysis_mash_seconds;
+    let rules = crate::rules::smash_rules_in(selected_pack);
     for (mut combat, control) in &mut held {
-        // Read before write: a free body takes no change-detection write.
-        if !combat.is_paralyzed() {
+        // Read before write: a free body must not take a change-detection
+        // write to rollback state every tick.
+        let is_held = combat.is_asleep() || combat.is_paralyzed() || combat.is_buried() || combat.is_frozen();
+        if !is_held || !control.0.mashed() {
             continue;
         }
-        if pressed_any(control) {
-            combat.paralysis_timer = (combat.paralysis_timer - mash).max(0.0);
+        let combat = &mut *combat;
+        for (timer, bought) in [
+            (&mut combat.sleep_timer, rules.sleep_mash_seconds),
+            (&mut combat.paralysis_timer, rules.paralysis_mash_seconds),
+            (&mut combat.bury_timer, rules.bury_mash_seconds),
+            (&mut combat.freeze_timer, rules.freeze_mash_seconds),
+        ] {
+            *timer = (*timer - bought).max(0.0);
         }
     }
-}
-
-/// A buried fighter's press digs it out: the same one credit a tick, at the
-/// burial's own rate.
-pub fn mash_out_of_burial(
-    mut buried: Query<(
-        &mut ambition_platformer2d::characters::actor::BodyCombat,
-        &ambition_platformer2d::characters::control::ActorControl,
-    )>,
-    packs: ambition_platformer2d::content::SelectedPacks,
-) {
-    let selected_generation = packs.of(&crate::smash_pack::PACK);
-    let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
-    let mash = crate::rules::smash_rules_in(selected_pack).bury_mash_seconds;
-    for (mut combat, control) in &mut buried {
-        if !combat.is_buried() {
-            continue;
-        }
-        if pressed_any(control) {
-            combat.bury_timer = (combat.bury_timer - mash).max(0.0);
-        }
-    }
-}
-
-/// A frozen fighter's press thaws it: the same one credit a tick, at the
-/// freeze's own rate.
-pub fn mash_out_of_freeze(
-    mut frozen: Query<(
-        &mut ambition_platformer2d::characters::actor::BodyCombat,
-        &ambition_platformer2d::characters::control::ActorControl,
-    )>,
-    packs: ambition_platformer2d::content::SelectedPacks,
-) {
-    let selected_generation = packs.of(&crate::smash_pack::PACK);
-    let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
-    let mash = crate::rules::smash_rules_in(selected_pack).freeze_mash_seconds;
-    for (mut combat, control) in &mut frozen {
-        if !combat.is_frozen() {
-            continue;
-        }
-        if pressed_any(control) {
-            combat.freeze_timer = (combat.freeze_timer - mash).max(0.0);
-        }
-    }
-}
-
-/// Any action press this tick: a specific button would be a control-scheme
-/// choice, and mashing the "wrong" one would look broken.
-fn pressed_any(control: &ambition_platformer2d::characters::control::ActorControl) -> bool {
-    let frame = &control.0;
-    frame.melee_pressed
-        || frame.jump_pressed
-        || frame.burst_pressed
-        || frame.special_pressed
-        || frame.grab_pressed
-        || frame.projectile_pressed
 }
 
 #[cfg(test)]
@@ -112,7 +71,7 @@ mod tests {
                 ambition_demo_smash_modules::recoil::module,
             ],
         );
-        app.add_systems(Update, (mash_out_of_paralysis, mash_out_of_burial, mash_out_of_freeze).after(ExtensionSet::Lower(HIT_REACTION)));
+        app.add_systems(Update, mash_out_of_holds.after(ExtensionSet::Lower(HIT_REACTION)));
         app
     }
 

@@ -19,9 +19,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T3 | large | medium | 90% | Make the ability set a set, not 38 booleans |
 | T4 | large | large | 85% | Give the actor control frame the typed edges |
 | T5 | large | medium | 85% | One timed shutter for gate portals and door locks |
-| T7 | medium | small | 90% | Put the numbers of the `Cycle` pattern in `Cycle` |
-| T23 | medium | small | 88% | Let the map cells go after the rooms are built |
-| T26 | medium | small | 82% | One optional value for the live part of a boss move |
 | T27 | medium | small | 80% | One statement of a melee attack |
 | T28 | medium | small | 80% | One constructor for a native module |
 | T12 | medium | medium | 85% | One value for an evade |
@@ -30,8 +27,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T15 | medium | medium | 80% | Hold a seen body one time |
 | T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
-| T29 | small | small | 80% | Read the way home from the effect of the move |
-| T30 | small | small | 85% | One map for each set with one key |
 | T33 | small | small | 85% | One set of shared helpers for tools |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -145,20 +140,6 @@ it is seen for the first time.
 **Gain:** about 200 lines, and a third shutter costs one row. **Risk:** about 70
 mentions to rename. The rollback bytes can stay as they are: both use the tags 0 to 3
 in this order.
-
-## T7. Put the numbers of the `Cycle` pattern in `Cycle`
-
-`crates/ambition_boss_encounter/src/pattern/profile.rs` (`BossBehaviorProfile`),
-`crates/ambition_characters/src/brain/boss_pattern/`.
-
-**Now:** `attacks`, `attack_cooldown`, `attack_windup` and `attack_active` are read
-only by `BossAttackPattern::Cycle`. All 20 shipped bosses are `Scripted`, and each must
-still author the four. Many have numbers that look true and change nothing.
-
-**Better:** `Cycle { attacks, windup_s, active_s, cooldown_s }`. Four fields leave the
-profile, four leave `BossPatternCfg`, and about 80 lines leave `boss_profiles.ron`.
-Keep `Cycle`: no shipped boss uses it, but that is not a reason to remove it. Raise the
-version of the boss profile schema, and move the floor from `assembly.rs`.
 
 ## T12. One value for an evade
 
@@ -324,19 +305,6 @@ start waits for it (`startup_loading.rs`, "world data").
 If Jon wants painted tiles in Ambition soon, do a smaller change: install the plugin only
 when a world file has a painted layer. The reload of maps does not use this plugin.
 
-## T23. Let the map cells go after the rooms are built
-
-`game/ambition_content/src/world_preparation.rs` (`ActiveLdtkProject`),
-`crates/ambition_platformer2d_ldtk/src/project.rs`.
-
-**Now:** the parsed project stays as a resource: about 14.9 million cells of 4 bytes, 59 MB.
-In a game build two systems read it one time each, the rooms of the map screen and the
-places of the gate rings, and neither reads a cell. A developer reload does need the
-cells.
-
-**Better:** in a build with no developer reload, clear the cells before the insert. Also
-drop `real_editor_values` from the struct: only tests name it.
-
 ## T24. Hash the world one time, not at each session start
 
 `crates/ambition_platformer2d_provider/src/world_identity.rs`
@@ -350,18 +318,6 @@ sessions of one process. The kept text has readers only in the extension and rel
 that digest in the section, and make the total from the digests of the sections. ⛔ A
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
-
-## T26. One optional value for the live part of a boss move
-
-`game/ambition_content_modules/src`: seven conductors and `gnu_ton/conductor.rs`.
-
-**Now:** each record has `part_move` (0 for none), `part_striking`, `part_t`, `part_dur`
-and `last_remaining`, with a `part` and `set_part` pair of about 28 lines. Three modules
-write the test for a new part by hand, and four use `entered_from`.
-
-**Better:** `record_value! { pub struct LivePart; .. }` beside `BossMovePhase`, one
-`part: Option<LivePart>` in each record, and one `follow(&mut part, live, dt) -> bool`. The
-SDK has both parts already. Each schema revision goes up by one; the records are not saved.
 
 ## T27. One statement of a melee attack
 
@@ -387,27 +343,6 @@ in 49 files.
 **Better:** `Entry::new(..)` with defaults, a small macro for the two `env!` calls, and
 `need(path) -> Result<f32, Fault>` on the parameters. The values stay equal, so no digest
 or wire form changes.
-
-## T29. Read the way home from the effect of the move
-
-`crates/ambition_entity_catalog/src/lib.rs` (`recovery_route`, `frame_data`). Eight moves say
-`recovery_route: Some(Teleport(distance: 210.0))` beside an effect with the same distance.
-The builder that kept them equal is not used now, so a tuned distance leaves the computer
-player with the old one. `frame_data` already reads the flyline from its effect: do the same
-for the teleport, the ride and the tether.
-
-## T30. One map for each set with one key
-
-- `characters/src/actor/definition.rs`: `scaled_move_damage`, `scaled_verbs`,
-  `scaled_move_timing` and `scaled_move_knockback` are written together. One
-  `BTreeMap<DamageScale, MovesInScale>`.
-- `boss_encounter/src/catalog.rs`: the four maps of the art of a move, and a fifth that
-  keeps them together. One `BTreeMap<String, MoveArt>` (confidence 72%).
-- `demo_smash/src/sing.rs` and `paralysis.rs`: the rule "press buttons to get out" is
-  written four times and its list of buttons three times. One `ActorControlFrame::mashed`
-  and one system for the four timers.
-- `extension_rhai/src/declare.rs` (`initial_of`): a converter that the SDK has already
-  (`value_from_script`), and the two differ for whole numbers.
 
 ## T33. One set of shared helpers for tools
 

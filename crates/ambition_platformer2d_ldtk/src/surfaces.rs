@@ -640,7 +640,6 @@ mod tests {
                 field_instances: vec![LdtkFieldInstance {
                     identifier: "max_hp".into(),
                     value: json!(2.0),
-                    real_editor_values: Vec::new(),
                 }],
             };
             let parse = |entity: &LdtkEntityInstance| {

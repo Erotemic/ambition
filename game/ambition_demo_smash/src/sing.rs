@@ -7,59 +7,13 @@
 //! `hard_lock_timer` is a `max()` over named causes of "this body cannot
 //! act", and `BodyCombat::sleep_timer` is one of them.
 //!
-//! What stays here is this game's rule of how a sleeper buys time back.
-
-use bevy::prelude::*;
-
-
-/// A sleeping fighter's press buys back time: the counterplay for the longest
-/// disable in the game.
-///
-/// It reads `ActorControl`, not the gated input.
-/// `attack_support::apply_post_hit_input_gates` blanks every verb while
-/// `hard_lock_timer() > 0.0`, but it runs on a transient `InputState` built by
-/// `engine_input_from_actor_control`; the component keeps the raw press.
-///
-/// One credit per tick, not per button (as in `sample_capture_escape`), so a
-/// chord does not beat a mash.
-///
-/// Rollback: nothing new. `sleep_timer` is on `BodyCombat`, which snapshots,
-/// and `ActorControl` is re-derived from rolled-back input each tick.
-pub fn mash_out_of_sleep(
-    mut sleepers: Query<(
-        &mut ambition_platformer2d::characters::actor::BodyCombat,
-        &ambition_platformer2d::characters::control::ActorControl,
-    )>,
-    packs: ambition_platformer2d::content::SelectedPacks,
-) {
-    let selected_generation = packs.of(&crate::smash_pack::PACK);
-    let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
-    // A ruleset rate, not a move's: every sleep shares one escape.
-    let mash = crate::rules::smash_rules_in(selected_pack).sleep_mash_seconds;
-    for (mut combat, control) in &mut sleepers {
-        // Read before write: an awake body must not take a change-detection
-        // write to rollback state every tick.
-        if !combat.is_asleep() {
-            continue;
-        }
-        let frame = &control.0;
-        // Any action press: a specific button would be a control-scheme
-        // choice, and mashing the "wrong" one would look broken.
-        let pressed = frame.melee_pressed
-            || frame.jump_pressed
-            || frame.burst_pressed
-            || frame.special_pressed
-            || frame.grab_pressed
-            || frame.projectile_pressed;
-        if pressed {
-            combat.sleep_timer = (combat.sleep_timer - mash).max(0.0);
-        }
-    }
-}
+//! How a sleeper buys time back is this game's rule
+//! ([`crate::paralysis::mash_out_of_holds`]). What stays here is the song's tests.
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::paralysis::mash_out_of_holds;
+    use bevy::prelude::*;
     use ambition_platformer2d::characters::actor::BodyCombat;
     use ambition_platformer2d::characters::brain::action_set::{ActionRequest, SpecialActionSpec};
     use ambition_platformer2d::characters::brain::ActorActionMessage;
@@ -106,7 +60,7 @@ mod tests {
                 app.add_loaded_extension_modules("ambition_demo_smash_modules.wasm", backend, modules, false);
             }
         }
-        app.add_systems(Update, mash_out_of_sleep.before(ExtensionSet::Collect(TECHNIQUE_EXECUTION)));
+        app.add_systems(Update, mash_out_of_holds.before(ExtensionSet::Collect(TECHNIQUE_EXECUTION)));
         app.add_systems(Update, note_writes.after(ExtensionSet::Lower(TECHNIQUE_EXECUTION)));
         app.finish();
         app

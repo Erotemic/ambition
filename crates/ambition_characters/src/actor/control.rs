@@ -569,6 +569,18 @@ impl ActorControlFrame {
         }
     }
 
+    /// Whether a held body struggles this tick: any action press. A specific
+    /// button would be a control-scheme choice, and mashing the "wrong" one
+    /// would look broken. A chord counts as one press.
+    pub fn mashed(&self) -> bool {
+        self.melee_pressed
+            || self.jump_pressed
+            || self.burst_pressed
+            || self.special_pressed
+            || self.grab_pressed
+            || self.projectile_pressed
+    }
+
     /// True iff any action verb (melee / pogo / fire / jump / burst /
     /// interact / shield / special) is requested this tick. Useful
     /// for debug HUD ("brain is asking for something"), perf

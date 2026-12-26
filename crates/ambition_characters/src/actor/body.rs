@@ -340,7 +340,7 @@ pub struct BodyCombat {
     /// ⚠ ~~THIS IS A DISABLE, NOT YET A SLEEP~~ — HALF ANSWERED 2026-09-06, and
     /// the half that remains is named so the next reader knows which. It buys
     /// "cannot act for a duration" and wake-on-damage; the MASH ESCAPE now
-    /// exists too (`ambition_demo_smash::sing::mash_out_of_sleep` — a sleeping
+    /// exists too (`ambition_demo_smash::paralysis::mash_out_of_holds` — a sleeping
     /// fighter's press burns 0.05s off this timer, one credit per tick, read
     /// off `ActorControl` because `apply_post_hit_input_gates` blanks the
     /// derived input while this is positive).

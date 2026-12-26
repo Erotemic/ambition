@@ -52,7 +52,6 @@ fn entity_with_field(name: &str, value: Value) -> LdtkEntityInstance {
         field_instances: vec![LdtkFieldInstance {
             identifier: name.into(),
             value,
-            real_editor_values: Vec::new(),
         }],
     }
 }

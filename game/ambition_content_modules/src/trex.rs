@@ -45,7 +45,7 @@ use ambition_combat_port::{
     BodyAttachmentsPort, BodyHold, BodyHoldPort, BodySoundPort, BurstPort, CuePort, CameraShakePort,
     HeldDamageBox, HeldDamageBoxPort, RidingHitboxPort,
 };
-use crate::conduct_kit::{ease, play, burst, shake, riding};
+use crate::conduct_kit::{LivePart, ease, play, burst, shake, riding};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -394,21 +394,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the T-rex.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "trex.conductor", 1);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "trex.conductor", 2);
     /// The hall, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    /// Last tick's time remaining in the live part: a part that restarts shows
-    /// as this jumping back up.
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 clock: f32,
     11 ticks: u32,
     /// The strike's one-shot effect has been spent.
@@ -468,13 +461,7 @@ record! {
     41 calls: u32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -537,29 +524,16 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part {
-            mv,
-            striking: self.part_striking,
-            t: self.part_t,
-            dur: self.part_dur,
-        })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        match part {
-            Some(p) => {
-                self.part_move = p.mv.code();
-                self.part_striking = p.striking;
-                self.part_t = p.t;
-                self.part_dur = p.dur;
-            }
-            None => {
-                self.part_move = 0;
-                self.part_striking = false;
-                self.part_t = 0.0;
-                self.part_dur = 0.0;
-            }
-        }
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 }
 
@@ -669,7 +643,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let live = rex.move_phase(Move::from_key);
     let prev = c.part();
     let fresh = live.is_some_and(|phase| phase.entered_from(
-        prev.map(|part| (part.mv, part.striking)), c.last_remaining));
+        prev.map(|part| (part.mv, part.striking)), c.last_remaining()));
     // A tell that begins this tick: he voices it below, once he has turned.
     let mut told = None;
     let part = match live {
@@ -707,8 +681,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         None => None,
     };
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |phase| phase.remaining);
+    c.set_part(part, live.map_or(0.0, |phase| phase.remaining));
 
     // ── Between phases: he stops, turns to you and rears; the first time
     // (into phase 2), screaming ──

@@ -196,26 +196,19 @@ fn beats_of(steps: &[BossPatternStep], phase: BossEncounterPhase, out: &mut Vec<
 
 /// Every beat a fight can play, across every phase, plus every stance body.
 ///
-/// A `Cycle` boss has no per-step timings: it rotates `attacks` on the
-/// profile's flat windup/active/cooldown, and its cooldown is its punish
-/// window. Both shapes produce beats.
-pub fn fight_beats(
-    pattern: &BossAttackPattern,
-    cycle_attacks: &[BossAttackProfile],
-    cycle_windup_s: f32,
-    cycle_active_s: f32,
-    cycle_cooldown_s: f32,
-) -> Vec<Beat> {
+/// A `Cycle` boss has no per-step timings: it rotates its attacks on one
+/// windup, active and cooldown, and its cooldown is its punish window. Both shapes produce beats.
+pub fn fight_beats(pattern: &BossAttackPattern) -> Vec<Beat> {
     let mut out = Vec::new();
     match pattern {
-        BossAttackPattern::Cycle => {
-            for profile in cycle_attacks {
+        BossAttackPattern::Cycle { attacks, windup_s, active_s, cooldown_s } => {
+            for profile in attacks {
                 out.push(Beat {
                     move_key: move_key(profile).to_string(),
                     phase: BossEncounterPhase::Phase1,
-                    telegraph_s: cycle_windup_s,
-                    active_s: cycle_active_s,
-                    recovery_s: cycle_cooldown_s,
+                    telegraph_s: *windup_s,
+                    active_s: *active_s,
+                    recovery_s: *cooldown_s,
                     // A `Cycle` boss authors no per-step telegraph: the flat windup
                     // is all it has. Rule 5 reports it as un-identified, which it is.
                     telegraph: None,

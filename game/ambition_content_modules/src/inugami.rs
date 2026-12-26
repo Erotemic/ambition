@@ -66,7 +66,7 @@ use ambition_combat_port::{
     HeldRay, HeldRayPort, Effect, EffectPort, Lightning, LightningPort, Place, RidingHitbox, RidingHitboxPort,
     RidingKnockback, Spot,
 };
-use crate::conduct_kit::{ease, ease_out, play, burst, shake};
+use crate::conduct_kit::{LivePart, ease, ease_out, play, burst, shake};
 use crate::cues::{self, cue, cue_toward};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
@@ -405,19 +405,14 @@ impl Move {
 
 record! {
     /// The conductor's memory, on the head.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 9);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "inugami.conductor", 10);
     /// The room, measured once.
     1 hall_known: bool,
     2 hall_floor: f32,
     3 hall_left: f32,
     4 hall_right: f32,
-    /// The live part: its move (`Move::code`, 0 for none), whether striking,
-    /// seconds into it, and its full length.
-    5 part_move: u32,
-    6 part_striking: bool,
-    7 part_t: f32,
-    8 part_dur: f32,
-    9 last_remaining: f32,
+    /// The live part, or none.
+    5 live: Option<LivePart>,
     10 clock: f32,
     11 ticks: u32,
     /// The strike's one-shot onset has been spent.
@@ -517,13 +512,7 @@ record! {
     68 sealed: Option<f32>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Part {
-    mv: Move,
-    striking: bool,
-    t: f32,
-    dur: f32,
-}
+type Part = crate::conduct_kit::Part<Move>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hall {
@@ -577,15 +566,16 @@ impl Conductor {
     }
 
     fn part(&self) -> Option<Part> {
-        Move::of_code(self.part_move).map(|mv| Part { mv, striking: self.part_striking, t: self.part_t, dur: self.part_dur })
+        self.live.as_ref()?.part(Move::of_code)
     }
 
-    fn set_part(&mut self, part: Option<Part>) {
-        let p = part.unwrap_or(Part { mv: Move::Bite, striking: false, t: 0.0, dur: 0.0 });
-        self.part_move = part.map_or(0, |p| p.mv.code());
-        self.part_striking = p.striking;
-        self.part_t = p.t;
-        self.part_dur = p.dur;
+    fn set_part(&mut self, part: Option<Part>, remaining: f32) {
+        self.live = part.map(|part| LivePart::keep(part, Move::code, remaining));
+    }
+
+    /// What the last tick said remains of the live part.
+    fn last_remaining(&self) -> f32 {
+        self.live.as_ref().map_or(0.0, |live| live.remaining)
     }
 }
 
@@ -1296,11 +1286,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         _ => None,
     };
     let prev = c.part();
-    let fresh = match (prev, live) {
-        (Some(prev), Some((mv, striking, remaining))) => prev.mv != mv || prev.striking != striking || remaining > c.last_remaining + 1e-3,
-        (None, Some(_)) => true,
-        _ => false,
-    };
+    let fresh = live.is_some_and(|(mv, striking, remaining)| {
+        ambition_boss_special_port::BossMovePhase { mv, striking, remaining }
+            .entered_from(prev.map(|part| (part.mv, part.striking)), c.last_remaining())
+    });
     let part = match live {
         Some((mv, striking, remaining)) => {
             if fresh {
@@ -1383,8 +1372,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
         }
     }
-    c.set_part(part);
-    c.last_remaining = live.map_or(0.0, |(_, _, remaining)| remaining);
+    c.set_part(part, live.map_or(0.0, |(_, _, remaining)| remaining));
 
     // ── Between phases: it howls; the first time its ward kindles ──
     // Its crash is its own and outlasts the encounter's beat: the beat can be
@@ -1615,7 +1603,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         inv.submit::<BossHealthFloorPort>(BossHealthFloor { floor: 1 })?;
         if c.finish.is_none() && inu.health <= 1 {
             c.finish = Some(0.0);
-            c.part_move = 0;
+            c.live = None;
             c.miss = None;
             c.buried = None;
             c.guttered = None;

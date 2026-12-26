@@ -110,9 +110,9 @@ None open.
   art exists. It has no attack that uses it.
 - **The giant punches with no portal at close range.** (T5, partly) His near arm
   hurts now, but `choose` in `choreography.rs:1385` returns only portal exits.
-- **The Surprise Elemental.** (T729, open) It has one attack and no story placement.
-  Jon asks for several forms, a small idle that is easy to miss, and growth
-  when it attacks.
+- **The Surprise Elemental.** (T729, partly) It floats small and pale, and it is almost
+  twice as large when it strikes. One is loose in the warehouse of Surprise
+  Supplies, and the next is in a box in the Surprise Closet. It has one attack.
 - **Boss rooms that hold you.** (T672, partly) Ruled in Q190: lock where it makes
   sense. Only `frontier_ore_corral` and `noodly_sanctum` do. Decide for the
   throne, tyrant hall, Gram Reaper, royal tomb, mine lode, GNU-ton, main stage

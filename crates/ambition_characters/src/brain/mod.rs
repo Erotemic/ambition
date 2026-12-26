@@ -130,6 +130,23 @@ impl Brain {
         }
     }
 
+    /// How long a flyer has looked at the foe it has just seen, so that its
+    /// `notice` row starts with the beat. `None` for the other brains.
+    pub fn notice_elapsed(&self) -> Option<f32> {
+        match self {
+            Brain::StateMachine(StateMachineCfg::Aerial { cfg, state }) if state.is_noticing() => Some((cfg.notice_s - state.noticing).max(0.0)),
+            _ => None,
+        }
+    }
+
+    /// A flyer that hunts keeps still on its perch and has seen nobody. Its
+    /// sheet's `perch` row is drawn: a thing on a shelf that is not what it
+    /// seems.
+    pub fn is_perched(&self) -> bool {
+        matches!(self, Brain::StateMachine(StateMachineCfg::Aerial { cfg, state })
+            if cfg.aggressiveness > 0.0 && cfg.roam_radius == 0.0 && state.phase == state_machine::AerialPhase::Perch)
+    }
+
     /// It winds up an attack its brain times, not its move: a skirmisher's
     /// volley ([`RangedVolley::windup_s`]), a flyer's tell before its dive
     /// ([`MeleeTactics::dive_tell_s`]). Its sheet's `windup` row is drawn.

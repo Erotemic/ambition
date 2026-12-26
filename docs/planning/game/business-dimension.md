@@ -91,7 +91,8 @@ are a reference for the look, not a layout.
 - **Surprise Supplies** (`business_surprise_supplies`): the shop with Rhea's
   counter, Janet's office over it, and the racks of the warehouse, which are
   the way to the office and the roof. The **Surprise Closet**
-  (`business_surprise_closet`) has two Surprise Elementals. The **loading dock**
+  (`business_surprise_closet`) has a Surprise Elemental in one of its boxes. The
+  player has met one loose in the warehouse. The **loading dock**
   (`business_loading_dock`) has the takeover fight.
 - **Slop Solutions**: the campus (`business_slop_campus`: tanks, main, tower
   with the cleaners' skip, a fountain of product) and the works

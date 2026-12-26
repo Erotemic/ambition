@@ -2,7 +2,8 @@
 //! telegraph, attack similar to hollow knight enemies"): its `notice` row
 //! while it stands and looks at a foe it has just seen, and its `windup` row
 //! held over the startup of its swing, the windup of its volley or the tell
-//! before its dive: the telegraph, before its attack plays.
+//! before its dive: the telegraph, before its attack plays. A flyer that waits
+//! on its perch has its `perch` row.
 //!
 //! Derived from rollback state every tick (the brain's notice beat, the
 //! swing's phase), as the fade rows are. A sheet without the row draws as
@@ -24,6 +25,8 @@ const TICK_S: f32 = 1.0 / 60.0;
 pub const TELEGRAPH_ROW_WRITER: &str = "telegraph";
 /// The row of a body that has just seen its foe.
 pub const NOTICE_ROW: &str = "notice";
+/// The row of a flyer that keeps still on its perch (`Brain::is_perched`).
+pub const PERCH_ROW: &str = "perch";
 /// The row held over a swing's startup.
 pub const WINDUP_ROW: &str = "windup";
 /// Optional row for a tell that precedes the attack's own startup.
@@ -32,7 +35,10 @@ const BRAIN_WINDUP_ROW: &str = "brain_windup";
 /// The warning row, its elapsed time, and whether it loops.
 pub fn telegraph_row(brain: Option<&Brain>, swing: Option<&crate::MeleeSwing>, clock: f32) -> Option<(&'static str, f32, bool)> {
     if brain.is_some_and(Brain::is_noticing) {
-        return Some((NOTICE_ROW, clock, true));
+        return Some((NOTICE_ROW, brain.and_then(Brain::notice_elapsed).unwrap_or(clock), true));
+    }
+    if brain.is_some_and(Brain::is_perched) {
+        return Some((PERCH_ROW, clock, true));
     }
     if let Some(elapsed) = brain.and_then(Brain::ranged_windup_elapsed) {
         return Some((BRAIN_WINDUP_ROW, elapsed, false));
@@ -58,6 +64,7 @@ pub fn pin_telegraph_rows(
                 let rows = match row {
                     BRAIN_WINDUP_ROW => &[BRAIN_WINDUP_ROW, WINDUP_ROW][..],
                     WINDUP_ROW => &[WINDUP_ROW],
+                    PERCH_ROW => &[PERCH_ROW],
                     _ => &[NOTICE_ROW],
                 };
                 (rows, elapsed, looping)

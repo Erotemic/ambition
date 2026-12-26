@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** the fantasy roster review.
+**In hand:** Fia's rotational techniques.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,10 +12,9 @@ and modules.
 
 ## Items
 
-1. **The fantasy roster review**
-   ([combat quality](../game/character-combat-quality.md#resume-the-fantasy-roster-review)).
-   The Drake is done. The Wyvern, the Hydra and the Sea Serpent are next, each on
-   ground with steps or in open water.
+1. **Fia's rotational techniques**
+   ([combat quality](../game/character-combat-quality.md#fias-rotational-techniques)):
+   a throw that releases behind her, and a timed redirect.
 
 Then take a new fight from the owners' pages, or ask.
 

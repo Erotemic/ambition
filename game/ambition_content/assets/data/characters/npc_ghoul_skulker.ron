@@ -10,8 +10,8 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "person_swipe",
-            attack_clip: Some("claw"),
-            attack_vfx: Some("claw_strike_fx"),
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            max_health: Some(4),
             contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy"],
         barks: (

@@ -62,26 +62,6 @@ Sofia's work on rotations gives the techniques their structure. Oiler
 (Euler) teaches Fia the wider mathematics. Show her skill before she
 learns to use the Void. See `ambition_story/docs/storylines/characters/fia-family.md`.
 
-## Resume the fantasy roster review
-
-1. Review the rest of the dragon family in its own terrain. Use the
-   Sandbox step for the Wyvern and Hydra and open water for the Sea
-   Serpent. Check that changes in height give each body a useful choice
-   of attack. Retest the Giant Spider and Loom Spider only if related
-   wall, ceiling, or anchor behavior changes.
-2. Use the authored fantasy rooms and the prepared roster to find the
-   next bodies with missing or weak combat behavior. Use
-   [Enemy patterns](enemy-patterns.md) to locate the existing live
-   takes. Check each creature's intended response, attack range and
-   recovery. Record new live evidence in the family section below.
-
-For each selected creature, record a hit and a full-health response with
-Scout on Hard. Use Medium for a rendered warning, contact, and recovery
-sequence. When a room controls the encounter, test there as well as in
-the Sandbox. Keep renderer and Cargo jobs bounded in memory, and run
-one Cargo writer per target. The roster review stays open until the
-combat-capable fantasy characters meet the checks in section 7.
-
 ## 1. Product goal
 
 A character's attacks must express what the character is and what it can do.

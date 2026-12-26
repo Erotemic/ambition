@@ -1138,6 +1138,7 @@
         (path: "data/movesets/cellular_automaton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/director.ron", schema: "moveset", version: 1),
         (path: "data/movesets/emmy_noether.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/ghoul_skulker.ron", schema: "moveset", version: 1),
         (path: "data/movesets/gnu_ton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_pipe_lookout.ron", schema: "moveset", version: 1),

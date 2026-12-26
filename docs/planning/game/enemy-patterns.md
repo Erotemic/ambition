@@ -1897,6 +1897,13 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack+aim_right@167 --player-holds none@168
 ```
 
+## Ghoul Skulker
+
+From a stand he rakes with one hand. From a run he crouches, leaps and lands
+with both arms out: the crouch is the warning, and Scout can go under the leap
+or step back from the landing. The regions are at the drawn hands, seen in the
+overlay on 2026-12-26. He has no place in the world yet, only in the Hall.
+
 ## Bone Choir gallery
 
 The Skeleton Archer holds its bow level while it draws. The arrow

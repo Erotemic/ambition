@@ -8,7 +8,7 @@ pub fn points(card: Card) -> u32 {
 }
 
 /// A card's place in a run. The ace is under the two.
-fn low(card: Card) -> u8 {
+pub(crate) fn low(card: Card) -> u8 {
     if card.rank == Rank::Ace { 1 } else { card.rank.value() }
 }
 

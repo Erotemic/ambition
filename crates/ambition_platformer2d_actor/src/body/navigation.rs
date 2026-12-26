@@ -26,7 +26,7 @@ use ae::navigation::{ErrandSight, NavAdvice, NavNext, NavigationMethod, Navigati
 use ae::Vec2;
 use ambition_characters::brain::ApproachDemand;
 use ambition_platformer2d_world::navigation::{BuiltNavGraph, GroundMap, NavBand, NavGraph, NavGraphCache, NavGraphKey, NavGraphOrder, RefinementWork};
-use bevy::prelude::{DetectChangesMut, Entity, Query, ResMut, Resource};
+use bevy::prelude::{Entity, Query, ResMut, Resource};
 
 /// How far beside its target a body stands, past its own width (px).
 const TARGET_ROOM: f32 = 12.0;
@@ -46,29 +46,50 @@ pub fn map_ticks(key: &NavGraphKey) -> u64 {
 /// The graphs whose first question a body remembers.
 const MAPS_AWAITED: usize = 4;
 
-/// The graphs a body of a wide room asked for last, and the tick of each first
-/// question.
+/// A question that a body did not repeat for this long is forgotten (ticks).
+/// While it is known its graph stays in the cache ([`AwaitedMaps::live`]), so a
+/// graph that can be used is not built in the tick. Longer than each
+/// [`map_ticks`].
+const QUESTION_KEPT: u64 = 1800;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Question {
+    key: NavGraphKey,
+    first: u64,
+    last: u64,
+}
+
+/// The graphs a body of a wide room asked for last, and the ticks of the first
+/// question and the last one for each.
 #[derive(bevy::prelude::Component, Clone, Debug, Default, PartialEq)]
-pub struct AwaitedMaps(Vec<(NavGraphKey, u64)>);
+pub struct AwaitedMaps(Vec<Question>);
 
 impl AwaitedMaps {
     /// Whether the graph of `key` can be used at `tick`. The first question is
     /// noted.
     fn is_due(&mut self, key: NavGraphKey, tick: u64) -> bool {
-        if let Some((_, asked)) = self.0.iter().find(|(known, _)| *known == key) {
-            return tick >= asked + map_ticks(&key);
+        self.0.retain(|question| tick <= question.last + QUESTION_KEPT);
+        if let Some(question) = self.0.iter_mut().find(|question| question.key == key) {
+            question.last = tick;
+            return tick >= question.first + map_ticks(&key);
         }
         if self.0.len() >= MAPS_AWAITED {
-            self.0.remove(0);
+            let oldest = (0..self.0.len()).min_by_key(|&at| self.0[at].last).unwrap_or(0);
+            self.0.remove(oldest);
         }
-        self.0.push((key, tick));
+        self.0.push(Question { key, first: tick, last: tick });
         false
+    }
+
+    /// The graphs that the body can still use with no new wait.
+    fn live(&self, tick: u64) -> impl Iterator<Item = NavGraphKey> + '_ {
+        self.0.iter().filter(move |question| tick <= question.last + QUESTION_KEPT).map(|question| question.key)
     }
 
     /// For the checksum of a rewind.
     pub fn fingerprint(&self) -> u64 {
-        self.0.iter().fold(self.0.len() as u64, |sum, (key, asked)| {
-            ae::navigation::mix(sum ^ key.room_stamp() ^ (asked << 20) ^ key.band_index().map_or(u64::MAX, |band| band as u64))
+        self.0.iter().fold(self.0.len() as u64, |sum, Question { key, first, last }| {
+            ae::navigation::mix(sum ^ key.room_stamp() ^ (first << 20) ^ (last << 42) ^ key.band_index().map_or(u64::MAX, |band| band as u64))
         })
     }
 }
@@ -76,7 +97,8 @@ impl AwaitedMaps {
 /// The threads that build the graphs asked for ahead of their tick.
 struct MapBuilder {
     orders: std::sync::mpsc::Sender<NavGraphOrder>,
-    built: std::sync::Mutex<std::sync::mpsc::Receiver<BuiltNavGraph>>,
+    /// The key alone: that build panicked, and the graph is built when it is due.
+    built: std::sync::Mutex<std::sync::mpsc::Receiver<Result<BuiltNavGraph, NavGraphKey>>>,
     pending: Vec<NavGraphKey>,
 }
 
@@ -92,7 +114,9 @@ impl MapBuilder {
             std::thread::Builder::new().name("route-maps".into()).spawn(move || loop {
                 let order = work.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv();
                 let Ok(order) = order else { break };
-                if done.send(order.build()).is_err() {
+                let key = order.key();
+                let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| order.build())).map_err(|_| key);
+                if done.send(built).is_err() {
                     break;
                 }
             }).is_ok()
@@ -253,10 +277,11 @@ impl RoomNavigation {
                 }
             };
             match built {
-                Ok(built) => {
+                Ok(Ok(built)) => {
                     builder.pending.retain(|key| *key != built.key);
                     self.graphs.keep_built(built);
                 }
+                Ok(Err(failed)) => builder.pending.retain(|key| *key != failed),
                 Err(disconnected) => {
                     lost = disconnected;
                     break;
@@ -400,8 +425,13 @@ pub fn advise_navigation(
     cache.in_use.clear();
     cache.graphs.begin_demand();
     cache.by_body.clear();
-    cache.take_built(None);
     let tick = tick.map_or(0, |tick| tick.0);
+    for maps in &awaited {
+        for key in maps.live(tick) {
+            cache.graphs.demand(key);
+        }
+    }
+    cache.take_built(None);
     let mut room_edges = std::collections::HashMap::new();
     for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded, journey)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
@@ -616,14 +646,7 @@ pub fn advise_navigation(
             // the first question, and until then the body waits.
             if key.is_simulated() && NavBand::divides(world.size, frame.get().side()) {
                 let due = match awaited.get_mut(entity) {
-                    Ok(mut maps) => {
-                        // Written only for a new question.
-                        let due = maps.bypass_change_detection().is_due(key, tick);
-                        if !due {
-                            maps.set_changed();
-                        }
-                        due
-                    }
+                    Ok(mut maps) => maps.is_due(key, tick),
                     Err(_) => {
                         let mut maps = AwaitedMaps::default();
                         let due = maps.is_due(key, tick);
@@ -772,6 +795,9 @@ mod tests {
         assert!(!maps.is_due(key(0.0), due - 1));
         assert!(maps.is_due(key(0.0), due));
         assert!(!maps.is_due(key(1.0), due));
+        assert_eq!(maps.live(due + QUESTION_KEPT).count(), 2);
+        assert_eq!(maps.live(due + QUESTION_KEPT + 1).count(), 0);
+        assert!(!maps.is_due(key(0.0), due + QUESTION_KEPT + 1), "it was forgotten: the graph can be gone");
     }
 
     /// Two bodies whose frames have one net acceleration and are not one

@@ -261,7 +261,8 @@ impl NavGraphCache {
         self.preparation
     }
 
-    fn demand(&mut self, key: NavGraphKey) {
+    /// Keep the graph of `key`, when there is one, through this cycle.
+    pub fn demand(&mut self, key: NavGraphKey) {
         if !self.demanded.contains(&key) {
             self.demanded.push(key);
         }
@@ -470,6 +471,10 @@ pub struct BuiltNavGraph {
 }
 
 impl NavGraphOrder {
+    pub fn key(&self) -> NavGraphKey {
+        self.key
+    }
+
     /// Build it on this thread. The same graph as the cache builds.
     pub fn build(self) -> BuiltNavGraph {
         let known = self.motion.is_some();

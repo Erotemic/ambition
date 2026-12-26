@@ -726,8 +726,11 @@ pub(super) fn integrate_velocity_clusters(
             // and each part carries its own share (`continuation`).
             let [start, end] = crate::frame::thread::step_window(admission);
             let surface_step = support.surface_velocity * (end - start) as f32;
-            // A body that lands came here with the frame's motion of this step.
-            let carry = surface_step - surface_step.dot(g) * g - frame.side() * lent * dt;
+            // A body that lands came here with the frame's motion of this
+            // step: that part of the support's own motion is done.
+            let (came, goes) = (lent * dt, surface_step.dot(frame.side()));
+            let done = if came * goes > 0.0 { came.signum() * came.abs().min(goes.abs()) } else { 0.0 };
+            let carry = surface_step - surface_step.dot(g) * g - frame.side() * done;
             let along = match side_axis {
                 crate::collision_semantics::Axis::X => carry.x,
                 crate::collision_semantics::Axis::Y => carry.y,
@@ -821,6 +824,8 @@ pub(super) fn integrate_velocity_clusters(
             clusters.kinematics.aabb(),
         ) {
             clusters.kinematics.vel = impulse;
+            let kept = super::support_frame::lent(clusters);
+            super::support_frame::give_back(clusters, frame, kept);
             crate::body_clusters::refresh_movement_resources_clusters(
                 clusters.abilities,
                 &mut *clusters.dash,

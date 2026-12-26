@@ -195,7 +195,7 @@ fn take_the_row(
         let row = rows.iter().find(|row| row.room == definition.id().to_string()).cloned().unwrap_or_default();
         let hand = hands.iter().find(|hand| hand.room == row.room).cloned().unwrap_or_default();
         if taken.row != row || taken.hand != hand {
-            let none = OwnCards::new();
+            let (none, no_hands) = (OwnCards::new(), OwnHands::new());
             // The seat of this machine's player at a table of `game`.
             let own_seat = |game: &str, id: &str| {
                 let mut own = row.claims.iter().filter(|(player, ..)| seat.as_ref().is_some_and(|seat| seat.0 .0 == *player));
@@ -209,8 +209,8 @@ fn take_the_row(
                 poker: PokerGames(row.poker.iter().filter_map(|(id, row)| Some((id.clone(), Arc::new(row.game(own(id))?)))).collect()),
                 war: WarGames(row.war.iter().map(|(id, row)| (id.clone(), Arc::new(row.game()))).collect()),
                 rummy: RummyGames(row.rummy.iter().filter_map(|(id, row)| {
-                    let hands = hand.rummy.iter().find(|(table, _)| table == id).map(|(_, hands)| hands);
-                    Some((id.clone(), Arc::new(row.game(own_seat("rummy", id).zip(hands))?)))
+                    let hands = hand.rummy.iter().find(|(table, _)| table == id).map_or(&no_hands, |(_, hands)| hands);
+                    Some((id.clone(), Arc::new(row.game(own_seat("rummy", id).map(|at| (at, hands)))?)))
                 }).collect()),
                 scattered: row.scattered.clone().map(Arc::new),
                 row,

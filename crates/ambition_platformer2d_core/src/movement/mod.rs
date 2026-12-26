@@ -523,11 +523,15 @@ fn carry_frozen_rider(world: &World, clusters: &mut crate::body_clusters::BodyCl
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> Result<(), crate::frame::thread::Refusal> {
     use crate::Vec2;
-    if !clusters.ground.on_ground {
-        return Ok(());
-    }
     let g = frame.down();
     let [start, end] = crate::frame::thread::step_window(admission);
+    if !clusters.ground.on_ground {
+        let step = support_frame::step_under_a_held_body(world, clusters, frame) * (end - start) as f32;
+        if step != 0.0 {
+            authority::carry_body(clusters.kinematics, clusters.sweep.as_deref_mut(), frame.side() * step);
+        }
+        return Ok(());
+    }
     let delta = if let Some(line) = crate::walkable_lines::stood_on_material_line(world, clusters.kinematics, g, admission)? {
         line.carry
     } else if let Some((_, contact)) = crate::walkable_lines::material_block_support(world,

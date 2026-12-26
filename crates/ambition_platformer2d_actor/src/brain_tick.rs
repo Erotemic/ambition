@@ -110,7 +110,11 @@ fn tick_brain_with_view(
                 perception.map(Cow::into_owned),
                 recovery_control,
                 out,
-            )
+            );
+            // On land its jumps are its own.
+            if snapshot.swimming || snapshot.bank_ahead {
+                ambition_characters::brain::state_machine::swim_stroke(snapshot, out);
+            }
         }
         StateMachineCfg::StandStill
         | StateMachineCfg::TurnToVisitors

@@ -106,7 +106,16 @@ pub fn release_pose_hold(commands: &mut bevy_ecs::system::Commands, body: bevy_e
 }
 
 /// [`claim_pose_hold`], for a caller with the world.
+///
+/// The holder moves the body from here on, so the body gives up the motion of
+/// the support that it stood on or left (`movement::support_frame`): nothing
+/// that a held body does would end it.
 pub fn claim_pose_hold_on(entity: &mut bevy_ecs::world::EntityWorldMut, hold: PoseHold) {
+    if let Some(mut flight) = entity.get_mut::<crate::body_clusters::BodyFlightState>() {
+        if flight.support_run != 0.0 || flight.frame_run != 0.0 {
+            (flight.support_run, flight.frame_run) = (0.0, 0.0);
+        }
+    }
     match entity.get_mut::<PoseOwnedExternally>() {
         Some(mut holds) => holds.claim(hold),
         None => {

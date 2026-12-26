@@ -1383,14 +1383,16 @@ fn write_host_day(clock: Option<Res<ambition_time::DayClock>>, mut days: Query<&
 const DAY_DRIFT_S: f32 = 2.0;
 
 /// On a guest: take the host's day when the guest's own clock is not near it.
-fn follow_the_hosts_day(days: Query<&HostDay>, clock: Option<ResMut<ambition_time::DayClock>>) {
+fn follow_the_hosts_day(days: Query<&HostDay>, cycle: Option<Res<ambition_time::DayCycle>>, clock: Option<ResMut<ambition_time::DayClock>>) {
     let (Some(host), Some(mut clock)) = (days.iter().next(), clock) else { return };
     // The host's clock has not begun.
     if host.day == 0 {
         return;
     }
     let seconds = host.seconds as f32;
-    if clock.day != host.day || (clock.seconds - seconds).abs() > DAY_DRIFT_S {
+    // At midnight the two can be on two days and one second apart.
+    let days_apart = (f64::from(clock.day) - f64::from(host.day)) * cycle.map_or(f64::from(f32::MAX), |cycle| f64::from(cycle.day_length_s));
+    if (days_apart + f64::from(clock.seconds - seconds)).abs() > f64::from(DAY_DRIFT_S) {
         *clock = ambition_time::DayClock { day: host.day, seconds };
     }
 }

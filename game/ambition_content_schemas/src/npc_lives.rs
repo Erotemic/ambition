@@ -397,6 +397,10 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         if authored.domains.contains_key(name) {
             problems.push(format!("`schedules.{name}` and `domains.{name}` use the same name"));
         }
+        // In the day: the rows after it have the night.
+        if let Some((start, end)) = schedule.in_rain.as_ref().map(|rain| rain.hours).filter(|(start, end)| !(0 <= *start && start < end && *end <= 24)) {
+            problems.push(format!("`schedules.{name}.in_rain` has invalid hours ({start}, {end}): they are of one day"));
+        }
         let mut ids = std::collections::BTreeSet::new();
         for window in &schedule.windows {
             if window.id.trim().is_empty() || !ids.insert(&window.id) {

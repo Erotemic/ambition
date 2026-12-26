@@ -78,36 +78,55 @@ pub(super) fn reconcile(clusters: &mut BodyClustersMut<'_>, frame: MotionFrame) 
     }
 }
 
+/// Each moving block that a body in the air is a short way over: how far (px),
+/// and how far the block goes to the side in this tick (px).
+fn moving_under<'w>(world: &'w World, clusters: &BodyClustersMut<'_>, frame: MotionFrame) -> impl Iterator<Item = (f32, f32)> + 'w {
+    let (down, side) = (frame.down(), frame.side());
+    let body = clusters.kinematics.aabb();
+    let feet = body.feet_coord(down);
+    let across = move |aabb: &crate::Aabb| {
+        let (a, b) = (aabb.min.dot(side), aabb.max.dot(side));
+        (a.min(b), a.max(b))
+    };
+    let (left, right) = across(&body);
+    world
+        .blocks
+        .iter()
+        .filter(|block| block.velocity != Vec2::ZERO)
+        .filter_map(move |block| {
+            let (a, b) = across(&block.aabb);
+            // The head side of the block is its top.
+            let drop = block.aabb.min.dot(down).min(block.aabb.max.dot(down)) - feet;
+            (a < right && b > left && (-1.0..FOLLOW_DROP).contains(&drop)).then_some((drop, block.velocity.dot(side)))
+        })
+}
+
 /// Follow the present speed of the moving block that the body is over.
 pub(super) fn follow(world: &World, clusters: &mut BodyClustersMut<'_>, frame: MotionFrame, tick: f32) {
     if clusters.ground.on_ground || clusters.flight.frame_run == 0.0 || tick <= 0.0 {
         return;
     }
-    let (down, side) = (frame.down(), frame.side());
-    let body = clusters.kinematics.aabb();
-    let feet = body.feet_coord(down);
-    let across = |aabb: &crate::Aabb| {
-        let (a, b) = (aabb.min.dot(side), aabb.max.dot(side));
-        (a.min(b), a.max(b))
-    };
-    let (left, right) = across(&body);
-    let near = world
-        .blocks
-        .iter()
-        .filter(|block| block.velocity != Vec2::ZERO)
-        .filter_map(|block| {
-            let run = block.velocity.dot(side) / tick;
-            let (a, b) = across(&block.aabb);
-            // The head side of the block is its top.
-            let drop = block.aabb.min.dot(down).min(block.aabb.max.dot(down)) - feet;
-            ((run - clusters.flight.frame_run).abs() < FOLLOW_SPEED && a < right && b > left && (-1.0..FOLLOW_DROP).contains(&drop))
-                .then_some((drop, run))
-        })
+    let near = moving_under(world, clusters, frame)
+        .map(|(drop, step)| (drop, step / tick))
+        .filter(|(_, run)| (run - clusters.flight.frame_run).abs() < FOLLOW_SPEED)
         .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
     if let Some((_, run)) = near {
         add_run(clusters.kinematics, frame, run - clusters.flight.frame_run);
         clusters.flight.frame_run = run;
     }
+}
+
+/// How far the train goes in this tick under a body that a hit holds in the air
+/// over it (px, sideways). The hold is the body's own and the train goes on.
+pub(super) fn step_under_a_held_body(world: &World, clusters: &BodyClustersMut<'_>, frame: MotionFrame) -> f32 {
+    let kept = clusters.flight.frame_run;
+    if clusters.ground.on_ground || kept == 0.0 {
+        return 0.0;
+    }
+    moving_under(world, clusters, frame)
+        .filter(|(_, step)| step * kept > 0.0)
+        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))
+        .map_or(0.0, |(_, step)| step)
 }
 
 /// The side sweep changed the body's speed along the run axis: a wall took it.

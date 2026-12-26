@@ -1072,16 +1072,27 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
     if world is None or not world.exists():
         world = _WORLD_OF[room] = find_world(room)
     ops = load_ops(ops) if not isinstance(ops, list) else ops
-    project, _text = _working(world)
-    level = _level(project, room)
-    before_props, before_cards = _props(level), _cards(level)
-    ops = resolve_targets(level, ops)
     stage = Stage()
+    edited: dict[Path, tuple[dict, str]] = {}  # real world -> the parse this edit changes, and its text
+
+    def held(path: Path) -> dict:
+        """The parse of a world. The stage has the file first, so a save that
+        lands from here on is seen (`refuse_a_changed_file`)."""
+        real = path.resolve()
+        if real not in edited:
+            stage.take(real)
+            edited[real] = _working(path)
+        return edited[real][0]
+
     lines: list[str] = []
     touched_props: set[str] = set()
     touched_cards: set[str] = set()
     worlds: dict[Path, list[str]] = {}  # real world -> rooms to write
     try:
+        project = held(world)
+        level = _level(project, room)
+        before_props, before_cards = _props(level), _cards(level)
+        ops = resolve_targets(level, ops)
         _table_doc, rows = _table()
         row = next((r for r in rows if r["room"] == room), None)
         card_ops = [op for op in ops if op["op"] in CARD_OPS]
@@ -1096,7 +1107,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             other_world = _WORLD_OF.get(other)
             if other_world is None or not other_world.exists():
                 other_world = _WORLD_OF[other] = find_world(other)
-            other_project, _ = _working(other_world)
+            other_project = held(other_world)
             [pair_op] = resolve_targets(_level(other_project, other), [pair_op])
             lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
             worlds.setdefault(other_world.resolve(), []).append(other)
@@ -1107,10 +1118,10 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             for r in rooms_to_dress:
                 other = default_worlds_dir() / r["world"]
                 worlds.setdefault(other.resolve(), []).append(r["room"])
-                lines.append(redress(r, _working(other)[0], scenes, recipes))
+                lines.append(redress(r, held(other), scenes, recipes))
             _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
         for real, room_ids in worlds.items():
-            kept, text = _working(real)
+            kept, text = edited[real]
             io.write_levels(stage.take(real), kept, sorted(set(room_ids)), text)
             if rooms_to_dress:
                 staged_cards = stage.take(scenery_file.path_for(real))
@@ -1126,7 +1137,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         shutil.rmtree(stage.root, ignore_errors=True)
         raise
     for real in worlds:
-        kept, _ = _working_unchecked(real)
+        kept = edited[real][0]
         _WORKING[str(real)] = (_stamp(real), kept, real.read_text())
         room_model.adopt(real, kept)
     level = _level(project, room)
@@ -1141,6 +1152,3 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             "seconds": round(time.time() - t0, 3)}
 
 
-def _working_unchecked(real: Path) -> tuple[dict, str]:
-    held = _WORKING[str(real)]
-    return held[1], held[2]

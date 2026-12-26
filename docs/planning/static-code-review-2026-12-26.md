@@ -11,6 +11,11 @@ page. The review of 2026-12-24 (S1 to S72) is settled and is in Git.
 **Not read:** test modules, most data tables, dialogue, maps, generated art and
 the submodules.
 
+**S81 to S90** come from a second pass of the same day: the commits up to `936d2ee117`,
+and older code that no review had opened. [Review coverage](review-coverage.md) says
+what is still unread. The structure findings of that pass are in the
+[structure review](engine/structure-review.md).
+
 | ID | Severity | Confidence | State | Finding |
 |---|---|---|---|---|
 | S73 | medium | 88% | open | A rummy guest can be shown false cards and then be unable to play |
@@ -21,6 +26,16 @@ the submodules.
 | S78 | low | 90% | open | A thin ledge over a street takes away the puddles of both |
 | S79 | low | 85% | open | A landing on still ground stops the kept motion for one tick |
 | S80 | low | 65% | open | A fast editor edit can report success and not be written |
+| S81 | medium | 95% | open | Tap jump jumps when the stick goes down, not up |
+| S82 | medium | 90% | open | One pull of the trigger is two Burst presses, and Attack is released while it is held |
+| S83 | medium | 85% | open | A shot that a rewind makes again crosses the round boundary |
+| S84 | low | 95% | open | A held stick repeats in a menu at the wrong speed |
+| S85 | low | 90% | open | The clear screen area is cut on the wrong side |
+| S86 | low | 90% | open | The purse shows a false loss when the view changes body |
+| S87 | low | 85% | open | Dead bodies count as watchers in the `watch` conditions |
+| S88 | low | 85% | open | A squash in one live room is also drawn in a copy of that room |
+| S89 | low | 85% | open | Star contact throws along the screen, not along the side of the victim |
+| S90 | low | 85% | open | The live art reload loses the images of the first of two changes |
 
 ## Findings
 
@@ -169,6 +184,167 @@ the object that was edited.
 **Confirm:** In `test_dressing.py`, let `_layout` also save the world file.
 `fast_apply` must refuse.
 
+### S81. Tap jump jumps when the stick goes down, not up
+
+Static only. Confidence 95%. `crates/ambition_input/src/control.rs`
+(`read_gameplay_control_frame_with_settings`, `stick_up`).
+
+`stick_up` is `(-axis.y).clamp(0.0, 1.0)`, but `axis` is the device pair, where up is
+`+y`. The same function writes `axis_y: -axis.y` for the frame. The comment takes the
+sign of the frame and applies it to the device axis.
+
+**Scenario:** A player turns on "Tap jump" and pushes the stick up. Nothing occurs. A
+push down is a jump press, and down held is the jump held. No test reads a frame with
+`tap_jump` on.
+
+**Direction:** `axis.y.clamp(0.0, 1.0)`, and correct the comment.
+
+**Confirm:** Set `Move` to (0, 1) with `tap_jump: true` and read `pressed(JUMP)`.
+
+### S82. One pull of the trigger is two Burst presses, and Attack is released while it is held
+
+Static only. Confidence 90% on the frame, 65% that a player sees the second press (a
+body in its cooldown refuses it). `crates/ambition_input/src/control.rs`
+(`verb_buttons` and the overlays after it).
+
+`verb_buttons` writes the device state of each verb. The overlays can only add bits.
+
+- **Burst:** the right trigger is bound to `BURST` (digital, 0.75) and to
+  `BURST_ANALOG` (0.55). The analog press comes first, and the digital press comes on a
+  later frame. The settings `Trigger` and `Both` are then the same mode.
+- **Attack:** hold Attack and Strong attack, then let Attack go. `verb_buttons` writes
+  the release, while `attack_held` is still true.
+
+Commit `7e46ba2e24` brought this in: before it, each field had one writer.
+
+**Direction:** JUMP, BURST and ATTACK have a device rule of their own, so that rule
+must be the only writer. Leave the three out of `verb_buttons`.
+
+**Confirm:** Three frames with `BURST_ANALOG` 0.0, 0.6, 0.8 and `BURST` pressed on the
+third. Count the presses: there must be one.
+
+### S83. A shot that a rewind makes again crosses the round boundary
+
+Static only. Confidence 85% for the registration, 75% for the schedule.
+`crates/ambition_platformer2d_shared_tangle/src/lifecycle/round.rs`,
+`rollback_registration.rs`.
+
+`RoundScopedEntity` is not registered for rollback; its sibling `SessionScopedEntity`
+is (`scope.session`). A shot that ends on a predicted tick and is made again by a
+rewind has no round, so the next round does not remove it. Also, the cull runs in
+`Update` and the round begins in the simulation. When one frame runs two or more
+ticks, a shot of the old round still acts after the boundary, and two peers can
+disagree about a hit.
+
+**Reach:** `ambition_versus`, the one game that installs `RoundScopePlugin`.
+
+**Direction:** Register the component as `scope.round`, and run the cull in the
+simulation schedule after `settle_versus_round`.
+
+**Confirm:** In `versus_stage.rs`, spawn a round-scoped shot, despawn it, rewind over
+that tick and read the component back.
+
+### S84. A held stick repeats in a menu at the wrong speed
+
+Static only. Confidence 95% on the arithmetic. `crates/ambition_input/src/menu.rs`
+(`centiseconds`), `crates/ambition_platformer2d_runtime/src/input.rs`
+(`populate_seat_menu_frames`).
+
+One step of 1/60 s is cut to 1 hundredth, so a delay of 0.32 s is 0.53 s and an
+interval of 0.12 s is 0.20 s. The system also runs one time for each drawn frame with
+the length of a simulation step, so the speed changes with the frame rate.
+
+**Direction:** Hold the two times as `f32` seconds and read
+`PresentationTime::wall_dt`. ⛔ Do both. With the correct clock and the cut, a screen
+of more than 100 frames per second never repeats.
+
+**Confirm:** Step 40 times with `dt = 1/60` and find the frame of the first repeat.
+
+### S85. The clear screen area is cut on the wrong side
+
+Static only. Confidence 90% that the code and its contract disagree, 60% that a player
+sees it. `crates/ambition_platformer2d_shared_tangle/src/gameplay_presentation/resolve.rs`
+(`carve_one`).
+
+The contract says "whichever single side costs the least area". The code takes the
+side with the shortest distance. On a wide touch screen a stick in the corner, 200 px
+wide and 150 px high, takes 150 px off the whole bottom and not 200 px off the left.
+
+**Direction:** Weigh each side by its distance times the extent of the other axis, and
+pass over a side that breaks the floor when another side does not.
+
+**Confirm:** A region of 1536 x 777 with that stick must be cut on the left.
+
+### S86. The purse shows a false loss when the view changes body
+
+Static only. Confidence 90%. `crates/ambition_render/src/hud.rs` (`update_player_hud`,
+`purse_losses`).
+
+The map is keyed by the label, and the facts of the HUD do not say which body they
+are of. Possess a body with no wallet while you have $70: the label shows `$0  -70`.
+
+**Direction:** Keep `(body, balance)`, and start with no loss when the body changes.
+
+**Confirm:** Change the facts from 70 to 0 with another body: the text must be `$0`.
+
+### S87. Dead bodies count as watchers in the `watch` conditions
+
+Static only. Confidence 85% on the code, 45% that a player meets it now.
+`crates/ambition_platformer2d_actor/src/body/watch.rs` (`bodies_of`, `unobserved`).
+
+`alert_in_room` leaves out bodies with no health. `watch.unobserved`, `watch.sees`
+and `watch.alert` do not, so a dead guard that faces the player still sees them.
+
+**Direction:** Put the health test in `body_sees_a_player` and remove it from
+`alert_in_room`: one rule in one place.
+
+**Confirm:** Set the health of the watcher to 0 and ask `watch.unobserved`.
+
+### S88. A squash in one live room is also drawn in a copy of that room
+
+Static only. Confidence 85%. `crates/ambition_sim_view/src/squash_view.rs`
+(`by_feature`), `crates/ambition_render/src/rendering/squash_visuals.rs`,
+`launched.rs`.
+
+The join uses the authored id alone. Two live copies of one room have the same ids, so
+both bodies are drawn flat, or both spin. The other joins in `rendering/` use the id
+and the room. **Reach:** hosted play with two copies of a room.
+
+**Direction:** Key by `(id, LiveRoomInstance)`.
+
+**Confirm:** Two rooms, one id: squash one. The scale of the other must stay 1.
+
+### S89. Star contact throws along the screen, not along the side of the victim
+
+Static only. Confidence 85% on the code. No shipped room of Sanic or Mary-O with
+turned gravity was found. `crates/ambition_combat/src/empowerment.rs`
+(`apply_contact_harm`).
+
+`dir` comes from world X, and `knockback_velocity` reads it in the frame of the
+victim. On a wall under sideways gravity the victim can fly into the striker.
+
+**Direction:** Write `dir: 0.0`: `knockback_velocity` then takes the side from
+`source_pos`.
+
+**Confirm:** Gravity (1, 0), the victim 20 px up its own side: the launch must point
+away.
+
+### S90. The live art reload loses the images of the first of two changes
+
+Static only. Confidence 85%. Development builds only.
+`crates/ambition_platformer2d/src/content/sprite_reload.rs`
+(`take_what_the_watch_found`).
+
+A changed table waits for the end of the session. A second change adds its manifests
+to `watch.staged`, but it replaces `watch.images`. Each look lists only what changed
+since the look before it, so the images of the first change are never loaded again.
+A refused table also clears them.
+
+**Direction:** Extend `watch.images`, and do not clear it when a table is refused.
+
+**Confirm:** Two looks with one changed icon each, then one publication: both icons
+must be in the reload.
+
 ## Leads
 
 Weak points that were not traced to the end.
@@ -188,3 +364,11 @@ Weak points that were not traced to the end.
   hours that go past midnight never match.
 - 20%: If one of several `route-maps` threads panics in a build, `take_built` can
   wait for ever.
+- 60%: `tileset add-layer` rounds the tile count of a room down and `tileset paint`
+  expects it rounded up, so `paint` refuses a room that is not a multiple of the tile
+  size. It has effect only for tiles larger than 16 px; no map has such a layer now.
+- 45%: `draw_sprite_effects` (`ambition_sprite_fx`) does not keep `flip_y` or the
+  colour of the sprite. Its sibling `draw_following_sprite_effects` does. No shipping
+  code uses the first one now.
+- 30%: A held room crossing that starts while a door fade still lifts copies the
+  picture without the cover, so the black goes away at once.

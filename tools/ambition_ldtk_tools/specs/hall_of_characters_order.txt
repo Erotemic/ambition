@@ -244,6 +244,8 @@ npc_business_professor
 npc_quison
 loan_shark
 patent_troll
+the_footnote
+sasquatch
 hedge_fund
 moving_goalposts
 serious_bismuth

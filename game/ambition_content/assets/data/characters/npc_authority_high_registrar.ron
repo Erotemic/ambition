@@ -7,8 +7,7 @@
             manifest: "sprites/full/authority_high_registrar_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 182 cm.
-            standing_height: Some(70.6),
+            height_cm: Some(182.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

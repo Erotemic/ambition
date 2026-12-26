@@ -7,11 +7,10 @@
             manifest: "sprites/full/martin_cutta_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 173 cm.
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             composition: None,
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["developed", "mathematician", "kernel_raider", "numerical_duelist"],
         barks: (
             on_hit: ["Noted. Adjusting the midpoint.", "That is a stiff problem.", "Runga! Weights!"],

@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** none.
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,7 +12,10 @@ and modules.
 
 ## Items
 
-None. Take a new fight from the owners' pages, or ask.
+1. **Settle the static review** ([page](../static-code-review-2026-12-26.md)): 23
+   findings. Start with S81, S82 and S92. Confirm each one before the fix, and delete it from the page after.
+
+Then take a new fight from the owners' pages, or ask.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

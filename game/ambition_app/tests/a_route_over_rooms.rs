@@ -229,6 +229,36 @@ fn math_town_autoplay_reaches_the_street_and_stays_there() {
 }
 
 #[test]
+#[ignore = "dev check: the profiling route along the whole belt and back"]
+fn railway_autoplay_goes_along_the_belt_and_back() {
+    use ambition_platformer2d::scripted_input::install_autoplay;
+
+    let mut sim = fixed_60hz_room_sim("frontier_siding_rail_station");
+    install_autoplay(sim.app_mut(), "railway");
+    let (mut entered, mut east) = (None, None);
+    for tick in 0..24_000 {
+        sim.app_mut().update();
+        let seen = sim.observation();
+        if seen.active_room != "frontier_belt" {
+            assert_eq!(entered, None, "the route left the belt for {}", seen.active_room);
+            continue;
+        }
+        entered.get_or_insert(tick);
+        let (x, y) = seen.player_pos;
+        if tick % 300 == 0 { eprintln!("[railway] tick={tick} x={x} y={y}"); }
+        if x > 56_000.0 && east.is_none() { east = Some(tick); }
+        if x < 2_000.0 {
+            if let Some(east) = east {
+                eprintln!("[railway] entered at {entered:?}, east end at {east}, back at {tick}");
+                return;
+            }
+        }
+        std::thread::yield_now();
+    }
+    panic!("the route did not go along the belt and back: {:?}", sim.observation());
+}
+
+#[test]
 #[ignore = "full Hall traversal at five rendered frames per second"]
 fn autoplay_returns_from_the_hall_with_slow_render_frames() {
     use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};

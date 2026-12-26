@@ -8,11 +8,10 @@
             manifest: "sprites/full/paul_diracula_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["story", "humanoid", "scientist", "mathematician", "physicist", "vampire_parody", "precision_duelist", "playable_candidate"],
             fallback_dialogue: [
                 "I vant to annihilate your positron.",

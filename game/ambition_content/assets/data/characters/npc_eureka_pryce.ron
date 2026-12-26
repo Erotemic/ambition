@@ -7,13 +7,12 @@
             manifest: "sprites/full/eureka_pryce_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 180 cm.
-            standing_height: Some(69.7),
+            height_cm: Some(180.0),
             composition: None,
             default_brain: "stand_still",
             // A fighter: the officer of the Test Range. Its kit is the body's, so it fights back when
             // struck, and joins the player's fight in a dangerous room.
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["townsfolk", "eureka", "peaceful"],
             barks: (
                 idle: ["Hard hats past this line. Hard heads optional.", "Probably fine. Sign here."],

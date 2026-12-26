@@ -306,14 +306,6 @@ impl<'a> PeerCandidates<'a> {
     }
 }
 
-/// Collect the peer snapshot from every live body — player, actor, AND boss all
-/// carry [`BodyKinematics`](ambition_platformer2d_core::BodyKinematics), so ONE query spans them (guardrail #1: no per-type
-/// path). §A7: this POPULATES the peers channel `build_world_view` reads, so
-/// `WorldView`'s `nearest_hostile` / `hostiles` / `incoming_threats` are live — and
-/// non-boss brains now TARGET through it (they perceive their foe, not the omniscient
-/// `ActorTarget`). Each peer carries its source `Entity` so a viewer excludes ITSELF
-/// and resolves a per-entity grudge. `on_ground` / `shield_raised` are left `false`
-/// for now (no consumer reads them; wire them when a brain needs them).
 /// Read a body's move phase off its live combat state — the one place the
 /// perception vocabulary ([`BodyPhase`]) is mapped from the sim's.
 ///
@@ -485,6 +477,10 @@ type PeerRead = (
     Option<bevy::prelude::Ref<'static, ambition_combat::moveset::ActorMoveset>>,
 );
 
+/// Collect one peer row from every live body: player, actor and boss all carry
+/// [`BodyKinematics`](ambition_platformer2d_core::BodyKinematics), so one query
+/// reads them all. [`build_world_view`] reads the rows. Each row has its source
+/// `Entity`, so that a viewer leaves itself out and finds a grudge.
 pub fn collect_perception_peers(
     mut peers: ResMut<PerceptionPeers>,
     bodies: Query<PeerRead>,

@@ -992,6 +992,7 @@ fn a_match_grant_does_not_overwrite_a_characters_authored_moves() {
             recover_s: 0.2,
             damage: 4,
             reach_px: 34.0,
+            half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
             armored: false,
         })),
         ..ActionSet::default()
@@ -1447,6 +1448,7 @@ fn a_seated_fighter_keeps_one_capability_baseline_not_two() {
                         recover_s: 0.2,
                         damage: 4,
                         reach_px: 44.0,
+                        half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                         armored: false,
                     },
                 )),
@@ -1780,6 +1782,7 @@ fn a_new_cast_generation_refreshes_a_seated_fighters_kit() {
                 recover_s: 0.1,
                 damage,
                 reach_px: 40.0,
+                half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                 armored: false,
             })),
             ..ActionSet::default()

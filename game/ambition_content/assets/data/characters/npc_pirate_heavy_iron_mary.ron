@@ -7,13 +7,8 @@
             manifest: "sprites/full/pirate_heavy_iron_mary_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
-            // Its MEASURED height, authored so the number is visible and editable:
-            // `Wide` has no default, so this row rode `ldtk_box x collision_scale`.
-            // Identical output today (the legacy scale WAS height/body_h); the point
-            // is that changing the size is now one number.
-            // 200 cm, at the scale of the cast (the header of this file). It was
-            // 56.2 when a person stood 48: one of the heavy crew is taller than the crew.
-            standing_height: Some(77.4),
+            // One of the heavy crew: taller than the crew.
+            height_cm: Some(200.0),
             composition: None,
             default_action_set: "heavy_raider_gun_sword",
             // A SHARK RIDER. Touching it does not hurt; its gun-sword does. It holds

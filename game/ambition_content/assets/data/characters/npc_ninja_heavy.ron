@@ -14,10 +14,10 @@
             // that changing it is now one number.
             // 198 cm, at the scale of the cast (the header of this file). It was
             // 55.3 when a person stood 48: one of the heavy crew is taller than the crew.
-            standing_height: Some(76.6),
+            height_cm: Some(198.0),
             composition: None,
             default_brain: "",
-            default_action_set: "brute_lunge",
+            default_action_set: "person_lunge",
             // The brute preset's chase speed, so he closes at the pace he
             // always did.
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),

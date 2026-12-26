@@ -7816,3 +7816,21 @@ title: hall_npc_hotel_herman_while
 ---
 Herman While: Three times nineteen. There, I've said it. I say it every morning now.
 ===
+title: hall_the_footnote
+---
+The Footnote: Welcome to the Hall of Characters.*
+The Footnote: *It is a corridor.
+-> You're a foot.
+    The Footnote: I am a note.*
+    The Footnote: *With a foot.
+-> What do you study?
+    The Footnote: The bottom of the page. Everyone tells the truth down there. No one reads it, so there's no reason not to.
+===
+title: hall_sasquatch
+---
+Sasquatch: Go on. Say it.
+-> Nice feet?
+    Sasquatch: Every time.
+-> Nice coat.
+    Sasquatch: ...Thank you. Nobody has ever said that. I condition it.
+===

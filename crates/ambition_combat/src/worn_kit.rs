@@ -398,6 +398,7 @@ pub fn default_player_action_set(abilities: ambition_platformer2d_core::AbilityS
                 recover_s: 0.18,
                 damage: 1,
                 reach_px: 36.0,
+                half_height_px: ambition_characters::brain::action_set::SWING_HALF_HEIGHT_PX,
                 armored: false,
             })),
         ranged: Some(RangedActionSpec::bolt(600.0, 1)),

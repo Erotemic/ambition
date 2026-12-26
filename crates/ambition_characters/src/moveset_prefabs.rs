@@ -193,6 +193,7 @@ pub fn attack_move_from_melee(spec: &MeleeActionSpec) -> MoveSpec {
         recover_s: recover,
         damage,
         reach_px: reach,
+        half_height_px: spec.half_height(),
         knockback: batter.map_or(120.0, |batter| batter.knockback),
         // The authored-melee adapter keeps the engine-default swing presentation
         // (byte-parity with the pre-CM5 path); per-move sfx/vfx is authored on
@@ -334,6 +335,9 @@ pub struct SimpleMeleeParams {
     pub damage: i32,
     #[serde(default = "smp_reach")]
     pub reach_px: f32,
+    /// Half the height of the hit volume, about the middle of the body.
+    #[serde(default = "smp_half_height")]
+    pub half_height_px: f32,
     #[serde(default = "smp_knockback")]
     pub knockback: f32,
     /// CM5: the SFX cue this swing fires at its Active edge. `None` = the engine
@@ -374,6 +378,9 @@ fn smp_damage() -> i32 {
 fn smp_reach() -> f32 {
     36.0
 }
+fn smp_half_height() -> f32 {
+    crate::brain::action_set::SWING_HALF_HEIGHT_PX
+}
 fn smp_knockback() -> f32 {
     120.0
 }
@@ -386,6 +393,7 @@ impl Default for SimpleMeleeParams {
             recover_s: smp_recover(),
             damage: smp_damage(),
             reach_px: smp_reach(),
+            half_height_px: smp_half_height(),
             knockback: smp_knockback(),
             swing_sfx: None,
             swing_vfx: None,
@@ -416,7 +424,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
         hit_sfx: p.hit_sfx.clone(),
         shape: VolumeShape::Rect {
             offset: (p.reach_px * 0.6, 0.0),
-            half_extents: (half_x, 16.0),
+            half_extents: (half_x, p.half_height_px),
         },
         damage: p.damage.max(1),
         knockback: p.knockback,

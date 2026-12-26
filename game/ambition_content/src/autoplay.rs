@@ -127,6 +127,17 @@ pub struct Itinerary {
     pub completed: bool,
     frames: u64,
     equipped: bool,
+    sweep: Sweep,
+}
+
+/// A flight straight along a room, to one end and then to the other.
+#[derive(Clone, Copy, Debug, Default)]
+struct Sweep {
+    west: bool,
+    /// How far over its arrival the body flies (px).
+    lift: f32,
+    last_x: f32,
+    held_frames: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,6 +146,8 @@ enum Goal {
     Leave(RoomHop),
     /// Across the stop's room, to this point.
     Cross(ae::Vec2),
+    /// Along the stop's room and back, for as long as the run lasts.
+    Sweep,
     /// Nothing left to do in this room: the stop is done.
     Done,
     /// No available route yet. A closed gate can become available later.
@@ -188,7 +201,7 @@ fn play_ambition(
     items: ambition_items::ItemCatalogRead,
     autopilot: Option<Res<Autopilot>>,
     rooms: Option<LiveRoomSpecs>,
-    players: Query<(Entity, &ae::BodyKinematics, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>, &ambition_characters::control::DrivingParticipant, &ambition_platformer2d_shared_tangle::sim_id::SimId), With<PrimaryPlayer>>,
+    players: Query<(Entity, &ae::BodyKinematics, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>, &ambition_characters::control::DrivingParticipant, &ambition_platformer2d_shared_tangle::sim_id::SimId, &ae::BodyFlightState), With<PrimaryPlayer>>,
     cutscene: Option<Res<ambition_cutscene::ActiveCutscene>>,
     mut gates: GateTravel,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -202,7 +215,7 @@ fn play_ambition(
         Option<&ambition_boss_encounter::BossEncounter>,
         &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
 ) {
-    let Ok((entity, kin, in_room, driver, subject)) = players.single() else {
+    let Ok((entity, kin, in_room, driver, subject, flight)) = players.single() else {
         *order = AutopilotOrder::Idle;
         return;
     };
@@ -402,8 +415,9 @@ fn play_ambition(
         }
         Some(Goal::Cross(at)) => match way {
             Way::Walk => AutopilotOrder::GoTo(NavGoal::Stand(at)),
-            Way::Fly => AutopilotOrder::GoTo(NavGoal::Fly(at)),
+            Way::Fly | Way::Sweep => AutopilotOrder::GoTo(NavGoal::Fly(at)),
         },
+        Some(Goal::Sweep) => sweep(kin.pos, room.world.size.x, flight.fly_enabled, it),
         Some(Goal::Done | Goal::Waiting) | None => AutopilotOrder::Idle,
     };
 }
@@ -420,6 +434,9 @@ impl Itinerary {
 /// What the body goes to in `room` on its way to `stop`, having come in at
 /// `arrival`.
 fn goal_in(rooms: &RoomSet, room: &RoomSpec, stop: &Stop, arrival: ae::Vec2, gates: &GateTravel) -> Goal {
+    if room.id == stop.room && stop.way == Way::Sweep {
+        return Goal::Sweep;
+    }
     if room.id == stop.room {
         return if stop.cross { Goal::Cross(cross_point(room.world.size, arrival, stop.way)) } else { Goal::Done };
     }
@@ -435,7 +452,42 @@ fn goal_in(rooms: &RoomSet, room: &RoomSpec, stop: &Stop, arrival: ae::Vec2, gat
 }
 
 fn go_to(at: ae::Vec2, way: Way) -> AutopilotOrder {
-    AutopilotOrder::GoTo(match way { Way::Walk => NavGoal::Stand(at), Way::Fly => NavGoal::Fly(at) })
+    AutopilotOrder::GoTo(match way { Way::Walk => NavGoal::Stand(at), Way::Fly | Way::Sweep => NavGoal::Fly(at) })
+}
+
+/// How long a sweeping body may be held before it tries another height (frames).
+const SWEEP_HELD_FRAMES: u32 = 45;
+/// How much higher it then flies (px), up to `SWEEP_LIFT_MAX`.
+const SWEEP_LIFT: f32 = 120.0;
+const SWEEP_LIFT_MAX: f32 = 480.0;
+
+/// One frame of a flight straight along a room of `width`.
+fn sweep(at: ae::Vec2, width: f32, flying: bool, it: &mut Itinerary) -> AutopilotOrder {
+    if !flying {
+        if it.frames_since_press < PRESS_EVERY { return AutopilotOrder::Idle; }
+        it.frames_since_press = 0;
+        return AutopilotOrder::Press(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::UTILITY), ..ControlFrame::default() });
+    }
+    let end = 4.0 * CROSS_INSET;
+    let turn = if it.sweep.west { at.x < end } else { at.x > width - end };
+    if turn {
+        eprintln!("[autoplay] sweep reached x={:.0} frame={}", at.x, it.frames);
+        it.sweep = Sweep { west: !it.sweep.west, last_x: at.x, ..Sweep::default() };
+    }
+    let run = &mut it.sweep;
+    // Something is in the way: go over it.
+    run.held_frames = if (at.x - run.last_x).abs() < 1.0 { run.held_frames + 1 } else { 0 };
+    run.last_x = at.x;
+    if run.held_frames > SWEEP_HELD_FRAMES {
+        run.held_frames = 0;
+        run.lift = (run.lift + SWEEP_LIFT) % (SWEEP_LIFT_MAX + SWEEP_LIFT);
+    }
+    let height = it.arrival.y - run.lift;
+    AutopilotOrder::Press(ControlFrame {
+        axis_x: if run.west { -1.0 } else { 1.0 },
+        axis_y: ((height - at.y) / 80.0).clamp(-1.0, 1.0),
+        ..ControlFrame::default()
+    })
 }
 
 fn press_interact(it: &mut Itinerary) -> AutopilotOrder {
@@ -457,7 +509,7 @@ fn enter(zone: &LoadingZone, room_width: f32, body: ae::Aabb, way: Way, it: &mut
     }
     let at = match way {
         Way::Walk => ae::Vec2::new(zone.aabb.center().x, zone.aabb.max.y - 1.0),
-        Way::Fly => return AutopilotOrder::GoTo(NavGoal::FlyInto(zone.aabb)),
+        Way::Fly | Way::Sweep => return AutopilotOrder::GoTo(NavGoal::FlyInto(zone.aabb)),
     };
     go_to(at, way)
 }
@@ -468,7 +520,7 @@ fn cross_point(size: ae::Vec2, arrival: ae::Vec2, way: Way) -> ae::Vec2 {
     let x = if arrival.x < size.x * 0.5 { size.x - CROSS_INSET } else { CROSS_INSET };
     match way {
         Way::Walk => ae::Vec2::new(x, arrival.y),
-        Way::Fly => ae::Vec2::new(x, arrival.y - CROSS_LIFT),
+        Way::Fly | Way::Sweep => ae::Vec2::new(x, arrival.y - CROSS_LIFT),
     }
 }
 

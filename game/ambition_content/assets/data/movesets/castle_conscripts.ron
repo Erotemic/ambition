@@ -14,7 +14,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.62, end_s: 0.93, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (38.0, 0.5), half_extents: (12.0, 11.5)),
+                            shape: Rect(offset: (47.6, 3.1), half_extents: (15.0, 16.9)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 148.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.28)),
@@ -43,7 +43,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.85, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.85, end_s: 1.19, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (41.5, 10.0), half_extents: (10.5, 10.0)),
+                            shape: Rect(offset: (52.0, 12.5), half_extents: (13.2, 12.5)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 146.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.25)),

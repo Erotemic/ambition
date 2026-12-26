@@ -72,6 +72,9 @@ links to.
 
 - [`remaining-items-and-review-from-untracked-todo.md`](remaining-items-and-review-from-untracked-todo.md)
   — what is left of Jon's private list, and the defects that its review found.
+- [`static-code-review-2026-12-26.md`](static-code-review-2026-12-26.md) — findings of a static review, to confirm and settle.
+- [`review-coverage.md`](review-coverage.md) — which code no reviewer has opened.
+- [`engine/structure-review.md`](engine/structure-review.md) — better structures for existing code, one item for each piece of work.
 - [`silksong-playthrough-observations.md`](silksong-playthrough-observations.md)
   — notes from a Silksong playthrough, as proposals for Ambition.
 - [`engine_rename_campaign.md`](engine_rename_campaign.md) — engine

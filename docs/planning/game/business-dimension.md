@@ -36,7 +36,7 @@ are a reference for the look, not a layout.
 | The gate's address | **DEALINGS** | Every letter is on the ring; it is what the city does. |
 | The plaza | **Founders' Plaza** | The gilt statue of the Founder, SELF-MADE*, with a small loan in the small print. |
 | The café | **The Bottom Line** | Where every table is pitching another. The cups' shape is patented. |
-| The firm | **Sybil & Associates** | DISCRETE SERVICES on the billboard, the building's one joke sign. Jon likes the pun (2026-12-26): one woman in many separate bodies. A longer wording may exist; change it when it is found. |
+| The firm | **Sybil & Associates** | The billboard has the name and DISCRETE OPERATIONS, and no other services (Jon, 2026-12-26). It is the building's one joke sign: one woman in many separate bodies. The mark is a cut stone of gold. |
 | The union | **Local 17**, the records clerks | Paid by the form; the forms got longer. |
 
 ## The rooms
@@ -79,7 +79,10 @@ are a reference for the look, not a layout.
   who stand in queues, a family for dinner, and the owner's own office. The
   files and the back of the stage set are climbs of their own.
 - **The private room** (`business_associates_private`) is behind the owner's
-  bookcase, which breaks. It is empty now.
+  bookcase, which breaks. In it is the one tank in the game (Jon,
+  2026-12-26: "exactly one tank, and it's going to be Sybil in it"), with the
+  main Sybil asleep in a wetsuit (`npc_sybil_tank`). She is a character; the
+  tank is two props, one behind her and one before her.
 
 The Corporate Ladder is in the city's background, rising into the clouds
 with no top in sight. It is a landmark there and not a room yet.
@@ -94,16 +97,15 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_records_clerk` | Marguerite Pell | Records | Eleven years on Form 27-B; still inside, processing the strike notices. |
 | `npc_business_professor` | Gail Margin | college | Professor of Synergy. |
 | `patent_troll` | Patent Troll | plaza | The bridge troll in a suit. He claims the road to Records with a rubber stamp. Refuse to pay and he fights (`patent_troll_litigant`). |
-| `npc_sybil` | Sybil | all of Sybil & Associates | Every person in the building is her. No one says so and nothing explains it. One sprite is used for all of them until her new art. |
+| `npc_sybil` | Sybil | her office, top floor | The owner. Her look is design A of Jon's concept sheets (2026-12-26): full curls, gold rings, a violet top with one gold stripe. Drawn by the sprite tools' `experiments/sybil_chargen`. |
+| `npc_sybil_*` | by their jobs | all of Sybil & Associates | Ten associates, and the one in the tank. Each one is her in other clothes (`form_of: npc_sybil`). No one says so and nothing explains it. |
 
 ## Next
 
-- **Sybil's new art**, from the character generator, with a variant for each
-  of her jobs. Her Hall barks are prophecy lines and do not agree with the
-  story notes: write them again with the art.
-- **The tank** in the private room (Jon, 2026-12-26): exactly one in the
-  game, with Sybil in it, in a wetsuit. She is a character, and the tank is
-  the prop around her.
+- **More of Sybil** from Jon's concept sheets: faceted gold masks and copies
+  of herself as magic, not as an idle gesture (Jon, 2026-12-26: "the mask is
+  not something I'm super into as like a gesture that she does"); a set of
+  moves for the platform fighter; people she stands in for.
 
 Ideas in the concept art and the brainstorm, not built:
 
@@ -118,3 +120,9 @@ Ideas in the concept art and the brainstorm, not built:
   (user-proposed, open).
 - **Licensed cartography**: Alice and Bob arrested for sharing a map.
 - Enemies of the place, and its own music.
+
+## Ideas for the bare foot
+
+The generator draws a true bare foot (`chargen/bare_foot.py`, 2026-12-26).
+Jon's ideas to use it: a character that is only a foot, as the Dealer's Hand
+is only a hand (what it is and why it is funny are open), and a **Sasquatch**.

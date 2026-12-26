@@ -7,8 +7,7 @@
             manifest: "sprites/full/authority_inspector_general_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 187 cm.
-            standing_height: Some(72.5),
+            height_cm: Some(187.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

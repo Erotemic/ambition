@@ -11,7 +11,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 180 cm, stooped.
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             composition: None,
             default_action_set: "evil_zombie_bite",
             locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),

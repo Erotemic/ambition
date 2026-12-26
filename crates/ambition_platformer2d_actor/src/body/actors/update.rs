@@ -556,7 +556,7 @@ pub fn tick_actor_brains(
                         crate::body::perception::hear_crew(
                             &crew_calls,
                             this_actor_entity,
-                            perceived.peer(this_actor_entity).map(|peer| peer.id.as_str()),
+                            perceived.peer(this_actor_entity).map(|peer| peer.seen.id.as_str()),
                             rooms.of(this_actor_entity),
                             body.kin.pos,
                             faction.copied(),
@@ -905,7 +905,6 @@ pub fn tick_actor_brains(
                             aggression,
                             motion_model,
                             snapshot.running,
-                            capture,
                             // ⚠ RAGE IS THIS BODY'S OWN, so it is resolved per
                             // body rather than once for the stage: the same
                             // derivation the hit resolver uses
@@ -2713,7 +2712,7 @@ fn build_enemy_brain_snapshot(
         captured: capture.captured,
         captured_for: capture.captured_for,
         captive: capture.captive.map(|entity| ambition_characters::brain::snapshot::Captive {
-            id: perceived.peer(entity).map(|peer| peer.id.clone()),
+            id: perceived.peer(entity).map(|peer| peer.seen.id.clone()),
             pummels_landed: capture.pummels_landed,
         }),
         target_pos,

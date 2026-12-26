@@ -22,7 +22,6 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
 | T14 | medium | medium | 80% | One record for each boss of a room |
-| T15 | medium | medium | 80% | Hold a seen body one time |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
 | T20 | small | medium | 65% | Gather the session roster one time |
 | T21 | medium | small | see text | Remove the checks of finished campaigns |
@@ -207,19 +206,6 @@ pub struct BossSpawnSpec {
 
 `EnemySpawnSpec` in the same crate already does this. Prepared room artifacts must be
 made again. No rollback row changes.
-
-## T15. Hold a seen body one time
-
-`crates/ambition_platformer2d_actor/src/body/perception.rs`.
-
-**Now:** `PerceptionBody` gives 28 fields to `SelfView`, and `PerceptionPeer` gives 23
-to `PerceivedActor`, one by one. A new fact for a brain is four edits.
-
-**Better:** `PerceptionBody { seen: SelfView, launch_law, grudge, team, viewer, unseen }`,
-and one `SeenBody` in both the peer and the perceived actor, with the relation
-(`hostile`, `ally`, `provoker`) beside it. Also `captured` with `captured_for` is
-`Option<f32>`, and `holding_captive` with `pummels_landed` is `Option<Captive>`, as
-`BrainSnapshot` already has it.
 
 ## T20. Gather the session roster one time
 

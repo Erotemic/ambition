@@ -83,6 +83,49 @@
             ))),
         ),
         (
+            // The volume is the sole of his toes (`the_footnote.WINDUP`, `ACTIVE`).
+            id: "the_footnote",
+            contracts: (moveset: Some((
+                verbs: {"attack": "foot_note", "ranged": "second_footnote"},
+                moves: [(
+                    id: "foot_note",
+                    display_name: Some("Putting His Foot Down"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.68,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.72, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.72, end_s: 0.88, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (36.0, 30.0), half_extents: (18.0, 13.0)),
+                            damage: 3, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 1.68, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.70, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ), (
+                    // The dagger leaves as the toes open (`the_footnote.THROW_AT`).
+                    id: "second_footnote",
+                    display_name: Some("Second Footnote"),
+                    clip: (clip: "dagger_throw", fallbacks: ["idle"]),
+                    duration_s: 1.00,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 1.00, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.52, kind: Ranged),
+                        (at_s: 0.52, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "hedge_fund",
             contracts: (moveset: Some((
                 verbs: {"attack": "branch_swipe"},

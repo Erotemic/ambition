@@ -279,9 +279,8 @@ hit at the chest and their hammer landed 60 units farther out.
 
 On 2026-12-26 the ground attack of 304 fighters was filmed with
 `--combat-overlay`, and the reach of the picture was compared with the live
-box. The large differences are fixed. One is open: Sir Cumference's Compass
-Sweep hits from 0.18 s, and his sword comes down at 0.30 s. The timing is
-tuned for the party of Act Zero, so change the picture and not the move.
+box. The large differences are fixed. When the timing of a move is tuned for a
+fight, as Sir Cumference's Compass Sweep is, change the picture and not the move.
 
 A character must state how it moves (`locomotion` or `locomotion_preset`).
 Without it the game does not register the character, and its moveset is not

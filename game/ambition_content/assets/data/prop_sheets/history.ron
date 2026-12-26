@@ -126,9 +126,14 @@
     // top, a cave wall with hand stencils and a painted horse, a longhouse of
     // the first farmers with smoke through its thatch, a standing stone, the
     // palisade of a hillfort, and a rune stone with a red serpent of runes.
-    "history_mammoth_bone_hut": (),
+    // The homes open when a player goes in; the fire shines through the door.
+    "history_mammoth_bone_hut": (sheet: Some("history_mammoth_bone_hut_inside"), cover: Some((sheet: "history_mammoth_bone_hut_outside", inside: ((0.1500, 0.3516), (0.8500, 0.9766)),
+        lamps: [(at: (0.5000, 0.8828), radius: 150.0, intensity: 0.9, color: (1.0, 0.70, 0.40))]))),
+    "history_mammoth_bone_hut_outside": (sheet: Some("history_mammoth_bone_hut")),
     "history_hand_stencils": (),
-    "history_longhouse": (),
+    "history_longhouse": (sheet: Some("history_longhouse_inside"), cover: Some((sheet: "history_longhouse_outside", inside: ((0.0938, 0.2734), (0.9062, 0.9766)),
+        lamps: [(at: (0.5260, 0.8750), radius: 170.0, intensity: 0.9, color: (1.0, 0.70, 0.40))]))),
+    "history_longhouse_outside": (sheet: Some("history_longhouse")),
     "history_standing_stone": (),
     "history_palisade": (),
     "history_rune_stone": (),
@@ -142,7 +147,9 @@
     // Its scenery: the Great Bath of Mohenjo-daro with its steps and its row
     // of pillars, and a mud-brick house of Mehrgarh with smoke from its roof.
     "history_great_bath": (),
-    "history_mud_hut": (),
+    "history_mud_hut": (sheet: Some("history_mud_hut_inside"), cover: Some((sheet: "history_mud_hut_outside", inside: ((0.1562, 0.4479), (0.8906, 0.9792)),
+        lamps: [(at: (0.5234, 0.8854), radius: 120.0, intensity: 0.9, color: (1.0, 0.70, 0.40))]))),
+    "history_mud_hut_outside": (sheet: Some("history_mud_hut")),
     // East Asia. The bronze gate is a door of green bronze with a taotie face,
     // in a wall of rammed earth (32 by 128).
     "history_bronze_gate": (),

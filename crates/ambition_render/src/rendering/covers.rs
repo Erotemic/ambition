@@ -1,7 +1,7 @@
 //! The outside of a thing that a body can go into: a railway car, a hut.
 //!
 //! A prop sheet's row names the outside and the box that is inside it
-//! ([`PropCover`]). The thing's own picture is its cutaway. The outside is
+//! ([`ambition_sprite_sheet::prop_sheets::PropCover`]). The thing's own picture is its cutaway. The outside is
 //! drawn over it and over the actors in the box, and it fades while a player
 //! is in the box. A body beside the thing, or on its roof, is in front of it.
 //!
@@ -11,10 +11,11 @@
 
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::config::world_to_bevy;
+use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, RoomInstanceRoot};
 use ambition_sprite_sheet::character::{build_character_presentation_with_render_size, CharacterAnimator};
 use ambition_sprite_sheet::game_assets::GameAssets;
-use ambition_sprite_sheet::prop_sheets::{PropCover, PropSheets};
+use ambition_sprite_sheet::prop_sheets::PropSheets;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -58,14 +59,10 @@ impl PictureCover {
 #[derive(Component, Debug)]
 pub struct BehindCover;
 
-/// The box `cover` states, on a picture of this size and anchor.
-fn inside_box(cover: &PropCover, size: Vec2, anchor: Vec2, flip_x: bool) -> Rect {
-    let ((left, top), (right, bottom)) = cover.inside;
-    let at = |x: f32, y: f32| {
-        let at = (Vec2::new(x - 0.5, 0.5 - y) - anchor) * size;
-        if flip_x { Vec2::new(-at.x, at.y) } else { at }
-    };
-    Rect::from_corners(at(left, top), at(right, bottom))
+/// A point of the frame, from the place of a picture of this size and anchor.
+fn frame_point((x, y): (f32, f32), size: Vec2, anchor: Vec2, flip_x: bool) -> Vec2 {
+    let at = (Vec2::new(x - 0.5, 0.5 - y) - anchor) * size;
+    if flip_x { Vec2::new(-at.x, at.y) } else { at }
 }
 
 type Hosts<'w, 's> = Query<
@@ -154,13 +151,26 @@ pub fn sync_picture_covers(
         if flip_x {
             anchor.0.x = -anchor.0.x;
         }
+        let point = |at| frame_point(at, basis.render_size, basis.feet_anchor, flip_x);
+        let lamps: Vec<_> = cover
+            .lamps
+            .iter()
+            .map(|lamp| {
+                (
+                    Transform::from_translation(point(lamp.at).extend(0.0)),
+                    Visibility::Inherited,
+                    CastsLight { radius: lamp.radius, intensity: lamp.intensity, color: lamp.color },
+                )
+            })
+            .collect();
         commands.entity(host).with_child((
             PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
             Transform::from_xyz(0.0, 0.0, FRONT_LAYER_Z - place.translation.z),
             Visibility::Inherited,
-            PictureCover { inside: inside_box(cover, basis.render_size, basis.feet_anchor, flip_x), flip_x, opacity: None },
+            PictureCover { inside: Rect::from_corners(point(cover.inside.0), point(cover.inside.1)), flip_x, opacity: None },
             BoundSpriteQuality::of(asset),
             Name::new(format!("Outside: {}", cover.sheet)),
+            Children::spawn(SpawnIter(lamps.into_iter())),
         ));
     }
 }

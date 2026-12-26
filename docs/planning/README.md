@@ -528,6 +528,9 @@ links to.
 - [`engine/prevalidated-content-artifacts.md`](engine/prevalidated-content-artifacts.md)
   — content validated ahead of time for fast admission; deferred.
 - [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md)
+- [`engine/rollback-composition-and-build-cost.md`](engine/rollback-composition-and-build-cost.md)
+  — review task: what a rebuild waits for, what single player pays for rollback, and
+  whether the app can be built without it.
 
 
 

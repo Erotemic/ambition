@@ -96,6 +96,10 @@ pub struct PropCover {
     /// the frame: `(0, 0)` is the frame's top left, `(1, 1)` its bottom right.
     /// The bottom is the floor. A body whose feet are over it is inside.
     pub inside: ((f32, f32), (f32, f32)),
+    /// The lamps in it, placed in the frame. They shine through the windows
+    /// while it is closed, and light the inside while it is open.
+    #[serde(default)]
+    pub lamps: Vec<PropLight>,
 }
 
 /// A lamp in a prop's picture.
@@ -408,8 +412,9 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
         if !(row.scale.is_finite() && row.scale > 0.0) {
             problems.push(format!("`{kind}.scale` is {}; it is finite and more than 0", row.scale));
         }
-        if row.light.is_some_and(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
-            problems.push(format!("`{kind}.light` has a radius over 0 and an intensity from 0 to 1"));
+        let lamps = row.cover.iter().flat_map(|cover| &cover.lamps);
+        if row.light.iter().chain(lamps).any(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
+            problems.push(format!("each light of `{kind}` has a radius over 0 and an intensity from 0 to 1"));
         }
         if !(0.0..=0.3).contains(&row.sways) {
             problems.push(format!("`{kind}.sways` is a part of the height from 0 to 0.3"));

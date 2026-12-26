@@ -125,20 +125,26 @@ impl Plugin for AmbitionRollbackPlugin {
     }
 }
 
-/// Build the simulation's schedules now.
+/// Build the schedules that advance the simulation, now.
 ///
-/// Bevy builds a schedule on its first run. The simulation's run first in the
-/// first tick of a session, and to build them takes about half a second there
-/// (over 3000 systems). A host with a window does it before its first frame.
+/// Bevy builds a schedule on its first run. These run first in the first tick
+/// of a session, and to build them takes a large part of a second there (over
+/// 1000 systems). A host with a window does it before its first frame.
 pub fn build_simulation_schedules(world: &mut World) {
-    fn build(world: &mut World, label: impl ScheduleLabel) {
-        // A schedule that does not build reports its error on its first run.
-        let _ = world.try_schedule_scope(label, |world, schedule| schedule.initialize(world).map(drop));
-    }
-    build(world, AdvanceWorld);
-    build(world, GgrsSchedule);
-    build(world, SaveWorld);
-    build(world, LoadWorld);
+    build_schedule(world, AdvanceWorld);
+    build_schedule(world, GgrsSchedule);
+}
+
+/// Build the schedules that save and load the simulation, now. Only a session
+/// that saves needs them.
+pub(crate) fn build_snapshot_schedules(world: &mut World) {
+    build_schedule(world, SaveWorld);
+    build_schedule(world, LoadWorld);
+}
+
+fn build_schedule(world: &mut World, label: impl ScheduleLabel) {
+    // A schedule that does not build reports its error on its first run.
+    let _ = world.try_schedule_scope(label, |world, schedule| schedule.initialize(world).map(drop));
 }
 
 /// The GGRS backend, and NOTHING about which domains exist.

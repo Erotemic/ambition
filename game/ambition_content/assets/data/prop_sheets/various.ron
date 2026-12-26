@@ -244,6 +244,7 @@
     "morinu_moon_window": (backdrop: true),
     "morinu_shoji": (backdrop: true),
     "morinu_hearth": (),
+    "morinu_smoke_window": (),
     "morinu_pot_hook": (),
     "morinu_tea_table": (),
     "morinu_talisman_desk": (),

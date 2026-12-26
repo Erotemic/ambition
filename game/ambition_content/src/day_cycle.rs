@@ -55,8 +55,18 @@ pub fn climates(day: &Day) -> Climates {
 pub fn daylight(day: &Day) -> DaylightStyle {
     DaylightStyle {
         keys: day.daylight.iter().map(|(hour, (r, g, b, a))| (*hour, Color::srgba(*r, *g, *b, *a))).collect(),
-        // The town has white walls. The valley is dark wood and dark green.
-        sunlit: [("math_town", 1.0), ("hobford", 0.72), ("hobford_woods", 0.72)]
+        // The town has white walls. The valley is dark wood and dark green, the
+        // West dark brick and red rock.
+        sunlit: [
+            ("math_town", 1.0),
+            ("hobford", 0.72),
+            ("hobford_woods", 0.72),
+            ("frontier", 0.72),
+            ("frontier_siding", 0.72),
+            ("frontier_works", 0.72),
+            ("frontier_refinery", 0.72),
+            ("frontier_salt", 0.72),
+        ]
             .map(|(theme, depth)| (ParallaxTheme::new(theme), depth))
             .to_vec(),
     }

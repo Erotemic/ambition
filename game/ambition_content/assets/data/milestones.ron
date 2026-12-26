@@ -428,10 +428,23 @@
             id: "west.fia_is_home",
             after: ["west.fetch_emmy"],
             when: "world.flag_set west_supper_again",
+            lead: Some((from: "npc_fia_touched", says: "Come by the shop when you've had some air. I want to show you something.")),
             start: (
                 room: "frontier_capital_workshop",
                 facts: ["west_emmy_agreed", "west_emmy_set_out", "west_emmy_went_ahead", "west_emmy_step", "west_going_home", "west_fia_home", "west_all_home"],
                 cast: [("npc_oiler", "frontier_capital_workshop", "shop_oiler")],
+            ),
+        ),
+        // The gate operation: the act's end.
+        (
+            id: "west.keeps_its_gates",
+            after: ["west.fia_is_home"],
+            when: "world.flag_set west_independent",
+            lead: Some((from: "npc_frontier_sheriff", says: "Go anywhere you like. Just tell us what it's like out there.")),
+            start: (
+                room: "frontier_capital_civic",
+                facts: ["west_fia_practices", "west_fia_got_ready", "west_sandbag_split", "west_operation_asked", "west_lamps_out", "west_sovereign_on",
+                        "west_gate_ready", "west_gate_dialed", "west_at_the_siding", "west_siding_held", "west_telegram_sent"],
             ),
         ),
     ],

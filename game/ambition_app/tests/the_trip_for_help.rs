@@ -37,6 +37,20 @@ fn within(app: &mut App, who: &str, reach: f32) {
     stand_primary_at(app, at - ae::Vec2::new(reach, 0.0));
 }
 
+/// Strike the floodlight that stands at `x` on `floor` (`LAMPS` in
+/// `generators/frontier/gate_night.py`) from its west side.
+fn put_out(app: &mut App, (x, floor): (f32, f32)) {
+    use crate::common::walk::{Keys, Press, Walker};
+    stand_primary_at(app, ae::Vec2::new(x - 46.0, floor - 30.0));
+    for _ in 0..12 { app.update() }
+    let mut keys = Keys::new(app);
+    keys.step(Press { axis: 1.0, ..Press::default() });
+    for _ in 0..3 {
+        keys.step(Press { attack: true, ..Press::default() });
+        for _ in 0..24 { keys.step(Press::default()) }
+    }
+}
+
 /// Stand by someone and ask: the first choice each time.
 fn ask(app: &mut App, who: &str, fact: &str) {
     within(app, who, 34.0);
@@ -127,4 +141,34 @@ fn scout_goes_to_math_town_for_emmy_and_fia_comes_home() {
     play_until(app, 5, "the milestone", |app| has(app, "milestone.west.fia_is_home"));
     go(app, CAFE);
     assert!(residents(app).contains(&"npc_emmy_noether".to_owned()), "Emmy is home too");
+}
+
+/// The four lamps go out, the Authority's part comes off, and Scout dials
+/// Halfway Siding. In the morning both towns keep their gates.
+#[test]
+fn the_west_keeps_its_own_gates() {
+    const NIGHT: &str = "frontier_gate_night";
+    let app = &mut at_milestone("west.fia_is_home");
+    go(app, MARKET);
+    play_until(app, 10, "Fia gets ready", |app| has(app, "west_fia_got_ready"));
+    go(app, SHOP);
+    play_until(app, 60, "they ask Scout, and go at night", |app| has(app, "west_operation_running"));
+    play_until(app, 10, "they are at the gate", |app| live_room(app) == NIGHT);
+    settle(app);
+    crate::common::world::clear_the_foes(app);
+    for lamp in [(560.0, 640.0), (860.0, 448.0), (1290.0, 640.0), (1500.0, 448.0)] {
+        put_out(app, lamp);
+    }
+    play_until(app, 60, "the part is off", |app| has(app, "west_gate_ready") && !dialog_active(app));
+    stand_primary_at(app, ae::Vec2::new(1368.0, 612.0));
+    for _ in 0..20 { app.update() }
+    tap(app, KeyCode::KeyF);
+    play_until(app, 20, "Scout dials", |app| has(app, "west_at_the_siding"));
+    play_until(app, 90, "the towns are told", |app| has(app, "west_independent"));
+    assert_eq!(live_room(app), "frontier_siding_station");
+    play_until(app, 5, "the milestone", |app| has(app, "milestone.west.keeps_its_gates"));
+    go(app, GATE);
+    let here = residents(app);
+    assert!(here.contains(&"npc_frontier_sheriff".to_owned()) && here.contains(&"npc_authority_registrar".to_owned()), "{here:?}");
+    assert!(!here.contains(&"npc_authority_soldier".to_owned()) && !here.contains(&"npc_authority_patrol".to_owned()), "{here:?}");
 }

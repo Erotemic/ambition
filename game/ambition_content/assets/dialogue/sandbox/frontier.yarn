@@ -1132,7 +1132,11 @@ Dr. Barker: It's a white case, at the gate desk. I'll keep him warm.
 title: gate_registrar
 ---
 <<present_speaker "npc_authority_registrar">>
-<<if verdict("world.flag_set", "west_galwah_died") == "satisfied">>
+<<if verdict("world.flag_set", "west_independent") == "satisfied">>
+    Registrar: They asked me to stay on. It's the same desk. I've only the one column now, and it says "arrived".
+    Registrar: Dr. Barker's new case came this morning. I took it round to her myself.
+    <<stop>>
+<<elseif verdict("world.flag_set", "west_galwah_died") == "satisfied">>
     Registrar: The doctor's case came back. She'd written on the tag. It says "nine days", and nothing else.
     Registrar: I've put it in the book. I don't know which column.
     <<stop>>
@@ -1381,6 +1385,9 @@ Oiler: I finished the spare, while you were asleep. It's on the bench. I didn't 
 title: capital_fia_touched
 ---
 <<present_speaker "npc_fia_touched">>
+<<if verdict("world.flag_set", "west_operation_asked") == "satisfied" && verdict("world.flag_set", "west_independent") != "satisfied">>
+    <<jump operation_ready>>
+<<endif>>
 Fia: I'm fine to talk. I drop things if I don't look at them, that's all.
 -> How is it?
     Fia: Quiet. It's like carrying a full cup. You don't think about the cup, you just walk differently.
@@ -1399,6 +1406,104 @@ Dr. Barker: If it's bleeding, sit down. If it's rattling, go and see Oiler.
     Dr. Barker: Then he's two doors down, and he's cheaper.
 -> What do people come to you with?
     Dr. Barker: Burns, coal in the eye, and love. I can do something about the first two.
+-> ‹go›
+===
+title: operation_asked
+---
+<<command "world.set_flag" "west_operation_asked" true>>
+<<present_speaker "npc_oiler">>
+Oiler: I'd only just sewn that.
+<<present_speaker "npc_fia_touched">>
+Fia: I don't hit it. I find where two things are joined, and then they aren't.
+Fia: I did it to a gate part this morning. There was the brass, and there wasn't any black. I didn't need the cave. I didn't need anything.
+<<present_speaker "npc_oiler">>
+Oiler: He asked me if the spare was ready.
+-> Is it?
+    Oiler: It's on the bench. It'll take any call you like out, and none in that we don't want.
+-> What happens after?
+    Oiler: That's not mine to say, or Fia's. The sheriff has nine towns sitting up by the telegraph. They're his nine. He'd asked them all before we ever had a use for it.
+<<present_speaker "npc_fia_touched">>
+Fia: They leave four lamps and three guards on it at night. They think nobody can get the thing off.
+<<jump operation_ready>>
+===
+title: operation_ready
+---
+<<present_speaker "npc_oiler">>
+Oiler: It wants doing at night, with nobody hurt. Can you see to the lamps?
+-> Tonight.
+    <<command "world.set_flag" "west_operation_tonight" true>>
+    <<present_speaker "npc_fia_touched">>
+    Fia: I'll get my coat.
+-> Not yet.
+    <<present_speaker "npc_oiler">>
+    Oiler: It'll keep. Say when.
+===
+title: operation_waits
+---
+<<present_speaker "npc_oiler">>
+Oiler: Go on, Scout. The dial's yours. SIDING.
+===
+title: operation_dial
+---
+<<present_speaker "npc_oiler">>
+Oiler: That's it on. Four bolts. I'd allowed an hour.
+<<present_speaker "npc_fia_touched">>
+Fia: It was his idea to have a spare at all. No, it wasn't, it was yours. It was his idea to say thank you.
+<<present_speaker "npc_oiler">>
+Oiler: There's one more at Halfway Siding. While the two of them are talking to each other, nobody else can get a word in at either. So we go now.
+Oiler: You do it, Scout. It ought to be somebody who's got a reason to use it. The word's SIDING.
+<<command "world.set_flag" "west_gate_ready" true>>
+===
+title: siding_waits
+---
+<<present_speaker "npc_frontier_sheriff">>
+Sheriff Crook: Nearly there. Mind your feet, there's cable everywhere.
+===
+title: siding_held
+---
+<<present_speaker "npc_frontier_sheriff">>
+Sheriff Crook: You're late.
+<<present_speaker "npc_oiler">>
+Oiler: I'm ill, is what I am. I'd forgotten what those things do to a person. Give me a minute and something to lean on.
+<<present_speaker "npc_frontier_engine_driver">>
+Walt Cobb: There were two of theirs on tonight. We asked them in for tea. They'd been on since Tuesday.
+<<present_speaker "npc_authority_soldier">>
+Trooper: The line to the capital's gone dead. Is that you?
+<<present_speaker "npc_frontier_sheriff">>
+Sheriff Crook: That's us. You'll go home by the front, with your hats on, as soon as there's somebody at the other end to open the door.
+<<present_speaker "npc_authority_soldier">>
+Trooper: Can I finish the tea?
+<<present_speaker "npc_fia_touched">>
+Fia: Dad, sit down. I can do this one, and you can tell me where the bolts go.
+<<command "world.set_flag" "west_siding_held" true>>
+===
+title: nine_telegrams
+---
+<<present_speaker "npc_frontier_sheriff">>
+Sheriff Crook: Well. It's ours. I'm acting something or other until they've had a vote. I told them a month, and I've written it down so they can hold me to it.
+Sheriff Crook: I've nine towns waiting by the wire, and I don't know what to put.
+-> Put "with thanks".
+    <<present_speaker "npc_fia_touched">>
+    Fia: He'd like that. Put it twice. He did.
+-> Send them his. All of it.
+    <<present_speaker "npc_oiler">>
+    Oiler: It's two pages. It'll cost a fortune.
+    <<present_speaker "npc_frontier_sheriff">>
+    Sheriff Crook: It's our wire now.
+<<present_speaker "npc_fia_touched">>
+Fia: And tell the capital to put it back up on the board. Tell them it has to be level.
+<<command "world.set_flag" "west_telegram_sent" true>>
+===
+title: acting_sheriff
+---
+<<present_speaker "npc_frontier_sheriff">>
+Sheriff Crook: Acting. I had it put on the badge, so nobody gets used to me.
+-> Can I still use the gate?
+    Sheriff Crook: Any time you like. Getting out is up to us. Getting let back in from the other end is up to them, so be polite over there.
+-> What happened to the guards?
+    Sheriff Crook: Home, most of them. Two asked to stay. One's in the bakery.
+-> And the one who shot him?
+    Sheriff Crook: She's with us until somebody she trusts can come and fetch her. She hasn't asked when.
 -> ‹go›
 ===
 title: capital_night_mail
@@ -1730,6 +1835,14 @@ title: capital_oiler
     <<jump oiler_waits>>
 <<elseif verdict("world.flag_set", "west_fia_asked_for_her_dad") == "satisfied" && verdict("world.flag_set", "west_oiler_told") != "satisfied">>
     <<jump oiler_told>>
+<<elseif verdict("world.flag_set", "west_operation_asked") == "satisfied" && verdict("world.flag_set", "west_independent") != "satisfied">>
+    <<jump operation_ready>>
+<<elseif verdict("world.flag_set", "west_independent") == "satisfied">>
+    Oiler: Two gates, and I've the maintenance of both. I should have thought of that before.
+    -> Would he have liked it?
+        Oiler: He'd have wanted to know who was counting the votes. Then he'd have offered to help.
+    -> ‹go›
+    <<stop>>
 <<elseif verdict("world.flag_set", "west_fia_home") == "satisfied">>
     Oiler: She's eating. She's sleeping, some. She says it's quiet. I've asked her to tell me if it isn't.
     -> And you?

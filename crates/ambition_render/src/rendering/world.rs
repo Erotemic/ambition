@@ -729,6 +729,18 @@ fn spawn_prop_visual(
     } else if !sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
         entity.insert(PreparedSpriteFrame::centered(prop_fallback(size)).with_plane());
     }
+    if let Some(light) = sheets.and_then(|sheets| sheets.light(&prop.kind)) {
+        use ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight;
+        let (mut x, mut y) = (light.at.0 - 0.5, 0.5 - light.at.1);
+        if prop.flip_x { x = -x }
+        if prop.flip_y { y = -y }
+        // A child: it goes out when the prop is hidden or taken away.
+        entity.with_child((
+            Transform::from_xyz(x * size.x, y * size.y, 0.0),
+            Visibility::Inherited,
+            CastsLight { radius: light.radius, intensity: light.intensity, color: light.color },
+        ));
+    }
     entity.id()
 }
 

@@ -13,5 +13,7 @@ pixels from each frame's edges (default 0); `packed: true` draws it from
 the shared sprite pack first, at the quality tier of the game. A prop whose
 kind has no row is not drawn from a sheet. `sways` is for a plant: how far it
 leans in a full wind, as a part of its height (grass 0.06, a tree 0.01). A
-scenery card with it bends from its foot in the 2.5D view. An edit here is drawn at the next
+scenery card with it bends from its foot in the 2.5D view. `light` is for a lamp: `(at: (x, y), radius,
+intensity, color)`, with `at` a part of the prop's box. It goes out when the prop breaks or is
+hidden. An edit here is drawn at the next
 start or content reload, with no Rust build.

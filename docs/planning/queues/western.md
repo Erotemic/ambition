@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** the gate operation and its result (2026-12-25, session yardrat-agent-1).
+**In hand:** steps 2 and 3 of item 18 (2026-12-25, session yardrat-agent-1).
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -153,6 +153,16 @@ resident lives, `KinematicPath` and the train code.
   for the officer, or take the case. From here on `npc_fia_touched` stands in
   the place of `npc_fia`, and the field site's outcrop is a prop with no well.
   Dr. Willow Barker has a place in the market.
+- **The gate operation ends the act** (2026-12-25, milestone `west.keeps_its_gates`,
+  `generators/frontier/gate_night.py`, the test is `the_west_keeps_its_own_gates`).
+  It starts when Scout goes out of the shop after the trip for help. At night
+  Scout puts out four floodlights behind the backs of three guards with eyes;
+  to leave by the pump house is to try another night. The same is then done at
+  Halfway Siding. Both towns stay changed: their own banners, a declaration on the
+  board, Sheriff Crook at the checkpoint, and no guards (`west_independent`).
+- **The West has a night** (2026-12-25, `day_cycle.rs`): all its outdoor rooms follow
+  the hour, and the shop windows light the street. A prop can be a lamp
+  (`light` in `prop_sheets/*.ron`): it lights the night until it breaks.
 - **A scene puts the trains where it needs them.** `world.wait_for_train` passes
   the time until a train is about to leave its first station, and puts all the
   lines on time; `actor.ride` puts a person on a car. A scene that slows a train
@@ -180,12 +190,8 @@ sword) passes the main way. Better abilities find more.
 
 ## Story, on top of the place
 
-The order is in `arcs/first-act-closure.md` in the story repository. Each part
-waits only for the items named here.
-
-| Part | Needs | Leaves behind |
-|---|---|---|
-| The gate operation and its result (the checkpoint stands at the Iron Road gate, `capital.checkpoint`; the replacement part is on Oiler's bench) | nothing | Two gate towns that stay changed |
+The first act plays to its end. `arcs/first-act-closure.md` in the story
+repository has the order of its parts.
 
 Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.

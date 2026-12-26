@@ -1125,6 +1125,18 @@ pub fn build_actor_moveset(
     }
 }
 
+/// Show a kit's strikes with the row a character has for them
+/// (`CharacterCatalogEntry::attack_clip`) in place of `attack_side`.
+pub fn show_strikes_as(clip: &str, moveset: &mut MovesetContract) {
+    for binding in moveset.moves.iter_mut().map(|mv| &mut mv.clip) {
+        for name in std::iter::once(&mut binding.clip).chain(&mut binding.fallbacks) {
+            if name == "attack_side" {
+                *name = clip.to_string();
+            }
+        }
+    }
+}
+
 /// Give a character's strikes its own sounds ([`crate::actor::character_catalog::CharacterCues`]):
 /// its `tell` as each strike's windup starts, its `swing` as the strike comes
 /// out (in place of the engine's whoosh, [`SWING_SFX_CUE`]), and its `hit` on

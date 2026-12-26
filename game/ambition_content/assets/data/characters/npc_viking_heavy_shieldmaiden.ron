@@ -18,6 +18,8 @@
             composition: None,
             default_brain: "melee_brute_brute",
             default_action_set: "person_lunge",
+            attack_clip: Some("spear_jab"),
+            attack_vfx: Some("blade_strike_fx"),
             tags: ["enemy", "heavy"],
         barks: (
             on_hit: ["The shield holds.", "You've struck the wrong daughter of Odin.", "Come at me again. I dare you."],

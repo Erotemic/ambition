@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("peck_strike_fx"),
             tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
             barks: (
                 idle: ["*coos*", "Always home, whatever the number."],

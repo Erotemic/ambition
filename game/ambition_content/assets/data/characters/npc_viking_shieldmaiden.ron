@@ -10,6 +10,8 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "person_swipe",
+            attack_clip: Some("axe_swing"),
+            attack_vfx: Some("blade_strike_fx"),
             tags: ["enemy"],
         barks: (
             on_hit: ["Shield bash!", "Try harder!", "Valkyrie-tested!"],

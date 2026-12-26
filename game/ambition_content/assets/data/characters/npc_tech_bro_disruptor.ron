@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("charge"),
             tags: ["hub", "faction_leader"],
         barks: (
             on_hit: ["Bro. Optics.", "My brand is literally disruption.", "I'm posting about this."],

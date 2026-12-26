@@ -15,6 +15,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("measurable_maw"),
             tags: ["story", "beast", "mathematician", "measure_theorist", "heavyweight", "zone_controller", "peaceful"],
         barks: (
             on_hit: ["A non-negligible impact!", "That had positive measure."],

@@ -8,6 +8,7 @@
             standing_height: Some(42.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("claw_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid"],
             hall_dialogue_id: Some("hall_kobold"),

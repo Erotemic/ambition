@@ -8,6 +8,7 @@
             standing_height: Some(65.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("peck_strike_fx"),
             locomotion: Some((run_speed: 80.0, move_style: Walk)),
             abilities: Some([Walk, Attack]),
             max_health: Some(4),

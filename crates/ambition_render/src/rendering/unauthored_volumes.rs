@@ -1,10 +1,10 @@
 //! The default attack VFX: what a strike looks like when its character authored
 //! no art of its own.
 //!
-//! Few shipped characters author `attack_vfx` (the protagonist's blade is cut
-//! from its own hit polygon and must not be reused; GNU-ton has the stroke of
-//! his quill). So this is what almost every strike draws, and it must meet
-//! that standard.
+//! Most characters have a sheet: their own (the protagonist's blade is cut
+//! from its own hit polygon and must not be reused), or the one of the kit
+//! they fight with. This is what the others draw, and a strike whose window
+//! names no slash. It must look finished too.
 //!
 //! It is a swoosh of air: a pale crescent whose bright edge is as far as the
 //! strike reaches, with two fainter ones behind it, and a ring for a strike

@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
+            attack_vfx: Some("blade_strike_fx"),
             tags: ["centaur", "mathematician", "set_theorist", "transfinite", "lancer", "playable_candidate"],
             fallback_dialogue: [
                 "Some infinities are roomier.",

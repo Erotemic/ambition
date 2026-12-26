@@ -9,6 +9,7 @@
             body_kind: Standard,
             standing_height: Some(47.0),
             default_action_set: "bare_hands",
+            attack_clip: Some("staff_knock"),
             provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(4),

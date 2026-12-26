@@ -11,6 +11,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_clip: Some("tail_slam"),
             tags: ["developed", "story", "beaver", "mathematician", "foreman", "peaceful"],
             fallback_dialogue: [
                 "One more course. Then I stop. Probably.",

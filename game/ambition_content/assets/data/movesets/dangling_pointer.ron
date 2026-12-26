@@ -23,7 +23,7 @@
                         (start_s: 0.7, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
                             shape: Circle(offset: (57.0, -5.5), radius: 11.0),
                             damage: 2, knockback: 120.0,
-                            knockback_growth: Some(0.0),
+                            knockback_growth: Some(0.0), vfx: Some("slash_poke")
                         )]),
                         (start_s: 0.85, end_s: 1.5, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],

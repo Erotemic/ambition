@@ -945,36 +945,44 @@
         "civic_robot_punch": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 27.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_tool_shove": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 32.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // T-71 pushes an attacker away with an open hand: the same clock, a
         // longer arm and more weight.
         "studio_robot_shove": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 2, reach_px: 40.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_hover_clamp": (
             move_style: Float,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 27.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_head_shove": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 33.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_ram": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 24.0, step_px: 0.0, rush_px: 18.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_dog_shove": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 24.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "civic_robot_dog_paw": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.325, active_s: 0.130, recover_s: 0.325, damage: 1, reach_px: 28.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The dragon family's kits. Each melee here is the clock the brain
         // reads; the strike itself (where its volumes are) is the moveset's
@@ -982,6 +990,7 @@
         "drake_bite": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.50, active_s: 0.32, recover_s: 0.58, damage: 2, reach_px: 90.0, step_px: 0.0, rush_px: 25.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // Claw and bite up close. Breathe fire from farther away.
         "dragon_fire": (
@@ -997,15 +1006,18 @@
                 refire_s: 0.7,
                 max_live: Some(1),
             ))),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         "wyvern_bite": (
             move_style: WalkHeavy,
             melee: Some(Bite(windup_s: 0.45, active_s: 0.30, recover_s: 0.55, damage: 2, reach_px: 90.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // Five heads in a wave: a long active span of one-damage bites.
         "hydra_bites": (
             move_style: WalkHeavy,
             melee: Some(Bite(windup_s: 0.42, active_s: 1.10, recover_s: 0.48, damage: 1, reach_px: 150.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // A low snap up close; fire from the mouth at a standoff (1.6 body
         // heights ahead, at its head's height).
@@ -1093,7 +1105,7 @@
         // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 55.0, half_height_px: 30.0, armored: true)),
+            melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 110.0, half_height_px: 30.0, armored: true)),
         ),
         // The standoff shooter. Its fire cooldown lives on its policy.
         "pirate_flintlock": (
@@ -1122,6 +1134,7 @@
         "parrot_bite": (
             move_style: Float,
             melee: Some(Bite(windup_s: 0.16, active_s: 0.10, recover_s: 0.28, damage: 1, reach_px: 48.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         "noodling_snap": (
             move_style: Float,
@@ -1136,29 +1149,35 @@
         "owl_talons": (
             move_style: Float,
             melee: Some(Swipe(windup_s: 0.26, active_s: 0.10, recover_s: 0.40, damage: 2, reach_px: 52.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         // The rest of the T-rex's flock. A tall bird kicks: the taller, the
         // longer its reach; the heavier, the slower and the harder.
         "kiwi_stab": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.18, active_s: 0.08, recover_s: 0.26, damage: 1, reach_px: 28.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         "emu_kick": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.22, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 44.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         "ostrich_kick": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.28, active_s: 0.10, recover_s: 0.40, damage: 2, reach_px: 52.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         "cassowary_kick": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.34, active_s: 0.10, recover_s: 0.46, damage: 3, reach_px: 46.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         // The shoebill stands and stares for a long time, and then it does not.
         "shoebill_lunge": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.55, active_s: 0.10, recover_s: 0.60, damage: 3, reach_px: 54.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         // The dinosaurs of the primeval trail. A small one bites fast and
         // weak; the dilophosaurus spits from a distance and bites what comes
@@ -1166,6 +1185,7 @@
         "compsognathus_bite": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.14, active_s: 0.08, recover_s: 0.26, damage: 1, reach_px: 22.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         "dilophosaurus_spit": (
             move_style: Walk,
@@ -1176,6 +1196,7 @@
                 damage: 1,
                 discharge: Some((muzzle: Offset(x: 0.59, y: -0.14), recoil: 24.0)),
             ))),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // A charge (Jon 2026-10-30: "telegraph, attack" as Hollow Knight's
         // enemies do): it stands with its dome aimed and a foot scraping (its
@@ -1184,12 +1205,14 @@
         "pachycephalosaurus_butt": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.6, active_s: 0.35, recover_s: 0.8, damage: 3, reach_px: 46.0, step_px: 0.0, rush_px: 220.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The gore charge: horns lowered and a forefoot pawing (its windup
         // row), then the charge, then a long stop to turn its bulk round.
         "triceratops_gore": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.75, active_s: 0.4, recover_s: 1.0, damage: 4, reach_px: 64.0, step_px: 0.0, rush_px: 260.0, armored: true)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // The Art dimension (`docs/planning/game/art-dimension.md`). A doodle
         // scratches fast and weak; a wisp of ink spits from a distance; a
@@ -1228,6 +1251,7 @@
                 refire_s: 0.50,
                 max_live: Some(3),
             ))),
+            attack_vfx: Some("spirit_strike_fx"),
         ),
         "attention_head_bolt": (
             move_style: Float,
@@ -1422,6 +1446,7 @@
         "dangling_pointer_sting": (
             move_style: Walk,
             melee: Some(Slam(windup_s: 0.70, active_s: 0.15, recover_s: 0.65, damage: 2, reach_px: 68.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         "scorpion_man_sting": (
             move_style: Walk,
@@ -1441,26 +1466,31 @@
         "feature_creep_piston": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.85, active_s: 0.30, recover_s: 1.02, damage: 3, reach_px: 80.0, step_px: 0.0, rush_px: 0.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // Cuckoo Clock: a bird lunges from a door on a scissor linkage.
         "cuckoo_clock_peck": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.65, active_s: 0.22, recover_s: 0.76, damage: 2, reach_px: 78.0, step_px: 0.0, rush_px: 0.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         // The Unfinished dimension's Bug bites with a short rush.
         "glitch_bug_bite": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.4, active_s: 0.12, recover_s: 0.45, damage: 1, reach_px: 26.0, step_px: 0.0, rush_px: 90.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // Logic Bomb plants itself for a short fuse. The real blast is its death.
         "logic_bomb_detonate": (
             move_style: Walk,
             melee: Some(Detonate(fuse_s: 1.0, reach_px: 40.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // Segfault telegraphs a broken body chain, then realigns into a rush.
         "segfault_lunge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.6, active_s: 0.15, recover_s: 0.55, damage: 2, reach_px: 32.0, step_px: 0.0, rush_px: 110.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         "asp_spit": (
             move_style: Walk,
@@ -1480,14 +1510,17 @@
         "hoplite_thrust": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.6, active_s: 0.15, recover_s: 0.6, damage: 2, reach_px: 66.0, step_px: 12.0, rush_px: 0.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         "immortal_thrust": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.12, recover_s: 0.5, damage: 2, reach_px: 60.0, step_px: 10.0, rush_px: 0.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         "vandal_daub": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.35, damage: 1, reach_px: 40.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The Silk Road. A terracotta warrior lifts his halberd over his head
         // (its windup row) and chops it into the ground in front of him, slow
@@ -1521,6 +1554,7 @@
         "golden_eagle_dive": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.4, active_s: 0.25, recover_s: 0.5, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 170.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         "steppe_wolf_lunge": (
             move_style: Walk,
@@ -1528,30 +1562,36 @@
         "life_spaceship_dash": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 140.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // Deadlock opens both blades, strikes, then has to release its own latch.
         "deadlock_swipe": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.60, active_s: 0.20, recover_s: 0.70, damage: 2, reach_px: 42.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         // Packet Loss uses the Aerial dive for approach, then bites in reach.
         "packet_loss_bite": (
             move_style: Float,
             melee: Some(Bite(windup_s: 0.15, active_s: 0.15, recover_s: 0.40, damage: 1, reach_px: 36.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // HighLife's replicator and its smaller, finite copies.
         "replicator_dash": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.48, active_s: 0.20, recover_s: 0.52, damage: 2, reach_px: 36.0, step_px: 0.0, rush_px: 100.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "replicator_copy_dash": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.48, active_s: 0.20, recover_s: 0.52, damage: 1, reach_px: 18.0, step_px: 0.0, rush_px: 65.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // Stack Overflow curls into a ball before a committed ground rush.
         "stack_overflow_roll": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.64, active_s: 0.32, recover_s: 0.64, damage: 2, reach_px: 30.0, step_px: 0.0, rush_px: 160.0, armored: true)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The hydroxyl radical: one charged tell, followed by a fast lunge.
         "free_radical_react": (
@@ -1592,6 +1632,7 @@
         "privateer_cut": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 36.0, step_px: 0.0, rush_px: 140.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         // The Industrial Age (era 8 of the History dimension). A steam
         // automaton builds pressure (its windup row: the needle goes into the
@@ -1608,6 +1649,7 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 26.0)),
             ranged: Some(Rock(speed: 360.0, damage: 1)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The History dimension, second pass: Africa, the Levant and Sumer
         // (`targets/characters/hyena.py`, `cave_lion.py`, `hippo.py`,
@@ -1674,6 +1716,7 @@
         "giant_sable_charge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.8, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 220.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "african_grey_parrot_swoop": (
             move_style: Float,
@@ -1682,6 +1725,7 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 34.0)),
             ranged: Some(Pistol(speed: 460.0, damage: 1)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "moa_kick": (
             move_style: Walk,
@@ -1694,19 +1738,23 @@
         "kooyang_lunge": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.6, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 80.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         "black_swan_lunge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.5, active_s: 0.25, recover_s: 0.6, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 120.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         // The fanihi opens its wings (its windup row) and swoops.
         "fanihi_swoop": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.25, recover_s: 0.6, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 170.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         "sea_raider_cut": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 2, reach_px: 36.0, step_px: 0.0, rush_px: 140.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         // The History dimension's Europe (`targets/characters/woolly_mammoth.py`,
         // `cave_bear.py`, `viking_raider.py`). A woolly mammoth puts its head
@@ -1743,6 +1791,7 @@
         "viking_raider_chop": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 2, reach_px: 44.0, step_px: 14.0, rush_px: 0.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         // The History grid: South Asia and East Asia (`targets/characters/tiger.py`,
         // `indus_unicorn.py`, `taotie_spirit.py`). A tiger crouches with its
@@ -1802,6 +1851,7 @@
         "cassowary_history_kick": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.35, active_s: 0.12, recover_s: 0.45, damage: 2, reach_px: 44.0, step_px: 14.0, rush_px: 0.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
         // The History dimension, third pass: the Americas grow east
         // (`targets/characters/howler_monkey.py`, `green_iguana.py`). A howler
@@ -1839,6 +1889,7 @@
         "pacific_rat_nip": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.25, active_s: 0.1, recover_s: 0.3, damage: 1, reach_px: 22.0, step_px: 0.0, rush_px: 110.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // The driver ants' bite: the front of the column bunches up (its
         // windup row), surges forward and the soldiers' jaws snap.
@@ -1850,12 +1901,14 @@
         "napoleonic_grenadier_thrust": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.15, recover_s: 0.5, damage: 1, reach_px: 40.0, step_px: 0.0, rush_px: 90.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         // The Andean condor's swoop: wings up and talons forward (its windup
         // row), then a long glide down at you.
         "andean_condor_swoop": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.5, active_s: 0.3, recover_s: 0.6, damage: 1, reach_px: 44.0, step_px: 0.0, rush_px: 220.0)),
+            attack_vfx: Some("claw_strike_fx"),
         ),
 
         // The movesets for the Hotel ghosts name their contact poses.
@@ -1887,11 +1940,13 @@
         "barrow_hair_dryer_blast": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.52, recover_s: 0.52, damage: 2, reach_px: 92.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The machine winds its handwheel, then jabs with a tethered needle.
         "barrow_sewing_machine_jab": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.195, recover_s: 0.715, damage: 2, reach_px: 74.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The table lamps brighten their shades before a short forward flash.
         "barrow_table_lamp_flash": (
@@ -1900,21 +1955,25 @@
         "barrow_refrigerator_cold_blast": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.78, active_s: 0.52, recover_s: 0.65, damage: 3, reach_px: 92.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "barrow_microwave_pulse": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.585, active_s: 0.325, recover_s: 0.585, damage: 2, reach_px: 79.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The television warms its tube, then throws a pulse of static forward
         // (`movesets/barrow_crt_tv.ron`: the microwave's timings).
         "barrow_crt_tv_spectral_pulse": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.585, active_s: 0.325, recover_s: 0.585, damage: 2, reach_px: 79.0)),
+            attack_vfx: Some("spirit_strike_fx"),
         ),
         // The washer bucks on its feet and slams down with a low shockwave.
         "barrow_washing_machine_slam": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.65, active_s: 0.26, recover_s: 0.65, damage: 3, reach_px: 62.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "fantasy_bellback_charge": (
             move_style: Walk,
@@ -1925,6 +1984,7 @@
         "barrow_king_slash": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.24, recover_s: 0.68, damage: 4, reach_px: 58.0, armored: true)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         "shift_operator_shove": (
             move_style: Float,
@@ -1948,10 +2008,12 @@
         "swallow_dart": (
             move_style: Float,
             melee: Some(Bite(windup_s: 0.12, active_s: 0.08, recover_s: 0.22, damage: 1, reach_px: 34.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         "vulture_tear": (
             move_style: Float,
             melee: Some(Bite(windup_s: 0.30, active_s: 0.10, recover_s: 0.44, damage: 2, reach_px: 54.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         "penguin_slap": (
             move_style: Walk,
@@ -1961,6 +2023,7 @@
         "willson_peck": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.30, active_s: 0.12, recover_s: 0.34, damage: 2, reach_px: 58.0)),
+            attack_vfx: Some("peck_strike_fx"),
         ),
         "peaceful": (
             move_style: Walk,
@@ -1979,17 +2042,20 @@
         "bare_hands": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "knight_sweep": (
             move_style: Walk,
             // Give his fighting policy the timing of the Compass Sweep.
             melee: Some(Swipe(windup_s: 0.18, active_s: 0.14, recover_s: 0.36, damage: 2, reach_px: 53.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         "dennis_defender": (
             move_style: Walk,
             // The brain's clock for his standing strike; his whole kit is
             // `movesets/dennis.ron`.
             melee: Some(Swipe(windup_s: 0.18, active_s: 0.10, recover_s: 0.24, damage: 2, reach_px: 34.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "peaceful_float": (
             move_style: Float,
@@ -2006,18 +2072,22 @@
         "power_creep_1_strike": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.360, active_s: 0.160, recover_s: 0.440, damage: 1, reach_px: 33.640)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "power_creep_2_strike": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.450, active_s: 0.200, recover_s: 0.550, damage: 2, reach_px: 53.740)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "power_creep_3_strike": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.560, active_s: 0.630, recover_s: 0.490, damage: 4, reach_px: 119.250)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "power_creep_4_strike": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.800, active_s: 0.320, recover_s: 0.800, damage: 7, reach_px: 165.104)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "power_creep_5_strike": (
             move_style: WalkHeavy,
@@ -2034,6 +2104,7 @@
                 )),
                 refire_s: 0.5, max_live: Some(1),
             ))),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The mark of a second footnote, thrown between two toes.
         "footnote_dagger": (
@@ -2088,6 +2159,7 @@
             )),
             ranged: None,
             special: None,
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // `striker_swipe` with the arm of a grown person (`height_cm`). The
         // first is for a body of about 48 units. The half height reaches down to
@@ -2103,6 +2175,7 @@
             )),
             ranged: None,
             special: None,
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // A weak burial corpse: a slow, unarmed reach, with time to evade.
         "barrow_shambler_swipe": (
@@ -2124,6 +2197,7 @@
             )),
             ranged: Some(Rock(speed: 360.0, damage: 1)),
             special: None,
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "brute_lunge": (
             move_style: WalkHeavy,
@@ -2138,6 +2212,7 @@
             )),
             ranged: None,
             special: None,
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // `brute_lunge` with the arm of a grown person.
         "person_lunge": (
@@ -2153,6 +2228,7 @@
             )),
             ranged: None,
             special: None,
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The Officer's sidearm. His gun is drawn on his own sheet, so the shot
         // leaves his hand (`Hand`), not his midriff, and looks like a bullet (its
@@ -2171,6 +2247,7 @@
         "evil_zombie_bite": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.62, active_s: 0.12, recover_s: 0.75, damage: 1, reach_px: 34.0, step_px: 22.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // The Crawling Conscript's lunge along the floor: a long tell (he rears
         // back on one arm), a short grab, and a long time flat on his face after
@@ -2178,6 +2255,7 @@
         "evil_crawler_lunge": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.8, active_s: 0.14, recover_s: 1.1, damage: 1, reach_px: 50.0, step_px: 30.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // A burial corpse that attacks along the ground.
         "barrow_crawler_lunge": (
@@ -2188,29 +2266,34 @@
         "fascist_sabre_thrust": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.26, active_s: 0.10, recover_s: 0.32, damage: 1, reach_px: 60.0)),
+            attack_vfx: Some("blade_strike_fx"),
         ),
         // The Fascist Clubman's overhead: the club up high for a long time, down
         // hard for two hearts, and a long recovery bent over it.
         "fascist_club_overhead": (
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.72, active_s: 0.14, recover_s: 0.95, damage: 2, reach_px: 46.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The Shock Trooper's baton: a raised swing it shows you, two hearts if
         // it lands, and a long recovery behind the shield (its `recovery` row).
         "shock_warden_baton": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.5, active_s: 0.12, recover_s: 0.85, damage: 2, reach_px: 50.0)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         // The Searchlight Crawler's strike: the lamp flares and the front legs
         // stab.
         "searchlight_crawler_strike": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.4, active_s: 0.1, recover_s: 0.45, damage: 1, reach_px: 40.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // The Attack Hound's bite: quick, and it reaches with the lunge.
         "evil_hound_bite": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.18, active_s: 0.10, recover_s: 0.30, damage: 1, reach_px: 52.0)),
+            attack_vfx: Some("bite_strike_fx"),
         ),
         // Peyote Lean's revolver (the held item `frontier_revolver`): one shot
         // at a time from his hand, aimed at you inside the half he faces, with
@@ -2228,6 +2311,7 @@
                 aim_assist: Some((max_angle_rad: 1.2, max_range: 560.0)),
                 discharge: Some((muzzle: Hand(ahead: 22.0))),
             ))),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // Galwah's pistol, which he wears on his belt and does not want to use
         // (`movesets/galwah.ron`: the sheet's `duel` row draws, fires, and puts
@@ -2243,6 +2327,7 @@
                 discharge: Some((muzzle: Offset(x: 0.52, y: -0.24),
                     fire_sfx: Some("enemy.pirate.pistol_shoot"))),
             ))),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "officer_sidearm": (
             move_style: Walk,
@@ -2380,6 +2465,7 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 30.0)),
             ranged: Some(Rock(speed: 300.0, damage: 1)),
+            attack_vfx: Some("servo_strike_fx"),
         ),
         "ranger_arrow": (
             move_style: Strafe,
@@ -2423,6 +2509,7 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
             ranged: Some(Bolt(speed: 420.0, damage: 1)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "pirate_pistol": (
             move_style: Walk,
@@ -2447,6 +2534,7 @@
             )),
             ranged: None,
             special: None,
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The crag ibex lowers its horns and makes a short charge.
         "crag_ibex_charge": (
@@ -2466,6 +2554,7 @@
                 refire_s: 0.72,
                 max_live: Some(2),
             ))),
+            attack_vfx: Some("spirit_strike_fx"),
         ),
         "siren_echo": (
             move_style: Walk,
@@ -2505,6 +2594,7 @@
         "bugbear_club": (
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.65, active_s: 0.20, recover_s: 0.80, damage: 2, reach_px: 62.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // Gargoyle: a heavy claw rake with a long recovery.
         "giant_spider_bite": (
@@ -2650,10 +2740,12 @@
         "salt_elemental_strike": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.48, active_s: 0.16, recover_s: 0.64, damage: 2, reach_px: 48.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         "serious_bismuth_strike": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.50, active_s: 0.14, recover_s: 0.64, damage: 2, reach_px: 60.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // Argon gently but firmly displaces its opponent with a burst of gas.
         "argon_elemental_displace": (
@@ -2671,6 +2763,7 @@
         "sodium_elemental_burst": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.44, active_s: 0.22, recover_s: 0.78, damage: 2, reach_px: 44.0, step_px: 0.0, rush_px: 108.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The Element of Truth: a focused, straight geometric bolt.
         "truth_elemental_revelation": (
@@ -2693,36 +2786,43 @@
         "gold_elemental_toss": (
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.56, active_s: 0.16, recover_s: 0.72, damage: 2, reach_px: 46.0, step_px: 0.0, rush_px: 60.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The silverback beats its chest, then brings both fists down.
         "silver_elemental_slam": (
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.92, active_s: 0.18, recover_s: 0.90, damage: 3, reach_px: 66.0, armored: true)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The owl fills itself with gas and bounces its target away.
         "palladium_elemental_bounce": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.60, active_s: 0.18, recover_s: 0.76, damage: 2, reach_px: 44.0, step_px: 0.0, rush_px: 56.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The roadrunner coils and darts through with its bill.
         "rhodium_elemental_dash": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.44, active_s: 0.16, recover_s: 0.64, damage: 2, reach_px: 46.0, step_px: 0.0, rush_px: 190.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // A jab finds the range. The cross lands.
         "ruthenium_elemental_cross": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.16, recover_s: 0.66, damage: 3, reach_px: 58.0)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // The meteorite climbs, hangs and falls.
         "iridium_elemental_impact": (
             move_style: Float,
             melee: Some(Slam(windup_s: 0.68, active_s: 0.16, recover_s: 0.84, damage: 3, reach_px: 52.0, armored: false)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
         // Lead rears onto its rear supports and drops its front mass.
         "lead_elemental_slam": (
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.86, active_s: 0.20, recover_s: 1.04, damage: 3, reach_px: 64.0, armored: true)),
+            attack_vfx: Some("fist_strike_fx"),
         ),
     },
 )

@@ -14,6 +14,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("peck_strike_fx"),
             tags: ["developed", "science", "pigeon", "peaceful"],
             barks: (
                 idle: ["*coo* ...pardon me.", "He counted the stairs again. Three times."],

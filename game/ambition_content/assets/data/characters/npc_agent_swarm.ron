@@ -8,6 +8,7 @@
             body_kind: Standard,
             composition: None,
             default_action_set: "striker_swipe",
+            attack_vfx: Some("servo_strike_fx"),
             // The bossofthegame summons it at his encore, and a summon is built
             // only from a row that states how its body moves.
             locomotion: Some((run_speed: 280.0, move_style: Walk)),

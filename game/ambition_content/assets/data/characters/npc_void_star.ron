@@ -12,6 +12,7 @@
             posed_body: Some(Width(46.0)),
             composition: None,
             default_action_set: "striker_swipe",
+            attack_vfx: Some("spirit_strike_fx"),
             locomotion: Some((run_speed: 48.0, move_style: Walk)),
             contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((template: Wanderer)),

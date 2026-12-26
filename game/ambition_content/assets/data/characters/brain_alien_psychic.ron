@@ -8,6 +8,7 @@
             standing_height: Some(57.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("spirit_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             tags: ["alien", "brain_alien", "humanoid", "psychic"],
             hall_dialogue_id: Some("hall_brain_alien_psychic"),

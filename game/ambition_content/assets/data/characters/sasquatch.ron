@@ -10,6 +10,7 @@
             height_cm: Some(240.0),
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("claw_strike_fx"),
             provoked_profile: Some("sasquatch_seen"),
             locomotion: Some((run_speed: 170.0, move_style: WalkHeavy)),
             tags: ["frontier", "cryptid", "humanoid", "heavy"],

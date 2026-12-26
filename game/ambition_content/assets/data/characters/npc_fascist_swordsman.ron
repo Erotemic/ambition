@@ -10,7 +10,7 @@
             tier: MainHall,
             body_kind: Standard,
             // 183 cm, as the enforcer.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             default_action_set: "fascist_sabre_thrust",
             locomotion: Some((run_speed: 250.0, move_style: Walk)),

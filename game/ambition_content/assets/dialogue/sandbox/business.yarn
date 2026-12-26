@@ -153,7 +153,6 @@ title: business_professor
 // (story: characters/syble.md). They do not discuss clients.
 title: business_sybil_reception
 ---
-<<present_speaker "npc_sybil">>
 Receptionist: Good afternoon. Do you have an appointment?
 -> I'm just looking.
     Receptionist: Then have a seat. The seats are free. Everything else is by the hour.
@@ -167,7 +166,6 @@ Receptionist: Good afternoon. Do you have an appointment?
 
 title: business_sybil_client
 ---
-<<present_speaker "npc_sybil">>
 Visitor: I'm a satisfied client. I'm satisfied until half past five.
 -> What did you hire them for?
     Visitor: I can't discuss it. I was very happy with it.
@@ -178,7 +176,6 @@ Visitor: I'm a satisfied client. I'm satisfied until half past five.
 
 title: business_sybil_stair
 ---
-<<present_speaker "npc_sybil">>
 Guard: Offices are up the stair. The lift up there doesn't stop. Step on when the floor's level, and step off the same way.
 -> What if I miss my floor?
     Guard: Stay on. It goes over the top and comes down again. People worry about the top. It's fine.
@@ -189,7 +186,6 @@ Guard: Offices are up the stair. The lift up there doesn't stop. Step on when th
 
 title: business_sybil_director
 ---
-<<present_speaker "npc_sybil">>
 Director: Again, please. You laugh on the second line, you settle, and somebody at the back coughs.
 -> What's this for?
     Director: A comedy. It opens on Thursday with forty seats sold. The house has three hundred.
@@ -200,13 +196,11 @@ Director: Again, please. You laugh on the second line, you settle, and somebody 
 
 title: business_sybil_audience
 ---
-<<present_speaker "npc_sybil">>
 Audience: I can't talk. I'm about to be delighted.
 ===
 
 title: business_sybil_queue
 ---
-<<present_speaker "npc_sybil">>
 Woman in the queue: I'm keeping this place for a client. He'll be here at four.
 -> What's the queue for?
     Woman in the queue: Permits. The window opens at four as well.
@@ -217,7 +211,6 @@ Woman in the queue: I'm keeping this place for a client. He'll be here at four.
 
 title: business_sybil_mother
 ---
-<<present_speaker "npc_sybil">>
 Mother: You're early, love. He isn't due until seven. Mind the gravy.
 -> Who's coming to dinner?
     Mother: My son, on Sundays. He told us about his mother's cooking, and I've nearly got it.
@@ -228,7 +221,6 @@ Mother: You're early, love. He isn't due until seven. Mind the gravy.
 
 title: business_sybil_brother
 ---
-<<present_speaker "npc_sybil">>
 Brother: I'm the brother. I owe him money, and tonight I say sorry about it.
 -> Do you pay him back?
     Brother: It's his money. He gave it to me on Tuesday, for the scene.
@@ -237,7 +229,6 @@ Brother: I'm the brother. I owe him money, and tonight I say sorry about it.
 
 title: business_sybil_owner
 ---
-<<present_speaker "npc_sybil">>
 <<if verdict("world.flag_set", "business_sybil_met") == "satisfied">>
     Sybil: Hello again. What can I get you, and how many?
 <<elseif verdict("world.flag_set", "business_sybil_met") == "not_satisfied">>
@@ -251,8 +242,11 @@ title: business_sybil_owner
 
 title: business_sybil_owner__topics
 ---
+-> What do you sell?
+    Sybil: Something persuasive, plausible and deniable. It usually comes as people.
+    <<jump business_sybil_owner__topics>>
 -> Are you in charge?
-    Sybil: Sybil. I'm the one on the roof.
+    Sybil: Being in charge is a lot of meetings. I make sure the right people think they are.
     <<jump business_sybil_owner__topics>>
 -> Where do you find your staff?
     Sybil: I've never had to advertise. They all come recommended.

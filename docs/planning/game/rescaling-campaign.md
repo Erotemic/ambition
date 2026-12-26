@@ -25,7 +25,8 @@ Each game has its own scale. Mary-O, Sanic and the others do not change.
 ## To move a place
 
 1. **People.** `python scripts/maintenance/state_heights_in_cm.py <character ids>` changes `standing_height` (the old scale) to
-   `height_cm`. A person has one size in all the game, so a person who is in two places moves in both.
+   `height_cm`. A person has one size in all the game, so a person who is in two places moves in both. The moves of a person who
+   fights grow in the same run.
 2. **Ceilings.** `python scripts/measure/measure_placed_bodies_headroom.py`. At 25% only 7 more of 1,318 people touch something.
 3. **Props.** `python scripts/measure/measure_prop_scale.py --rooms <start of the rooms' names>` lists what is far from its real size.
    Change the size in the room's generator, in centimetres. A thing that stands on another thing moves with it.
@@ -41,12 +42,29 @@ The Hall of Characters is laid out from the heights. Generate it again after a g
 |---|---|---|
 | Springtime | done, six residents | correct already |
 | Math hotel | done, 33 people | TO DO: furniture is 1.6 to 2 times its real size, and some of it more |
+| Those who fight in Ambition: the fascists, the Authority, the ninjas, the pirates, the vikings, the tower | done, 72 people | |
 | All other people who do not fight | to do | to do |
-| People who fight | to do, last | |
+| The Smash roster | asked Jon, 2026-12-26 | |
 
-**People who fight are a second pass.** The strikes of a move table are in world units and do not grow with the body, so a larger
-fighter reaches less far than the picture shows. Until then a guard is shorter than a resident beside him. The enemies of Springtime
-(`npc_fascist_*`) are the nearest example.
+Creatures, robots and goblins keep their size. A few people have a height that nobody chose in centimetres (`desert_bandit`,
+`mime`, `critic`, `stagehand`): look at each before it moves.
+
+## The size of an attack
+
+Jon asked, 2026-12-26, which is easier to author: a scale lever, or all attacks in one consistent space ("this attack has this size").
+He left the choice open. The choice made is the consistent space:
+
+- **A move table states the real size of an attack in world units.** There is no scale between the file and the game. When a fighter
+  changes size, the tool changes the numbers one time.
+- **A tall fighter can swing over Scout.** Only his body under 27 units can be hurt, because his head is safe. At the new size, ten
+  attacks went through his face with no damage. They now come down to 22 units. Check with
+  `python scripts/measure/measure_strikes_over_scout.py` after each change of size.
+- **A shared swing states its reach and its height** (`reach_px`, `half_height_px`). `person_swipe` and `person_lunge` are for people;
+  `striker_swipe` and `brute_lunge` are for bodies of about 48 units.
+  A swing is centred on the body, so a taller body lifts its lower edge. With a half height of 22, people of 180 cm swung over a
+  crouched raptor and never hit it. A grown person's swing has a reach of 40 (50 for a lunge) and a half height of 30; a companion with
+  that swing hit the raptor at each tested height from 155 to 200 cm. `measure_strikes_over_scout.py` reads the move tables only, not the shared swings.
+- The AI reads its distance from the moves (`melee_reach`), so it needs no change.
 
 ## Measured at the start (2026-12-25, at the new scale)
 

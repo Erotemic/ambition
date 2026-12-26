@@ -11,11 +11,10 @@
             manifest: "sprites/full/carl_runga_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 183 cm.
-            standing_height: Some(70.8),
+            height_cm: Some(183.0),
             composition: None,
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["developed", "mathematician", "kernel_raider", "numerical_duelist", "slow_heavy"],
         barks: (
             on_hit: ["My step size was generous. Yours was not.", "Recompute. Recompute!", "That was within tolerance. Barely."],

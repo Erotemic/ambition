@@ -1068,7 +1068,7 @@
         // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 44.0, armored: true)),
+            melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 55.0, half_height_px: 30.0, armored: true)),
         ),
         // The standoff shooter. Its fire cooldown lives on its policy.
         "pirate_flintlock": (
@@ -1953,7 +1953,7 @@
         // become aggressive or hostile").
         "bare_hands": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 30.0)),
+            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
         ),
         "knight_sweep": (
             move_style: Walk,
@@ -2051,6 +2051,21 @@
             ranged: None,
             special: None,
         ),
+        // `striker_swipe` with the arm of a grown person (`height_cm`). The
+        // first is for a body of about 48 units. The half height reaches down to
+        // Scout and to a crouched raptor from a body of up to 200 cm.
+        "person_swipe": (
+            move_style: Walk,
+            melee: Some(Swipe(
+                windup_s: 0.28,
+                active_s: 0.08,
+                recover_s: 0.32,
+                damage: 1,
+                reach_px: 40.0, half_height_px: 30.0,
+            )),
+            ranged: None,
+            special: None,
+        ),
         // A weak burial corpse: a slow, unarmed reach, with time to evade.
         "barrow_shambler_swipe": (
             move_style: WalkHeavy,
@@ -2086,6 +2101,21 @@
             ranged: None,
             special: None,
         ),
+        // `brute_lunge` with the arm of a grown person.
+        "person_lunge": (
+            move_style: WalkHeavy,
+            melee: Some(Lunge(
+                windup_s: 0.45,
+                active_s: 0.12,
+                recover_s: 0.45,
+                damage: 2,
+                reach_px: 50.0, half_height_px: 30.0,
+                step_px: 18.0,
+                armored: true,
+            )),
+            ranged: None,
+            special: None,
+        ),
         // The Officer's sidearm. His gun is drawn on his own sheet, so the shot
         // leaves his hand (`Hand`), not his midriff, and looks like a bullet (its
         // art is registered in `crate::projectiles`). The half-plane aim is Jon's
@@ -2109,7 +2139,7 @@
         // it, when he is open.
         "evil_crawler_lunge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.8, active_s: 0.14, recover_s: 1.1, damage: 1, reach_px: 40.0, step_px: 30.0)),
+            melee: Some(Lunge(windup_s: 0.8, active_s: 0.14, recover_s: 1.1, damage: 1, reach_px: 50.0, step_px: 30.0)),
         ),
         // A burial corpse that attacks along the ground.
         "barrow_crawler_lunge": (
@@ -2150,7 +2180,7 @@
         // butt of it.
         "peyote_revolver": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.42, damage: 1, reach_px: 40.0)),
+            melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.42, damage: 1, reach_px: 50.0, half_height_px: 30.0)),
             ranged: Some(Weapon((
                 style: Pistol,
                 speed: 640.0,
@@ -2353,7 +2383,7 @@
         // comes in to hit.
         "kernel_guide_slate": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 30.0)),
+            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 40.0, half_height_px: 30.0)),
             ranged: Some(Bolt(speed: 420.0, damage: 1)),
         ),
         "pirate_pistol": (

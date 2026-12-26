@@ -7,8 +7,7 @@
             manifest: "sprites/full/authority_diplomatic_commissioner_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 171 cm.
-            standing_height: Some(66.3),
+            height_cm: Some(171.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",

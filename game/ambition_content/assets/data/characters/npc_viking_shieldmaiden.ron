@@ -6,11 +6,10 @@
             manifest: "sprites/full/viking_shieldmaiden_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // 173 cm.
-            standing_height: Some(67.0),
+            height_cm: Some(173.0),
             composition: None,
             default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
+            default_action_set: "person_swipe",
             tags: ["enemy"],
         barks: (
             on_hit: ["Shield bash!", "Try harder!", "Valkyrie-tested!"],

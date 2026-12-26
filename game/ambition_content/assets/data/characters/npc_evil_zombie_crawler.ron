@@ -10,8 +10,8 @@
             tier: MainHall,
             body_kind: Standard,
             // Low and wide: his body as he lies (45 px of his sheet), at the
-            // conscript's scale (67 world units for 113 px).
-            standing_height: Some(26.7),
+            // conscript's scale (173 cm for 113 px).
+            height_cm: Some(69.0),
             composition: None,
             default_action_set: "evil_crawler_lunge",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy, baseline_free_flight: Some(false))),

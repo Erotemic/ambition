@@ -7,7 +7,7 @@
             manifest: "sprites/full/authority_soldier_female_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(67.5),
+            height_cm: Some(174.0),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "authority_guard_sidearm",

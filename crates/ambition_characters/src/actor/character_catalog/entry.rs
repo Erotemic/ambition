@@ -1353,6 +1353,11 @@ pub enum MeleePreset {
         recover_s: f32,
         damage: i32,
         reach_px: f32,
+        /// Half the height of the hit volume, about the middle of the body
+        /// (`SwipeSpec::half_height_px`). A tall body states more, or its
+        /// swing goes over a short one.
+        #[serde(default = "default_swing_half_height")]
+        half_height_px: f32,
         /// Super armor through the committed half of the swing: from halfway
         /// through the windup to the end of the strike, a hit lands its damage
         /// but not its launch. The first half of the windup and the recovery
@@ -1366,6 +1371,11 @@ pub enum MeleePreset {
         recover_s: f32,
         damage: i32,
         reach_px: f32,
+        /// Half the height of the hit volume, about the middle of the body
+        /// (`SwipeSpec::half_height_px`). A tall body states more, or its
+        /// swing goes over a short one.
+        #[serde(default = "default_swing_half_height")]
+        half_height_px: f32,
         step_px: f32,
         /// A charge: the forward rush over the strike (`LungeSpec::rush_px`).
         #[serde(default)]
@@ -1663,6 +1673,10 @@ mod momentum_spec_tests {
         let spec: MomentumParamsSpec = ron::from_str("()").expect("empty spec ok");
         assert_eq!(spec.to_kernel(), ae::MomentumParams::default());
     }
+}
+
+fn default_swing_half_height() -> f32 {
+    crate::brain::action_set::SWING_HALF_HEIGHT_PX
 }
 
 fn default_fighter_decision_interval() -> u32 {

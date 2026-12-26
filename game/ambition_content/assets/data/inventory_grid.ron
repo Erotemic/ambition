@@ -8,15 +8,15 @@
 //
 // A cell can name a group of `groups` instead: one box that opens into a page
 // of items. Items that replace each other (the stances, the dashes) or that
-// work together (the powers) share a box, so the page has one box for each
+// the player keeps (the abilities) share a box, so the page has one box for each
 // thing the player chooses. The box shows what is on in it.
 (
     columns: 4,
     cells: [
         Some("projectiles"), Some("stances"), Some("blinks"), Some("dashes"),
-        Some("powers"), Some("guards"), Some("weapons"), Some("costumes"),
-        Some("gear"), Some("healthcell"), Some("manacell"), Some("fieldcharge"),
-        Some("imaginationship"), None, None, None,
+        Some("abilities"), Some("weapons"), Some("costumes"), Some("aura"),
+        Some("healthcell"), Some("manacell"), Some("fieldcharge"), Some("imaginationship"),
+        None, None, None, None,
     ],
     groups: {
         "projectiles": (
@@ -43,25 +43,15 @@
             icon: Some("sprites/full/props/inventory_dash.png"),
             items: ["dash", "dashtwo", "dashthree"],
         ),
-        "powers": (
-            title: "Powers",
-            description: "Powers that work together. Wear all of them.",
+        // What Scout keeps: an ability with no slot, which only makes its button
+        // work, and a thing with a switch, which stays as the player leaves it.
+        // Each cell says which it is now. A new one goes here and not in a cell
+        // of its own.
+        "abilities": (
+            title: "Abilities",
+            description: "What Scout can always do, and what stays switched on.",
             icon: Some("sprites/full/props/inventory_powers.png"),
-            items: ["doublejump", "flight", "aura"],
-        ),
-        // Things with a switch, which stay as the player leaves them. A new
-        // one goes here and not in a cell of its own.
-        "gear": (
-            title: "Gear",
-            description: "What Scout carries switched on or off. Each one stays as you leave it.",
-            icon: Some("sprites/full/props/inventory_lantern.png"),
-            items: ["lantern", "metaldetector"],
-        ),
-        "guards": (
-            title: "Guard",
-            description: "How Scout meets an attack: stop it, roll out of it, or take hold. All of them work together.",
-            icon: Some("sprites/full/props/inventory_shield.png"),
-            items: ["shield", "roll", "grab"],
+            items: ["doublejump", "flight", "shield", "roll", "grab", "lantern", "metaldetector"],
         ),
         "weapons": (
             title: "Weapon",

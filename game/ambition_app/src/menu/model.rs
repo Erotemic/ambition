@@ -688,14 +688,50 @@ pub enum MenuPageAction {
 /// One statement for each fact: an equipped cell has no hint, because the
 /// library writes "equipped" for it (`InventoryItemNode::equipped`), and an
 /// unowned cell has none, because the library writes "not owned".
-fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, on: &[Item], item: Item) -> Option<&'static str> {
+/// The state of an item that the player keeps and does not choose between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StandingState {
+    /// A switch, on or off.
+    On,
+    Off,
+    /// An ability with no slot: its button works, or it is not found yet.
+    Unlocked,
+    Locked,
+}
+
+impl StandingState {
+    fn label(self) -> &'static str {
+        match self {
+            Self::On => "ON",
+            Self::Off => "OFF",
+            Self::Unlocked => "UNLOCKED",
+            Self::Locked => "LOCKED",
+        }
+    }
+}
+
+/// `item`'s state, if it is one that the player keeps: a thing with a switch,
+/// or an ability that takes no slot from another.
+pub fn standing_state(owned: &Inventory<'_>, items: &ItemCatalog, on: &[Item], item: Item) -> Option<StandingState> {
+    let has_switch = items.toggle_state(item, None).is_some();
+    let takes_no_slot = items.category(item) == Some(ItemCategory::Ability)
+        && items.wears(item).is_some_and(|worn| worn.exclusive_slot.is_none());
+    if !has_switch && !takes_no_slot {
+        return None;
+    }
+    Some(match (owned.has(item), has_switch) {
+        (false, _) => StandingState::Locked,
+        (true, false) => StandingState::Unlocked,
+        (true, true) if on.contains(&item) => StandingState::On,
+        (true, true) => StandingState::Off,
+    })
+}
+
+fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, item: Item) -> Option<&'static str> {
     if !owned.has(item) || equipped.contains(item) {
         None
     } else if items.equips(item) {
         Some("equip")
-    } else if items.toggle_state(item, None).is_some() {
-        // A switch shows its state in its cell.
-        Some(if on.contains(&item) { "on" } else { "off" })
     } else {
         Some("use")
     }
@@ -753,8 +789,11 @@ pub fn items_spec(
                 // The box shows what is chosen in it, or its own name.
                 let chosen = box_.in_effect(owned, equipped, &cells.on).next();
                 let names: Vec<_> = box_.in_effect(owned, equipped, &cells.on).filter_map(|item| items.display_name(item)).collect();
-                node = node.detail(if names.is_empty() { box_.title.clone() } else { names.join(", ") });
-                if let Some(icon) = chosen.and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
+                // A box of many things that are on at once has its own name and
+                // picture; what is on is read inside it.
+                let many = box_.items.iter().any(|item| standing_state(owned, items, &cells.on, *item).is_some());
+                node = node.detail(if many || names.is_empty() { box_.title.clone() } else { names.join(", ") });
+                if let Some(icon) = chosen.filter(|_| !many).and_then(|item| items.icon(item)).or(box_.icon.as_deref()) {
                     node = node.icon(icon);
                 }
                 return node.action(MenuPageAction::OpenItemGroup(index, group));
@@ -780,10 +819,15 @@ pub fn items_spec(
                 InventoryItemNode::unowned(index, cell_label(name))
             };
             // The description is rendered once, in the detail panel.
-            if let Some(hint) = cell_hint(owned, items, equipped, &cells.on, item) {
+            if let Some(hint) = cell_hint(owned, items, equipped, item) {
                 node = node.detail(hint);
             }
-            node = node.equipped(equipped.contains(item));
+            // A thing the player keeps shows its state and not a verb: in the
+            // accent when it is on, grey when it is off or not found yet.
+            node = match standing_state(owned, items, &cells.on, item) {
+                Some(state) => node.state(state.label(), matches!(state, StandingState::On | StandingState::Unlocked)),
+                None => node.equipped(equipped.contains(item)),
+            };
             // Render the item's sprite in the cell when it has one; the catalog
             // returns `None` for items with no authored art, which keeps the text
             // label (the lib falls back to text when `icon` is `None`). The item's
@@ -917,8 +961,11 @@ fn detail_lines(
     let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     lines.extend(wrap_text(items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT), wrap_cols));
     lines.extend(wrap_text(items.description(item).unwrap_or(""), wrap_cols));
+    let always_works = standing_state(owned, items, &[], item) == Some(StandingState::Unlocked);
     let status = if !owned.has(item) {
         line("menu.items.not_owned")
+    } else if always_works {
+        line("menu.items.always_works")
     } else if let Some(state) = items.toggle_state(item, settings) {
         line(match state {
             ToggleState::On => "menu.items.activate_to_disable",

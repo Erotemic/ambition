@@ -768,6 +768,16 @@ mod tests {
             "{incomplete:?} are built and state no gait, so their bodies come from \
              somewhere other than the character"
         );
+        // Only a registered character gets its authored moves.
+        let registered: std::collections::BTreeSet<&str> = shipped_buildable_cast().collect();
+        let catalog = shipped_catalog();
+        let unused: Vec<&String> = ambition_characters::moveset_content_schema::lowered_movesets(crate::pack::shipped())
+            .expect("the shipped pack carries a move section")
+            .into_iter()
+            .map(|(id, _)| id)
+            .filter(|id| catalog.knows(id) && !registered.contains(id.as_str()))
+            .collect();
+        assert!(unused.is_empty(), "these have authored moves and no `locomotion`, so nobody uses the moves: {unused:?}");
         let total = crate::character_catalog::shipped_buildable_cast().count();
         assert!(total >= 44, "only {total} buildable characters");
 

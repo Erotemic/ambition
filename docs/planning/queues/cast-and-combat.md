@@ -14,7 +14,8 @@ and modules.
 
 1. **The fantasy roster review**
    ([combat quality](../game/character-combat-quality.md#resume-the-fantasy-roster-review)).
-   Start with the Drake's bite in `npc_review_drake`.
+   The Drake is done. The Wyvern, the Hydra and the Sea Serpent are next, each on
+   ground with steps or in open water.
 
 Then take a new fight from the owners' pages, or ask.
 

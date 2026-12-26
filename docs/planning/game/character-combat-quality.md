@@ -64,17 +64,12 @@ learns to use the Void. See `ambition_story/docs/storylines/characters/fia-famil
 
 ## Resume the fantasy roster review
 
-1. Start in `npc_review_drake`. Repeat the ground bite and the lower
-   platform take in [Drake and Kobold ledge spacing](enemy-patterns.md#drake-and-kobold-ledge-spacing).
-   The Drake has one fixed contact rectangle through its moving bite.
-   Compare the forepaw and jaw with the actual live region in both
-   facings. Keep the ledge stop and the opening after a miss.
-2. Review the rest of the dragon family in its own terrain. Use the
+1. Review the rest of the dragon family in its own terrain. Use the
    Sandbox step for the Wyvern and Hydra and open water for the Sea
    Serpent. Check that changes in height give each body a useful choice
    of attack. Retest the Giant Spider and Loom Spider only if related
    wall, ceiling, or anchor behavior changes.
-3. Use the authored fantasy rooms and the prepared roster to find the
+2. Use the authored fantasy rooms and the prepared roster to find the
    next bodies with missing or weak combat behavior. Use
    [Enemy patterns](enemy-patterns.md) to locate the existing live
    takes. Check each creature's intended response, attack range and
@@ -289,8 +284,19 @@ the Pulse Voyager captain, the President's portrait and Void Star.
 
 If the picture of the attack already shows the swing, write a moveset with
 `depicted_by_owner` in place of a sheet, and put the volumes where the weapon
-goes. `movesets/pirate_heavies.ron` is an example. Before it, the two bruisers
+goes. `movesets/pirate_heavies.ron` and
+`movesets/long_weapons.ron` are examples. Before it, the two bruisers
 hit at the chest and their hammer landed 60 units farther out.
+
+On 2026-12-26 the ground attack of 304 fighters was filmed with
+`--combat-overlay`, and the reach of the picture was compared with the live
+box. The large differences are fixed. One is open: Sir Cumference's Compass
+Sweep hits from 0.18 s, and his sword comes down at 0.30 s. The timing is
+tuned for the party of Act Zero, so change the picture and not the move.
+
+A character must state how it moves (`locomotion` or `locomotion_preset`).
+Without it the game does not register the character, and its moveset is not
+used. A content test now refuses a moveset like that.
 
 ## 4. Two small engine repairs, if the pilots need them
 

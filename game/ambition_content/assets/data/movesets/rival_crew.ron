@@ -1,0 +1,239 @@
+// Commodore Thermidor and his deckhands. Each volume is the claw, the anchor,
+// the tail or the points of the fork, where the sheet draws them (the renderer's
+// `rival_captain.STRIKES` and `rival_deckhand.STRIKES` have the same seconds).
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_rival_captain",
+            contracts: (moveset: Some((
+                verbs: {"attack": "thermidor_claw_snap", "attack_forward": "thermidor_anchor_cleave", "attack_down": "thermidor_anchor_sweep", "attack_dash": "thermidor_tail_rocket", "special": "thermidor_tail_rocket"},
+                moves: [
+                (
+                    // The open claw goes back beside his ear, and then it shuts in front of him.
+                    id: "thermidor_claw_snap",
+                    display_name: Some("Claw Snap"),
+                    clip: (clip: "claw_snap", fallbacks: ["idle"]),
+                    duration_s: 1.32,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (56.0, -6.0), half_extents: (21.0, 14.0)), depicted_by_owner: true, damage: 2, knockback: 190.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.66, end_s: 1.32, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.50, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.50, kind: Impulse(local: (120.0, 0.0), mode: Set)),
+                        (at_s: 0.50, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // The anchor waits over his hat. It comes down in front of him and sticks in the deck.
+                    id: "thermidor_anchor_cleave",
+                    display_name: Some("Weigh Anchor"),
+                    clip: (clip: "anchor_cleave", fallbacks: ["idle"]),
+                    duration_s: 1.90,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 0.86, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (62.0, -8.0), half_extents: (23.0, 30.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 0.86, end_s: 0.94, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (45.0, 29.0), half_extents: (25.0, 21.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 0.94, end_s: 1.90, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.76, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // The anchor drags behind him, then goes round low. Jump over it, or step back.
+                    id: "thermidor_anchor_sweep",
+                    display_name: Some("Low Tide"),
+                    clip: (clip: "anchor_sweep", fallbacks: ["idle"]),
+                    duration_s: 1.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.64, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 0.82, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (38.0, 29.0), half_extents: (27.0, 21.0)), depicted_by_owner: true, damage: 2, knockback: 200.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.45)))]),
+                        (start_s: 0.82, end_s: 1.60, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.58, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.60, kind: Impulse(local: (90.0, 0.0), mode: Set)),
+                        (at_s: 0.60, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.72, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // He sits, coils and shakes the open claw, then goes along the deck tail first. After it he is dizzy for more than a second.
+                    id: "thermidor_tail_rocket",
+                    display_name: Some("Full Astern"),
+                    clip: (clip: "tail_rocket", fallbacks: ["idle"]),
+                    duration_s: 2.50,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.88, end_s: 1.32, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (24.0, 18.0), half_extents: (22.0, 17.0)), depicted_by_owner: true, damage: 3, knockback: 250.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.5)))]),
+                        (start_s: 1.32, end_s: 2.50, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.10, kind: Sfx(cue: "player.attack.charge")),
+                        (at_s: 0.86, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.86, kind: Impulse(local: (470.0, 0.0), mode: Set)),
+                        (at_s: 0.86, kind: HoldVelocity(seconds: 0.44)),
+                        (at_s: 1.30, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                ],
+            ))),
+        ),
+        (
+            id: "npc_rival_deckhand",
+            contracts: (moveset: Some((
+                verbs: {"attack": "deckhand_fork_thrust", "attack_dash": "deckhand_fork_charge"},
+                moves: [
+                (
+                    // The fork goes back past the hip and stays there. Then it comes out level.
+                    id: "deckhand_fork_thrust",
+                    display_name: Some("Boarding Fork"),
+                    clip: (clip: "fork_thrust", fallbacks: ["idle"]),
+                    duration_s: 1.18,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.62, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (52.0, 1.0), half_extents: (15.0, 6.0)), depicted_by_owner: true, damage: 1, knockback: 150.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.2)))]),
+                        (start_s: 0.62, end_s: 1.18, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.48, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.48, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.58, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // The same thrust out of a run: the points are low and in front before it goes.
+                    id: "deckhand_fork_charge",
+                    display_name: Some("Second Course"),
+                    clip: (clip: "fork_charge", fallbacks: ["idle"]),
+                    duration_s: 1.22,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (51.0, 4.0), half_extents: (15.0, 7.0)), depicted_by_owner: true, damage: 1, knockback: 170.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.60, end_s: 1.22, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                ],
+            ))),
+        ),
+        (
+            id: "npc_rival_deckhand_blue",
+            contracts: (moveset: Some((
+                verbs: {"attack": "deckhand_fork_thrust", "attack_dash": "deckhand_fork_charge"},
+                moves: [
+                (
+                    // The fork goes back past the hip and stays there. Then it comes out level.
+                    id: "deckhand_fork_thrust",
+                    display_name: Some("Boarding Fork"),
+                    clip: (clip: "fork_thrust", fallbacks: ["idle"]),
+                    duration_s: 1.18,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.62, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (52.0, 1.0), half_extents: (15.0, 6.0)), depicted_by_owner: true, damage: 1, knockback: 150.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.2)))]),
+                        (start_s: 0.62, end_s: 1.18, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.48, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.48, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.58, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // The same thrust out of a run: the points are low and in front before it goes.
+                    id: "deckhand_fork_charge",
+                    display_name: Some("Second Course"),
+                    clip: (clip: "fork_charge", fallbacks: ["idle"]),
+                    duration_s: 1.22,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (51.0, 4.0), half_extents: (15.0, 7.0)), depicted_by_owner: true, damage: 1, knockback: 170.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.60, end_s: 1.22, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                ],
+            ))),
+        ),
+        (
+            id: "npc_rival_deckhand_tiger",
+            contracts: (moveset: Some((
+                verbs: {"attack": "deckhand_fork_thrust", "attack_dash": "deckhand_fork_charge"},
+                moves: [
+                (
+                    // The fork goes back past the hip and stays there. Then it comes out level.
+                    id: "deckhand_fork_thrust",
+                    display_name: Some("Boarding Fork"),
+                    clip: (clip: "fork_thrust", fallbacks: ["idle"]),
+                    duration_s: 1.18,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.62, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (52.0, 1.0), half_extents: (15.0, 6.0)), depicted_by_owner: true, damage: 1, knockback: 150.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.2)))]),
+                        (start_s: 0.62, end_s: 1.18, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.48, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.48, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.58, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    // The same thrust out of a run: the points are low and in front before it goes.
+                    id: "deckhand_fork_charge",
+                    display_name: Some("Second Course"),
+                    clip: (clip: "fork_charge", fallbacks: ["idle"]),
+                    duration_s: 1.22,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (51.0, 4.0), half_extents: (15.0, 7.0)), depicted_by_owner: true, damage: 1, knockback: 170.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.60, end_s: 1.22, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
+                ],
+            ))),
+        ),
+    ],
+)

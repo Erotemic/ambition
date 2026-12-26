@@ -542,6 +542,19 @@
             chase_effort: 1.0,
             tactics: (notice_s: 0.5),
         ),
+        // The prawns of Commodore Thermidor: they stand off with the fork, then
+        // one comes in at a run while the others wait.
+        "rival_deckhand": (
+            template: MeleeBrute,
+            aggro_radius: 560.0,
+            attack_range: 60.0,
+            patrol_effort: 0.5,
+            chase_effort: 1.0,
+            attack_cooldown_s: 0.7,
+            retreat_after_swing_s: 0.35,
+            shares_sightings: true,
+            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, waits_its_turn: true, footsies: Some((hold_px: 120.0, wait_s: 0.7))),
+        ),
         // The dojo's duelists (the Shadow Duelist and the Blue Scarf): close
         // and cut, as the striker preset they ran did, with a beat on first
         // sight in their `notice` row.

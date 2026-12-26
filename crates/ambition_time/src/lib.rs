@@ -20,7 +20,7 @@ pub mod time_control;
 /// evening and night.
 pub mod day;
 pub mod weather;
-pub use day::{DayClock, DayCycle, DayPhase, advance_day_clock};
+pub use day::{ClockAdvanceRequest, DayClock, DayCycle, DayPhase, advance_day_clock};
 
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;

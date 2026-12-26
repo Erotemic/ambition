@@ -46,6 +46,7 @@ pub mod grid_backend;
 // The cube renderer itself is still gated, item by item, inside the module. A
 // headless or web build pays for no 3D UI toolkit; it just gets to have a menu.
 pub mod kaleidoscope_app;
+pub(crate) mod day_time;
 pub mod map_page;
 #[cfg(all(feature = "input", any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu")))]
 mod map_pointer;

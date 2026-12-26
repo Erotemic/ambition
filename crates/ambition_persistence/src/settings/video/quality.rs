@@ -669,7 +669,7 @@ impl VisualQualityBudget {
                 glow: GlowBudget { actor_glow: ActorGlowQuality::Smooth, darkness: DarknessQuality::LightMap },
                 raster: RasterBudget {
                     max_scale_factor: None,
-                    msaa_samples: 4,
+                    msaa_samples: 1,
                 },
             },
             VisualQualityProfile::Ultra => Self {

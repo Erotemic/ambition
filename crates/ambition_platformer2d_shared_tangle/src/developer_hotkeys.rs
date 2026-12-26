@@ -40,12 +40,16 @@ pub enum DeveloperAction {
     /// pointer, a click selects it, a drag moves it, and each edit is written
     /// to the room's sources by the Ambition Editor's dress operation.
     ToggleRoomEditor,
+    /// An hour of the game's day passes.
+    AdvanceHour,
+    /// The game's day goes on to its next phase (morning, day, evening, night).
+    AdvanceDayPhase,
 }
 
 impl DeveloperAction {
     /// Every action, in declaration order. A settings file names an action by
     /// its [`Self::name`], looked up here.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 18] = [
         Self::ToggleDebugOverlay,
         Self::ToggleSlowMotion,
         Self::ToggleInspector,
@@ -62,6 +66,8 @@ impl DeveloperAction {
         Self::ToggleGamepadProbe,
         Self::ToggleCombatDebug,
         Self::ToggleRoomEditor,
+        Self::AdvanceHour,
+        Self::AdvanceDayPhase,
     ];
 
     /// The name a settings file uses (`ToggleDebugOverlay`).
@@ -105,12 +111,13 @@ mod tests {
                 | DeveloperAction::DumpPortalViewCones | DeveloperAction::RequestRollbackProof
                 | DeveloperAction::QuitToHome | DeveloperAction::ApplyLdtkReload
                 | DeveloperAction::ToggleLdtkAutoApply | DeveloperAction::ToggleGamepadProbe
-                | DeveloperAction::ToggleCombatDebug | DeveloperAction::ToggleRoomEditor => (),
+                | DeveloperAction::ToggleCombatDebug | DeveloperAction::ToggleRoomEditor
+                | DeveloperAction::AdvanceHour | DeveloperAction::AdvanceDayPhase => (),
             };
             assert!(seen.insert(action), "{action:?} is listed twice");
             assert_eq!(DeveloperAction::named(&action.name()), Some(action));
         }
-        assert_eq!(seen.len(), 16);
+        assert_eq!(seen.len(), 18);
         assert_eq!(DeveloperAction::named("NoSuchAction"), None);
     }
 }

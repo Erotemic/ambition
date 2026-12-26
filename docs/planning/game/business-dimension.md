@@ -1,6 +1,6 @@
 # The Business dimension: Capital (started 2026-11-24)
 
-**State:** BEGUN. Seven rooms, two biomes, the gate and the dimension's art are in the game. What is under "Next" is not built.
+**State:** BEGUN. Twenty-one rooms in five districts, two biomes, the gate and the dimension's art are in the game. What is under "Next" is not built.
 
 Jon's direction (the story repo's `story_and_world_directions_2026-11-18.md`,
 "Business Dimension: everyone is doing business"): a maximalist world of
@@ -23,9 +23,9 @@ are a reference for the look, not a layout.
 | world file | `business.ldtk` (`data/worlds.ron`: `world.business_ldtk`) |
 | biomes | `business` (the city, outdoors), `business_office` (inside) |
 | gate address | `DEALINGS`, Founders' Plaza (`data/gate_network.ron`, posted `LEGAL`) |
-| generator | `game/ambition_map_assets/ambition_content/generators/business/make_specs.py`; Sybil & Associates in `associates.py` beside it |
+| generator | `game/ambition_map_assets/ambition_content/generators/business/make_specs.py`, with a module for each district beside it: `associates.py`, `supplies.py`, `slop.py`, `exchange.py`, `write_off.py` |
 | dialogue | `dialogue/sandbox/business.yarn`; the Hall's nodes in `hall.yarn` |
-| art | renderer `backgrounds/business.py`, `targets/props/business_props.py` and `business_associates_props.py`, the skins and decor rows, `data/townsfolk/business_*.chargen.yaml` |
+| art | renderer `backgrounds/business.py`, `targets/props/business_props.py`, `business_associates_props.py` and `business_{supply,slop,exchange,write_off}_props.py` (on `_business_kit.py`), the skins and decor rows, `data/townsfolk/business_*.chargen.yaml` |
 | music | `series_a_bloodbath` in every room for now |
 
 ## The names
@@ -42,12 +42,13 @@ are a reference for the look, not a layout.
 ## The rooms
 
 ```
-                                   door
-                          [the Business College]
-                                    |
-    [ Arm's Length Lane ] == [ Founders' Plaza ] == [ Records & Processing ]
-        | street door   \ roof door
-    [ the lobby ] ==== [ the offices ] == (hidden) == [ the private room ]
+ [Works]   [Surprise Supplies]  [Sybil & Associates]  [College]            [Patent Office] [Summit]
+    |        | door, roof          | door, roof          | door                  | door       | door
+[Slop campus]==[Supply Row]==[Arm's Length Lane]==[Founders' Plaza]==[Records]==[ Exchange Street ]
+                                                      | door                        | through the floor
+                                                   [ the Paper Trail ]=========[ the Write-Off ]
+                                                                                    | door
+                                                                               [ the Pawn Shop ]
 ```
 
 - **Founders' Plaza** (`business_founders_plaza`) has a gate and terminal at
@@ -84,6 +85,40 @@ are a reference for the look, not a layout.
   main Sybil asleep in a wetsuit (`npc_sybil_tank`). She is a character; the
   tank is two props, one behind her and one before her.
 
+- **Supply Row** (`business_supply_row`): the yard with its crates and crane,
+  the warehouse and the shop of **Surprise Supplies**. The pallet lift goes to
+  the roof, and the shop's front is a climb of its own.
+- **Surprise Supplies** (`business_surprise_supplies`): the shop with Rhea's
+  counter, Janet's office over it, and the racks of the warehouse, which are
+  the way to the office and the roof. The **Surprise Closet**
+  (`business_surprise_closet`) has two Surprise Elementals. The **loading dock**
+  (`business_loading_dock`) has the takeover fight.
+- **Slop Solutions**: the campus (`business_slop_campus`: tanks, main, tower
+  with the cleaners' skip, a fountain of product) and the works
+  (`business_slop_works`: three vats, the high walk, the line of evaluation).
+  Over the atrium is the empty office of the **assistant regional manager**.
+- **Exchange Street** (`business_exchange_street`): the Exchange, the
+  insurer's kiosk, the Patent Office and the hotel of the summit. There are
+  two bulls and one bear, because the market is up.
+- **The Trading Floor** (`business_trading_floor`), behind the doors of the
+  Exchange: the board, the pit, the galleries. **Hostile Takeovers**
+  (`hostile_takeover`) are its enemies: briefcases with teeth. One is also at
+  the doors of Surprise Supplies.
+- **The Loop** (`business_the_loop`), behind the brokerage of Arm's Length
+  Lane: four firms of consultants. Each one's only client is the next, and
+  trays carry one report round past them all. Nothing goes out of it, and no
+  line explains it away.
+- **The Patent Office** (`business_patent_office`): the wall of files, the
+  examiner's window, and the court with its ring. Who comes to the ring is
+  served with a literal summons (bismuth).
+- **The Perpetual Summit** (`business_perpetual_summit`): a ballroom of two
+  storeys and a gallery, with a talk that does not end.
+- **The Write-Off** (`business_write_off`): the low quarter, under the street.
+  **The Pawn Shop** (`business_pawn_shop`) is on it.
+- **The Paper Trail** (`business_paper_trail`): the tunnel from the Write-Off
+  to the plaza. The paper that falls in it is from the shredder of Records,
+  which is over it on the map.
+
 The Corporate Ladder is in the city's background, rising into the clouds
 with no top in sight. It is a landmark there and not a room yet.
 
@@ -99,6 +134,36 @@ with no top in sight. It is a landmark there and not a room yet.
 | `patent_troll` | Patent Troll | plaza | The bridge troll in a suit. He claims the road to Records with a rubber stamp. Refuse to pay and he fights (`patent_troll_litigant`). |
 | `npc_sybil` | Sybil | her office, top floor | The owner. Her look is design A of Jon's concept sheets (2026-12-26): full curls, gold rings, a violet top with one gold stripe. Drawn by the sprite tools' `experiments/sybil_chargen`. |
 | `npc_sybil_*` | by their jobs | all of Sybil & Associates | Ten associates, and the one in the tank. Each one is her in other clothes (`form_of: npc_sybil`). No one says so and nothing explains it. |
+| `npc_business_janet` | Janet | Surprise Supplies | The office, and the birthdays. Zorlack's friend to be. |
+| `npc_business_rhea_ream` | Rhea Ream | Surprise Supplies | The owner. A first proposal: the story leaves the owner open. |
+| `npc_business_moira_volume` | Moira Volume | Slop Solutions | The regional manager. A first proposal. |
+| `npc_business_justin_case` | Justin Case | Exchange Street | The insurer. |
+| `npc_business_art_pryor` | Art Pryor | Patent Office | The examiner. The Patent Clerk stays at the branch in Eureka, where the comet's dinner needs him. |
+| `npc_business_kay_note`, `npc_business_annette_works` | Kay Note, Annette Works | the summit | The speaker, and a guest. |
+| `npc_iomal_underfoot` | Iomal Otto Underfoot | pawn shop | The octopus, formerly of the Administration. Four of his arms work while two hold the news. His napkin is private, and no line or prop shows it. |
+| `npc_business_vig` | Vig | pawn shop | The owner, a loan shark of twenty-three. A first proposal for the name. |
+| `npc_business_connie_sultan`, `npc_business_reed_commend`, `npc_business_phil_d_back`, `npc_business_cy_kull` | Connie Sultan, Reed Commend, Phil D. Back, Cy Kull | the Loop | They consult for each other, in that order. |
+| `npc_paul_diracula` | Paul Diracula | the insurer's kiosk | His claim: a needle on a pivot came down on a circle, which the insurer's model calls impossible. |
+| `npc_business_ward_count` | Ward Count | the Write-Off | He sells used words. He knows that the Patent Troll has filed for "affirmative". |
+| `something_bad` | Something Bad | the Write-Off, the Paper Trail | A foot in a hood. Ward Count says that something bad is afoot, and he is right. |
+| `the_footnote` | The Footnote | plaza | A foot, and a scholar. He fights whoever says that no one reads the small print. |
+
+## Zorlack's vacancy
+
+His career is built from the sign to the office. There is no row in the quest
+log: the story wants the player to find the sign, not to be sent to it.
+
+| Step | What does it |
+| --- | --- |
+| The **HELP WANTED** sign is on the pavement of Surprise Supplies | `help_wanted_sign`, `supplies.VACANCY`: `ninja_village_rank_awarded` is set and `business_vacancy_filled` is not. |
+| Rhea tells what she needs | She sets `business_vacancy_known`. |
+| Scout takes the lead to Zorlack in the Shadow Dojo | `ninja_leader__lead` sets `business_vacancy_filled`. He leaves the dojo, the clan calls Scout its leader, and he is in the warehouse. He still spars in the Bamboo Pass on his day off. |
+| Scout holds the loading dock (`business_loading_dock`) | A shutter stands in its way in until he has the post. The fight is `business_supplies.takeover`: three waves of hostile takeovers. |
+| Zorlack gets his letter from Slop Solutions | `business_zorlack_supplies__offer` sets `business_zorlack_promoted`. He is in the office over the atrium, and Janet and Moira speak of him. |
+
+The flag that opens the vacancy is the rank of the ninja village, because it is
+the milestone of Pirates and Ninjas that is in the game now. Change `VACANCY`
+when his own quests are there.
 
 ## Next
 
@@ -115,14 +180,8 @@ Ideas in the concept art and the brainstorm, not built:
 - **Capital International Airport**: the business trip, the moving walkway,
   baggage conveyors, security.
 - **The open-plan floors** and the executive suite over them.
-- **The patent court**: trial by combat for GNU-ton's gravity patent, with
-  the Patent Troll for the other side
+- **The patent court**: the ring is built. The trial by combat for GNU-ton's
+  gravity patent, with the Patent Troll for the other side, is not
   (user-proposed, open).
 - **Licensed cartography**: Alice and Bob arrested for sharing a map.
 - Enemies of the place, and its own music.
-
-## Ideas for the bare foot
-
-The generator draws a true bare foot (`chargen/bare_foot.py`, 2026-12-26).
-Jon's ideas to use it: a character that is only a foot, as the Dealer's Hand
-is only a hand (what it is and why it is funny are open), and a **Sasquatch**.

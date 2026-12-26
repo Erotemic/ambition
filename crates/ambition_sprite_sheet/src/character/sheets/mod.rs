@@ -478,13 +478,14 @@ pub fn available_sheet_keys(content: &crate::SpriteContent) -> Vec<&str> {
     out
 }
 
-/// Look up the baked [`SheetRecord`] under a sheet KEY — the same key
+/// Look up the [`SheetRecord`] under a sheet KEY, of a sheet that a game
+/// registered or of a library — the same key
 /// [`try_load_spec_for_target`] resolves a spec from, so a caller holding a
 /// catalog's sheet reference can read the record's generator-emitted
 /// `body_metrics` / frame dims without going through the Bevy
 /// [`SheetRegistry`] resource (works headless / pre-asset-load).
 pub fn record_for_sheet_key<'a>(content: &'a crate::SpriteContent, key: &str) -> Option<&'a SheetRecord> {
-    crate::shared_baked_sheet_registry(content).get(key)
+    content.record(key)
 }
 
 /// This body's geometry comes from its spritesheet, per pose.

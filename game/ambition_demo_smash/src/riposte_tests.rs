@@ -78,6 +78,7 @@ fn params() -> RiposteStrikeParams {
         lifetime_s: 0.08,
         // Unvoiced by default; the voice has its own test below.
         hit_sfx: None,
+        launch_dir: None,
     }
 }
 

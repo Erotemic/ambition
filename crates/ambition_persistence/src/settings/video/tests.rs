@@ -243,15 +243,13 @@ fn texture_resolution_scale_owns_variant_folder_names() {
 // not surprising a machine that can afford the work.
 
 #[test]
-fn high_and_ultra_raster_budgets_are_todays_behaviour() {
-    // ⛔ THIS IS THE NO-KNEECAP GUARD. `max_scale_factor: None` honours the
-    // compositor and `msaa_samples: 4` is Bevy's own default, so a machine on
-    // High or Ultra rasterises exactly what it did before the budget existed.
-    // If either value changes here, capable hardware got quietly downgraded.
-    for profile in [VisualQualityProfile::High, VisualQualityProfile::Ultra] {
+fn high_and_ultra_honour_the_compositor_and_only_ultra_pays_for_msaa() {
+    // MSAA smooths geometry edges, not the alpha edges of 2D art, and every
+    // camera of the window pays for it in full-frame passes.
+    for (profile, samples) in [(VisualQualityProfile::High, 1), (VisualQualityProfile::Ultra, 4)] {
         let raster = VisualQualityBudget::for_profile(profile).raster;
         assert_eq!(raster.max_scale_factor, None, "{profile:?} must not cap DPI scale");
-        assert_eq!(raster.sanitized_msaa_samples(), 4, "{profile:?} must keep 4x MSAA");
+        assert_eq!(raster.sanitized_msaa_samples(), samples, "{profile:?}");
     }
 }
 

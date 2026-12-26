@@ -407,6 +407,7 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
         // the gated system runs.
         .init_resource::<super::dev_runtime::StagedWorldCandidate>()
         .add_systems(Update, handle_debug_hotkeys.before(handle_ldtk_hot_reload))
+        .add_systems(Update, crate::menu::day_time::advance_day_clock_by_key)
         .add_systems(
             Update,
             (

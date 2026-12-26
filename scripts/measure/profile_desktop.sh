@@ -730,6 +730,9 @@ fi
 tracy_tsc_note=""
 configure_tracy_clock() {
     [[ "$want_tracy" == "yes" ]] || return 0
+    # The Tracy client otherwise loads this binary's debug information into the
+    # game process to name call stacks. Zone reports do not use call stacks.
+    export TRACY_SYMBOL_OFFLINE_RESOLVE="${TRACY_SYMBOL_OFFLINE_RESOLVE:-1}"
     local cpu_flags
     cpu_flags="$(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null || true)"
     if [[ -n "$cpu_flags" ]] && ! { [[ "$cpu_flags" == *constant_tsc* ]] && [[ "$cpu_flags" == *nonstop_tsc* ]]; }; then
@@ -1594,6 +1597,7 @@ run_instrumented_launch() {
     assert_stamper_starts "$out_dir"
     echo "$(quote_cmd "${launch[@]}")" > "${status_file%.status}.command.txt"
 
+    if [[ "$want_tracy" == yes ]]; then printf 'elapsed_s,game_mib,limit_mib\n' > "$out_dir/tracy-game-memory.csv"; fi
     local tracy_pid=""
     tracy_capture_pid=""
     start_tracy_capture "$out_dir"
@@ -1609,11 +1613,18 @@ run_instrumented_launch() {
     ( elapsed=0; quiet=0; stderr_log="$out_dir/game-stderr-stamped.txt"; last_size=-1
       while sleep 5; do
           elapsed=$((elapsed + 5))
+          if [[ "$want_tracy" == yes ]] && (( tracy_game_memory_mib > 0 )); then
+              game_bytes="$(systemctl --user show "$tracy_game_scope" --property=MemoryCurrent --value 2>/dev/null || true)"
+              if [[ "$game_bytes" =~ ^[0-9]+$ ]]; then
+                  printf '%s,%s,%s\n' "$elapsed" "$((game_bytes / 1048576))" "$tracy_game_memory_mib" >> "$out_dir/tracy-game-memory.csv"
+                  log "game RAM: $((game_bytes / 1048576)) of $tracy_game_memory_mib MiB"
+              fi
+          fi
           size="$(stat -c %s "$stderr_log" 2>/dev/null || echo 0)"
           if [[ "$size" == "$last_size" ]]; then quiet=$((quiet + 5)); else quiet=0; fi
           last_size="$size"
           if [[ "$quiet" -ge 20 ]]; then
-              log "capturing... ${elapsed}s elapsed; the game has printed nothing for ${quiet}s. If its window is already closed, the PROCESS is still shutting down — with Tracy attached it drains its trace before it exits, which has taken minutes (cause not yet measured; see performance-and-iteration.md). It finishes on its own; Ctrl-C ends the capture now with what was collected."
+              log "capturing... ${elapsed}s elapsed; the game has printed nothing for ${quiet}s. If the screen is off or locked, or the window is hidden, the game can stop drawing: make the window visible. If its window is already closed, the PROCESS is still shutting down — with Tracy attached it drains its trace before it exits, which has taken minutes (cause not yet measured; see performance-and-iteration.md). It finishes on its own; Ctrl-C ends the capture now with what was collected."
           else
               log "capturing... ${elapsed}s elapsed ($(describe_window))"
           fi
@@ -1651,6 +1662,9 @@ run_instrumented_launch() {
     echo "$status" > "$status_file"
     if [[ "$want_tracy" == yes ]]; then
         record_tracy_scope_result "$out_dir" game "$tracy_game_scope"
+    fi
+    if [[ "$status" -eq 137 && "$want_tracy" == yes ]] && (( tracy_game_memory_mib > 0 )); then
+        log "the game was killed. If this was before the capture time ended, it probably reached its $tracy_game_memory_mib MiB RAM limit; see tracy-game-memory.csv"
     fi
     if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 130 ]]; then
         log "the game exited with status $status; finalizing the artifacts collected so far"
@@ -1954,6 +1968,49 @@ enter_memory_scope() {
     exit "$status"
 }
 
+# A blanked or locked screen hides the game window, and a hidden window can wait
+# without limit to present a frame. Hold the screen from BEFORE the build: an
+# inhibitor prevents the idle blank, but it cannot wake or unlock a screen.
+# `tail --pid` ends with this script, so no exit path can leak the inhibitor.
+# The holder is disowned: it outlives every bare `wait` here, so a `wait` that
+# included it would never return.
+keep_screen_awake() {
+    [[ "$headless" == "no" ]] || return 0
+    [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || return 0
+    local reason="Ambition profile capture" holder _
+    local hold=(tail "--pid=$$" -f /dev/null)
+    if have_tool gnome-session-inhibit && have_tool gdbus; then
+        gnome-session-inhibit --app-id ambition-profiler --reason "$reason" \
+            --inhibit idle:suspend "${hold[@]}" </dev/null >/dev/null 2>&1 &
+        holder=$!
+        disown "$holder"
+        # 8 is the GNOME session manager's idle flag. Ask it, because a holder
+        # process that is alive does not prove that the request was accepted.
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 0.2
+            if [[ "$(timeout 2s gdbus call --session --dest org.gnome.SessionManager \
+                    --object-path /org/gnome/SessionManager \
+                    --method org.gnome.SessionManager.IsInhibited 8 2>/dev/null)" == "(true,)" ]]; then
+                log "screen: held awake until this script ends (GNOME idle inhibitor)"
+                return 0
+            fi
+        done
+        kill "$holder" 2>/dev/null || true
+    fi
+    if have_tool systemd-inhibit; then
+        systemd-inhibit --what=idle:sleep --who=ambition-profiler --why="$reason" \
+            "${hold[@]}" </dev/null >/dev/null 2>&1 &
+        holder=$!
+        disown "$holder"
+        sleep 0.5
+        if kill -0 "$holder" 2>/dev/null; then
+            log "screen: asked logind to block idle; some desktops ignore this, so make sure that the screen stays on"
+            return 0
+        fi
+    fi
+    log "WARNING: could not hold the screen awake. Keep it on and unlocked, or the game can stop drawing."
+}
+
 write_memory_snapshot() {
     local out_dir="$1" stage="$2" group path name
     group="$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup 2>/dev/null || true)"
@@ -1973,6 +2030,7 @@ write_memory_snapshot() {
 
 main() {
     enter_memory_scope
+    keep_screen_awake
     mkdir -p "$out_base"; cd "$repo_root"
     resolve_launch_plan
     # `run_game.sh --print-plan` is the authority for both target and runtime

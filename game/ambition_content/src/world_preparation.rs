@@ -7,6 +7,7 @@
 //! that is all of the world it builds.
 
 use bevy::prelude::*;
+use bevy::tasks::{futures::check_ready, AsyncComputeTaskPool, Task};
 
 use ambition_platformer2d::ldtk_map as ldtk_world;
 
@@ -268,26 +269,71 @@ pub(crate) struct AmbitionWorldRequest {
     builds_a_home_body: bool,
 }
 
-/// Build Ambition's world once, from what [`prepare_ambition_world`] recorded,
-/// and install it: the prepared world a session enters and the active LDtk
-/// project. Does nothing when it is built already or nothing was recorded.
+/// Ambition's world while a background task builds it.
+#[derive(Resource)]
+pub(crate) struct AmbitionWorldBuild(Task<BuiltAmbitionWorld>);
+
+/// Ambition's world, built and not yet installed.
+struct BuiltAmbitionWorld {
+    prepared: crate::provider::AmbitionPreparedWorld,
+    ldtk_project: ldtk_world::LdtkProject,
+}
+
+/// Build Ambition's world once, from what [`prepare_ambition_world`] recorded.
+///
+/// The build reads every world file, which takes many frames. A host with a
+/// window draws its load screen during it, so there the build is a background
+/// task and [`finish_ambition_world`] installs it. A host with no window has no
+/// frame to keep: it builds in this update, and its updates stay countable.
 pub(crate) fn ensure_ambition_world(world: &mut World) {
-    if world.contains_resource::<crate::provider::AmbitionPreparedWorld>() {
+    let Some(request) = world.remove_resource::<AmbitionWorldRequest>() else {
         return;
+    };
+    let pack = crate::pack::select(world);
+    let draws = world.query_filtered::<(), With<bevy::window::PrimaryWindow>>().iter(world).next().is_some();
+    match AsyncComputeTaskPool::try_get().filter(|_| draws) {
+        Some(pool) => {
+            let task = pool.spawn(async move { build_ambition_world(request, &pack) });
+            world.insert_resource(AmbitionWorldBuild(task));
+        }
+        None => install_ambition_world(world, build_ambition_world(request, &pack)),
     }
-    let Some(AmbitionWorldRequest {
+}
+
+/// Install the world that the background task built.
+pub(crate) fn finish_ambition_world(world: &mut World) {
+    let built = world.get_resource_mut::<AmbitionWorldBuild>().and_then(|mut build| check_ready(&mut build.0));
+    if let Some(built) = built {
+        world.remove_resource::<AmbitionWorldBuild>();
+        install_ambition_world(world, built);
+    }
+}
+
+/// Install the prepared world a session enters and the active LDtk project.
+fn install_ambition_world(world: &mut World, built: BuiltAmbitionWorld) {
+    let BuiltAmbitionWorld { prepared, mut ldtk_project } = built;
+    world.insert_resource(prepared);
+    let reloads = world
+        .get_resource::<ambition_platformer2d::dev_tools::WorldSourceHotReload>()
+        .is_some_and(|reload| reload.watch_path.is_some());
+    if !reloads {
+        ldtk_project.release_cells();
+    }
+    world.insert_resource(ldtk_world::ActiveLdtkProject(ldtk_project));
+}
+
+fn build_ambition_world(
+    AmbitionWorldRequest {
         catalog,
         world_manifest,
         start_room: resource_override,
         strict_start_room,
         starting_character,
         builds_a_home_body,
-    }) = world.remove_resource::<AmbitionWorldRequest>()
-    else {
-        return;
-    };
-    let selected_pack = crate::pack::select(world);
-    let mut ldtk_project =
+    }: AmbitionWorldRequest,
+    selected_pack: &ambition_content_pack::PreparedContentPack,
+) -> BuiltAmbitionWorld {
+    let ldtk_project =
         match ldtk_world::LdtkProject::load_default(&catalog, &world_manifest) {
             Ok(project) => project,
             Err(error) => {
@@ -308,7 +354,7 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
                 preparation_failed();
             }
         };
-    if let Err(errors) = validate_breakable_placements(room_set.rooms().iter(), Some(&selected_pack)) {
+    if let Err(errors) = validate_breakable_placements(room_set.rooms().iter(), Some(selected_pack)) {
         // One bad object does not stop the game (ADR 0040). The content tests
         // and a reload refuse it.
         for error in errors {
@@ -375,17 +421,13 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
         }
     }
     let ldtk_index = ldtk_world::LdtkRuntimeIndex::from_project(&ldtk_project);
-    world.insert_resource(crate::provider::AmbitionPreparedWorld {
-        room_set,
-        ldtk_index,
-        starting_character,
-        builds_a_home_body,
-    });
-    let reloads = world
-        .get_resource::<ambition_platformer2d::dev_tools::WorldSourceHotReload>()
-        .is_some_and(|reload| reload.watch_path.is_some());
-    if !reloads {
-        ldtk_project.release_cells();
+    BuiltAmbitionWorld {
+        prepared: crate::provider::AmbitionPreparedWorld {
+            room_set,
+            ldtk_index,
+            starting_character,
+            builds_a_home_body,
+        },
+        ldtk_project,
     }
-    world.insert_resource(ldtk_world::ActiveLdtkProject(ldtk_project));
 }

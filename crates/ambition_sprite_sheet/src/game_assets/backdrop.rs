@@ -244,6 +244,11 @@ impl ParallaxLayerSet {
         self.sources.get(&(theme, layer))?.as_ref()
     }
 
+    /// Whether `image` is a layer of a resident backdrop.
+    pub fn holds(&self, image: bevy::asset::AssetId<Image>) -> bool {
+        self.sources.values().flatten().any(|layer| layer.id() == image)
+    }
+
     pub fn requested_layers(&self, theme: ParallaxTheme, quality: Option<&VisualQualityBudget>) -> Option<&ParallaxThemeLayers> {
         self.requested_composition(BackdropComposition::from_theme(theme), quality)
     }

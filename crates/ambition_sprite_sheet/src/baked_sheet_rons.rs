@@ -214,10 +214,15 @@ impl SheetGeneration {
 #[derive(bevy::prelude::Resource, Clone)]
 pub struct SpriteContent {
     generation: Arc<SheetGeneration>,
+    /// The sheets that a game registered itself. They have priority over the
+    /// records of the libraries, and a new generation keeps them.
+    registered: Arc<crate::character::sheets::AuthoredSheets>,
 }
 
 impl PartialEq for SpriteContent {
-    fn eq(&self, other: &Self) -> bool { Arc::ptr_eq(&self.generation, &other.generation) }
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.generation, &other.generation) && Arc::ptr_eq(&self.registered, &other.registered)
+    }
 }
 impl Eq for SpriteContent {}
 
@@ -229,8 +234,8 @@ impl std::fmt::Debug for SpriteContent {
 
 impl Default for SpriteContent {
     fn default() -> Self {
-        static EMPTY: OnceLock<Arc<SheetGeneration>> = OnceLock::new();
-        Self { generation: EMPTY.get_or_init(|| Arc::new(SheetGeneration::empty())).clone() }
+        static EMPTY: OnceLock<SpriteContent> = OnceLock::new();
+        EMPTY.get_or_init(|| Self { generation: Arc::new(SheetGeneration::empty()), registered: Arc::default() }).clone()
     }
 }
 
@@ -240,6 +245,16 @@ impl SpriteContent {
         let prepared = prepare_sheet_table(&content, texts)?;
         publish_prepared_sheet_table(&mut content, prepared);
         Ok(content)
+    }
+
+    /// This content with the sheets that a game registered itself.
+    pub fn set_registered(&mut self, sheets: &crate::character::sheets::AuthoredSheets) {
+        self.registered = Arc::new(sheets.clone());
+    }
+
+    /// The record of `key`: a registered sheet, else a sheet of a library.
+    pub fn record(&self, key: &str) -> Option<&crate::SheetRecord> {
+        self.registered.get(key).or_else(|| self.generation.registry().get(key))
     }
 }
 

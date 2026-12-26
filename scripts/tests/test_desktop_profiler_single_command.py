@@ -144,6 +144,13 @@ fi
 printf 'unexpected perf call: %s\\n' "$*" >> "$FAKE_CALL_LOG"
 exit 82
 ''')
+        # A desktop that accepts the inhibitor. The holder lives as long as the
+        # profiler, so each capture here also proves that nothing waits for it.
+        self._executable(self.bin / "gnome-session-inhibit", '''#!/usr/bin/env bash
+while [[ "$1" != tail ]]; do shift; done
+exec "$@"
+''')
+        self._executable(self.bin / "gdbus", "#!/usr/bin/env bash\necho '(true,)'\n")
         self._executable(self.bin / "tracy-capture", '''#!/usr/bin/env bash
 set -euo pipefail
 printf 'tracy capture\n' >> "$FAKE_CALL_LOG"
@@ -188,6 +195,7 @@ fi
     def test_build_before_perf_and_direct_runtime_with_complete_bundle(self):
         completed = self.capture()
         self.assertEqual(completed.returncode, 0, completed.stderr[-4500:])
+        self.assertIn("screen: held awake", completed.stderr)
         calls = self.logfile.read_text().splitlines()
         self.assertEqual(calls[0], "cargo build -p ambition_app_tools")
         self.assertEqual(calls[1], "perf record")

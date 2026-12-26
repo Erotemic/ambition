@@ -14,7 +14,7 @@
 use bevy::ecs::system::SystemParam;
 
 use super::page::{
-    active_depth, control_disabled, control_focus_key, control_icon_tint, control_plane_depth,
+    active_depth, control_disabled, control_icon_tint, control_plane_depth,
     control_visual_state, icon_material, IconPicture, layered_panel_depth, plane_depth, rect_layout, solid_material, spawn_node,
     text_depth, text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
 };
@@ -327,6 +327,7 @@ fn patch_node<Action>(
                 action,
                 dimmed,
                 thumb,
+                ..
             },
         ) => {
             let parts = parts.copied().unwrap_or_default();
@@ -343,7 +344,7 @@ fn patch_node<Action>(
                 plane.insert(AmbitionMenuControl {
                     kind: *kind,
                     action: action.clone(),
-                    focus: control_focus_key(*rect),
+                    focus: ambition_menu::MenuFocusKey::of(*kind, *rect),
                 });
             }
             if old_selected != selected || old_important != important {

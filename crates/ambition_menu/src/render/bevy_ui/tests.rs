@@ -78,7 +78,7 @@ fn sample_page() -> (MenuPageModel<Page, Action>, MenuFocusKey) {
     );
     // A scrolling scrollbar (size < 1 → thumb drawn).
     page.scrollbar(MenuRect::new(92.0, 20.0, 4.0, 60.0), 0.25, 0.5);
-    let focus0 = focus_key_for(r0);
+    let focus0 = MenuFocusKey::of(MenuControlKind::Action, r0);
     (page, focus0)
 }
 
@@ -100,6 +100,7 @@ fn spawn_view(app: &mut App, active_tab: usize, focused: Option<MenuFocusKey>) {
             tabs: &tabs,
             active_tab,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
         };
@@ -151,6 +152,7 @@ fn focused_tab_is_flagged_on_the_tab_button() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
         };
@@ -187,7 +189,7 @@ fn controls_present_tagged_with_action_and_focus_key() {
         .unwrap();
     assert_eq!(
         item.focus,
-        focus_key_for(MenuRect::new(10.0, 20.0, 30.0, 8.0))
+        MenuFocusKey::of(MenuControlKind::Action, MenuRect::new(10.0, 20.0, 30.0, 8.0))
     );
 }
 
@@ -483,6 +485,7 @@ fn full_size_scrollbar_draws_no_thumb() {
             tabs: &tabs,
             active_tab: 1,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -531,6 +534,7 @@ fn item_cell_with_icon_spawns_an_image_node() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -546,6 +550,32 @@ fn item_cell_with_icon_spawns_an_image_node() {
         1,
         "an item cell with an icon spawns one ImageNode"
     );
+}
+
+/// A row has its name beside its picture, and draws one part of the sheet.
+#[test]
+fn a_picture_row_draws_its_part_of_the_sheet_and_its_name() {
+    let mut app = build_app();
+    app.add_plugins(bevy::asset::AssetPlugin::default()).init_asset::<Image>();
+    let mut page = MenuPageModel::new(Page::Inventory, "Runner", MenuColor::BLACK);
+    page.picture_row(MenuRect::new(23.0, 31.0, 54.0, 14.0), "Sanic", Some("sanic.png".into()), Some((64, 0, 32, 48)), Some(Action::Equip));
+    app.world_mut().commands().queue(move |world: &mut World| {
+        let view = BevyUiMenuView {
+            menu: menu_id(world),
+            tabs: &tab_set(),
+            active_tab: 0,
+            page: &page,
+            surface: Vec2::new(1280.0, 720.0),
+            focused: None,
+            focused_tab: None,
+        };
+        let assets = world.resource::<AssetServer>().clone();
+        spawn_bevy_ui_menu_with_assets(&mut world.commands(), &view, Some(&assets));
+    });
+    app.update();
+    let picture = app.world_mut().query::<&ImageNode>().single(app.world()).unwrap();
+    assert_eq!(picture.rect, Some(Rect::new(64.0, 0.0, 96.0, 48.0)));
+    assert!(app.world_mut().query::<&Text>().iter(app.world()).any(|text| text.0 == "Sanic"));
 }
 
 #[test]
@@ -572,6 +602,7 @@ fn item_cell_without_assets_falls_back_to_label() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -757,6 +788,7 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -765,7 +797,7 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
     });
     app.update();
 
-    let (key_a, key_b) = (focus_key_for(a), focus_key_for(b));
+    let (key_a, key_b) = (MenuFocusKey::of(MenuControlKind::Action, a), MenuFocusKey::of(MenuControlKind::Action, b));
     assert_ne!(key_a, key_b, "the two rows must be distinguishable at all");
     let row = |app: &mut App, key: MenuFocusKey| {
         let mut q = app
@@ -926,6 +958,7 @@ fn tab_app() -> App {
             tabs: &tabs,
             active_tab: 1,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: Some(2),
         };
@@ -954,8 +987,8 @@ fn a_hovered_tab_draws_the_hover_style() {
         "hover does not reuse the focus color"
     );
     assert_eq!(
-        border(&app, tab).0,
-        UiRect::ZERO,
+        border(&app, tab).1,
+        Color::NONE,
         "hover draws no focus ring"
     );
 
@@ -1191,6 +1224,7 @@ fn hovering_a_selected_row_does_not_move_the_selection() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -1266,6 +1300,7 @@ fn a_menu_reopened_under_a_resting_pointer_previews_its_row_again() {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused: None,
             focused_tab: None,
         };
@@ -1305,7 +1340,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
             _ => None,
         })
         .collect();
-    let focused = focus.map(|index| focus_key_for(rects[index]));
+    let focused = focus.map(|index| MenuFocusKey::of(MenuControlKind::Item, rects[index]));
     let mut app = build_app();
     install_bevy_ui_menu_tabs(&mut app);
     let tabs = tab_set();
@@ -1315,6 +1350,7 @@ fn greyed_out_cell_app(focus: Option<usize>) -> (App, Entity) {
             tabs: &tabs,
             active_tab: 0,
             page: &page,
+            surface: Vec2::new(1280.0, 720.0),
             focused,
             focused_tab: None,
         };
@@ -1568,4 +1604,35 @@ fn changing_a_controls_action_cancels_its_old_press() {
     app.world_mut().get_mut::<AmbitionMenuControl<Action>>(row).unwrap().action = Some(Action::Setting);
     release(&mut app, row);
     assert!(drain_activations(&mut app).is_empty());
+}
+
+/// The left step zone of a value row starts at the row's own corner.
+#[test]
+fn a_step_zone_does_not_take_the_cursor_of_its_row() {
+    let row = MenuRect::new(16.0, 20.0, 68.0, 8.0);
+    let zone = MenuRect::new(16.0, 20.0, 11.0, 8.0);
+    let mut page = MenuPageModel::new(Page::Inventory, "System", MenuColor::BLACK);
+    page.control(row, MenuControlKind::OptionToggle, "Volume", None, false, false, Some(Action::Setting));
+    page.control(zone, MenuControlKind::OptionChoice, "<", None, false, false, Some(Action::Equip));
+    let mut app = build_app();
+    app.world_mut().commands().queue(move |world: &mut World| {
+        let view = BevyUiMenuView {
+            menu: menu_id(world),
+            tabs: &tab_set(),
+            active_tab: 0,
+            page: &page,
+            surface: Vec2::new(1280.0, 720.0),
+            focused: Some(MenuFocusKey::of(MenuControlKind::OptionToggle, row)),
+            focused_tab: None,
+        };
+        spawn_bevy_ui_menu(&mut world.commands(), &view);
+    });
+    app.update();
+    let focused: Vec<_> = app
+        .world_mut()
+        .query_filtered::<&AmbitionMenuControl<Action>, With<BevyUiMenuFocused>>()
+        .iter(app.world())
+        .map(|control| control.kind)
+        .collect();
+    assert_eq!(focused, [MenuControlKind::OptionToggle]);
 }

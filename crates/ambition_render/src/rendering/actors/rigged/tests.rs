@@ -420,7 +420,7 @@ fn a_tilted_output_samples_edge_bodies_and_allocates_sprite_slots_for_readers() 
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app(&sprite_content, true);
     app.init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
         .init_resource::<CardMeshes>()
         .init_resource::<CardRootDepths>()
         .insert_resource(CardViewSettings {
@@ -2240,7 +2240,7 @@ fn a_direct_body_tints_its_parts_with_its_root_colour() {
     {
         use crate::rendering::card_view::{realize_card_bodies, CardMeshes};
         app.init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .add_systems(Update, realize_card_bodies.after(RiggedDriveSet));
     }
@@ -2271,13 +2271,13 @@ fn a_direct_body_tints_its_parts_with_its_root_colour() {
     }
 
     #[cfg(feature = "card_view")]
-    fn assert_card_color(app: &mut App, owner: Entity, expected: LinearRgba) -> AssetId<StandardMaterial> {
+    fn assert_card_color(app: &mut App, owner: Entity, expected: LinearRgba) -> AssetId<crate::rendering::card_view::FlatCardMaterial> {
         use crate::rendering::card_view::CardBody;
         let world = app.world_mut();
         let mut bodies = world.query::<&CardBody>();
         let body = bodies.iter(world).find(|body| body.owner == owner).unwrap();
-        let material = &world.get::<MeshMaterial3d<StandardMaterial>>(body.parts[0]).unwrap().0;
-        let tint = world.resource::<Assets<StandardMaterial>>().get(material).unwrap().base_color;
+        let material = &world.get::<MeshMaterial3d<crate::rendering::card_view::FlatCardMaterial>>(body.parts[0]).unwrap().0;
+        let tint = world.resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>().get(material).unwrap().base_color;
         assert_eq!(tint.to_linear(), expected);
         material.id()
     }
@@ -3200,7 +3200,7 @@ fn the_cards_and_the_slots_draw_one_sample() {
         let feet = Vec2::new(sheet.spec.feet_anchor_x, sheet.spec.feet_anchor_y);
         let (mut app, root) = app_direct(&sprite_content, sheet, Anchor(feet));
         app.init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
             .init_resource::<CardMeshes>()
             .add_systems(Update, realize_card_bodies.after(RiggedDriveSet));
         if trimmed {
@@ -3268,7 +3268,7 @@ fn a_baked_frame_is_one_card_at_the_root() {
     // (`a_rigged_body_flashes_its_parts_only_without_a_whole_frame`).
     app.insert_resource(Composite(false));
     app.init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
         .init_resource::<CardMeshes>()
         .add_systems(Update, realize_card_bodies.after(RiggedDriveSet));
     settle(&mut app);
@@ -3456,7 +3456,7 @@ fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app_with(&sprite_content, true, raider(&sprite_content, true));
     app.init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
         .init_resource::<Assets<HitFlashMaterial>>()
         .init_resource::<ambition_time::SimTick>()
         .init_resource::<PlanarUnitQuad>()
@@ -3519,8 +3519,8 @@ fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {
 
     let world = app.world_mut();
     let card = world.query::<&CardBody>().iter(world).find(|card| card.owner == owner).unwrap();
-    let material = world.get::<MeshMaterial3d<StandardMaterial>>(card.parts[0]).unwrap();
-    let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
+    let material = world.get::<MeshMaterial3d<crate::rendering::card_view::FlatCardMaterial>>(card.parts[0]).unwrap();
+    let material = world.resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>().get(&material.0).unwrap();
     assert_eq!(material.base_color_texture.as_ref(), Some(&page));
 
     app.world_mut().entity_mut(root).insert(PresentedFlash::default());
@@ -3540,7 +3540,7 @@ fn a_morphed_body_hides_its_rigged_cards_and_can_show_them_again() {
     let (mut app, root) = app_direct(&sprites, raider(&sprites, true), Anchor::CENTER);
     app.world_mut().entity_mut(root).insert((PlayerVisual, BodyPoseView::default()));
     app.init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
         .init_resource::<CardMeshes>()
         .add_systems(Update, (
             sync_body_visibility.before(RiggedDriveSet),
@@ -3598,7 +3598,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
     })])))
     .init_resource::<FeatureViewIndex>()
     .init_resource::<Assets<Mesh>>()
-    .init_resource::<Assets<StandardMaterial>>()
+    .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
     .init_resource::<CardMeshes>()
     .init_resource::<CardRootDepths>()
     .add_systems(Update, seat_bodies_in_vessels.before(RiggedDriveSet))
@@ -3692,7 +3692,7 @@ fn parts_of_a_room_prop_stay_in_the_props_depth() {
     let sheet = raider(&content, true);
     let (mut app, prop) = app_direct(&content, sheet, Anchor::CENTER);
     app.init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<crate::rendering::card_view::FlatCardMaterial>>()
         .init_resource::<CardMeshes>()
         .init_resource::<CardRootDepths>()
         .add_systems(Update, (realize_card_bodies, realize_card_sprite_bodies, realize_card_scenery).chain().after(RiggedDriveSet));

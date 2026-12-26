@@ -288,9 +288,565 @@ title: business_the_footnote__notes
     The Footnote: The second footnote is marked with a dagger.
     The Footnote: I always carry a second footnote.
     <<jump business_the_footnote__notes>>
+-> Something bad is afoot.
+    The Footnote: We are not related.*
+    The Footnote: *On my father's side. He was a heel.
+    <<jump business_the_footnote__notes>>
 -> Nobody reads the small print.
     The Footnote: I beg your pardon?
     The Footnote: Then I shall have to put my foot down.
     <<challenge>>
+-> ‹go›
+===
+title: business_help_wanted
+---
+(HELP WANTED. ENQUIRE WITHIN.)
+(Must lead a team. Must protect a shipment. Must stay calm when something jumps out.)
+(Own uniform an advantage.)
+===
+title: business_rhea
+---
+<<present_speaker "npc_business_rhea_ream">>
+<<if verdict("world.flag_set", "business_rhea_met") == "satisfied">>
+    Rhea: You again. What did you run out of?
+<<elseif verdict("world.flag_set", "business_rhea_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_rhea_met" true>>
+    Rhea: Surprise Supplies. Rhea Ream, like the paper. What did you run out of?
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_rhea__topics>>
+===
+title: business_rhea__topics
+---
+-> I read the sign outside. <<if verdict("world.flag_set", "ninja_village_rank_awarded") == "satisfied" and verdict("world.flag_set", "business_vacancy_filled") == "not_satisfied">>
+    <<command "world.set_flag" "business_vacancy_known" true>>
+    Rhea: My shipping lead retired. Somebody jumped out of a crate at him. It was the ninth time that week.
+    Rhea: I need someone who has run a crew, who can get a load through an ambush, and who doesn't mind surprises.
+    Rhea: Everyone who applies has a degree. Nobody has ever been ambushed.
+    <<jump business_rhea__topics>>
+-> Why "Surprise"?
+    Rhea: You open a box from any other firm, you get what's on the label. Where's the joy?
+    Rhea: Also my packer can't read. Wonderful packer.
+    <<jump business_rhea__topics>>
+-> What's in the closet?
+    Rhea: If I told you, I'd have to rename it.
+    <<jump business_rhea__topics>>
+-> Who buys all this?
+    Rhea: Everyone. Slop Solutions takes nine thousand reams a day and sends back ten.
+    <<jump business_rhea__topics>>
+-> ‹go›
+===
+title: business_janet
+---
+<<present_speaker "npc_business_janet">>
+<<if verdict("world.flag_set", "business_janet_met") == "satisfied">>
+    Janet: You came back! I told them you would.
+<<elseif verdict("world.flag_set", "business_janet_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_janet_met" true>>
+    Janet: Hi! You must be new. Or visiting. Or delivering. I'm Janet!
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_janet__topics>>
+===
+title: business_janet__topics
+---
+-> What do you do here?
+    Janet: Orders, invoices, birthdays. Mostly birthdays.
+    Janet: There are eleven of us and I've baked forty cakes this year. The numbers don't add up and nobody has complained.
+    <<jump business_janet__topics>>
+-> Whose birthday is it?
+    Janet: Nobody's! But somebody looked sad on Tuesday.
+    <<jump business_janet__topics>>
+-> Is it a good place to work?
+    Janet: Rhea shouts, but only at boxes. And we all have lunch together.
+    Janet: You'd be amazed how many places don't have lunch together.
+    <<jump business_janet__topics>>
+-> How's the new shipping lead? <<if verdict("world.flag_set", "business_vacancy_filled") == "satisfied" and verdict("world.flag_set", "business_zorlack_promoted") == "not_satisfied">>
+    Janet: Zorlack? He's wonderful. He labels everything. He labelled *me*.
+    Janet: Nobody has jumped out of a crate since he started. Well, they have. Once each.
+    <<jump business_janet__topics>>
+-> Do you miss him? <<if verdict("world.flag_set", "business_zorlack_promoted") == "satisfied">>
+    Janet: I made him a cake that said "Congratulations". Then I made one that said "Don't Go", and we ate that one first.
+    <<jump business_janet__topics>>
+-> There's a gap on the board. <<if verdict("world.flag_set", "business_vacancy_filled") == "not_satisfied">>
+    Janet: That's shipping. We keep the hook empty until somebody fits it.
+    Janet: I already know what cake I'm making.
+    <<jump business_janet__topics>>
+-> ‹go›
+===
+title: business_moira
+---
+<<present_speaker "npc_business_moira_volume">>
+<<if verdict("world.flag_set", "business_moira_met") == "satisfied">>
+    Moira: Still here? Good. That counts as engagement.
+<<elseif verdict("world.flag_set", "business_moira_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_moira_met" true>>
+    Moira: Welcome to Slop Solutions. Moira Volume, regional manager. You've used our product today.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_moira__topics>>
+===
+title: business_moira__topics
+---
+-> What is the product?
+    Moira: Output. Reports, songs, soup, wallpaper, advice. Last year we made more of it than there are people to look at it.
+    <<jump business_moira__topics>>
+-> Is any of it good?
+    Moira: Certainly. Some of it is excellent. Finding out which is the customer's favorite part.
+    Moira: We used to check. It halved our numbers.
+    <<jump business_moira__topics>>
+-> How is the assistant regional manager? <<if verdict("world.flag_set", "business_zorlack_promoted") == "satisfied">>
+    Moira: He reads what they make. All of it. He writes notes in the margins, and people *improve*.
+    Moira: Output is down a tenth of a percent. I've decided not to notice.
+    <<jump business_moira__topics>>
+-> Whose office is that upstairs? <<if verdict("world.flag_set", "business_zorlack_promoted") == "not_satisfied">>
+    Moira: The assistant regional manager's. The post is open. We want someone who loves people, and rubrics.
+    Moira: We have had six thousand applications. We wrote four thousand of them ourselves.
+    <<jump business_moira__topics>>
+-> Is that a fountain of slop?
+    Moira: It's a *working* fountain.
+    <<jump business_moira__topics>>
+-> ‹go›
+===
+title: business_justin
+---
+<<present_speaker "npc_business_justin_case">>
+<<if verdict("world.flag_set", "business_justin_met") == "satisfied">>
+    Justin: Still in one piece? You see? It's working.
+<<elseif verdict("world.flag_set", "business_justin_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_justin_met" true>>
+    Justin: Justin Case. Insurance. Belt, suspenders, and a policy on each.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_justin__topics>>
+===
+title: business_justin__topics
+---
+-> What can you insure?
+    Justin: Bulls. Bears. Being mistaken for a bear. Loss of face, by the inch.
+    <<jump business_justin__topics>>
+-> Do you ever pay out?
+    Justin: Once. We've had the man's number changed since.
+    <<jump business_justin__topics>>
+-> What about the gentleman in the cape?
+    Justin: He insured against a needle landing exactly on a circle. We said that has a probability of zero, and sold him all he wanted.
+    Justin: Then he showed us his needle. It's on a *pivot*.
+    <<jump business_justin__topics>>
+-> Is this street safe?
+    Justin: Statistically. Two bulls to one bear, so the market is up.
+    Justin: When it's the other way round, I sell umbrellas.
+    <<jump business_justin__topics>>
+-> Where does that stair go?
+    Justin: The Write-Off. It's where things go when we stop insuring them. Nice pawn shop.
+    <<jump business_justin__topics>>
+-> ‹go›
+===
+title: business_art_pryor
+---
+<<present_speaker "npc_business_art_pryor">>
+<<if verdict("world.flag_set", "business_art_pryor_met") == "satisfied">>
+    Art: You were here before. I have that on file.
+<<elseif verdict("world.flag_set", "business_art_pryor_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_art_pryor_met" true>>
+    Art: Art Pryor, examiner. Whatever you're about to tell me, somebody filed it already.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_art_pryor__topics>>
+===
+title: business_art_pryor__topics
+---
+-> What if it's a new idea?
+    Art: Drawer forty. "New idea, the." Filed the same year as the drawer.
+    <<jump business_art_pryor__topics>>
+-> What's behind that wall?
+    Art: The court. When two people have the same idea, they go in together.
+    Art: When one comes out, we stamp the idea.
+    <<jump business_art_pryor__topics>>
+-> Who is served in there?
+    Art: Anyone. It's a literal summons. Mind the crystals.
+    <<jump business_art_pryor__topics>>
+-> Is there another clerk?
+    Art: At the branch, in Eureka. He's very good. He approves things.
+    Art: He says my clock is slow. I say his is moving.
+    <<jump business_art_pryor__topics>>
+-> ‹go›
+===
+title: business_kay
+---
+<<present_speaker "npc_business_kay_note">>
+<<if verdict("world.flag_set", "business_kay_met") == "satisfied">>
+    Kay: And welcome back to the people who never left.
+<<elseif verdict("world.flag_set", "business_kay_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_kay_met" true>>
+    Kay: And that brings me to a new face! Everybody, a new face.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_kay__topics>>
+===
+title: business_kay__topics
+---
+-> What's the talk about?
+    Kay: The next talk.
+    <<jump business_kay__topics>>
+-> How long is the summit?
+    Kay: Day four thousand and twelve. We're ahead of schedule.
+    <<jump business_kay__topics>>
+-> What do people learn here?
+    Kay: Each other's names. Then they forget, and we do it again. Retention is terrible. Attendance is superb.
+    <<jump business_kay__topics>>
+-> ‹go›
+===
+title: business_annette
+---
+<<present_speaker "npc_business_annette_works">>
+<<if verdict("world.flag_set", "business_annette_met") == "satisfied">>
+    Annette: There you are! We said we'd get lunch.
+<<elseif verdict("world.flag_set", "business_annette_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_annette_met" true>>
+    Annette: Annette Works! Don't tell me what you do, tell me who you know.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_annette__topics>>
+===
+title: business_annette__topics
+---
+-> What do you do?
+    Annette: I introduce people who introduce people.
+    Annette: If I ever stop, eleven consultants will have to talk to a customer.
+    <<jump business_annette__topics>>
+-> Who should I meet?
+    Annette: Justin, if you own anything. Moira, if you want to own a lot of it. Rhea, if you need a pen.
+    <<jump business_annette__topics>>
+-> Is the salad good?
+    Annette: Nobody has eaten one. They're for standing next to.
+    <<jump business_annette__topics>>
+-> ‹go›
+===
+title: business_iomal
+---
+<<present_speaker "npc_iomal_underfoot">>
+<<if verdict("world.flag_set", "business_iomal_met") == "satisfied">>
+    Iomal: Ah. My client returns. Do mind the counter, it's the only clean thing here.
+<<elseif verdict("world.flag_set", "business_iomal_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_iomal_met" true>>
+    Iomal: One moment. (He turns a page. Three other arms stamp, polish and pour.)
+    Iomal: Iomal Otto Underfoot. Formerly of the Administration. How may I help my client?
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_iomal__topics>>
+===
+title: business_iomal__topics
+---
+-> Formerly?
+    Iomal: I resigned. The letter was already typed when I arrived, which I call efficient.
+    Iomal: A woman I had been of great use to arranged it. She believed in favors, once.
+    <<jump business_iomal__topics>>
+-> What are you reading?
+    Iomal: The appointments. They have given my old post to a man who *smiles*.
+    Iomal: I give him a year. I gave the last one a year. It has been eleven.
+    <<jump business_iomal__topics>>
+-> What's for sale?
+    Iomal: Everything on that shelf belonged to somebody who was coming right back.
+    <<jump business_iomal__topics>>
+-> Nice tie.
+    Iomal: It isn't required. That is precisely the point of it.
+    <<jump business_iomal__topics>>
+-> Is that your boss?
+    Iomal: He is twenty-three. He asked me what a filing cabinet was.
+    Iomal: I have to ask him if I can leave at five.
+    <<jump business_iomal__topics>>
+-> ‹go›
+===
+title: business_vig
+---
+<<present_speaker "npc_business_vig">>
+<<if verdict("world.flag_set", "business_vig_met") == "satisfied">>
+    Vig: Oh, hey. You good? You good.
+<<elseif verdict("world.flag_set", "business_vig_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_vig_met" true>>
+    Vig: Hey. Vig. This is my place. I've got two others but this one has, like, a vibe.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_vig__topics>>
+===
+title: business_vig__topics
+---
+-> Are you a loan shark?
+    Vig: I'm a *lending platform*. But yeah.
+    <<jump business_vig__topics>>
+-> How's your clerk?
+    Vig: Iomal? He's great. He does eight jobs. He tells me about all of them.
+    Vig: I think he used to be somebody? I should ask. It'd be, like, an hour.
+    <<jump business_vig__topics>>
+-> What's the interest?
+    Vig: Mine? Skating, mostly.
+    <<jump business_vig__topics>>
+-> Do people come back for their things?
+    Vig: Some. I keep the good stuff an extra month. Don't tell anybody, it's bad for the teeth.
+    <<jump business_vig__topics>>
+-> ‹go›
+===
+title: business_zorlack_supplies
+---
+<<present_speaker "npc_ninja_shadow_oni_leader">>
+<<if verdict("world.flag_set", "business_zorlack_supplies_met") == "satisfied">>
+    Zorlack: The nine o'clock pallet left at nine o'clock. I watched it go. I was moved.
+<<elseif verdict("world.flag_set", "business_zorlack_supplies_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_zorlack_supplies_met" true>>
+    Zorlack: You find me at my place of work. I have a hook on the board.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_zorlack_supplies__topics>>
+===
+title: business_zorlack_supplies__topics
+---
+-> How did the interview go?
+    Zorlack: She asked how I deal with interpersonal conflict.
+    Zorlack: I said, "I banish them to the shadow realm." She wrote it down. She underlined it.
+    <<jump business_zorlack_supplies__topics>>
+-> Is it like guarding ships?
+    Zorlack: The goods are staplers. The ambushes are smaller. I have never been happier.
+    <<jump business_zorlack_supplies__topics>>
+-> Have you met Janet?
+    Zorlack: She asked when I was born, and then she *planned* for it. In my clan we do that for funerals.
+    <<jump business_zorlack_supplies__topics>>
+-> Can I help with anything? <<if verdict("encounter.cleared", "business_supplies.takeover") == "not_satisfied">>
+    Zorlack: Yes. A hostile takeover is on the calendar for nine o'clock. I had thought it was a figure of speech.
+    Zorlack: They will come by the loading dock, through that door. I must hold the front, with Rhea. Will you hold the dock?
+    Zorlack: If it goes badly, ring the bell. They always come back for a bell.
+    <<jump business_zorlack_supplies__topics>>
+-> The dock is safe. <<if verdict("encounter.cleared", "business_supplies.takeover") == "satisfied">>
+    <<jump business_zorlack_supplies__offer>>
+-> What comes next?
+    Zorlack: There is a rubric. Six boxes. I have two ticks.
+    Zorlack: I look at them in the evenings.
+    <<jump business_zorlack_supplies__topics>>
+-> ‹go›
+===
+title: business_zorlack_supplies__offer
+---
+Zorlack: I have counted. Four hundred pallets at nine o'clock, and four hundred at ten. Not one stapler is missing.
+Zorlack: (He takes out the rubric. He ticks "defends the business". He ticks "delegates". He ticks "meets a deadline", and "gets on with others". He looks at it for a long time.) That is six.
+Zorlack: Rhea made me shipping manager on the spot. And then this came. It is from Slop Solutions. They want an assistant regional manager. They wrote to *me*.
+-> It's what you always wanted.
+    Zorlack: It is. I have read it nine times. It has a paragraph about dental.
+-> What about Janet, and the others?
+    Zorlack: I have written each of them a reference. Janet's is eleven pages. She is making a cake. I believe there will be two.
+-> Take it.
+    Zorlack: I start this afternoon. The atrium, up the stair. The door will be open.
+    Zorlack: I walked out of a dojo and somebody handed me a stapler. That was you. Come and see the chair.
+    <<command "world.set_flag" "business_zorlack_promoted" true>>
+-> Sleep on it.
+    Zorlack: Wise. I shall read it a tenth time.
+===
+title: business_zorlack_slop
+---
+<<present_speaker "npc_ninja_shadow_oni_leader">>
+<<if verdict("world.flag_set", "business_zorlack_slop_met") == "satisfied">>
+    Zorlack: My door is open. I had the door removed.
+<<elseif verdict("world.flag_set", "business_zorlack_slop_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_zorlack_slop_met" true>>
+    Zorlack: Assistant regional manager. (He turns the name plate so you can read it.) They spelled it correctly.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_zorlack_slop__topics>>
+===
+title: business_zorlack_slop__topics
+---
+-> Is it everything you hoped?
+    Zorlack: I have a chair that turns. On my first day I turned it.
+    <<jump business_zorlack_slop__topics>>
+-> What do you do all day?
+    Zorlack: I ask forty people what is in their way. Then I remove it.
+    Zorlack: Mostly it is a form. Once it was a wall.
+    <<jump business_zorlack_slop__topics>>
+-> Do you know what they make here?
+    Zorlack: Slop. A great deal of it. The people who make it are very good people.
+    <<jump business_zorlack_slop__topics>>
+-> Do you miss the old place?
+    Zorlack: I kept a slice of the cake. It is in the second drawer. It is evidence.
+    <<jump business_zorlack_slop__topics>>
+-> ‹go›
+===
+title: business_connie_sultan
+---
+<<present_speaker "npc_business_connie_sultan">>
+<<if verdict("world.flag_set", "business_connie_met") == "satisfied">>
+    Connie: Back again? That's our whole method.
+<<elseif verdict("world.flag_set", "business_connie_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_connie_met" true>>
+    Connie: Welcome to the Loop! Connie Sultan. I consult.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_connie_sultan__topics>>
+===
+title: business_connie_sultan__topics
+---
+-> Who for?
+    Connie: Reed Commend, upstairs. He's lost without us. He says so in his report.
+    <<jump business_connie_sultan__topics>>
+-> Who consults for you?
+    Connie: Cy Kull, across the way. Wonderful firm. They told us to consult.
+    <<jump business_connie_sultan__topics>>
+-> What do you tell Reed?
+    Connie: Whatever Cy told us, in a better typeface.
+    <<jump business_connie_sultan__topics>>
+-> ‹go›
+===
+title: business_reed_commend
+---
+<<present_speaker "npc_business_reed_commend">>
+<<if verdict("world.flag_set", "business_reed_met") == "satisfied">>
+    Reed: As per my last tray.
+<<elseif verdict("world.flag_set", "business_reed_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_reed_met" true>>
+    Reed: Reed Commend. You'll want to take the tray up. Everyone does. It goes round.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_reed_commend__topics>>
+===
+title: business_reed_commend__topics
+---
+-> What's on the tray?
+    Reed: The report. We add a page. By the time it's back, it's strategy.
+    <<jump business_reed_commend__topics>>
+-> Who's your client?
+    Reed: Phil D. Back, over there. Very demanding. He wants to know what Cy wants.
+    <<jump business_reed_commend__topics>>
+-> Has anyone outside read it?
+    Reed: Outside of what?
+    <<jump business_reed_commend__topics>>
+-> ‹go›
+===
+title: business_phil_d_back
+---
+<<present_speaker "npc_business_phil_d_back">>
+<<if verdict("world.flag_set", "business_phil_met") == "satisfied">>
+    Phil: I've thought about what you said. Say it again, but bluer.
+<<elseif verdict("world.flag_set", "business_phil_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_phil_met" true>>
+    Phil: Phil D. Back. Before you speak: good start.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_phil_d_back__topics>>
+===
+title: business_phil_d_back__topics
+---
+-> What do you do with the report?
+    Phil: I put notes in the margin. There's no margin left. I've asked for a wider report.
+    <<jump business_phil_d_back__topics>>
+-> Who pays for all this?
+    Phil: Cy pays me. Connie pays Cy. Reed pays Connie. I pay Reed.
+    Phil: It's the same forty coins. We're growing at eleven percent.
+    <<jump business_phil_d_back__topics>>
+-> How is that possible?
+    Phil: That's what we've hired Reed to find out.
+    <<jump business_phil_d_back__topics>>
+-> ‹go›
+===
+title: business_cy_kull
+---
+<<present_speaker "npc_business_cy_kull">>
+<<if verdict("world.flag_set", "business_cy_met") == "satisfied">>
+    Cy: Round we go.
+<<elseif verdict("world.flag_set", "business_cy_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_cy_met" true>>
+    Cy: Cy Kull. I founded the first firm. Or the last. It depends where you come in.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_cy_kull__topics>>
+===
+title: business_cy_kull__topics
+---
+-> Did you ever have a real client?
+    Cy: Once. He took our advice. We never saw him again, so we stopped that.
+    <<jump business_cy_kull__topics>>
+-> What does the report say?
+    Cy: It says there should be four of us.
+    <<jump business_cy_kull__topics>>
+-> Could one of you leave?
+    Cy: We asked a consultant.
+    <<jump business_cy_kull__topics>>
+-> ‹go›
+===
+title: business_diracula
+---
+<<present_speaker "npc_paul_diracula">>
+<<if verdict("world.flag_set", "business_diracula_met") == "satisfied">>
+    Diracula: Still waiting.
+<<elseif verdict("world.flag_set", "business_diracula_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_diracula_met" true>>
+    Diracula: Good evening.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_diracula__topics>>
+===
+title: business_diracula__topics
+---
+-> What are you waiting for?
+    Diracula: My claim.
+    <<jump business_diracula__topics>>
+-> What happened?
+    Diracula: A needle. It landed on a circle.
+    <<jump business_diracula__topics>>
+-> Why won't they pay?
+    Diracula: Their model says it can't.
+    Diracula: Mine says it can't not.
+    <<jump business_diracula__topics>>
+-> Is that a lot of money?
+    Diracula: It was priced at zero. I bought plenty.
+    <<jump business_diracula__topics>>
+-> ‹go›
+===
+title: business_ward_count
+---
+<<present_speaker "npc_business_ward_count">>
+<<if verdict("world.flag_set", "business_ward_met") == "satisfied">>
+    Ward: Ah, a returning customer! That's four words. No charge.
+<<elseif verdict("world.flag_set", "business_ward_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_ward_met" true>>
+    Ward: Words! Second-hand words! Ward Count, by the word, by the pound.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_ward_count__topics>>
+===
+title: business_ward_count__topics
+---
+-> Who sells their words?
+    Ward: Everyone, once they've retired. You'd be amazed what an executive has left over. "Leverage". Crates of it.
+    <<jump business_ward_count__topics>>
+-> What's the best thing you have?
+    Ward: "Sorry." It's hardly been used. It came from upstairs.
+    <<jump business_ward_count__topics>>
+-> Does the Patent Troll know?
+    Ward: He owns "synergy". I sell "sinergy". Different word. Ask anyone.
+    <<jump business_ward_count__topics>>
+-> Is it safe down here?
+    Ward: No. Something bad is afoot.
+    -> What is?
+        Ward: Something Bad. Big fellow. Hood.
+    -> A foot?
+        Ward: That's what I said.
+    <<jump business_ward_count__topics>>
+-> Affirmative.
+    Ward: Ooh. Don't say that one near the plaza. He's filed for it.
+    <<jump business_ward_count__topics>>
 -> ‹go›
 ===

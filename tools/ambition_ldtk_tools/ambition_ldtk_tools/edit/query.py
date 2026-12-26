@@ -112,6 +112,9 @@ def collect(
                 identifier = entity.get("__identifier", "<unknown>")
                 if identifier_filter and identifier != identifier_filter:
                     continue
+                # The cards are the backdrop, and there are hundreds in a room.
+                if identifier == "SceneryCard" and not (identifier_filter or iid_filter or field_filters):
+                    continue
                 if field_filters and not _matches_field_filter(entity, field_filters):
                     continue
                 rows.append(

@@ -220,7 +220,8 @@ impl Port for FighterSpecialPort {
 ///   body is not hit, and its side decides whom the strike hurts. `knockback`
 ///   is a share of the victim's feel-tuned launch. `hit_sound` is the cue a
 ///   hit plays (`"player.slash"`); without one, the victim's own hurt sound
-///   plays.
+///   plays. `launch` is where the hit throws, in the same axes as `forward`;
+///   without one, it throws away from the body.
 /// * **Owner** — `ambition_combat::extension::special`, which spawns it as a
 ///   move's own volume (`strike::spawn_body_strike`).
 /// * **Scope** — the body the invocation ran for.
@@ -238,10 +239,11 @@ pub struct BodyStrike {
     pub knockback: f32,
     pub lifetime_s: f32,
     pub hit_sound: Option<String>,
+    pub launch: Option<[f32; 2]>,
 }
 
 impl Port for BodyStrikePort {
-    const KEY: PortKey = PortKey::new("ambition.combat.body_strike", 1);
+    const KEY: PortKey = PortKey::new("ambition.combat.body_strike", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = BodyStrike;
 
@@ -252,6 +254,7 @@ impl Port for BodyStrikePort {
         wire::put_f32(out, v.knockback);
         wire::put_f32(out, v.lifetime_s);
         wire::put_opt(out, v.hit_sound.as_deref(), wire::put_str);
+        wire::put_opt(out, v.launch, wire::put_vec2);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<BodyStrike, WireError> {
@@ -262,6 +265,7 @@ impl Port for BodyStrikePort {
             knockback: r.f32()?,
             lifetime_s: r.f32()?,
             hit_sound: r.opt(|r| r.str().map(str::to_owned))?,
+            launch: r.opt(WireReader::vec2)?,
         })
     }
 }
@@ -693,6 +697,7 @@ mod tests {
                 damage: 9,
                 knockback: 1.2,
                 lifetime_s: 0.15,
+                launch: hit_sound.is_some().then_some([-1.0, -0.4]),
                 hit_sound,
             };
             let mut bytes = Vec::new();

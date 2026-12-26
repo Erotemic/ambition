@@ -1,0 +1,21 @@
+(
+    characters: {
+        // The owner of Surprise Supplies.
+        "npc_business_rhea_ream": (
+            display_name: "Rhea Ream",
+            manifest: "sprites/full/business_rhea_ream_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(154.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Count it. Then count it again.", "Nobody notices a stapler until it's gone."],
+                hall: ["I started with one box of envelopes. I still have it. It's not for sale."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_rhea_ream"),
+        ),
+    },
+)

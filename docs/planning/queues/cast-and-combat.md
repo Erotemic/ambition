@@ -1,6 +1,6 @@
 # Agent 3: cast and combat
 
-**In hand:** Fia's rotational techniques.
+**In hand:** nothing.
 
 **Result:** the fights and companions of the first act are readable, fair and
 different from each other.
@@ -12,14 +12,7 @@ and modules.
 
 ## Items
 
-1. **Fia's rotational techniques**
-   ([combat quality](../game/character-combat-quality.md#fias-rotational-techniques)):
-   a throw that releases behind her, and a timed redirect.
-2. **Settle the open findings of the static review**
-   ([static code review](../static-code-review.md)). Confirm each before you fix it. Start with S104:
-   a stunned body can still use most held items.
-
-Then take a new fight from the owners' pages, or ask.
+None is set. Take a new fight from the owners' pages, or ask.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

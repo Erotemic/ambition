@@ -53,10 +53,19 @@ stronger effects to the same technique.
 
 Sweep the Bench starts close and low. As Fia turns over the lead foot,
 the second contact reaches farther and sends the target outward. Use this
-move to check that the contact changes with the turn. Develop a backward
-throw that releases behind her and a timed redirect that changes the
-direction of incoming motion. Give each a distinct use in play. Keep the
-same timing, reach, and damage for each Smash look.
+move to check that the contact changes with the turn. Keep the same
+timing, reach, and damage for each Smash look.
+
+**Built 2026-12-26** (`movesets/fia.ron`, drawn by `turning_techniques` in
+`_fia_fighter.py`), for each of her looks:
+
+- **Idler Gear** (down special, on the ground) takes a blow on the lead palm
+  and leads the attacker past her, so the two change sides. It does little
+  damage and sends a shot back. A riposte can state where it throws
+  (`launch_dir` of `smash.riposte_strike`).
+- **Flywheel** (back throw) draws the held foe to her hip, turns under them and
+  lets go behind her.
+- Kickstand, which was the down special, is now her down smash.
 
 Sofia's work on rotations gives the techniques their structure. Oiler
 (Euler) teaches Fia the wider mathematics. Show her skill before she
@@ -270,9 +279,8 @@ hit at the chest and their hammer landed 60 units farther out.
 
 On 2026-12-26 the ground attack of 304 fighters was filmed with
 `--combat-overlay`, and the reach of the picture was compared with the live
-box. The large differences are fixed. One is open: Sir Cumference's Compass
-Sweep hits from 0.18 s, and his sword comes down at 0.30 s. The timing is
-tuned for the party of Act Zero, so change the picture and not the move.
+box. The large differences are fixed. When the timing of a move is tuned for a
+fight, as Sir Cumference's Compass Sweep is, change the picture and not the move.
 
 A character must state how it moves (`locomotion` or `locomotion_preset`).
 Without it the game does not register the character, and its moveset is not

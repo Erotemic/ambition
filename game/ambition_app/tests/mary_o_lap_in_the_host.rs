@@ -293,7 +293,7 @@ fn observe_from_inside_the_sim(
 /// sweeps with the same rule.
 #[test]
 fn every_component_in_a_hosted_level_is_registered_derived_or_waived() {
-    for label in ["Mary-O", "Sanic"] {
+    for label in ["Mary-O", "Avecicicic"] {
         let mut app = host_app();
         for _ in 0..8 {
             app.update();
@@ -369,8 +369,8 @@ fn a_warp_pipe_in_the_host_arrives_at_the_start_of_its_level() {
     arrive(&mut app, WARP_ROOM);
 
     // Into the pipe to 1-3: the transit a press on its mouth begins.
-    let pipe = ambition_demo_mary_o::warp_pipes_for_room(WARP_ROOM)
-        .iter()
+    let pipe = ambition_demo_mary_o::warp_pipes(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), WARP_ROOM))
+        .into_iter()
         .find(|pipe| pipe.room == TO)
         .expect("the warp room has a pipe to 1-3")
         .mouth

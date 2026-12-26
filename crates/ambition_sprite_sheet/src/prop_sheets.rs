@@ -109,6 +109,9 @@ pub enum PropOver {
     /// hides what stands in its alcove until a scene brings it forward,
     /// and the player stays in front of it.
     BackdropBodies,
+    /// The room's own actors, and not a player: a counter hides the legs of
+    /// the clerk behind it, and the player who walks past stays in front.
+    Actors,
     /// The whole cast, as a body's enclosure is drawn: a curtain in front
     /// of the stage.
     Cast,

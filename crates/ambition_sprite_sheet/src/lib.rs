@@ -1167,6 +1167,9 @@ impl AuthoredSheetAppExt for App {
             Ok(_) => {}
             Err(message) => panic!("{message}"),
         }
+        let sheets = authored.clone();
+        self.init_resource::<SpriteContent>();
+        self.world_mut().resource_mut::<SpriteContent>().set_registered(&sheets);
         self
     }
 }

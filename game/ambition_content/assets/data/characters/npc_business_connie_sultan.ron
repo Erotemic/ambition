@@ -1,0 +1,21 @@
+(
+    characters: {
+        // She consults for Reed Commend, in the Loop.
+        "npc_business_connie_sultan": (
+            display_name: "Connie Sultan",
+            manifest: "sprites/full/business_connie_sultan_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(171.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Have you considered a framework?"],
+                hall: ["I'd recommend a second hall, to compare with this one."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_connie_sultan"),
+        ),
+    },
+)

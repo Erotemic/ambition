@@ -1036,13 +1036,13 @@ fn pressing_up_under_the_vault_pipe_surfaces_her_on_the_exit_pipe() {
 fn a_warp_tube_authored_outside_1_1_still_warps_her() {
     use ambition_demo_mary_o::ldtk_vocabulary::MaryOPipeMouth;
     use ambition_demo_mary_o::pipe::PipeTransit;
-    use ambition_demo_mary_o::{authored_area_ids, tubes_for_room, LEVEL_1_1_ROOM_ID};
+    use ambition_demo_mary_o::{authored_area_ids, authored_level, pack::PACK, rules::mary_o_rules_of, tubes_of, LEVEL_1_1_ROOM_ID};
     use ambition_platformer2d::engine_core::AabbExt;
 
     let (room, tube) = authored_area_ids()
         .into_iter()
         .filter(|id| id != LEVEL_1_1_ROOM_ID)
-        .find_map(|id| tubes_for_room(&id).first().map(|tube| (id, tube)))
+        .find_map(|id| tubes_of(&authored_level(&mary_o_rules_of(PACK.prepared()), &id)).into_iter().next().map(|tube| (id, tube)))
         .expect(
             "some authored area other than 1-1 draws a warp tube — with none, \
              this test is a check that cannot fail, so the level that had one \

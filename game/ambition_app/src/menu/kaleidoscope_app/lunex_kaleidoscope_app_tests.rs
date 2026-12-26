@@ -159,6 +159,7 @@ fn extra_dev_toggles_flip_their_non_developer_resources() {
                 #[cfg(feature = "portal_render")]
                 portal_camera: None,
                 gravity_requests: None,
+                clock: None,
             },
             id,
             0,
@@ -190,6 +191,7 @@ fn extra_dev_toggles_flip_their_non_developer_resources() {
         portal_camera: None,
         base_gravity: None,
         gravity_room: None,
+        day_time: None,
     });
     let read = |id: DevToggleId| snap.values.iter().find(|(d, _, _)| *d == id).unwrap().1;
     assert_eq!(read(DevToggleId::DebugOverlay), dev_state.debug);
@@ -226,6 +228,7 @@ fn menu_backend_dev_row_cycles_inventory_backend() {
             portal_camera: None,
             base_gravity: None,
             gravity_room: None,
+            day_time: None,
         })
         .values
         .iter()
@@ -250,6 +253,7 @@ fn menu_backend_dev_row_cycles_inventory_backend() {
             #[cfg(feature = "portal_render")]
             portal_camera: None,
             gravity_requests: None,
+            clock: None,
         },
         DevToggleId::MenuBackend,
         0,
@@ -268,11 +272,77 @@ fn menu_backend_dev_row_cycles_inventory_backend() {
             #[cfg(feature = "portal_render")]
             portal_camera: None,
             gravity_requests: None,
+            clock: None,
         },
         DevToggleId::MenuBackend,
         0,
     );
     assert_eq!(backend, InventoryUiBackend::Grid);
+}
+
+/// The day-clock rows show the time and the phase, and each press asks for one
+/// step forward, whichever way it is stepped.
+#[test]
+fn the_day_clock_rows_show_the_time_and_ask_it_to_go_on() {
+    use ambition_platformer2d::menu::map::browser::MapTime;
+    use ambition_platformer2d::time::{ClockAdvanceRequest, DayPhase};
+    struct Asked(Vec<ClockAdvanceRequest>);
+    impl ClockAdvanceSink for Asked {
+        fn ask(&mut self, request: ClockAdvanceRequest) {
+            self.0.push(request);
+        }
+    }
+    let mut dev = ambition_platformer2d::dev_tools::dev_tools::DeveloperTools::default();
+    let mut dev_state = ambition_platformer2d::dev_tools::DeveloperRuntimeState::default();
+    let mut ldtk_reload = ambition_platformer2d::dev_tools::WorldSourceHotReload::default();
+    let mut backend = InventoryUiBackend::default();
+    let mut asked = Asked(Vec::new());
+    for (id, dir) in [(DevToggleId::AdvanceHour, -1), (DevToggleId::AdvanceDayPhase, 0)] {
+        apply_dev_toggle(
+            DevToggleWrite {
+                abilities: None,
+                dev: &mut dev,
+                dev_state: &mut dev_state,
+                ldtk_reload: &mut ldtk_reload,
+                backend: &mut backend,
+                #[cfg(feature = "portal_render")]
+                portal_effect: None,
+                #[cfg(feature = "portal_render")]
+                portal_camera: None,
+                gravity_requests: None,
+                clock: Some(&mut asked),
+            },
+            id,
+            dir,
+        );
+    }
+    assert_eq!(asked.0, vec![ClockAdvanceRequest::Hours(1), ClockAdvanceRequest::NextPhase]);
+
+    let label = |id, day_time| {
+        dev_snapshot(DevToggleRead {
+            abilities: None,
+            dev: &dev,
+            dev_state: &dev_state,
+            ldtk_reload: &ldtk_reload,
+            backend,
+            #[cfg(feature = "portal_render")]
+            portal_effect: None,
+            #[cfg(feature = "portal_render")]
+            portal_camera: None,
+            base_gravity: None,
+            gravity_room: None,
+            day_time,
+        })
+        .values
+        .into_iter()
+        .find(|(row, _, _)| *row == id)
+        .expect("the row is in the snapshot")
+        .2
+    };
+    let evening = Some((MapTime { day: 3, hour: 18, minute: 20 }, DayPhase::Evening));
+    assert_eq!(label(DevToggleId::AdvanceHour, evening), "Day 3, 18:20");
+    assert_eq!(label(DevToggleId::AdvanceDayPhase, evening), "Evening");
+    assert_eq!(label(DevToggleId::AdvanceHour, None), "n/a", "a game with no days");
 }
 
 #[test]
@@ -297,6 +367,7 @@ fn show_hitboxes_selects_the_geometry_providers() {
             #[cfg(feature = "portal_render")]
             portal_camera: None,
             gravity_requests: None,
+            clock: None,
         },
         DevToggleId::ShowHitboxes,
         0,
@@ -317,6 +388,7 @@ fn show_hitboxes_selects_the_geometry_providers() {
         portal_camera: None,
         base_gravity: None,
         gravity_room: None,
+        day_time: None,
     });
     let on = snap
         .values
@@ -1798,6 +1870,7 @@ fn scroll_total_rows(app: &App) -> usize {
         portal_camera: None,
         base_gravity: None,
         gravity_room: None,
+        day_time: None,
     });
     let model = SystemMenuModel::build(settings, &RadioSnapshot::default(), &snap);
     system_rows(&model, Some(SystemMenuEntryId::Developer)).len()

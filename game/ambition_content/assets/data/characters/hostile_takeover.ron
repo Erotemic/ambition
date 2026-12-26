@@ -1,0 +1,33 @@
+(
+    characters: {
+        // A briefcase that has read the terms. It leaps and closes the deal.
+        "hostile_takeover": (
+            display_name: "Hostile Takeover",
+            manifest: "sprites/full/hostile_takeover_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "hostile_takeover_bite",
+            locomotion: Some((run_speed: 172.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 360.0,
+                attack_range: 74.0,
+                patrol_effort: 0.4,
+                chase_effort: 1.0,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "business", "object"],
+            barks: (
+                on_hit: ["Counteroffer!", "That's a breach!"],
+                provoked: ["We're acquiring you."],
+                idle: ["*the locks tick round by one number*"],
+                hall: ["This hall is undervalued.", "We'd keep your name on the door. For a quarter."],
+            ),
+            hall_dialogue_id: Some("hall_hostile_takeover"),
+        ),
+    },
+)

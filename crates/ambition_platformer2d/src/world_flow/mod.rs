@@ -17,7 +17,6 @@ pub use room_transition_assets::{
     room_encounter_characters, RoomAssetManifest,
     RoomAssetReadiness, RoomResidencyOwners,
 };
-pub(crate) use room_transition_assets::{door_is_approached, is_wide, speed_through_the_room};
 pub use room_transition_presentation::{RoomArtReadinessSet, RoomTransitionCoverSet};
 
 /// Install the asset barrier and cover for each visible session.

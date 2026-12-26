@@ -59,6 +59,13 @@ platform:
 The Number 9 is parked, so its wheels and those of its engine are part of its
 picture.
 
+## Stage 4: a car has an outside
+
+**Built 2026-12-26.** The passenger coaches and the Number 9's three loading cars show
+their closed sides. The side of a car fades when a player goes into that car, and comes
+back when the player leaves. It is the `cover` of a prop sheet, so any thing with an
+inside can have one (`assets/data/prop_sheets/README.md`).
+
 ## Not in this plan
 
 - One platform that must drop its rider. There is no field for it: add one when a

@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 from ambition_ldtk_tools.edit.intgrid import value_names
-from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.ldtk import default_sandbox_ldtk
 from ambition_ldtk_tools.ldtk.issues import Issue
 from ambition_ldtk_tools.room_support.issues import room_issues
 from ambition_ldtk_tools.room_model import project as load_project
 from ambition_ldtk_tools.edit.intgrid import find_intgrid_layer
+from ambition_ldtk_tools.ldtk.query import need_level
 
 def _find_repo_root() -> Path:
     cwd = Path.cwd().resolve()
@@ -136,7 +136,7 @@ def _intgrid_stats(layer: dict) -> dict[int, dict[str, object]]:
 
 
 def room_summary(project: dict, level_id: str) -> dict[str, object]:
-    level = find_level(project, level_id)
+    level = need_level(project, level_id)
     fields = {f.get("__identifier"): f.get("__value") for f in level.get("fieldInstances", [])}
     entity_counts: Counter[str] = Counter()
     layer_entity_counts: dict[str, Counter[str]] = defaultdict(Counter)

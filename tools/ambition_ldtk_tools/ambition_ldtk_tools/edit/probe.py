@@ -28,7 +28,6 @@ import sys
 from pathlib import Path
 
 from ambition_ldtk_tools.area_authoring import load_project
-from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.room_support.geometry import (
     PLAYER_BODY,
     PLAYER_DOUBLE_JUMP,
@@ -38,6 +37,7 @@ from ambition_ldtk_tools.room_support.geometry import (
     RoomGeometry,
     gap,
 )
+from ambition_ldtk_tools.ldtk.query import need_level
 
 
 def _columns(rect: Rect) -> list[int]:
@@ -192,7 +192,7 @@ def main(argv=None) -> int:
 
     ldtk = resolve_ldtk(args.ldtk, args.level)
     project = load_project(ldtk)
-    level = find_level(project, args.level)
+    level = need_level(project, args.level)
     if args.iid:
         try:
             chosen = [select(level, {"iid": iid})[0][1] for iid in args.iid]

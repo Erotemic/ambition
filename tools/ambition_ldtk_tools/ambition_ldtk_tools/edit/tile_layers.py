@@ -58,23 +58,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 # iid that bumps the project's `nextUid`.
 from ambition_ldtk_tools.ldtk.ids import alloc_uid
 from ambition_ldtk_tools.area_authoring import allocate_iid  # noqa: E402
-
-
-def find_tileset_def(project: dict, identifier: str) -> dict:
-    for ts in project.get("defs", {}).get("tilesets", []):
-        if ts.get("identifier") == identifier:
-            return ts
-    raise SystemExit(
-        f"tileset '{identifier}' not found in project; use `tileset add` "
-        f"first or check the spelling."
-    )
-
-
-def find_layer_def(project: dict, identifier: str) -> dict | None:
-    for layer in project.get("defs", {}).get("layers", []):
-        if layer.get("identifier") == identifier:
-            return layer
-    return None
+from ambition_ldtk_tools.ldtk.query import find_layer_def, need_tileset
 
 
 def build_tiles_layer_def(
@@ -240,7 +224,7 @@ def main(argv=None) -> int:
         return _fail(f"ldtk file not found: {args.ldtk}")
 
     project = json.loads(args.ldtk.read_text())
-    tileset_def = find_tileset_def(project, args.tileset_identifier)
+    tileset_def = need_tileset(project, args.tileset_identifier)
 
     # Default layer identifier: <Tileset>Tiles, PascalCased. Convert
     # snake_case to PascalCase so `intro_lab` -> `IntroLabTiles`.

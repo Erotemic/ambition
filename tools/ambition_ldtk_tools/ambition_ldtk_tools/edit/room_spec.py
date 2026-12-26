@@ -18,6 +18,7 @@ from ambition_ldtk_tools.ldtk.ids import alloc_uid
 from ambition_ldtk_tools.ldtk.io import load_project
 from ambition_ldtk_tools.edit.camera import autocover_camera
 from ambition_ldtk_tools.edit.entity_layer_rules import DEFAULT_LDTK, ensure_entities_layer_def, ensure_entities_layer_instance, write_project
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_level
 
 def _ron_load(text: str):
     try:
@@ -51,20 +52,6 @@ def load_spec(path: Path) -> dict:
     if path.suffix.lower() == ".json":
         return json.loads(text)
     return _ron_load(text)
-
-
-def find_level(project: dict, level_id: str) -> dict:
-    for level in project.get("levels", []) or []:
-        if level.get("identifier") == level_id:
-            return level
-    raise SystemExit(f"level {level_id!r} not found")
-
-
-def find_entity_def(project: dict, ident: str) -> dict:
-    for ent in project.get("defs", {}).get("entities", []) or []:
-        if ent.get("identifier") == ident:
-            return ent
-    raise SystemExit(f"entity def {ident!r} not found")
 
 
 def layer_by_id(level: dict, ident: str) -> dict:
@@ -111,7 +98,7 @@ def entity_field_instances(entity_def: dict, fields: dict[str, Any]) -> list[dic
 
 
 def add_entity(project: dict, level: dict, ident: str, rect: list[int], fields: dict[str, Any]) -> dict:
-    ent_def = find_entity_def(project, ident)
+    ent_def = need_entity_def(project, ident)
     layer_id = ENTITY_LAYERS.get(ident, "Ambition")
     layer_def = ensure_entities_layer_def(project, layer_id, clone_from="Ambition")
     layer = ensure_entities_layer_instance(project, level, layer_id, dest_def=layer_def, clone_from="Ambition")
@@ -141,7 +128,7 @@ def compile_spec(project: dict, spec: dict, *, dry_run: bool = False) -> list[st
     level_id = spec.get("level") or spec.get("identifier")
     if not level_id:
         raise SystemExit("room spec requires level")
-    level = find_level(project, str(level_id))
+    level = need_level(project, str(level_id))
     report: list[str] = [f"compile room spec for {level_id}"]
     for item in spec.get("intgrid", []) or []:
         layer_id = item.get("layer", "Collision")

@@ -35,19 +35,7 @@ from ambition_ldtk_tools.area.plan import (
     AreaPatchPlan,
     ReplaceExistingLevelOp,
 )
-
-
-def find_entity_def(project: dict, identifier: str) -> dict:
-    for ed in project["defs"]["entities"]:
-        if ed.get("identifier") == identifier:
-            return ed
-    known = sorted(e["identifier"] for e in project["defs"]["entities"])
-    suggestion = _closest_match(identifier, known)
-    msg = f"unknown entity identifier '{identifier}'."
-    if suggestion:
-        msg += f" Did you mean '{suggestion}'?"
-    msg += " Known identifiers: " + ", ".join(known)
-    raise SystemExit(msg)
+from ambition_ldtk_tools.ldtk.query import find_layer_def, find_level, need_entity_def, need_layer_def
 
 
 def _closest_match(name: str, candidates: list[str]) -> str | None:
@@ -83,32 +71,10 @@ def _closest_match(name: str, candidates: list[str]) -> str | None:
     return None
 
 
-def find_level(project: dict, level_id: str) -> dict | None:
-    """Locate a level by `identifier`. Returns `None` if missing."""
-    for lev in project.get("levels", []):
-        if lev.get("identifier") == level_id:
-            return lev
-    return None
-
-
 def find_layer_in_level(level: dict, layer_identifier: str) -> dict | None:
     for layer in level.get("layerInstances", []):
         if layer.get("__identifier") == layer_identifier:
             return layer
-    return None
-
-
-def find_layer_def(project: dict, identifier: str) -> dict:
-    for ld in project["defs"]["layers"]:
-        if ld.get("identifier") == identifier:
-            return ld
-    raise SystemExit(f"missing layer def '{identifier}' in project")
-
-
-def find_layer_def_optional(project: dict, identifier: str) -> dict | None:
-    for ld in project["defs"]["layers"]:
-        if ld.get("identifier") == identifier:
-            return ld
     return None
 
 
@@ -120,7 +86,7 @@ def ensure_intgrid_layer_def(project: dict, identifier: str, doc: str, values: l
 
     Returns the layer def. Idempotent: if the def already exists, returns it
     without modifying the project."""
-    existing = find_layer_def_optional(project, identifier)
+    existing = find_layer_def(project, identifier)
     if existing is not None:
         return existing
 
@@ -222,17 +188,17 @@ def ensure_label_layer(project: dict) -> int:
     too. Returns how many labels moved. Idempotent."""
     identifier, tag, kinds, uid = LABEL_LAYER
     layers = project["defs"]["layers"]
-    if find_layer_def_optional(project, identifier) is None:
+    if find_layer_def(project, identifier) is None:
         if any(ld.get("uid") == uid for ld in layers):
             raise SystemExit(f"layer uid {uid} is taken in this project")
-        template = find_layer_def(project, "AmbitionCameras")
+        template = need_layer_def(project, "AmbitionCameras")
         layer_def = dict(template, identifier=identifier, uid=uid, requiredTags=[tag], excludedTags=[],
                          doc="Annotations (DebugLabel). Hide this layer to see the room.")
         layers.insert(layers.index(template) + 1, layer_def)
     for ed in project["defs"]["entities"]:
         if ed.get("identifier") in kinds and tag not in (ed.get("tags") or []):
             ed["tags"] = [*(ed.get("tags") or []), tag]
-    main = find_layer_def(project, "Ambition")
+    main = need_layer_def(project, "Ambition")
     if tag not in (main.get("excludedTags") or []):
         main["excludedTags"] = [*(main.get("excludedTags") or []), tag]
     order = [ld["identifier"] for ld in layers]
@@ -646,7 +612,7 @@ def build_entity_instance(
     level_world_y: int = 0,
 ) -> dict:
     identifier = ent_spec["type"]
-    ent_def = find_entity_def(project, identifier)
+    ent_def = need_entity_def(project, identifier)
     px = ent_spec.get("px")
     if px is None:
         raise SystemExit(f"entity '{identifier}' missing required 'px'")
@@ -814,8 +780,8 @@ def build_level(project: dict, spec: dict) -> dict:
     fill = spec.get("fill_collision", "empty")
     csv = make_intgrid_csv(c_wid, c_hei, fill)
 
-    collision_def = find_layer_def(project, "Collision")
-    ambition_def = find_layer_def(project, "Ambition")
+    collision_def = need_layer_def(project, "Collision")
+    ambition_def = need_layer_def(project, "Ambition")
 
     level_iid, level_uid = allocate_iid(project, level_id)
     collision_iid, _ = allocate_iid(project, "Collision")
@@ -985,7 +951,7 @@ def build_level(project: dict, spec: dict) -> dict:
     if climbable_cells:
         climbable_def = ensure_climbable_layer_def(project)
     else:
-        climbable_def = find_layer_def_optional(project, "Climbable")
+        climbable_def = find_layer_def(project, "Climbable")
 
     layer_instances = [collision_layer, ambition_layer]
     if climbable_def is not None:
@@ -1126,7 +1092,7 @@ def place_on_policy_layers(project: dict, level: dict) -> None:
         return
     for entity_type, layer_id in DEFAULT_ENTITY_LAYER_RULES.items():
         moving = [e for e in source["entityInstances"] if e.get("__identifier") == entity_type]
-        dest_def = find_layer_def_optional(project, layer_id)
+        dest_def = find_layer_def(project, layer_id)
         if not moving or dest_def is None:
             continue
         dest = ensure_entities_layer_instance(

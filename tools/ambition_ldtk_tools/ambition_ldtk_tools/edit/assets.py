@@ -17,8 +17,6 @@ from typing import Any
 from ambition_ldtk_tools.edit.entity_layer_rules import DEFAULT_LDTK
 from ambition_ldtk_tools.ldtk import (
     default_sprite_assets_dir,
-    find_entity_def as _find_entity_def_or_none,
-    find_tileset as _find_tileset_or_none,
     load_project,
     png_dimensions,
     rel_to_ldtk,
@@ -37,21 +35,8 @@ from ambition_ldtk_tools.edit.visual_manifest import (
     save_manifest,
     validate_manifest,
 )
+from ambition_ldtk_tools.ldtk.query import need_entity_def, need_tileset
 
-
-
-def find_tileset(project: dict, ident: str) -> dict:
-    ts = _find_tileset_or_none(project, ident)
-    if ts is None:
-        raise SystemExit(f"tileset {ident!r} not found")
-    return ts
-
-
-def find_entity_def(project: dict, ident: str) -> dict:
-    ent = _find_entity_def_or_none(project, ident)
-    if ent is None:
-        raise SystemExit(f"entity def {ident!r} not found")
-    return ent
 
 
 def classify_png(rel: str) -> str:
@@ -142,8 +127,8 @@ def format_catalog(cat: dict[str, Any]) -> str:
 
 
 def link_entity_tile(project: dict, entity_id: str, tileset_id: str, rect: tuple[int, int, int, int]) -> str:
-    ent = find_entity_def(project, entity_id)
-    ts = find_tileset(project, tileset_id)
+    ent = need_entity_def(project, entity_id)
+    ts = need_tileset(project, tileset_id)
     x, y, w, h = rect
     ent["tilesetId"] = int(ts["uid"])
     ent["renderMode"] = "Tile"

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Iterable
 
 from ambition_ldtk_tools.area_authoring import load_project
-from ambition_ldtk_tools.edit.set_field import find_level
+from ambition_ldtk_tools.ldtk.query import need_level
 
 
 def value_names(project: dict, layer_id: str) -> dict[int, str]:
@@ -128,7 +128,7 @@ def _open(args):
 
     args.ldtk = resolve_ldtk(args.ldtk, args.level)
     project = load_project(args.ldtk)
-    level = find_level(project, args.level)
+    level = need_level(project, args.level)
     return project, level, find_intgrid_layer(level, args.layer)
 
 
@@ -191,7 +191,7 @@ def _cmd_paint(args: argparse.Namespace) -> int:
     px, size = _parse_pair(args.px, "px"), _parse_pair(args.size, "size")
     args.ldtk = resolve_ldtk(args.ldtk, args.level)
     tx = LdtkTransaction(args.ldtk, dry_run=args.dry_run, in_place=args.output is None, output=args.output)
-    level = find_level(tx.project, args.level)
+    level = need_level(tx.project, args.level)
     layer = find_intgrid_layer(level, args.layer)
     value = 0 if args.action == "erase" else parse_value(tx.project, args.layer, args.value)
     changed, overwrote = paint_rect(layer, px[0], px[1], size[0], size[1], value)

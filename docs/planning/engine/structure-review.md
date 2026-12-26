@@ -26,6 +26,10 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T9 | medium | small | 90% | One failure exit for a room load |
 | T10 | medium | small | 88% | Share the sheet record |
 | T23 | medium | small | 88% | Let the map cells go after the rooms are built |
+| T25 | medium | small | 90% | Judge the cast one time |
+| T26 | medium | small | 82% | One optional value for the live part of a boss move |
+| T27 | medium | small | 80% | One statement of a melee attack |
+| T28 | medium | small | 80% | One constructor for a native module |
 | T11 | medium | small | 85% | Ask the dispatch which keys a port binds |
 | T12 | medium | medium | 85% | One value for an evade |
 | T13 | medium | medium | 80% | Split the player damage function |
@@ -33,6 +37,8 @@ Most shipping code is in good order: the pass found only about 900 copied lines.
 | T15 | medium | medium | 80% | Hold a seen body one time |
 | T16 | medium | medium | 80% | One condition of a body for its step |
 | T24 | medium | medium | 78% | Hash the world one time, not at each session start |
+| T29 | small | small | 80% | Read the way home from the effect of the move |
+| T30 | small | small | 85% | One map for each set with one key |
 | T17 | small | small | 92% | Do no work for a closed map |
 | T18 | small | small | 80% | One row for each member of a crowd |
 | T19 | small | small | 80% | One name for a boss's minion |
@@ -463,3 +469,86 @@ sessions of one process. The kept text has readers only in the extension and rel
 that digest in the section, and make the total from the digests of the sections. ⛔ A
 reload must replace the digest with the rooms. The fingerprint changes one time, so raise
 `CONTENT_FINGERPRINT_SCHEMA_VERSION`. Measure a session start first.
+
+## T25. Judge the cast one time
+
+`crates/ambition_characters/src/actor/character_catalog/registry.rs`.
+
+**Now:** `from_prepared` says "no second validation: the compiler already refused
+everything". Then `register` runs `validator::validate` on the same rows, and `assemble` runs
+it on the joined cast. The hub registers five casts, and each registration assembles all of
+them again, so the 1,059 characters of Ambition are judged about six times and copied about
+ten times at each launch. The whole cast is also written as RON text, for one equality test.
+
+**Steps, all in this file:**
+
+1. Delete `CharacterCatalogFragment::validate`: the fields are private, and both
+   constructors already establish it.
+2. Delete `source_ron` and compare `catalog`.
+3. In `assemble`, ask only what a join can break: one display name with two owners.
+4. Later, and only if a measurement asks for it: assemble one time, at the preparation
+   barrier.
+
+`BossCatalogFragment` has the same pair. ⛔ Keep its check of a birth kit, which comes after
+construction.
+
+## T26. One optional value for the live part of a boss move
+
+`game/ambition_content_modules/src`: seven conductors and `gnu_ton/conductor.rs`.
+
+**Now:** each record has `part_move` (0 for none), `part_striking`, `part_t`, `part_dur`
+and `last_remaining`, with a `part` and `set_part` pair of about 28 lines. Three modules
+write the test for a new part by hand, and four use `entered_from`.
+
+**Better:** `record_value! { pub struct LivePart; .. }` beside `BossMovePhase`, one
+`part: Option<LivePart>` in each record, and one `follow(&mut part, live, dt) -> bool`. The
+SDK has both parts already. Each schema revision goes up by one; the records are not saved.
+Do this with T8.
+
+## T27. One statement of a melee attack
+
+`character_catalog/entry.rs` (`MeleePreset`, `MoveStylePreset`, `SpecialPreset`),
+`prepared/action_presets.rs`, `brain/action_set/mod.rs`.
+
+**Now:** the presets write six of the eight melee variants again, with all 35 fields, and
+115 lines copy one to the other. `Batter` and `Riff` were added to one side only, so a
+character file cannot name them.
+
+**Better:** the row holds `MeleeActionSpec`, `MoveStyleSpec` and `SpecialActionSpec`, which
+can already be read from RON. Keep the four short ranged names. ⛔ The authored text must
+not change: read the catalog with `unwrap_variant_newtypes`, and check that shape first.
+
+## T28. One constructor for a native module
+
+`game/*_modules/src`: 47 `ModuleDescriptor` and 58 `EntryDescriptor` literals.
+
+**Now:** 47 times the same `api` and `code` lines, 56 times `replies: Vec::new()`, 45 times
+`IdlePolicy::Invoke`, and 17 times the same closure to read a number. A new field is an edit
+in 49 files.
+
+**Better:** `Entry::new(..)` with defaults, a small macro for the two `env!` calls, and
+`need(path) -> Result<f32, Fault>` on the parameters. The values stay equal, so no digest
+or wire form changes.
+
+## T29. Read the way home from the effect of the move
+
+`crates/ambition_entity_catalog/src/lib.rs` (`recovery_route`, `frame_data`). Eight moves say
+`recovery_route: Some(Teleport(distance: 210.0))` beside an effect with the same distance.
+The builder that kept them equal is not used now, so a tuned distance leaves the computer
+player with the old one. `frame_data` already reads the flyline from its effect: do the same
+for the teleport, the ride and the tether.
+
+## T30. One map for each set with one key
+
+- `characters/src/actor/definition.rs`: `scaled_move_damage`, `scaled_verbs`,
+  `scaled_move_timing` and `scaled_move_knockback` are written together. One
+  `BTreeMap<DamageScale, MovesInScale>`.
+- `boss_encounter/src/catalog.rs`: the four maps of the art of a move, and a fifth that
+  keeps them together. One `BTreeMap<String, MoveArt>` (confidence 72%).
+- `demo_smash/src/sing.rs` and `paralysis.rs`: the rule "press buttons to get out" is
+  written four times and its list of buttons three times. One `ActorControlFrame::mashed`
+  and one system for the four timers.
+- `ambition_app/src/app/setup_systems.rs`: `setup_host_presentation_system` is written two
+  times, and one line differs. Put the `cfg` on that line.
+- `extension_rhai/src/declare.rs` (`initial_of`): a converter that the SDK has already
+  (`value_from_script`), and the two differ for whole numbers.

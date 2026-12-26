@@ -11,7 +11,7 @@ page. The review of 2026-12-24 (S1 to S72) is settled and is in Git.
 **Not read:** test modules, most data tables, dialogue, maps, generated art and
 the submodules.
 
-**S81 to S91** come from a second pass of the same day: the commits up to `936d2ee117`,
+**S81 to S103** come from a second pass of the same day: the commits up to `936d2ee117`,
 and older code that no review had opened. [Review coverage](review-coverage.md) says
 what is still unread. The structure findings of that pass are in the
 [structure review](engine/structure-review.md).
@@ -37,6 +37,18 @@ what is still unread. The structure findings of that pass are in the
 | S89 | low | 85% | open | Star contact throws along the screen, not along the side of the victim |
 | S90 | low | 85% | open | The live art reload loses the images of the first of two changes |
 | S91 | low | 95% | open | A scene, a switch and a dialogue ask their conditions of the whole world, not of their room |
+| S92 | medium | 90% | open | A music registry older than a boss file stops the game at start |
+| S93 | medium | 88% | open | A special move with values that make it useless is admitted |
+| S94 | medium | 87% | open | A project's own dialogue is never played |
+| S95 | medium | 85% | open | The portal gun fires for a stunned body, and aims wrong under turned gravity |
+| S96 | low | 97% | open | A new entity layer shares its tag lists with the layer that it copies (run) |
+| S97 | low | 98% | open | `space_debug_labels` rewrites a world when it says "file unchanged" (run) |
+| S98 | low | 93% | open | A misspelt key in a script's `declare()` is ignored |
+| S99 | low | 93% | open | A sideways scroll moves the lift's number display |
+| S100 | low | 92% | open | TwinTrack draws its plaza in simulation coordinates |
+| S101 | low | 94% | open | TwinTrack's Photon Fox jumps through space at each hit |
+| S102 | low | 90% | open | TwinTrack's light tag says "MISSED" after one refused shot, and its phase can go back |
+| S103 | low | 75% | open | A boss that the hall brings back keeps the memory of its last fight |
 
 ## Findings
 
@@ -366,6 +378,146 @@ say. In the trigger, change `break` to `continue`.
 **Confirm:** Two live copies of the barn room: break the door in one and read the answer of
 the scene in the other.
 
+### S92. A music registry older than a boss file stops the game at start
+
+Static only. Confidence 90%. `crates/ambition_content_pack/src/lib.rs` (reference
+resolution), `game/ambition_content/src/pack.rs` (`boot_pack`).
+
+A pull brings a boss whose `music_phase1` names a new track, and the checkout has
+rendered its music before. The registry is there, so the compiler has some
+`music_track` ids and reports an error for the new one. `boot_pack` then panics. With no
+registry at all, the same pull starts with a warning.
+
+Commit `b4d379bea9` made a stale registry a warning for rooms, encounters and boss
+phases, but the compiler refuses the boss phases before that code runs.
+
+**Direction:** An unresolved reference is a warning when each source that defines its kind
+is generated, not only when all of them are absent. The `advisory` argument, which only
+the art report uses, can then go.
+
+**Confirm:** Compile the shipped pack with a registry of one track: it must pass with a
+warning.
+
+### S93. A special move with values that make it useless is admitted
+
+Static only. Confidence 88%. `game/ambition_fighter_specials/src/lib.rs`,
+`crates/ambition_platformer2d_runtime/src/combat_schedule.rs`,
+`crates/ambition_entity_catalog/src/smash_*.rs`.
+
+The rules are `assert!`s in the Rust builders (`author_tether_pull`,
+`author_homing_dash` and others). The moves are RON now, and no shipped move file goes
+through a builder. The compiler checks only the shape (`check_hydrates`). So a tether that
+lets go before it arrives, a homing cone of 0 degrees or a counter with no window compiles
+and does nothing. All shipped values obey the rules today.
+
+**Direction:** Move each rule to a `problems()` on the parameters, as
+`SteeredBoltParams` has it, and use it in the offer. Then delete the builders that only
+tests call.
+
+**Confirm:** Compile a move with `"uses": 0` in `smash.place_spring`.
+
+### S94. A project's own dialogue is never played
+
+Static only. Confidence 87%. The project road and live authoring; the installed game is
+not affected. `game/ambition_content/src/dialogue/yarn.rs` (`yarn_files`),
+`story_links.rs`, `content_validation.rs`.
+
+`yarn_files` reads `pack::shipped()`, not the pack that the App selected. A project with
+its own `yarn_dialogue` compiles and its dialogue ids pass the check, but the talk finds no
+node. Also, a content reload compares the story with the dialogue of process start: add a
+flag to a `.yarn` file and a quest step that waits for it, and the reload is refused until
+a restart.
+
+**Direction:** `yarn_files(pack)`, with the shipped files when the pack states none. Give
+the same pack to `dialogue_set_flags` and to `Story::of`.
+
+**Confirm:** Select a pack with one more Yarn file and look for its node in the project.
+
+### S95. The portal gun fires for a stunned body, and aims wrong under turned gravity
+
+Static only. Confidence 85% for the stun, 88% for the aim.
+`game/ambition_content/src/portal/input_adapter.rs`, `fire_adapter.rs`.
+
+The gun reads the raw input of the seat. The other held items read `ActorControl`, which
+`apply_post_hit_input_gates` clears for a stunned body. Neither system tests for a body
+that is stunned, held or out of play. `pick_aim` also uses world X for the facing: on a
+ceiling with a neutral stick the shot goes behind the body. It ignores the player's aim
+settings too.
+
+**Direction:** Read the press from `ActorControl`, and aim with `ability_aim_world`. One
+change settles both, and `pick_aim` goes away. Keep the rule that an accepted shot spends
+the press.
+
+**Confirm:** Gravity (0, -1), facing 1, neutral stick: `aim.x` must be negative. A body in
+hitstun must write no `FirePortalGenerator`.
+
+### S96. A new entity layer shares its tag lists with the layer that it copies
+
+**Run:** the reviewer called the function. Confidence 97%.
+`tools/ambition_ldtk_tools/ambition_ldtk_tools/ldtk/layers.py`
+(`ensure_entities_layer_def`).
+
+`dict(template)` is a shallow copy, so both layers have the same `requiredTags` and
+`excludedTags` lists. After `layer apply-entity-rules` with a new layer, LDtk refuses the
+entity on both. **Direction:** `copy.deepcopy(template)`. **Confirm:** apply the operation
+to a project with one Entities layer and read both `excludedTags`.
+
+### S97. `space_debug_labels` rewrites a world when it says "file unchanged"
+
+**Run** on a copy of `boss.ldtk`: 15,252 lines became 75,535. Confidence 98%.
+`tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/space_debug_labels.py`. No data is lost,
+but the diff hides each real edit. **Direction:** Use `LdtkTransaction`, as the other
+commands do. **Confirm:** run it on a world with no overlap and compare the bytes.
+
+### S98. A misspelt key in a script's `declare()` is ignored
+
+Static only. Confidence 93%. `crates/ambition_extension_rhai/src/declare.rs`
+(`descriptor`, `schema_of`, `fields_of`). `attachement: "session"` gives a record for each
+body, with no message. The other tables of a script refuse an unknown key. No shipped
+script has the fault. **Direction:** give the `map` helper the keys that it may have.
+**Confirm:** a table with `attachement` must be an error that names the key.
+
+### S99. A sideways scroll moves the lift's number display
+
+Static only. Confidence 93%. `game/ambition_content/src/presentation/hotel_express.rs`.
+`0.0_f32.signum()` is 1.0 in Rust, so a wheel event with no `y` counts as one line.
+**Direction:** skip `y == 0.0`. **Confirm:** an event with `x: 1.0, y: 0.0` must leave
+`presses.scroll` at 0.
+
+### S100. TwinTrack draws its plaza in simulation coordinates
+
+Static only. Confidence 92%; no frame was seen. The demo is parked, so the severity is
+low. `game/ambition_demo_twintrack/src/observatory.rs`. World positions go straight into
+`Transform`, but the engine draws bodies and the camera through `world_to_bevy`. The
+markers, the clocks and the aim line are 720 px right and 450 px up of the true place, and
+mirrored. **Direction:** one `lab_point(pos, z)` for each drawable, and correct the sign of
+the stick aim (`lib.rs`) in the same change. **Confirm:** with the traveler at `LAB_POS`,
+the marker and the camera must be at one position.
+
+### S101. TwinTrack's Photon Fox jumps through space at each hit
+
+Static only. Confidence 94%. `game/ambition_demo_twintrack/src/chase_beacon.rs`. The angle
+is the speed times the time since the session began, and a hit changes the speed for all of
+that time: 810 px in one tick after 90 s. **Direction:** at a hit, keep the time and the
+angle, and count from there. **Confirm:** the fox moves less than `c * dt` over a hit.
+
+### S102. TwinTrack's light tag says "MISSED" after one refused shot, and its phase can go back
+
+Static only. Confidence 90% and 78%. `game/ambition_demo_twintrack/src/lib.rs`. A press in
+the cooldown counts as an attempt, and the HUD compares attempts with hits. A signal that
+arrives late also writes the phase without a look at it, so `Complete` can become
+`Reunion`. **Direction:** keep the result of the last shot, and change a phase only from
+the phase before it. **Confirm:** press two times in the cooldown, hit, and read the HUD.
+
+### S103. A boss that the hall brings back keeps the memory of its last fight
+
+Static only. Confidence 75%. `game/ambition_content_modules/src`: `trex`, `hunny`, `fsm`,
+`wolfenstein`, `inugami`. The life switch puts the body back but keeps the record of the
+module, so a T-rex that died in a charge runs at you with no warning. `mockingbird` and
+`supreme_leader` reset by hand. It needs two live rooms. **Direction:** let the revive drop
+the records of the body in the extension host, and remove the two resets by hand.
+**Confirm:** `charging: Some(0.1)`, one tick dead, one alive: `charging` must be `None`.
+
 ## Leads
 
 Weak points that were not traced to the end.
@@ -402,3 +554,6 @@ Weak points that were not traced to the end.
 - 45%: `actor.playing_move` is true for a driven body in any live room.
 - 35%: `PortalCameraContinuityHostView` is one resource for all views; with two local views
   the last writer wins.
+- 40%: `ActorPhaseState::notify_external` drops a gate that arrives in `transition_lock`.
+- 35%: `project_combat_rules` writes `RoomCombatTuning` on each tick, so its change
+  detection is always true.

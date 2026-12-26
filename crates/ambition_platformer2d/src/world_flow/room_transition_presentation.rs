@@ -433,11 +433,18 @@ fn drive_room_transition_presentation(
         let owner = owner_for(sequence);
         if !runtime.entries.contains_key(&sequence) {
             let target = surfaces.target(&active_snapshot);
+            let held_view = held_ready.as_ref().filter(|ready| ready.get()).and_then(|_| surfaces.view(target));
+            let style = styles.resolve(&active_snapshot.source_room_id, active_snapshot.target_room_id());
+            let style = if held_view.is_some() { style } else { style.without_hold() };
             let mut from_coverage = 0.0f32;
-            for (entity, cover, previous_target) in &mut covers {
+            for (entity, cover, previous_target) in &covers {
                 if previous_target.copied().unwrap_or(TransitionSurface::Display) == target {
-                    from_coverage = from_coverage.max(cover.coverage());
-                    commands.entity(entity).despawn();
+                    // A held picture is of the world, without the colour that a
+                    // cover still has over it: that cover goes on lifting.
+                    if !(style.held && cover.is_lifting() && !cover.holds()) {
+                        from_coverage = from_coverage.max(cover.coverage());
+                        commands.entity(entity).despawn();
+                    }
                     if let Some(previous) = transitions.retire_presentation(cover.sequence) {
                         loads.retire(&previous.barrier.load_id);
                     }
@@ -445,9 +452,6 @@ fn drive_room_transition_presentation(
                     presentation.write(LoadPresentationCommand::Cancel { owner: owner_for(cover.sequence) });
                 }
             }
-            let held_view = held_ready.as_ref().filter(|ready| ready.get()).and_then(|_| surfaces.view(target));
-            let style = styles.resolve(&active_snapshot.source_room_id, active_snapshot.target_room_id());
-            let style = if held_view.is_some() { style } else { style.without_hold() };
             let mut spec = experience(&config);
             if style.held {
                 spec.reveal_after = spec.reveal_after.max(HELD_REVEAL_AFTER);

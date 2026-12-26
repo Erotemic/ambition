@@ -123,6 +123,9 @@ Use `--tracy-runtime-memory-mib N` to set another combined budget, or `0` to
 disable these scopes. If the user memory manager is unavailable, the Tracy
 launch is skipped; a paired command still runs the native pass.
 `tracy-runtime-memory.txt` records the limits, scope names, and scope results.
+`tracy-game-memory.csv` records the RAM of the game scope every 5 seconds.
+The profiler sets `TRACY_SYMBOL_OFFLINE_RESOLVE=1`, so the Tracy client does not
+load the debug information of the game. Set it to `0` to get named call stacks.
 
 The collector's requested save threshold is 10% of system RAM by default;
 `--tracy-memory-percent N` changes it. This is a percentage, not a MiB count.
@@ -982,6 +985,11 @@ scripts/measure/profile_desktop.sh --autoplay --duration 120   # a bundle, scena
 scripts/measure/profile_desktop.sh --autoplay --duration 300 --uncapped --tracy-and-no-tracy
 ./run_game.sh --autoplay profiling                     # just watch it
 ```
+
+A windowed capture holds the screen awake from before the build until the
+script ends. Do not lock the screen or hide the window: the game can stop
+drawing. The summary marks a timed run that stopped drawing as incomplete, and
+the ledger refuses it.
 
 `--autoplay` sets `AMBITION_AUTOPLAY=ambition` and
 `AMBITION_BOOT_ROUTE=ambition_gameplay` (an explicit value wins). The

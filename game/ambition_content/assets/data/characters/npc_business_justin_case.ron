@@ -1,0 +1,21 @@
+(
+    characters: {
+        // An insurer, on Exchange Street.
+        "npc_business_justin_case": (
+            display_name: "Justin Case",
+            manifest: "sprites/full/business_justin_case_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(176.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Falling pianos are extra.", "You look insurable."],
+                hall: ["This exhibit is covered for fire, flood and applause."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_justin_case"),
+        ),
+    },
+)

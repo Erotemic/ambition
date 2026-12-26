@@ -244,6 +244,16 @@ npc_business_records_clerk
 npc_business_professor
 npc_quison
 loan_shark
+npc_business_janet
+npc_business_rhea_ream
+npc_business_moira_volume
+npc_business_justin_case
+npc_business_kay_note
+npc_business_annette_works
+npc_business_art_pryor
+npc_iomal_underfoot
+npc_business_vig
+help_wanted_sign
 patent_troll
 the_footnote
 sasquatch

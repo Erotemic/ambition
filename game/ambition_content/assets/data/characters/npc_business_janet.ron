@@ -1,0 +1,21 @@
+(
+    characters: {
+        // She works in the office of Surprise Supplies, and is Zorlack's friend to be.
+        "npc_business_janet": (
+            display_name: "Janet",
+            manifest: "sprites/full/business_janet_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(166.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["Is it Monday? It feels like a Monday.", "There's cake. It's nobody's birthday. That's the surprise."],
+                hall: ["I sent a card around for you. Everyone signed it. You haven't even started yet."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_janet"),
+        ),
+    },
+)

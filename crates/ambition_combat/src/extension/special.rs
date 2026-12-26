@@ -149,6 +149,11 @@ pub fn lower_body_strikes(
             strike.lifetime_s,
             strike.hit_sound.as_deref().map(ambition_sfx::SfxId::new),
         );
+        if let Some(launch) = strike.launch {
+            commands.entity(struck).entry::<crate::strike::Hitbox>().and_modify(move |mut hit| {
+                hit.launch_dir = Some(crate::strike::HitboxLaunch::OwnerLocal(launch.into()));
+            });
+        }
         if let Some(playback) = own_move.filter(|playback| playback.spec.beats.is_some()) {
             // The note track shows a press on a note. The press hits as the note
             // does: it holds a victim that the note holds, for as long. A launch

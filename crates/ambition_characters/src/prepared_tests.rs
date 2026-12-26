@@ -2437,6 +2437,7 @@ mod nested_effects {
             half_extents: (30.0, 16.0),
             lifetime_s: 0.08,
             hit_sfx: None,
+            launch_dir: None,
         };
         let counter = CounterParams {
             window_s: 0.05,

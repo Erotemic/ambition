@@ -182,7 +182,7 @@ fn a_pipe_ride_leaves_a_recoil_and_another_holders_hold() {
     for _ in 0..90 {
         app.update();
     }
-    let tubes = ambition_demo_mary_o::tubes_for_room(ambition_demo_mary_o::LEVEL_1_1_ROOM_ID);
+    let tubes = ambition_demo_mary_o::tubes_of(&ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), ambition_demo_mary_o::LEVEL_1_1_ROOM_ID));
     let down = tubes.iter().find(|tube| tube.entrance.mouth == MaryOPipeMouth::Up).expect("1-1 has a tube down");
     let mary_o = her(&mut app);
     let size = app.world().get::<ae::BodyKinematics>(mary_o).unwrap().size();

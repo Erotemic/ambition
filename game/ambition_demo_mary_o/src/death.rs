@@ -108,32 +108,22 @@ pub fn voice_her_death(
     subject: Option<
         bevy::prelude::Res<ambition_platformer2d::platformer::markers::ControlledSubject>,
     >,
+    players: bevy::prelude::Query<(), bevy::prelude::With<ambition_platformer2d::platformer::markers::PlayerEntity>>,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
 ) {
-    // filter by VICTIM, not "the last death". This used to take whatever died most recently
-    // and apply it to the controlled subject, which is right only while one body can die at
-    // all.
     let mine = subject.as_deref().and_then(|subject| subject.0);
-    let Some(death) = deaths
-        .read()
-        .filter(|death| mine.is_none_or(|body| death.victim == body))
-        .last()
-        .cloned()
-    else {
-        return;
-    };
-    match mine {
-        // H2: hers. The cue belongs to the body that died.
-        Some(body) => sfx.write_for(
-            body,
-            ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos },
-        ),
-        // I3: the COURSE, not the session. A shell host's session provider is the
-        // launcher, which does not author this cue.
-        None => sfx.write_from(
-            crate::provider::MARY_O_EXPERIENCE,
-            ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos },
-        ),
+    for death in deaths.read() {
+        if mine == Some(death.victim) || players.contains(death.victim) {
+            // H2: the cue belongs to the body that died: hers, or a second player's.
+            sfx.write_for(death.victim, ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos });
+        } else if mine.is_none() {
+            // I3: the COURSE, not the session. A shell host's session provider is the
+            // launcher, which does not author this cue.
+            sfx.write_from(
+                crate::provider::MARY_O_EXPERIENCE,
+                ambition_platformer2d::sfx::SfxMessage::Reset { pos: death.pos },
+            );
+        }
     }
 }
 

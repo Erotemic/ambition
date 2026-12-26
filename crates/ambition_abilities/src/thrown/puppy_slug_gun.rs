@@ -47,6 +47,7 @@ pub fn fire_puppy_slug_gun_system(
     // `ControlledSubject` is singular by construction, so a possessed body or a
     // second seat holding the same item simply never fired.
     driven: ambition_platformer2d_interaction::DrivenBodies,
+    locks: ambition_combat::attack_support::ActionLocks,
     players: Query<(&ActorControl, &BodyKinematics, &HeldItem)>,
     companions: Query<(), With<SummonedCompanion>>,
     mut effects: MessageWriter<SummonRequest>,
@@ -68,7 +69,7 @@ pub fn fire_puppy_slug_gun_system(
         let c = control.0;
         // Plain Attack summons; Shield+Attack is reserved for throwing the gun away
         // (handled by `throw_held_item_system`), so don't also summon then.
-        if !c.melee_pressed() || c.shield_held() {
+        if !c.melee_pressed() || c.shield_held() || locks.locked(subject) {
             continue;
         }
         if held.spec.id != PUPPY_SLUG_GUN_ID {

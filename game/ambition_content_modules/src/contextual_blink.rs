@@ -200,7 +200,9 @@ pub fn blink_tick_of(s: &mut Blinked, used: &TechniqueUse, foes: &[Foe], reach: 
 /// One tick of level 3. A press within [`DOUBLE_TAP_S`] of the last one
 /// starts the choice (even while the slot cools down); any other press is
 /// level 2's blink. While the slot is held the choice slows the world and the
-/// stick picks the foe; letting go, or [`CHOOSE_MAX_S`], blinks behind it.
+/// stick picks the foe; letting go, or [`CHOOSE_MAX_S`], blinks behind it. A
+/// slot that is not held and was not let go is one that a stun took: the
+/// choice ends with no blink.
 pub fn choose_tick_of(s: &mut Blinked, used: &TechniqueUse, foes: &[Foe], reach: f32, dt: f32) -> BlinkTick {
     if s.choosing {
         let mut out = BlinkTick { arrived: s.arriving, ..BlinkTick::default() };
@@ -218,6 +220,9 @@ pub fn choose_tick_of(s: &mut Blinked, used: &TechniqueUse, foes: &[Foe], reach:
             return out;
         }
         s.choosing = false;
+        if !used.held && !used.released {
+            return out;
+        }
         out.transit = destination_of(&used.user, chosen.map(std::slice::from_ref).unwrap_or(&[]), reach);
         if out.transit.is_some() {
             s.cooldown_s = COOLDOWN_S;

@@ -72,6 +72,12 @@
     // The open car of Sybil & Associates' paternoster: its floor is the
     // platform (`business_associates_props.py`: `CAR_FRAME`, `CAR_SPAN`, `CAR_TOP`).
     "business_paternoster_car": (row: "idle", frame_px: (144.0, 128.0), span_px: (16.0, 128.0), top_px: 104.0),
+    // The lifts of Capital's other firms: a pallet on chains, a slop skip and
+    // the glass lift of the summit's hotel (`LIFT_FRAME` or `SKIP_FRAME`, with
+    // the span and the top, in the `business_*_props.py` that draws each).
+    "business_supply_lift": (row: "idle", frame_px: (160.0, 112.0), span_px: (12.0, 148.0), top_px: 84.0),
+    "business_slop_skip": (row: "idle", frame_px: (176.0, 128.0), span_px: (16.0, 160.0), top_px: 76.0),
+    "business_summit_lift": (row: "idle", frame_px: (144.0, 136.0), span_px: (16.0, 128.0), top_px: 108.0),
     "authority_baggage_lift": (row: "idle", frame_px: (352.0, 104.0), span_px: (24.0, 328.0), top_px: 40.0),
     // The Automaton dimension's glider lifts: the top of the slab IS the
     // platform; a glider steps through its four phases on its front

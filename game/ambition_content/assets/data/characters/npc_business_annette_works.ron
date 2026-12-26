@@ -1,0 +1,21 @@
+(
+    characters: {
+        // A guest of the Perpetual Summit.
+        "npc_business_annette_works": (
+            display_name: "Annette Works",
+            manifest: "sprites/full/business_annette_works_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(168.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "business", "peaceful"],
+            barks: (
+                idle: ["We should get lunch.", "Have we met? We should have."],
+                hall: ["I have four hundred contacts. One of them is me."],
+            ),
+            hall_dialogue_id: Some("hall_npc_business_annette_works"),
+        ),
+    },
+)

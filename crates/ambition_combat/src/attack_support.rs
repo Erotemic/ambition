@@ -93,6 +93,36 @@ pub fn body_action_lock_timer(combat: &ambition_characters::actor::BodyCombat, s
         .max(shield.drop_lag_timer)
 }
 
+/// Which bodies cannot act now, for a system that reads a press off the
+/// control frame itself (a held item, the portal gun). The locks strip only
+/// the movement input, so such a system must ask, as the move start does:
+/// hitstun alone does not refuse.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ActionLocks<'w, 's> {
+    bodies: bevy::prelude::Query<
+        'w,
+        's,
+        (
+            Option<&'static ambition_characters::actor::BodyCombat>,
+            Option<&'static ae::BodyShieldState>,
+            bevy::prelude::Has<crate::death_rules::OutOfPlay>,
+        ),
+    >,
+}
+
+impl ActionLocks<'_, '_> {
+    pub fn locked(&self, body: bevy::prelude::Entity) -> bool {
+        self.bodies.get(body).is_ok_and(|(combat, shield, out_of_play)| {
+            out_of_play
+                || match (combat, shield) {
+                    (Some(combat), Some(shield)) => body_action_lock_timer(combat, shield) > 0.0,
+                    (Some(combat), None) => combat.hard_lock_timer() > 0.0,
+                    (None, _) => false,
+                }
+        })
+    }
+}
+
 /// The two post-hit gates applied to ANY body's FINAL [`ae::InputState`]
 /// (fable review §A2 step 7): the ONE stagger rule, so a knocked actor loses
 /// authority exactly the way the knocked player does — the player's input

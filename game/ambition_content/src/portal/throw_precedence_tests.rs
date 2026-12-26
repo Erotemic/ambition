@@ -62,6 +62,7 @@ fn shield_attack_puts_the_portal_gun_down_like_any_item() {
             ambition_combat::moveset::ActorMoveset::default(),
             control,
             HeldItem::own(gun),
+            ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame::default(),
             PortalGenerator::default(),
         ))
         .id();
@@ -138,6 +139,7 @@ fn one_seats_surroundings_do_not_decide_another_seats_toggle() {
                     },
                     ambition_characters::brain::ActionSet::default(),
                     ActorControl::default(),
+                    ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame::default(),
                     PortalGenerator::default(),
                 ))
                 .id()

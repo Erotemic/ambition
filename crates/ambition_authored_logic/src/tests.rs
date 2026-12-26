@@ -164,7 +164,7 @@ fn a_role_is_the_body_its_invocation_bound() {
     let call = catalog.prepare_line("custody.who_carried @talker").unwrap();
     assert_eq!(call.asked().unwrap().1, &[AuthoredArg::Role("talker".into())]);
 
-    let ConditionOutcome::Unanswerable(unbound) = catalog.ask(app.world(), &call, &ask) else {
+    let ConditionOutcome::Unanswerable(unbound) = catalog.ask(app.world(), &call, None, &ask) else {
         panic!("an unbound role must not be asked");
     };
     assert!(unbound.contains("@talker"), "{unbound}");
@@ -172,9 +172,9 @@ fn a_role_is_the_body_its_invocation_bound() {
     assert!(refused.contains("@talker") && refused.contains("@initiator"), "{refused}");
 
     let to_bob = call.bound(&RoleBindings::default().bind("talker", SimId::placement("bob"))).unwrap();
-    assert!(catalog.ask(app.world(), &to_bob, &ask).is_satisfied());
+    assert!(catalog.ask(app.world(), &to_bob, None, &ask).is_satisfied());
     let to_ann = call.bound(&RoleBindings::default().bind("talker", SimId::placement("ann"))).unwrap();
-    assert!(!catalog.ask(app.world(), &to_ann, &ask).is_satisfied());
+    assert!(!catalog.ask(app.world(), &to_ann, None, &ask).is_satisfied());
     assert_eq!(catalog.prepare_line("custody.who_carried npc_bob").unwrap().asked().unwrap().1, &[AuthoredArg::Name("npc_bob".into())]);
     assert!(catalog.prepare_line("custody.who_carried @").is_err());
 }
@@ -549,7 +549,7 @@ fn a_line_joins_its_questions_with_and_or_or_and_denies_with_not() {
     app.world_mut().spawn(SimId::placement("rope"));
     let catalog = app.world().resource::<ConditionCatalog>().clone();
     let ask = AuthoredAsk::new("probe", "a test");
-    let answer = |line: &str| catalog.ask(app.world(), &catalog.prepare_line(line).unwrap(), &ask);
+    let answer = |line: &str| catalog.ask(app.world(), &catalog.prepare_line(line).unwrap(), None, &ask);
 
     assert!(answer("custody.is_carried placement:axe and not custody.is_carried placement:rope").is_satisfied());
     assert!(!answer("custody.is_carried placement:axe and custody.is_carried placement:rope").is_satisfied());
@@ -562,9 +562,9 @@ fn a_line_joins_its_questions_with_and_or_or_and_denies_with_not() {
 
     // An unbound role cannot be answered, and an `and` with it does not pass.
     let both = catalog.prepare_line("custody.is_carried placement:axe and custody.who_carried @talker").unwrap();
-    assert!(matches!(catalog.ask(app.world(), &both, &ask), ConditionOutcome::Unanswerable(_)));
+    assert!(matches!(catalog.ask(app.world(), &both, None, &ask), ConditionOutcome::Unanswerable(_)));
     let bound = both.bound(&RoleBindings::default().bind("talker", SimId::placement("axe"))).unwrap();
-    assert!(catalog.ask(app.world(), &bound, &ask).is_satisfied());
+    assert!(catalog.ask(app.world(), &bound, None, &ask).is_satisfied());
     assert!(both.asked().is_none());
 
     // `holds` gives each line the same yes, and asks no part after the line is
@@ -581,7 +581,7 @@ fn a_line_joins_its_questions_with_and_or_or_and_denies_with_not() {
         "not custody.who_carried @talker",
     ] {
         let prepared = catalog.prepare_line(line).unwrap();
-        assert_eq!(catalog.holds(app.world(), &prepared, &ask), answer(line).is_satisfied(), "{line}");
+        assert_eq!(catalog.holds(app.world(), &prepared, None, &ask), answer(line).is_satisfied(), "{line}");
     }
     let mut asked = 0;
     let line = catalog.prepare_line("custody.is_carried placement:rope and custody.is_carried placement:axe").unwrap();

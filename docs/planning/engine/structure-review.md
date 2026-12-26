@@ -5,8 +5,8 @@ each other unless they say so. Delete an item when it lands, and delete the page
 all are settled.
 
 **Method: static only.** Nothing was built or measured. The confidence is that the
-change is right to make. Line numbers are of `936d2ee117`. Defects from the same pass
-are in the [static review](../static-code-review-2026-12-26.md).
+change is right to make. Line numbers are of `936d2ee117`. The defects from the same pass
+are settled.
 
 **The common faults:** loose booleans that are copied by hand from one struct to the
 next, one rule written two times, and one fact kept in several lists with one key.

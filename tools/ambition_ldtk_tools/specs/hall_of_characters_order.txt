@@ -191,6 +191,7 @@ npc_hobford_goose
 npc_hobford_anvil
 npc_hobford_gordon
 npc_hobford_duckworth
+npc_hobford_burdock
 npc_hobford_cricket
 npc_hobford_jean_claude
 npc_hobford_bard_mara
@@ -320,6 +321,7 @@ npc_automaton_cafe_keeper
 npc_automaton_neighbour_moore
 npc_automaton_head
 life_spaceship
+scout_ship_of_the_imagination
 cuckoo_clock
 replicator
 replicator_copy
@@ -929,6 +931,13 @@ npc_mode_collapse
 npc_overflow
 npc_gram_reaper
 gram_reaper_basis_node
+gram_reaper_basis_anchor
+gram_reaper_basis_anchor_free
+gram_reaper_basis_anchor_rise
+hylbert_basis_crystal
+hylbert_basis_crystal_free
+hylbert_basis_crystal_level
+hylbert_basis_crystal_rise
 npc_marshal_gallus
 npc_rocq
 npc_giant_gnu_whole
@@ -1125,6 +1134,5 @@ npc_capital_potter
 npc_capital_bookseller
 
 [Additional exhibits]
-gram_reaper_basis_anchor
 farm_hen
 great_puppy_slug

@@ -12,8 +12,8 @@ and modules.
 
 ## Items
 
-1. **Settle the static review** ([page](../static-code-review-2026-12-26.md)): 23
-   findings. Start with S81, S82 and S92. Confirm each one before the fix, and delete it from the page after.
+1. **Four weak points of the static review** ([page](../static-code-review-2026-12-26.md)).
+   None is known to show in the game. Measure the first one.
 
 Then take a new fight from the owners' pages, or ask.
 

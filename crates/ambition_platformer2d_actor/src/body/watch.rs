@@ -78,9 +78,12 @@ impl Alert {
     }
 }
 
-/// Does the body `body` see a body that a participant drives? `None` when
-/// no body is driven.
+/// Does the body `body` see a body that a participant drives? A body with no
+/// health left sees nothing. `None` when no body is driven.
 fn body_sees_a_player(world: &World, body: Entity) -> Option<bool> {
+    if !is_alive(world, body) {
+        return Some(false);
+    }
     let room_of = |entity: Entity| world.get::<InRoomInstance>(entity).map(|at| at.0);
     let mut players = world.try_query_filtered::<(Entity, &ae::BodyKinematics), With<DrivingParticipant>>()?;
     let kinematics = world.get::<ae::BodyKinematics>(body)?;
@@ -98,6 +101,10 @@ fn body_sees_a_player(world: &World, body: Entity) -> Option<bool> {
     )
 }
 
+fn is_alive(world: &World, body: Entity) -> bool {
+    world.get::<ambition_characters::actor::BodyHealth>(body).is_none_or(|health| health.alive())
+}
+
 /// The live bodies of the character `watcher` that no participant drives.
 fn bodies_of(world: &World, watcher: &str) -> Vec<Entity> {
     let Some(mut forms) = world.try_query_filtered::<(Entity, &CharacterForm), Without<DrivingParticipant>>() else {
@@ -106,8 +113,11 @@ fn bodies_of(world: &World, watcher: &str) -> Vec<Entity> {
     forms.iter(world).filter(|(_, form)| form.id() == watcher).map(|(body, _)| body).collect()
 }
 
-/// The alert of one body (see the module page).
+/// The alert of one body (see the module page). A dead one is calm.
 pub fn alert_of(world: &World, body: Entity) -> Alert {
+    if !is_alive(world, body) {
+        return Alert::Calm;
+    }
     if body_sees_a_player(world, body).unwrap_or(false) {
         return Alert::Alarmed;
     }
@@ -158,7 +168,6 @@ pub fn alert_in_room(world: &World, room: LiveRoomInstance) -> Alert {
     bodies
         .iter(world)
         .filter(|(body, at)| at.0 == room && hostile(world, *body))
-        .filter(|(body, _)| !world.get::<ambition_characters::actor::BodyHealth>(*body).is_some_and(|health| !health.alive()))
         .map(|(body, _)| alert_of(world, body))
         .max()
         .unwrap_or(Alert::Calm)

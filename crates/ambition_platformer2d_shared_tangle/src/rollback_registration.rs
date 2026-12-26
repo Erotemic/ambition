@@ -302,6 +302,9 @@ where
         "scope.session",
         |scoped| scoped.0 .0,
     );
+    // The round id comes from the rewound allocator, so it is the same on each
+    // peer.
+    registrar.rollback_component_canonical::<crate::lifecycle::RoundScopedEntity>(OWNER, "scope.round");
     // `InCustodyOf` is reprojected each tick from rollback-authoritative
     // custody and possession state, late in the tick (the item residency step
     // and the body custody projection). Systems that must run before bodies

@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
+
 
 /// The authored effect key.
 pub const RIPOSTE_STRIKE: &str = "smash.riposte_strike";
@@ -87,33 +87,4 @@ impl RiposteStrikeParams {
         }
         problems
     }
-}
-
-/// Author a body-anchored follow-up strike on a move timeline.
-///
-/// # Panics
-///
-/// Panics if `at_s` is after the move duration or the strike payload is invalid.
-pub fn author_cut(mut spec: MoveSpec, at_s: f32, params: RiposteStrikeParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` cuts at {at_s}s but only lasts {}s",
-        spec.id,
-        spec.duration_s,
-    );
-    let problems = params.problems();
-    assert!(
-        problems.is_empty(),
-        "move `{}` authors an unusable cut: {}",
-        spec.id,
-        problems.join("; "),
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: RIPOSTE_STRIKE.to_string(),
-            params: ParamValue::from_typed(&params).expect("riposte-strike params serialize"),
-        }),
-    });
-    spec
 }

@@ -13,6 +13,11 @@ use crate::{
     LaboratoryTwin, TwinTrackCharacter, TwinTrackExperiment, TwinTrackRole, TwinTrackTrajectory,
 };
 
+/// How much faster the light tagger runs after `hits`.
+pub(crate) fn tag_speed_scale(hits: u32) -> f32 {
+    1.0 + 0.15 * hits.min(2) as f32
+}
+
 pub(crate) fn update_twintrack_character_worldlines(
     coordinate_time: Query<&SpacetimeCoordinateTime2d>,
     experiment: Query<&TwinTrackExperiment, With<LaboratoryTwin>>,
@@ -21,10 +26,9 @@ pub(crate) fn update_twintrack_character_worldlines(
     let Ok(time) = coordinate_time.single() else {
         return;
     };
-    let tag_speed_scale = experiment
+    let (tag_speed, tag_lead) = experiment
         .single()
-        .map(|state| 1.0 + 0.15 * state.tag_hits.min(2) as f32)
-        .unwrap_or(1.0);
+        .map_or((1.0, 0.0), |state| (tag_speed_scale(state.tag_hits), state.tag_orbit_lead));
     let t = time.seconds as f32;
     for (character, mut body) in &mut characters {
         match character.trajectory {
@@ -38,13 +42,13 @@ pub(crate) fn update_twintrack_character_worldlines(
                 phase,
             } => {
                 // The light tagger runs faster after each hit it takes.
-                let speed_scale = if character.role == TwinTrackRole::LightTagger {
-                    tag_speed_scale
+                let (speed_scale, lead) = if character.role == TwinTrackRole::LightTagger {
+                    (tag_speed, tag_lead)
                 } else {
-                    1.0
+                    (1.0, 0.0)
                 };
                 let angular_speed = angular_speed * speed_scale;
-                let angle = phase + angular_speed * t;
+                let angle = phase + lead + angular_speed * t;
                 let radial = Vec2::from_angle(angle);
                 body.pos = center + radial * radius;
                 body.vel = Vec2::new(-radial.y, radial.x) * (angular_speed * radius);

@@ -44,7 +44,7 @@ fn story(sim: &ambition_app::Platformer2dSimHarness) -> [bool; 4] {
     use ambition_platformer2d::authored_logic::{AuthoredAsk, ConditionCatalog};
     let catalog = sim.world().resource::<ConditionCatalog>();
     ["story.now west.arrival", "story.now west.walk_to_the_inn", "story.now west.at_the_inn", "story.reached west.arrival"]
-        .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "west")))
+        .map(|line| catalog.holds(sim.world(), &catalog.prepare_line(line).unwrap(), None, &AuthoredAsk::new("test", "west")))
 }
 
 /// A run can begin at each point of the arrival. From the first one it plays
@@ -110,7 +110,7 @@ fn a_run_begins_at_each_milestone_of_act_zero() {
         let mut sim = room_with(&room, data);
         let now = |sim: &ambition_app::Platformer2dSimHarness| {
             let catalog = sim.world().resource::<ConditionCatalog>();
-            catalog.holds(sim.world(), &catalog.prepare_line(&format!("story.now act0.{id}")).unwrap(), &AuthoredAsk::new("test", "act0"))
+            catalog.holds(sim.world(), &catalog.prepare_line(&format!("story.now act0.{id}")).unwrap(), None, &AuthoredAsk::new("test", "act0"))
         };
         assert!(now(&sim), "the run is at act0.{id}");
         let mut played = std::collections::BTreeSet::new();

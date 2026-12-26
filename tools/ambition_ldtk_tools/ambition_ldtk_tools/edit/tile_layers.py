@@ -147,8 +147,9 @@ def add_empty_layer_instance_to_levels(
             for lyr in level.get("layerInstances", [])
         ):
             continue
-        c_wid = level["pxWid"] // grid_size
-        c_hei = level["pxHei"] // grid_size
+        # As LDtk and `tileset paint` count them: a part of a cell is a cell.
+        c_wid = -(-level["pxWid"] // grid_size)
+        c_hei = -(-level["pxHei"] // grid_size)
         layer_iid, _ = allocate_iid(project, identifier)
         empty_layer = {
             "__identifier": identifier,

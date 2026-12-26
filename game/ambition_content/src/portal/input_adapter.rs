@@ -8,8 +8,9 @@
 //!
 //! The gestures of a body that is a [`PortalGenerator`] (it holds the portal
 //! gun):
-//! - `Attack` (no Shield) → fire, with the aim resolved from right-stick / move
-//!   axis / facing;
+//! - `Attack` (no Shield) → fire, aimed as every held item is
+//!   (`ability_aim_world`: aim stick, else move stick, else facing, in the
+//!   body's own frame);
 //! - `Interact` (when no door / NPC claims it) → color toggle.
 //!
 //! Taking the gun up and putting it down are the ordinary held-item road's
@@ -18,27 +19,17 @@
 use ambition_platformer2d_core::ControlButton;
 use bevy::prelude::*;
 
-use ambition_characters::control::{DrivingParticipant, PlayerSlot, SlotControls};
-use ambition_platformer2d_core::{BodyKinematics, ControlFrame};
+use ambition_characters::control::{ActorControl, DrivingParticipant, PlayerSlot, SlotControls};
+use ambition_platformer2d_core::BodyKinematics;
+use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
 use ambition_portal2d::{FirePortalGenerator, PortalGenerator, TogglePortalGenerator};
 use ambition_platformer2d_interaction::InteractSelection;
 
-pub fn pick_aim(control: &ControlFrame, facing: f32) -> Vec2 {
-    let aim = Vec2::new(control.aim_x, control.aim_y);
-    if aim.length() > 0.2 {
-        return aim;
-    }
-    let mv = Vec2::new(control.axis_x, control.axis_y);
-    if mv.length() > 0.2 {
-        return mv;
-    }
-    Vec2::new(if facing >= 0.0 { 1.0 } else { -1.0 }, 0.0)
-}
-
 /// Translate this frame's controller input into portal intents for each
-/// driven body that is a generator. Gestures come from the body's slot, and
-/// aim and origin from its own kinematics: possess an actor holding the gun
+/// driven body that is a generator. The fire comes from the body's own
+/// `ActorControl`, as every held item's does, and the toggle from the body's
+/// slot; a body whose locks take its actions away makes neither. Possess an actor holding the gun
 /// and it fires from that actor, not the vacated home avatar. Runs in the
 /// portal input set so the core fire and toggle see the intents in the same
 /// frame.
@@ -50,7 +41,17 @@ pub fn portal_input_adapter_system(
     slots: Res<SlotControls>,
     // A producer cannot know whether its action will be accepted (the fire is
     // refused for an inactive generator), so it does not spend the press.
-    holders: Query<(Option<&DrivingParticipant>, &BodyKinematics, Option<&ambition_platformer2d_core::DepthPlane>), With<PortalGenerator>>,
+    holders: Query<
+        (
+            Option<&DrivingParticipant>,
+            &BodyKinematics,
+            &ActorControl,
+            &ResolvedMotionFrame,
+            Option<&ambition_platformer2d_core::DepthPlane>,
+        ),
+        With<PortalGenerator>,
+    >,
+    locks: ambition_combat::attack_support::ActionLocks,
     // The seated half of the driven population: the union `DrivenBodies`
     // names, written out here because that `SystemParam` is the actor crate's.
     driven_seats: Query<
@@ -82,9 +83,12 @@ pub fn portal_input_adapter_system(
         }
     }
     for subject in subjects {
-        let Ok((driver, kin, plane)) = holders.get(subject) else {
+        let Ok((driver, kin, acting, frame, plane)) = holders.get(subject) else {
             continue;
         };
+        if locks.locked(subject) {
+            continue;
+        }
         // The gun is not fired from inside a vehicle.
         if plane.is_some_and(|plane| !plane.is_playable()) {
             continue;
@@ -114,9 +118,9 @@ pub fn portal_input_adapter_system(
         // `resolve_portal_fire_intent`, after the generator answers (it refuses
         // one that is not `active`). The gun is a held item with no verb, so
         // the body has no swing for the press to reach either way.
-        if control.pressed(ControlButton::ATTACK) && !control.held(ControlButton::SHIELD) {
+        if acting.0.melee_pressed && !acting.0.shield_held {
             fire.write(FirePortalGenerator {
-                aim: pick_aim(&control, kin.facing),
+                aim: ambition_held_items::ability_aim_world(&acting.0, kin.facing, frame.down()),
                 body: subject,
             });
         }
@@ -143,7 +147,6 @@ pub fn spend_accepted_toggle_presses(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_characters::control::ActorControl;
 
     /// A body driving the gun, with the Attack press on its slot and on its
     /// brain-resolved frame, as a real press arrives: the slot carries the device
@@ -164,6 +167,7 @@ mod tests {
         let mut body = app.world_mut().spawn((
             DrivingParticipant(PlayerSlot::PRIMARY),
             BodyKinematics::default(),
+            ResolvedMotionFrame::default(),
             control,
         ));
         if holding {
@@ -266,6 +270,7 @@ mod tests {
                         ..BodyKinematics::default()
                     },
                     control,
+                    ResolvedMotionFrame::default(),
                     PortalGenerator::default(),
                     ambition_platformer2d_shared_tangle::sim_id::SimId::placement(sim),
                 ))
@@ -331,7 +336,7 @@ mod tests {
             let before = generator.next_color;
             let body = app
                 .world_mut()
-                .spawn((DrivingParticipant(PlayerSlot::PRIMARY), BodyKinematics::default(), generator))
+                .spawn((DrivingParticipant(PlayerSlot::PRIMARY), BodyKinematics::default(), ActorControl::default(), ResolvedMotionFrame::default(), generator))
                 .id();
             app.insert_resource(ControlledSubject(Some(body)));
             app.add_systems(

@@ -362,7 +362,7 @@ fn the_plate_from_its_module_file_throws_as_the_linked_one_does() {
 /// Authoring a silent plate is refused at the seam: a default cue would be
 /// the invisible-ambush state the field exists to end.
 #[test]
-#[should_panic(expected = "announces nothing")]
+#[should_panic(expected = "`vfx` is empty")]
 fn a_plate_authored_with_no_cue_is_refused() {
     let mut silent = params();
     silent.vfx = String::new();

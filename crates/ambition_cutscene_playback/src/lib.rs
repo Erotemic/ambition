@@ -1068,11 +1068,11 @@ pub fn trigger_cutscenes_on_conditions(
                 // Asked before the cast, which looks at each body for each role.
                 let opens = opening.as_ref().is_none_or(|opening| {
                     world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
-                        catalog.holds(world, opening, &AuthoredAsk::new("cutscene", script.id.clone()))
+                        catalog.holds(world, opening, room.map(LiveRoomInstance::from_ordinal), &AuthoredAsk::new("cutscene", script.id.clone()))
                     })
                 });
                 if !opens {
-                    break;
+                    continue;
                 }
                 candidates.push((index, room, cast_roles(script, room, &rooms, &bodies, &objects, false)));
             }
@@ -1092,8 +1092,8 @@ pub fn trigger_cutscenes_on_conditions(
         let holds = match room {
             Some(_) => prepared
                 .bound(&role_bindings(&roles, room))
-                .is_ok_and(|prepared| catalog.holds(world, &prepared, &asked_by)),
-            None => catalog.holds(world, prepared, &asked_by),
+                .is_ok_and(|prepared| catalog.holds(world, &prepared, room.map(LiveRoomInstance::from_ordinal), &asked_by)),
+            None => catalog.holds(world, prepared, None, &asked_by),
         };
         if holds {
             start.push((script.id.clone(), room));
@@ -1190,7 +1190,7 @@ pub fn answer_cutscene_wait(world: &mut World) {
             let holds = world.get_resource::<ConditionCatalog>().is_some_and(|catalog| {
                 let asked = catalog.prepare_line(&line).map_err(|e| e.to_string()).and_then(|call| call.bound(&role_bindings(&roles, key.room)));
                 match asked {
-                    Ok(prepared) => catalog.ask(world, &prepared, &AuthoredAsk::new("cutscene", key.script.clone())).is_satisfied(),
+                    Ok(prepared) => catalog.ask(world, &prepared, key.room.map(LiveRoomInstance::from_ordinal), &AuthoredAsk::new("cutscene", key.script.clone())).is_satisfied(),
                     Err(why) => {
                         warn!("cutscene `{}` waits on `{line}`: {why}", key.script);
                         false

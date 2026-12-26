@@ -34,15 +34,36 @@ pub struct PlaceSpringParams {
     pub rearm_s: f32,
 }
 
+impl PlaceSpringParams {
+    /// Each value that makes the plate useless.
+    pub fn problems(&self) -> Vec<String> {
+        let delay = |field: &str, value: f32| {
+            (value.is_finite() && value >= 0.0, format!("{field} {value} is not a delay: it is finite and not negative"))
+        };
+        crate::broken_rules([
+            delay("arm_s", self.arm_s),
+            delay("rearm_s", self.rearm_s),
+            (self.lifetime_s > 0.0, format!("`lifetime_s` is {}, so the plate is gone when it drops", self.lifetime_s)),
+            (self.uses > 0, "`uses` is 0, so the plate throws nobody".to_owned()),
+            (
+                self.launch.0.abs() + self.launch.1.abs() > 0.0,
+                "`launch` is zero, so the plate throws nobody anywhere".to_owned(),
+            ),
+            (
+                self.half_extents.0 > 0.0 && self.half_extents.1 > 0.0,
+                format!("`half_extents` {:?} give a plate that nobody can step on", self.half_extents),
+            ),
+            (
+                !self.vfx.trim().is_empty(),
+                "`vfx` is empty: a plate draws no sprite of its own, so no player would see it".to_owned(),
+            ),
+        ])
+    }
+}
+
 /// The domain rule for a spring's params, not only "serde can build it".
 pub fn check_place_spring_params(params: &ParamValue) -> Result<(), String> {
-    let typed: PlaceSpringParams = params.hydrate().map_err(|error| error.to_string())?;
-    let problems: Vec<String> = [("arm_s", typed.arm_s), ("rearm_s", typed.rearm_s)]
-        .into_iter()
-        .filter(|(_, value)| !(value.is_finite() && *value >= 0.0))
-        .map(|(field, value)| format!("{field} {value} is not a delay: it is finite and not negative"))
-        .collect();
-    if problems.is_empty() { Ok(()) } else { Err(problems.join("; ")) }
+    crate::check_params(params, PlaceSpringParams::problems)
 }
 
 /// Author a spring placement on a move timeline.
@@ -59,25 +80,8 @@ pub fn author_place_spring(mut spec: MoveSpec, at_s: f32, params: PlaceSpringPar
         spec.duration_s,
     );
     // A plate has no persistent sprite, so placement needs an authored cue.
-    assert!(
-        !params.vfx.trim().is_empty(),
-        "move `{}` drops a plate that announces nothing — a plate draws no \
-         sprite of its own, so a plate with no cue is an object the other player \
-         is never told about",
-        spec.id,
-    );
-    assert!(
-        params.uses > 0,
-        "move `{}` drops a plate with no uses left, which is an invisible object \
-         that costs a recovery",
-        spec.id,
-    );
-    let (lx, ly) = params.launch;
-    assert!(
-        lx.abs() + ly.abs() > 0.0,
-        "move `{}` drops a plate that throws nobody anywhere",
-        spec.id,
-    );
+    let problems = params.problems();
+    assert!(problems.is_empty(), "move `{}` drops an unusable plate: {}", spec.id, problems.join("; "));
     spec.events.push(MoveEvent {
         at_s,
         kind: MoveEventKind::Effect(EffectRef {

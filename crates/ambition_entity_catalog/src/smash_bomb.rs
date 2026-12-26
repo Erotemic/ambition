@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{EffectRef, MoveEvent, MoveEventKind, MoveSpec, ParamValue};
+use crate::ParamValue;
 
 /// The authored effect key. Namespaced like every other smash technique so an
 /// unrecognised key falls through other rulesets untouched.
@@ -57,27 +57,4 @@ pub fn bomb_held_item_refs(effect: &crate::EffectRef) -> Vec<String> {
         .hydrate::<DropBombParams>()
         .map(|params| vec![params.item_id])
         .unwrap_or_default()
-}
-
-/// Author a bomb drop on a move timeline.
-///
-/// # Panics
-///
-/// Panics if `at_s` is after the move duration.
-pub fn author_drop_bomb(mut spec: MoveSpec, at_s: f32, params: DropBombParams) -> MoveSpec {
-    assert!(
-        at_s <= spec.duration_s,
-        "move `{}` drops its bomb at {at_s}s but only lasts {}s, so the bomb \
-         would never appear and the move would spend a recovery to do nothing",
-        spec.id,
-        spec.duration_s,
-    );
-    spec.events.push(MoveEvent {
-        at_s,
-        kind: MoveEventKind::Effect(EffectRef {
-            key: DROP_BOMB.to_string(),
-            params: ParamValue::from_typed(&params).expect("drop-bomb params serialize"),
-        }),
-    });
-    spec
 }

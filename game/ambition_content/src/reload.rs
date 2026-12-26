@@ -2558,9 +2558,16 @@ pub fn register(app: &mut bevy::prelude::App) {
             // `crate::content_watch::yarn`. Only where a project is loaded.
             #[cfg(all(feature = "ui", not(feature = "static_content")))]
             {
+                let pack = crate::pack::select(app.world_mut());
+                // The files are under the root of the pack that states them.
+                let root = if crate::dialogue::yarn::states_dialogue(&pack) && !pack.root.as_os_str().is_empty() {
+                    pack.root.clone()
+                } else {
+                    crate::pack::source_root()
+                };
                 app.insert_resource(crate::content_watch::YarnSourceWatch::new(
-                    crate::pack::source_root(),
-                    crate::dialogue::yarn::yarn_sources().iter().map(|(name, _)| (*name).to_string()),
+                    root,
+                    crate::dialogue::yarn::yarn_files(&pack).iter().map(|file| file.path.clone()),
                 ));
                 app.add_systems(
                     bevy::prelude::Update,

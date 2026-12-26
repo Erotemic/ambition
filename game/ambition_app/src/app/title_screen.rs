@@ -355,12 +355,12 @@ fn show_the_scene_of_the_cursor(
                         position_type: PositionType::Absolute,
                         width: Val::Vw(title_look().layer_vw),
                         aspect_ratio: Some(1.0),
-                        left: layer_left(depth, seconds),
                         // Its middle on the middle of the view.
                         top: Val::Percent(50.0),
                         margin: UiRect::top(Val::Vw(-title_look().layer_vw * 0.5)),
                         ..default()
                     },
+                    UiTransform::from_translation(Val2::new(layer_left(depth, seconds), Val::ZERO)),
                     image,
                     TitleLayer { depth },
                 ));
@@ -374,7 +374,7 @@ fn fade_and_drift_the_scenes(
     mut commands: Commands,
     time: Res<Time>,
     mut scenes: Query<(Entity, &mut TitleScene)>,
-    mut layers: Query<(&ChildOf, &TitleLayer, &mut Node, &mut ImageNode)>,
+    mut layers: Query<(&ChildOf, &TitleLayer, &mut UiTransform, &mut ImageNode)>,
 ) {
     let step = time.delta_secs() / title_look().fade_s;
     for (entity, mut scene) in &mut scenes {
@@ -384,11 +384,12 @@ fn fade_and_drift_the_scenes(
         }
     }
     let seconds = time.elapsed_secs();
-    for (parent, layer, mut node, mut image) in &mut layers {
+    for (parent, layer, mut place, mut image) in &mut layers {
         let Ok((_, scene)) = scenes.get(parent.parent()) else {
             continue;
         };
-        node.left = layer_left(layer.depth, seconds);
+        // A transform moves the picture and starts no layout.
+        place.translation.x = layer_left(layer.depth, seconds);
         image.color = Color::WHITE.with_alpha(smoothstep(scene.shown));
     }
 }

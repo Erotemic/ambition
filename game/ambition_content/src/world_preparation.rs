@@ -309,10 +309,11 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
             }
         };
     if let Err(errors) = validate_breakable_placements(room_set.rooms().iter(), Some(&selected_pack)) {
+        // One bad object does not stop the game (ADR 0040). The content tests
+        // and a reload refuse it.
         for error in errors {
-            eprintln!("{error}");
+            eprintln!("[ambition] warning: {error}");
         }
-        preparation_failed();
     }
     // Room construction checks whether the world can run. The whole-world
     // graph audit is authoring work on unchanged content, so a launch does not

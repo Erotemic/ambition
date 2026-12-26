@@ -515,9 +515,9 @@ pub fn update_player_hud(
         Query<(&mut Text, &mut Visibility, &HudOfView, Option<&HudOfSeat>), With<HudSeatLabel>>,
     )>,
     time: Option<Res<Time>>,
-    // Each purse label's last balance, and the loss it shows and for how
-    // much longer.
-    mut purse_losses: Local<std::collections::HashMap<Entity, (i32, i32, f32)>>,
+    // Each purse label's last body and balance, and the loss it shows and for
+    // how much longer.
+    mut purse_losses: Local<std::collections::HashMap<Entity, (Option<Entity>, i32, i32, f32)>>,
 ) {
     let dt = time.as_deref().map_or(0.0, Time::delta_secs);
     let facts_of = |of: &HudOfView, seat: Option<&HudOfSeat>| {
@@ -573,7 +573,12 @@ pub fn update_player_hud(
     }
     for (label, mut text, of, seat) in &mut labels.p2() {
         if let Some(facts) = facts_of(of, seat) {
-            let (last, loss, left) = purse_losses.entry(label).or_insert((facts.balance, 0, 0.0));
+            let fresh = (facts.body, facts.balance, 0, 0.0);
+            let shown = purse_losses.entry(label).or_insert(fresh);
+            if shown.0 != facts.body {
+                *shown = fresh;
+            }
+            let (_, last, loss, left) = shown;
             if facts.balance < *last {
                 // A purse that drops says by how much: a death's fee, a
                 // purchase. A second drop while one shows adds to it.
@@ -744,6 +749,7 @@ mod tests {
             .world_mut()
             .spawn(ViewHudFacts(ambition_sim_view::PlayerHudFacts {
                 present: true,
+                body: None,
                 hp_current: 3,
                 hp_max: 10,
                 mana: Some(ambition_platformer2d_core::resources::ResourceLevel {
@@ -868,6 +874,7 @@ mod tests {
         let meters = |hp: i32, balance: i32| {
             ViewHudFacts(ambition_sim_view::PlayerHudFacts {
                 present: true,
+                body: None,
                 hp_current: hp,
                 hp_max: 5,
                 mana: None,
@@ -945,6 +952,7 @@ mod tests {
         ));
         let meters = ambition_sim_view::PlayerHudFacts {
             present: true,
+            body: None,
             hp_current: 5,
             hp_max: 5,
             mana: None,
@@ -1023,6 +1031,7 @@ mod tests {
         ));
         let meters = |hp: i32| ambition_sim_view::PlayerHudFacts {
             present: true,
+            body: None,
             hp_current: hp,
             hp_max: 5,
             mana: None,

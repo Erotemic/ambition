@@ -801,7 +801,7 @@ fn composed_quest_ids(
     }
     // A dialogue choice can set a flag (`world.set_flag`): Alice's talk is the
     // one writer of the flag her quest step reads.
-    flags.extend(crate::dialogue::dialogue_set_flags());
+    flags.extend(crate::dialogue::dialogue_set_flags(pack));
     // A cutscene's `SetFlag` beat writes its flag too, and a skip still
     // applies it.
     for script in crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack) {

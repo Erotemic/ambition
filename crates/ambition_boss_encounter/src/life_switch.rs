@@ -54,6 +54,7 @@ pub fn apply_boss_life_switches(
     chests: Query<(Entity, &ambition_combat::BossRewardChest), With<ambition_world_items::containers::ChestFeature>,
     >,
     mut bosses: Query<(
+        Entity,
         &crate::BossConfig,
         &mut crate::BossEncounter,
         &mut ambition_characters::actor::BodyHealth,
@@ -97,6 +98,7 @@ fn set_boss_life(
     chests: &Query<(Entity, &ambition_combat::BossRewardChest), With<ambition_world_items::containers::ChestFeature>,
     >,
     bosses: &mut Query<(
+        Entity,
         &crate::BossConfig,
         &mut crate::BossEncounter,
         &mut ambition_characters::actor::BodyHealth,
@@ -129,9 +131,12 @@ fn set_boss_life(
                 commands.entity(chest).despawn();
             }
         }
-        for (config, mut status, _health, mut cluster_item, mut model) in bosses.iter_mut() {
+        for (body, config, mut status, _health, mut cluster_item, mut model) in bosses.iter_mut() {
             if config.id == target {
                 status.encounter = None;
+                // Its module's memory is of the fight that ended: a charge in
+                // progress, a finale played. A new life starts with none.
+                commands.entity(body).try_insert(ambition_extension_host::BodyRecords::default());
                 // A discrete transit (ADR 0024), not a field write: the
                 // boss leaves wherever it fell, and contacts and the motion
                 // record described that place.
@@ -151,7 +156,7 @@ fn set_boss_life(
             data.set_flag(ambition_encounter::encounter_reward_looted_flag(target), true,
             );
         }
-        for (config, mut status, mut health, _clusters, _model) in bosses.iter_mut() {
+        for (_, config, mut status, mut health, _clusters, _model) in bosses.iter_mut() {
             if config.id == target {
                 health.health.current = 0;
                 if let Some(phase) = status.encounter.as_mut() {

@@ -64,7 +64,7 @@ const PHASES: &[Phase] = &[
 /// The descriptor a `declare()` table declares. Each entry's code is the
 /// script's (`EntryCode::Loaded`).
 pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescriptor, String> {
-    let table = map(table, "declare()")?;
+    let table = keyed(table, "declare()", &["provider", "key", "schemas", "entries"])?;
     let provider = text(&table, "provider", "declare()")?;
     let key = text(&table, "key", "declare()")?;
     let mut schemas = Vec::new();
@@ -101,13 +101,19 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
     let mut entries = Vec::new();
     for (index, entry) in list(&table, "entries")?.iter().enumerate() {
         let at = format!("entries[{index}]");
-        let entry = map(entry, &at)?;
+        let entry = keyed(entry, &at, &[
+            "key", "phase", "trigger", "reads", "writes", "requests", "after", "replies", "limit", "idle",
+        ])?;
         let phase_name = text(&entry, "phase", &at)?;
         let phase = PHASES.iter().find(|p| p.0 == phase_name).cloned().ok_or_else(|| {
             let known: Vec<&str> = PHASES.iter().map(|p| p.0.as_ref()).collect();
             format!("{at}: phase \"{phase_name}\" is not one of {known:?}")
         })?;
-        let trigger = map(entry.get("trigger").ok_or_else(|| format!("{at}: no trigger"))?, &format!("{at}.trigger"))?;
+        let trigger = keyed(
+            entry.get("trigger").ok_or_else(|| format!("{at}: no trigger"))?,
+            &format!("{at}.trigger"),
+            &["port", "selector"],
+        )?;
         let trigger = TriggerBinding {
             port: port(&text(&trigger, "port", &format!("{at}.trigger"))?, &format!("{at}.trigger"))?,
             selector: Name::Owned(text(&trigger, "selector", &format!("{at}.trigger"))?),
@@ -161,7 +167,7 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
 }
 
 fn schema_of(value: &Dynamic, provider: &str, at: &str) -> Result<StateSchema, String> {
-    let table = map(value, at)?;
+    let table = keyed(value, at, &["key", "revision", "attachment", "save", "fields"])?;
     let attachment = match optional_text(&table, "attachment", at)?.as_deref() {
         None | Some("body") => Attachment::Body,
         Some("session") => Attachment::Session,
@@ -198,7 +204,7 @@ fn schema_of(value: &Dynamic, provider: &str, at: &str) -> Result<StateSchema, S
 fn fields_of(values: &[Dynamic], at: &str, depth: usize) -> Result<Vec<FieldDecl>, String> {
     values.iter().enumerate().map(|(n, value)| {
         let at = format!("{at}.fields[{n}]");
-        let field = map(value, &at)?;
+        let field = keyed(value, &at, &["tag", "name", "kind", "initial"])?;
         let kind = kind_dynamic(field.get("kind").ok_or_else(|| format!("{at}: no kind"))?, &at, depth)?;
         let tag = field.get("tag").ok_or_else(|| format!("{at}: no tag"))?
             .as_int().map_err(|t| format!("{at}.tag: expected a number, got {t}"))?;
@@ -317,6 +323,16 @@ fn initial_of(value: &Dynamic, kind: &FieldKind) -> Result<Value, String> {
             }).collect::<Result<_, _>>()?))
         }
     })
+}
+
+/// [`map`] of a table that has only the keys of `known`: a misspelt key would
+/// else leave its default in place with no message.
+fn keyed(value: &Dynamic, at: &str, known: &[&str]) -> Result<Map, String> {
+    let table = map(value, at)?;
+    match table.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(format!("{at}: \"{key}\" is not one of {known:?}")),
+        None => Ok(table),
+    }
 }
 
 fn map(value: &Dynamic, at: &str) -> Result<Map, String> {

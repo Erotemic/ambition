@@ -82,6 +82,16 @@ def layer_by_id(level: dict, ident: str) -> dict:
     raise SystemExit(f"level {level.get('identifier')} has no layer {ident!r}")
 
 
+def entity_at(level: dict, ident: str, rect: list[int]) -> dict | None:
+    """The entity of kind `ident` that already stands at `rect`, if any."""
+    x, y, w, h = map(int, rect)
+    for layer in level.get("layerInstances", []) or []:
+        for entity in layer.get("entityInstances", []) or []:
+            if (entity.get("__identifier"), entity.get("px"), entity.get("width"), entity.get("height")) == (ident, [x, y], w, h):
+                return entity
+    return None
+
+
 def paint_intgrid_rect(layer: dict, rect: list[int], value: int) -> int:
     x, y, w, h = map(int, rect)
     grid = int(layer.get("__gridSize") or 16)
@@ -155,7 +165,9 @@ def compile_spec(project: dict, spec: dict, *, dry_run: bool = False) -> list[st
         layer_id = item.get("layer", "Collision")
         value = item.get("value", item.get("type", "solid"))
         if isinstance(value, str):
-            value = int(value) if value.isdigit() else INTGRID_VALUES.get(value, 1)
+            if not value.isdigit() and value not in INTGRID_VALUES:
+                raise SystemExit(f"unknown intgrid value {value!r}; one of {sorted(INTGRID_VALUES)} or a number")
+            value = int(value) if value.isdigit() else INTGRID_VALUES[value]
         rect = item.get("rect") or item.get("px")
         if not rect:
             raise SystemExit(f"intgrid item missing rect: {item}")
@@ -165,7 +177,11 @@ def compile_spec(project: dict, spec: dict, *, dry_run: bool = False) -> list[st
         ident = item.get("type") or item.get("identifier")
         rect = item.get("rect") or [*item.get("px", [0, 0]), *item.get("size", [32, 32])]
         fields = item.get("fields") or {}
-        if not dry_run:
+        # A second run of one spec finds its own entities and adds no copies.
+        standing = entity_at(level, str(ident), rect)
+        if standing is not None:
+            report.append(f"  keep {ident} {standing['iid']} at {rect}")
+        elif not dry_run:
             ent = add_entity(project, level, str(ident), rect, fields)
             report.append(f"  add {ident} {ent['iid']} at {rect}")
         else:

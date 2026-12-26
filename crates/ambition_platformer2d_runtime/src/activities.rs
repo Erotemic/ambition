@@ -113,7 +113,7 @@ mod tests {
         let world = app.world_mut();
         let holds = |world: &World, line: &str| {
             let catalog = world.resource::<ConditionCatalog>();
-            catalog.holds(world, &catalog.prepare_line(line).unwrap(), &AuthoredAsk::new("test", "activity"))
+            catalog.holds(world, &catalog.prepare_line(line).unwrap(), None, &AuthoredAsk::new("test", "activity"))
         };
         let end = |world: &mut World, activity: &str, result: &str| {
             let mut save = world.resource_mut::<AmbitionGameSave>();

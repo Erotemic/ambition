@@ -234,7 +234,8 @@ fn install_ambition_game(app: &mut App) {
     {
         use ambition_platformer2d::platformer::capability::Capability;
         use bevy::ecs::schedule::common_conditions::{not, resource_exists};
-        app.add_plugins(crate::dialogue::yarn_spinner_plugin());
+        let pack = crate::pack::select(app.world_mut());
+        app.add_plugins(crate::dialogue::yarn_spinner_plugin(&pack));
         // Yarn's work each frame (its line fetch, its runtime, its waits)
         // sleeps where the active room's game uses no dialogue: in the hub
         // with Mary-O, its fetch was ~0.16 ms a frame for no line. It runs

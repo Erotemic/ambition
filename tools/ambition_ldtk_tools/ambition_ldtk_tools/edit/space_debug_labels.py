@@ -26,7 +26,7 @@ The tool:
      by `(other_height + PADDING)` px. Cached `__worldX/Y`/`__grid`
      fields are updated to stay consistent.
   3. Logs every shift so the caller can review.
-  4. Always runs the `repair` post-pass to canonicalize the file.
+  4. Normalizes the changed project for the editor (`--no-repair`: not).
 
 Idempotent — running on an already-spaced file is a no-op.
 """
@@ -34,9 +34,11 @@ Idempotent — running on an already-spaced file is a no-op.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
+
+from ambition_ldtk_tools.editor_format import dump_editor_style
+from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
 PADDING_PX = 8
 
@@ -130,39 +132,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-repair",
         action="store_true",
-        help="Skip the post-pass `ambition_ldtk_tools repair`.",
+        help="Do not normalize the changed project for the editor.",
     )
     args = parser.parse_args(argv)
 
-    data = json.loads(args.ldtk_file.read_text())
+    # The transaction writes in the editor's own format, and only a changed
+    # project.
+    edit = LdtkTransaction(args.ldtk_file, in_place=args.in_place, normalize=not args.no_repair)
     all_moved: list = []
-    for level in data.get("levels", []):
+    for level in edit.project.get("levels", []):
         all_moved.extend(shift_overlapping_labels_in_level(level))
-
+    for level_id, text, old_px, new_px in all_moved:
+        print(f"  shifted {level_id!r} label {text!r}: {old_px} -> {new_px}", file=sys.stderr)
     if all_moved:
-        for level_id, text, old_px, new_px in all_moved:
-            print(f"  shifted {level_id!r} label {text!r}: {old_px} -> {new_px}")
-        print(f"# moved {len(all_moved)} label(s)")
+        print(f"# moved {len(all_moved)} label(s)", file=sys.stderr)
     else:
-        print("# no overlapping DebugLabels found — file unchanged")
+        print("# no overlapping DebugLabels found — file unchanged", file=sys.stderr)
 
     if args.in_place:
-        args.ldtk_file.write_text(
-            json.dumps(data, indent="\t", ensure_ascii=False) + "\n"
-        )
-        if not args.no_repair and all_moved:
-            import subprocess
-
-            cmd = [
-                sys.executable,
-                "-m",
-                "ambition_ldtk_tools.repair",
-                str(args.ldtk_file),
-                "--in-place",
-            ]
-            subprocess.run(cmd)
+        edit.finish()
     else:
-        print(json.dumps(data, indent="\t", ensure_ascii=False))
+        print(dump_editor_style(edit.project), end="")
     return 0
 
 

@@ -34,7 +34,7 @@ crates/ambition_platformer2d_shared_tangle/src/action_results.rs	1	9e2720c86e063
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/continuity.rs	10	6f7d65341ad5b174
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_occurrence.rs	5	4ba8632770e060bd
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_scope.rs	2	2129b50cb9fa606a
-crates/ambition_platformer2d_shared_tangle/src/lifecycle/round.rs	6	ebfd75dd6ce790b8
+crates/ambition_platformer2d_shared_tangle/src/lifecycle/round.rs	8	fe10827c4d980d4a
 crates/ambition_platformer2d_shared_tangle/src/markers.rs	1	8cb767108eacb527
 crates/ambition_platformer2d_shared_tangle/src/snapshot_impls.rs	79	1162a89a6a2ea68b
 crates/ambition_platformer2d_world/src/mechanism_doors.rs	4	35abe3f3f09a1f88
@@ -51,4 +51,4 @@ crates/ambition_sprite_sheet/src/snapshot_impls.rs	5	3569516e5b2d4dd8
 crates/ambition_time/src/gameplay_elapsed_snapshot.rs	2	c4f7252e1bb5adf3
 crates/ambition_time/src/snapshot_impls.rs	19	9de1b5e6f85547b5
 game/ambition_content/src/bosses/gnu_ton/duel.rs	13	9ea98fbb4a3eec0b
-game/ambition_demo_twintrack/src/lib.rs	17	0cc0d2351e873b93
+game/ambition_demo_twintrack/src/lib.rs	18	badb4a688c88e1e4

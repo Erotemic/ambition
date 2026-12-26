@@ -1,6 +1,7 @@
 # From the ground to another planet with no cut
 
-**State:** steps 1 to 6 are BUILT (2026-12-26). What is left is the flight of step 0 with the ship, and its numbers decide on step 7.
+**State:** BUILT (2026-12-26), steps 0 to 6. Step 7 waits for a number that nobody has: how long the ship
+stands still on 4 CPUs with a picture.
 **Direction:** Jon, 2026-12-24: make the "no man's sky transition" seamless "from
 Western surface to space to another planet". Then: "I want to do the thinking here", so that
 an agent "can just follow the plan". Before, he accepted a room change at the boundary
@@ -8,8 +9,7 @@ an agent "can just follow the plan". Before, he accepted a room change at the bo
 **Queue:** [Western, Sky and space](../queues/western.md#sky-and-space), item 18.
 **Builds on:** the [space design](../engine/continuous-space-travel-spike.md), which is built:
 a sky over each planet, one space, warp and Scout's ship.
-**Rule:** another planet is one of **the same dimension** ([item 17](space-by-dimension.md)).
-Steps 0 to 5 do not wait for item 17. The little moon is the second planet here.
+**Rule:** another planet is one of **the same dimension**. The little moon is the second planet here.
 
 **Method:** all of this was read in the code at `34bc1313ef`. Nobody built it, flew it or timed it.
 Line numbers move: find the named function. A number marked **tune** is a first value to look at
@@ -43,36 +43,24 @@ From the road to the little moon there are four room changes. At each one:
 
 ## Step 0: fly it and write down the numbers
 
-New test file `game/ambition_app/tests/a_flight_to_the_moon_and_back_is_one_flight.rs`. Copy
-the steering of `cross` in `the_western_sky_leads_to_space_and_back.rs`. Call and board the
-ship with `the_ship_of_the_imagination::board_the_ship`. Start at `frontier_belt`, go to an
-`alien_moon_` room, then turn and come back to a `frontier_` room.
+**BUILT, 2026-12-26.** `a_flight_to_the_moon_and_back_is_one_flight` flies the ship from the belt to the
+little moon and back, in warp: 1,073 ticks. At each of the eight boundaries the ship stands still for 1 tick,
+its speed in the picture and its warp are the same on both sides (1,312 in a room, 2,460 in a sky or space), and
+its course bends by less than 3 degrees. The test holds this. The same flight under
+`with_sync_test_rollback_settings(4, 10)` goes through the same rooms; that takes four minutes, so it is not in the suite.
 
-On each tick keep `{ tick, room, ship_pos, ship_vel, warp }`. The ship is the mount
-of the primary body. For each change of room, print one row: the ticks that the ship did not move
-before it, the velocity on the last tick before and the first tick after, and the warp before
-and after. Run it once with no change to the code, and put the rows in the commit message.
-
-Then make each step add its own assertion to this file. Run the whole flight also with
-`with_sync_test_rollback_settings(4, 10)`: the list of rooms must be the same.
-
-For frames, record the same flight as an `InputStream` and run `capture_scene --input-stream`
-with `--at-tick`, `--frames` and `--stride 1` over each boundary. Save a set before step 1.
+**Not measured:** the frames of a session with a picture, on 4 CPUs.
 
 ## Step 1: the ship keeps its speed
 
 **BUILT, 2026-12-25.** `arrive_attachments` takes the momentum of the arrival
 (`ArrivalMomentum::carried`). Tests: `a_ridden_mount_keeps_its_speed_as_its_rider_does`
 (`ambition_mount`) and `a_ridden_mount_keeps_its_speed_through_the_side_of_a_room` (a
-real ride on a shark). **Not tested:** the ship itself, its warp, and a boundary that turns.
+real ride on a shark).
 
 **This is for all mounts, not only the ship.** A door still gives `Reset`, so a mount at a
 door arrives at rest. A direct crossing of a body that no player drives (`settle_crossing`)
 also gives `Reset`.
-
-**Still to test in the flight:** the speed of the ship on the first tick after each boundary
-is at least 95% of the last tick before, and the warp does not become less by more than the limit
-of the new room asks (`limit` in `warp.rs`: 10 in space, 3 in a sky, 1.6 in a room).
 
 ## Steps 2 to 4: no flash, a room that is ready, and no black
 

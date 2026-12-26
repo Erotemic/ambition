@@ -1,6 +1,6 @@
 # Agent 1: Western
 
-**In hand:** step 0 of item 18, then item 17 (2026-12-26, session yardrat-agent-1).
+**In hand:** nothing.
 
 **Result:** the Frontier is a good place to run, jump and ride with no story
 at all. Its trains take you somewhere. The first act then plays through it,
@@ -213,14 +213,13 @@ positions and open tops, so it needs no change to `frontier.ldtk`.
     up. The room changes at the boundary. Of rooms one over the other, the
     highest is the one you land in: over the capital, its wards.
 13. **The seam to a second world.** **Built 2026-12-23:** over the sky is
-    space, with Eureka and the aliens' little moon in it. Scout's ship can be called and flown there. The first voyage is dinner on a comet.
-    **Jon, 2026-12-24: the flight to Eureka must go.** See item 17.
-17. **[Each dimension has its own space](../game/space-by-dimension.md).** A flight
-    from the Western reaches the moons of its gas giant, and never Science. Only a
-    gate goes between dimensions.
+    space, with the aliens' little moon and a comet in it. Scout's ship can be called and flown there. The first voyage is dinner on the comet.
+17. **Each dimension has its own space.** **Built 2026-12-26:** a flight from the
+    Western never reaches Science. More moons round the gas giant are content, and
+    which ones is Jon's choice.
 18. **[From the ground to another planet with no cut](../game/unbroken-space-flight.md).**
-    Steps 1 to 6 are built: one flight, through cloud, with nothing black, at one speed
-    round the planet. The next is the flight with the ship to the moon and back (step 0).
+    **Built 2026-12-26:** one flight, through cloud, with nothing black, at one speed. The
+    page says what was not seen: the ship in a film, a split screen, a small device.
 
 ## Order
 

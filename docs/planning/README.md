@@ -123,8 +123,6 @@ links to.
   people, doors and furniture; Scout does not change.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
-- [`game/space-by-dimension.md`](game/space-by-dimension.md) — no flight goes from one
-  dimension to another.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
 - [`engine/rain-and-thunderstorms.md`](engine/rain-and-thunderstorms.md) — rain that lands on
   roofs and streets, and storms with lightning.

@@ -21,7 +21,7 @@ use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnap
 use ambition_sim_view::ResolvedViewSubject;
 
 use crate::sky::warp::{warp_of, DRIVE, FASTEST, WARP};
-use crate::sky::{smoothstep, PLANETS, SPACE};
+use crate::sky::{planets_in, smoothstep, space_at, Planet, PLANETS};
 
 /// Over the cast and the marks of space.
 const SIGN_Z: f32 = 61.0;
@@ -65,7 +65,7 @@ pub fn install(app: &mut App) {
 }
 
 fn in_space(rooms: LiveRoomSpecs) -> bool {
-    rooms.live_rooms().any(|(_, definition)| rooms.rooms().spec(definition).id == SPACE)
+    rooms.live_rooms().any(|(_, definition)| space_at(&rooms.rooms().spec(definition).id).is_some())
 }
 
 fn dice(index: u32, salt: u32) -> f32 {
@@ -95,9 +95,9 @@ fn hang_the_signs(
                 RoomVisual,
             )
         };
-        if rooms.rooms().spec(definition).id == SPACE && !has(Sign::Planet(0)) {
-            for (index, planet) in PLANETS.iter().enumerate() {
-                commands.spawn_session_scoped(scope, (text(planet.title.into(), 20.0), Sign::Planet(index)));
+        for planet in planets_in(&rooms.rooms().spec(definition).id) {
+            if !has(Sign::Planet(planet.index())) {
+                commands.spawn_session_scoped(scope, (text(planet.title.into(), 20.0), Sign::Planet(planet.index())));
             }
         }
         if has(Sign::Start) || !ships.iter().any(|stamp| stamp.0 == room) {
@@ -194,7 +194,7 @@ fn pose_the_signs(
                     let shown = smoothstep([0.0, view.y * 0.15], away.length() - planet.radius() - view.y * 0.42);
                     ((turn.inverse() * way).truncate() * TEXT_VIEW * 0.36, shown)
                 };
-                let others = (0..*index).map(name).filter(|(_, shown)| *shown > 0.0).map(|(at, _)| at);
+                let others = planets_in(PLANETS[*index].space).map(Planet::index).filter(|other| other < index).map(name).filter(|(_, shown)| *shown > 0.0).map(|(at, _)| at);
                 let (at, shown) = name(*index);
                 (turn * (under(others, at) * view.y / TEXT_VIEW).extend(0.0), shown)
             }

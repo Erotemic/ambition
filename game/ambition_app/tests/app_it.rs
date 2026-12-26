@@ -28,6 +28,7 @@ mod the_western_line;
 mod the_ship_of_the_imagination;
 mod the_man_who_lives_on_a_comet;
 mod the_western_sky_leads_to_space_and_back;
+mod a_flight_to_the_moon_and_back_is_one_flight;
 mod the_boss_stage_has_scripted_pyro;
 mod the_final_boss_is_made_to_miss;
 mod the_final_boss_briefs_his_agent;

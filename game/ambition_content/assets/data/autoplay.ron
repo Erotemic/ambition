@@ -43,6 +43,16 @@
             (room: "castle_godwin_throne", way: Fly, cross: false),
         ],
     ),
+    // The frame cost of the railway: from a small Western station up to the
+    // belt, and then along its whole length and back until the run ends.
+    // Start in the station (`--start-room frontier_siding_rail_station`).
+    "railway": (
+        fight_at_stops: false, repeat: false, equip: None,
+        assist: (endless_health: true),
+        stops: [
+            (room: "frontier_belt", way: Sweep, cross: true),
+        ],
+    ),
     "portal_profile": (
         fight_at_stops: false, repeat: true, equip: None,
         stops: [

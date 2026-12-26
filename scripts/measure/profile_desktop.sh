@@ -200,6 +200,8 @@ Ambition playing itself (the same rooms in the same order, every run):
                           navigation. The default scenario is `ambition-autoplay`.
                           AMBITION_AUTOPLAY=portal_profile selects the portal lab
                           and Hall loop, in that order, with its own scenario ID.
+                          AMBITION_AUTOPLAY=railway flies along frontier_belt and
+                          back (170 s): add `-- -- --start-room frontier_siding_rail_station`.
                           Combine with --duration N.
 
 Smash match (a real round, not the character-select menu):

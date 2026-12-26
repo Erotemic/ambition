@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** the frame cost of the belt (Jon, 2026-12-24, below).
+**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a capture on toothbrush.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -42,6 +42,8 @@ story that we can trust.
    morning stores the parts of most characters finer, about 100 MiB in the half tier alone, and made it 2,486. Then
    Helmfoot's and Squelch's great forms got the sample limit of the other great forms, and the package leaves out the
    whole-figure sheets of 30 characters that the game draws only from parts (`sheets_drawn_from_parts`, 98 MiB).
+   **Built again** 2026-12-25 21:41 with that night's code and art: 2,368 MiB, all 30,967 files checked. Nothing
+   large and safe is left to cut without a new picture format. Next: run it on a phone.
 4. **Make the dependency chain shorter.** The longest one is 20 packages, from 23 (2026-12-25, each
    workspace package counted, the tools too). The sprite sheets no longer need the world, and the body seed is a
    module of `ambition_platformer2d_actor_spawn`: nine of its ten users used that crate too. Only three links
@@ -54,7 +56,9 @@ story that we can trust.
    The [plan](../engine/belt-frame-cost.md) goes on from
    [the frame cost of the belt](#the-frame-cost-of-the-belt). Do it before items 3 to 5.
    Stages 2 to 7 are partly built (2026-12-25). A crossing on the VM has no long tick.
-   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows.
+   Next: Jon's capture of a fast crossing with 4 CPUs, then what it shows. In the 22:36Z capture no system that
+   runs once a frame and is still slow is ours to cut: the platform pictures take under 0.07 ms, and the scans of the
+   cards 0.1 to 0.2 ms each (Tracy times, of a 45 ms frame).
 
 ## Story route
 

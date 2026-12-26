@@ -1423,13 +1423,13 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
     app.world_mut().get_mut::<InventoryUiState>(first).unwrap().visible = true;
     app.world_mut().get_mut::<ActiveMenuPages<MenuPage, MenuPageAction>>(first).unwrap().active = Some(MenuPage::System);
     app.world_mut().get_mut::<KaleidoscopeSystemNav>(first).unwrap().open_entry = Some(SystemMenuEntryId::Rebind);
-    let second = app.world_mut().spawn((
+    app.world_mut().spawn((
         crate::menu::MenuInstance,
         InventoryMenu { owner: ParticipantId::SECONDARY },
         InventoryUiState { visible: true, ..default() },
         ActiveMenuPages::<MenuPage, MenuPageAction> { active: Some(MenuPage::System), ..default() },
         KaleidoscopeSystemNav { open_entry: Some(SystemMenuEntryId::Rebind), ..default() },
-    )).id();
+    ));
     crate::menu::test_support::spawn_binding_participant(&mut app, ParticipantId::PRIMARY,
         ambition_input_opinions::recipe(ambition_platformer2d::input::PresetId::ArrowsZxc).with_sources(BindingSources::KeyboardOnly));
     let mut recipe = ambition_input_opinions::gamepad_only();

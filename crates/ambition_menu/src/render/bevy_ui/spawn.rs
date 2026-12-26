@@ -232,8 +232,8 @@ pub(super) struct ControlParts {
     pub(super) label: bool,
     pub(super) detail: bool,
     pub(super) thumb: bool,
-    /// A row with a value, also when the value is empty: its label is at the
-    /// left, so each label of a list starts at one place.
+    /// A row with a picture or a value, also when the value is empty: its label
+    /// is at the left, so each label of a list starts at one place.
     pub(super) sided: bool,
 }
 
@@ -246,11 +246,12 @@ impl ControlParts {
         let icon = icon.is_some() && assets;
         Some(Self {
             icon,
-            label: !icon && !label.is_empty(),
+            // A picture stands for an item's name. A row has room for both.
+            label: !label.is_empty() && !(icon && *kind == MenuControlKind::Item),
             detail: detail.as_ref().is_some_and(|detail| !detail.is_empty()),
             // Draw a thumb only when the list scrolls, as the cube does.
             thumb: *kind == MenuControlKind::Scrollbar && thumb.is_some_and(|thumb| thumb.size < 1.0),
-            sided: *kind != MenuControlKind::Item && detail.is_some(),
+            sided: *kind != MenuControlKind::Item && (icon || detail.is_some()),
         })
     }
 
@@ -280,6 +281,18 @@ impl ControlParts {
         } else {
             fit.in_row(if detail { RowCaption::Value } else { RowCaption::Label })
         }
+    }
+}
+
+/// As large as the control lets it be with the picture's own shape
+/// (`text::fit_menu_icons`): square until the picture is loaded.
+fn icon_node(kind: MenuControlKind) -> Node {
+    let share = Val::Percent(ICON_SHARE * 100.0);
+    let node = Node { aspect_ratio: Some(1.0), flex_shrink: 0.0, ..default() };
+    if kind == MenuControlKind::Item {
+        Node { width: share, max_height: share, ..node }
+    } else {
+        Node { height: share, margin: UiRect::left(Val::Vh(12.0 / 7.2)), ..node }
     }
 }
 
@@ -320,7 +333,7 @@ fn spawn_control<Action>(
 ) -> Option<Entity> where
     Action: Clone + Send + Sync + 'static,
 {
-    let MenuNode::Control { rect, kind, label, detail, icon, action, thumb, .. } = node else {
+    let MenuNode::Control { rect, kind, label, detail, icon, icon_crop, action, thumb, .. } = node else {
         return None;
     };
     let (rect, kind) = (*rect, *kind);
@@ -349,16 +362,14 @@ fn spawn_control<Action>(
     control.with_children(|c| {
         if let Some((path, server)) = icon.as_ref().zip(assets) {
             c.spawn((
-                ImageNode::new(server.load::<Image>(path.clone())).with_color(look.icon),
-                // As large as the cell lets it be with the picture's own shape
-                // (`text::fit_menu_icons`): square until the picture is loaded.
-                Node {
-                    width: Val::Percent(ICON_SHARE * 100.0),
-                    max_height: Val::Percent(ICON_SHARE * 100.0),
-                    aspect_ratio: Some(1.0),
-                    flex_shrink: 0.0,
-                    ..default()
+                ImageNode {
+                    rect: icon_crop.map(|(x, y, w, h)| {
+                        bevy::prelude::Rect::from_corners(Vec2::new(x as f32, y as f32), Vec2::new((x + w) as f32, (y + h) as f32))
+                    }),
+                    color: look.icon,
+                    ..ImageNode::new(server.load::<Image>(path.clone()))
                 },
+                icon_node(kind),
                 super::text::MenuIcon,
                 Name::new("item icon"),
                 Pickable::IGNORE,

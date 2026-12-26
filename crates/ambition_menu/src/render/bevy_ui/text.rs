@@ -17,7 +17,8 @@ pub(super) fn fit_menu_icons(
         if !loaded && !icon.is_changed() {
             continue;
         }
-        let Some(size) = images.get(&icon.image).map(|image| image.size_f32()) else { continue };
+        let size = icon.rect.map(|rect| rect.size()).or_else(|| images.get(&icon.image).map(|image| image.size_f32()));
+        let Some(size) = size else { continue };
         let shape = Some(size.x / size.y.max(1.0));
         if node.aspect_ratio != shape {
             node.aspect_ratio = shape;

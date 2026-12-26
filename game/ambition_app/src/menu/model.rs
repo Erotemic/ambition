@@ -1310,6 +1310,8 @@ fn system_row_label(model: &SystemMenuModel, row: SystemRow) -> String {
         SystemRow::Setting(id) => match setting_entry(model, id) {
             Some(entry) => match entry.kind {
                 SettingsOptionKind::Action => entry.label,
+                // The row has a step zone at each side.
+                _ if is_value_setting_row(model, id) => format!("{}: {}", entry.label, entry.value_label),
                 _ => format!("{}: {}  < >", entry.label, entry.value_label),
             },
             None => "—".to_string(),

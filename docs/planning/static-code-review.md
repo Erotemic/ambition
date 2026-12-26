@@ -10,7 +10,7 @@ real. S1 to S103 are settled.
 Most of it was refactoring. The reviewers compared old and new code case by case and found no
 behaviour that changed by accident in the abilities, the typed verbs, evade and blink, the
 strikes, the shutter, the map load, the boss records or the flight. The faults of the flat
-menus have [their own plan](engine/flat-menu-polish.md).
+menus are settled ([the rules](engine/flat-menu-polish.md)).
 
 Also read, for the first time and as whole files: the swept casts (`material_cast`), the rigged
 actors, Mary-O with its modules, and most of `ambition_sprite_sheet`. The casts and the rigged

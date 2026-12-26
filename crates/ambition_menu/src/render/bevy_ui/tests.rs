@@ -552,6 +552,32 @@ fn item_cell_with_icon_spawns_an_image_node() {
     );
 }
 
+/// A row has its name beside its picture, and draws one part of the sheet.
+#[test]
+fn a_picture_row_draws_its_part_of_the_sheet_and_its_name() {
+    let mut app = build_app();
+    app.add_plugins(bevy::asset::AssetPlugin::default()).init_asset::<Image>();
+    let mut page = MenuPageModel::new(Page::Inventory, "Runner", MenuColor::BLACK);
+    page.picture_row(MenuRect::new(23.0, 31.0, 54.0, 14.0), "Sanic", Some("sanic.png".into()), Some((64, 0, 32, 48)), Some(Action::Equip));
+    app.world_mut().commands().queue(move |world: &mut World| {
+        let view = BevyUiMenuView {
+            menu: menu_id(world),
+            tabs: &tab_set(),
+            active_tab: 0,
+            page: &page,
+            surface: Vec2::new(1280.0, 720.0),
+            focused: None,
+            focused_tab: None,
+        };
+        let assets = world.resource::<AssetServer>().clone();
+        spawn_bevy_ui_menu_with_assets(&mut world.commands(), &view, Some(&assets));
+    });
+    app.update();
+    let picture = app.world_mut().query::<&ImageNode>().single(app.world()).unwrap();
+    assert_eq!(picture.rect, Some(Rect::new(64.0, 0.0, 96.0, 48.0)));
+    assert!(app.world_mut().query::<&Text>().iter(app.world()).any(|text| text.0 == "Sanic"));
+}
+
 #[test]
 fn item_cell_without_assets_falls_back_to_label() {
     // With no AssetServer (the headless path), an icon cell renders its label

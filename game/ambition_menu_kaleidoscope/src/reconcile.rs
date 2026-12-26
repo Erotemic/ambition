@@ -327,6 +327,7 @@ fn patch_node<Action>(
                 action,
                 dimmed,
                 thumb,
+                ..
             },
         ) => {
             let parts = parts.copied().unwrap_or_default();

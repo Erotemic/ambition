@@ -892,7 +892,7 @@ fn render_shell_pause_menu(
         MenuColor::WHITE,
     );
 
-    let tabs = [BevyUiMenuTabSpec::new(PausePage::Root, "Paused")];
+    let tabs = [BevyUiMenuTabSpec::new(PausePage::Root, heading)];
     let view = BevyUiMenuView::<PausePage, PauseEntry> {
         menu: *instance,
         tabs: &tabs,

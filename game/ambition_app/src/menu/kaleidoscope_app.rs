@@ -1422,7 +1422,7 @@ pub(crate) fn system_row_action_for(
     }
 }
 
-/// Return to the parent page. Focus the submenu entry when returning from one.
+/// Return to the parent page or to the top list, on the row of the closed page.
 pub(crate) fn close_system_entry(
     model: &SystemMenuModel,
     system_nav: &mut KaleidoscopeSystemNav,
@@ -1430,7 +1430,7 @@ pub(crate) fn close_system_entry(
 ) {
     let closed = system_nav.open_entry;
     system_nav.open_entry = closed.and_then(SystemMenuEntryId::parent);
-    let index = closed.filter(|_| system_nav.open_entry.is_some()).and_then(|id| {
+    let index = closed.and_then(|id| {
         system_rows_with_quality_prompt(model, system_nav.open_entry, None)
             .iter()
             .position(|row| *row == SystemRow::Entry(id))

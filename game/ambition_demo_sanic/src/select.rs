@@ -231,37 +231,31 @@ fn draw(
     );
     let row = |index: usize| MenuRect::new(23.0, 31.0 + 18.0 * index as f32, 54.0, 14.0);
     for (index, action) in ACTIONS.into_iter().enumerate() {
-        let (label, icon) = match action {
+        let (label, picture) = match action {
             Action::RunAs(runner) => {
                 let id = runner.character_id();
-                let icon = catalog
+                // The face, not the whole sheet: a sheet can have many frames.
+                let picture = catalog
                     .as_ref()
                     .and_then(|catalog| catalog.portrait_ref(id))
                     .and_then(|portrait| {
-                        ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(
-                            content.as_deref()?,
-                        )
-                        .image_path(&portrait.image)
-                        .map(str::to_owned)
+                        let sheets = ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(content.as_deref()?);
+                        let face = sheets.portraits().resolve_face(&portrait.manifest, Some(&portrait.still_clip));
+                        Some((
+                            sheets.image_path(&portrait.image)?.to_owned(),
+                            face.map(|face| (face.x, face.y, face.w, face.h)),
+                        ))
                     });
                 let label = catalog
                     .as_ref()
                     .and_then(|catalog| catalog.display_name(id))
                     .unwrap_or(id);
-                (label.to_owned(), icon)
+                (label.to_owned(), picture)
             }
             Action::Back => (crate::text::line(&text, "select.back"), None),
         };
-        page.control_with_icon(
-            row(index),
-            MenuControlKind::Action,
-            label,
-            None,
-            icon,
-            false,
-            false,
-            Some(action),
-        );
+        let (image, crop) = picture.unzip();
+        page.picture_row(row(index), label, image, crop.flatten(), Some(action));
     }
     let view = BevyUiMenuView {
         menu: *menu,

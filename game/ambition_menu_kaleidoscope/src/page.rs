@@ -146,6 +146,7 @@ pub(super) fn spawn_node<Action>(
             action,
             dimmed,
             thumb,
+            ..
         } => {
             let (root, parts) = spawn_control(
                 ui,

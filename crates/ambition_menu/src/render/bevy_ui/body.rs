@@ -216,9 +216,9 @@ fn patch_node<Action: Clone + PartialEq + Send + Sync + 'static>(
         }
         // `show_state` writes the states.
         (
-            MenuNode::Control { rect: old_rect, kind: old_kind, label: old_label, detail: old_detail, icon: old_icon, action: old_action, thumb: old_thumb, .. },
-            MenuNode::Control { rect, kind, label, detail, icon, action, thumb, .. },
-        ) if (kind, icon, action.is_some()) == (old_kind, old_icon, old_action.is_some()) => {
+            MenuNode::Control { rect: old_rect, kind: old_kind, label: old_label, detail: old_detail, icon: old_icon, icon_crop: old_crop, action: old_action, thumb: old_thumb, .. },
+            MenuNode::Control { rect, kind, label, detail, icon, icon_crop, action, thumb, .. },
+        ) if (kind, icon, icon_crop, action.is_some()) == (old_kind, old_icon, old_crop, old_action.is_some()) => {
             let parts = ControlParts::of(after, assets);
             if parts != ControlParts::of(before, assets) { return false; }
             let Some(parts) = parts else { return false; };

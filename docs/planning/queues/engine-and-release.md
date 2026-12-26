@@ -1,7 +1,7 @@
 # Agent 5: engine and release
 
-**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 waits
-for a yes to T21.
+**In hand:** nothing. Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
+a machine that can make an optimized build.
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -69,6 +69,9 @@ story that we can trust.
    5 CPUs of the machine during all of it, and each phase was about 1.8 times slower. No capture counts while
    the VM works. After it, 21% fewer instructions a frame ([stage 6](../engine/belt-frame-cost.md)).
    Next: a capture on toothbrush with the new code and an idle VM.
+7. **Make a rebuild shorter.** (Jon, 2026-12-26.) In the optimized builds of 2026-09-05 the rollback crate ended last and
+   held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which
+   decides if its other steps are worth their cost.
 
 ## Story route
 

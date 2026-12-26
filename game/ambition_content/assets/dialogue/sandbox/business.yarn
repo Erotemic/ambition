@@ -260,3 +260,37 @@ title: business_sybil_owner__topics
     <<jump business_sybil_owner__topics>>
 -> ‹go›
 ===
+title: business_the_footnote
+---
+<<present_speaker "the_footnote">>
+<<if verdict("world.flag_set", "business_the_footnote_met") == "satisfied">>
+    The Footnote: You again.*
+    The Footnote: *Previously cited.
+<<elseif verdict("world.flag_set", "business_the_footnote_met") == "not_satisfied">>
+    <<command "world.set_flag" "business_the_footnote_met" true>>
+    The Footnote: That statue says "self-made".*
+    The Footnote: *From a small loan of one million. I wrote that part. I'm the small print.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump business_the_footnote__notes>>
+===
+title: business_the_footnote__notes
+---
+-> You work for the Founder?
+    The Footnote: I work for the reader.*
+    The Footnote: *The Founder pays me not to.
+    <<jump business_the_footnote__notes>>
+-> What's the tattoo?
+    The Footnote: An asterisk. It means there is more to the story, and it is lower down.
+    <<jump business_the_footnote__notes>>
+-> And if one note isn't enough?
+    The Footnote: The second footnote is marked with a dagger.
+    The Footnote: I always carry a second footnote.
+    <<jump business_the_footnote__notes>>
+-> Nobody reads the small print.
+    The Footnote: I beg your pardon?
+    The Footnote: Then I shall have to put my foot down.
+    <<challenge>>
+-> ‹go›
+===

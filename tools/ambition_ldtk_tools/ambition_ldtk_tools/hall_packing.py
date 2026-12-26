@@ -120,7 +120,7 @@ class SpriteSizes:
             raise ValueError(f"{character_id}: unknown body scale {posed!r}")
         height = character.get("standing_height")
         if height is None and character.get("height_cm") is not None:
-            height = float(character["height_cm"]) * self.units_per_metre(character.pack.root) / 100
+            height = float(character.get("height_cm")) * self.units_per_metre(character.pack.root) / 100
         if height is None and character.get("body_kind", "Standard") == "Standard":
             height = 48.0
         if height is not None:

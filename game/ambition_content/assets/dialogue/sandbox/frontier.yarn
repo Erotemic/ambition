@@ -2190,3 +2190,34 @@ Tess: Hello. If I tap on the seat, ignore it. I am only thinking.
     Tess: I can feel them when the train stops under the wire. That one was somebody's birthday.
 -> ‹go›
 ===
+title: frontier_sasquatch
+---
+<<present_speaker "sasquatch">>
+<<if verdict("world.flag_set", "frontier_sasquatch_met") == "satisfied">>
+    Sasquatch: You came back. Nobody comes back. They get the one photo and they go.
+<<elseif verdict("world.flag_set", "frontier_sasquatch_met") == "not_satisfied">>
+    <<command "world.set_flag" "frontier_sasquatch_met" true>>
+    Sasquatch: Before you ask: size thirty-one. Extra wide.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump frontier_sasquatch__talk>>
+===
+title: frontier_sasquatch__talk
+---
+-> I wasn't going to ask.
+    Sasquatch: Really? Everyone asks. There's a museum with a cast of my left foot in it. The label says "unknown animal".
+    Sasquatch: Eleven years I've had the same mailbox.
+    <<jump frontier_sasquatch__talk>>
+-> What do you do out here?
+    Sasquatch: I sing. Baritone. I also make a very good soup.
+    Sasquatch: You will never read about the soup.
+    <<jump frontier_sasquatch__talk>>
+-> Why are the pictures always blurry?
+    Sasquatch: That's not the pictures.
+    <<jump frontier_sasquatch__talk>>
+-> Those are some big feet.
+    Sasquatch: And there it is.
+    <<challenge>>
+-> ‹go›
+===

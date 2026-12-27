@@ -31,6 +31,7 @@
     "math_cafe_table": (),
     "math_cafe_chair": (),
     "math_cafe_shelf": (),
+    "math_cafe_wall": (backdrop: true),
     "math_cafe_window": (),
     "math_cafe_lamp": (),
     "math_office_map": (),

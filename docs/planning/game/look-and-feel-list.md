@@ -22,9 +22,12 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | Where | What Jon said | Who |
 | --- | --- | --- |
 | Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Jean's house and the worst rooms done 12-26; the rest is in [doors](doors.md) |
-| Everywhere | Windows with a static picture in them. Sybil's lobby and offices are done; the rest is in [painted windows](painted-windows.md) | art sub-agent, 12-26 |
+| Everywhere | Windows with a static picture in them. Done, but for two cottages in the Evil dimension; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
 | Everywhere | An enemy that could attack does not when you are in a dialogue | combat sub-agent, 12-26 |
 | Everywhere | The way things die and fall down is very slow | combat sub-agent, 12-26 |
 | Loan shark | Becomes very transparent when it dies | combat sub-agent, 12-26 |
 | Everywhere (seen with Jean) | A sleeper stays asleep while you talk, and gets up after. When you talk to a sleeper they get up first, with an animation, and then talk, as in Skyrim | combat sub-agent, 12-26 |
 | Everywhere | Gaps between sprites that must touch: a thing and its floor, a wall and its floor, two pieces side by side. "The fountain is just one instance. I've seen many more." | Agent 5, 12-26 |
+| `castle_godwin_kitchens` | Gap: the upper pantry shelf (`castle_kitchen_pantry`) is wider than the ledge and the jars under it, and to one side | castle agent |
+| `frontier_belt_capital_freight` | Gap: a line of sky at the right of each letter chute (LATE, LOST, LOVE, BILLS) over the Dead Letter Office. Look again with the walls at the floor's depth | Agent 5 |
+| `evil_bellows_cottage`, `evil_crumb_cottage` | The castle's inside is behind the windows. The map edit is in [painted windows](painted-windows.md) | castle agent |

@@ -568,6 +568,7 @@ pub fn mount_backs_are_ground(
                 aabb,
                 kind: ae::BlockKind::OneWay,
                 velocity: moved,
+                drag: ae::Vec2::ZERO,
                 art_color: None,
             });
         }

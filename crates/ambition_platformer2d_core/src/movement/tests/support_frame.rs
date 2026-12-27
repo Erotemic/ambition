@@ -222,3 +222,106 @@ fn without_the_rule_a_jump_leaves_the_train_as_before() {
     }
     assert!(body.kinematics.vel.x.abs() < 1.0);
 }
+
+// ---- Conveyor belts: a still block that takes what stands on it along. ----
+
+const BELT: f32 = 100.0;
+
+/// A belt to the right, 1000 px long, with a floor under it, and a body that has just come to stand on it.
+fn on_a_belt(change: impl FnOnce(&mut World)) -> (World, BodyClusterScratch) {
+    let mut belt = Block::one_way("belt", Vec2::new(500.0, 400.0), Vec2::new(1000.0, 16.0));
+    belt.id = crate::GeoId::placement(crate::PlacementId::new("belt"), 0);
+    belt.drag = Vec2::X * BELT;
+    let floor = Block::solid("ground", Vec2::new(0.0, 600.0), Vec2::new(4000.0, 40.0));
+    let mut world = World::new("belts", Vec2::new(4000.0, 1000.0), Vec2::new(700.0, 370.0), vec![belt, floor]);
+    change(&mut world);
+    let mut run = (world, BodyClusterScratch::new_with_abilities(Vec2::new(700.0, 370.0), AbilitySet::sandbox_all()));
+    for _ in 0..60 {
+        still_tick(&mut run, InputState::default());
+        if run.1.ground.on_ground {
+            return run;
+        }
+    }
+    panic!("the body does not land on the belt");
+}
+
+fn still_tick((world, body): &mut (World, BodyClusterScratch), input: InputState) -> crate::FrameEvents {
+    update_player_with_tuning_scratch(world, body, input, DT, keeps())
+}
+
+/// How far the body goes in a second with this stick.
+fn a_second(run: &mut (World, BodyClusterScratch), x: f32) -> f32 {
+    let from = run.1.kinematics.pos.x;
+    for _ in 0..60 {
+        still_tick(run, stick(x, false));
+        assert!(run.1.ground.on_ground, "it stays on the belt");
+    }
+    run.1.kinematics.pos.x - from
+}
+
+#[test]
+fn a_belt_carries_what_stands_on_it_at_its_speed() {
+    let mut run = on_a_belt(|_| {});
+    assert!((a_second(&mut run, 0.0) - BELT).abs() < 1.0);
+    let walked = |drag: f32, x: f32| {
+        let mut run = on_a_belt(|world| world.blocks[0].drag.x = drag);
+        a_second(&mut run, x * 0.4)
+    };
+    for x in [1.0, -1.0] {
+        assert!((walked(BELT, x) - walked(0.0, x) - BELT).abs() < 1.0, "a walk is on top of the belt");
+    }
+}
+
+/// A slope in the room takes the walk through `grounded_path`.
+#[test]
+fn a_belt_beside_a_slope_carries_too() {
+    let mut run = on_a_belt(|world| {
+        world.chains.push(crate::SurfaceChain::open("ramp", vec![Vec2::new(300.0, 460.0), Vec2::new(500.0, 400.0)]));
+    });
+    assert!((a_second(&mut run, 0.0) - BELT).abs() < 1.0);
+}
+
+#[test]
+fn a_wall_at_the_end_of_a_belt_stops_the_body_and_does_not_hurt_it() {
+    let mut run = on_a_belt(|world| world.blocks.push(Block::solid("wall", Vec2::new(800.0, 200.0), Vec2::new(40.0, 200.0))));
+    for _ in 0..180 {
+        let events = still_tick(&mut run, InputState::default());
+        assert!(events.constraint_conflicts.is_empty(), "it is crushed: {:?}", events.constraint_conflicts);
+    }
+    let right = run.1.kinematics.pos.x + run.1.kinematics.size().x * 0.5;
+    assert!((right - 800.0).abs() < 1.0 && run.1.ground.on_ground, "{right}");
+}
+
+#[test]
+fn a_jump_from_a_belt_keeps_its_speed() {
+    let mut run = on_a_belt(|_| {});
+    a_second(&mut run, 0.0);
+    still_tick(&mut run, stick(0.0, true));
+    let mut air = 0;
+    while !run.1.ground.on_ground {
+        let from = run.1.kinematics.pos.x;
+        still_tick(&mut run, InputState::default());
+        assert!((run.1.kinematics.pos.x - from - BELT * DT).abs() < 0.1, "tick {air} in the air");
+        air += 1;
+    }
+    assert!(air > 10);
+    assert!((a_second(&mut run, 0.0) - BELT).abs() < 1.0, "and it is carried once, not twice, when it lands");
+}
+
+/// The belt pushes along the world, so a body on its lower face goes the same way.
+#[test]
+fn a_belt_goes_the_same_way_for_a_body_on_its_lower_face() {
+    let mut belt = Block::solid("belt", Vec2::new(500.0, 400.0), Vec2::new(1000.0, 16.0));
+    belt.drag = Vec2::X * BELT;
+    let world = World::new("belts", Vec2::new(4000.0, 1000.0), Vec2::new(700.0, 450.0), vec![belt]);
+    let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(700.0, 445.0), AbilitySet::sandbox_all());
+    let mut tuning = keeps();
+    tuning.gravity_dir = Vec2::NEG_Y;
+    let mut at = Vec::new();
+    for _ in 0..90 {
+        update_player_with_tuning_scratch(&world, &mut body, InputState::default(), DT, tuning);
+        at.push(body.kinematics.pos.x);
+    }
+    assert!(body.ground.on_ground);
+    assert!((at[89] - at[29] - BELT).abs() < 1.0, "{} to {}", at[29], at[89]);
+}

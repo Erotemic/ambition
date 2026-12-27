@@ -177,7 +177,10 @@ pub(super) fn settle(world: &World, clusters: &mut BodyClustersMut<'_>, contacts
         }
         return;
     }
-    let Some(run) = surface_run(contacts, ContactKind::Support, frame, tick) else { return };
+    let Some(moved) = surface_run(contacts, ContactKind::Support, frame, tick) else { return };
+    let belt = contacts.iter().rev().find(|contact| contact.kind == ContactKind::Support)
+        .map_or(0.0, |support| world.drag_of(support).dot(frame.side()));
+    let run = moved + belt;
     if !stood {
         // The velocity is relative to the new support from here on.
         add_run(clusters.kinematics, frame, -run);

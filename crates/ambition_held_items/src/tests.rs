@@ -1447,10 +1447,11 @@ fn a_bouncing_item_passes_up_through_a_one_way_platform_and_lands_on_it() {
 /// the platform rather than the clock.
 #[test]
 fn a_settled_item_rides_the_platform_it_landed_on() {
-    let carried_by = |platform_velocity: Vec2| -> f32 {
+    let carried_by = |platform_velocity: Vec2, belt: f32| -> f32 {
         let mut app = App::new();
         let mut ledge = ae::Block::solid("ledge", Vec2::new(0.0, 380.0), Vec2::new(400.0, 20.0));
         ledge.velocity = platform_velocity;
+        ledge.drag.x = belt;
         ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(
             app.world_mut(),
             ambition_platformer2d_core::RoomGeometry(ae::World::new(
@@ -1486,18 +1487,20 @@ fn a_settled_item_rides_the_platform_it_landed_on() {
     };
 
     assert_eq!(
-        carried_by(Vec2::ZERO),
+        carried_by(Vec2::ZERO, 0.0),
         0.0,
         "a settled item drifted on STATIC ground, so the arm below is measuring \
          the tick rather than the platform"
     );
-    let ridden = carried_by(Vec2::new(2.0, 0.0));
+    let ridden = carried_by(Vec2::new(2.0, 0.0), 0.0);
     assert!(
         (ridden - 20.0).abs() < 0.01,
         "ten ticks of a platform moving 2px each left the item {ridden:.2}px \
          along — settling is still world-fixed, so the platform slides out from \
          under whatever lands on it"
     );
+    let on_a_belt = carried_by(Vec2::ZERO, 30.0);
+    assert!((on_a_belt - 5.0).abs() < 0.01, "ten ticks of a belt at 30 px/s: {on_a_belt}");
 }
 
 /// The settle publishes the speed the item was travelling AT THE COLLISION.

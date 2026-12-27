@@ -973,6 +973,7 @@ fn carve_portal_apertures(blocks: &mut ae::layered::Layered<ae::Block>, holes: &
             kind: block.kind,
             // A carved piece of a moving host keeps its motion.
             velocity: block.velocity,
+            drag: block.drag,
             art_color: None,
         }));
     }
@@ -1055,6 +1056,7 @@ mod collision_world_tests {
                 aabb: ae::Aabb::new(ae::Vec2::new(200.0, 380.0), ae::Vec2::new(200.0, 20.0)),
                 kind: ae::BlockKind::Solid,
                 velocity: ae::Vec2::ZERO,
+                drag: ae::Vec2::ZERO,
                 art_color: None,
             }],
         ))
@@ -1172,6 +1174,7 @@ mod collision_world_tests {
                 aabb: ae::Aabb::new(ae::Vec2::new(100.0, 100.0), ae::Vec2::new(10.0, 10.0)),
                 kind: ae::BlockKind::Solid,
                 velocity: ae::Vec2::ZERO,
+                drag: ae::Vec2::ZERO,
                 art_color: None,
             }],
             ..Default::default()

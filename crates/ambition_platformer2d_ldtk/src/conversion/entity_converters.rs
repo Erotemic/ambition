@@ -27,6 +27,10 @@ fn placement_presence(entity: &LdtkEntityInstance) -> Result<Option<ambition_pla
 /// `color` (`#RRGGBB` or `#RRGGBBAA`) is the colour of this one surface. It
 /// wins over the level's `block_color`, so one room can say "this stone, and
 /// that wall in another stone". A value that is not a colour is refused.
+///
+/// `belt_speed` (px/s, positive to the right) makes a `Solid` or a
+/// `OneWayPlatform` a conveyor belt (`Block::drag`). Set it to the speed of the
+/// belt that is drawn there.
 pub(super) fn convert_surface(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     let spec = parse_surface_spec(entity, min, size, name.clone())?;
@@ -40,6 +44,14 @@ pub(super) fn convert_surface(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, S
             .ok_or_else(|| format!("'{name}' authors color `{text}`, which is not a colour (#RRGGBB or #RRGGBBAA)"))?;
         for block in &mut emission.blocks {
             block.art_color = Some(color);
+        }
+    }
+    if let Some(speed) = field_f32(entity, "belt_speed").filter(|speed| *speed != 0.0) {
+        if !speed.is_finite() || !matches!(entity.identifier.as_str(), "Solid" | "OneWayPlatform") {
+            return Err(format!("'{name}' authors belt_speed {speed}: only a Solid or a OneWayPlatform is a belt, at a finite speed"));
+        }
+        for block in &mut emission.blocks {
+            block.drag.x = speed;
         }
     }
     Ok(emission)

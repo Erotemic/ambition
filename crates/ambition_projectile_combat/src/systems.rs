@@ -593,6 +593,7 @@ mod coalesce_tests {
             aabb: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(8.0)),
             kind: ae::BlockKind::Solid,
             velocity: ae::Vec2::ZERO,
+            drag: ae::Vec2::ZERO,
             art_color: None,
         }
     }

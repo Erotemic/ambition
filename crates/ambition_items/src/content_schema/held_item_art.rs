@@ -14,6 +14,18 @@ use serde::Deserialize;
 /// The authored FILE kind.
 pub const HELD_ITEM_ART_SCHEMA: &str = "held_item_art";
 
+/// The light of a lamp a hand holds: a beam out of the far end of the picture.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuthoredItemLight {
+    /// How far the beam goes from the lens, in world units.
+    pub reach: f32,
+    /// Where the lens is along the picture, from 0 (its near end) to 1.
+    pub lens: f32,
+    /// sRGB, `0..=1`.
+    pub color: [f32; 3],
+}
+
 /// One held item's picture.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +43,10 @@ pub struct AuthoredHeldItemArt {
     /// grants no ranged verb (the portal gun). Absent: no.
     #[serde(default)]
     pub aims: bool,
+    /// It is a lit lamp: it lights a dark room ahead of it, and its holder and
+    /// who walks beside them see by it. Absent: it gives no light.
+    #[serde(default)]
+    pub light: Option<AuthoredItemLight>,
 }
 
 /// A game's held item art, by held item id.
@@ -49,6 +65,14 @@ fn problems(rows: &HeldItemArtRows) -> Vec<String> {
         }
         if let Some(grip) = art.grip.filter(|grip| !(0.0..=1.0).contains(grip)) {
             problems.push(format!("`{id}`: `grip` is {grip}; it is a part of the picture's length, from 0 to 1"));
+        }
+        if let Some(light) = art.light {
+            if !(light.reach.is_finite() && light.reach > 0.0) {
+                problems.push(format!("`{id}`: the `reach` of its `light` is {}; it is finite and more than 0", light.reach));
+            }
+            if !(0.0..=1.0).contains(&light.lens) || !light.color.iter().all(|c| (0.0..=1.0).contains(c)) {
+                problems.push(format!("`{id}`: the `lens` and each `color` of its `light` are from 0 to 1"));
+            }
         }
     }
     problems
@@ -76,7 +100,7 @@ mod tests {
     use super::*;
 
     fn row(size: (f32, f32), grip: Option<f32>) -> AuthoredHeldItemArt {
-        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false }
+        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false, light: None }
     }
 
     #[test]

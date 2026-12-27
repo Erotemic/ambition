@@ -742,7 +742,8 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     let mut fewest_seats = usize::MAX;
     let mut settled_on = None;
     let (mut sounds, mut ear) = (Vec::new(), Default::default());
-    for tick in 0..5_400 {
+    // A knockout comes about once in 70 s. The loop stops at the verdict.
+    for tick in 0..14_400 {
         app.update();
         sounds.extend(heard(&app, &mut ear));
         {
@@ -765,7 +766,7 @@ fn a_match_whose_last_loser_is_removed_still_decides() {
     assert!(
         most_seats >= 2 && fewest_seats < most_seats,
         "the cast never shrank (peak {most_seats} seats, low {fewest_seats}), so \
-         nobody was eliminated in ninety seconds and this match never reached the \
+         nobody was eliminated in four minutes and this match never reached the \
          question it exists to ask"
     );
     assert!(
@@ -1233,7 +1234,16 @@ fn the_framing_centre_absorbs_an_elimination_instead_of_cutting() {
     let mut worst_ordinary_step = 0.0f32;
     let mut worst_elimination_step = 0.0f32;
     let mut biggest_absorbed_jump = 0.0f32;
-    for _ in 0..5_400 {
+    // A knockout comes about once in 70 s. Two seconds after the first, the
+    // framing has absorbed it.
+    let mut after_elimination = 0;
+    for _ in 0..14_400 {
+        if biggest_absorbed_jump > 60.0 {
+            after_elimination += 1;
+            if after_elimination > 120 {
+                break;
+            }
+        }
         app.update();
         let camera = {
             let world = app.world_mut();

@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_frontier_gorge_carline": (
+            display_name: "Gorge Carline",
+            // The conductor of the Siding line: an old ram who objects to most of the words on the signs.
+            manifest: "sprites/full/frontier_gorge_carline_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(172.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Tickets. Or a good excuse.", "Who writes these signs?"],
+                hall: ["Halfway Siding. Halfway to what? They never say.", "The sign says NO WAITING. It's in the waiting room."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_gorge_carline"),
+        ),
+    },
+)

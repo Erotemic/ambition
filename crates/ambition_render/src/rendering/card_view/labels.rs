@@ -5,6 +5,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use bevy::asset::{AssetId, RenderAssetUsages};
 use bevy::camera::primitives::Aabb;
 use bevy::camera::visibility::{RenderLayers, VisibleEntities};
+use bevy::ecs::entity::EntityHashMap;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::{
     Assets, Camera, ChildOf, Color, ColorToPacked, Commands, Component, DetectChanges, DetectChangesMut,
@@ -17,7 +18,7 @@ use bevy::text::{ComputedTextBlock, PositionedGlyph, TextBounds, TextLayoutInfo}
 
 use super::gameplay::PlaneCameraForCard;
 use super::paint_order::CardPaintDepth;
-use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardViewCamera, FlatCardMaterial, RetainedEntities, TextureQuad};
+use super::{source_room, CardMeshes, CardRootDepths, CardScope, CardViewCamera, FlatCardMaterial, TextureQuad};
 use crate::rendering::primitives::WorldText;
 
 /// Request text layout from the plane camera that supplies the card output's
@@ -56,7 +57,7 @@ pub(super) fn prepare_label_layout(
 #[derive(Component)]
 pub(super) struct CardLabel;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct LabelRun {
     page: AssetId<Image>,
     section: usize,
@@ -68,7 +69,19 @@ impl LabelRun {
     }
 }
 
-type LabelKey = (Entity, LabelRun);
+/// The card of one run of a label, once its atlas page is ready.
+pub(super) struct LabelCard {
+    run: LabelRun,
+    entity: Option<Entity>,
+}
+
+impl LabelCard {
+    fn retire(&self, commands: &mut Commands) {
+        if let Some(mut card) = self.entity.and_then(|card| commands.get_entity(card).ok()) {
+            card.try_despawn();
+        }
+    }
+}
 
 #[cfg(feature = "portal_render")]
 type LabelSource = bevy::prelude::Or<(
@@ -113,7 +126,7 @@ pub(super) fn realize_card_labels(
     depths: Res<CardRootDepths>,
     rooms: LiveRooms,
     parents: Query<&ChildOf>,
-    mut retained: Local<RetainedEntities<LabelKey>>,
+    mut retained: Local<EntityHashMap<Vec<LabelCard>>>,
     mut runs: Local<Vec<LabelRun>>,
 ) {
     let shown = |visibility: &Visibility, inherited: &InheritedVisibility| match visibility {
@@ -121,31 +134,48 @@ pub(super) fn realize_card_labels(
         Visibility::Visible => true,
         Visibility::Inherited => inherited.get(),
     };
-    retained.reconcile(&mut commands, |(source, run)| {
-        labels
-            .get(*source)
-            .is_ok_and(|(_, layout, .., visibility, inherited)| {
-                shown(visibility, inherited)
-                    && layout
-                        .glyphs
-                        .iter()
-                        .any(|glyph| LabelRun::of(glyph) == *run)
-            })
+    retained.retain(|source, drawn| {
+        let keep = labels.get(*source).is_ok_and(|(.., visibility, inherited)| shown(visibility, inherited));
+        if !keep {
+            drawn.iter().for_each(|card| card.retire(&mut commands));
+        }
+        keep
     });
     for (source, layout, bounds, anchor, place, block, visibility, inherited) in &labels {
         if !shown(visibility, inherited) {
             continue;
         }
-        runs.clear();
-        for glyph in &layout.glyphs {
-            let run = LabelRun::of(glyph);
-            if !runs.contains(&run) {
-                runs.push(run);
+        // The runs of a label are a fact of its layout.
+        let known = retained.contains_key(&source);
+        let drawn = retained.entry(source).or_default();
+        if !known || layout.is_changed() {
+            runs.clear();
+            for glyph in &layout.glyphs {
+                let run = LabelRun::of(glyph);
+                if !runs.contains(&run) {
+                    runs.push(run);
+                }
             }
+            drawn.retain(|card| {
+                let keep = runs.contains(&card.run);
+                if !keep {
+                    card.retire(&mut commands);
+                }
+                keep
+            });
+            for &run in &*runs {
+                if !drawn.iter().any(|card| card.run == run) {
+                    drawn.push(LabelCard { run, entity: None });
+                }
+            }
+        }
+        if drawn.is_empty() {
+            continue;
         }
         let depth = depths.scenery(place.translation().z, source_room(source, &rooms, &parents));
         let place = depth.place(&place.compute_transform());
-        for &run in &*runs {
+        for LabelCard { run, entity } in drawn {
+            let run = *run;
             let Some(page_size) = images.get(run.page).map(|image| image.size().as_vec2()) else {
                 continue;
             };
@@ -156,14 +186,13 @@ pub(super) fn realize_card_labels(
                 .and_then(|section| colors.get(section.entity).ok())
                 .map_or(Color::WHITE, |color| color.0);
             let material = cache.textured_material(&texture, color.to_srgba().to_u8_array(), &mut materials);
-            let key = (source, run);
-            if let Some(&entity) = retained.get(&key) {
-                let Ok((mut mesh, mut tint, mut transform, mut global, mut paint)) = cards.get_mut(entity) else {
-                    continue;
-                };
+            // Another system can remove a card: then it is made again.
+            if let Some((mut mesh, mut tint, mut transform, mut global, mut paint)) =
+                entity.and_then(|card| cards.get_mut(card).ok())
+            {
                 if layout.is_changed() || bounds.is_changed() || anchor.is_changed() {
                     mesh.0 = meshes.add(label_mesh(&layout, *bounds, *anchor, run, page_size));
-                    commands.entity(entity).remove::<Aabb>();
+                    commands.entity(entity.expect("the card just read")).remove::<Aabb>();
                 }
                 if tint.0 != material {
                     tint.0 = material;
@@ -172,7 +201,7 @@ pub(super) fn realize_card_labels(
                 global.set_if_neq(GlobalTransform::from(place));
                 paint.set_if_neq(depth.paint);
             } else {
-                let card = commands
+                *entity = Some(commands
                     .spawn((
                         CardLabel,
                         CardScope::Source(source),
@@ -184,8 +213,7 @@ pub(super) fn realize_card_labels(
                         depth.paint,
                         RenderLayers::layer(CARD_VIEW_LAYER),
                     ))
-                    .id();
-                retained.insert(key, card);
+                    .id());
             }
         }
     }
@@ -326,5 +354,25 @@ mod tests {
         app.update();
         assert_eq!(card_with(app.world_mut(), Color::NONE.to_srgba().to_u8_array()), button);
         assert_eq!(card_with(app.world_mut(), white), lettering);
+
+        let cards_of = |world: &mut World, label| {
+            let mut cards = world.query_filtered::<&CardScope, bevy::prelude::With<CardLabel>>();
+            cards.iter(world).filter(|scope| matches!(scope, CardScope::Source(source) if *source == label)).count()
+        };
+        assert_eq!(cards_of(app.world_mut(), root), 2, "control: the text and its span");
+        // A run that left the layout takes its card with it.
+        app.world_mut().entity_mut(span).insert(TextSpan::new(""));
+        app.update();
+        assert_eq!(cards_of(app.world_mut(), root), 1);
+        // A card that another system removed is made again.
+        app.world_mut().despawn(lettering);
+        app.update();
+        assert_eq!(cards_of(app.world_mut(), root), 1);
+        app.world_mut().entity_mut(root).insert(Visibility::Hidden);
+        app.update();
+        assert_eq!(cards_of(app.world_mut(), root), 0);
+        app.world_mut().entity_mut(root).insert(Visibility::Visible);
+        app.update();
+        assert_eq!(cards_of(app.world_mut(), root), 1);
     }
 }

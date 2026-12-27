@@ -49,7 +49,7 @@
                     windows: [
                         (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.42, end_s: 0.56, tag: Active, motion_scale: 0.0, volumes: [(
-                            shape: Rect(offset: (52.7, 12.4), half_extents: (17.6, 9.9)),
+                            shape: Rect(offset: (66.7, 12.4), half_extents: (17.6, 9.9)),
                             depicted_by_owner: true,
                             damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
                             launch_dir: Some((1.0, -0.16)),

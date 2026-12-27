@@ -934,23 +934,21 @@ pub fn report_entity_populations(
     let Some(at) = census.due() else {
         return;
     };
-    let mut by_component: Vec<(String, usize)> = Vec::new();
-    for archetype in archetypes.iter() {
-        let count = archetype.len() as usize;
-        if count == 0 {
-            continue;
-        }
+    let mut by_id = vec![0usize; components.len()];
+    for archetype in archetypes.iter().filter(|archetype| !archetype.is_empty()) {
         for component_id in archetype.components() {
-            let Some(info) = components.get_info(*component_id) else {
-                continue;
-            };
-            let name = short_type_name(info.name().as_ref());
-            match by_component.iter_mut().find(|(known, _)| *known == name) {
-                Some((_, total)) => *total += count,
-                None => by_component.push((name, count)),
-            }
+            by_id[component_id.index()] += archetype.len() as usize;
         }
     }
+    // Two components can share a short name.
+    let mut by_name = std::collections::HashMap::<String, usize>::new();
+    for info in components.iter_registered() {
+        let count = by_id[info.id().index()];
+        if count > 0 {
+            *by_name.entry(short_type_name(info.name().as_ref())).or_default() += count;
+        }
+    }
+    let mut by_component: Vec<_> = by_name.into_iter().collect();
     by_component.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
     let mut row = format!(
         "[census] populations t={at:.3} entities={} archetypes={}",

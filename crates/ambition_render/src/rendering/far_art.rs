@@ -39,7 +39,7 @@ const EYE: f32 = 900.0;
 pub(crate) struct FarArtSet;
 
 pub(crate) fn install(app: &mut App) {
-    app.init_resource::<PresentedViewFrames>().add_systems(
+    app.init_resource::<PresentedViewFrames>().init_resource::<WideRoomReach>().add_systems(
         PostUpdate,
         hide_art_no_view_reaches
             .in_set(FarArtSet)
@@ -75,9 +75,26 @@ impl Reach {
     }
 }
 
+/// What the views of each wide room reach. An ordinary room has no entry, and
+/// there is none while a portal can show any part of a room.
+#[derive(Resource, Default)]
+pub(crate) struct WideRoomReach(Vec<Reach>);
+
+impl WideRoomReach {
+    #[cfg(test)]
+    pub(crate) fn around(room: LiveRoomInstance, x: f32, half: f32) -> Self {
+        Self(vec![Reach { room, x, half }])
+    }
+
+    /// Whether a view can soon show what is at `x` (render axis) in `room`.
+    pub(crate) fn holds(&self, room: LiveRoomInstance, x: f32) -> bool {
+        let mut views = self.0.iter().filter(|reach| reach.room == room).peekable();
+        views.peek().is_none() || views.any(|reach| reach.holds(x, x, 0.0))
+    }
+}
+
 #[derive(Default)]
 struct Judged {
-    reaches: Vec<Reach>,
     hidden: EntityHashSet,
     asked: Vec<Entity>,
 }
@@ -101,6 +118,7 @@ fn hide_art_no_view_reaches(
     cards: Query<&SpatialSceneryCard>,
     all: Query<Entity, PlacedArt>,
     mut judged: Local<Judged>,
+    mut reached: ResMut<WideRoomReach>,
 ) {
     #[cfg(feature = "portal_render")]
     let sees_afar = !portals.is_empty();
@@ -121,17 +139,18 @@ fn hide_art_no_view_reaches(
             reaches.push(Reach { room: frame.room, x: frame.plane_center.x, half: width * 0.5 * frame.orthographic_scale + REACH });
         }
     }
-    if reaches.is_empty() && judged.hidden.is_empty() && judged.reaches.is_empty() {
+    if reaches.is_empty() && judged.hidden.is_empty() && reached.0.is_empty() {
         return;
     }
-    let steady = reaches.len() == judged.reaches.len()
-        && reaches.iter().zip(&judged.reaches).all(|(now, was)| {
+    let steady = reaches.len() == reached.0.len()
+        && reaches.iter().zip(&reached.0).all(|(now, was)| {
             now.room == was.room && (now.x - was.x).abs() < STEP && (now.half - was.half).abs() < STEP
         });
     if !steady {
-        judged.reaches = reaches;
+        reached.0 = reaches;
     }
-    let Judged { reaches, hidden, asked } = &mut *judged;
+    let reaches = &reached.0;
+    let Judged { hidden, asked } = &mut *judged;
     asked.clear();
     // Hidden art that is not judged any more, for example because it now has
     // a child, goes back to its owner's answer.

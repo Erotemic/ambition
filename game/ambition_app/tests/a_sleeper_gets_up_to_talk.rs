@@ -15,12 +15,16 @@ use crate::common::{base, fixed_60hz_room_options};
 
 const SLEEPER: &str = "npc_hobford_goose";
 
-/// The row the sleeper is held in, and where they are.
-fn sleeper(sim: &mut Platformer2dSimHarness) -> (Entity, String, Vec2) {
+/// The row the sleeper is held in, and where they are, when they are in the room.
+fn in_the_room(sim: &mut Platformer2dSimHarness) -> Option<(Entity, String, Vec2)> {
     let world = sim.world_mut();
     let mut cast = world.query::<(Entity, &CharacterForm, Option<&PinnedRow>, &BodyKinematics)>();
-    let (body, _, row, kin) = cast.iter(world).find(|(_, form, ..)| form.id() == SLEEPER).expect("Goose is home");
-    (body, row.and_then(|row| row.rows.first().cloned()).unwrap_or_default(), kin.pos)
+    let (body, _, row, kin) = cast.iter(world).find(|(_, form, ..)| form.id() == SLEEPER)?;
+    Some((body, row.and_then(|row| row.rows.first().cloned()).unwrap_or_default(), kin.pos))
+}
+
+fn sleeper(sim: &mut Platformer2dSimHarness) -> (Entity, String, Vec2) {
+    in_the_room(sim).expect("Goose is home")
 }
 
 fn talks(sim: &Platformer2dSimHarness, body: Entity) -> bool {
@@ -29,11 +33,13 @@ fn talks(sim: &Platformer2dSimHarness, body: Entity) -> bool {
 
 /// Goose sleeps in his cottage, and Scout stands beside him.
 fn beside_a_sleeper() -> Platformer2dSimHarness {
-    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("millstream_goose_cottage").with_start_hour(22.1))
-        .expect("the cottage boots");
-    for _ in 0..3600 {
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_millstream").with_start_hour(22.1))
+        .expect("the mill boots");
+    sim.step_n(base(), 30);
+    crate::common::world::arrive_in(sim.app_mut(), "millstream_goose_cottage");
+    for _ in 0..7200 {
         sim.step(base());
-        let (_, row, at) = sleeper(&mut sim);
+        let Some((_, row, at)) = in_the_room(&mut sim) else { continue };
         if row == "sleep" {
             sim.teleport_player((at.x, at.y));
             sim.step_n(base(), 20);

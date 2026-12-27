@@ -469,6 +469,7 @@ pub fn apply_feature_hit_events(
                     Option<&'static ambition_platformer2d_core::DepthPlane>,
                     // The strikes a peaceful body has taken.
                     Option<&'static ambition_combat::components::ActorAggression>,
+                    Option<&'static ambition_combat::components::DeathBeat>,
                 ),
             ),
         ),
@@ -614,7 +615,7 @@ pub fn apply_feature_hit_events(
             mut motion_model,
             wallet_shield,
             mut cq,
-            (combat_tuning, ruleset_owns_death, active_combatant, (out_of_play, plane, aggression)),
+            (combat_tuning, ruleset_owns_death, active_combatant, (out_of_play, plane, aggression, death_beat)),
         )) = body_targets.fetch_next() {
             // The producer resolved identity, geometry and damage permission.
             let prefix = if disposition.is_hostile() {
@@ -657,6 +658,7 @@ pub fn apply_feature_hit_events(
                 ruleset_owns_death,
                 active_combatant,
                 aggression,
+                death_beat.is_some_and(|beat| beat.risen),
                 &mut em,
                 &mut motion_model,
                 &mut combat,

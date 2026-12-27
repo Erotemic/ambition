@@ -628,13 +628,33 @@ impl ClipRequest {
         beat: &ambition_combat::components::DeathBeat,
         caps: Option<&ambition_combat::CombatCapabilities>,
     ) -> Option<Self> {
-        let rows = match caps.and_then(|caps| caps.death_style(beat.style)) {
-            Some(style) => ClipRows::Owned(style.style.clip.clone().into_boxed_slice()),
-            None => ClipRows::One("death"),
+        use ambition_combat::components::GravePhase;
+        let grave = caps.and_then(|caps| caps.digs_out).map_or(GravePhase::Lying, |digs| beat.grave_phase(&digs));
+        let (rows, phase) = match grave {
+            GravePhase::Sinking(phase) => (ClipRows::One("bury"), phase),
+            GravePhase::Under => (ClipRows::One("buried"), 0.0),
+            GravePhase::Climbing(phase) => (ClipRows::One("dig_out"), phase),
+            GravePhase::Up => (ClipRows::One("dig_out"), 1.0),
+            GravePhase::Lying => {
+                let rows = match caps.and_then(|caps| caps.death_style(beat.style)) {
+                    Some(style) => ClipRows::Owned(style.style.clip.clone().into_boxed_slice()),
+                    None => ClipRows::One("death"),
+                };
+                (rows, (beat.since_s? / beat.row_s).min(1.0))
+            }
         };
+        let mut candidates = Vec::new();
+        // After the plain row, a sheet that draws the body lying there does so
+        // on its own loop (`death_idle`); another holds its last frame.
+        if grave == GravePhase::Lying && beat.style.is_none() && beat.row_ended() {
+            let mut lying = ClipCandidate::new(ClipRows::One("death_idle"));
+            lying.time = Some(ClipTime::Looping);
+            candidates.push(lying);
+        }
         let mut candidate = ClipCandidate::new(rows);
-        candidate.time = Some(ClipTime::Phase((beat.since_s? / beat.row_s).min(1.0)));
-        Some(Self { candidates: vec![candidate] })
+        candidate.time = Some(ClipTime::Phase(phase));
+        candidates.push(candidate);
+        Some(Self { candidates })
     }
 }
 

@@ -787,6 +787,36 @@ pub struct DeathBeat {
     /// due at the row's end. Set by the death that runs the world's death
     /// consequences, and cleared when the finale runs or the body lives again.
     pub finale_due: bool,
+    /// What the ground does with the body, decided when it has lain long
+    /// enough. Read only for a body that digs out
+    /// ([`CombatCapabilities::digs_out`](crate::CombatCapabilities)).
+    pub grave: Grave,
+    /// The body has dug itself out since it was built. A death after that
+    /// leaves no spoils.
+    pub risen: bool,
+}
+
+/// What the ground does with a dead body that can dig itself out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Grave {
+    #[default]
+    Undecided,
+    /// It lies where it fell for good: it left the ground, or an encounter
+    /// counts it dead.
+    Refused,
+    Takes,
+}
+
+/// Where a body that digs itself out is in its death. The fraction is how much
+/// of the row has played.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GravePhase {
+    Lying,
+    Sinking(f32),
+    Under,
+    Climbing(f32),
+    /// It stands: it is alive from this tick.
+    Up,
 }
 
 impl DeathBeat {
@@ -813,7 +843,38 @@ impl DeathBeat {
             lived: false,
             corpse: ambition_characters::actor::Corpse::default(),
             finale_due: false,
+            grave: Grave::Undecided,
+            risen: false,
         }
+    }
+
+    /// Where a dead body that `digs` out is. A body the ground does not take
+    /// lies on.
+    pub fn grave_phase(&self, digs: &crate::components::BodyDigsOut) -> GravePhase {
+        let Some(since) = self.since_s.filter(|_| self.grave == Grave::Takes) else {
+            return GravePhase::Lying;
+        };
+        let mut into = since - self.row_s - digs.lies_s;
+        if into < 0.0 {
+            return GravePhase::Lying;
+        }
+        if into < digs.bury_s {
+            return GravePhase::Sinking(into / digs.bury_s);
+        }
+        into -= digs.bury_s;
+        if into < digs.under_s {
+            return GravePhase::Under;
+        }
+        into -= digs.under_s;
+        if into < digs.climb_s {
+            return GravePhase::Climbing(into / digs.climb_s);
+        }
+        GravePhase::Up
+    }
+
+    /// Whether the body has lain long enough for the ground to take it.
+    pub fn has_lain(&self, digs: &crate::components::BodyDigsOut) -> bool {
+        self.since_s.is_some_and(|since| since >= self.row_s + digs.lies_s)
     }
 
     /// Fix which death this one is: `style` of the body's death styles, which
@@ -838,6 +899,7 @@ impl DeathBeat {
             self.lived = true;
             self.since_s = None;
             self.finale_due = false;
+            self.grave = Grave::Undecided;
             self.chosen = false;
             self.style = None;
             self.row_s = self.plain_row_s;
@@ -934,6 +996,26 @@ mod death_beat_tests {
         }
         assert!(stays.visible(false));
         assert!(!vanishes.visible(false));
+    }
+
+    /// The phases follow each other from the time since the death alone, and
+    /// only for a body the ground takes.
+    #[test]
+    fn a_body_that_digs_out_lies_sinks_waits_and_climbs() {
+        use super::{Grave, GravePhase};
+        let digs = crate::components::BodyDigsOut { lies_s: 4.0, bury_s: 1.0, under_s: 2.0, climb_s: 2.0 };
+        let mut beat = died(Corpse::Stay);
+        let at = |beat: &mut DeathBeat, since: f32| {
+            beat.since_s = Some(since);
+            beat.grave_phase(&digs)
+        };
+        assert_eq!(at(&mut beat, 60.0), GravePhase::Lying);
+        beat.grave = Grave::Takes;
+        assert_eq!(at(&mut beat, 4.9), GravePhase::Lying);
+        assert_eq!(at(&mut beat, 5.5), GravePhase::Sinking(0.5));
+        assert_eq!(at(&mut beat, 7.0), GravePhase::Under);
+        assert_eq!(at(&mut beat, 9.0), GravePhase::Climbing(0.5));
+        assert_eq!(at(&mut beat, 10.0), GravePhase::Up);
     }
 
     #[test]

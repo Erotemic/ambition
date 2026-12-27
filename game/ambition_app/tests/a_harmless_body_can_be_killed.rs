@@ -4,7 +4,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
+use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::characters::actor::{BodyCombat, BodyHealth};
 use ambition_platformer2d::combat::components::{ActorAggression, ActorDisposition, FeatureId};
 use ambition_platformer2d::combat::{HitEvent, HitMode, HitSource, HitTarget};

@@ -2,7 +2,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::{AgentAction, AmbitionSim};
+use ambition_app::AgentAction;
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d::combat::components::{DeathBeat, FeatureId};
 use ambition_platformer2d::combat::{HitEvent, HitMode, HitSource, HitTarget};
@@ -52,10 +52,15 @@ fn kill(character: &str, height: f32) -> Death {
     Death { landed: s(landed), still: s(still), row, rise: top, fall_top, frozen }
 }
 
+/// A flyer killed in the air, a small body and one whose drawn death is long
+/// (the loan shark's row takes 1.71 s on its sheet) are down in under a second
+/// (Jon, 2026-12-26: "the way things die and fall down is very slow").
 #[test]
-fn probe() {
-    for (who, height) in [("desert_bandit", 0.0), ("goblin", 0.0), ("npc_puppy_slug", 0.0), ("crow", 160.0), ("vulture", 160.0), ("living_statue", 0.0), ("loan_shark", 0.0)] {
+fn a_killed_body_is_down_in_under_a_second() {
+    for (who, height) in [("crow", 160.0), ("goblin", 0.0), ("loan_shark", 0.0)] {
         let d = kill(who, height);
         eprintln!("DEATH {who:15} frozen {:2} ticks, rises {:5.1} px, lands {:.2} s, still {:.2} s, row {:.2} s, fastest fall {:.0}", d.frozen, d.rise, d.landed, d.still, d.row, d.fall_top);
+        assert!(d.landed < 0.9, "{who} landed after {} s", d.landed);
+        assert!(d.row <= 0.8 + 1e-4, "{who}: its death row takes {} s", d.row);
     }
 }

@@ -31,7 +31,7 @@ fn an_enemy_hits_a_player_who_talks_and_the_talk_ends() {
     sim.step(AgentAction::default());
     assert!(alice_talks_to_the_dog(&mut sim), "premise: she talks to the dog");
     let (_, at, before) = player(sim.world_mut());
-    sim.spawn_enemy_character_at("lender", "Lender", (at.x + 90.0, at.y), (22.0, 42.0), CharacterBrain::Custom("melee_brute".into()), "loan_shark");
+    sim.spawn_enemy_character_at("lender", "Lender", (at.x - 60.0, at.y - 20.0), (22.0, 42.0), CharacterBrain::Custom("melee_brute".into()), "loan_shark");
     for tick in 0..600 {
         sim.step(AgentAction::default());
         let (_, _, now) = player(sim.world_mut());

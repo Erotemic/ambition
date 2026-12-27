@@ -581,6 +581,16 @@ const OVER_ACTORS_Z: f32 =
     super::primitives::feature_z(ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor) + super::BODY_DEPTH_BAND;
 const OVER_ACTORS_Z_FRONT: f32 = OVER_ACTORS_Z + 1.0;
 const _: () = assert!(OVER_ACTORS_Z_FRONT < WORLD_Z_PLAYER - 1.0);
+#[cfg(test)]
+pub(super) fn over_actors_z() -> f32 {
+    OVER_ACTORS_Z
+}
+
+/// Whether `z` is the place of a prop that hides some of the bodies and not all
+/// ([`prop_depth`]): the card view orders it between them.
+pub(super) fn is_between_bodies(z: f32) -> bool {
+    (OVER_ACTORS_Z..=OVER_ACTORS_Z_FRONT).contains(&z) || (OVER_BACKDROP_BODIES_Z..=OVER_BACKDROP_BODIES_Z_FRONT).contains(&z)
+}
 /// Where a backdrop prop (a wall of the room, `AuthoredPropSheet::backdrop`)
 /// draws: behind the room's blocks and its back motes (`WORLD_Z_BLOCK - 1`
 /// and further), and the water backdrop (`WATER_BACKDROP_Z`), in front of

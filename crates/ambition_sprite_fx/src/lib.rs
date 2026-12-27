@@ -29,7 +29,7 @@ use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
+use bevy::sprite_render::{AlphaMode2d, Material2d};
 
 pub mod planar;
 mod prepared_frame;
@@ -39,7 +39,7 @@ pub mod source_frame;
 
 pub use prepared_frame::PreparedSpriteFrame;
 pub use quad::{anchored_quad_corners, place_anchored_quad};
-use planar::{install_planar_mesh_2d, PlanarMesh2d, PreparedPlanarMesh};
+use planar::{install_planar_material, PlanarMesh2d, PreparedPlanarMesh};
 
 fn effect_quad_bounds() -> Aabb {
     let half = Vec3::new(0.5, 0.5, 0.0);
@@ -559,8 +559,7 @@ impl Plugin for SpriteFxPlugin {
         }
         install_mesh_fragment_shader(app);
         embedded_asset!(app, "shaders/sprite_fx.wgsl");
-        app.add_plugins(Material2dPlugin::<SpriteFxMaterial>::default());
-        install_planar_mesh_2d::<SpriteFxMaterial>(app);
+        install_planar_material::<SpriteFxMaterial>(app);
         app.add_systems(
             PostUpdate,
             (

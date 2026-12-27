@@ -534,7 +534,9 @@ pub fn add_rigged_impostor_material_plugin(app: &mut App) {
         }
     }
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(bevy::sprite_render::Material2dPlugin::<ImpostorUnpremultiply>::default());
+        crate::rendering::planar_mesh::sleep_until_painted::<ImpostorUnpremultiply>(app, |app| {
+            app.add_plugins(bevy::sprite_render::Material2dPlugin::<ImpostorUnpremultiply>::default());
+        });
         readiness::install(app);
     }
     painted::install(app);

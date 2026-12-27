@@ -11,7 +11,7 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d::characters::actor::BodyHealth;
@@ -20,7 +20,7 @@ use ambition_platformer2d::platformer::lifecycle::{
     SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d::render::rendering::planar_mesh::{
-    install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
+    install_planar_material, PlanarUnitQuad, PreparedPlanarMesh,
 };
 use ambition_platformer2d::render::rendering::{
     ActorOverlaySet, BodyImage, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
@@ -89,8 +89,7 @@ pub fn install(app: &mut App) {
     // own doc records, one line further down: the asset registry is a real
     // precondition of `content_asset!`, and it is not evidence of a renderer.
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<MaryOQuasarMaterial>::default());
-        install_planar_mesh_2d::<MaryOQuasarMaterial>(app);
+        install_planar_material::<MaryOQuasarMaterial>(app);
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOQuasarMaterial>(app);
     }

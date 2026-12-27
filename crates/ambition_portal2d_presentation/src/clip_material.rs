@@ -1,6 +1,6 @@
 //! Textured portal pieces with complete mesh clipping.
 
-use ambition_sprite_fx::planar::{install_planar_mesh_2d, PreparedPlanarMesh};
+use ambition_sprite_fx::planar::{install_planar_material, PreparedPlanarMesh};
 use bevy::asset::{embedded_asset, RenderAssetUsages};
 use bevy::math::DVec2;
 use ambition_sprite_fx::subdivision::{clip_convex, HalfPlane, TexturedMesh};
@@ -210,8 +210,7 @@ pub(crate) fn add_portal_clip_material_plugin(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     embedded_asset!(app, "shaders/portal_clip.wgsl");
-    app.add_plugins(Material2dPlugin::<PortalClipMaterial>::default());
-    install_planar_mesh_2d::<PortalClipMaterial>(app);
+    install_planar_material::<PortalClipMaterial>(app);
     app.add_systems(Startup, warm_the_clip_material);
 }
 

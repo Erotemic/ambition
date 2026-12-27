@@ -21,12 +21,12 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use crate::quality::ResolvedVisualQuality;
 use crate::rendering::bubble_shield::{BubbleShieldLook, BubbleShieldSprite, BubbleShieldVisual};
-use crate::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+use crate::rendering::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 
 /// Over the bubble's own sprite, by less than the space to the next layer.
 const FX_Z: f32 = 0.002;
@@ -88,8 +88,7 @@ impl Plugin for BubbleShieldFxPlugin {
         }
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         embedded_asset!(app, "shaders/bubble_shield_fx.wgsl");
-        app.add_plugins(Material2dPlugin::<BubbleShieldFxMaterial>::default());
-        install_planar_mesh_2d::<BubbleShieldFxMaterial>(app);
+        install_planar_material::<BubbleShieldFxMaterial>(app);
         let Some(mut meshes) = app.world_mut().get_resource_mut::<Assets<Mesh>>() else {
             return;
         };

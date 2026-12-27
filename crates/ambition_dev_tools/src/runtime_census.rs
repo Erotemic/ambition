@@ -521,7 +521,11 @@ pub fn archetype_split(archetypes: &Archetypes, components: &Components) -> Arch
 /// The registered-system population per schedule, sampled rather than reported
 /// once at startup: schedules gain systems when a session activates, so the
 /// boot-time count is not the count a slow interval ran under.
-pub fn report_schedule_load_census(census: Res<RuntimeCensus>, schedules: Res<Schedules>) {
+pub fn report_schedule_load_census(
+    census: Res<RuntimeCensus>,
+    schedules: Res<Schedules>,
+    sleepers: Option<Res<bevy_system_sleep::Sleepers>>,
+) {
     let Some(at) = census.due() else {
         return;
     };
@@ -546,6 +550,11 @@ pub fn report_schedule_load_census(census: Res<RuntimeCensus>, schedules: Res<Sc
         row.push_str(&format!(" {label}={count}"));
     }
     eprintln!("{row}");
+    if let Some(sleepers) = sleepers {
+        let (awake, features) = sleepers.count();
+        let names: Vec<_> = sleepers.awake().collect();
+        eprintln!("[census] sleepers t={at:.3} features={features} awake={awake} {}", names.join(" "));
+    }
 }
 
 /// Where the run conditions sit, and how many there are.

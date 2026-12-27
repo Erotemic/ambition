@@ -23,14 +23,14 @@ use bevy::{
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
     sprite::Anchor,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d_world::rooms::{GatePortalPhases, GatePortalRegistry, ShutterPhase, GATE_PORTAL_TIMES};
 
 use crate::quality::ResolvedVisualQuality;
 use crate::rendering::{PortalSprite, PropVisual};
-use crate::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+use crate::rendering::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 
 const TUNNEL_PICTURE: &str = "sprites/full/interdimensional_gate_tunnel.png";
 
@@ -94,8 +94,7 @@ impl Plugin for GatePortalFxPlugin {
         }
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         embedded_asset!(app, "shaders/gate_portal_fx.wgsl");
-        app.add_plugins(Material2dPlugin::<GatePortalFxMaterial>::default());
-        install_planar_mesh_2d::<GatePortalFxMaterial>(app);
+        install_planar_material::<GatePortalFxMaterial>(app);
         app.add_systems(Startup, load_gate_portal_fx_art);
         app.add_systems(Update, prepare_gate_tunnel.before(sync_gate_portal_fx)
             .run_if(resource_exists::<GatePortalFxArt>));

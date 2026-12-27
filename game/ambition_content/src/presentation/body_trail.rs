@@ -18,7 +18,7 @@ use ambition_render::rendering::actors::rigged::{
     ask_for_parts, forget_parts, PartSetDraws, PartSetRequest,
 };
 use ambition_render::rendering::planar_mesh::{
-    install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
+    install_planar_material, PlanarUnitQuad, PreparedPlanarMesh,
 };
 use ambition_render::rendering::{ActorOverlaySet, BodyOwnedDrawableSync, RoomVisual};
 use bevy::{
@@ -26,7 +26,7 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::{AsBindGroup, ShaderType},
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 /// The most particles one trail draws; the oldest go first.
@@ -135,8 +135,7 @@ pub(super) fn install(app: &mut App) {
     {
         return;
     }
-    app.add_plugins(Material2dPlugin::<TrailMaterial>::default());
-    install_planar_mesh_2d::<TrailMaterial>(app);
+    install_planar_material::<TrailMaterial>(app);
     #[cfg(feature = "card_view")]
     ambition_render::rendering::card_view::install_card_mesh_material::<TrailMaterial>(app);
     app.add_systems(

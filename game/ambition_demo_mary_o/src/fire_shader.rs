@@ -23,11 +23,11 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad};
+use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
 use ambition_platformer2d::projectiles::ProjectileVisualId;
 use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
 use ambition_platformer2d::render::rendering::{EntityArt, FeatureVisual, PreparedSpriteFrame};
@@ -104,8 +104,7 @@ pub fn install(app: &mut App) {
     // The material plugin installs render-world state, so it needs an app
     // that renders. An asset registry is not evidence of a renderer.
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<MaryOFireGlowMaterial>::default());
-        install_planar_mesh_2d::<MaryOFireGlowMaterial>(app);
+        install_planar_material::<MaryOFireGlowMaterial>(app);
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOFireGlowMaterial>(app);
     }

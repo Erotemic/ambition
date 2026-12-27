@@ -14,6 +14,7 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
+use bevy::app::AppLabel;
 use bevy::camera::visibility::RenderLayers;
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::picking::backend::{HitData, PointerHits};
@@ -410,7 +411,26 @@ where
     Action: Clone + PartialEq + Send + Sync + 'static,
 {
     fn build(&self, app: &mut App) {
-        app.add_plugins(UiLunexPlugins);
+        // Lunex lays out only the cube, and a cube is seen only while its camera
+        // is on. A layout change made in the meantime is still a change at the
+        // next run, so the first frame of an open lays it out.
+        let a_cube_is_shown = bevy_system_sleep::any_where::<(&Camera, &KaleidoscopePauseCamera)>(|(camera, _)| camera.is_active);
+        let lunex = |app: &mut App| {
+            app.add_plugins(UiLunexPlugins)
+                .add_systems(Update, (redraw_text3d_when_the_atlas_is_rebuilt, page::fit_icons))
+                .add_systems(PostUpdate, page::fit_text_width
+                    .after(bevy_lunex::system_text_3d_size_from_dimension)
+                    .in_set(bevy_lunex::UiSystems::PostCompute))
+                .add_systems(PostUpdate, resize_panel_quads.in_set(UiSystems::PostCompute))
+                .add_systems(PostUpdate,
+                    (assign_scene_layers, bind_scene_layers).chain()
+                        .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility))
+                .add_systems(PostUpdate, fit_cube_camera_regions
+                    .after(ambition_menu::render::MenuSurfaceLayout)
+                    .before(bevy::transform::TransformSystems::Propagate)
+                    .before(bevy::camera::CameraUpdateSystems));
+        };
+        bevy_system_sleep::sleep_until(app, &[bevy::render::RenderApp.intern()], a_cube_is_shown, lunex);
         sleep_light_visibility_without_lights(app);
         // fontdb::load_system_fonts() is a no-op on Android (explicitly excluded
         // by fontdb via `not(target_os = "android")`). Seed /system/fonts/ on the
@@ -421,12 +441,6 @@ where
             Update,
             seed_text3d_android_fonts.run_if(resource_added::<TextRenderer>),
         );
-        app.add_systems(Update, redraw_text3d_when_the_atlas_is_rebuilt);
-        app.add_systems(Update, page::fit_icons);
-        app.add_systems(PostUpdate, page::fit_text_width
-            .after(bevy_lunex::system_text_3d_size_from_dimension)
-            .in_set(bevy_lunex::UiSystems::PostCompute));
-        app.add_systems(PostUpdate, resize_panel_quads.in_set(UiSystems::PostCompute));
         if !app.world().contains_resource::<KaleidoscopeMenuConfig>() {
             app.insert_resource(KaleidoscopeMenuConfig::default());
         }
@@ -495,13 +509,6 @@ where
         // recolors a control's material in place this frame) so the fade always lands
         // the alpha on top of it; ordered after the animate step (Update) that advances
         // `amount`. Cheap: it only mutates the base-color alpha on existing assets.
-        app.add_systems(PostUpdate,
-            (assign_scene_layers, bind_scene_layers).chain()
-                .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility));
-        app.add_systems(PostUpdate, fit_cube_camera_regions
-            .after(ambition_menu::render::MenuSurfaceLayout)
-            .before(bevy::transform::TransformSystems::Propagate)
-            .before(bevy::camera::CameraUpdateSystems));
         app.add_systems(
             PostUpdate,
             fade_kaleidoscope_materials.in_set(KaleidoscopeRender),

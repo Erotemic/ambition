@@ -4,10 +4,28 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::lifecycle::simulation_authorized;
 use ambition_platformer2d_shared_tangle::schedule::{
-    gameplay_allowed, CombatSet, GameplayGated, GameplaySimulationRoot,
+    gameplay_allowed, CombatSet, DialogueStopsTheWorld, GameMode, GameplayGated, GameplaySimulationRoot,
     Platformer2dSimulationPhase, PlayerInputSet, PlayerSimulationSet, RoomTransitionSet,
     SimScheduleExt, WorldPrepSet,
 };
+
+/// Run condition of [`GameplayGated`] and of the portal sets: gameplay is
+/// allowed, and no scene holds the world still for a talk that it opened
+/// (`WorldInTalk::Waits`). The second is asked of the conversation, which
+/// rewinds; the mode does not.
+pub(crate) fn gameplay_goes_on(
+    mode: Res<State<GameMode>>,
+    dialogue_policy: Option<Res<DialogueStopsTheWorld>>,
+    #[cfg(feature = "dialogue")] conversation: Option<Res<ambition_conversation::ActiveConversation>>,
+) -> bool {
+    #[cfg(feature = "dialogue")]
+    if *mode.get() == GameMode::Dialogue
+        && conversation.is_some_and(|conversation| conversation.conversations().any(|live| live.staged))
+    {
+        return false;
+    }
+    gameplay_allowed(mode, dialogue_policy)
+}
 
 /// Configure the chained ordering between [`Platformer2dSimulationPhase`] variants.
 ///
@@ -45,7 +63,7 @@ pub fn configure_platformer2d_simulation_phases(app: &mut App) {
     // systems one at a time, which is 84 evaluations of one answer per run;
     // here it is evaluated once. `portal_schedule.rs` already did this for its
     // own four sets — this is that pattern applied to the rest.
-    app.configure_sets(sim, GameplayGated.run_if(gameplay_allowed));
+    app.configure_sets(sim, GameplayGated.run_if(gameplay_goes_on));
     app.configure_sets(
         sim,
         (

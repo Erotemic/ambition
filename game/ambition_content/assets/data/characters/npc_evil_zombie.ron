@@ -28,6 +28,9 @@
                 tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
+            // He digs himself out again, each time, for as long as you are in
+            // the room (Jon, 2026-12-26).
+            death_traits: Some((digs_out: Some((lies_s: 4.0, under_s: 2.0)))),
             tags: ["enemy", "evil", "undead", "minion"],
             cues: (notice: Some("enemy.zombie.notice"), tell: Some("enemy.zombie.tell"), swing: Some("enemy.zombie.swing"), hit: Some("enemy.zombie.hit")),
         barks: (

@@ -259,9 +259,8 @@ facts, its life saying why (`Life::because`):
 - **A conversation.** `interrupt_talked_to_lives` stops the plan of the body
   `ActiveConversation` names as its talker: it lets go of its claim and its
   walk (`LifeStop::Interrupted("conversation")`). It runs outside the
-  gameplay gate, because a conversation puts the game in dialogue and the
-  gated executor does not run then (measured: the gated version never saw the
-  conversation). When the conversation ends, the body plans again.
+  gameplay gate, because a talk that a scene opened closes that gate. A seated
+  body keeps its seat. A sleeper that a press woke is up before the talk opens. When the conversation ends, the body plans again.
 - **No route.** A refused visit (`NoRoute`) plans again at once and leaves
   `unreachable:<place>` among the facts until the next hour.
 - **A place gone.** A place the room no longer names (`NoPlace`) does the

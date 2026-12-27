@@ -1,6 +1,6 @@
 # The Risen Conscript digs himself out again
 
-**Status:** open. Not started. (Jon, 2026-12-26: "have zombie conscripts raise and … dig themselves out of the ground after you
+**Status:** built, 2026-12-26 (`digs_out.rs`, `DeathBeat::grave`, `death_traits: (digs_out: ..)`). Open: tune the times in play, and step 3. (Jon, 2026-12-26: "have zombie conscripts raise and … dig themselves out of the ground after you
 kill them, so like they keep coming back. That might be a fun little mechanic.")
 
 **Method:** read from the source on 2026-12-26. Nothing was built. The times are first values: tune them in play.

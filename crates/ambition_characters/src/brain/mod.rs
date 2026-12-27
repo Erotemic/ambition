@@ -117,6 +117,14 @@ pub enum BrainBeat {
 }
 
 impl Brain {
+    /// Forget the foe, so that the next sight of it is noticed again: a body
+    /// that comes back from the dead.
+    pub fn forget_foe(&mut self) {
+        if let Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) = self {
+            *state = Default::default();
+        }
+    }
+
     /// It stands and looks at a foe it has just seen (a brute's, a flyer's or
     /// a skirmisher's [`MeleeTactics::notice_s`], a fighter's engagement): its sheet's
     /// `notice` row is drawn.

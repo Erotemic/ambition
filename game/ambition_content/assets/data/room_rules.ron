@@ -60,8 +60,11 @@
     )),
     // A kill lands: the world holds still a twelfth of a second past the
     // blow, and the screen shakes a little (Jon, 2026-10-18: playing through
-    // a level was not satisfying).
-    kill_beat: Some((freeze_s: 0.083, shake_px: 4.0)),
+    // a level was not satisfying). Then the body goes down fast, as in Hollow
+    // Knight (Jon, 2026-12-26: "the way things die and fall down is very
+    // slow"): its death row plays at 1.6 times its speed and in 0.8 s at most,
+    // and it falls under 1.8 times its gravity.
+    kill_beat: Some((freeze_s: 0.083, shake_px: 4.0, pace: (row: 1.6, longest_row_s: 0.8, fall: 1.8))),
     // The robot's fireball flies as Mario's does (Jon, 2026-10-24: "The
     // fireball should feel like a mario fireball in terms of how it
     // bounces"). Super Mario Bros.' numbers, at 60 frames a second, scaled by

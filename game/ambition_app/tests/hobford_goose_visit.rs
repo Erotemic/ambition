@@ -253,6 +253,8 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
     sim.world_mut()
         .resource_mut::<ambition_platformer2d::dialog::DialogState>()
         .close();
+    // He takes his stool again, and he keeps it until two.
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 13.8);
     sim.teleport_player((at.x + 180.0, at.y));
     until(&mut sim, 55, |sim| {
         sim.world()

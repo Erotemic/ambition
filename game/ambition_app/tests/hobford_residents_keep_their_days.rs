@@ -254,3 +254,10 @@ fn goose_sleeps_in_his_cottage() {
 fn mutton_sleeps_in_the_bothy() {
     sleeps("intro_high_meadow", "meadow_bothy", "npc_valley_shepherd");
 }
+
+#[test]
+fn the_tailor_the_miller_and_the_smith_sleep_in_their_beds() {
+    sleeps("hobford_downtown", "hobford_tailor_home", "npc_hobford_purl");
+    sleeps("intro_millstream", "millstream_mill", "npc_valley_miller");
+    sleeps("hobford_gate_goods", "hobford_forge_home", "dwarf_smith");
+}

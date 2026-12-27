@@ -263,3 +263,169 @@ fn kit_works_until_noon() {
     let (rows, _, seconds) = at_work("intro_hobford", "npc_hobford_kit", 9.0, 11.0);
     assert!(seconds > 100.0, "{seconds} s at {rows:?}");
 }
+
+/// The clock runs from `from` to `until` in `room`. Then: which of `people` are
+/// still in it.
+fn still_out(room: &str, from: f32, until: f32, people: &[&str]) -> Vec<String> {
+    let mut sim = boot(room, from);
+    while hour(sim.world()) < until {
+        sim.step(base());
+    }
+    people.iter().filter(|who| body_of(sim.world_mut(), who).is_some()).map(|who| state(sim.world_mut(), who)).collect()
+}
+
+/// At eleven at night the streets are empty.
+#[test]
+fn the_street_of_hobford_is_empty_at_eleven() {
+    let out = still_out("intro_hobford", 20.9, 23.0, &[
+        "npc_valley_trader", "npc_hobford_gherkin", "npc_hobford_agnes", "npc_hobford_kit", "npc_hobford_anvil",
+        "npc_hobford_purl", "npc_hobford_widdershins",
+    ]);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+const STREET_OF_MATH_TOWN: [&str; 6] =
+    ["npc_peggy", "npc_victor", "npc_data_lovelace", "npc_olivia", "npc_leib_knives", "npc_hypatia_prime"];
+
+#[test]
+fn the_street_of_math_town_is_empty_at_eleven() {
+    let out = still_out("math_town_street", 20.9, 23.0, &STREET_OF_MATH_TOWN);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+#[test]
+fn the_shops_of_the_capital_have_no_keeper_at_eleven() {
+    for (shop, keeper) in [
+        ("frontier_capital_lobby_arcade_grocer", "npc_capital_grocer"),
+        ("frontier_capital_lobby_arcade_clothier", "npc_capital_clothier"),
+        ("frontier_capital_lobby_arcade_metal_shop", "npc_capital_tinsmith"),
+        ("frontier_capital_lobby_arcade_corner_store", "npc_capital_shopkeeper"),
+        ("frontier_capital_lobby_ward_1_upper_shop", "npc_capital_bookseller"),
+        ("frontier_capital_lobby_rail_workers_artisan", "npc_capital_potter"),
+    ] {
+        let out = still_out(shop, 22.0, 23.0, &[keeper]);
+        assert!(out.is_empty(), "{shop}: {out:#?}");
+    }
+}
+
+/// `character` starts its day in `from` at `hour`. It comes to `place`, which is
+/// in `to`, in `hours` hours.
+fn comes_to(from: &str, character: &str, hour_of_day: f32, hours: f32, to: &str, place: &str) {
+    use ambition_platformer2d::platformer::lifecycle::session_world_component;
+    use ambition_platformer2d::world::rooms::RoomSet;
+
+    let mut sim = boot(from, hour_of_day);
+    sim.step_n(base(), 10);
+    if from != to {
+        crate::common::world::arrive_in(sim.app_mut(), to);
+    }
+    let rooms = session_world_component::<RoomSet>(sim.world()).expect("rooms");
+    assert_eq!(rooms.anchor_room(place), Some(to), "the place is in the room");
+    let anchor = rooms.rooms.iter().find(|room| room.id == to).and_then(|room| {
+        ambition_platformer2d::actors::body::place::place_named(room, &format!("@{place}"), Default::default())
+    }).expect("an anchor");
+    while hour(sim.world()) < hour_of_day + hours {
+        sim.step(base());
+        let world = sim.world_mut();
+        let Some(body) = body_of(world, character) else { continue };
+        let at = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("a body").pos;
+        if (at.x - anchor.x).abs() < 24.0 {
+            println!("{character} at {place} at {:.2}", hour(world));
+            return;
+        }
+    }
+    panic!("{character} is not at {place}: {}", state(sim.world_mut(), character));
+}
+
+#[test]
+fn the_people_of_the_street_have_an_hour_at_the_cafe() {
+    comes_to("math_town_street", "npc_peggy", 10.0, 1.0, "math_cafe", "cafe_peggy");
+    comes_to("math_town_street", "npc_leib_knives", 12.0, 1.0, "math_cafe", "cafe_leib");
+    comes_to("math_town_street", "npc_hypatia_prime", 17.0, 1.0, "math_cafe", "cafe_hypatia");
+}
+
+/// It rains on Math Town: nobody walks in it.
+#[test]
+fn the_street_of_math_town_goes_in_from_the_rain() {
+    let mut save = ambition_platformer2d::persistence::save_data::AmbitionGameSaveData::default();
+    save.set_flag("region.weather_math_town.rain", true);
+    let options = fixed_60hz_room_options("math_town_street").with_start_hour(13.1).with_save(save);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the room boots");
+    while hour(sim.world()) < 14.0 {
+        sim.step(base());
+    }
+    let out: Vec<_> = STREET_OF_MATH_TOWN.iter().filter(|who| body_of(sim.world_mut(), who).is_some()).collect();
+    assert!(out.is_empty(), "{out:?} walk in the rain");
+}
+
+#[test]
+fn a_shopkeeper_of_the_capital_has_an_errand() {
+    comes_to("frontier_capital_lobby_arcade_clothier", "npc_capital_clothier", 9.0, 1.5,
+             "frontier_capital_lobby_arcade_corner_store", "capital_shopkeeper_across");
+    comes_to("frontier_capital_lobby_ward_1_upper_shop", "npc_capital_bookseller", 14.0, 1.8,
+             "frontier_capital_lobby_arcade_metal_shop", "capital_tinsmith_across");
+}
+
+/// One watchman stands at the castle gate by day and the other by night.
+#[test]
+fn the_castle_gate_has_two_watches() {
+    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
+    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
+}
+
+#[test]
+fn mudge_waits_at_the_complaints_office_in_its_hours() {
+    let (rows, _, seconds) = at_work("castle_godwin_complaints", "npc_evil_mudge", 10.0, 10.5);
+    assert!(seconds > 5.0, "{seconds} s at {rows:?}");
+    let out = still_out("castle_godwin_complaints", 17.0, 18.5, &["npc_evil_mudge"]);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+#[test]
+fn the_people_of_the_office_go_to_the_lecture() {
+    comes_to("business_associates_lobby", "npc_sybil_reception", 18.0, 1.5, "business_college_lecture_hall", "college_seat_reception");
+    let (rows, places, _) = at_work("business_associates_lobby", "npc_sybil_reception", 10.0, 10.5);
+    assert!(rows.len() >= 2 && places.len() >= 2, "{rows:?} at {places:?}");
+}
+
+/// Each scientist has a place for the night, and it is not the door of the lab.
+#[test]
+fn the_scientists_go_home_from_the_lab() {
+    comes_to("eureka_coil_lab", "npc_science_nikobolt", 18.0, 1.5, "eureka_observatory", "nikobolt_night");
+    comes_to("eureka_coil_lab", "npc_science_coulomba", 20.0, 1.5, "eureka_observatory", "coulomba_night");
+}
+
+/// Scout tells Rusk that Garrett is dead. Rusk brings his sister the flour, and
+/// she knows it when Scout comes to the inn.
+#[test]
+fn tallow_hears_of_garrett_from_her_brother() {
+    use crate::common::scenario::Scenario;
+
+    let mut scene = Scenario::in_room("hobford_plough");
+    let knows = |scene: &Scenario, who: &str| scene.holds(&format!("resident.knows {who} news.garrett_died"));
+    set_hour(scene.sim.world_mut(), 9.5);
+    scene.run("resident.learn npc_valley_miller news.garrett_died").unwrap();
+    assert!(knows(&scene, "npc_valley_miller") && !knows(&scene, "npc_valley_innkeeper"));
+    while hour(scene.sim.world()) < 12.0 && !knows(&scene, "npc_valley_innkeeper") {
+        scene.sim.step(base());
+    }
+    assert!(knows(&scene, "npc_valley_innkeeper"), "{}", state(scene.sim.world_mut(), "npc_valley_miller"));
+}
+
+/// Scout sits on a stool that no list names, and stands again.
+#[test]
+fn scout_sits_on_a_stool_that_no_list_names() {
+    let mut sim = boot("hobford_cottage", 12.0);
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
+    let half = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(scout).unwrap().size().y * 0.5;
+    sim.teleport_player((approach.x - 14.0, approach.y - half));
+    sim.step_n(base(), 8);
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 60);
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some(), "Scout sits");
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 90);
+    assert!(sim.world().get::<FurnitureUse>(scout).is_none(), "Scout stands");
+}

@@ -38,7 +38,7 @@ fn edit_hobford(
     reseat_quietly(world);
 }
 
-fn contacts(world: &World, kit: Entity) -> (Vec2, Vec2, Vec2) {
+fn contacts(world: &World, kit: Entity) -> (Vec2, Vec2) {
     let room = live_room_spec_of(world, kit).unwrap();
     let bench = room.props.iter().find(|prop| prop.name == BENCH).unwrap();
     let frame = world
@@ -55,12 +55,11 @@ fn contacts(world: &World, kit: Entity) -> (Vec2, Vec2, Vec2) {
             + Vec2::from_angle(bench.rotation_radians)
                 .rotate(frame.point(name, [bench.flip_x, bench.flip_y]).unwrap())
     };
-    let pickup = place_named(room, "kit_repair_pickup", Vec2::ZERO).unwrap();
-    (point("contact:approach"), point("contact:work"), pickup)
+    (point("contact:approach"), point("contact:work"))
 }
 
 #[test]
-fn kit_works_at_the_moved_bench_and_returns_for_customers() {
+fn kit_works_at_the_moved_bench_until_noon() {
     let mut sim = fixed_60hz_room_sim(HOBFORD);
     set_hour(sim.world_mut(), 7.0);
     sim.step_n(base(), 10);
@@ -81,13 +80,18 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
             .pos
             .x += 52.0;
     });
-    let (approach, dial, pickup) = contacts(sim.world(), kit);
+    let (approach, dial) = contacts(sim.world(), kit);
     let mut landmarks = SystemState::<BodyLandmarks>::new(sim.world_mut());
     set_hour(sim.world_mut(), 8.0);
 
     let mut closest_hand = f32::INFINITY;
     let mut returned = false;
-    for _ in 0..1800 {
+    for tick in 0..2400 {
+        // He is at his bench until noon.
+        if tick == 1500 {
+            assert!(closest_hand <= 5.0, "the hand missed the receiver dial by {closest_hand:.2} px");
+            set_hour(sim.world_mut(), 11.95);
+        }
         sim.step(base());
         let world = sim.world();
         let life = world.get::<Life>(kit).unwrap();
@@ -114,10 +118,8 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
                 + pin.world_offset;
             closest_hand = closest_hand.min(hand.distance(dial));
         }
-        if life.facts.get("morning_done") == Some(&Value::Bool(true))
-            && (kin.pos.x - pickup.x).abs() < 12.0
-        {
-            assert!(life.claim.is_none());
+        // At noon he leaves the bench, for Temper's or for his customers.
+        if life.facts.get("morning_done") == Some(&Value::Bool(true)) && life.claim.is_none() && (kin.pos.x - approach.x).abs() > 12.0 {
             returned = true;
             break;
         }
@@ -126,10 +128,6 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
         returned,
         "Kit did not finish the repair and return: {:?}",
         sim.world().get::<Life>(kit)
-    );
-    assert!(
-        closest_hand <= 5.0,
-        "the hand missed the receiver dial by {closest_hand:.2} px"
     );
 
     edit_hobford(sim.world_mut(), |room| {
@@ -148,13 +146,12 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
 
 #[test]
 fn kit_comes_home_and_sleeps_in_the_rented_room() {
-    use ambition_platformer2d::lives::life::LifeBook;
     use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
 
     let mut sim = fixed_60hz_room_sim("hobford_rented_home");
     sim.world_mut().insert_resource(DormantJourneyPace(160));
-    sim.world_mut().resource_mut::<LifeBook>().holds.insert("sleep".into(), 0.05);
-    set_hour(sim.world_mut(), 21.0);
+    // The end of the night: he sleeps until five.
+    set_hour(sim.world_mut(), 4.5);
 
     let mut rows = Vec::new();
     for _ in 0..2100 {

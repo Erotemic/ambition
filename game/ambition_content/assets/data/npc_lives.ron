@@ -55,10 +55,10 @@
                 ],
             },
             primitive: {
-                // Home is out of the lab door.
-                "go_home": (effects: [Set("at", Sym("home"))], action: (verb: "go_to", target: Some("lab_door"))),
+                // Each has a place to go for the night.
+                "go_home": (effects: [Set("at", Sym("home"))], action: (verb: "go_to", target: Some("$home"))),
                 "rest": (action: (verb: "rest")),
-                "go_to_lab": (effects: [Set("at", Sym("lab"))], action: (verb: "go_to", target: Some("eureka_coil_lab"))),
+                "go_to_lab": (effects: [Set("at", Sym("lab"))], action: (verb: "go_to", target: Some("$lab"))),
                 "go_to_lunch": (effects: [Set("at", Sym("lab"))], action: (verb: "go_to", target: Some("lunch"))),
                 "eat": (effects: [Set("ate", Bool(true))], action: (verb: "use", target: Some("lunch"))),
                 "go_to_bench": (action: (verb: "go_to", target: Some("workbench"))),
@@ -393,6 +393,13 @@
             relationships: {"dwarf_smith": Colleague, "npc_hobford_agnes": Family},
         ),
         "npc_hobford_agnes": (relationships: {"npc_hobford_kit": Family}),
+        // Brother and sister. He brings her flour at ten, and what one of them
+        // hears of Garrett the other knows after that (`intro.yarn`).
+        "npc_valley_innkeeper": (relationships: {"npc_valley_miller": Family}),
+        "npc_valley_miller": (relationships: {"npc_valley_innkeeper": Family}),
+        // The vegetable show. Rivals keep news to themselves.
+        "npc_hobford_gherkin": (relationships: {"npc_hobford_widdershins": Rival}),
+        "npc_hobford_widdershins": (relationships: {"npc_hobford_gherkin": Rival}),
         // The cartographers are close friends: news one of them learns
         // (`news.` facts, `resident.learn`) passes to the other when they
         // meet (story mechanics SM5).
@@ -784,9 +791,9 @@
         ),
         // The capital of the West: Oiler's building, and three neighbors.
         "oiler_shop": (arrival: "@shop_oiler"),
-        "oiler_loft": (arrival: "@home_oiler"),
+        "oiler_loft": (arrival: "@home_oiler", beds: ["oiler_bed"]),
         "fia_bench": (arrival: "@shop_fia"),
-        "fia_loft": (arrival: "@home_fia"),
+        "fia_loft": (arrival: "@home_fia", beds: ["fia_bed"]),
         "rima_stall": (arrival: "@market_rima"),
         "rima_home": (arrival: "@rima_home_arrival"),
         "tare_counter": (arrival: "@capital_grocer_place"),
@@ -798,18 +805,21 @@
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "agnes_home": (arrival: "@kit_home_arrival", beds: ["agnes_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
+        "purl_home": (arrival: "@tailor_hearth", beds: ["purl_bed"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
         "tuppence_counter": (arrival: "@tuppence_counter"),
+        "rusk_home": (arrival: "@mill_kitchen", beds: ["rusk_bed"]),
         "rusk_mill": (arrival: "@rusk_mill_door"),
         "mutton_flock": (arrival: "@meadow_flock"),
         "meadow_bothy": (arrival: "@bothy_hearth", beds: ["bothy_bed_2", "bothy_bed_1", "bothy_bed_0"]),
+        "temper_home": (arrival: "@forge_home_arrival", beds: ["temper_bed"]),
         "forge_home": (arrival: "@forge_home_arrival", beds: ["anvil_bed"]),
         "jean_kitchen": (arrival: "@jean_kitchen_spot"),
         "jean_parlour": (arrival: "@jean_window_spot"),
         "jean_bedroom": (arrival: "@jean_bedroom_spot", beds: ["jean_bed"]),
         "goose_home": (arrival: "@goose_kitchen", beds: ["goose_bed"]),
         "temper_shop": (arrival: "@temper_trade_counter"),
-        "mayor_home": (arrival: "@mayor_home_arrival"),
+        "mayor_home": (arrival: "@mayor_home_arrival", beds: ["widdershins_bed"]),
         "town_office": (arrival: "@town_office_arrival"),
         "village_common": (arrival: "@hobford_mayor_commons"),
         "farm_pond": (arrival: "@hobford_pond_west"),
@@ -1009,6 +1019,7 @@
                 (id: "showed_the_cabbage", hours: (13, 16), at: Some("$common"),
                  activity: Visit("$common"), requires: Some("npc_hobford_widdershins"),
                  greeting: Some("cabbage"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
+                (id: "at_the_inn_till_morning", hours: (19, 6), at: Some("$inn"), activity: Visit("inn_common_table_work"), remain: Some("inn_common_table_work")),
             ],
         ),
         // Purl (story: hobford-residents.md): mending at her stall down by the
@@ -1017,7 +1028,7 @@
         "tailor_day": (
             otherwise: Some("$stall"),
             windows: [
-                (id: "home_at_night", hours: (20, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (20, 5), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "opened_stall", hours: (7, 10), activity: Round([("$stall", "notice"), ("purl_machine", "notice"), ("purl_bolts", "notice")])),
                 (id: "thanked_kit", hours: (10, 12), at: Some("$repairer"),
                  activity: Visit("kit_repair_pickup"), requires: Some("npc_hobford_kit"),
@@ -1038,6 +1049,7 @@
                  greeting: Some("new_model"), linger: Some("use"), then: Some("$counter"), remain: Some("$counter")),
                 (id: "afternoon_trade", hours: (12, 18), activity: Round([("$counter", "interact"), ("tuppence_crates", "idle_back")])),
                 (id: "supper", hours: (18, 20), activity: Visit("$inn"), remain: Some("$inn")),
+                (id: "at_the_inn_till_morning", hours: (20, 7), at: Some("$inn"), activity: Visit("inn_bar_end"), remain: Some("inn_bar_end")),
             ],
         ),
         // Rusk (story: hobford-residents.md): his mill; at ten, flour up to his
@@ -1046,7 +1058,7 @@
         "miller_day": (
             otherwise: Some("$mill"),
             windows: [
-                (id: "home_at_night", hours: (19, 5), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_at_night", hours: (19, 5), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "milled_morning", hours: (6, 10), activity: Round([("$mill", "interact"), ("rusk_mill_wall", "idle_back")])),
                 (id: "delivered_flour", hours: (10, 12), at: Some("$inn"),
                  activity: Visit("inn_common_arrival"), requires: Some("npc_valley_innkeeper"),
@@ -1077,6 +1089,7 @@
             windows: [
                 (id: "kept_the_counter", hours: (6, 18), activity: Round([("$counter", "interact"), ("temper_hearth", "idle_back"), ("temper_shelf", "idle_back")])),
                 (id: "evening_at_the_inn", hours: (18, 21), activity: Visit("$inn"), remain: Some("$inn")),
+                (id: "slept", hours: (21, 6), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         // Oiler's household, once Scout has supper there (`cutscenes/west.ron`):
@@ -1084,7 +1097,8 @@
         "workshop_day": (
             otherwise: Some("$bench"),
             windows: [
-                (id: "up_the_stair", hours: (18, 7), activity: Visit("$loft"), remain: Some("$loft")),
+                (id: "up_the_stair", hours: (18, 21), activity: Visit("$loft"), remain: Some("$loft")),
+                (id: "slept", hours: (21, 7), at: Some("$loft"), activity: Sleep(["$loft"])),
                 (id: "at_the_bench", hours: (7, 18), activity: Round([("$bench", "interact"), ("$stores", "idle_back")])),
             ],
         ),
@@ -1102,12 +1116,14 @@
             ],
         ),
         // Her sign says "back at noon": what breaks from ten to twelve has no
-        // witness.
+        // witness, and none has what breaks after she goes home at seven.
         "tare_day": (
             otherwise: Some("$counter"),
             windows: [
                 (id: "out_for_stock", hours: (10, 12), activity: Visit("$market"), remain: Some("$market")),
-                (id: "back_at_noon", hours: (12, 10), activity: Round([("$counter", "interact"), ("capital_grocer_shelf", "idle_back"), ("capital_grocer_across", "interact")])),
+                (id: "home_for_the_night", hours: (19, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "opened_shop", hours: (7, 10), activity: Round([("$counter", "interact"), ("capital_grocer_shelf", "idle_back"), ("capital_grocer_across", "interact")])),
+                (id: "back_at_noon", hours: (12, 19), activity: Round([("$counter", "interact"), ("capital_grocer_shelf", "idle_back"), ("capital_grocer_across", "interact")])),
             ],
         ),
         // Nell sees the noon train off, and has a roll.
@@ -1146,6 +1162,120 @@
                 (id: "supper", hours: (18, 21), activity: Round([("$kitchen", "tender"), ("jean_range_spot", "idle_back")])),
             ],
         ),
+        // The shops of the capital. Each keeper has a bill for breakages, so a shop
+        // whose keeper is out is one where nobody sees you.
+        "shop_with_a_morning_errand": (
+            otherwise: Some("$counter"),
+            windows: [
+                (id: "home_for_the_night", hours: (19, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "opened_shop", hours: (7, 9), activity: Round([("$counter", "interact"), ("$shelf", "idle_back"), ("$across", "interact")])),
+                (id: "morning_errand", hours: (9, 11), activity: Visit("$errand"), remain: Some("$errand")),
+                (id: "kept_shop", hours: (11, 19), activity: Round([("$counter", "interact"), ("$shelf", "idle_back"), ("$across", "interact")])),
+            ],
+        ),
+        "shop_with_an_afternoon_errand": (
+            otherwise: Some("$counter"),
+            windows: [
+                (id: "home_for_the_night", hours: (19, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "opened_shop", hours: (7, 14), activity: Round([("$counter", "interact"), ("$shelf", "idle_back"), ("$across", "interact")])),
+                (id: "afternoon_errand", hours: (14, 16), activity: Visit("$errand"), remain: Some("$errand")),
+                (id: "kept_shop", hours: (16, 19), activity: Round([("$counter", "interact"), ("$shelf", "idle_back"), ("$across", "interact")])),
+            ],
+        ),
+        // The people of the street in Math Town: a walk between two places, an
+        // hour in the cafe, and in at nine. They take their hours in turn, so the
+        // cafe has one or two of them from ten to six.
+        "street_day_cafe_at_ten": (
+            otherwise: Some("$home"),
+            in_rain: Some((climate: "math_town", hours: (7, 21), go_to: "$cafe")),
+            windows: [
+                (id: "home_at_night", hours: (21, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_walk", hours: (7, 10), activity: Round([("$west", "interact"), ("$east", "front")])),
+                (id: "hour_at_the_cafe", hours: (10, 11), activity: Visit("$cafe"), remain: Some("$cafe")),
+                (id: "afternoon_walk", hours: (11, 21), activity: Round([("$west", "interact"), ("$east", "front")])),
+            ],
+        ),
+        "street_day_cafe_at_twelve": (
+            otherwise: Some("$home"),
+            in_rain: Some((climate: "math_town", hours: (7, 21), go_to: "$cafe")),
+            windows: [
+                (id: "home_at_night", hours: (21, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_walk", hours: (7, 12), activity: Round([("$west", "notation"), ("$east", "front")])),
+                (id: "hour_at_the_cafe", hours: (12, 13), activity: Visit("$cafe"), remain: Some("$cafe")),
+                (id: "afternoon_walk", hours: (13, 21), activity: Round([("$west", "notation"), ("$east", "front")])),
+            ],
+        ),
+        "street_day_cafe_at_three": (
+            otherwise: Some("$home"),
+            in_rain: Some((climate: "math_town", hours: (7, 21), go_to: "$cafe")),
+            windows: [
+                (id: "home_at_night", hours: (21, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_walk", hours: (7, 15), activity: Round([("$west", "interact"), ("$east", "front")])),
+                (id: "hour_at_the_cafe", hours: (15, 16), activity: Visit("$cafe"), remain: Some("$cafe")),
+                (id: "afternoon_walk", hours: (16, 21), activity: Round([("$west", "interact"), ("$east", "front")])),
+            ],
+        ),
+        "street_day_cafe_at_four": (
+            otherwise: Some("$home"),
+            in_rain: Some((climate: "math_town", hours: (7, 21), go_to: "$cafe")),
+            windows: [
+                (id: "home_at_night", hours: (21, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_walk", hours: (7, 16), activity: Round([("$west", "compute"), ("$east", "front")])),
+                (id: "hour_at_the_cafe", hours: (16, 17), activity: Visit("$cafe"), remain: Some("$cafe")),
+                (id: "afternoon_walk", hours: (17, 21), activity: Round([("$west", "compute"), ("$east", "front")])),
+            ],
+        ),
+        "street_day_cafe_at_five": (
+            otherwise: Some("$home"),
+            in_rain: Some((climate: "math_town", hours: (7, 21), go_to: "$cafe")),
+            windows: [
+                (id: "home_at_night", hours: (21, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_walk", hours: (7, 17), activity: Round([("$west", "interact"), ("$east", "talk")])),
+                (id: "hour_at_the_cafe", hours: (17, 18), activity: Visit("$cafe"), remain: Some("$cafe")),
+                (id: "afternoon_walk", hours: (18, 21), activity: Round([("$west", "interact"), ("$east", "talk")])),
+            ],
+        ),
+        // One watchman at the castle gate by night and one by day.
+        "castle_night_watch": (
+            otherwise: Some("$desk"),
+            windows: [
+                (id: "kept_the_gate", hours: (18, 6), activity: Round([("$gate", "idle_back"), ("castle_gate_door", "interact")])),
+                (id: "at_the_desk", hours: (6, 18), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+            ],
+        ),
+        "castle_day_watch": (
+            otherwise: Some("$desk"),
+            windows: [
+                (id: "kept_the_gate", hours: (6, 18), activity: Round([("$gate", "idle_back"), ("castle_gate_door", "interact")])),
+                (id: "at_the_desk", hours: (18, 6), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+            ],
+        ),
+        // The complaints office is open from nine to five. The queue is Mudge.
+        "complaints_day": (
+            otherwise: Some("$night"),
+            windows: [
+                (id: "office_hours", hours: (9, 17), activity: Round([("$queue", "idle_back"), ("complaints_box", "interact")])),
+            ],
+        ),
+        // Office hours at Sybil & Associates, and then the evening lecture.
+        "associates_office_day": (
+            otherwise: Some("$evening"),
+            windows: [
+                (id: "office_hours", hours: (8, 18), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+            ],
+        ),
+        "associates_client_day": (
+            otherwise: Some("$evening"),
+            windows: [
+                (id: "waited_to_be_seen", hours: (9, 18), activity: Round([("$chairs", "front"), ("$desk", "interact")])),
+            ],
+        ),
+        "associates_guard_day": (
+            otherwise: Some("$door"),
+            windows: [
+                (id: "walked_the_lobby", hours: (18, 8), activity: Round([("$door", "front"), ("associates_chairs", "interact"), ("associates_stair", "front")])),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -1157,6 +1287,7 @@
                 (id: "finished_letters", hours: (15, 17), at: Some("$office"),
                  activity: Visit("mayor_office_desk"), remain: Some("mayor_office_desk")),
                 (id: "supper", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
+                (id: "slept", hours: (21, 7), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
     },
@@ -1224,7 +1355,7 @@
         "npc_capital_grocer": (
             domain: "tare_day",
             dormant_brain: Some("walks_to_town"),
-            places: {"counter": "tare_counter", "market": "tare_at_market"},
+            places: {"home": "@tare_home_arrival", "counter": "tare_counter", "market": "tare_at_market"},
         ),
         "npc_capital_dispatcher": (
             domain: "dispatch_day",
@@ -1355,7 +1486,7 @@
         "dwarf_smith": (
             domain: "smith_day",
             dormant_brain: Some("walks_to_town"),
-            places: {"counter": "temper_shop", "inn": "drovers_rest"},
+            places: {"home": "temper_home", "counter": "temper_shop", "inn": "drovers_rest"},
         ),
         "npc_valley_trader": (
             domain: "import_day",
@@ -1367,7 +1498,7 @@
         "npc_valley_miller": (
             domain: "miller_day",
             dormant_brain: Some("walks_to_town"),
-            places: {"home": "@mill_kitchen", "mill": "rusk_mill", "inn": "drovers_rest"},
+            places: {"home": "rusk_home", "mill": "rusk_mill", "inn": "drovers_rest"},
             lines: {"flour": "Six sacks, Tallow. The good flour, for the bread."},
             activity_rows: {"use": "interact"},
         ),
@@ -1381,7 +1512,7 @@
         "npc_hobford_purl": (
             domain: "tailor_day",
             dormant_brain: Some("walks_to_town"),
-            places: {"home": "@tailor_hearth", "stall": "purl_tailor_stall", "repairer": "kit_shop", "inn": "drovers_rest"},
+            places: {"home": "purl_home", "stall": "purl_tailor_stall", "repairer": "kit_shop", "inn": "drovers_rest"},
             lines: {"sewing_tool": "Kit. The winder you fixed winds. That is all I wanted from it."},
             activity_rows: {"use": "interact"},
         ),
@@ -1427,10 +1558,103 @@
             daily: { "first_round": Bool(false), "supper_round": Bool(false) },
             activity_rows: { "tidy_table": "tidy_surface" },
         ),
+        "npc_capital_clothier": (
+            domain: "shop_with_a_morning_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@clothier_home_arrival", "counter": "@capital_clothier_place", "shelf": "@capital_clothier_shelf", "across": "@capital_clothier_across", "errand": "@capital_shopkeeper_across"},
+        ),
+        "npc_capital_tinsmith": (
+            domain: "shop_with_a_morning_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@tinsmith_home_arrival", "counter": "@capital_tinsmith_place", "shelf": "@capital_tinsmith_shelf", "across": "@capital_tinsmith_across", "errand": "@capital_landlady_across"},
+        ),
+        "npc_capital_potter": (
+            domain: "shop_with_a_morning_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@potter_home_arrival", "counter": "@capital_potter_place", "shelf": "@capital_potter_shelf", "across": "@capital_potter_across", "errand": "@capital_bookseller_across"},
+        ),
+        // She lives where she works.
+        "npc_capital_landlady": (
+            domain: "shop_with_an_afternoon_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@capital_landlady_place", "counter": "@capital_landlady_place", "shelf": "@capital_landlady_shelf", "across": "@capital_landlady_across", "errand": "@capital_grocer_across"},
+        ),
+        "npc_capital_shopkeeper": (
+            domain: "shop_with_an_afternoon_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@shopkeeper_home_arrival", "counter": "@capital_shopkeeper_place", "shelf": "@capital_shopkeeper_shelf", "across": "@capital_shopkeeper_across", "errand": "@capital_clothier_across"},
+        ),
+        "npc_capital_bookseller": (
+            domain: "shop_with_an_afternoon_errand",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@bookseller_home_arrival", "counter": "@capital_bookseller_place", "shelf": "@capital_bookseller_shelf", "across": "@capital_bookseller_across", "errand": "@capital_tinsmith_across"},
+        ),
+        "npc_peggy": (
+            domain: "street_day_cafe_at_ten",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@peggy_home", "west": "@peggy_west", "east": "@peggy_east", "cafe": "@cafe_peggy"},
+        ),
+        "npc_victor": (
+            domain: "street_day_cafe_at_ten",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@victor_home", "west": "@victor_west", "east": "@victor_east", "cafe": "@cafe_victor"},
+        ),
+        "npc_leib_knives": (
+            domain: "street_day_cafe_at_twelve",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@leib_home", "west": "@leib_west", "east": "@leib_east", "cafe": "@cafe_leib"},
+        ),
+        "npc_olivia": (
+            domain: "street_day_cafe_at_three",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@olivia_home", "west": "@olivia_west", "east": "@olivia_east", "cafe": "@cafe_olivia"},
+        ),
+        "npc_data_lovelace": (
+            domain: "street_day_cafe_at_four",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@lovelace_home", "west": "@lovelace_west", "east": "@lovelace_east", "cafe": "@cafe_lovelace"},
+        ),
+        "npc_hypatia_prime": (
+            domain: "street_day_cafe_at_five",
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@hypatia_home", "west": "@hypatia_west", "east": "@hypatia_east", "cafe": "@cafe_hypatia"},
+        ),
+        "npc_castle_osgood": (
+            domain: "castle_night_watch",
+            dormant_brain: Some("walks_to_town"),
+            places: {"desk": "@kitchens_porter_desk", "beside": "@kitchens_warm_wall", "gate": "@castle_gate_post"},
+        ),
+        "npc_castle_dunmore": (
+            domain: "castle_day_watch",
+            dormant_brain: Some("walks_to_town"),
+            places: {"desk": "@kitchens_guild_table", "beside": "@kitchens_warm_wall", "gate": "@castle_gate_post"},
+        ),
+        "npc_evil_mudge": (
+            domain: "complaints_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"queue": "@complaints_queue", "night": "@kitchens_warm_wall"},
+        ),
+        "npc_sybil_reception": (
+            domain: "associates_office_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"desk": "@associates_desk", "beside": "@associates_files", "evening": "@college_seat_reception"},
+        ),
+        "npc_sybil_client": (
+            domain: "associates_client_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"chairs": "@associates_chairs", "desk": "@associates_desk", "evening": "@college_seat_client"},
+        ),
+        "npc_sybil_guard": (
+            domain: "associates_guard_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"door": "@associates_door"},
+        ),
         // Nikobolt keeps 8 to 18 and lunches at noon.
         "npc_science_nikobolt": (
             domain: "eureka_scientist_day",
             reconstruct_presence: true,
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@nikobolt_night", "lab": "@coil_lab_floor"},
             // The hours are authored: read from this file each time a scientist
             // plans, never kept as the scientist's own facts.
             authored: {
@@ -1459,6 +1683,8 @@
         "npc_science_coulomba": (
             domain: "eureka_scientist_day",
             reconstruct_presence: true,
+            dormant_brain: Some("walks_to_town"),
+            places: {"home": "@coulomba_night", "lab": "@coil_lab_floor"},
             authored: {
                 "arrive_hour": Int(10),
                 "lunch_hour": Int(13),

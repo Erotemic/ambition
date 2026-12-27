@@ -16,6 +16,7 @@ fn facet() -> SmashFighterFacet {
         verbs: Default::default(),
         move_timing: Default::default(),
         move_knockback: Default::default(),
+        pose_hurtboxes: false,
         character: "test_fighter".to_string(),
     }
 }

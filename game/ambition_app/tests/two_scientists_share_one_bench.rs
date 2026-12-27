@@ -10,7 +10,7 @@
 //! claim survives the rewinds of a sync test. With work done and the partner
 //! in, each talks shop: the line its life authors is said over its head.
 
-use crate::common::{base, fixed_60hz_room_options, fixed_60hz_room_sim};
+use crate::common::{base, fixed_60hz_room_options};
 use ambition_platformer2d::lives::life::{Doing, Life, LifeStop, Value};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::time::{DayClock, DayCycle};
@@ -71,13 +71,11 @@ fn experiments(life: Option<&Life>) -> i64 {
 /// free.
 #[test]
 fn two_scientists_take_turns_at_one_bench() {
-    let mut sim = fixed_60hz_room_sim(LAB);
+    // Coulomba is at home until ten, so the day starts after that.
+    use ambition_app::rl_sim::AmbitionSim;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(LAB).with_start_hour(START_HOUR))
+        .expect("the coil lab boots");
     sim.step(base());
-    {
-        let world = sim.world_mut();
-        let cycle = *world.resource::<DayCycle>();
-        *world.resource_mut::<DayClock>() = DayClock::at_hour(&cycle, START_HOUR);
-    }
     let bodies = scientists(&mut sim);
     let mut ticks = 0;
     let mut held = [0usize; 2];

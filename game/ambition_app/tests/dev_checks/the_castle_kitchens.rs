@@ -16,7 +16,7 @@ use ambition_platformer2d::ldtk_map::ActiveLdtkProject;
 use ambition_platformer2d::menu::map::view::region;
 use ambition_platformer2d::menu::map::{map_room_node, MapMenuState};
 
-use crate::common::world::{a_session_in, go, talk};
+use crate::common::world::{a_session_in, clear_the_foes, go, talk};
 
 const KITCHENS: &str = "castle_godwin_kitchens";
 const GATEHOUSE: &str = "castle_godwin_gatehouse";
@@ -27,11 +27,15 @@ const WORKSHOP: &str = "castle_godwin_workshop";
 
 /// The staff keep hours. This is `room` at ten in the morning.
 fn a_morning_in(room: &str) -> bevy::prelude::App {
-    use ambition_platformer2d::time::{DayClock, DayCycle};
     let mut app = a_session_in(room);
-    let cycle = *app.world().resource::<DayCycle>();
-    *app.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 10.0);
+    set_the_hour(&mut app, 10.0);
     app
+}
+
+fn set_the_hour(app: &mut bevy::prelude::App, hour: f32) {
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+    let cycle = *app.world().resource::<DayCycle>();
+    *app.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, hour);
 }
 
 /// `character` comes to the live room and stands at a place there.
@@ -59,12 +63,28 @@ fn wait_for(app: &mut bevy::prelude::App, character: &str) {
 #[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_castle_staff_talk_in_the_kitchens_under_the_gatehouse() {
     let mut app = a_morning_in(KITCHENS);
-    talk(&mut app, "npc_castle_osgood", "What do you do here?");
     talk(&mut app, "npc_castle_hargreave", "What are you cooking?");
     go(&mut app, GATEHOUSE, Some("kitchens_stair"));
+    clear_the_foes(&mut app);
+    // Scout comes up over the stair. A fall with no input goes down it again,
+    // so go to the floor on the left.
+    {
+        use crate::common::walk::{Keys, Press, Walker};
+        let mut keys = Keys::new(&mut app);
+        for _ in 0..40 {
+            keys.step(Press { axis: -1.0, ..Press::default() });
+        }
+        for _ in 0..30 {
+            keys.step(Press::default());
+        }
+    }
     wait_for(&mut app, "npc_castle_dunmore");
     talk(&mut app, "npc_castle_dunmore", "What does the Guild want?");
     go(&mut app, KITCHENS, Some("castle_godwin_gatehouse_stair"));
+    // Osgood has the night watch, and sleeps until three.
+    set_the_hour(&mut app, 16.0);
+    wait_for(&mut app, "npc_castle_osgood");
+    talk(&mut app, "npc_castle_osgood", "What do you do here?");
 }
 
 /// East along the lower floor: the Complaints Department (Agnes Mudge, ticket

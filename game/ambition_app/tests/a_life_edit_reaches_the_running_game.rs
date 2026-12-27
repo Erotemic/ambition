@@ -43,7 +43,9 @@ fn the_plan_at(app: &mut App, hour: f32) -> String {
     just_before(app, hour);
     let body = nikobolt(app);
     let started = app.world().get::<Life>(body).map(|life| life.revision);
-    for _ in 0..120 {
+    // The turn of the hour does not cut an experiment short: it takes a quarter
+    // of an hour of the day.
+    for _ in 0..60 * 20 {
         app.update();
         let body = nikobolt(app);
         if let Some(life) = app.world().get::<Life>(body) {

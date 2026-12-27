@@ -16,6 +16,11 @@ that is too long or a door that does not let the body through.
 One day is 1,440 s, so **one hour of the day is 60 s of play**. A resident with
 `walks_to_town` walks 90 px/s: 5,400 px in an hour.
 
+A resident that goes home needs a bed there: a place with `beds` in
+`npc_lives.ron`, a bed in the room, and the `sleep_start`, `sleep` and `wake`
+rows in the sheet. Without a bed, the resident stands in the room all night. Add
+the room to `LODGINGS` in the tests.
+
 ## Who has a day
 
 About 770 character IDs are placed outside the Halls. **116 have a day.** An
@@ -58,14 +63,19 @@ Each test is in `residents_keep_their_windows.rs`.
   hours. At each hour Scout goes into four to nine rooms where people are, in
   seven maps. In two seconds somebody there works, sits, plays, walks or sleeps.
   `the_band_is_at_its_instruments_when_the_door_opens` is the case that the
-  review found. A lodger with no bed stands in the lodging at night, and a room
-  with only lodgers in it is not in these tests.
+  review found. `a_home_is_busy_before_you_came_in_the_evening_and_at_night`
+  and `hypatia_is_busy_at_the_telescope_before_you_came_at_night` go to the rooms
+  where people live: a flat, a lodging, the castle kitchens, the pond cottage and
+  the two observatories.
 - **At 23:00 the streets of Hobford, Math Town and the capital are nearly empty,
   and the beds are not.** `the_street_of_hobford_is_empty_at_eleven`,
   `the_street_of_math_town_is_empty_at_eleven`,
   `the_streets_of_the_capital_are_empty_at_eleven`,
   `the_shops_of_the_capital_have_no_keeper_at_eleven`, and
-  `the_beds_of_hobford_are_not_empty_at_eleven`.
+  `the_beds_of_hobford_are_not_empty_at_eleven`. Each lodger of the other towns
+  has a bed also. The three `the_lodgers_of_each_town_are_in_bed_…` tests go
+  through 26 rooms before midnight, after midnight and until four, and each
+  lodger sleeps in a bed.
 
 ## Parts that content uses little
 

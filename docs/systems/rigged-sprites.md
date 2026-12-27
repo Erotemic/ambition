@@ -9,7 +9,10 @@ separate, and a character can have one without the other.
 | `BodyRigDefinition` | Simulation, prepared | Joints, attachments and simple hurt parts |
 | `BodyRigPose` | Simulation, derived | The joints of this tick. Rebuilt after a restore. |
 
-Part drawing is on. `AMBITION_RIGGED_SPRITES=0` turns it off. Body rigs are off.
+Part drawing is on. `AMBITION_RIGGED_SPRITES=0` turns it off. Body rigs are off,
+except for a fighter in a match whose platform-fighter facet states
+`pose_hurtboxes: true`: its seat gets the rig, and its hurt parts follow its pose.
+The same character in a room keeps its one box.
 `AMBITION_BODY_RIGS=1` turns them on for a trial. A rig is part of the content
 identity of its character, so the switch is read where a cast is registered.
 

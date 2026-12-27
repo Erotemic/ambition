@@ -142,6 +142,7 @@ npc_village_moriyama
 [The valley village under the gate (level 1)]
 npc_valley_miller
 npc_valley_innkeeper
+npc_tavern_television
 npc_valley_trader
 npc_valley_gatekeeper
 npc_valley_shepherd

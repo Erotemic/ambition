@@ -103,6 +103,8 @@ fn place(sim: &mut Platformer2dSimHarness, body: Entity, face: f32, lip: f32, ab
 /// Build the scene in `sim` and return, for each tick after it, whether Alice
 /// and seat 1's body hang, or the rollback refusal that stopped the run.
 fn drive(mut sim: Platformer2dSimHarness) -> (Vec<(bool, bool)>, Option<String>) {
+    // Rules that catch a fall with no input. The adventure's do not.
+    sim.world_mut().resource_mut::<ae::ActiveMovementTuning>().0.ledge = ae::LedgeRules::LEGACY;
     for _ in 0..10 {
         sim.drive_seat(SEAT, ae::ControlFrame::default());
         sim.step(base());

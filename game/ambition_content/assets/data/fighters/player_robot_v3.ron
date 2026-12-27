@@ -34,9 +34,9 @@
         crawl_speed_frac: Some(0.25),
     )),
     verbs: {
-        "special": "bubble_shield",
-        "special_air_down": "stabilizer_dive",
-        "special_down": "stabilizer_slam",
+        "special": "robot_fireball",
+        "special_air_down": "bubble_burst",
+        "special_down": "bubble_burst",
         "special_forward": "rocket_dash",
         "special_up": "phase_shift",
         "attack": "jab",
@@ -55,19 +55,20 @@
         "jab": [3],
         "tilt_forward": [6],
         "tilt_up": [5],
-        "tilt_down": [4],
+        "tilt_down": [6],
         // The smash attacks: a full charge multiplies these by the move's
         // `charge_mult`.
         "smash_forward": [15],
         "smash_up": [14],
         "smash_down": [12],
         "air_neutral": [6, 6, 6, 6, 6, 6],
-        "air_forward": [9, 9],
-        "air_back": [11, 11],
-        "air_up": [7, 7],
+        "air_forward": [9],
+        "air_back": [11],
+        "air_up": [7],
         // The spike.
         "air_down": [10],
         "player_robot_dash_attack": [8],
+        "robot_fireball": [5],
         "rocket_dash": [10],
         "stabilizer_slam": [9],
         "stabilizer_dive": [9],
@@ -84,8 +85,10 @@
         "tilt_forward": (hit_s: 0.0833, last_s: 0.1333, total_s: 0.4833, swing: Some("swing.light")),
         // attack_up: 5/11/23
         "tilt_up": (hit_s: 0.0833, last_s: 0.1833, total_s: 0.3833, swing: Some("swing.light")),
-        // attack_down: 5/7/25
-        "tilt_down": (hit_s: 0.0833, last_s: 0.1167, total_s: 0.4167, swing: Some("swing.light")),
+        // attack_down: 4/6/19. The quick low poke: less than the forward tilt
+        // in reach and damage, and it lets go first, so the body it pops up
+        // can be followed into the air.
+        "tilt_down": (hit_s: 0.0667, last_s: 0.1, total_s: 0.3167, swing: Some("swing.light")),
         // attack_dash: 6/14/38
         "player_robot_dash_attack": (hit_s: 0.1, last_s: 0.2333, total_s: 0.6333, swing: Some("swing.light")),
         // smash_forward: 15/18/46

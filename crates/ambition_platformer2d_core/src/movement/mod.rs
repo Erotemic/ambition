@@ -229,7 +229,7 @@ pub(crate) fn update_body_control_in_frame(
         // The blink let go of the ledge.
         clusters.wall.on_wall = false;
         clusters.ledge.release_cooldown =
-            clusters.ledge.release_cooldown.max(crate::ledge_grab::LEDGE_REGRAB_COOLDOWN);
+            clusters.ledge.release_cooldown.max(tuning.abilities.ledge.release_cooldown);
     }
     let attack_from_run = input.attack_pressed
         && state.running
@@ -641,6 +641,7 @@ fn update_body_simulation_inner(
                 body,
                 clusters.kinematics.size(),
                 frame.down(),
+                tuning.abilities.ledge.max_tilt_deg,
             )
         };
         match carry {
@@ -653,7 +654,7 @@ fn update_body_simulation_inner(
                 clusters.ledge.release_cooldown = clusters
                     .ledge
                     .release_cooldown
-                    .max(crate::body_clusters::LEDGE_KNOCK_OFF_COOLDOWN);
+                    .max(tuning.abilities.ledge.knock_off_cooldown);
             }
             crate::ledge_grab::LedgeCarry::Carry(delta) => {
                 // Parent-frame carry (ADR 0024 external-constraint authority):

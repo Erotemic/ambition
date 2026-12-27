@@ -1204,13 +1204,13 @@
                                             // the floor 34 px ahead (the sheet's `attack_down`
                                             // shape is the same line).
                                             shape: Rect(
-                                                offset: (18.0, 4.0),
-                                                half_extents: (17.0, 7.0),
+                                                offset: (32.0, 8.0),
+                                                half_extents: (30.0, 9.0),
                                             ),
                                             damage: 1,
-                                            knockback: 60.0,
-                                            knockback_growth: Some(1.2),
-                                            launch_dir: Some((0.5, -0.85)),
+                                            knockback: 84.0,
+                                            knockback_growth: Some(1.0),
+                                            launch_dir: Some((0.28, -0.96)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
@@ -1750,13 +1750,13 @@
                                 ),
                                 (
                                     start_s: 0.112,
-                                    end_s: 0.14,
+                                    end_s: 0.185,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (34.0, -12.0),
-                                                half_extents: (35.0, 33.0),
+                                                offset: (44.0, -4.0),
+                                                half_extents: (46.0, 36.0),
                                             ),
                                             damage: 1,
                                             knockback: 105.0,
@@ -1765,31 +1765,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_fall"),
-                                            geometry: Sprite,
-                                            properties: (cuts_scenery: true),
-                                            hit_sfx: Some("player.robot.slash.impact"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.14,
-                                    end_s: 0.185,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (46.0, 2.0),
-                                                half_extents: (47.0, 29.0),
-                                            ),
-                                            damage: 1,
-                                            knockback: 105.0,
-                                            knockback_growth: Some(2.1),
-                                            launch_dir: Some((1.0, -0.35)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
@@ -1858,13 +1833,13 @@
                                 ),
                                 (
                                     start_s: 0.118,
-                                    end_s: 0.15,
+                                    end_s: 0.185,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-31.0, -10.0),
-                                                half_extents: (34.0, 28.0),
+                                                offset: (-40.0, -4.0),
+                                                half_extents: (44.0, 36.0),
                                             ),
                                             damage: 1,
                                             knockback: 125.0,
@@ -1873,31 +1848,6 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_fall"),
-                                            geometry: Sprite,
-                                            properties: (cuts_scenery: true),
-                                            hit_sfx: Some("player.robot.slash.impact"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.15,
-                                    end_s: 0.185,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (-43.0, 5.0),
-                                                half_extents: (44.0, 34.0),
-                                            ),
-                                            damage: 1,
-                                            knockback: 125.0,
-                                            knockback_growth: Some(2.5),
-                                            launch_dir: Some((1.0, -0.38)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
@@ -1966,38 +1916,13 @@
                                 ),
                                 (
                                     start_s: 0.09,
-                                    end_s: 0.135,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (2.0, -37.0),
-                                                half_extents: (12.0, 22.0),
-                                            ),
-                                            damage: 1,
-                                            knockback: 90.0,
-                                            knockback_growth: Some(1.8),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            depicted_by_owner: true,
-                                            geometry: Sprite,
-                                            properties: (cuts_scenery: true),
-                                            hit_sfx: Some("player.robot.slash.impact"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.135,
                                     end_s: 0.18,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-16.0, -34.0),
-                                                half_extents: (24.0, 16.0),
+                                                offset: (0.0, -44.0),
+                                                half_extents: (36.0, 34.0),
                                             ),
                                             damage: 1,
                                             knockback: 90.0,
@@ -2005,7 +1930,7 @@
                                             launch_dir: Some((0.1, -1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            depicted_by_owner: true,
+                                            vfx: Some("slash_rise"),
                                             geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
@@ -6901,8 +6826,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (16.0, 20.0),
+                                                offset: (46.0, -2.0),
+                                                half_extents: (44.0, 16.0),
                                             ),
                                             damage: 1,
                                             knockback: 90.0,
@@ -6910,7 +6835,7 @@
                                             launch_dir: Some((0.92, -0.39)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            vfx: Some("slash_poke"),
                                             geometry: Sprite,
                                             hit_sfx: Some("player.robot.slash.impact"),
                                         ),
@@ -6931,7 +6856,7 @@
                                 (
                                     at_s: 0.05,
                                     kind: Sfx(
-                                        cue: "player.robot.slash.air",
+                                        cue: "player.robot.blade.thrust",
                                     ),
                                 ),
                                 (
@@ -6962,15 +6887,14 @@
                             equips: None,
                             flow: None,
                         ),
-                        // (`let side_b = strike(Strike {`)
-                        // Side: `rocket_dash`. Its home dash, spent as one committed pass. `Set`,
-                        // so it crosses the same distance whatever it was doing: a recovery mix-up,
-                        // not a momentum bonus.
+                        // Side: `rocket_dash`. The dash of the home game (760 units a second, the purple
+                        // smear) with the blade held out ahead of it. `Set` and a held speed, so it
+                        // crosses the same distance whatever the body was doing.
                         (
                             id: "rocket_dash",
                             display_name: None,
                             clip: (
-                                clip: "dash",
+                                clip: "lunge_thrust",
                                 fallbacks: [
                                     "attack_side",
                                     "attack",
@@ -6978,25 +6902,25 @@
                                     "idle",
                                 ],
                             ),
-                            duration_s: 0.6,
+                            duration_s: 0.56,
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.12,
+                                    end_s: 0.1,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.12,
-                                    end_s: 0.22,
+                                    start_s: 0.1,
+                                    end_s: 0.28,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 0.0),
-                                                half_extents: (24.0, 18.0),
+                                                offset: (44.0, -2.0),
+                                                half_extents: (42.0, 15.0),
                                             ),
                                             damage: 2,
                                             knockback: 104.0,
@@ -7004,25 +6928,25 @@
                                             launch_dir: Some((0.95, -0.38)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            vfx: Some("slash_poke"),
                                             geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
+                                            hit_sfx: Some("player.robot.slash.impact"),
                                         ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.22,
-                                    end_s: 0.48,
+                                    start_s: 0.28,
+                                    end_s: 0.46,
                                     tag: Recovery,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.48,
-                                    end_s: 0.6,
+                                    start_s: 0.46,
+                                    end_s: 0.56,
                                     tag: Recovery,
                                     volumes: [],
                                     motion_scale: 0.05,
@@ -7031,14 +6955,26 @@
                             ],
                             events: [
                                 (
-                                    at_s: 0.12,
+                                    at_s: 0.1,
                                     kind: Impulse(
-                                        local: (660.0, 0.0),
+                                        local: (760.0, 0.0),
                                         mode: Set,
                                     ),
                                 ),
                                 (
-                                    at_s: 0.12,
+                                    at_s: 0.1,
+                                    kind: HoldVelocity(
+                                        seconds: 0.18,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1,
+                                    kind: Sfx(
+                                        cue: "player.robot.blade.thrust",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1,
                                     kind: Vfx(
                                         effect: "dash_streak",
                                         at: (0.0, 0.0),
@@ -7047,7 +6983,7 @@
                                     ),
                                 ),
                                 (
-                                    at_s: 0.12,
+                                    at_s: 0.1,
                                     kind: Sfx(
                                         cue: "player.dash",
                                     ),
@@ -7071,6 +7007,71 @@
                             sprite_spin_hz: None,
                             equips: None,
                             flow: None,
+                        ),
+                        // Neutral on a Smash stage: `robot_fireball`, the fireball of the home game. Home
+                        // throws it from its own button (`ChargesProjectiles`); here the press is a
+                        // move, so it throws the body's ranged weapon (`player_robot` in the character
+                        // catalog). A tap throws the small one; a hold grows it by the home's three
+                        // looks and stands still for it. The flight is the home's low hop.
+                        (
+                            id: "robot_fireball",
+                            display_name: Some("Fireball"),
+                            clip: (clip: "shoot", fallbacks: ["special", "idle"]),
+                            duration_s: 0.5,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, volumes: [], motion_scale: 1.0),
+                                (start_s: 0.2, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
+                            ],
+                            events: [
+                                (at_s: 0.12, kind: Vfx(effect: "charge_intake", at: (24.0, -2.0), scale: 0.7)),
+                                (at_s: 0.2, kind: Ranged),
+                            ],
+                            gates: (stance: Either, roots_steering: false),
+                            move_charge: Some((hold_at_s: 0.13, max_hold_s: 0.85)),
+                            charge_gesture: Special,
+                        ),
+                        // Down on a Smash stage: `bubble_burst`. The home's bubble shield, thrown up for a
+                        // moment: what it catches, a blow or a shot, it answers with a burst on all
+                        // sides. A bubble that catches nothing leaves the body open.
+                        (
+                            id: "bubble_burst",
+                            display_name: Some("Bubble Burst"),
+                            clip: (clip: "parry", fallbacks: ["block", "idle"]),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.07, tag: Startup, volumes: [], motion_scale: 1.0),
+                                (
+                                    start_s: 0.07,
+                                    end_s: 0.3,
+                                    tag: Active,
+                                    volumes: [],
+                                    motion_scale: 0.0,
+                                    sustain_effect: Some((
+                                        key: "smash.counter",
+                                        params: ({
+                                            "absorbs_projectiles": true,
+                                            "answers_the_attacker": false,
+                                            "response": "smash.riposte_strike",
+                                            "response_params": [
+                                                {
+                                                    "damage": 12,
+                                                    "half_extents": [64.0, 50.0],
+                                                    "hit_sfx": Some("player.hit"),
+                                                    "knockback": 1.5,
+                                                    "lifetime_s": 0.1,
+                                                    "reach": 1.0,
+                                                },
+                                            ],
+                                            "window_s": 0.05,
+                                        }),
+                                    )),
+                                ),
+                                (start_s: 0.3, end_s: 0.66, tag: Recovery, volumes: [], motion_scale: 1.0),
+                            ],
+                            events: [
+                                (at_s: 0.06, kind: Vfx(effect: "counter_ring", at: (0.0, -4.0), scale: 1.0, follows: true)),
+                            ],
+                            gates: (stance: Either, roots_steering: true),
                         ),
                         // (`let up_b = ambition_entity_catalog::authoring::hitless_special(`)
                         // Phase Shift uses Scout's native blink pose and digital effects.

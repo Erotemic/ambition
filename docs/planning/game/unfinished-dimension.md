@@ -80,7 +80,8 @@ in the story repo (`docs/storylines/worlds/unfinished.md`, D19).
 The rules of the joke:
 
 - There is one house, and the street has it five times. The women have one
-  face. A new resident differs by one garment.
+  face and one colouring. Each has her own hair and the tools of her trade
+  (Jon, 2026-12-27: "visually different a little bit").
 - Nobody in the town sees a problem. Nobody explains the joke, and no line
   names language models or prompts.
 - A gear turns, and what it turns does nothing.

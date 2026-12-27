@@ -1083,6 +1083,13 @@ impl MovePlayback {
         self.charge.map(|charge| charge.fraction())
     }
 
+    /// Is this body holding the charge of a SHOT (a held special that fires the
+    /// ranged weapon)? It is drawn aiming, not in the wind-up of a smash.
+    pub fn charges_a_shot(&self) -> bool {
+        self.spec.charge_gesture == ambition_entity_catalog::ChargeGesture::Special
+            && self.spec.events.iter().any(|event| matches!(event.kind, MoveEventKind::Ranged))
+    }
+
     pub fn smash_charge_fraction(&self) -> Option<f32> {
         self.charge
             .filter(MoveCharge::charging)

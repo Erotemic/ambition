@@ -296,7 +296,7 @@ the gate goods shop sells batteries next to horseshoes. The joke is the
 mix, told straight: the people of the valley use the imports as if they
 were always there, and use them wrong with confidence. Plate armour with a
 torch taped to the helm. A laser sword in a leather scabbard it has cut
-through three times. A wizard who reads a calculator as a book of sums.
+through three times. A wizard who takes a flashlight for a wand of light.
 Nobody in Hobford thinks this is strange; the robot is the stranger.
 
 Rules for the ridiculous:
@@ -350,7 +350,7 @@ they are):
 | id | shown name | where | the joke |
 |---|---|---|---|
 | `npc_valley_knight` | Knight-Errant | the village, by the notice board | chain mail and a tabard, and a laser sword she bought at the gate goods shop; it hums, it cuts its own scabbard, and she is saving for the barrow |
-| `npc_valley_wizard` | Hedge Wizard | the village, on the inn's porch | a robe and a pointed hat, and a pocket calculator that he reads as a book of sums ("it has never once been wrong, which is how you know it is cursed") |
+| `npc_valley_wizard` | Hedge Wizard | the village, on the inn's porch | a robe and a pointed hat, and a flashlight that he takes for a wand of light (Jon, 2026-12-27; "I shook it and it got brighter. That is how you know it is alive") |
 | `npc_valley_ranger` | Ranger | the woods' edge, hunting squirrels | leather and a hood, a longbow and a head torch; after the raid the ranger tells which way the goblins went |
 
 Their talk is in `intro.yarn`. They read the world: the Creator's death,
@@ -421,7 +421,7 @@ world byte-identical.
 | Direction written | done (this section) |
 | Cloud sheep: death row, cloud look, script, shepherd's lines, Hall look | done |
 | Sheep on the meadow's terrace | done |
-| Adventurers: art, catalog rows, talk, placement | done: three chargen residents whose gear the generator had no slot for (`game.gear` in a resident's spec, drawn by `targets/characters/_townsfolk_gear.py`: the laser sword with its brass crossguard, the wizard's hat, the calculator, the head torch); Yarn nodes `valley_knight`, `valley_wizard`, `valley_ranger` and Hall nodes; a wing in the Hall of Characters |
+| Adventurers: art, catalog rows, talk, placement | done: three chargen residents whose gear the generator had no slot for (`game.gear` in a resident's spec, drawn by `targets/characters/_townsfolk_gear.py`: the wizard's hat, the head torch); the laser sword and the flashlight are held items (`held_item` in the catalog); Yarn nodes `valley_knight`, `valley_wizard`, `valley_ranger` and Hall nodes; a wing in the Hall of Characters |
 | The moor and the barrow | done (first pass): built, placed, captured. Walked by `walked_route_census` since 2026-11-21: fell to moor, moor to barrow and back, moor to fell, all routed with the room kit. That census found a soft lock: the peat cut (320 wide, 64 deep, its lower 40 water) could not be jumped and could not be left. In water a press is a swim stroke, and strokes stop when the feet clear the water, 24 short of the bank. It is crossed now on a causeway of laid stones with 16 px gaps, narrower than a body. The millstream's stepping-stone pits are 96 deep in water and can be left by mashing strokes (probe, 2026-11-21). The barrow's fight (2026-11-21): its king was a Math Town hotel specter, with hotel lines and 5 health. He is `barrow_king` now: the specter's art, his own lines, 16 health, and his own slash (damage 6, armored once committed). Measured with the walked-route `fight` helper under level 1's kit, all six foes fall in about 16 s, for 4 of the player's 60 health. The helper swings every 0.3 s, and each hit's hitstun and knockback keep a melee brute from starting a swing: the king was knocked back to the wall and never committed one. Armor existed only inside a move's window, so a mashing player stun-locked any melee brute. Fixed with POISE (2026-11-21): a catalog row may state `poise: Some(n)`, and while no move window is open, a hit dealing less than `n` does not stagger the body (`ArmorPolicy::Damage` at rest; the damage is paid). The king has `poise: Some(3)`; the player's chain deals 1 and 2. Same probe, same helper: unarmored, the six foes fell in 956 frames for 3 of the player's 60 health, and the king never swung; with poise, 1081 frames for 24 health, the king's slashes landing. No other row states poise, so every other body staggers as before |
 | Goblin scavengers (`npc_goblin_scavenger`) | done: the raider's look, a held gun-sword off the freight (it fires its bolt), eight health |
 | Vertical village | done (2026-11-21, below) |

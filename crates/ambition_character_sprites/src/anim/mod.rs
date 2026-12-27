@@ -513,6 +513,11 @@ pub fn body_state_clip(
     if facts.spot_dodging {
         return Some(&["spot_dodge", "crouch", "roll", "idle"]);
     }
+    // A body that gets up from a ledge: the row is timed to the getup
+    // (`LedgeFacts::progress`), so the body stands when the picture does.
+    if let Some(ledge) = facts.ledge.filter(|ledge| ledge.climbing) {
+        return Some(ledge_getup_clip(ledge.getup_kind));
+    }
     // The ground roll, travel and endlag as one picture: the row is timed to
     // the roll (`dodge_roll_progress`), so the body comes out of the roll as
     // the roll ends rather than snapping upright. A back roll has its own row.
@@ -718,6 +723,15 @@ pub fn pick_body_anim(v: &BodyAnimView) -> CharacterAnim {
     }
 }
 
+/// The rows of a getup from a ledge, the best first.
+pub fn ledge_getup_clip(kind: ae::LedgeGetupKind) -> &'static [&'static str] {
+    match kind {
+        ae::LedgeGetupKind::Climb | ae::LedgeGetupKind::Vault => &["ledge_getup", "ledge_climb", "ledge_grab"],
+        ae::LedgeGetupKind::Roll => &["ledge_roll", "roll"],
+        ae::LedgeGetupKind::Attack => &["ledge_getup_attack", "ledge_attack", "ledge_getup"],
+    }
+}
+
 /// Resolve the published ledge facts ([`ae::LedgeFacts`]) into the visual ledge
 /// read (`None`  not on a ledge): a held hang is `Grab`; once committed the
 /// getup-kind selects the climb / roll / attack getup. SHARED by every body —
@@ -729,7 +743,7 @@ fn ledge_read(ledge: Option<ae::LedgeFacts>) -> Option<LedgeRead> {
             LedgeRead::Grab
         } else {
             match s.getup_kind {
-                ae::LedgeGetupKind::Climb => LedgeRead::Getup,
+                ae::LedgeGetupKind::Climb | ae::LedgeGetupKind::Vault => LedgeRead::Getup,
                 ae::LedgeGetupKind::Roll => LedgeRead::Roll,
                 ae::LedgeGetupKind::Attack => LedgeRead::GetupAttack,
             }

@@ -171,10 +171,17 @@ pub fn query_world_collision_in<'w>(
                 }
             }
         };
-        if one_way && game.world_hit == WorldHitPolicy::Bouncing {
+        if game.world_hit == WorldHitPolicy::Bouncing {
             let surface = collider.velocity_in_root(hit, dt, admission)?;
             let approach = (after.vel.as_dvec2() - surface.as_dvec2()).dot(hit.normal.as_dvec2());
-            return Ok(game.bounces_remaining > 0 && hit.normal.dot(down) < -0.5 && approach < 0.0);
+            // A shot that has bounced starts its next leg on the floor it left,
+            // and rounding can put it a hair inside. It moves away: no contact.
+            if approach >= 0.0 {
+                return Ok(false);
+            }
+            if one_way {
+                return Ok(game.bounces_remaining > 0 && hit.normal.dot(down) < -0.5);
+            }
         }
         Ok(true)
     })?;

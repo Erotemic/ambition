@@ -40,8 +40,9 @@ def smash_roster() -> list[str]:
     return [i for i in ids if not i.startswith("smash_duelist_")]
 
 
-def catalog() -> dict[str, tuple[str, str, float]]:
-    """Character id to its name, its sprite target and its height in units."""
+def catalog() -> dict[str, tuple[str, str, float, str | None]]:
+    """Character id to its name, its sprite target, its height in units, and
+    the character that gives it its scale (`posed_body: SameAs`), if one does."""
     found = {}
     for table in content_tables.tables(REPO, content_tables.CATALOG):
         scale = content_tables.units_per_metre(table)
@@ -50,7 +51,8 @@ def catalog() -> dict[str, tuple[str, str, float]]:
             sheet = re.search(r'^\s*manifest: "[^"]*?(\w+)_spritesheet\.ron"', row[2], re.M)
             if name and sheet:
                 height = content_tables.height_in_units(row[2], scale) or DEFAULT_UNITS
-                found.setdefault(row[1], (name[1], sheet[1], height))
+                same = re.search(r'^\s*posed_body: Some\(SameAs\("(\w+)"\)\)', row[2], re.M)
+                found.setdefault(row[1], (name[1], sheet[1], height, same[1] if same else None))
     return found
 
 
@@ -62,14 +64,19 @@ def drawn_pose(target: str) -> Image.Image:
         return Image.open(Path(out) / f"{target}_canonical_transparent.png").convert("RGBA")
 
 
-def picture(target: str, bundle: str, px_per_unit: float, height: float) -> tuple[Image.Image, int]:
-    """The pose at scale, and the y of its feet."""
-    folder = ART / "bundles" / bundle
+def body_box(folder: Path, target: str) -> tuple[int, int, int, int]:
+    """x, y, width and height of the idle body, in pixels of the sheet."""
     record = (folder / f"runtime/full/sprites/full/{target}_spritesheet.ron").read_text(encoding="utf-8")
     box = re.search(r"body_pixel_bbox: Some\(\(x: (\d+), y: (\d+), w: (\d+), h: (\d+)\)\)", record)
     if box is None:
         raise ValueError(f"{target} publishes no body box")
-    _, y, _, h = map(int, box.groups())
+    return tuple(map(int, box.groups()))
+
+
+def picture(target: str, bundle: str, px_per_unit: float, height: float) -> tuple[Image.Image, int]:
+    """The pose at scale, and the y of its feet."""
+    folder = ART / "bundles" / bundle
+    _, y, _, h = body_box(folder, target)
     pose = folder / f"review/full/{target}_canonical_transparent.png"
     if pose.is_file():
         image = Image.open(pose).convert("RGBA")
@@ -103,8 +110,19 @@ def main() -> None:
     missing = [i for i in ids if i not in rows or f"target:{rows[i][1]}" not in bundles]
     if missing:
         parser.error("no catalog row or no published art: " + ", ".join(missing))
+
+    def height_of(i: str) -> float:
+        # As `posed_body_world_per_pixel` in the engine: a form at the scale of
+        # another is taller only because its drawing is taller.
+        _, target, height, same = rows[i]
+        if same is None:
+            return height
+        own, other = (body_box(ART / "bundles" / bundles[f"target:{t}"], t)[3] for t in (target, rows[same][1]))
+        return height_of(same) * own / other
+
+    heights = {i: height_of(i) for i in ids}
     if args.order == "height":
-        ids.sort(key=lambda i: rows[i][2])
+        ids.sort(key=heights.get)
     # Ambition's scale names every height, so that all games read in one unit.
     metre = next(s for t in content_tables.tables(REPO, content_tables.CATALOG) if (s := content_tables.units_per_metre(t)))
 
@@ -113,7 +131,7 @@ def main() -> None:
     for start in range(0, len(ids), args.per_row):
         line = []
         for i in ids[start : start + args.per_row]:
-            name, target, height = rows[i]
+            (name, target, *_), height = rows[i], heights[i]
             image, feet = picture(target, bundles[f"target:{target}"], args.scale, height)
             cm = height / metre * 100
             inches = round(cm / 2.54)

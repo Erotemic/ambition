@@ -1542,16 +1542,20 @@ Knight-Errant: Stand back, it's on. It's always on. I can't find where it goes o
 title: valley_wizard
 ---
 <<present_speaker "npc_valley_wizard">>
-Hedge Wizard: Don't touch the book. The book is very old. Nearly a year.
--> What does your book do?
-    Hedge Wizard: The Book of Sums. Ask it anything with a number in. Seven times eight. *he presses it* Fifty-six. Every time. Every single time.
-    Hedge Wizard: Forty years I had three charms: one for warts, one for lost keys, one for a fair wind on a Tuesday. Now I have every sum there is.
+Hedge Wizard: Mind your eyes. It doesn't always know where I'm pointing it.
+-> What have you got there?
+    Hedge Wizard: The Wand of Noon. You push this *click* and it's midday, over there. *click* And now it isn't.
+    Hedge Wizard: Forty years I had three charms: one for warts, one for lost keys, one for a fair wind on a Tuesday. Now I have noon.
 -> Is it magic?
-    Hedge Wizard: I bought it from the trader. There were forty in the crate. I've tried it on the Tuesday spell and it keeps asking me for a date.
+    Hedge Wizard: I bought it from the trader. There were forty in the crate. She says it eats batteries. I've not seen it eat anything.
+-> Where would I need a light?
+    Hedge Wizard: The salt mine, under the mountain. It's black as a boot in there past the first bend.
+    Hedge Wizard: I gave Cricket the other one. She goes down with that lot from the inn, and somebody has to see where the knight is swinging.
+    Hedge Wizard: Walk beside her, if you've no light of your own. Or Temper will sell you a lantern. It's only a fire in a box, but he's proud of it.
 -> What about the ghosts at the barrow?
     Hedge Wizard: Ghosts have been there since my grandfather's time. You could walk right past them. Now the King has things that follow you down to the bridge.
     Hedge Wizard: I told the knight I could try the fair-wind spell on them. He asked what day it was.
--> Can you cast spells without the book?
+-> Can you cast spells without the wand?
     Hedge Wizard: Three. I've just told you all of them.
     Hedge Wizard: The Tuesday one is quite good.
 -> Do you know Garrett from the workshop?

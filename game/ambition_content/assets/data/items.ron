@@ -403,6 +403,24 @@
         icon: Some("sprites/full/props/inventory_portal_edge.png"),
         starting: 1,
     ),
+    // The laser sword of the valley's knights and the flashlight of its wizards,
+    // as things to give, drop or pick up. Nothing gives them to the player yet.
+    (
+        id: "lasersword",
+        display_name: "Laser Sword",
+        description: "A blade of light from the gate goods shop, with a crossguard and a pommel from Temper's forge.",
+        category: Held,
+        held_item_id: Some("laser_sword"),
+        icon: Some("sprites/full/valley_laser_sword_spritesheet.png"),
+    ),
+    (
+        id: "flashlight",
+        display_name: "Flashlight",
+        description: "Noon, in a tube. Hold it to see ahead of you in a dark room.",
+        category: Held,
+        held_item_id: Some("flashlight"),
+        icon: Some("sprites/full/flashlight_spritesheet.png"),
+    ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (

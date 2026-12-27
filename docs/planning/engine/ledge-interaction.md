@@ -592,3 +592,33 @@ and momentum semantics except where a selected policy explicitly changes them.
 
 Do not gate L1 on these decisions. The observed controls can be repaired while
 keeping the rest of the system's tuning stable.
+
+## 9. The vault, and the wait for the hands (2026-12-27)
+
+A ledge must make movement smoother, not stop it. Both games use one mechanism;
+each authors its own `LedgeRules`.
+
+| Rule | Adventure | Smash |
+|---|---|---|
+| `fall_snap`: a fall with no input is caught | no | yes |
+| `wait_for_hands`: the body's own motion brings the hands to the lip first | yes | yes |
+| `vault_reach`: a body that holds toward a lip goes over it with no hang | 76 | off |
+| `settle_time`: the body eases into the hang | 0.06 s | 0.05 s |
+| `act_delay`, `toward_delay`: before a press, and a held stick, act | 0, 0.05 s | 0.06 s |
+| `wall_climb_deadzone` (a movement tuning): up on the stick that climbs a wall | 0.5 | 0.25 |
+
+- A rise that clears the lip is left alone. One that does not is taken over by
+  the vault when it is no faster than the vault starts. The vault ends at the
+  body's run speed.
+- A fall faster than `vault_max_fall` hangs first. In Adventure this is the
+  main way to a hang.
+- A press during `act_delay` is held (`LedgeGrabState::queued`), not lost. A
+  jump that leaves the ledge spends its press, so it does not also spend the
+  air jump.
+- The getup picture runs on `LedgeFacts::progress`, whatever time is authored.
+
+Not authored, because the value is geometry and not feel: the hang's offset from
+the lip (4 below, 1 across; the edge's identity is computed back from it) and
+the tolerances that match a lip to its block.
+
+`ledge_grab/feel_tests.rs` holds the approaches.

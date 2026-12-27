@@ -221,6 +221,7 @@ fn a_hazard_hits_a_body_that_hangs_inside_its_ledge_window() {
         !hazard_hits_a_ledge_body(Some(LedgeFacts {
             climbing: true,
             getup_kind: LedgeGetupKind::Roll,
+            progress: 0.0,
         })),
         "control — a ledge roll keeps its window against a hazard",
     );
@@ -228,6 +229,7 @@ fn a_hazard_hits_a_body_that_hangs_inside_its_ledge_window() {
         hazard_hits_a_ledge_body(Some(LedgeFacts {
             climbing: false,
             getup_kind: LedgeGetupKind::Climb,
+            progress: 0.0,
         })),
         "Q43: a body that hangs over spikes takes the hazard hit",
     );

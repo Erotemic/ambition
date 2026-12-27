@@ -24,6 +24,7 @@ keep their cursors. A milestone is a declared fact that they share.
    more bodies that can sit (step 4), and the move into the engine (step 5).
 9. **[People who talk look at each other](../engine/people-who-talk-look-at-each-other.md).** (Jon, 2026-12-27.) An overheard talk draws text and
    never touches the bodies. Step 1 (Mara Town's placements) and step 2 (draw the `talk` row) are small and show at once.
+   The default must be right for each posture (standing, seated, lying), with a warning where the art is missing and an override.
 
 ## Acceptance
 

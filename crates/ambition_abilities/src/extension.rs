@@ -730,6 +730,13 @@ fn ledge_ahead_of(world: &World, scope: Entity) -> Option<ambition_combat_port::
     let reach_dir = frame.basis().to_world(Vec2::new(kin.facing.signum(), 0.0));
     let wall_normal_x = -kin.facing.signum();
     let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(scope);
+    // The reach of the body's own ledge rules.
+    let reach = match world.get::<ambition_platformer2d_core::movement::MotionModel>(scope) {
+        Some(ambition_platformer2d_core::movement::MotionModel::AxisSwept(axis)) => {
+            ambition_platformer2d_core::ledge_grab::LedgeReach::of_rules(axis.params.abilities.ledge, kin.material)
+        }
+        _ => ambition_platformer2d_core::ledge_grab::LedgeReach::of(kin.material),
+    };
     let samples = (LEDGE_SEARCH_REACH / LEDGE_SAMPLE_PX) as u32;
     let lifts = (LEDGE_SEARCH_REACH / LEDGE_LIFT_PX) as u32;
     let up = -frame.down();
@@ -742,7 +749,7 @@ fn ledge_ahead_of(world: &World, scope: Entity) -> Option<ambition_combat_port::
                 wall_normal_x,
                 &solids,
                 frame.down(),
-                ambition_platformer2d_core::ledge_grab::LedgeReach::of(kin.material),
+                reach,
             )
         };
         let sight = |contact: ambition_platformer2d_core::ledge_grab::LedgeContact, distance: f32| LedgeSight {

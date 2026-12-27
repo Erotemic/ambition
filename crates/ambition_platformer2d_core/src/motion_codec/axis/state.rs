@@ -270,6 +270,8 @@ axis_fields!(crate::LedgeGrabState {
     climb_elapsed,
     momentum_at_grab,
     grab_quality,
+    offset,
+    queued,
 });
 
 #[cfg(test)]

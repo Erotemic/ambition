@@ -105,6 +105,7 @@ pub(crate) struct ActorClipData {
     // The body's death styles: the row a chosen death plays.
     caps: Option<&'static ambition_combat::CombatCapabilities>,
     target: Option<&'static ambition_combat::components::ActorTarget>,
+    holds_item: bevy::prelude::Has<ambition_combat::held_items::HeldItem>,
 }
 
 /// One actor's resolved animation frame for the renderer: the chosen anim plus
@@ -330,6 +331,29 @@ impl ClipRequest {
         Some(Self { candidates })
     }
 
+    /// The request of a body with an item in its hand. Each candidate gets the
+    /// holding variants of its rows ([`holding_row`]) in front of it, on its own
+    /// clock. A `free` body that idles or walks with no request asks for the
+    /// variant of its pose, so a sheet with none draws the pose as before.
+    ///
+    /// [`holding_row`]: ambition_sprite_sheet::character::holding_row
+    pub fn with_item_in_hand(base: Option<Self>, anim: CharacterAnim, free: bool) -> Option<Self> {
+        use ambition_sprite_sheet::character::holding_row;
+        let Some(base) = base else {
+            let row = free.then(|| holding_row(anim.row_name())).flatten()?;
+            return Some(Self::only(row).timed(ClipTime::Looping).with_beat(anim));
+        };
+        let mut candidates = Vec::with_capacity(base.candidates.len() * 2);
+        for candidate in base.candidates {
+            let rows: Box<[String]> = candidate.rows().filter_map(holding_row).map(str::to_owned).collect();
+            if !rows.is_empty() {
+                candidates.push(ClipCandidate { rows: ClipRows::Owned(rows), ..candidate.clone() });
+            }
+            candidates.push(candidate);
+        }
+        Some(Self { candidates })
+    }
+
     /// The candidate that owns `row`: the first whose rows name it.
     pub fn owner(&self, row: &str) -> Option<&ClipCandidate> {
         self.candidates.iter().find(|candidate| candidate.rows().any(|name| name == row))
@@ -429,6 +453,13 @@ impl ClipRequest {
         // together, so the drawn roll ends when the roll does.
         if let Some(progress) = facts.dodge_roll_progress.filter(|_| chain.first().is_some_and(|row| row.starts_with("roll"))) {
             request.head_mut().time = Some(ClipTime::Phase(progress));
+        }
+        // A getup from a ledge runs on the getup's own progress, whatever its
+        // authored time.
+        if let Some(ledge) = facts.ledge.filter(|ledge| {
+            ledge.climbing && chain == ambition_character_sprites::ledge_getup_clip(ledge.getup_kind)
+        }) {
+            request.head_mut().time = Some(ClipTime::Phase(ledge.progress));
         }
         if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
             let owner = request.head_mut();
@@ -689,6 +720,24 @@ pub fn engaged_clip(
 /// The sheet row a body holding a smash charge asks for. Authored on the
 /// shipped fighter sheets; a sheet without it falls through the chain.
 pub const SMASH_CHARGE_CLIP: &str = "smash_charge";
+
+/// The request of a body that holds a charge: the charge's row ahead of the
+/// move's own, so a sheet with no such row draws the move. A charged shot is
+/// aimed (`AIM_CLIP`) where the sheet draws that.
+pub fn held_charge_clip(
+    charge: Option<f32>,
+    playback: Option<&ambition_combat::moveset::MovePlayback>,
+    clip: Option<ClipRequest>,
+) -> Option<ClipRequest> {
+    if charge.is_none() {
+        return clip;
+    }
+    let held = match clip {
+        Some(chain) => chain.ahead_of(SMASH_CHARGE_CLIP),
+        None => ClipRequest::only(SMASH_CHARGE_CLIP),
+    };
+    Some(if playback.is_some_and(|playback| playback.charges_a_shot()) { held.ahead_of(AIM_CLIP) } else { held })
+}
 
 /// Retain pose clocks by body. Publish frames by live room and feature ID.
 #[derive(Resource, Default, Clone, Debug)]
@@ -1169,11 +1218,7 @@ pub(crate) fn rebuild_actor_anim_index(
                 (stance, gait) => stance.or(gait),
             }
         } else { action };
-        let clip = clip.map(|chain| match charge {
-                Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),
-                None => chain,
-            })
-            .or_else(|| charge.map(|_| ClipRequest::only(SMASH_CHARGE_CLIP)))
+        let clip = held_charge_clip(charge, a.playback, clip)
             .or_else(|| aim_over_legs(a.anim.is_some_and(|f| f.aim_anim_active) && free, anim))
             .or_else(|| ClipRequest::air_jump(a.anim, anim, free));
         // A weapon transition can replace the gait, but never an action or a pose.
@@ -1186,7 +1231,8 @@ pub(crate) fn rebuild_actor_anim_index(
             }
             _ => clip,
         };
-        frame.clip = ClipRequest::with_pin(clip, a.pinned, crate::pose_view::crouched(anim), Some(anim));
+        let clip = ClipRequest::with_pin(clip, a.pinned, crate::pose_view::crouched(anim), Some(anim));
+        frame.clip = if a.holds_item { ClipRequest::with_item_in_hand(clip, anim, free) } else { clip };
     }
     index.refresh_placements();
 }
@@ -1221,6 +1267,45 @@ pub(crate) fn spawn_pose_fixture(app: &mut bevy::prelude::App, id: &str) -> bevy
 mod tests {
     use super::*;
     use bevy::prelude::{App, FixedUpdate, IntoScheduleConfigs, Update};
+
+    /// A body with an item idles, walks and talks in the rows of a body that
+    /// holds one, on the clock of the ordinary row; empty hands, and a sheet
+    /// without those rows, draw the ordinary ones.
+    #[test]
+    fn an_item_in_the_hand_selects_the_holding_rows() {
+        let sheet = |rows: &[&str]| {
+            let rows = rows.iter().enumerate().map(|(index, row)| {
+                format!("(animation: {row:?}, row_index: {index}, frame_count: 4, duration_ms: 80, duration_secs: 0.08)")
+            }).collect::<Vec<_>>().join(",");
+            ambition_sprite_sheet::character::sheets::spec_from_manifest_text(
+                "holder", &format!("[(target: \"holder\", image: \"holder.png\", label_width: 0, frame_width: 16, frame_height: 16, rows: [{rows}])]"),
+            ).unwrap()
+        };
+        let holder = sheet(&["idle", "walk", "talk", "item_idle", "item_walk", "item_talk"]);
+        let plain = sheet(&["idle", "walk", "talk"]);
+        let drawn = |request: &ClipRequest, on: &ambition_sprite_sheet::character::sheets::CharacterSheetSpec| {
+            request.bind_to(on).map(|(slot, owner)| (on.row_name_at(slot).1.to_owned(), owner.time))
+        };
+
+        let at_rest = ClipRequest::with_item_in_hand(None, CharacterAnim::Idle, true).unwrap();
+        assert_eq!(drawn(&at_rest, &holder), Some(("item_idle".into(), Some(ClipTime::Looping))));
+        assert_eq!(drawn(&at_rest, &plain), None, "the pose is drawn as before");
+        assert!(ClipRequest::with_item_in_hand(None, CharacterAnim::Jump, true).is_none());
+        assert!(ClipRequest::with_item_in_hand(None, CharacterAnim::Idle, false).is_none(), "a move draws the body");
+
+        let stride = Some(ClipTime::Seconds { elapsed: 0.3, looping: true });
+        let walk = ClipRequest::only("walk").timed(stride.unwrap());
+        let walk = ClipRequest::with_item_in_hand(Some(walk), CharacterAnim::Walk, true).unwrap();
+        assert_eq!(drawn(&walk, &holder), Some(("item_walk".into(), stride)));
+        assert_eq!(drawn(&walk, &plain), Some(("walk".into(), stride)));
+
+        let mut pin = ambition_sprite_sheet::character::PinnedRow::default();
+        pin.pin(&["talk_happy", "talk"], 0.2, true);
+        let talk = ClipRequest::with_pin(None, Some(&pin), false, None);
+        let talk = ClipRequest::with_item_in_hand(talk, CharacterAnim::Idle, true).unwrap();
+        assert_eq!(drawn(&talk, &holder).unwrap().0, "item_talk");
+        assert_eq!(drawn(&talk, &plain).unwrap().0, "talk");
+    }
 
     #[test]
     fn the_air_jump_row_finishes_on_its_own_clock() {

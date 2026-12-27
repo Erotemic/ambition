@@ -74,8 +74,8 @@ impl InteractTargets<'_, '_> {
     /// The target `subject`'s press is for, and what it does to it: the first
     /// of [`interact_order`] over what the press reaches. `door` is the
     /// distance to the door the body stands in, if any, which keeps the press
-    /// from a body to talk to no nearer than it. The last value is how far the
-    /// target is ([`InteractReach::preference`]).
+    /// from a body to talk to no nearer than it. The last value is how far a
+    /// person is along the floor, and 0 for any other target.
     pub fn chosen(&self, subject: Entity, reach: &InteractReach, door: Option<f32>) -> Option<(Entity, InteractKind, f32)> {
         let rooms = self.talkable.rooms();
         let candidate = |kind, center, entity| InteractCandidate {
@@ -83,11 +83,8 @@ impl InteractTargets<'_, '_> {
             preference: reach.preference(center),
             id: (self.objects.reference(entity), entity),
         };
-        let talkers = self
-            .talkable
-            .talkers(subject, reach, door)
-            .into_iter()
-            .map(|(entity, center)| candidate(InteractKind::Talk, center, entity));
+        let people = self.talkable.talkers(subject, reach, door);
+        let talkers = people.iter().map(|&(entity, center)| candidate(InteractKind::Talk, center, entity));
         // A switch or a chest is ranked where the body meets it: through an
         // opening, that is the target carried back to the body's own chart.
         let touched = |kind, preference, entity| InteractCandidate {
@@ -112,7 +109,8 @@ impl InteractTargets<'_, '_> {
                     .map(|preference| touched(InteractKind::Open, preference, entity))
             });
         let first = interact_order(talkers.chain(switches).chain(chests)).into_iter().next()?;
-        Some((first.id.1, first.kind, first.preference))
+        let person = people.iter().find(|(entity, _)| first.kind == InteractKind::Talk && *entity == first.id.1);
+        Some((first.id.1, first.kind, person.map_or(0.0, |(_, center)| reach.floor_distance(*center))))
     }
 }
 
@@ -222,7 +220,7 @@ pub fn select_interactions(
                 SeatOffer::Seated(_) => None,
             }).filter(|choice| match (choice.unlisted_at, chosen) {
                 (Some(floor), Some((_, InteractKind::Talk, person))) =>
-                    reach.preference(floor.with_y(reach.pos().y)) + PERSON_KEEPS_THE_PRESS < person,
+                    reach.floor_distance(floor) + PERSON_KEEPS_THE_PRESS < person,
                 (Some(_), Some(_)) => false,
                 _ => true,
             }).map(|choice| choice.selected);

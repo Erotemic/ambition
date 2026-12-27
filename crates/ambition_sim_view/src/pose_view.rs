@@ -1055,11 +1055,24 @@ type BodyPoseSources = (
         (
             Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
             Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
+            bevy::prelude::Has<ambition_combat::held_items::HeldItem>,
         ),
         &'static BodyPoseHistory,
         Option<&'static mut BodyPoseView>,
     ),
 );
+
+/// The body's request, in the rows of a body that holds an item when it does
+/// ([`ClipRequest::with_item_in_hand`](crate::ClipRequest::with_item_in_hand)):
+/// the rule of the actor road.
+fn held_item_clip(
+    holds: bool,
+    anim: CharacterAnim,
+    free: bool,
+    clip: Option<crate::ClipRequest>,
+) -> Option<crate::ClipRequest> {
+    if holds { crate::ClipRequest::with_item_in_hand(clip, anim, free) } else { clip }
+}
 
 pub(crate) fn rebuild_body_pose_views(
     mut commands: Commands,
@@ -1107,7 +1120,7 @@ pub(crate) fn rebuild_body_pose_views(
             taken_by_death_look,
             control,
             pinned,
-            (reaction_clock, pose_clock),
+            (reaction_clock, pose_clock, holds_item),
             history,
             pose,
         ),
@@ -1193,7 +1206,7 @@ pub(crate) fn rebuild_body_pose_views(
             anim,
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
-            clip: crate::ClipRequest::with_pin(crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
+            clip: held_item_clip(holds_item, anim, free, crate::ClipRequest::with_pin(crate::anim_index::held_charge_clip(charge, playback, crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
                 .or_else(|| crate::ClipRequest::movement_blink(anim, anim_facts))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
@@ -1265,13 +1278,9 @@ pub(crate) fn rebuild_body_pose_views(
                 // winding up looks different from one swinging. It goes AHEAD
                 // of the move's chain rather than replacing it, so a sheet that
                 // authors no charge row draws exactly what it drew before.
-                .map(|chain| match charge {
-                    Some(_) => chain.ahead_of(crate::SMASH_CHARGE_CLIP),
-                    None => chain,
-                })
-                .or_else(|| charge.map(|_| crate::ClipRequest::only(crate::SMASH_CHARGE_CLIP)))
+                )
                 .or_else(|| crate::anim_index::aim_over_legs(anim_facts.is_some_and(|f| f.aim_anim_active) && free, anim))
-                .or_else(|| crate::ClipRequest::air_jump(anim_facts, anim, free)), pinned, crouched(anim), Some(anim)),
+                .or_else(|| crate::ClipRequest::air_jump(anim_facts, anim, free)), pinned, crouched(anim), Some(anim))),
             hit_flash_secs: combat.map_or(0.0, |c| c.hit_flash),
             hold: ReactionHold::of_body(combat, jump, ground.is_some_and(|ground| ground.on_ground), playback),
             parry_flash_secs: shield.map_or(0.0, |s| s.parry_caught_timer),

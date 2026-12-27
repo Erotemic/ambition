@@ -153,6 +153,8 @@
             manifest: "sprites/full/george_booul_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
+            // 120 cm at Ambition's scale (48.5 units for each metre).
+            standing_height: Some(58.2),
             composition: None,
             default_brain: "duelist",
             default_action_set: "duelist",

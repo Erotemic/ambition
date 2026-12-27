@@ -51,7 +51,8 @@ things to find, in no order:
   the adventurers, Sir Cumference's laser sword, one of Mutton's cloud sheep.
 - Temper sells a lantern and health plates; Tuppence health cells and bombs.
 - The salt mine under the mountain: dark without a lantern (walk near
-  Cricket for light on a scheduled or requested trip), a
+  Cricket for light on a scheduled or requested trip: the flashlight in her
+  hand is a lamp), a
   hidden pogo climb to the gate authorization device, the cutters' strongbox
   that renews when Scout rests.
 - The gorge: the clam divers' store behind a cracked seam only a bomb

@@ -184,6 +184,10 @@ render_pass_summary render_targets rooms schedules sim_phases views
 visual_quality
 ```
 
+`render_handover.csv`: for each frame, `wait` (the main thread is done and waits for the render
+thread), `handover` (sync and extract) and `render` (the render thread's frame).
+While `wait` is more than zero, the render thread sets the frame rate.
+
 The tick count matters: a surface sampled at 1 Hz needs the run to last. The
 source can emit more kinds than one run shows. `render_pass` and
 `phases_warning` need a render backend, so a headless run does not produce them.

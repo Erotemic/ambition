@@ -166,6 +166,21 @@ pub struct UnresolvedRef {
     pub did_you_mean: Option<String>,
 }
 
+impl UnresolvedRef {
+    /// The most ids a message lists. A namespace can hold every sheet of the
+    /// game, and one line that lists them all is megabytes that nobody reads.
+    const LISTED: usize = 12;
+
+    /// The available ids a message lists: all of a small namespace, else the
+    /// alphabetical neighbours of the id that was asked for.
+    fn listed(&self) -> &[String] {
+        let count = self.available.len().min(Self::LISTED);
+        let place = self.available.partition_point(|known| *known < self.id);
+        let start = place.saturating_sub(count / 2).min(self.available.len() - count);
+        &self.available[start..start + count]
+    }
+}
+
 impl std::fmt::Display for UnresolvedRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
@@ -179,7 +194,12 @@ impl std::fmt::Display for UnresolvedRef {
         if self.available.is_empty() {
             write!(f, " (nothing is registered in this namespace)")
         } else {
-            write!(f, " (available: {})", self.available.join(", "))
+            let listed = self.listed();
+            write!(f, " (available: {}", listed.join(", "))?;
+            if listed.len() < self.available.len() {
+                write!(f, "; these are the nearest of {}", self.available.len())?;
+            }
+            write!(f, ")")
         }
     }
 }
@@ -809,6 +829,23 @@ mod tests {
 
         let two_targets: Resolver<AnimRow> = Resolver::with_aliases([("idle", 0), ("idle", 1)]);
         assert_eq!(two_targets.duplicates().collect::<Vec<_>>(), vec!["idle"]);
+    }
+
+    /// A message about a large namespace lists the neighbours of the id, not
+    /// every id. A small namespace is listed whole.
+    #[test]
+    fn a_message_lists_the_neighbours_in_a_large_namespace() {
+        let sheets: Resolver<ItemSprite> = Resolver::new((0..20_000).map(|n| format!("sheet_{n:05}")));
+        let message = |id: &str| sheets.resolve(&Ref::new(id), "a row").expect_err("not a sheet").to_string();
+        let middle = message("sheet_10000_x");
+        assert!(middle.contains("sheet_10000,") && middle.contains("sheet_10001,"), "{middle}");
+        assert!(middle.contains("nearest of 20000") && middle.len() < 400, "{middle}");
+        assert!(message("a").contains("sheet_00000,"), "an id before all others");
+        assert!(message("z").contains("sheet_19999;"), "an id after all others");
+
+        let few: Resolver<ItemSprite> = Resolver::new(["cherry", "apple", "pear"]);
+        let whole = few.resolve(&Ref::new("zucchini"), "a row").expect_err("not a fruit").to_string();
+        assert!(whole.ends_with("(available: apple, cherry, pear)"), "{whole}");
     }
 
     /// An empty namespace says so, rather than offering a bare "not found" that

@@ -2178,9 +2178,9 @@ Knight-Errant: A sword you never have to sharpen. You have to charge it, which i
 
 title: hall_npc_valley_wizard
 ---
-Hedge Wizard: Seven times eight. *click* Fifty-six. Again!
--> What does the button with the C do?
-    Hedge Wizard: Forgets everything. I never press it. A wizard can't afford to forget.
+Hedge Wizard: *click* Noon. *click* Not noon. *click* Noon again!
+-> What happens if you point it at the sun?
+    Hedge Wizard: Nothing. I believe they've met.
 ===
 
 title: hall_npc_valley_ranger

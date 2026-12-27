@@ -219,12 +219,18 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
 ```
 
 The match-stage neutral air turns the blade through one continuous circle.
-The visible blade and its short trail supply six successive contact shapes
-with one hit. At `(29, -40)` the Goblin took 6 damage on tick 29. At
-`(-29, -72)` the Goblin took 6 damage on tick 33. At `(68, -52)` the old
-neutral air dealt 6 damage and the revised one missed. The forward and back
-airs kept their 9- and 11-damage contacts. Their trails follow the direction
-of each cut and clear during recovery. Medium captures show both facings.
+The visible blade and its trail supply six successive contact shapes with
+one hit. The forward, back and up airs strike in the wide crescent of the
+home's swings, and the slash is drawn there. (From 2026-12-12 to 2026-12-27
+they struck along the blade only, and no slash showed: Jon, "the visual
+effects in Smash for Scout don't really show up".)
+
+Jon, 2026-12-27: Scout in Smash is as near the main game as it can be. The
+specials there: neutral is the home's fireball (`robot_fireball`; hold to
+grow it), side is the home's dash behind the blade (`rocket_dash`), up is the
+blink (`phase_shift`). Down is a first idea that waits for his answer: the
+bubble shield as a counter that bursts (`bubble_burst`). It replaced
+`stabilizer_slam` and `stabilizer_dive`, which no button plays now.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \

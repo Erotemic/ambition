@@ -379,7 +379,7 @@ fn halt(model: &mut MotionModel, clusters: &mut BodyClustersMut<'_>) {
             axis.state.ledge_grab = None;
             axis.state.wall_hold = crate::WallHold::None;
             clusters.wall.on_wall = false;
-            clusters.ledge.release_cooldown = crate::ledge_grab::LEDGE_REGRAB_COOLDOWN;
+            clusters.ledge.release_cooldown = axis.params.abilities.ledge.release_cooldown;
         }
         _ => {}
     }

@@ -1014,6 +1014,18 @@ Check `[autoplay]` room changes and `[autopilot]` status in the capture log.
 Repeated `NoRoute` at one position means that traversal stopped. Compare the
 rooms visited before you compare two runs with the same wall-clock duration.
 
+**Many parts of the game.** One route shows the cost of one route. The tour plays
+eight short cases with one build (rooms, the railway from above and from below, portals, a boss
+fight, a town, Smash, Mary-O) and prints one table, slowest first:
+
+```bash
+scripts/measure/profile_tour.py                          # about 20 minutes, after the build
+scripts/measure/profile_tour.py --only railway_road      # one case
+```
+
+Use it to choose what to work on. Then profile that case for longer. Keep the window
+visible and do not use the computer while it runs.
+
 **Portal lab and Hall.** `portal_profile` flies across the portal lab,
 flies across the Hall of Characters, returns to the hub, and repeats. It uses the
 normal doors and navigation input. It does not fight or equip an item.

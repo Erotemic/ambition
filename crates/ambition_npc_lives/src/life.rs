@@ -684,6 +684,11 @@ pub fn start_dormant_lives(world: &mut World) {
             world.resource_mut::<LifeLedger>().dormant_deferred.remove(&name);
         }
         if live.contains(&id) {
+            // A live body plans for itself. One that walks out of its room on a
+            // journey plans here, when it gets there.
+            if world.resource::<Journeys>().records.contains_key(&id) {
+                world.resource_mut::<LifeLedger>().dormant_deferred.insert(name, id);
+            }
             continue;
         }
         if world.resource::<Journeys>().records.contains_key(&id) {

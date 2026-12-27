@@ -264,6 +264,10 @@ fn table_of<'a>(book: &'a LifeBook, room: &RoomSpec, prop: &ambition_platformer2
 fn seat_points(
     contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, prop: &ambition_platformer2d_world::rooms::PropSpec, seat: usize,
 ) -> Option<FurniturePlace> {
+    // A chair that is put up on a table for the night is no seat.
+    if prop.flip_y {
+        return None;
+    }
     let placed = contacts.placed(prop)?;
     let contact = match seat {
         0 => placed.point("contact:seat")?,

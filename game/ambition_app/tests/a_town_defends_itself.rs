@@ -79,6 +79,13 @@ fn defenders(sim: &Platformer2dSimHarness, people: &[(Entity, String, Vec2)], fo
 #[test]
 fn neighbours_defend_a_resident_with_their_own_moves_and_go_back_to_their_day() {
     let (mut sim, people) = a_street_with_people();
+    // Put two more neighbours at the market: how many are there at the hour of
+    // the test is their day's business, and this is about a town, not a pair.
+    for (who, x) in [("npc_hobford_gherkin", 900.0), ("npc_hobford_agnes", 940.0)] {
+        let (body, ..) = people.iter().find(|(_, id, _)| id == who).expect("a neighbour");
+        sim.world_mut().get_mut::<BodyKinematics>(*body).unwrap().pos.x = x;
+    }
+    sim.step_n(base(), 2);
     // Between the trader and the smith. A civilian keeps the fight near home
     // (`hobford_civilian_defender`: 200 px).
     let (victim, _, at) = people.iter().find(|(_, id, _)| id == "npc_valley_trader").expect("the trader's stall").clone();

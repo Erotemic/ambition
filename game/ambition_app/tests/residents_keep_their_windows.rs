@@ -38,7 +38,10 @@ fn fact(world: &World, character: &str, window: &str) -> bool {
 }
 
 fn state(world: &mut World, character: &str) -> String {
-    let life = body_of(world, character).and_then(|body| world.get::<Life>(body)).map(|life| format!("{life:?}"));
+    let life = body_of(world, character).and_then(|body| {
+        let at = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).map(|kin| kin.pos);
+        world.get::<Life>(body).map(|life| format!("at {at:?} {life:?}"))
+    });
     let roads: Vec<_> = world.resource::<Journeys>().records.values().map(|journey| (&journey.room, &journey.place)).collect();
     format!("{character}: {life:?}; journeys {roads:?}")
 }
@@ -367,11 +370,11 @@ fn a_shopkeeper_of_the_capital_has_an_errand() {
              "frontier_capital_lobby_arcade_metal_shop", "capital_tinsmith_across");
 }
 
-/// One watchman stands at the castle gate by day and the other by night.
+/// One watchman keeps the stair of the castle by day and the other by night.
 #[test]
-fn the_castle_gate_has_two_watches() {
-    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
-    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
+fn the_castle_stair_has_two_watches() {
+    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
+    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
 }
 
 #[test]
@@ -429,4 +432,67 @@ fn scout_sits_on_a_stool_that_no_list_names() {
     sim.step(ambition_app::AgentAction { interact: true, ..base() });
     sim.step_n(base(), 90);
     assert!(sim.world().get::<FurnitureUse>(scout).is_none(), "Scout stands");
+}
+
+/// Each chair, bench and couch that has seat points, on a floor beside Scout: how
+/// many places of it Scout is offered.
+#[test]
+fn scout_is_offered_each_place_of_each_kind_of_seat() {
+    use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
+    use ambition_platformer2d::interaction_runtime::{InteractOperation, SeatOffer, SeatOffers};
+    use ambition_platformer2d::world::rooms::RoomSet;
+
+    const ROOM: &str = "hobford_cottage";
+    // Kind, its box in the rooms, its places. Jean is a dinosaur: her furniture is
+    // too high for Scout.
+    let kinds: [(&str, f32, f32, usize); 21] = [
+        ("western_bench", 96.0, 36.0, 2), ("math_hotel_desk_chair", 25.0, 49.0, 1), ("math_hotel_armchair", 54.0, 54.0, 1),
+        ("math_hotel_chair", 40.0, 46.0, 1), ("authority_office_chair", 34.0, 55.0, 1), ("math_cafe_chair", 23.0, 48.0, 1),
+        ("business_associates_sofa", 132.0, 40.0, 3), ("orbital_bench", 160.0, 40.0, 3), ("pond_cottage_log_seat", 37.0, 32.0, 1),
+        ("pond_cottage_armchair", 83.0, 76.0, 1), ("authority_bench", 100.0, 72.0, 2), ("hill_guild_chair", 32.0, 62.0, 1),
+        ("wolfenstein_bench", 174.0, 38.0, 4), ("automaton_cafe_chair_left", 20.0, 60.0, 1), ("automaton_cafe_chair_right", 20.0, 60.0, 1),
+        ("springtime_bench", 131.0, 36.0, 3), ("art_directors_chair", 48.0, 60.0, 1), ("court_bench", 161.0, 64.0, 3),
+        ("history_luanda_chair", 112.0, 88.0, 1), ("jean_kitchen_stool", 76.0, 68.0, 0), ("jean_parlour_sofa", 437.0, 126.0, 0),
+    ];
+    let mut sim = boot(ROOM, 12.0);
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
+    let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
+    let mut wrong = Vec::new();
+    for (kind, width, height, places) in kinds {
+        let world = sim.world_mut();
+        for mut set in world.query::<&mut RoomSet>().iter_mut(world) {
+            if set.room_index_by_id(ROOM).is_some() {
+                set.edit_room(ROOM, |room| {
+                    let mut seat = room.props[0].clone();
+                    seat.id = "a_seat".into();
+                    seat.name = "a_seat".into();
+                    seat.kind = kind.into();
+                    seat.size = Vec2::new(width, height);
+                    seat.pos = Vec2::new(500.0, approach.y - height * 0.5);
+                    seat.present_when = None;
+                    room.props = vec![seat];
+                }).unwrap();
+            }
+        }
+        crate::common::reseat_quietly(world);
+        let mut offered = std::collections::BTreeSet::new();
+        let mut x = 500.0 - width * 0.5;
+        while x <= 500.0 + width * 0.5 {
+            sim.teleport_player((x, approach.y - half));
+            sim.step_n(base(), 6);
+            if let Some(SeatOffer::Sit(choice)) = sim.world().resource::<SeatOffers>().0.get(&scout) {
+                if let InteractOperation::Sit(place) = choice.selected.operation {
+                    offered.insert(place);
+                }
+            }
+            x += 12.0;
+        }
+        println!("{kind}: {offered:?}");
+        if offered.len() != places {
+            wrong.push(format!("{kind}: {} of {places} places", offered.len()));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

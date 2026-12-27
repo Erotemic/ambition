@@ -1061,7 +1061,7 @@
                 (id: "home_at_night", hours: (19, 5), at: Some("$home"), activity: Sleep(["$home"])),
                 (id: "milled_morning", hours: (6, 10), activity: Round([("$mill", "interact"), ("rusk_mill_wall", "idle_back")])),
                 (id: "delivered_flour", hours: (10, 12), at: Some("$inn"),
-                 activity: Visit("inn_common_arrival"), requires: Some("npc_valley_innkeeper"),
+                 activity: Visit("inn_bar_end"), requires: Some("npc_valley_innkeeper"),
                  greeting: Some("flour"), linger: Some("use"), then: Some("$mill"), remain: Some("$mill")),
                 (id: "milled_afternoon", hours: (12, 19), activity: Round([("$mill", "interact"), ("rusk_mill_wall", "idle_back")])),
             ],
@@ -1235,19 +1235,19 @@
                 (id: "afternoon_walk", hours: (18, 21), activity: Round([("$west", "interact"), ("$east", "talk")])),
             ],
         ),
-        // One watchman at the castle gate by night and one by day.
+        // The porter's desk is at the foot of the stair to the gatehouse. One
+        // watchman keeps it by night and the other by day. The one who is off
+        // sits with the guild.
         "castle_night_watch": (
-            otherwise: Some("$desk"),
+            otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_gate", hours: (18, 6), activity: Round([("$gate", "idle_back"), ("castle_gate_door", "interact")])),
-                (id: "at_the_desk", hours: (6, 18), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+                (id: "kept_the_stair", hours: (18, 6), activity: Round([("$desk", "idle_back"), ("$stair", "interact")])),
             ],
         ),
         "castle_day_watch": (
-            otherwise: Some("$desk"),
+            otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_gate", hours: (6, 18), activity: Round([("$gate", "idle_back"), ("castle_gate_door", "interact")])),
-                (id: "at_the_desk", hours: (18, 6), activity: Round([("$desk", "interact"), ("$beside", "idle_back")])),
+                (id: "kept_the_stair", hours: (6, 18), activity: Round([("$desk", "idle_back"), ("$stair", "interact")])),
             ],
         ),
         // The complaints office is open from nine to five. The queue is Mudge.
@@ -1622,12 +1622,12 @@
         "npc_castle_osgood": (
             domain: "castle_night_watch",
             dormant_brain: Some("walks_to_town"),
-            places: {"desk": "@kitchens_porter_desk", "beside": "@kitchens_warm_wall", "gate": "@castle_gate_post"},
+            places: {"desk": "@kitchens_porter_desk", "stair": "@kitchens_stair_foot", "off": "@kitchens_guild_table"},
         ),
         "npc_castle_dunmore": (
             domain: "castle_day_watch",
             dormant_brain: Some("walks_to_town"),
-            places: {"desk": "@kitchens_guild_table", "beside": "@kitchens_warm_wall", "gate": "@castle_gate_post"},
+            places: {"desk": "@kitchens_porter_desk", "stair": "@kitchens_stair_foot", "off": "@kitchens_guild_table"},
         ),
         "npc_evil_mudge": (
             domain: "complaints_day",

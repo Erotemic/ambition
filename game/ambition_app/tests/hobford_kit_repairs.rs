@@ -133,15 +133,20 @@ fn kit_works_at_the_moved_bench_until_noon() {
     edit_hobford(sim.world_mut(), |room| {
         room.props.retain(|prop| prop.name != BENCH)
     });
+    // He comes back from Temper's, and the bench is gone.
     set_hour(sim.world_mut(), 14.0);
-    sim.step_n(base(), 20);
-    let life = sim.world().get::<Life>(kit).unwrap();
-    assert_eq!(
-        life.facts.get("absent:kit_repair_bench"),
-        Some(&Value::Bool(true))
-    );
-    assert_eq!(life.facts.get("afternoon_done"), Some(&Value::Bool(false)));
-    assert!(life.claim.is_none());
+    for _ in 0..3600 {
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut lives = world.query::<(&CharacterForm, &Life)>();
+        let Some((_, life)) = lives.iter(world).find(|(form, _)| form.id() == KIT) else { continue };
+        if life.facts.get("absent:kit_repair_bench") == Some(&Value::Bool(true)) {
+            assert_eq!(life.facts.get("afternoon_done"), Some(&Value::Bool(false)));
+            assert!(life.claim.is_none());
+            return;
+        }
+    }
+    panic!("Kit does not find that the bench is gone");
 }
 
 #[test]

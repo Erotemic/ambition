@@ -303,6 +303,11 @@ pub(super) fn feature_color(kind: FeatureVisualKind, fighting: bool, flash: bool
 /// and needs the unfaded value to fade from.
 pub(super) const WORLD_LABEL_COLOR: Color = Color::srgba(0.86, 0.94, 1.0, 0.94);
 
+/// A static label has the dark edge of a nameplate: pale words on a pale sky or
+/// wall cannot be read without it. A room look replaces the whole style.
+const WORLD_LABEL_STYLE: super::label_layout::WorldLabelStyle =
+    super::label_layout::WorldLabelStyle::outlined(WORLD_LABEL_COLOR, Color::srgba(0.0, 0.0, 0.0, 0.72), 0.9);
+
 /// Spawn one static world-space label.
 ///
 /// `owner_id` must be unique across every label family: the placement pass
@@ -327,7 +332,7 @@ pub(super) fn spawn_world_label(
     };
     let anchor = world_to_bevy(world, pos, z);
     let mut label = super::label_layout::WorldLabel::new(owner_id, family, anchor)
-        .with_style(super::label_layout::WorldLabelStyle::plain(WORLD_LABEL_COLOR));
+        .with_style(WORLD_LABEL_STYLE);
     label.bounds = bounds;
     commands.spawn_session_scoped(
         session_scope,

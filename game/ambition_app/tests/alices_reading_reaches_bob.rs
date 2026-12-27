@@ -301,10 +301,19 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
     };
     // A speaker who walks on to their place in the room is followed.
     let placed = matches!(approach, Approach::Placed);
+    // Someone else is walking past the speaker: the press could reach them.
+    let passed_by = |app: &mut App| {
+        let world = app.world_mut();
+        let Some(at) = world.get::<BodyKinematics>(npc).map(|kin| kin.pos) else { return false };
+        world
+            .query::<(Entity, &ambition_platformer2d::characters::actor::CharacterForm, &BodyKinematics)>()
+            .iter(world)
+            .any(|(other, _, kin)| other != npc && other != body && kin.vel.x.abs() > 1.0 && kin.pos.distance(at) < 80.0)
+    };
     // Held for a moment, so nobody walking past takes the press.
     let mut held = 0;
     for frame in 1..=60 * 10 {
-        held = if selected(app) == Some(npc) { held + 1 } else { 0 };
+        held = if selected(app) == Some(npc) && !passed_by(app) { held + 1 } else { 0 };
         if held >= 20 {
             break;
         }

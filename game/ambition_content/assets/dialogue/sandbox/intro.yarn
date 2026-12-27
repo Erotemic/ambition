@@ -1287,6 +1287,11 @@ title: hobford_lost_hen
 title: valley_miller
 ---
 <<present_speaker "npc_valley_miller">>
+<<if verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied" and condition_pair("resident.knows", "npc_valley_miller", "news.garrett_died")>>
+    <<command "world.set_flag" "valley_miller_knows_dennis" true>>
+    Rusk: Tallow told me about Garrett.
+    Rusk: We were talking about the flour lift last time he came down. Poor man.
+<<endif>>
 <<if verdict("world.flag_set", "valley_miller_met") == "satisfied">>
     Rusk: Afternoon. Mind the sacks.
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
@@ -1323,6 +1328,7 @@ title: valley_miller__dennis
 ---
 <<present_speaker "npc_valley_miller">>
 <<command "world.set_flag" "valley_miller_knows_dennis" true>>
+<<command "resident.learn" "npc_valley_miller" "news.garrett_died">>
 Rusk: Dead?
 Rusk: Oh, no. We were talking about the flour lift last time he came down.
 Rusk: Poor man.
@@ -1343,6 +1349,11 @@ Rusk: My father used to stop the wheel one day a week. I ran it twice last week.
 title: valley_innkeeper
 ---
 <<present_speaker "npc_valley_innkeeper">>
+<<if verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied" and condition_pair("resident.knows", "npc_valley_innkeeper", "news.garrett_died")>>
+    <<command "world.set_flag" "valley_innkeeper_knows_dennis" true>>
+    Mrs. Tallow: Rusk told me about Garrett when he brought the flour. I'm sorry, love.
+    Mrs. Tallow: He always sat over by the window with that little book of his.
+<<endif>>
 <<if verdict("world.flag_set", "intro_cartographers_departure_sent") == "satisfied" and verdict("world.flag_set", "intro_departure_begun") == "not_satisfied">>
     Mrs. Tallow: If you're looking for the surveyors, try the gate office above the meadow. They took their bags.
 <<endif>>
@@ -1400,6 +1411,7 @@ title: valley_innkeeper__dennis
 ---
 <<present_speaker "npc_valley_innkeeper">>
 <<command "world.set_flag" "valley_innkeeper_knows_dennis" true>>
+<<command "resident.learn" "npc_valley_innkeeper" "news.garrett_died">>
 Mrs. Tallow: What? Garrett from up the hill?
 Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
 Mrs. Tallow: I'm sorry, love.

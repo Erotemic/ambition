@@ -18,11 +18,21 @@ resident lives, `KinematicPath` and the train code.
   stations (`rail_line.py`): Halfway Siding to Dry Dock, Dry Dock to the
   Capital, and the Capital to the dunes behind Halfway Siding. A rider can go
   the whole way. The parked Number 9 closes the ring between the two ends.
-- **The Siding line's locomotive is a robot** (`frontier_line_robber.py`). It
-  stands up at Halfway Siding and at Dry Dock, and is folded again before its
-  timetable takes it away (`stands_up` on its platforms). It waits until nobody
-  is on it. `ROBBER_RIDERS` in `rail_line.py` changes that to `drop` or `crush`.
-  A scene can do the same to any train with `world.change_train`.
+- **The locomotives are people** (`frontier_line_locomotives.py`; who they are is
+  in `_locomotive_liveries.py`). Tomas Thomas pulls the Siding line, Jack Nimble
+  the Mesa line, and the Contrary Mary the salt line. Each stands up at a stop of
+  9.5 s or more, and is folded again before the timetable takes it away
+  (`stands_up` on its platforms). It waits until nobody is on it. `LOCO_RIDERS` in
+  `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
+  train with `world.change_train`. The engine at the west end of a train is
+  an ordinary one.
+- **A train can go aside** (`rail_line.LOOPS`). Dry Dock and the capital have a
+  second track behind the first. Anthony Thracite's freight goes between them, and
+  waits there while the passenger trains pass. No floor of a waiting train is
+  level with a floor that goes by in front of it, or it would take the riders. `rail_timetable.check` refuses a
+  timetable that puts two trains on one track, so a change of a stop, a speed or a
+  length cannot make them meet. `python3 rail_line.py` prints the timetable. Each
+  large station has a board of its trains.
 - **The ride is a level.** A trunk on the flat car goes up to the roofs. Low
   bridges sweep a standing rider off; ropes warn of each one, and a crouch or a
   drop between the cars passes it. Mail cranes hold a bag that a jump from a

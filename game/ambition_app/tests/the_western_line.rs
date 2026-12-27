@@ -326,7 +326,7 @@ fn a_low_bridge_sweeps_a_rider_off_the_roof_unless_she_crouches() {
 #[test]
 fn one_train_changes_its_speed_and_keeps_its_cars_its_people_and_its_rider() {
     use crate::story_mechanics_land::run_line;
-    const CARS: [&str; 5] = ["coach_1", "coach_2", "flat", "box", "engine"];
+    const CARS: [&str; 5] = ["coach_1", "coach_2", "flat", "box", "loco"];
     let mut sim = stage_at(DRY_DOCK);
     the_base_kit(&mut Pad::new(&mut sim));
     let west_ends = |sim: &mut Platformer2dSimHarness| CARS.map(|name| car(sim, MESA_LINE, name).0 .0);

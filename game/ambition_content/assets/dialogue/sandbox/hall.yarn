@@ -8023,6 +8023,28 @@ Cole: Best hat on the ship, this. Lets the thoughts drain.
 -> Which thoughts?
     Cole: Couldn't tell you.
 ===
+title: hall_npc_dill
+---
+Dill: Welcome to Paradise Lost Pickles! Well, no. Welcome to a hall.
+-> You really like pickles.
+    Dill: I'm for them! Garrett wrote it on the card and put the card in. Pickles. I've never had a bad day.
+-> Do you eat them?
+    Dill: Not even a little. I listen to the crunch.
+-> Do you know Jem?
+    Dill: Jem sent me a rock to hold the lid down. It's a very good rock. There was a letter with it, about the rock.
+===
+
+title: hall_npc_jem
+---
+Jem: Hello. I sort rocks. Do you have a rock?
+-> No.
+    Jem: That is all right. Most of them are outside.
+-> Did Garrett build you?
+    Jem: Yes. He gave me an objective. Collect them, sort them, find out what they do. It is a very good objective.
+-> What's in the bag?
+    Jem: Quartz, garnet, and one I have not decided about.
+===
+
 title: hall_npc_jean
 ---
 Jean: Hello, love! Come round the front, I can't see you down there.

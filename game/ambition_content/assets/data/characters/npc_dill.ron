@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A robot that Garrett built before Scout. Dill's objective is pickles,
+        // and the job at Paradise Lost Pickles is a good one.
+        "npc_dill": (
+            display_name: "Dill",
+            cast: (importance: Secondary, roles: {"story": ["family"]}),
+            manifest: "sprites/full/dill_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(142.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 65.0, move_style: WalkHeavy)),
+            max_health: Some(7),
+            tags: ["story", "family", "machine", "robot", "food"],
+            barks: (
+                idle: ["Smell that? I can't, but smell that.", "Good crunch today."],
+                hall: ["Nobody here has asked about pickles. Yet."],
+                on_hit: ["Mind the jars!"],
+            ),
+            hall_dialogue_id: Some("hall_npc_dill"),
+        ),
+    },
+)

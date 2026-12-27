@@ -282,6 +282,9 @@ pub struct StandsUp {
 
 /// The shortest time that it stands between `up` and `down`.
 const LEAST_STAND_S: f64 = 1.2;
+/// How long a platform is at its stop before it stands up. Those who get off
+/// have time to, and a body that a scene puts on it is on it by then.
+const SETTLED_S: f64 = 1.5;
 /// How long it is folded before it leaves.
 const FOLDED_BEFORE_S: f64 = 0.5;
 
@@ -945,7 +948,8 @@ impl MovingPlatformState {
             None => {
                 let long_enough = !self.leaves_in(2.0 * turn + LEAST_STAND_S + FOLDED_BEFORE_S);
                 let stands = self.last_delta == ae::Vec2::ZERO && self.speed_fraction() > 0.0 && !self.timetable_due;
-                if !stands || !long_enough || ridden && act.riders == FormRiders::Wait {
+                let settled = matches!(&self.motion, MovingPlatformMotion::Path { path, phase, .. } if path.stood_for(*phase, SETTLED_S));
+                if !stands || !settled || !long_enough || ridden && act.riders == FormRiders::Wait {
                     return;
                 }
                 row(&act.up, act.seconds)

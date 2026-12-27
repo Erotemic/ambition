@@ -631,7 +631,7 @@
         ],
     ),
     (
-        // The cut hides the wait for her. Oiler is behind the cab, where the
+        // The cut hides the wait for her. Oiler is in front of the cab, where the
         // low bridges do not reach.
         id: "west_the_ride_begins",
         starts_in: ["frontier_belt"],
@@ -641,7 +641,7 @@
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
             Command(line: "world.wait_for_train frontier_salt_line"),
             Wait(seconds: 0.2),
-            Command(line: "actor.ride @oiler frontier_salt_line_engine 0.5"),
+            Command(line: "actor.ride @oiler frontier_salt_line_loco_boiler 0.5"),
             Command(line: "actor.ride players frontier_salt_line_coach_2_roof 0.5"),
             SetFlag(id: "west_on_the_mary", on: true),
             Wait(seconds: 0.6),

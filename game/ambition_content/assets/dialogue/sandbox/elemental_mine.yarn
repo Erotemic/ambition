@@ -51,6 +51,77 @@ Tamsin: Pick a ticket with a number. Pick a sample with the same number. If they
 -> Good luck with the batch.
 ===
 
+title: mine_jem
+---
+// A robot that Garrett built before Scout. Jem has an objective and enjoys it:
+// the scene does not call either robot the better one, and uses no family words.
+<<present_speaker "npc_jem">>
+<<command "actor.release" "@talker">>
+<<if verdict("world.flag_set", "jem_met_scout") == "satisfied">>
+    <<portrait_clip "speaking">>
+    Jem: Hello, Scout. I have moved the brown ones.
+<<else>>
+    <<command "world.set_flag" "jem_met_scout" true>>
+    <<portrait_clip "speaking">>
+    Jem: One moment. This one is nearly sorted.
+    <<command "actor.pose" "@talker" "inspect" "loop">>
+    <<portrait_clip "studying">>
+    Jem: Yes. Bismuth.
+    <<command "actor.release" "@talker">>
+    <<portrait_clip "speaking">>
+    Jem: You have Garrett's screws. He always does the left one twice.
+<<endif>>
+<<jump mine_jem__ask>>
+===
+
+title: mine_jem__ask
+---
+<<present_speaker "npc_jem">>
+<<command "actor.release" "@talker">>
+-> Garrett built you too?
+    <<portrait_clip "speaking">>
+    Jem: Before you. He gave me an objective. I collect rocks, I sort them, and I find out what they do.
+    Jem: What is yours?
+    -> I don't have one.
+        <<command "actor.pose" "@talker" "concerned" "loop">>
+        <<portrait_clip "worried">>
+        Jem: Then how do you know when you are finished?
+        <<command "actor.release" "@talker">>
+        <<portrait_clip "speaking">>
+        Jem: I am never finished either. There are a lot of rocks.
+    -> I'm working on it.
+        <<portrait_clip "speaking">>
+        Jem: You can borrow some of mine. I have a lot of brown ones.
+    <<jump mine_jem__ask>>
+-> What are you studying?
+    <<command "actor.pose" "@talker" "inspect" "loop">>
+    <<portrait_clip "studying">>
+    Jem: If you squeeze this one, it makes a very small spark. I wrote that down and sent it to Garrett. Somebody at the Gate Administration wrote back and asked for forty.
+    <<command "actor.pose" "@talker" "talk_happy" "loop">>
+    <<portrait_clip "glad">>
+    Jem: Forty!
+    <<jump mine_jem__ask>>
+-> Did you lick the samples? <<if verdict("world.flag_set", "jem_met_scout") == "satisfied">>
+    <<portrait_clip "worried">>
+    Jem: I do not have a tongue. The sign is for Ellis.
+    <<jump mine_jem__ask>>
+-> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "jem_told_of_garrett") == "not_satisfied">>
+    <<command "world.set_flag" "jem_told_of_garrett" true>>
+    <<command "actor.pose" "@talker" "forlorn" "loop">>
+    <<portrait_clip "sad">>
+    Jem: Oh.
+    Jem: I have a box for him. It is by the oven. He likes the green ones.
+    -> I'm sorry.
+        Jem: I will keep it by the oven.
+    -> ‹stay a while›
+        Jem: You can hold this one. It is a garnet.
+    <<jump mine_jem__ask>>
+-> See you around.
+    <<portrait_clip "speaking">>
+    Jem: Look down. That is where they are.
+<<command "actor.release" "@talker">>
+===
+
 title: mine_mother_lode
 ---
 Mother Lode: You broke the shell. I could hear your footsteps all the way through it.

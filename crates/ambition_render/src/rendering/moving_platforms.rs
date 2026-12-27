@@ -38,7 +38,7 @@ fn look_layer(look: &PlatformLook, front: bool) -> Option<(&str, f32)> {
     if front {
         look.front_row.as_deref().map(|row| (row, FRONT_LAYER_Z))
     } else {
-        Some((look.row.as_str(), BACK_LAYER_Z))
+        Some((look.row.as_str(), back_layer_z(look)))
     }
 }
 
@@ -47,6 +47,15 @@ fn look_layer(look: &PlatformLook, front: bool) -> Option<(&str, f32)> {
 /// under it was hidden (2026-10-30: the Eureka tether's car vanished in its
 /// station's hall).
 const BACK_LAYER_Z: f32 = super::world::SCENERY_Z_FRONT + 0.01;
+/// Where a platform on a second track ([`PlatformLook::behind`]) is drawn, with
+/// its wheels: behind the station that the track goes behind, and over the far
+/// country.
+const SECOND_TRACK_Z: f32 = super::world::SCENERY_Z_BACK - 0.01;
+
+fn back_layer_z(look: &PlatformLook) -> f32 {
+    if look.behind { SECOND_TRACK_Z } else { BACK_LAYER_Z }
+}
+
 /// Where the front row of a platform's sheet is drawn: over the room's
 /// furniture (a chest, a switch, a pickup) and behind each body, so a body
 /// that walks past the cart is in front of it. A body IN the thing is drawn
@@ -151,7 +160,7 @@ pub(super) fn sheet_place(look: &PlatformLook, platform: &MovingPlatformState, a
 /// and a part that comes into view is where it must be.
 fn gear_place(world: &ae::World, look: &PlatformLook, gear: &RunningGear, platform: &MovingPlatformState, at: ae::Vec2) -> Transform {
     let (px, turned) = gear.at(at.x / sheet_scale(look, platform).max(f32::EPSILON));
-    let z = BACK_LAYER_Z + if gear.over { GEAR_Z } else { -GEAR_Z };
+    let z = back_layer_z(look) + if gear.over { GEAR_Z } else { -GEAR_Z };
     Transform::from_translation(world_to_bevy(world, sheet_place(look, platform, at, px), z))
         // World y is down and Bevy's is up.
         .with_rotation(Quat::from_rotation_z(-turned))

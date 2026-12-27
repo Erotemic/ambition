@@ -348,6 +348,11 @@ impl PreparedPath {
         travel.is_finite().then_some(PathInterval { from, travel })
     }
 
+    /// Has a mover at `phase` that nothing holds stood here for `seconds`?
+    pub fn stood_for(&self, phase: PathPhase, seconds: f64) -> bool {
+        self.travelled(self.phase_from(phase, -seconds)) == self.travelled(phase)
+    }
+
     /// Where `phase` is on the route.
     pub fn position(&self, phase: PathPhase) -> Vec2 {
         let travelled = self.travelled(phase);

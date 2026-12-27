@@ -654,7 +654,7 @@ title: business_vig__topics
 ===
 title: business_zorlack_supplies
 ---
-<<present_speaker "npc_ninja_shadow_oni_leader">>
+<<present_speaker "npc_ninja_shadow_oni_leader_business">>
 <<if verdict("world.flag_set", "business_zorlack_supplies_met") == "satisfied">>
     Zorlack: The nine o'clock pallet left at nine o'clock. I watched it go. I was moved.
 <<elseif verdict("world.flag_set", "business_zorlack_supplies_met") == "not_satisfied">>
@@ -708,7 +708,7 @@ Zorlack: Rhea made me shipping manager on the spot. And then this came. It is fr
 ===
 title: business_zorlack_slop
 ---
-<<present_speaker "npc_ninja_shadow_oni_leader">>
+<<present_speaker "npc_ninja_shadow_oni_leader_business">>
 <<if verdict("world.flag_set", "business_zorlack_slop_met") == "satisfied">>
     Zorlack: My door is open. I had the door removed.
 <<elseif verdict("world.flag_set", "business_zorlack_slop_met") == "not_satisfied">>

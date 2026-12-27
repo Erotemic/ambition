@@ -61,7 +61,9 @@ pub struct LifeRow {
     /// Animation rows for the character's timed activities.
     #[serde(default)]
     pub activity_rows: BTreeMap<String, String>,
-    #[serde(skip)]
+    /// The hour that a task ends at, by the task's name. A schedule states it
+    /// from its windows, and a domain written by hand states it here.
+    #[serde(default)]
     pub activity_ends: BTreeMap<String, i64>,
     /// The look the character wears while it lives this life: a catalog row
     /// that is a `form_of` the character.
@@ -314,7 +316,10 @@ impl NpcLives {
                     let Some(target) = &mut primitive.action.target else { continue };
                     let Some(role) = target.strip_prefix('$') else { continue };
                     assigned = true;
-                    match self.arrival(resident, role) {
+                    // A bed is claimed by its own name, and not by the floor beside it.
+                    let bed = matches!(primitive.action.verb.as_str(), "claim" | "sleep" | "release")
+                        .then(|| self.place_assignment(resident, role).and_then(|name| self.places.get(name))?.beds.first().cloned()).flatten();
+                    match bed.or_else(|| self.arrival(resident, role)) {
                         Some(arrival) => *target = arrival,
                         None => problems.push(format!("lives.{resident}.places.{role} needs a place ID or anchor")),
                     }

@@ -921,8 +921,8 @@ fn oiler_asks_scout_up_to_supper_and_the_household_keeps_its_hours() {
         });
     }
     // The neighbors go home too.
-    for (who, room) in [("npc_capital_vendor", "frontier_capital_lobby_arcade_grocer"), ("npc_capital_dispatcher", "frontier_capital_lobby_arcade_lodging"),
-        ("npc_capital_salvager", "frontier_capital_lobby_cliff_block_1_0")] {
+    for (who, room) in [("npc_capital_vendor", "frontier_capital_flat_arcade_lodging"), ("npc_capital_dispatcher", "frontier_capital_flat_arcade_lodging"),
+        ("npc_capital_salvager", "frontier_capital_flat_cliff_block_1_0")] {
         go(&mut app, room);
         play_until(&mut app, 60, &format!("{who} is at home"), |app| residents(app).contains(&who.to_owned()));
     }

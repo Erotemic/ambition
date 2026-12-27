@@ -2304,7 +2304,7 @@
             melee: Some(Bite(windup_s: 0.18, active_s: 0.10, recover_s: 0.30, damage: 1, reach_px: 52.0)),
             attack_vfx: Some("bite_strike_fx"),
         ),
-        // Peyote Lean's revolver (the held item `frontier_revolver`): one shot
+        // Coyote Lean's revolver (the held item `frontier_revolver`): one shot
         // at a time from his hand, aimed at you inside the half he faces, with
         // the hammer cocked again between shots. Close in, he clubs with the
         // butt of it.

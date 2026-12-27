@@ -79,7 +79,7 @@
     // The Iron Trooper's chain gun (renderer target `evil_chain_gun`): the
     // pistol grip is 41 of the picture's 168 pixels from its butt.
     "evil_chain_gun": (path: "sprites/full/props/evil_chain_gun.png", size: (54.0, 22.5), grip: Some(0.24)),
-    // The frontier revolver (renderer target `frontier_revolver`), Peyote
+    // The frontier revolver (renderer target `frontier_revolver`), Coyote
     // Lean's: the middle of its wooden grip is 18 of the picture's 126 pixels
     // from its butt. It points where he aims.
     "frontier_revolver": (path: "sprites/full/props/frontier_revolver.png", size: (24.0, 11.6), grip: Some(0.14), aims: true),

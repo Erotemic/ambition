@@ -193,7 +193,7 @@ sword) passes the main way. Better abilities find more.
 The first act plays to its end. `arcs/first-act-closure.md` in the story
 repository has the order of its parts.
 
-Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
+Rocq robs the freight, and Coyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.
 
 ## Sky and space

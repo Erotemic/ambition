@@ -708,7 +708,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 rebinds: Default::default(),
             },
         );
-        // Peyote Lean's long-barrelled revolver (the Frontier): a slow, heavy
+        // Coyote Lean's long-barrelled revolver (the Frontier): a slow, heavy
         // round from the hand. The same shot as his action set
         // (`peyote_revolver` in the character catalog).
         items.insert(

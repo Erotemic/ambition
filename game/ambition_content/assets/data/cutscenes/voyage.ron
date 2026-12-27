@@ -29,15 +29,17 @@
         seen_flag: Some("beagle_hailed"),
     ),
     // The boarders come after the talk. A death or a load ends the attempt, and
-    // the next visit starts it again from here, without the talk.
+    // this starts it again without the talk. It is short and asks again until
+    // the deck is clear: a scene that waits for the end of the fight would go on
+    // after the player has left the room.
     (
         id: "beagle_board",
         starts_in: ["pvn_voyage_ship"],
         starts_when: Some("world.flag_set beagle_hailed and not encounter.cleared beagle.boarders"),
         holds: Cast,
         beats: [
-            Command(line: "encounter.start encounter:beagle.boarders"),
-            WaitUntil(condition: "encounter.cleared beagle.boarders"),
+            Attempt(line: "encounter.start encounter:beagle.boarders", seconds_at_most: 1.0),
+            Wait(seconds: 0.5),
         ],
     ),
     (
@@ -60,8 +62,8 @@
         starts_when: Some("world.flag_set beagle_thermidor_met and not encounter.cleared beagle.rival_captain"),
         holds: Cast,
         beats: [
-            Command(line: "encounter.start encounter:beagle.rival_captain"),
-            WaitUntil(condition: "encounter.cleared beagle.rival_captain"),
+            Attempt(line: "encounter.start encounter:beagle.rival_captain", seconds_at_most: 1.0),
+            Wait(seconds: 0.5),
         ],
     ),
     // The tale comes true.

@@ -126,6 +126,12 @@ pub struct CharacterDefinition {
     /// with no rig renders exactly as it did before rigs existed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub body_rig: Option<crate::actor::BodyRigDefinition>,
+    /// The rig this character has only as a FIGHTER in a match, whose hurt
+    /// parts then follow its pose. A seat takes it as its [`Self::body_rig`];
+    /// no other body of this character has it, so a room pays nothing for it.
+    /// Asked for by the platform-fighter facet (`pose_hurtboxes`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fighter_rig: Option<crate::actor::BodyRigDefinition>,
     pub vitals: Vitals,
     /// Body death and drop behavior. `None` publishes no character-specific override.
     /// Changing characters must retract any previously projected death traits.
@@ -243,6 +249,7 @@ impl CharacterDefinition {
             body: None,
             hurtboxes: None,
             body_rig: None,
+            fighter_rig: None,
             vitals: Vitals::default(),
             death_traits: None,
             moveset: None,
@@ -445,6 +452,12 @@ impl CharacterDefinition {
         self.body_rig = Some(rig);
         self
     }
+
+    /// Author the rig a match seat gives this body. See [`Self::fighter_rig`].
+    pub fn with_fighter_rig(mut self, rig: crate::actor::BodyRigDefinition) -> Self {
+        self.fighter_rig = Some(rig);
+        self
+    }
 }
 
 #[cfg(test)]
@@ -465,9 +478,10 @@ mod authority_tests {
             sheet: _,
             portrait: _,
 
-            // ── BODY (21) — what this creature IS ───────────────────────────
+            // ── BODY (22) — what this creature IS ───────────────────────────
             body: _,
             body_rig: _,
+            fighter_rig: _,
             unmirrored: _,
             carries: _,
             hands: _,

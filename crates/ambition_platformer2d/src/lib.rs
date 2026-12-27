@@ -1059,6 +1059,10 @@ pub mod content {
         }
         if let Some(rig) = rigs_admitted.then(|| ambition_character_sprites::published_body_rig(sprite_content, catalog, id)).flatten() {
             definition = definition.with_body_rig(rig);
+        } else if ambition_characters::smash_fighter::content_schema::facet(pack, id).is_some_and(|fighter| fighter.pose_hurtboxes) {
+            if let Some(rig) = ambition_character_sprites::published_body_rig(sprite_content, catalog, id) {
+                definition = definition.with_fighter_rig(rig);
+            }
         }
         ambition_characters::pack_facets::fold_character_facets(pack, definition)
     }

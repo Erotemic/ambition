@@ -821,6 +821,21 @@ fn two_destructive_rows_with_the_same_action_arm_separately() {
     );
 }
 
+/// The list scrolls between the two taps, so another destructive action is
+/// under the same place. It asks for its own second tap.
+#[test]
+fn an_armed_place_does_not_confirm_the_action_that_scrolled_into_it() {
+    let mut app = build_app();
+    install_bevy_ui_menu_actions::<Action>(&mut app);
+    app.insert_resource(crate::MenuDestructiveActions::<Action>::new(|_| true));
+    spawn_view(&mut app, 0, None);
+    let row = equip_row(&mut app);
+    assert!(tap(&mut app, row).is_empty());
+    app.world_mut().get_mut::<AmbitionMenuControl<Action>>(row).unwrap().action = Some(Action::Setting);
+    assert!(tap(&mut app, row).is_empty(), "the new action was confirmed by the old one's tap");
+    assert_eq!(tap(&mut app, row).len(), 1);
+}
+
 #[test]
 fn a_menu_that_registers_no_destructive_rows_is_unguarded() {
     // The default for every host: a menu with no irreversible row registers

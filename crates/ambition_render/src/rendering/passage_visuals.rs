@@ -6,6 +6,8 @@
 //! - A door that a passage goes through draws its opening row: the frames of
 //!   its `<picture>_opening.png` strip, published beside each door picture
 //!   (closed in the first frame, open in the last).
+//! - A door that is a prop of the room (its zone is `SceneArt`) draws the
+//!   [`DOOR_OPEN_ROW`] of its sheet in the same way.
 //!
 //! A gate's ripple is drawn by the gate's own animation
 //! (`gate_portal_visuals::sync_portal_sprite_animation`).
@@ -14,7 +16,7 @@ use bevy::prelude::*;
 
 use ambition_sprite_sheet::game_assets::{GameAssets, RoomDressingPart};
 
-use super::primitives::{EntityArt, FeatureVisual, LoadingZoneVisual, PlayerVisual};
+use super::primitives::{EntityArt, FeatureVisual, LoadingZoneVisual, PlayerVisual, PropClip, PropVisual};
 use super::sprite_frame::WorldSpriteRaster;
 use super::terrain_skin::ThemedDoor;
 use super::world::BoundEntitySprite;
@@ -24,6 +26,65 @@ mod tests;
 
 /// The frames of a door's opening strip.
 pub const DOOR_OPENING_FRAMES: u32 = 6;
+
+/// The sheet row of a door that is a prop: closed in the first frame, open in
+/// the last. A prop with no such row does not move.
+pub const DOOR_OPEN_ROW: &str = "door_open";
+
+/// On a prop that a passage holds open.
+#[derive(Component)]
+pub struct OpenedByPassage;
+
+/// Run condition of [`open_door_props`]: a passage goes through a door, or has
+/// just ended.
+pub fn a_door_is_open(passages: Option<Res<ambition_sim_view::PassageViews>>, opened: Query<(), With<OpenedByPassage>>) -> bool {
+    passages.is_some_and(|passages| !passages.doors.is_empty()) || !opened.is_empty()
+}
+
+/// Hold each prop that stands where a passage's door is at the frame of its
+/// [`DOOR_OPEN_ROW`] that the passage asks for. A prop whose row another
+/// system chooses (a lift's doors) keeps it.
+pub fn open_door_props(
+    mut commands: Commands,
+    passages: Option<Res<ambition_sim_view::PassageViews>>,
+    specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    props: Query<(Entity, &PropVisual, Option<&PropClip>, Has<OpenedByPassage>)>,
+) {
+    let doors: Vec<_> = passages.iter().flat_map(|passages| &passages.doors).filter(|(.., open)| *open > 0.0).collect();
+    for (entity, prop, clip, opened) in &props {
+        if clip.is_some() && !opened {
+            continue;
+        }
+        let room = rooms.of(entity);
+        let open = doors
+            .iter()
+            .filter(|(at, ..)| *at == room)
+            .filter(|(at, zone, _)| {
+                let spec = specs.live_rooms().find(|(live, _)| Some(*live) == *at).map(|(_, definition)| specs.rooms().spec(definition));
+                spec.is_some_and(|spec| {
+                    let zone = spec.loading_zones.iter().find(|candidate| candidate.id == *zone);
+                    let placed = spec.props.iter().find(|candidate| candidate.id == prop.id);
+                    zone.zip(placed).is_some_and(|(zone, placed)| !zone.shows_marker() && placed.holds(ambition_platformer2d_core::AabbExt::center(zone.aabb)))
+                })
+            })
+            .map(|(.., open)| *open)
+            .reduce(f32::max);
+        match open {
+            Some(open) => {
+                let frame = (open * (DOOR_OPENING_FRAMES - 1) as f32).round() / (DOOR_OPENING_FRAMES - 1) as f32;
+                let wanted = PropClip(ambition_sim_view::ClipRequest::only(DOOR_OPEN_ROW).timed(ambition_sim_view::ClipTime::Phase(frame)));
+                if clip != Some(&wanted) {
+                    commands.entity(entity).try_insert((wanted, OpenedByPassage));
+                }
+            }
+            None if opened => {
+                commands.entity(entity).try_remove::<(PropClip, OpenedByPassage)>();
+            }
+            None => {}
+        }
+    }
+}
 
 /// Draw each body in a passage at its passage's size, opacity and shade.
 ///

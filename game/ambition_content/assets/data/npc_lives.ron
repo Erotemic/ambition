@@ -1250,6 +1250,38 @@
                 (id: "kept_the_stair", hours: (6, 18), activity: Round([("$desk", "idle_back"), ("$stair", "interact")])),
             ],
         ),
+        // A person with a post in the open: a round of it by day, the evening
+        // where the town meets, and a roof at night. Two shifts, so that the
+        // street empties by degrees.
+        "post_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "home_at_night", hours: (22, 7), activity: Visit("$home"), remain: Some("$home")),
+                (id: "kept_post", hours: (7, 18), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+                (id: "evening_in_company", hours: (18, 22), activity: Visit("$evening"), remain: Some("$evening")),
+            ],
+        ),
+        "early_post_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "home_at_night", hours: (21, 6), activity: Visit("$home"), remain: Some("$home")),
+                (id: "kept_post", hours: (6, 17), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+                (id: "evening_in_company", hours: (17, 21), activity: Visit("$evening"), remain: Some("$evening")),
+            ],
+        ),
+        // A person who lives where they work, and is up as long as the door is.
+        "keeper_day": (
+            otherwise: Some("$post"),
+            windows: [
+                (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+            ],
+        ),
+        "counting_house_day": (
+            otherwise: Some("$post"),
+            windows: [
+                (id: "kept_house", hours: (6, 23), activity: Round([("$post", "talk"), ("$round", "notice")])),
+            ],
+        ),
         // The complaints office is open from nine to five. The queue is Mudge.
         "complaints_day": (
             otherwise: Some("$night"),
@@ -1618,6 +1650,214 @@
             domain: "street_day_cafe_at_five",
             dormant_brain: Some("walks_to_town"),
             places: {"home": "@hypatia_home", "west": "@hypatia_west", "east": "@hypatia_east", "cafe": "@cafe_hypatia"},
+        ),
+        // The pirate port, the ninja village, Dry Dock and its siding, the
+        // plaza of Business, and Brackenford.
+        "npc_port_ines": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_ines_post", "round": "@port_ines_round", "evening": "@port_ines_evening", "home": "@port_ines_night"},
+        ),
+        "npc_port_tomas": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_tomas_post", "round": "@port_tomas_round", "evening": "@port_tomas_evening", "home": "@port_tomas_evening"},
+        ),
+        "npc_port_agnes": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_agnes_post", "round": "@port_agnes_round", "evening": "@port_agnes_evening", "home": "@port_agnes_night"},
+        ),
+        "npc_port_jory": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_jory_post", "round": "@port_jory_round", "evening": "@port_jory_evening", "home": "@port_jory_evening"},
+        ),
+        "npc_port_bram": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_bram_post", "round": "@port_bram_round", "evening": "@port_bram_evening", "home": "@port_bram_night"},
+        ),
+        "npc_port_brine": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@port_brine_post", "round": "@port_brine_round", "evening": "@port_brine_evening", "home": "@port_brine_night"},
+        ),
+        "npc_village_sato": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_sato_post", "round": "@village_sato_round", "evening": "@village_sato_evening", "home": "@village_sato_night"},
+        ),
+        "npc_village_nagisa": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_nagisa_post", "round": "@village_nagisa_round", "evening": "@village_nagisa_evening", "home": "@village_nagisa_evening"},
+        ),
+        "npc_village_kenji": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_kenji_post", "round": "@village_kenji_round", "evening": "@village_kenji_evening", "home": "@village_kenji_night"},
+        ),
+        "npc_village_daichi": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_daichi_post", "round": "@village_daichi_round", "evening": "@village_daichi_evening", "home": "@village_daichi_evening"},
+        ),
+        "npc_village_ume": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_ume_post", "round": "@village_ume_round", "evening": "@village_ume_evening", "home": "@village_ume_evening"},
+        ),
+        "npc_village_moriyama": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_moriyama_post", "round": "@village_moriyama_round", "evening": "@village_moriyama_evening", "home": "@village_moriyama_night"},
+        ),
+        "npc_village_matsuda": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@village_matsuda_post", "round": "@village_matsuda_round", "evening": "@village_matsuda_evening", "home": "@village_matsuda_night"},
+        ),
+        "npc_frontier_clerk": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_clerk_post", "round": "@west_clerk_round", "evening": "@west_clerk_evening", "home": "@west_clerk_night"},
+        ),
+        "npc_frontier_foreman": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_foreman_post", "round": "@west_foreman_round", "evening": "@west_foreman_evening", "home": "@west_foreman_night"},
+        ),
+        "npc_frontier_laundress": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_laundress_post", "round": "@west_laundress_round", "evening": "@west_laundress_evening", "home": "@west_laundress_evening"},
+        ),
+        "npc_frontier_crane_driver": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_crane_driver_post", "round": "@west_crane_driver_round", "evening": "@west_crane_driver_evening", "home": "@west_crane_driver_night"},
+        ),
+        "npc_frontier_yardmaster": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_yardmaster_post", "round": "@west_yardmaster_round", "evening": "@west_yardmaster_evening", "home": "@west_yardmaster_night"},
+        ),
+        "npc_frontier_station_agent": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_station_agent_post", "round": "@west_station_agent_round", "evening": "@west_station_agent_evening", "home": "@west_station_agent_evening"},
+        ),
+        "npc_frontier_mechanic": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@west_mechanic_post", "round": "@west_mechanic_round", "evening": "@west_mechanic_evening", "home": "@west_mechanic_evening"},
+        ),
+        "npc_business_barista": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_barista_post", "round": "@biz_barista_round", "evening": "@biz_barista_evening", "home": "@biz_barista_evening"},
+        ),
+        "npc_business_dirk_quarterly": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_dirk_quarterly_post", "round": "@biz_dirk_quarterly_round", "evening": "@biz_dirk_quarterly_evening", "home": "@biz_dirk_quarterly_evening"},
+        ),
+        "npc_business_solly_darity": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_solly_darity_post", "round": "@biz_solly_darity_round", "evening": "@biz_solly_darity_evening", "home": "@biz_solly_darity_evening"},
+        ),
+        "npc_business_records_clerk": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_records_clerk_post", "round": "@biz_records_clerk_round", "evening": "@biz_records_clerk_evening", "home": "@biz_records_clerk_evening"},
+        ),
+        "npc_business_justin_case": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_justin_case_post", "round": "@biz_justin_case_round", "evening": "@biz_justin_case_evening", "home": "@biz_justin_case_evening"},
+        ),
+        "npc_business_ward_count": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@biz_ward_count_post", "round": "@biz_ward_count_round", "evening": "@biz_ward_count_evening", "home": "@biz_ward_count_evening"},
+        ),
+        "npc_fantasy_cooper": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@fantasy_cooper_post", "round": "@fantasy_cooper_round", "evening": "@fantasy_cooper_evening", "home": "@fantasy_cooper_night"},
+        ),
+        "gnome_tinker": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@gnome_tinker_post", "round": "@gnome_tinker_round", "evening": "@gnome_tinker_evening", "home": "@gnome_tinker_night"},
+        ),
+        "npc_fantasy_broker": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@fantasy_broker_post", "round": "@fantasy_broker_round", "evening": "@fantasy_broker_evening", "home": "@fantasy_broker_night"},
+        ),
+        "gnome_forager": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@gnome_forager_post", "round": "@gnome_forager_round", "evening": "@gnome_forager_evening", "home": "@gnome_forager_night"},
+        ),
+        "npc_port_wren": (
+            domain: "keeper_day",
+            places: {"post": "@port_wren_post", "round": "@port_wren_round"},
+        ),
+        "npc_port_bolt": (
+            domain: "keeper_day",
+            places: {"post": "@port_bolt_post", "round": "@port_bolt_round"},
+        ),
+        "npc_port_lamplugh": (
+            domain: "keeper_day",
+            places: {"post": "@port_lamplugh_post", "round": "@port_lamplugh_round"},
+        ),
+        "npc_village_hayashi": (
+            domain: "keeper_day",
+            places: {"post": "@village_hayashi_post", "round": "@village_hayashi_round"},
+        ),
+        "npc_village_ren": (
+            domain: "keeper_day",
+            places: {"post": "@village_ren_post", "round": "@village_ren_round"},
+        ),
+        "npc_frontier_barkeep": (
+            domain: "keeper_day",
+            places: {"post": "@west_barkeep_post", "round": "@west_barkeep_round"},
+        ),
+        "npc_frontier_liveryman": (
+            domain: "keeper_day",
+            places: {"post": "@west_liveryman_post", "round": "@west_liveryman_round"},
+        ),
+        "npc_frontier_innkeeper": (
+            domain: "keeper_day",
+            places: {"post": "@west_innkeeper_post", "round": "@west_innkeeper_round"},
+        ),
+        "npc_business_professor": (
+            domain: "keeper_day",
+            places: {"post": "@biz_professor_post", "round": "@biz_professor_round"},
+        ),
+        "npc_business_rhea_ream": (
+            domain: "keeper_day",
+            places: {"post": "@biz_rhea_ream_post", "round": "@biz_rhea_ream_round"},
+        ),
+        "npc_business_sue_poena": (
+            domain: "keeper_day",
+            places: {"post": "@biz_sue_poena_post", "round": "@biz_sue_poena_round"},
+        ),
+        "npc_business_vig": (
+            domain: "counting_house_day",
+            places: {"post": "@biz_vig_post", "round": "@biz_vig_round"},
+        ),
+        "npc_business_annette_works": (
+            domain: "keeper_day",
+            places: {"post": "@biz_annette_works_post", "round": "@biz_annette_works_round"},
+        ),
+        "dwarf_innkeeper": (
+            domain: "keeper_day",
+            places: {"post": "@dwarf_innkeeper_post", "round": "@dwarf_innkeeper_round"},
         ),
         "npc_castle_osgood": (
             domain: "castle_night_watch",

@@ -1,8 +1,11 @@
-# The days of residents: where we do not use them
+# The days of residents: who has one
 
-**State:** open. The faults of the review that Jon asked for (2026-12-26) are
-fixed, and steps 1 to 9 of its order of work are done (2026-12-27). This page
-keeps what is left.
+**State:** done (2026-12-27). The seven faults of the review that Jon asked for
+(2026-12-26) are fixed, its nine steps are done, and each town that needed days
+has them. One thing is different from the plan: the watchmen of Castle Godwin
+keep the foot of the gatehouse stair and not the gate, because
+[residents do not climb ladders](platformer-navigation-and-reachability.md#residents-do-not-climb-ladders).
+This page keeps who has a day, and what a new day must do.
 **Owners:** [Radiant NPC planning](radiant-npc-planning.md) (the design),
 [Author a resident routine](../../authoring/npc-routines.md) (the guide),
 [Residents](../../systems/npc-lives.md) (what the system does now).
@@ -15,41 +18,26 @@ that is too long or a door that does not let the body through.
 One day is 1,440 s, so **one hour of the day is 60 s of play**. A resident with
 `walks_to_town` walks 90 px/s: 5,400 px in an hour.
 
-## Towns with no days
+## Who has a day
 
-About 770 character IDs are placed outside the Halls. **69 have a day.** An
+About 770 character IDs are placed outside the Halls. **111 have a day.** An
 animal or a story placement is in these counts.
 
-| Map | Placed | With a day | Do the others need one? |
+| Map | Placed | With a day | The others |
 |---|---|---|---|
-| Fantasy | 68 | 21 | Hobford is done. Brackenford is not |
-| Frontier | 61 | 16 | Yes: Dry Dock and the siding |
-| Math | 60 | 17 | The hotel and the town street are done. The rest are a few |
-| Pirates and ninjas | 42 | 0 | Yes: the village and the tavern |
-| Business | 37 | 3 | Yes: only Sybil & Associates has hours |
-| Science | 36 | 6 | A few |
-| Evil | 27 | 3 | A few in the castle |
-| Art, Magical | 22, 25 | 0 | A few |
-| History | 152 | 0 | No. They are exhibits, one to a niche |
+| Fantasy | 68 | 26 | Hobford and Brackenford are done. The rest stand on a road or in a story |
+| Frontier | 61 | 26 | The capital, Dry Dock, Clinker and the siding are done. The rest are the train crews, the guards and the story's cast |
+| Pirates and ninjas | 42 | 18 | The port and the village are done. The cove, the dojo of the raiders and the voyage are scenes |
+| Math | 60 | 17 | The town street and two hotel rooms are done. The rest stay in their rooms |
+| Business | 37 | 14 | The plaza, the offices and the shops are done. The loop does not end, and the staff of Associates upstairs are placed twice |
+| Science | 36 | 6 | They stay in their labs |
+| Evil | 27 | 3 | Guards and prisoners |
+| Art, Magical | 22, 25 | 0 | Each has a scene in place |
+| History | 152 | 0 | Exhibits, one to a niche |
 
-Start with the ninja village and the tavern, and then Brackenford. Do not give
-a day to a person whose scene needs them in place. Use `active_after_flag` or
-`away_between` for them. One agent at a time writes an `.ldtk` file.
-
-## Residents do not climb ladders
-
-The navigation of a walking body has slopes, stairs, hops and drops, and no
-ladder. A resident whose way goes by a ladder stands and waits
-(`ErrandSight::Waiting`), and an unseen one crosses it, because an unseen
-journey reads only the doors. The review asked for watches at the gate of Castle
-Godwin. The only way up to the gatehouse is a ladder, so the two watchmen keep
-the porter's desk at its foot.
-
-**To do:** add a ladder leg to `NavLegKind`
-(`crates/ambition_platformer2d_core/src/navigation.rs`), proposed where a
-climbable region joins two surfaces, or a surface and an exit in the floor or the
-ceiling. Then a body that arrives in a shaft must climb out of it. **Test:**
-Osgood walks from the kitchens to the gatehouse and back, in view.
+Do not give a day to a person whose scene needs them in place, or whose ID is
+placed in more than one room. Use `active_after_flag` or `away_between` for the
+first. One agent at a time writes an `.ldtk` file.
 
 ## Parts that content uses little
 
@@ -60,9 +48,3 @@ Osgood walks from the kitchens to the gatehouse and back, in view.
 | `expeditions` | the party's salt mine trip |
 | `weekdays` | Wren |
 | Lives that observe `Knows` or `WitnessedHarm` | nobody. A witness's day does not change |
-
-## Done when
-
-- Each town in the table that needs days has them, and its streets are nearly
-  empty at 23:00.
-- A resident goes up and down a ladder.

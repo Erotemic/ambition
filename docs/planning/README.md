@@ -437,7 +437,7 @@ links to.
 - [`engine/world-facts-observations-and-memory.md`](engine/world-facts-observations-and-memory.md)
 - [`engine/agentic-character-runtime.md`](engine/agentic-character-runtime.md)
 - [`engine/radiant-npc-planning.md`](engine/radiant-npc-planning.md) — selected HTN/utility comparison, authored NPC schedules, smart objects and offscreen persistence.
-- [`engine/resident-days-review.md`](engine/resident-days-review.md) — the towns whose residents have no day yet, and the ladders that residents cannot climb.
+- [`engine/resident-days-review.md`](engine/resident-days-review.md) — done: who has a day, and the parts that content uses little.
 - [`engine/sit-on-any-seat.md`](engine/sit-on-any-seat.md) — any body that can sit uses any seat, from the art and with no list. Open: more bodies that can sit, and the move into the engine.
 - [`engine/story-sequences.md`](engine/story-sequences.md) — authored scenes: roles, waits, skips and results.
 

@@ -14,7 +14,7 @@ layering: facts → observations → goals → policy → typed action),
 [instance lifetime and persistence](../../systems/construction-and-session-lifetimes.md#lifetimes),
 [hosted world experiment](../../systems/hosted-multiplayer.md) (which
 machine simulates an NPC).
-Towns with no days yet, and unused parts: [the days of residents](resident-days-review.md).
+Who has a day, and unused parts: [the days of residents](resident-days-review.md).
 
 ## The question
 

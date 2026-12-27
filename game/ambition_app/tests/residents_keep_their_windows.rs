@@ -496,3 +496,96 @@ fn scout_is_offered_each_place_of_each_kind_of_seat() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// The clock runs until each of `people` is in the live room (`here`) or is
+/// out of it, or until `deadline`. Then: which of them are not so.
+fn wait_for(sim: &mut Platformer2dSimHarness, people: &[&str], here: bool, deadline: f32) -> Vec<String> {
+    let late = |sim: &mut Platformer2dSimHarness| -> Vec<String> {
+        let world = sim.world_mut();
+        people.iter().filter(|who| body_of(world, who).is_some() != here).map(|who| who.to_string()).collect()
+    };
+    while hour(sim.world()) < deadline && !late(sim).is_empty() {
+        sim.step_n(base(), 20);
+    }
+    late(sim).iter().map(|who| state(sim.world_mut(), who)).collect()
+}
+
+/// Each of `people` is at their post in `room` by day, leaves it in the evening
+/// and is not there at 23:00.
+fn a_post_by_day_and_a_roof_at_night(room: &str, people: &[&str]) {
+    // One whose placement is at home has an hour to come to the post.
+    let mut sim = boot(room, 9.0);
+    let away = wait_for(&mut sim, people, true, 10.0);
+    assert!(away.is_empty(), "{room} by day: {away:#?}");
+    set_hour(sim.world_mut(), 17.98);
+    let late = wait_for(&mut sim, people, false, 19.5);
+    assert!(late.is_empty(), "{room} in the evening: {late:#?}");
+    // The clock jumps from the evening to the night, so the walk home is in the
+    // hour after it.
+    set_hour(sim.world_mut(), 22.98);
+    while hour(sim.world()) < 23.3 {
+        sim.step_n(base(), 20);
+    }
+    let out = wait_for(&mut sim, people, false, 23.9);
+    assert!(out.is_empty(), "{room} at eleven: {out:#?}");
+}
+
+#[test]
+fn the_pirate_port_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("pirate_port_gate_plaza", &["npc_port_ines", "npc_port_tomas"]);
+    a_post_by_day_and_a_roof_at_night("pirate_port_waterfront", &["npc_port_agnes"]);
+    a_post_by_day_and_a_roof_at_night("pirate_port_docks", &["npc_port_jory", "npc_port_bram"]);
+    a_post_by_day_and_a_roof_at_night("pirate_wreckers_reef", &["npc_port_brine"]);
+}
+
+#[test]
+fn the_ninja_village_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("ninja_village_gate_shrine", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji"]);
+    a_post_by_day_and_a_roof_at_night("ninja_village_street", &["npc_village_daichi", "npc_village_ume"]);
+    a_post_by_day_and_a_roof_at_night("ninja_village_forest", &["npc_village_moriyama"]);
+    a_post_by_day_and_a_roof_at_night("ninja_bamboo_pass", &["npc_village_matsuda"]);
+}
+
+#[test]
+fn dry_dock_and_the_siding_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("frontier_landing_pad", &["npc_frontier_clerk"]);
+    a_post_by_day_and_a_roof_at_night("frontier_refinery", &["npc_frontier_foreman"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_row", &["npc_frontier_laundress"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_works", &["npc_frontier_crane_driver"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_yard", &["npc_frontier_yardmaster"]);
+    a_post_by_day_and_a_roof_at_night("frontier_siding_station", &["npc_frontier_station_agent"]);
+    a_post_by_day_and_a_roof_at_night("frontier_sprocket_row", &["npc_frontier_mechanic"]);
+}
+
+#[test]
+fn the_plaza_of_business_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("business_founders_plaza", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity"]);
+    a_post_by_day_and_a_roof_at_night("business_records_processing", &["npc_business_records_clerk"]);
+    a_post_by_day_and_a_roof_at_night("business_exchange_street", &["npc_business_justin_case"]);
+    a_post_by_day_and_a_roof_at_night("business_write_off", &["npc_business_ward_count"]);
+}
+
+#[test]
+fn brackenford_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("fantasy_brackenford", &["npc_fantasy_broker", "gnome_forager"]);
+}
+
+/// The company of the evening: they come in at the door, and they are there.
+#[test]
+fn the_towns_meet_in_the_evening() {
+    for (room, people) in [
+        ("pirate_port_tavern", &["npc_port_ines", "npc_port_tomas", "npc_port_agnes", "npc_port_jory", "npc_port_bram", "npc_port_brine"][..]),
+        ("ninja_village_tea_room", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji", "npc_village_daichi", "npc_village_ume", "npc_village_moriyama", "npc_village_matsuda"][..]),
+        ("frontier_wet_whistle", &["npc_frontier_clerk", "npc_frontier_foreman", "npc_frontier_laundress", "npc_frontier_crane_driver", "npc_frontier_yardmaster"][..]),
+        ("frontier_lie_down_inn", &["npc_frontier_station_agent", "npc_frontier_mechanic"][..]),
+        ("business_college_lecture_hall", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity", "npc_business_records_clerk"][..]),
+        ("business_patent_office", &["npc_business_justin_case"][..]),
+        ("business_pawn_shop", &["npc_business_ward_count"][..]),
+        ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
+    ] {
+        // The first shift ends at five and the second at six.
+        let mut sim = boot(room, 17.9);
+        let missing = wait_for(&mut sim, people, true, 20.5);
+        assert!(missing.is_empty(), "{room}: {missing:#?} did not come");
+    }
+}

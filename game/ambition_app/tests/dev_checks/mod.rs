@@ -66,6 +66,9 @@ pub(crate) mod the_searchlight_moor;
 /// Run when you change the rooms or people of the Tar Pits.
 pub(crate) mod the_tar_pits;
 
+/// Run when you change the rooms of the Voyage of the Beagle.
+pub(crate) mod the_voyage_rooms;
+
 /// Run when you change the rooms or people of the Wreckers' Reef.
 pub(crate) mod the_wreckers_reef;
 

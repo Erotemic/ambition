@@ -37,7 +37,6 @@ arrives.
 | --- | --- | --- |
 | `KinematicPath.points` | An `x,y;x,y` string. A third number in a point is a wait there, in seconds. A malformed wait is refused, but `parse_points` skips a malformed point. `SurfaceChain` is authored the same way. Give both a typed spatial field and refuse a bad one ([tool owner](ldtk-authoring-and-world-tools.md)) | It has customers now |
 | `MovingPlatform.path_id` | A plain string, where `EnemySpawn.path_ref` is an entity reference. Migrate it to a reference | A platform is authored on a path |
-| Conveyor | `Block::velocity` means both the move of a solid and its drag on a rider. A belt has drag and no move, and ledge carry would read it as a moving ledge. Split the field first: [the plan](conveyor-belts.md) | Now (Jon, 2026-12-26) |
 | Routes past walking | A brain walks toward the target's x. A leg that needs a jump, climb or flight belongs to [navigation](platformer-navigation-and-reachability.md) | A route needs one |
 
 ## Acceptance

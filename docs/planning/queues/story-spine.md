@@ -18,8 +18,7 @@ keep their cursors. A milestone is a declared fact that they share.
    showed is corrected ([its owner](../game/act-zero.md)). Gated: a person
    watches and hears it, and judges its feel. The film is not in git; make it with
    `scripts/dev/act_zero_walk.sh`.
-7. (Taken 2026-12-26, toothbrush session.) **[A character that leads you keeps your pace](../engine/leading-the-player.md).** (Jon, 2026-12-26.) Fia walks at one fifth of
-   Scout's speed. Start with step 1.
+7. **[A character that leads you keeps your pace](../engine/leading-the-player.md).** Built. Left: play or film three walks and judge the numbers.
 
 ## Acceptance
 

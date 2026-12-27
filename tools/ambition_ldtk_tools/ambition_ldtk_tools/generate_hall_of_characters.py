@@ -156,7 +156,7 @@ def build_spec(exhibits: list[Exhibit], hall_dialogue_ids: dict[str, str] | None
         left = EXHIBIT_LEFT + ENTRY_CLEAR_WIDTH if terminal else stair_x - sum(e.width for e in row)
         for exhibit in row:
             center_x = left + exhibit.width // 2
-            entities.append(make_entity("NpcSpawn", (center_x - exhibit.spawn_width // 2, floor_y - exhibit.spawn_height),
+            entities.append(make_entity("NpcSpawn", (center_x - exhibit.spawn_width // 2, floor_y - exhibit.spawn_height - exhibit.lift),
                                         (exhibit.spawn_width, exhibit.spawn_height), {
                 "character_id": exhibit.id, "prompt": "Inspect", "dialogue_id": dialogue.get(exhibit.id, ""),
                 "patrol_radius": 0, "brain_override": "stand_still",

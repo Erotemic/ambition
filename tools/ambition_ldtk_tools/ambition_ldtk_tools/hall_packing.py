@@ -15,6 +15,9 @@ GRID = 16
 GAP_X = 32
 GAP_Y = 32
 MIN_ROW_HEIGHT = 128
+#: The air between the floor and the lowest drawn part of a flying exhibit.
+HOVER = 24
+REST_ROWS = ("idle", "rest", "opening", "front_idle", "side_idle")
 
 
 def without_some(value):
@@ -40,6 +43,8 @@ class Exhibit:
     height: int
     spawn_width: int
     spawn_height: int
+    #: How far above the floor the exhibit starts. Only a body that flies has it.
+    lift: int = 0
 
 
 class SpriteSizes:
@@ -79,7 +84,7 @@ class SpriteSizes:
         box = None
         for row in record.get("rows") or []:
             name = row.get("animation")
-            if name in {"idle", "rest", "opening", "front_idle", "side_idle"}:
+            if name in REST_ROWS:
                 box = ((animations.get(name) or {}).get("hurtbox") or {}).get("bbox")
                 if box:
                     break
@@ -132,6 +137,26 @@ class SpriteSizes:
         collision_scale = record_tuning.get("collision_scale", tuning.get("collision_scale", 1.5))
         return placement * float(collision_scale) / max(float(record["frame_height"]), 1.0)
 
+    def flies(self, character_id: str) -> bool:
+        """Whether gravity leaves the body where the room puts it."""
+        locomotion = without_some(self.characters[character_id].get("locomotion")) or {}
+        return locomotion.get("baseline_free_flight") is True
+
+    def feet_y(self, character_id: str) -> float:
+        """The pixel row of the frame that the room puts at the spawn's foot."""
+        record = self.record(character_id)
+        anchor = (record.get("body_metrics") or {}).get("feet_anchor_norm") or {}
+        return float(record["frame_height"]) * (0.5 - float(anchor.get("y", -0.5)))
+
+    def drawn_bottom(self, character_id: str) -> float:
+        """The lowest pixel row drawn while the character rests. The art of a
+        flyer can hang below its body (roots, a tail, a cloud)."""
+        record = self.record(character_id)
+        for row in record.get("rows") or []:
+            if row.get("animation") in REST_ROWS and row.get("rects"):
+                return max(float((rect.get("off") or (0, 0))[1]) + float(rect["h"]) for rect in row["rects"])
+        return float(record["frame_height"])
+
     def exhibit(self, character_id: str) -> Exhibit:
         character = self.characters[character_id]
         record = self.record(character_id)
@@ -147,7 +172,12 @@ class SpriteSizes:
         width = grid_up(2 * max(anchor_x, frame_width - anchor_x) * scale + GAP_X)
         height = grid_up(max(MIN_ROW_HEIGHT, float(record["frame_height"]) * scale + GAP_Y))
         spawn = (32, 48) if (character.get("tier") or "MainHall") == "MainHall" else (48, 80)
-        return Exhibit(character_id, width, height, *spawn)
+        lift = 0
+        if self.flies(character_id):
+            feet = self.feet_y(character_id)
+            lift = grid_up(max(0.0, self.drawn_bottom(character_id) - feet) * scale + HOVER)
+            height = max(height, grid_up(lift + feet * scale + GAP_Y))
+        return Exhibit(character_id, width, height, *spawn, lift)
 
 
 def pack_rows(exhibits: list[Exhibit], available: int, first_available: int) -> list[list[Exhibit]]:

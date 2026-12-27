@@ -66,6 +66,22 @@ def test_morinu_uses_her_published_body_instead_of_a_basement_bay():
     assert giant.height > 3 * morinu.height
 
 
+def test_a_flying_exhibit_hovers_clear_of_the_floor():
+    from ambition_ldtk_tools.generate_hall_of_characters import hosted_roster
+    sizes = SpriteSizes(hosted_roster())
+    flyers = [cid for cid in sizes.characters if sizes.flies(cid)]
+    assert "brainstorm" in flyers and "npc_jean" not in flyers
+    for cid in flyers:
+        exhibit = sizes.exhibit(cid)
+        hang = (sizes.drawn_bottom(cid) - sizes.feet_y(cid)) * sizes.scale(cid)
+        assert exhibit.lift - max(0.0, hang) >= 24, cid
+        assert exhibit.height >= exhibit.lift + sizes.feet_y(cid) * sizes.scale(cid), cid
+    assert sizes.exhibit("npc_jean").lift == 0
+    room = build_spec([Exhibit("flyer", 96, 192, 32, 48, 64), Exhibit("walker", 96, 192, 32, 48)])
+    foot = {e["fields"]["character_id"]: e["px"][1] + e["size"][1] for e in room["entities"] if e["type"] == "NpcSpawn"}
+    assert foot["walker"] - foot["flyer"] == 64
+
+
 def test_provider_exhibits_follow_the_first_games_and_bind_their_conversations(tmp_path):
     """Another hub game's rows are seated after Ambition's, by tier, with the
     Hall conversation a row names; a provider row may not be Giant."""
@@ -252,7 +268,8 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
     developed = by_id["hall_of_main_characters"]
     actors = [e for e in developed["entities"] if e["type"] == "NpcSpawn"]
     morinu = next(e for e in actors if e["fields"]["character_id"] == "npc_ninja_morinu")
-    floor = morinu["px"][1] + morinu["size"][1]
+    # She flies, so she is above the floor that her neighbours stand on.
+    floor = morinu["px"][1] + morinu["size"][1] + SpriteSizes(roster).exhibit("npc_ninja_morinu").lift
     assert sum(e["px"][1] + e["size"][1] == floor for e in actors) > 1
 
 

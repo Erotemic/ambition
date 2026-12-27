@@ -26,6 +26,7 @@ const ISLE: &str = "pvn_voyage_isle";
 const RIVAL: &str = "pvn_voyage_rival";
 
 const CHARLIE: &str = "npc_charley_beagle_svg";
+const CAM: &str = "npc_carmen_canary";
 const ROO: &str = "npc_pirate_admiral";
 const BOARDERS: &str = "beagle.boarders";
 const CAPTAIN: &str = "beagle.rival_captain";
@@ -82,19 +83,20 @@ fn win(app: &mut App, encounter: &str, rally: Vec2) {
     eprintln!("VOYAGE {encounter}: {} s, health {whole} to {left}", frames / 60);
 }
 
-/// A game loaded from this save has Charlie in one place, or none.
-fn charlie_is_in(app: &App, place: &str) {
+fn count_of(world: &mut World, who: &str) -> usize {
+    world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == who).count()
+}
+
+/// A game loaded from this save has Charlie and Cam at `place`, and nowhere
+/// else.
+fn the_crew_is_in(app: &App, place: &str) {
     let save = app.world().resource::<AmbitionGameSave>().data().clone();
-    let found: Vec<(&str, usize)> = [DOCKS, SHIP]
-        .into_iter()
-        .map(|room| {
-            let mut sim = room_with(room, save.clone());
-            let world = sim.world_mut();
-            (room, world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == CHARLIE).count())
-        })
-        .collect();
-    let expected = [DOCKS, SHIP].map(|room| (room, usize::from(room == place)));
-    assert_eq!(found, expected, "Charlie is in one place");
+    for room in [DOCKS, SHIP] {
+        let mut sim = room_with(room, save.clone());
+        for who in [CHARLIE, CAM] {
+            assert_eq!(count_of(sim.world_mut(), who), usize::from(room == place), "`{who}` in `{room}`, when the crew is in `{place}`");
+        }
+    }
 }
 
 /// Stand at the parrots at `place`, and film them.
@@ -172,7 +174,7 @@ fn voyage(booty: bool) {
     says(&tale, "That never happened.");
     assert!(flag(&app, "beagle_tale_told"));
     if booty {
-        charlie_is_in(&app, SHIP);
+        the_crew_is_in(&app, SHIP);
     }
 
     // The order is the player's: the quest waits for all three.
@@ -189,7 +191,7 @@ fn voyage(booty: bool) {
     says(&hail, "Commodore Thermidor");
     win(&mut app, BOARDERS, Vec2::new(1360.0, 796.0));
     if booty {
-        charlie_is_in(&app, SHIP);
+        the_crew_is_in(&app, SHIP);
     }
 
     // The plank is down.
@@ -211,7 +213,12 @@ fn voyage(booty: bool) {
     let done = app.world().resource::<QuestRegistry>().get("beagle_voyage").is_some_and(|quest| quest.is_complete());
     assert!(done, "the quest is complete");
     if booty {
-        charlie_is_in(&app, DOCKS);
+        the_crew_is_in(&app, DOCKS);
+    }
+    // The game that goes on agrees with the game that is loaded.
+    go(&mut app, DOCKS);
+    for who in [CHARLIE, CAM] {
+        assert_eq!(count_of(app.world_mut(), who), 1, "`{who}` is back on the pier");
     }
 
     go(&mut app, TAVERN);
@@ -224,13 +231,11 @@ fn voyage(booty: bool) {
 }
 
 #[test]
-#[ignore = "the rival captain's trigger in voyage.ldtk starts his won fight again"]
 fn scout_makes_a_film_and_takes_the_booty() {
     voyage(true);
 }
 
 #[test]
-#[ignore = "the rival captain's trigger in voyage.ldtk starts his won fight again"]
 fn scout_makes_a_film_and_leaves_the_booty() {
     voyage(false);
 }

@@ -14,6 +14,7 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 - **What is in front of the play has a place in the room.** Nothing hangs on the view.
 - **Reuse before you draw.** Search all the dimensions for a good piece first (Springtime has good rope posts), and share
   one drawing with a palette for each place. "We're not reusing assets efficiently."
+- **No gaps.** What stands on a floor touches it, and pieces that make one thing meet.
 - **Weak means too basic:** flat shapes, no material, thin or no ink. The fix keeps what is good in the design.
 
 ## Open
@@ -26,3 +27,4 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | Everywhere | The way things die and fall down is very slow | combat sub-agent, 12-26 |
 | Loan shark | Becomes very transparent when it dies | combat sub-agent, 12-26 |
 | Everywhere (seen with Jean) | A sleeper stays asleep while you talk, and gets up after. When you talk to a sleeper they get up first, with an animation, and then talk, as in Skyrim | combat sub-agent, 12-26 |
+| Everywhere | Gaps between sprites that must touch: a thing and its floor, a wall and its floor, two pieces side by side. "The fountain is just one instance. I've seen many more." | Agent 5, 12-26 |

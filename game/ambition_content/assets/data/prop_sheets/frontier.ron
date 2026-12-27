@@ -100,7 +100,7 @@
     "frontier_ga_watch_post": (),
     "frontier_ga_step": (),
     "frontier_ga_barrier": (),
-    "frontier_ga_desk": (),
+    "frontier_ga_desk": (over: Actors),
     "frontier_ga_board": (),
     "frontier_ga_banner": (),
     "frontier_ga_floodlight": (light: Some((at: (0.62, 0.24), radius: 250.0, intensity: 0.95, color: (1.0, 0.93, 0.76)))),

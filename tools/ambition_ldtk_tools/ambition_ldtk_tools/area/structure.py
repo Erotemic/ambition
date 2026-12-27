@@ -21,6 +21,8 @@ POST_SPACING = 192
 THIN_DECK = 2
 #: A trestle at least this high has a brace between its posts.
 BRACE_HEIGHT = 96
+#: How far below its line a sloped walk is drawn: a post may start this low.
+WALK_THICKNESS = 8
 
 
 def cell(kind: str, x: int, y: int, w: int, h: int) -> dict:
@@ -76,8 +78,25 @@ def trestle(x: int, y: int, w: int, floor: int, *, deck: int = GRID, rails: bool
 def chain_post_tops(points: list[tuple[int, int]], *, spacing: int = POST_SPACING) -> list[tuple[int, int]]:
     """Where the posts under a sloped walk (a `SurfaceChain` through
     `points`, in px of the level) stand: (x, top) of each, one at each end of
-    each segment and one at most each `spacing` between; `top` is the top of
-    the cell the walk crosses there, so the post starts behind the walk."""
+    each segment and one at most each `spacing` between.
+
+    A post is made of cells and a slope is not, so a post moves by up to three
+    cells along the walk to where its top meets the walk best. Two segments
+    share the post at their joint."""
+    def fit(x0, y0, x1, y1, want):
+        best = None
+        for x in range(want - 3 * GRID, want + 4 * GRID, GRID):
+            if x < x0 - GRID / 2 or x + GRID > x1 + GRID / 2:
+                continue
+            ends = [y0 + (y1 - y0) * (min(max(e, x0), x1) - x0) / (x1 - x0) for e in (x, x + GRID)]
+            high, low = min(ends), max(ends)
+            for top in (int(high // GRID) * GRID, int(-(-high // GRID)) * GRID):
+                over, under = max(0.0, low - top), max(0.0, top - high - WALK_THICKNESS)
+                cost = over + 1.5 * under + 0.5 * abs(x - want) / GRID
+                if best is None or cost < best[0]:
+                    best = (cost, x, top)
+        return best[1:] if best else None
+
     tops: dict[int, int] = {}
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
         if x1 < x0:
@@ -88,8 +107,9 @@ def chain_post_tops(points: list[tuple[int, int]], *, spacing: int = POST_SPACIN
         for i in range(bays + 1):
             x = x0 + round((x1 - x0 - GRID) * i / bays / GRID) * GRID
             x -= x % GRID
-            y = y0 + (y1 - y0) * (min(max(x + GRID / 2, x0), x1) - x0) / (x1 - x0)
-            tops.setdefault(x, int(y // GRID) * GRID)
+            found = fit(x0, y0, x1, y1, x)
+            if found and all(abs(found[0] - other) > 2 * GRID for other in tops):
+                tops[found[0]] = found[1]
     return sorted(tops.items())
 
 

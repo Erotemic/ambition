@@ -1,34 +1,36 @@
-//! Which executor runs the render sub-app's schedules.
+//! The render sub-app's schedules run on the single-threaded executor.
 //!
 //! Extraction runs while both worlds wait for it. Each asset extraction takes
 //! the main world mutably, so most of its systems cannot run beside another
-//! one, and they are small. A multi-threaded executor only adds the dispatch to
-//! other threads. The single-threaded one runs them in an order that the
-//! declared constraints allow.
+//! one. The systems of the `Render` schedule are many and small. In both, a
+//! multi-threaded executor adds the dispatch to other threads and buys little.
+//! The render thread still runs beside the main one.
+//!
+//! MEASURED (calculex, profiling build, tour comparison 20261227T195821Z,
+//! against Bevy's executors): frame time -8.7% on the railway, -9.9% in a
+//! four-fighter Smash match, -12.5% in Mary-O.
 
 use bevy::ecs::schedule::{Schedule, SingleThreadedExecutor};
 use bevy::prelude::{App, Plugin};
 use bevy::render::{ExtractSchedule, Render, RenderApp};
 
-/// Selects the executors for a comparison in one build: `bevy` keeps Bevy's own,
-/// `extract` (the default) serializes extraction, `all` also the `Render` schedule.
-pub const RENDER_EXECUTORS_ENV: &str = "AMBITION_RENDER_EXECUTORS";
+/// Apple systems create a window surface on the main thread only. Bevy marks
+/// that system of the `Render` schedule as not `Send`, and only the
+/// multi-threaded executor sends such a system from the render thread to the
+/// main one.
+const RENDER_NEEDS_MAIN_THREAD: bool = cfg!(any(target_os = "macos", target_os = "ios"));
 
 pub struct RenderExecutorsPlugin;
 
 impl Plugin for RenderExecutorsPlugin {
     fn build(&self, app: &mut App) {
-        let choice = std::env::var(RENDER_EXECUTORS_ENV).unwrap_or_default();
-        if choice == "bevy" {
-            return;
-        }
         let Some(render) = app.get_sub_app_mut(RenderApp) else {
             return;
         };
         render.edit_schedule(ExtractSchedule, |schedule| {
             serialize_extraction(schedule);
         });
-        if choice == "all" {
+        if !RENDER_NEEDS_MAIN_THREAD {
             render.edit_schedule(Render, |schedule| {
                 schedule.set_executor(SingleThreadedExecutor::new());
             });

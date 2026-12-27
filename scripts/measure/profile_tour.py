@@ -10,7 +10,7 @@ with the slowest case first. All cases use one build.
     scripts/measure/profile_tour.py --list
     scripts/measure/profile_tour.py --report DIR...    # rank old bundles again
     # Compare the values of one environment setting in one build, in alternating runs:
-    scripts/measure/profile_tour.py --only mary_o --compare AMBITION_RENDER_EXECUTORS=bevy,extract
+    scripts/measure/profile_tour.py --only mary_o --compare AMBITION_QUALITY_PROFILE=high,potato
 
 Do not use the computer while it runs, and keep the window visible.
 """

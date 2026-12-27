@@ -42,11 +42,13 @@ pub trait TextProvider: UnderlyingTextProvider {
     fn fetch_assets(&self, world: &World) -> Option<Box<dyn Any + 'static>>;
 }
 
-pub(crate) fn fetch_resources(world: &mut World) {
-    let dialogue_runner_entities: Vec<_> = world
-        .query_filtered::<Entity, With<DialogueRunner>>()
-        .iter(world)
-        .collect();
+/// Bevy keeps `runners` between runs: a query made here would match every
+/// archetype again each frame.
+pub(crate) fn fetch_resources(
+    world: &mut World,
+    runners: &mut QueryState<Entity, With<DialogueRunner>>,
+) {
+    let dialogue_runner_entities: Vec<_> = runners.iter(world).collect();
 
     for entity in dialogue_runner_entities {
         let assets = {

@@ -16,6 +16,6 @@
     "neural_weights_circuit_walk": (),
     "neural_echo_screens": (backdrop: true),
     "neural_register_cells": (backdrop: true),
-    "neural_echo_monitor_left": (),
-    "neural_echo_monitor_right": (),
+    "neural_echo_monitor_left": (backdrop: true),
+    "neural_echo_monitor_right": (backdrop: true),
 }

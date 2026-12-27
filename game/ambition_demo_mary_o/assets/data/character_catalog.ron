@@ -203,7 +203,12 @@
             manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            posed_body: Some(SameAs("mary_o")),
+            // 155 cm at Ambition's scale (48.5 units for each metre). The fighter
+            // meets people of 160 to 190 cm on the stage. At the scale of the
+            // small form she had only 132 cm. The tall form of the adventure is
+            // `mary_o_tall_classic`, and it keeps the scale of the small form.
+            standing_height: Some(75.2),
+            posed_body: Some(OwnHeight),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "fighter_spark",

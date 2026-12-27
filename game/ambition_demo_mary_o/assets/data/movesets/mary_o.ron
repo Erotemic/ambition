@@ -96,8 +96,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (22.0, 2.0),
-                                                half_extents: (16.0, 12.0),
+                                                offset: (25.8, 2.3),
+                                                half_extents: (18.8, 14.1),
                                             ),
                                             damage: 3,
                                             knockback: 46.0,
@@ -127,8 +127,8 @@
                                     at_s: 0.05,
                                     kind: Vfx(
                                         effect: "poof_small",
-                                        at: (22.0, 2.0),
-                                        scale: 0.8,
+                                        at: (25.8, 2.3),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -184,8 +184,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 6.0),
-                                                half_extents: (20.0, 13.0),
+                                                offset: (32.9, 7.0),
+                                                half_extents: (23.5, 15.3),
                                             ),
                                             damage: 5,
                                             knockback: 66.0,
@@ -215,8 +215,8 @@
                                     at_s: 0.07,
                                     kind: Vfx(
                                         effect: "skid_puff",
-                                        at: (28.0, 6.0),
-                                        scale: 0.8,
+                                        at: (32.9, 7.0),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -272,8 +272,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (4.0, -26.0),
-                                                half_extents: (16.0, 20.0),
+                                                offset: (4.7, -18.2),
+                                                half_extents: (18.8, 35.8),
                                             ),
                                             damage: 5,
                                             knockback: 72.0,
@@ -303,8 +303,8 @@
                                     at_s: 0.07,
                                     kind: Vfx(
                                         effect: "four_point_glint",
-                                        at: (4.0, -26.0),
-                                        scale: 0.8,
+                                        at: (4.7, -30.5),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -361,8 +361,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (26.0, 14.0),
-                                                half_extents: (22.0, 9.0),
+                                                offset: (30.5, 16.4),
+                                                half_extents: (25.8, 10.6),
                                             ),
                                             damage: 4,
                                             knockback: 52.0,
@@ -392,8 +392,8 @@
                                     at_s: 0.06,
                                     kind: Vfx(
                                         effect: "skid_puff",
-                                        at: (26.0, 14.0),
-                                        scale: 0.8,
+                                        at: (30.5, 16.4),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -451,8 +451,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (34.0, 2.0),
-                                                half_extents: (26.0, 18.0),
+                                                offset: (39.9, 2.3),
+                                                half_extents: (30.5, 21.1),
                                             ),
                                             damage: 11,
                                             knockback: 116.0,
@@ -482,8 +482,8 @@
                                     at_s: 0.16,
                                     kind: Vfx(
                                         effect: "starburst",
-                                        at: (34.0, 2.0),
-                                        scale: 1.1,
+                                        at: (39.9, 2.3),
+                                        scale: 1.29,
                                         sfx: None,
                                     ),
                                 ),
@@ -545,8 +545,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.0, -32.0),
-                                                half_extents: (20.0, 30.0),
+                                                offset: (2.3, -27.6),
+                                                half_extents: (23.5, 45.2),
                                             ),
                                             damage: 11,
                                             knockback: 114.0,
@@ -576,8 +576,8 @@
                                     at_s: 0.15,
                                     kind: Vfx(
                                         effect: "starburst",
-                                        at: (2.0, -32.0),
-                                        scale: 0.8,
+                                        at: (2.3, -37.6),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -633,8 +633,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 20.0),
-                                                half_extents: (36.0, 12.0),
+                                                offset: (0.0, 23.5),
+                                                half_extents: (42.3, 14.1),
                                             ),
                                             damage: 10,
                                             knockback: 108.0,
@@ -664,8 +664,8 @@
                                     at_s: 0.17,
                                     kind: Vfx(
                                         effect: "shockwave",
-                                        at: (0.0, 20.0),
-                                        scale: 1.1,
+                                        at: (0.0, 23.5),
+                                        scale: 1.29,
                                         sfx: None,
                                     ),
                                 ),
@@ -673,8 +673,8 @@
                                     at_s: 0.17,
                                     kind: Vfx(
                                         effect: "landing_puff",
-                                        at: (0.0, 22.0),
-                                        scale: 0.8,
+                                        at: (0.0, 25.8),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -731,7 +731,7 @@
                                         (
                                             shape: Rect(
                                                 offset: (0.0, 0.0),
-                                                half_extents: (24.0, 22.0),
+                                                half_extents: (28.2, 25.8),
                                             ),
                                             damage: 6,
                                             knockback: 66.0,
@@ -762,7 +762,7 @@
                                     kind: Vfx(
                                         effect: "wind_curl",
                                         at: (0.0, 0.0),
-                                        scale: 0.8,
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -817,8 +817,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (28.0, 2.0),
-                                                half_extents: (21.0, 17.0),
+                                                offset: (32.9, 2.3),
+                                                half_extents: (24.7, 20.0),
                                             ),
                                             damage: 8,
                                             knockback: 90.0,
@@ -848,8 +848,8 @@
                                     at_s: 0.08,
                                     kind: Vfx(
                                         effect: "poof_small",
-                                        at: (28.0, 2.0),
-                                        scale: 0.8,
+                                        at: (32.9, 2.3),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -904,8 +904,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-28.0, 0.0),
-                                                half_extents: (21.0, 16.0),
+                                                offset: (-32.9, 0.0),
+                                                half_extents: (24.7, 18.8),
                                             ),
                                             damage: 9,
                                             knockback: 98.0,
@@ -935,8 +935,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "poof_small",
-                                        at: (-28.0, 0.0),
-                                        scale: 0.8,
+                                        at: (-32.9, 0.0),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -991,8 +991,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.0, -26.0),
-                                                half_extents: (19.0, 22.0),
+                                                offset: (2.3, -19.4),
+                                                half_extents: (22.3, 36.9),
                                             ),
                                             damage: 7,
                                             knockback: 82.0,
@@ -1022,8 +1022,8 @@
                                     at_s: 0.07,
                                     kind: Vfx(
                                         effect: "wind_curl",
-                                        at: (2.0, -26.0),
-                                        scale: 0.8,
+                                        at: (2.3, -30.5),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -1080,8 +1080,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 26.0),
-                                                half_extents: (20.0, 20.0),
+                                                offset: (0.0, 30.5),
+                                                half_extents: (23.5, 23.5),
                                             ),
                                             damage: 12,
                                             knockback: 122.0,
@@ -1111,8 +1111,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "landing_puff",
-                                        at: (0.0, 26.0),
-                                        scale: 0.8,
+                                        at: (0.0, 30.5),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -1212,8 +1212,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (16.0, 20.0),
+                                                offset: (28.2, -2.3),
+                                                half_extents: (18.8, 23.5),
                                             ),
                                             damage: 7,
                                             knockback: 82.5,
@@ -1374,8 +1374,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (26.0, 0.0),
-                                                half_extents: (24.0, 20.0),
+                                                offset: (30.5, 0.0),
+                                                half_extents: (28.2, 23.5),
                                             ),
                                             damage: 9,
                                             knockback: 100.0,
@@ -1395,7 +1395,7 @@
                                     start_s: 0.12,
                                     end_s: 0.25,
                                     tag: ReflectProjectiles(
-                                        shape: Rect(offset: (33.0, -5.0), half_extents: (26.0, 24.0)),
+                                        shape: Rect(offset: (38.8, -5.9), half_extents: (30.5, 28.2)),
                                         speed_scale: 1.15,
                                     ),
                                 ),
@@ -1422,7 +1422,7 @@
                                     kind: Vfx(
                                         effect: "wind_curl",
                                         at: (0.0, 0.0),
-                                        scale: 1.1,
+                                        scale: 1.29,
                                         sfx: None,
                                     ),
                                 ),
@@ -1480,8 +1480,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, -12.0),
-                                                half_extents: (18.0, 30.0),
+                                                offset: (0.0, -14.1),
+                                                half_extents: (21.1, 35.2),
                                             ),
                                             damage: 7,
                                             knockback: 82.0,
@@ -1526,8 +1526,8 @@
                                     at_s: 0.06,
                                     kind: Vfx(
                                         effect: "landing_puff",
-                                        at: (0.0, 18.0),
-                                        scale: 0.8,
+                                        at: (0.0, 21.1),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -1590,8 +1590,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 18.0),
-                                                half_extents: (30.0, 13.0),
+                                                offset: (0.0, 21.1),
+                                                half_extents: (35.2, 15.3),
                                             ),
                                             damage: 9,
                                             knockback: 92.0,
@@ -1629,8 +1629,8 @@
                                     at_s: 0.16,
                                     kind: Vfx(
                                         effect: "smoke_puff",
-                                        at: (0.0, 18.0),
-                                        scale: 1.1,
+                                        at: (0.0, 21.1),
+                                        scale: 1.29,
                                         sfx: None,
                                     ),
                                 ),
@@ -1700,8 +1700,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 24.0),
-                                                half_extents: (19.0, 21.0),
+                                                offset: (0.0, 28.2),
+                                                half_extents: (22.3, 24.7),
                                             ),
                                             damage: 10,
                                             knockback: 104.0,
@@ -1738,8 +1738,8 @@
                                     at_s: 0.09,
                                     kind: Vfx(
                                         effect: "smoke_puff",
-                                        at: (0.0, 22.0),
-                                        scale: 0.8,
+                                        at: (0.0, 25.8),
+                                        scale: 0.94,
                                         sfx: None,
                                     ),
                                 ),
@@ -1793,16 +1793,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                16.0,
-                                                13.0,
+                                                18.8,
+                                                15.3,
                                             ],
                                             "hold_offset": [
-                                                13.0,
-                                                3.0,
+                                                15.3,
+                                                3.5,
                                             ],
                                             "offset": [
-                                                12.0,
-                                                1.0,
+                                                14.1,
+                                                1.2,
                                             ],
                                         }),
                                     )),
@@ -1867,16 +1867,16 @@
                                         key: "smash.capture_attempt",
                                         params: ({
                                             "half_extents": [
-                                                16.0,
-                                                13.0,
+                                                18.8,
+                                                15.3,
                                             ],
                                             "hold_offset": [
-                                                13.0,
-                                                3.0,
+                                                15.3,
+                                                3.5,
                                             ],
                                             "offset": [
-                                                12.0,
-                                                1.0,
+                                                14.1,
+                                                1.2,
                                             ],
                                         }),
                                     )),

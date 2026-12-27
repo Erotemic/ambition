@@ -3,6 +3,8 @@
     // The General's tower inside, one floor each (`targets/props/
     // military_tower_props.py`): drawn in the room's coordinates, deck to deck.
     "tower_parade_deck": (),
+    "tower_parade_door_west": (),
+    "tower_parade_door_east": (),
     "tower_barracks": (),
     "tower_armory": (),
     "tower_signals": (),

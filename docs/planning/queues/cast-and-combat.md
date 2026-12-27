@@ -76,6 +76,8 @@ and modules.
    - Test: no room of `evil.ldtk` has a `music_track` that a room of `fantasy.ldtk` plays, except `vault_in_the_dark`.
 9. **[Walls inside Castle Godwin, and the way out after Wolfenstein](../game/castle-godwin-walls-and-way-out.md).** (Jon, 2026-12-26.) The posters get
    walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
+10. **[Show Wolfenstein's head in the chase](../game/wolfenstein-fight-and-aura.md#f8-his-face-is-off-the-picture-in-the-chase-open).** (Jon, 2026-12-26.)
+   His face stays outside the picture, and only the blue spirits are in it. Do it before item 9: both write the throne room.
 
 Then take a new fight from the owners' pages, or ask.
 

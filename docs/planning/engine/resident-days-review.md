@@ -261,10 +261,8 @@ Each step is one commit.
    to the place's `beds`, and replace the night's `Visit` with `Sleep`. The body
    needs `sleep_start`, `sleep` and `wake` and a head landmark: check its sheet,
    and publish it again if it has none. Mrs. Tallow has no bed: leave her.
-5. **Seats without a list.** A chair prop that publishes `contact:approach` and
-   `contact:seat` is a seat, as a bed prop is a bed (`bed_points`). Its focus is
-   the point 40 px in front of it. `seats` stays for a seat that has a table.
-   Residents still need the row in `seated_rows`.
+5. **Seats without a list.** This is steps 1 to 3 of
+   [Sit on any chair or couch](sit-on-any-seat.md). `seats` stays for a seat that has a table.
 6. **Math Town's day.** Peggy, Victor, Data Lovelace, Olivia, Leib Knives and
    Hypatia Prime roam one street for 24 h. Give each a round on the street by
    day, the café for an hour, `in_rain` to the café (climate `math_town`), and a

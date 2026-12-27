@@ -7,7 +7,7 @@ use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection, SeatOffer, SeatOffers};
+use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection, SeatChoice, SeatOffer, SeatOffers};
 use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
@@ -40,6 +40,14 @@ impl Posture {
         match self {
             Self::Chair => book.seated_rows.get(character).map(String::as_str),
             Self::Bed => Some("sleep"),
+        }
+    }
+
+    /// The row a driven body holds. Its art is the fact: no list names it.
+    fn row_of_art(self) -> &'static str {
+        match self {
+            Self::Chair => "chair_sit_idle",
+            Self::Bed => "sleep",
         }
     }
 
@@ -216,33 +224,76 @@ impl FurnitureUse {
 pub(crate) struct FurniturePlace {
     pub(crate) floor: ae::Vec2,
     pub(crate) contact: ae::Vec2,
-    pub(crate) focus: ae::Vec2,
+    /// What the body turns to. `None`: it keeps its facing.
+    pub(crate) focus: Option<ae::Vec2>,
     /// Where the near hand works, if the furniture says.
     pub(crate) hands: Option<ae::Vec2>,
 }
 
-pub(crate) fn seat_place(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
-    let prop = room.props.iter().find(|prop| prop.name == slot || prop.id == slot)?;
-    seat_points(contacts, book, room, prop)
+/// The most places that one couch has.
+const COUCH_SEATS: usize = 8;
+
+/// What a claim of place `seat` of `prop` says: the first is the prop's name
+/// ([`prop_slot`]), and the next ones add their number to it.
+fn seat_slot(props: &[ambition_platformer2d_world::rooms::PropSpec], prop: &ambition_platformer2d_world::rooms::PropSpec, seat: usize) -> String {
+    match seat {
+        0 => prop_slot(props, prop).to_owned(),
+        _ => format!("{}#{}", prop_slot(props, prop), seat + 1),
+    }
 }
 
-/// How far in front of a chair with no table its sitter looks.
-const SEAT_VIEW: f32 = 40.0;
+pub(crate) fn seat_place(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
+    let (name, seat) = match slot.rsplit_once('#') {
+        Some((name, number)) => (name, number.parse::<usize>().ok()?.checked_sub(1)?),
+        None => (slot, 0),
+    };
+    let prop = room.props.iter().find(|prop| prop.name == name || prop.id == name)?;
+    seat_points(contacts, book, room, prop, seat)
+}
 
-/// A prop is a seat when its sheet has a seat and an approach. (An instrument
-/// has a point to play at too: it is a place in a band, not a chair.) Its sitter
-/// looks at the table that the book gives it, or to its front.
-fn seat_points(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, prop: &ambition_platformer2d_world::rooms::PropSpec) -> Option<FurniturePlace> {
+/// The table that the book gives this prop: a listed seat has one.
+fn table_of<'a>(book: &'a LifeBook, room: &RoomSpec, prop: &ambition_platformer2d_world::rooms::PropSpec) -> Option<&'a String> {
+    let slots = book.seats.get(&room.id)?;
+    slots.get(&prop.name).or_else(|| slots.get(&prop.id))
+}
+
+/// A prop is a seat when its sheet has a seat point, and a couch when it has
+/// `seat_2` and more. (An instrument has a point to play at too: it is a place in
+/// a band, not a chair.) Its sitter looks at the table that the book gives it, or to
+/// the `front` of the chair.
+fn seat_points(
+    contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, prop: &ambition_platformer2d_world::rooms::PropSpec, seat: usize,
+) -> Option<FurniturePlace> {
     let placed = contacts.placed(prop)?;
-    let floor = placed.point("contact:approach")?;
-    let contact = placed.point("contact:seat")?;
+    let contact = match seat {
+        0 => placed.point("contact:seat")?,
+        1..COUCH_SEATS => placed.point(&format!("contact:seat_{}", seat + 1))?,
+        _ => return None,
+    };
+    // A chair with no approach stands on the floor that its box stands on.
+    let floor = placed.point("contact:approach").filter(|_| seat == 0)
+        .unwrap_or(ae::Vec2::new(contact.x, prop.pos.y + prop.size.y * 0.5));
     if contact.y >= floor.y || placed.point("contact:play").is_some() {
         return None;
     }
-    let table = book.seats.get(&room.id).and_then(|slots| slots.get(&prop.name).or_else(|| slots.get(&prop.id)));
-    let focus = table.and_then(|table| ambition_platformer2d_actor::body::place::place_named(room, table, floor))
-        .unwrap_or(floor + ae::Vec2::new(if prop.flip_x { -SEAT_VIEW } else { SEAT_VIEW }, 0.0));
+    let focus = table_of(book, room, prop)
+        .and_then(|table| ambition_platformer2d_actor::body::place::place_named(room, table, floor))
+        .or_else(|| placed.point("contact:front"));
     Some(FurniturePlace { floor, contact, focus, hands: None })
+}
+
+/// How far along the floor from a seat a player can sit down.
+const SEAT_REACH: f32 = 20.0;
+/// How far a drawing goes down to an unlisted seat, so that no foot goes into the
+/// floor, and how low a seat can be to be offered at all.
+const SEAT_DROP: f32 = 4.0;
+const SEAT_TOO_LOW: f32 = 10.0;
+
+/// A player at `feet` reaches the seat: beside it, and between its height and the
+/// floor (a chair can have a ledge on it).
+fn seat_in_reach(feet: ae::Vec2, place: &FurniturePlace) -> bool {
+    in_reach(feet, place.floor)
+        || (feet.x - place.contact.x).abs() <= SEAT_REACH && feet.y >= place.contact.y && feet.y <= place.floor.y + 4.0
 }
 
 /// A prop is a bed when its sheet has a pillow, a foot and an approach.
@@ -263,7 +314,7 @@ fn bed_points(prop: &PlacedContacts) -> Option<FurniturePlace> {
     let contact = prop.point("contact:pillow")?;
     let focus = prop.point("contact:foot")?;
     (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
-        .then_some(FurniturePlace { floor, contact, focus, hands: None })
+        .then_some(FurniturePlace { floor, contact, focus: Some(focus), hands: None })
 }
 
 pub(crate) fn begin(
@@ -279,7 +330,9 @@ pub(crate) fn begin(
         performance_row,
     };
     commands.entity(body).insert(chair);
-    face_point(commands, body, floor, focus);
+    if let Some(focus) = focus {
+        face_point(commands, body, floor, focus);
+    }
 }
 
 pub(crate) fn advance(
@@ -335,6 +388,8 @@ pub struct SeatOptions<'w, 's> {
     stages: Option<Res<'w, SitInSlots>>,
     playing: Query<'w, 's, &'static PlayingItem>,
     sitters: Query<'w, 's, &'static SittingIn>,
+    posed: Query<'w, 's, (Entity, &'static ae::BodyKinematics), With<ambition_platformer2d_actor::body::direction::Posed>>,
+    save: Option<Res<'w, ambition_persistence::save::AmbitionGameSave>>,
 }
 
 impl SeatOptions<'_, '_> {
@@ -363,13 +418,37 @@ impl SeatOptions<'_, '_> {
         Some((room, rooms.live().of(body)?, at.feet()?, character.id()))
     }
 
-    fn slot<'a>(&'a self, room: &'a RoomSpec, posture: Posture, index: usize) -> Option<(&'a str, FurniturePlace)> {
-        let prop = room.props.get(index)?;
-        let points = match posture {
-            Posture::Chair => seat_points(&self.contacts, self.book.as_deref()?, room, prop)?,
-            Posture::Bed => bed_points(&self.contacts.placed(prop)?)?,
+    /// The place that `Sit(index)` or `LieDown(index)` names: the claim and the
+    /// points. A chair's index is its prop and its place on it, so each peer and
+    /// each replay reads the same one.
+    fn slot(&self, room: &RoomSpec, posture: Posture, index: usize) -> Option<(String, FurniturePlace)> {
+        let (prop, seat) = match posture {
+            Posture::Chair => (room.props.get(index / COUCH_SEATS)?, index % COUCH_SEATS),
+            Posture::Bed => (room.props.get(index)?, 0),
         };
-        Some((prop_slot(&room.props, prop), points))
+        // A prop that is not there now is no seat.
+        let flag = |flag: &str| self.save.as_ref().is_some_and(|save| save.data().flag(flag));
+        if prop.present_when.as_ref().is_some_and(|condition| !condition.holds(&flag)) {
+            return None;
+        }
+        Some(match posture {
+            Posture::Chair => (seat_slot(&room.props, prop, seat), seat_points(&self.contacts, self.book.as_deref()?, room, prop, seat)?),
+            Posture::Bed => (prop_slot(&room.props, prop).to_owned(), bed_points(&self.contacts.placed(prop)?)?),
+        })
+    }
+
+    /// A chair with a table in the book: a place that a routine and a scene own.
+    fn listed(&self, room: &RoomSpec, index: usize) -> bool {
+        self.book.as_deref().zip(room.props.get(index / COUCH_SEATS)).is_some_and(|(book, prop)| table_of(book, room, prop).is_some())
+    }
+
+    /// How far down this body's hips are from the seat where it stands: more than
+    /// 0 is a seat that is too low. `None` if the seat is over its head.
+    fn drop_to(&self, body: Entity, contact: ae::Vec2) -> Option<f32> {
+        let landmarks = self.landmarks.as_ref()?;
+        let (at, _) = self.bodies.get(body).ok()?;
+        let hips = landmarks.place_rig_point(body, Posture::Chair.contact(landmarks, body, Posture::Chair.row_of_art())?, at.kin).ok()?;
+        (contact.y >= at.kin.aabb().min.y).then_some(contact.y - hips.y)
     }
 
     /// The instrument in reach on a stage where a band plays. A player can
@@ -392,33 +471,54 @@ impl SeatOptions<'_, '_> {
         Some(InteractSelected { operation: InteractOperation::Play(index), target: None })
     }
 
-    pub(crate) fn nearest(&self, body: Entity) -> Option<InteractSelected> {
-        self.instrument(body).or_else(|| self.nearest_seat(body))
+    pub(crate) fn nearest(&self, body: Entity) -> Option<SeatOffer> {
+        let sit = |selected| SeatOffer::Sit(SeatChoice { selected, unlisted_at: None });
+        self.instrument(body).map(sit).or_else(|| self.nearest_seat(body))
     }
 
-    fn nearest_seat(&self, body: Entity) -> Option<InteractSelected> {
-        let (room, live, feet, character) = self.on_offer(body)?;
-        let book = self.book.as_deref()?;
+    fn nearest_seat(&self, body: Entity) -> Option<SeatOffer> {
+        let (room, live, feet, _) = self.on_offer(body)?;
         let landmarks = self.landmarks.as_ref()?;
-        let (posture, index, _) = [Posture::Chair, Posture::Bed].into_iter().filter(|posture| {
-            posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))
-        }).flat_map(|posture| (0..room.props.len()).map(move |index| (posture, index)))
-            // The approach of a bed is beside its box. This skips the contacts
-            // of each prop that is far from the body.
-            .filter(|&(_, index)| room.props.get(index).is_some_and(|prop| {
-                prop.pos.distance(feet) <= prop.size.length() + 12.0
-            }))
+        // Read the contacts of a prop only if its box is near the body.
+        let near: Vec<usize> = room.props.iter().enumerate()
+            .filter(|(_, prop)| prop.pos.distance(feet) <= prop.size.length() + SEAT_REACH)
+            .map(|(index, _)| index).collect();
+        let (posture, index, floor, _) = [Posture::Chair, Posture::Bed].into_iter()
+            .filter(|posture| posture.supported(landmarks, body, posture.row_of_art()))
+            .flat_map(|posture| near.iter().flat_map(move |&prop| match posture {
+                Posture::Chair => prop * COUCH_SEATS..(prop + 1) * COUCH_SEATS,
+                Posture::Bed => prop..prop + 1,
+            }).map(move |index| (posture, index)))
             .filter_map(|(posture, index)| {
                 let (slot, points) = self.slot(room, posture, index)?;
-                (in_reach(feet, points.floor) && !self.taken(live, slot))
-                    .then_some((posture, index, feet.distance_squared(points.floor)))
+                let fits = match posture {
+                    Posture::Bed => in_reach(feet, points.floor),
+                    Posture::Chair if self.listed(room, index) => in_reach(feet, points.floor),
+                    Posture::Chair => seat_in_reach(feet, &points)
+                        && self.drop_to(body, points.contact).is_some_and(|drop| drop <= SEAT_TOO_LOW)
+                        && !self.posed_at(live, points.floor),
+                };
+                let from = if posture == Posture::Chair { points.contact.with_y(feet.y) } else { points.floor };
+                (fits && !self.taken(live, &slot)).then_some((posture, index, points.floor, feet.distance_squared(from)))
             })
-            .min_by(|a, b| a.2.total_cmp(&b.2))?;
+            .min_by(|a, b| a.3.total_cmp(&b.3))?;
         let operation = match posture {
             Posture::Chair => InteractOperation::Sit(index),
             Posture::Bed => InteractOperation::LieDown(index),
         };
-        Some(InteractSelected { operation, target: None })
+        let unlisted = posture == Posture::Chair && !self.listed(room, index);
+        Some(SeatOffer::Sit(SeatChoice {
+            selected: InteractSelected { operation, target: None },
+            unlisted_at: unlisted.then_some(floor),
+        }))
+    }
+
+    /// A body that is drawn seated by a pose holds no claim.
+    fn posed_at(&self, room: LiveRoomInstance, floor: ae::Vec2) -> bool {
+        self.posed.iter().any(|(body, kin)| {
+            (kin.pos.x - floor.x).abs() <= 14.0 && (kin.aabb().max.y - floor.y).abs() <= 14.0
+                && self.rooms.as_ref().is_some_and(|rooms| rooms.live().of(body) == Some(room))
+        })
     }
 
     fn taken(&self, room: LiveRoomInstance, slot: &str) -> bool {
@@ -449,7 +549,7 @@ pub(crate) fn offer_seats(
     for body in &driven {
         if !now.contains_key(&body) {
             if let Some(sit) = seats.nearest(body) {
-                now.insert(body, SeatOffer::Sit(sit));
+                now.insert(body, sit);
             }
         }
     }
@@ -489,11 +589,19 @@ pub(crate) fn press(
                 }
                 let posture = if matches!(operation, InteractOperation::Sit(_)) { Posture::Chair } else { Posture::Bed };
                 let Some((room, live, feet, _)) = options.on_offer(body) else { continue };
-                let Some((slot, points)) = options.slot(room, posture, index) else { continue };
-                if !in_reach(feet, points.floor) || options.taken(live, slot) || !claimed.insert((live, slot.to_owned())) {
+                let Some((slot, mut points)) = options.slot(room, posture, index) else { continue };
+                let unlisted = posture == Posture::Chair && !options.listed(room, index);
+                let reached = in_reach(feet, points.floor) || unlisted && seat_in_reach(feet, &points);
+                if !reached || options.taken(live, &slot) || !claimed.insert((live, slot.clone())) {
                     continue;
                 }
-                begin(&mut commands, body, live, slot, posture, points, None, None);
+                if unlisted {
+                    // The body does not move: only its drawing goes to the seat.
+                    points.floor = feet;
+                    let drop = options.drop_to(body, points.contact).unwrap_or(0.0);
+                    points.contact.y -= (drop - SEAT_DROP).max(0.0);
+                }
+                begin(&mut commands, body, live, &slot, posture, points, None, None);
             }
             Some(operation @ InteractOperation::Play(index)) => {
                 let options = queries.p0();
@@ -514,6 +622,28 @@ pub(crate) fn press(
 #[cfg(test)]
 mod bed_tests {
     use super::*;
+
+    /// Each place of a couch is a claim of its own, and its name says which.
+    #[test]
+    fn two_bodies_share_a_couch() {
+        let couch = ambition_platformer2d_world::rooms::PropSpec {
+            id: "a".into(), name: "sofa".into(), kind: "sofa".into(), pos: ae::Vec2::ZERO, rotation_radians: 0.0,
+            size: ae::Vec2::splat(10.0), flip_x: false, flip_y: false, draw: Default::default(), draw_order: None,
+            scenery_depth: None, present_when: None,
+        };
+        let props = [couch];
+        assert_eq!([0, 1, 2].map(|seat| seat_slot(&props, &props[0], seat)), ["sofa", "sofa#2", "sofa#3"]);
+    }
+
+    /// A player beside a chair, or on the ledge over its cushion, reaches it. One
+    /// a floor below does not.
+    #[test]
+    fn a_player_reaches_a_seat_from_beside_it() {
+        let at = ae::Vec2::new;
+        let place = FurniturePlace { floor: at(0.0, 100.0), contact: at(0.0, 80.0), focus: None, hands: None };
+        assert!(seat_in_reach(at(18.0, 100.0), &place) && seat_in_reach(at(-18.0, 82.0), &place));
+        assert!(!seat_in_reach(at(30.0, 100.0), &place) && !seat_in_reach(at(0.0, 140.0), &place) && !seat_in_reach(at(0.0, 60.0), &place));
+    }
 
     /// A resident claims a bed by its name, and lies in the first bed of that
     /// name. A player who takes the same bed makes the same claim, and one who

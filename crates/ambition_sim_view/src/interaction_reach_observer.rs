@@ -75,7 +75,7 @@ fn reach_of_subject(
         geometry.as_deref().and_then(|geometry| geometry.motion_for(subject, room)));
     let nearest = rooms.nearest_door_zone_under(subject, reach.collision_box(), reach.pos());
     let door = nearest.map(|door| targets.door_preference(&reach, door));
-    let chosen = targets.chosen(subject, &reach, door).map(|(entity, _)| entity);
+    let chosen = targets.chosen(subject, &reach, door).map(|(entity, ..)| entity);
     let name = |entity: Entity| names.get(entity).map_or_else(|_| format!("{entity}"), |id| id.as_str().to_owned());
     let me = name(subject);
     let (touch, talk) = (reach.collision_box(), reach.talk_box());

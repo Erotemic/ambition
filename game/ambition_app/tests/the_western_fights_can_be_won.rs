@@ -59,7 +59,8 @@ fn fight(sim: &Platformer2dSimHarness, me: Entity, foe: Entity, tick: u32) -> Ag
         return base();
     };
     let gap = its.pos.x - mine.pos.x;
-    let reach = its.canonical_size.x * 0.5 + 34.0;
+    // The sword's length: a player nearer than this is hit out of the swing.
+    let reach = its.canonical_size.x * 0.5 + 50.0;
     let threat = world.get::<MovePlayback>(foe).is_some_and(|play| {
         play.spec.windows.iter().any(|window| {
             matches!(window.tag, WindowTag::Startup | WindowTag::Active) && (window.start_s..window.end_s).contains(&play.t)

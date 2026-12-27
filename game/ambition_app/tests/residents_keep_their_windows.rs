@@ -18,6 +18,14 @@ fn boot(room: &str, hour: f32) -> Platformer2dSimHarness {
     Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(hour)).expect("the room boots")
 }
 
+/// `room` at `hour`, in a story that has the world flag `flag`.
+fn boot_after(flag: &str, room: &str, hour: f32) -> Platformer2dSimHarness {
+    let mut save = ambition_platformer2d::persistence::save_data::AmbitionGameSaveData::default();
+    save.set_flag(flag, true);
+    Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(hour).with_save(save))
+        .expect("the room boots")
+}
+
 fn hour(world: &World) -> f32 {
     world.resource::<DayClock>().hour(world.resource::<DayCycle>())
 }
@@ -49,7 +57,10 @@ fn state(world: &mut World, character: &str) -> String {
 /// `character`'s window is done while Scout watches in `room`: the day starts
 /// at `from`, an hour before it opens, and the window closes at `until`.
 fn happens(room: &str, character: &str, window: &str, from: f32, until: f32) {
-    let mut sim = boot(room, from);
+    happens_in(boot(room, from), character, window, until);
+}
+
+fn happens_in(mut sim: Platformer2dSimHarness, character: &str, window: &str, until: f32) {
     while hour(sim.world()) < until {
         sim.step(base());
         if fact(sim.world(), character, window) {
@@ -83,6 +94,51 @@ fn purl_thanks_kit_before_he_goes_for_parts() {
 #[test]
 fn rusk_delivers_the_flour() {
     happens("hobford_plough", "npc_valley_miller", "delivered_flour", 9.0, 12.0);
+}
+
+#[test]
+fn kit_has_his_parts_checked() {
+    happens("hobford_gate_goods", "npc_hobford_kit", "parts_checked", 11.0, 14.0);
+}
+
+/// The morning by the pond is done when it is over, at ten.
+#[test]
+fn goose_fishes_with_anvil() {
+    happens("hobford_east_farm", "npc_hobford_goose", "morning_fishing", 6.9, 10.1);
+}
+
+#[test]
+fn anvil_fishes_with_goose() {
+    happens("hobford_east_farm", "npc_hobford_anvil", "morning_fishing", 6.9, 10.1);
+}
+
+#[test]
+fn goose_calls_for_anvil() {
+    happens("hobford_forge_home", "npc_hobford_goose", "called_for_anvil", 15.0, 18.0);
+}
+
+#[test]
+fn gherkin_delivers_the_vegetables() {
+    happens("hobford_plough", "npc_hobford_gherkin", "delivered_vegetables", 10.0, 13.0);
+}
+
+/// The mayor has a day in the town after the survey meeting.
+#[test]
+fn gherkin_shows_the_mayor_his_cabbage() {
+    let sim = boot_after("intro_survey_meeting_ended", "intro_hobford", 12.0);
+    happens_in(sim, "npc_hobford_gherkin", "showed_the_cabbage", 16.0);
+}
+
+#[test]
+fn tuppence_orders_with_temper() {
+    happens("hobford_gate_goods", "npc_valley_trader", "ordered_with_temper", 10.0, 12.0);
+}
+
+/// Oiler has his shop in the capital after the arrival at the siding.
+#[test]
+fn merritt_takes_oiler_a_housing() {
+    let sim = boot_after("intro_siding_arrival_seen", "frontier_capital_workshop", 9.0);
+    happens_in(sim, "npc_capital_salvager", "took_oiler_a_housing", 11.0);
 }
 
 /// Mutton has an hour or more by the inn's door, and he is in bed well
@@ -370,11 +426,34 @@ fn a_shopkeeper_of_the_capital_has_an_errand() {
              "frontier_capital_lobby_arcade_metal_shop", "capital_tinsmith_across");
 }
 
-/// One watchman keeps the stair of the castle by day and the other by night.
+/// One watchman keeps the gate of the castle by night and the other by day. The
+/// way from the kitchens to the gatehouse is a ladder: they climb it, in view.
 #[test]
-fn the_castle_stair_has_two_watches() {
-    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
-    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
+fn the_castle_gate_has_two_watches() {
+    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
+    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.5, "castle_godwin_gatehouse", "castle_gate_post");
+}
+
+/// Osgood comes up the ladder into the gatehouse, stands at the gate until six in
+/// the morning, and goes down the ladder again, in view the whole time.
+#[test]
+fn a_watchman_climbs_to_the_gate_and_down_again() {
+    let mut sim = boot("castle_godwin_gatehouse", 17.9);
+    let away = wait_for(&mut sim, &["npc_castle_osgood"], true, 19.0);
+    assert!(away.is_empty(), "he did not come up: {away:#?}");
+    let at_the_gate = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        body_of(world, "npc_castle_osgood")
+            .and_then(|body| world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body))
+            .is_some_and(|body| body.pos.x < 400.0)
+    };
+    while hour(sim.world()) < 20.0 && !at_the_gate(&mut sim) {
+        sim.step_n(base(), 20);
+    }
+    assert!(at_the_gate(&mut sim), "{}", state(sim.world_mut(), "npc_castle_osgood"));
+    set_hour(sim.world_mut(), 5.98);
+    let late = wait_for(&mut sim, &["npc_castle_osgood"], false, 7.5);
+    assert!(late.is_empty(), "he did not go down: {late:#?}");
 }
 
 #[test]
@@ -570,22 +649,139 @@ fn brackenford_goes_in_at_night() {
     a_post_by_day_and_a_roof_at_night("fantasy_brackenford", &["npc_fantasy_broker", "gnome_forager"]);
 }
 
-/// The company of the evening: they come in at the door, and they are there.
 #[test]
-fn the_towns_meet_in_the_evening() {
-    for (room, people) in [
-        ("pirate_port_tavern", &["npc_port_ines", "npc_port_tomas", "npc_port_agnes", "npc_port_jory", "npc_port_bram", "npc_port_brine"][..]),
-        ("ninja_village_tea_room", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji", "npc_village_daichi", "npc_village_ume", "npc_village_moriyama", "npc_village_matsuda"][..]),
-        ("frontier_wet_whistle", &["npc_frontier_clerk", "npc_frontier_foreman", "npc_frontier_laundress", "npc_frontier_crane_driver", "npc_frontier_yardmaster"][..]),
-        ("frontier_lie_down_inn", &["npc_frontier_station_agent", "npc_frontier_mechanic"][..]),
-        ("business_college_lecture_hall", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity", "npc_business_records_clerk"][..]),
-        ("business_patent_office", &["npc_business_justin_case"][..]),
-        ("business_pawn_shop", &["npc_business_ward_count"][..]),
-        ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
+fn the_painters_and_the_poet_go_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("art_painters_plaza", &["npc_art_pablo_peckasso", "npc_art_rob_boss"]);
+    a_post_by_day_and_a_roof_at_night("art_story_stacks", &["npc_art_edgar_allan_crow"]);
+}
+
+/// Fred is by the pond, Theo comes out to him at two, and they are at home
+/// together at night.
+#[test]
+fn a_frog_and_a_toad_share_an_afternoon_and_a_house() {
+    comes_to("magical_pond_cottage", "npc_toad_theo", 14.0, 1.0, "magical_lilypad_dell", "dell_theo_visit");
+    comes_to("magical_lilypad_dell", "npc_frog_fred", 19.0, 1.0, "magical_pond_cottage", "cottage_fred_evening");
+}
+
+/// At eleven at night a person who has a bed is in it. You find them asleep.
+#[test]
+fn the_beds_of_hobford_are_not_empty_at_eleven() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+    let mut awake = Vec::new();
+    // The way home is in the evening, out of view. Then the clock jumps.
+    let mut sim = boot("hobford_town_office", 20.9);
+    sim.world_mut().insert_resource(DormantJourneyPace(16));
+    while hour(sim.world()) < 21.5 {
+        sim.step_n(base(), 20);
+    }
+    set_hour(sim.world_mut(), 23.0);
+    sim.step_n(base(), 60);
+    for (room, who) in [
+        ("hobford_rented_home", "npc_hobford_kit"),
+        ("hobford_tailor_home", "npc_hobford_purl"),
+        ("millstream_mill", "npc_valley_miller"),
+        ("meadow_bothy", "npc_valley_shepherd"),
+        ("hobford_forge_home", "npc_hobford_anvil"),
+        ("millstream_goose_cottage", "npc_hobford_goose"),
     ] {
+        crate::common::world::arrive_in(sim.app_mut(), room);
+        sim.step_n(base(), 120);
+        if !asleep(sim.world_mut(), who) {
+            awake.push(format!("{room}: {}", state(sim.world_mut(), who)));
+        }
+    }
+    assert!(awake.is_empty(), "{awake:#?}");
+}
+
+#[test]
+fn the_streets_of_the_capital_are_empty_at_eleven() {
+    let mut out = still_out("frontier_capital_market", 22.5, 23.0, &["npc_capital_vendor"]);
+    out.extend(still_out("frontier_capital_terminus", 22.5, 23.0, &["npc_capital_dispatcher"]));
+    out.extend(still_out("frontier_capital_salvage", 22.5, 23.0, &["npc_capital_salvager"]));
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+/// You come into a room of a town in the middle of its day: in two seconds
+/// somebody there is at work, on their way, or in their seat. Nobody waits for
+/// you to come.
+#[test]
+fn a_room_that_you_enter_is_busy_already() {
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    let mut still = Vec::new();
+    for (at, rooms) in [
+        (9.5, &["intro_hobford", "hobford_downtown", "hobford_plough", "math_town_street", "frontier_capital_market",
+                "pirate_port_gate_plaza", "ninja_village_street", "business_founders_plaza", "fantasy_brackenford",
+                "art_painters_plaza", "magical_lilypad_dell"][..]),
+        (15.0, &["intro_hobford", "hobford_downtown", "hobford_gate_goods", "math_town_street", "frontier_capital_salvage",
+                 "pirate_port_docks", "ninja_village_gate_shrine", "business_exchange_street", "frontier_clinker_row"][..]),
+        (20.0, &["hobford_plough", "frontier_wet_whistle", "pirate_port_tavern", "ninja_village_tea_room",
+                 "business_college_lecture_hall", "brackenford_inn", "art_curators_studio"][..]),
+    ] {
+        let mut sim = boot("hobford_town_office", at);
+        sim.step_n(base(), 30);
+        for room in rooms {
+            crate::common::world::arrive_in(sim.app_mut(), room);
+            sim.step_n(base(), 120);
+            let world = sim.world_mut();
+            let mut bodies = world.query::<(
+                &CharacterForm, &Life, Option<&PinnedRow>, Option<&FurnitureUse>, &ambition_platformer2d::engine_core::BodyKinematics,
+            )>();
+            let busy: Vec<&str> = bodies
+                .iter(world)
+                .filter(|(_, _, row, seat, body)| {
+                    row.is_some_and(|row| !row.rows.is_empty()) || seat.is_some() || body.vel.x.abs() > 20.0
+                })
+                .map(|(form, ..)| form.id())
+                .collect();
+            println!("{room} at {at}: {busy:?}");
+            if busy.is_empty() {
+                still.push(format!("{room} at {at}"));
+            }
+        }
+    }
+    assert!(still.is_empty(), "nobody is busy in {still:#?}");
+}
+
+/// The company of the evening: they come in at the door, and they are there.
+fn they_meet(rooms: &[(&str, &[&str])]) {
+    for (room, people) in rooms {
         // The first shift ends at five and the second at six.
         let mut sim = boot(room, 17.9);
         let missing = wait_for(&mut sim, people, true, 20.5);
         assert!(missing.is_empty(), "{room}: {missing:#?} did not come");
     }
+}
+
+#[test]
+fn the_port_and_the_village_meet_in_the_evening() {
+    they_meet(&[
+        ("pirate_port_tavern", &["npc_port_ines", "npc_port_tomas", "npc_port_agnes", "npc_port_jory", "npc_port_bram", "npc_port_brine"][..]),
+        ("ninja_village_tea_room", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji", "npc_village_daichi", "npc_village_ume", "npc_village_moriyama", "npc_village_matsuda"][..]),
+    ]);
+}
+
+#[test]
+fn the_west_meets_in_the_evening() {
+    they_meet(&[
+        ("frontier_wet_whistle", &["npc_frontier_clerk", "npc_frontier_foreman", "npc_frontier_laundress", "npc_frontier_crane_driver", "npc_frontier_yardmaster"][..]),
+        ("frontier_lie_down_inn", &["npc_frontier_station_agent", "npc_frontier_mechanic"][..]),
+    ]);
+}
+
+#[test]
+fn business_meets_in_the_evening() {
+    they_meet(&[
+        ("business_college_lecture_hall", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity", "npc_business_records_clerk"][..]),
+        ("business_patent_office", &["npc_business_justin_case"][..]),
+        ("business_pawn_shop", &["npc_business_ward_count"][..]),
+    ]);
+}
+
+#[test]
+fn brackenford_and_the_painters_meet_in_the_evening() {
+    they_meet(&[
+        ("art_curators_studio", &["npc_art_pablo_peckasso", "npc_art_rob_boss"][..]),
+        ("art_library_of_endings", &["npc_art_edgar_allan_crow"][..]),
+        ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
+    ]);
 }

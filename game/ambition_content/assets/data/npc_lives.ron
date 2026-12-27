@@ -1241,13 +1241,13 @@
         "castle_night_watch": (
             otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_stair", hours: (18, 6), activity: Round([("$desk", "idle_back"), ("$stair", "interact")])),
+                (id: "kept_the_gate", hours: (18, 6), activity: Round([("$gate", "idle_back"), ("$door", "interact")])),
             ],
         ),
         "castle_day_watch": (
             otherwise: Some("$off"),
             windows: [
-                (id: "kept_the_stair", hours: (6, 18), activity: Round([("$desk", "idle_back"), ("$stair", "interact")])),
+                (id: "kept_the_gate", hours: (6, 18), activity: Round([("$gate", "idle_back"), ("$door", "interact")])),
             ],
         ),
         // A person with a post in the open: a round of it by day, the evening
@@ -1274,6 +1274,21 @@
             otherwise: Some("$post"),
             windows: [
                 (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+            ],
+        ),
+        // Fred (dialogue: magical_fred_frog) is by the pond by day, and at home
+        // with Theo from supper. Theo comes out to him in the afternoon.
+        "pond_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "by_the_pond", hours: (7, 19), activity: Round([("$post", "front"), ("$round", "interact")])),
+            ],
+        ),
+        "pond_house_day": (
+            otherwise: Some("$post"),
+            windows: [
+                (id: "out_to_the_pond", hours: (14, 16), activity: Visit("$pond"), remain: Some("$pond")),
+                (id: "kept_house", hours: (16, 14), activity: Round([("$post", "front"), ("$round", "interact")])),
             ],
         ),
         "counting_house_day": (
@@ -1862,12 +1877,37 @@
         "npc_castle_osgood": (
             domain: "castle_night_watch",
             dormant_brain: Some("walks_to_town"),
-            places: {"desk": "@kitchens_porter_desk", "stair": "@kitchens_stair_foot", "off": "@kitchens_guild_table"},
+            places: {"gate": "@castle_gate_post", "door": "@castle_gate_door", "off": "@kitchens_guild_table"},
         ),
         "npc_castle_dunmore": (
             domain: "castle_day_watch",
             dormant_brain: Some("walks_to_town"),
-            places: {"desk": "@kitchens_porter_desk", "stair": "@kitchens_stair_foot", "off": "@kitchens_guild_table"},
+            places: {"gate": "@castle_gate_post", "door": "@castle_gate_door", "off": "@kitchens_guild_table"},
+        ),
+        "npc_art_pablo_peckasso": (
+            domain: "early_post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_pablo_post", "round": "@art_pablo_round", "evening": "@art_pablo_evening", "home": "@art_pablo_evening"},
+        ),
+        "npc_art_rob_boss": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_rob_post", "round": "@art_rob_round", "evening": "@art_rob_evening", "home": "@art_rob_evening"},
+        ),
+        "npc_art_edgar_allan_crow": (
+            domain: "post_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@art_crow_post", "round": "@art_crow_round", "evening": "@art_crow_evening", "home": "@art_crow_evening"},
+        ),
+        "npc_frog_fred": (
+            domain: "pond_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@dell_fred_post", "round": "@dell_fred_round", "home": "@cottage_fred_evening"},
+        ),
+        "npc_toad_theo": (
+            domain: "pond_house_day",
+            dormant_brain: Some("walks_to_town"),
+            places: {"post": "@cottage_theo_post", "round": "@cottage_theo_round", "pond": "@dell_theo_visit"},
         ),
         "npc_evil_mudge": (
             domain: "complaints_day",

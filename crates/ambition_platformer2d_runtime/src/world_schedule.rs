@@ -383,6 +383,14 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 .after(ambition_platformer2d_actor::control::drive_commanded_moves)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
         );
+        // A traveler on a ladder: after the walk and the drive, because the
+        // ladder is the last word on where it goes.
+        app.add_systems(
+            sim,
+            ambition_platformer2d_actor::body::ladder::climb_ladders
+                .after(ambition_platformer2d_actor::control::drive_commanded_velocities)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
+        );
         // The cast half of the conversation break. It sits in a set the
         // conversation ordering vocabulary declares and this domain fills —
         // the temporal twin of the `ConversationCutBark` message port.

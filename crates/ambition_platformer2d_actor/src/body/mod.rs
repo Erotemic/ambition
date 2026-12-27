@@ -54,6 +54,7 @@ mod dismounted_rider;
 pub mod dormancy;
 pub mod errand;
 pub mod journey;
+pub mod ladder;
 pub mod follow;
 pub(crate) mod companion;
 pub mod condition;

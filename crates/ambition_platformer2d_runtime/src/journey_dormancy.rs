@@ -267,7 +267,7 @@ fn begin_leg(
     let (to, hop) = if room == record.room {
         (place_feet(spec, &record.place, at).ok_or("the room has no such place")?, None)
     } else {
-        let hop = routing.next_exit(rooms, &here, &record.room, record.via.as_deref())
+        let hop = routing.next_exit(rooms, &here, &record.room, record.via.as_deref(), at, 0)
             .ok_or("no route of rooms leads there")?;
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
     };

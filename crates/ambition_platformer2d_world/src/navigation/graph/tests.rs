@@ -939,6 +939,58 @@ fn a_body_walks_up_and_down_a_slope_between_two_floors() {
     assert_eq!(graph.next(low, high), NavNext::NoRoute, "control: no slope, no road up");
 }
 
+/// A stair beside a street is boarded only with up held (`Boarding::Up`). A body
+/// that wants to go up takes it, and a body that walks along the street does not.
+#[test]
+fn a_body_takes_the_stair_beside_a_street() {
+    let world = {
+        let mut stair = ae::SurfaceChain::open("stair", vec![Vec2::new(1000.0, FLOOR), Vec2::new(1700.0, FLOOR - 350.0)]);
+        stair.boarding = ae::Boarding::Up;
+        World::new("a stair", Vec2::new(4000.0, 3000.0), Vec2::ZERO, vec![
+            Block::solid("street", Vec2::new(0.0, FLOOR), Vec2::new(4000.0, 64.0)),
+            Block::solid("terrace", Vec2::new(1700.0, FLOOR - 350.0), Vec2::new(1000.0, 64.0)),
+        ]).with_chains(vec![stair])
+    };
+    let fixture = Fixture {
+        graph: NavGraph::build(&world, &walker(), normal_frame()).expect("an upright body has a graph"),
+        world,
+        body: walker(),
+    };
+    let (west, east, up) = (Vec2::new(600.0, FLOOR), Vec2::new(3000.0, FLOOR), Vec2::new(2200.0, FLOOR - 350.0));
+    fixture.travel(west, up).unwrap_or_else(|why| panic!("up the stair: {why}"));
+    fixture.travel(west, east).unwrap_or_else(|why| panic!("along the street: {why}"));
+}
+
+/// Two flights that turn back on a landing, as in the street of Math Town. A
+/// body goes up both, and it comes down both: on the landing it does not turn
+/// back up the flight it came down.
+#[test]
+fn a_body_goes_up_and_down_a_stair_with_two_flights() {
+    let p = |x: f32, rise: f32| Vec2::new(x, FLOOR - rise);
+    let flight = |name: &str, points: Vec<Vec2>| {
+        let mut chain = ae::SurfaceChain::open(name, points);
+        chain.boarding = ae::Boarding::Up;
+        chain
+    };
+    let world = World::new("two flights", Vec2::new(4000.0, 3000.0), Vec2::ZERO, vec![
+        Block::solid("street", Vec2::new(0.0, FLOOR), Vec2::new(4000.0, 64.0)),
+        Block::solid("terrace", Vec2::new(1760.0, FLOOR - 256.0), Vec2::new(1000.0, 160.0)),
+    ]).with_chains(vec![
+        flight("lower", vec![p(1440.0, 128.0), p(1504.0, 128.0), p(1760.0, 0.0)]),
+        flight("upper", vec![p(1472.0, 128.0), p(1760.0, 256.0)]),
+    ]);
+    let mut body = walker();
+    body.kinematics.canonical_size = Vec2::new(22.0, 78.0);
+    let fixture = Fixture {
+        graph: NavGraph::build(&world, &body, normal_frame()).expect("an upright body has a graph"),
+        world,
+        body,
+    };
+    let (street, terrace) = (p(600.0, 0.0), p(2200.0, 256.0));
+    fixture.travel(street, terrace).unwrap_or_else(|why| panic!("up: {why}"));
+    fixture.travel(terrace, street).unwrap_or_else(|why| panic!("down: {why}"));
+}
+
 #[test]
 fn a_compound_slope_exit_uses_the_native_support_of_each_footprint() {
     let high = FLOOR - 360.0;

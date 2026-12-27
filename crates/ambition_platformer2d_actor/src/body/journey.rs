@@ -513,7 +513,8 @@ pub fn drive_journeys(
             continue;
         }
         // A leg to the zone where the route to the room starts.
-        let Some(zone) = admission.next_exit(rooms, here, &journey.room, journey.via.as_deref()) else {
+        let feet = kinematics.pos + ae::Vec2::Y * (kinematics.canonical_size.y * 0.5);
+        let Some(zone) = admission.next_exit(rooms, here, &journey.room, journey.via.as_deref(), feet, journey.setbacks) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();
             continue;

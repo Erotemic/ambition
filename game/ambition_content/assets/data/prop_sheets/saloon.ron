@@ -7,7 +7,7 @@
     "saloon_wall_window_bay": (backdrop: true),
     "saloon_pilaster": (),
     "saloon_back_bar": (),
-    "saloon_bar_counter": (),
+    "saloon_bar_counter": (over: Actors),
     "saloon_till": (),
     "saloon_mirror": (),
     "saloon_bottles_rye": (),

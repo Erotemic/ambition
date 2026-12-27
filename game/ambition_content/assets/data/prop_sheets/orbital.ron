@@ -8,7 +8,7 @@
     "orbital_freight_stack": (),
     "orbital_consignment": (),
     "orbital_conveyor": (),
-    "orbital_customs_desk": (),
+    "orbital_customs_desk": (over: Actors),
     "orbital_manifest_board": (),
     "orbital_quarantine_gate": (),
     "orbital_spur_hatch": (),

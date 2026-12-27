@@ -61,7 +61,7 @@
     "castle_kitchen_sacks": (),
     "castle_kitchen_porter_desk": (),
     "castle_kitchen_keys": (),
-    "castle_kitchen_table": (),
+    "castle_kitchen_table": (over: Actors),
     "castle_kitchen_benches": (),
     "castle_kitchen_mugs": (),
     "castle_kitchen_notice": (),

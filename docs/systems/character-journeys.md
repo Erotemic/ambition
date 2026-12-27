@@ -20,6 +20,7 @@ starts it. See [NPC lives](npc-lives.md) for schedules and
 | The current activity | One owner of the body's `Visit` (`VisitOwner`) |
 | Movement | The body's own brain and navigation. A journey owns no movement |
 | A live crossing | `leave_through_zones`, the native road |
+| A ladder to an exit in the floor or the ceiling, and out of the shaft in the next room | `climb_ladders` (`body/ladder.rs`), in the kernel's climbing mode |
 | A dormant crossing | `CrossingAdmission`: the same locks and portals a live body meets |
 | Durable whereabouts | `AuthoredOccurrences`. No row means as authored |
 | Health and damage between rooms | `OccurrenceConditions`, by occurrence. No row means whole |

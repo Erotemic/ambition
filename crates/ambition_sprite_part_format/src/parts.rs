@@ -98,7 +98,16 @@ pub struct Published {
     /// that many characters share. [`Published::dressed`] makes the full table.
     #[serde(default)]
     pub worn: Option<Worn>,
+    /// Schema 11. The colours of this character's paint slots, for each track
+    /// that draws a part with a mask: `(track, paint)`.
+    #[serde(default)]
+    pub paints: Vec<(u16, Paint)>,
 }
+
+/// A colour for each of the three slots of a mask, in sRGB:
+/// `art = neutral + mask.r * paint[0] + mask.g * paint[1] + mask.b * paint[2]`,
+/// where `neutral` is premultiplied.
+pub type Paint = [(f32, f32, f32); 3];
 
 /// What a character takes from a shared table, its wardrobe. The draws that
 /// only this character has are in its `clips`. In those draws, and in `swap`,
@@ -167,6 +176,10 @@ pub struct PublishedPart {
     pub page: u16,
     pub rect: (u32, u32, u32, u32),
     pub pivot: (f32, f32),
+    /// Schema 11. The page and the rectangle of the mask of this part: how
+    /// much of each paint slot a texel has. It has the size of `rect`.
+    #[serde(default)]
+    pub mask: Option<(u16, (u32, u32, u32, u32))>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -244,6 +257,26 @@ fn opaque() -> f32 {
 }
 
 impl Published {
+    /// Check the masks and the paints.
+    pub fn validate_paint(&self) -> Result<(), String> {
+        if self.schema_version < 11 && (!self.paints.is_empty() || self.parts.iter().any(|part| part.mask.is_some())) {
+            return Err("a mask or a paint requires part schema 11".into());
+        }
+        for part in &self.parts {
+            let Some((page, rect)) = part.mask else { continue };
+            if usize::from(page) >= self.pages.len() || (rect.2, rect.3) != (part.rect.2, part.rect.3) {
+                return Err(format!("the mask of `{}` does not match its picture", part.name));
+            }
+        }
+        for (track, paint) in &self.paints {
+            let shown = |value: &f32| (0.0..=1.0).contains(value);
+            if usize::from(*track) >= self.tracks.len() || !paint.iter().all(|(r, g, b)| [r, g, b].into_iter().all(shown)) {
+                return Err(format!("the paint of track {track} is not valid"));
+            }
+        }
+        Ok(())
+    }
+
     /// Check that the schema supports each clip's tween mode.
     pub fn validate_tweens(&self) -> Result<(), String> {
         if self.schema_version >= 7 {

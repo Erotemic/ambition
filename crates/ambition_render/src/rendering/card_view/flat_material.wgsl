@@ -13,11 +13,18 @@ struct FlatCard {
     uv_axes: vec4<f32>,
     uv_origin: vec2<f32>,
     cutoff: f32,
+    // The colours of the paint slots, and the UV of the mask from the art's.
+    paint: array<vec4<f32>, 3>,
+    mask_uv: vec4<f32>,
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> card: FlatCard;
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var card_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var card_sampler: sampler;
+#ifdef CARD_PAINTED
+#import ambition_render::part_paint::part_painted
+@group(#{MATERIAL_BIND_GROUP}) @binding(3) var mask_texture: texture_2d<f32>;
+#endif
 
 struct CardVertex {
     @builtin(position) position: vec4<f32>,
@@ -45,7 +52,13 @@ fn vertex(vertex: Vertex) -> CardVertex {
 
 @fragment
 fn fragment(in: CardVertex) -> @location(0) vec4<f32> {
+#ifdef CARD_PAINTED
+    let mask = textureSample(mask_texture, card_sampler, in.uv * card.mask_uv.xy + card.mask_uv.zw);
+    let color = part_painted(textureSample(card_texture, card_sampler, in.uv), mask.rgb,
+        card.paint[0].rgb, card.paint[1].rgb, card.paint[2].rgb) * in.color;
+#else
     let color = textureSample(card_texture, card_sampler, in.uv) * in.color;
+#endif
 #ifdef CARD_OPAQUE
     return vec4<f32>(color.rgb, 1.0);
 #else ifdef CARD_MASK

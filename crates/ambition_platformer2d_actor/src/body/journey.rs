@@ -506,11 +506,15 @@ pub fn drive_journeys(
         }
         // On a leg in this room already: no new route search until it
         // settles (one search a leg, not one a tick). A request that changes
-        // the destination takes the leg away (`direction::take_over`).
-        if visit.is_some_and(|visit| visit.outcome == VisitOutcome::Pending)
-            && leaving.is_some_and(|leaving| here_spec.loading_zones.iter().any(|zone| zone.id == leaving.zone))
-        {
-            continue;
+        // the destination takes the leg away (`direction::take_over`). A leg
+        // that ends on a ladder settles at the zone, after the visit.
+        if let Some(zone) = leaving.and_then(|leaving| here_spec.loading_zones.iter().find(|zone| zone.id == leaving.zone)) {
+            if visit.is_some_and(|visit| {
+                visit.outcome == VisitOutcome::Pending
+                    || visit.outcome == VisitOutcome::Arrived && super::ladder::is_ladder_exit(&here_spec.world, zone)
+            }) {
+                continue;
+            }
         }
         // A leg to the zone where the route to the room starts.
         let feet = kinematics.pos + ae::Vec2::Y * (kinematics.canonical_size.y * 0.5);
@@ -522,7 +526,11 @@ pub fn drive_journeys(
         if leaving.is_some_and(|leaving| leaving.zone == zone) {
             continue;
         }
-        let Some(point) = zone_approach(here_spec, &zone, kinematics.pos, kinematics.canonical_size.y * 0.5) else {
+        let by_ladder = here_spec.loading_zones.iter().find(|candidate| candidate.id == zone).and_then(|exit| {
+            super::ladder::way_to(&here_spec.world, exit, kinematics.canonical_size * 0.5, journey.setbacks)
+        });
+        let approach = || zone_approach(here_spec, &zone, kinematics.pos, kinematics.canonical_size.y * 0.5);
+        let Some(point) = by_ladder.or_else(approach) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();
             continue;

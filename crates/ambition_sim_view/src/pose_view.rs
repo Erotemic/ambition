@@ -1193,7 +1193,7 @@ pub(crate) fn rebuild_body_pose_views(
             anim,
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
-            clip: crate::ClipRequest::with_pin(crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
+            clip: crate::ClipRequest::with_pin(crate::anim_index::held_charge_clip(charge, playback, crate::ClipRequest::combat_action(playback, anim_facts, legs, anim, free)
                 .or_else(|| crate::ClipRequest::movement_blink(anim, anim_facts))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
@@ -1265,11 +1265,7 @@ pub(crate) fn rebuild_body_pose_views(
                 // winding up looks different from one swinging. It goes AHEAD
                 // of the move's chain rather than replacing it, so a sheet that
                 // authors no charge row draws exactly what it drew before.
-                .map(|chain| match charge {
-                    Some(_) => chain.ahead_of(crate::SMASH_CHARGE_CLIP),
-                    None => chain,
-                })
-                .or_else(|| charge.map(|_| crate::ClipRequest::only(crate::SMASH_CHARGE_CLIP)))
+                )
                 .or_else(|| crate::anim_index::aim_over_legs(anim_facts.is_some_and(|f| f.aim_anim_active) && free, anim))
                 .or_else(|| crate::ClipRequest::air_jump(anim_facts, anim, free)), pinned, crouched(anim), Some(anim)),
             hit_flash_secs: combat.map_or(0.0, |c| c.hit_flash),

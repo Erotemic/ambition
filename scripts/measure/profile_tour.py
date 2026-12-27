@@ -83,6 +83,19 @@ def rows(bundle: Path, name: str) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+def crash(bundle: Path) -> str:
+    """The message of the first panic in the game's log, or nothing."""
+    path = bundle / "game-stderr-stamped.txt"
+    if not path.is_file():
+        return ""
+    lines = path.read_text(errors="replace").splitlines()
+    at = next((i for i, line in enumerate(lines) if "panicked at" in line), None)
+    if at is None:
+        return ""
+    message = re.sub(r"^\[[^]]*\]\s*", "", lines[at + 1]) if at + 1 < len(lines) else ""
+    return f"the game crashed: {message}"
+
+
 @dataclass
 class Result:
     name: str
@@ -118,7 +131,7 @@ def measure(bundle: Path) -> Result:
     events = rows(bundle, "world_events.csv")
     start = next((float(e["wall_s"]) for e in events if e["kind"] == "session-start"), None)
     if start is None:
-        result.problem = "no session started"
+        result.problem = crash(bundle) or "no session started"
         return result
     start += SETTLE_SECONDS
     play = [r for r in rows(bundle, "frame_times.csv") if float(r["wall_s"]) >= start and int(r["frames"]) > 0]
@@ -218,6 +231,12 @@ def main() -> int:
                 print("[tour] the first case made no profile, so the tour stops", file=sys.stderr)
                 return 1
             if bundle:
+                problem = measure(bundle).problem
+                if problem:
+                    print(f"[tour] {case.name}: {problem}; see {bundle}/game-stderr-stamped.txt", file=sys.stderr)
+                    if not bundles:
+                        print("[tour] the first case did not reach play, so the tour stops", file=sys.stderr)
+                        return 1
                 bundles.append(bundle)
     except KeyboardInterrupt:
         print("\n[tour] stopped; the finished cases are ranked below", file=sys.stderr)

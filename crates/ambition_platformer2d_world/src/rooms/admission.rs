@@ -36,13 +36,18 @@ impl JourneyRouting<'_> {
         })
     }
 
-    /// Walk to the departure ring first. The final link can still be shut.
+    /// The zone where a body with its feet at `feet` leaves `from` on the way to
+    /// `destination`. Walk to the departure ring first: the final link can still
+    /// be shut. When more than one exit leads to the next room, the body takes
+    /// the nearest one, and after `setbacks` failed legs the next one.
     pub fn next_exit(
         &self,
         rooms: &super::RoomSet,
         from: &super::LiveRoomDefinition,
         destination: &str,
         via: Option<&str>,
+        feet: ambition_platformer2d_core::Vec2,
+        setbacks: u8,
     ) -> Option<String> {
         let target = match via {
             Some(zone) => {
@@ -59,7 +64,29 @@ impl JourneyRouting<'_> {
             rooms.room_index_by_id(target)?,
             &self.admission,
         )?;
-        Some(route.first()?.zone.clone())
+        let first = route.first()?;
+        if first.dial.is_some() || first.zone.starts_with(super::BYWAY_ZONE_PREFIX) {
+            return Some(first.zone.clone());
+        }
+        let mut ways: Vec<(f32, &str)> = from
+            .exits()
+            .iter()
+            .filter(|exit| rooms.room_index_by_id(&exit.to_room) == Some(first.to))
+            .filter(|exit| !exit.zone.starts_with(super::BYWAY_ZONE_PREFIX))
+            // A shut exit is on the route only when there is no open one.
+            .filter(|exit| exit.zone == first.zone || self.admission.lets_through(&exit.zone))
+            .filter_map(|exit| {
+                let zone = from.spec().loading_zones.iter().find(|zone| zone.id == exit.zone)?;
+                let nearest = feet.clamp(zone.aabb.min, zone.aabb.max);
+                Some((feet.distance_squared(nearest), exit.zone.as_str()))
+            })
+            .collect();
+        ways.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)));
+        let zone = match ways.len() {
+            0 => first.zone.as_str(),
+            count => ways[usize::from(setbacks) % count].1,
+        };
+        Some(zone.to_owned())
     }
 
     /// Check the far room again at departure. A redial can change it during the walk.

@@ -1,0 +1,591 @@
+#![cfg(feature = "rl_sim")]
+//! A window of a resident's day happens on an ordinary day: the walk to it
+//! fits, the hour does not cut it, and a room that you open is under way.
+//! (`docs/planning/engine/resident-days-review.md`)
+
+use crate::common::{base, fixed_60hz_room_options};
+use ambition_app::rl_sim::AmbitionSim as _;
+use ambition_app::Platformer2dSimHarness;
+use ambition_platformer2d::actors::body::journey::Journeys;
+use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::lives::life::{Doing, Life, LifeLedger, Value};
+use ambition_platformer2d::lives::performance::PlayingItem;
+use ambition_platformer2d::lives::seating::FurnitureUse;
+use ambition_platformer2d::time::{DayClock, DayCycle};
+use bevy::prelude::{Entity, World};
+
+fn boot(room: &str, hour: f32) -> Platformer2dSimHarness {
+    Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(hour)).expect("the room boots")
+}
+
+fn hour(world: &World) -> f32 {
+    world.resource::<DayClock>().hour(world.resource::<DayCycle>())
+}
+
+/// Put the clock at `hour` of the same day.
+fn set_hour(world: &mut World, hour: f32) {
+    let cycle = *world.resource::<DayCycle>();
+    let day = world.resource::<DayClock>().day;
+    *world.resource_mut::<DayClock>() = DayClock { day, ..DayClock::at_hour(&cycle, hour) };
+}
+
+fn body_of(world: &mut World, character: &str) -> Option<Entity> {
+    world.query::<(Entity, &CharacterForm)>().iter(world).find(|(_, form)| form.id() == character).map(|(body, _)| body)
+}
+
+fn fact(world: &World, character: &str, window: &str) -> bool {
+    world.resource::<LifeLedger>().rows.get(character).and_then(|row| row.facts.get(window)) == Some(&Value::Bool(true))
+}
+
+fn state(world: &mut World, character: &str) -> String {
+    let life = body_of(world, character).and_then(|body| {
+        let at = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).map(|kin| kin.pos);
+        world.get::<Life>(body).map(|life| format!("at {at:?} {life:?}"))
+    });
+    let roads: Vec<_> = world.resource::<Journeys>().records.values().map(|journey| (&journey.room, &journey.place)).collect();
+    format!("{character}: {life:?}; journeys {roads:?}")
+}
+
+/// `character`'s window is done while Scout watches in `room`: the day starts
+/// at `from`, an hour before it opens, and the window closes at `until`.
+fn happens(room: &str, character: &str, window: &str, from: f32, until: f32) {
+    let mut sim = boot(room, from);
+    while hour(sim.world()) < until {
+        sim.step(base());
+        if fact(sim.world(), character, window) {
+            println!("{character} `{window}` at {:.2}", hour(sim.world()));
+            return;
+        }
+    }
+    panic!("`{window}` did not happen by {until}: {}", state(sim.world_mut(), character));
+}
+
+#[test]
+fn mutton_brings_purl_the_wool_while_her_stall_is_open() {
+    happens("hobford_downtown", "npc_valley_shepherd", "wool_to_purl", 7.0, 10.0);
+}
+
+#[test]
+fn rima_takes_merritt_his_bread() {
+    happens("frontier_capital_salvage", "npc_capital_vendor", "took_merritt_his_bread", 12.0, 15.0);
+}
+
+#[test]
+fn nell_has_a_roll_at_noon() {
+    happens("frontier_capital_market", "npc_capital_dispatcher", "had_a_roll", 11.0, 13.0);
+}
+
+#[test]
+fn purl_thanks_kit_before_he_goes_for_parts() {
+    happens("intro_hobford", "npc_hobford_purl", "thanked_kit", 9.0, 12.0);
+}
+
+#[test]
+fn rusk_delivers_the_flour() {
+    happens("hobford_plough", "npc_valley_miller", "delivered_flour", 9.0, 12.0);
+}
+
+/// Mutton has an hour or more by the inn's door, and he is in bed well
+/// before midnight.
+#[test]
+fn mutton_has_time_at_the_inn_and_goes_home_to_bed() {
+    let mut sim = boot("hobford_plough", 15.0);
+    while hour(sim.world()) < 18.0 && !fact(sim.world(), "npc_valley_shepherd", "by_the_inn_door") {
+        sim.step(base());
+    }
+    assert!(hour(sim.world()) < 18.0, "he is not at the inn at six: {}", state(sim.world_mut(), "npc_valley_shepherd"));
+    // His hour there passes.
+    set_hour(sim.world_mut(), 18.95);
+    sim.step_n(base(), 240);
+    crate::common::world::arrive_in(sim.app_mut(), "meadow_bothy");
+    while hour(sim.world()) < 22.5 {
+        sim.step(base());
+        if asleep(sim.world_mut(), "npc_valley_shepherd") {
+            return;
+        }
+    }
+    panic!("he is not in bed at 22:30: {}", state(sim.world_mut(), "npc_valley_shepherd"));
+}
+
+fn asleep(world: &mut World, character: &str) -> bool {
+    body_of(world, character).is_some_and(|body| {
+        world.get::<FurnitureUse>(body).is_some()
+            && world.get::<Life>(body).and_then(|life| life.claim.as_deref()).is_some_and(|bed| bed.contains("bed"))
+    })
+}
+
+/// A resident who lies down after midnight goes to bed again the same evening.
+#[test]
+fn kit_goes_to_bed_on_the_evening_after_a_night_that_began_past_midnight() {
+    for start in [20.0, 1.0] {
+        let mut sim = boot("hobford_rented_home", start);
+        if start < 5.0 {
+            for _ in 0..3600 {
+                sim.step(base());
+                if asleep(sim.world_mut(), "npc_hobford_kit") {
+                    break;
+                }
+            }
+            assert!(asleep(sim.world_mut(), "npc_hobford_kit"), "premise: {}", state(sim.world_mut(), "npc_hobford_kit"));
+            // The bed keeps its own time, so the night is lived to its end.
+            while hour(sim.world()) < 5.3 {
+                sim.step(base());
+            }
+            assert!(!asleep(sim.world_mut(), "npc_hobford_kit"), "premise: he is up at five");
+            set_hour(sim.world_mut(), 20.5);
+        }
+        while hour(sim.world()) < 21.75 {
+            sim.step(base());
+        }
+        assert!(asleep(sim.world_mut(), "npc_hobford_kit"),
+                "the day that began at {start}: {}", state(sim.world_mut(), "npc_hobford_kit"));
+    }
+}
+
+/// The door of the Drover's Rest opens on a band that is playing.
+#[test]
+fn the_band_is_at_its_instruments_when_the_door_opens() {
+    let mut sim = boot("hobford_plough", 19.0);
+    sim.step_n(base(), 30);
+    for player in ["npc_hobford_bard_mara", "npc_hobford_bard_roan"] {
+        let body = body_of(sim.world_mut(), player).expect("the player is in the inn");
+        assert!(sim.world().get::<FurnitureUse>(body).is_some(), "{}", state(sim.world_mut(), player));
+    }
+    // Goose comes from the river by the door.
+    let goose = body_of(sim.world_mut(), "npc_hobford_goose");
+    assert!(goose.is_none_or(|body| sim.world().get::<PlayingItem>(body).is_none()), "control: Goose is on the road");
+}
+
+/// Gherkin says his line at 11:52. Noon does not cut the visit short.
+#[test]
+fn an_hour_that_turns_does_not_say_the_greeting_twice() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+    let who = "npc_hobford_gherkin";
+    let mut sim = boot("hobford_plough", 11.1);
+    sim.world_mut().insert_resource(DormantJourneyPace(64));
+    let (mut said, mut speaking) = (0, false);
+    for _ in 0..14_000 {
+        if said == 0 {
+            set_hour(sim.world_mut(), 11.0 + 52.0 / 60.0);
+        }
+        sim.step(base());
+        let world = sim.world_mut();
+        let now = body_of(world, who).and_then(|body| world.get::<Life>(body)).is_some_and(|life| {
+            life.steps.first().is_some_and(|step| step.action.verb == "say") && matches!(life.doing, Doing::Holding { .. })
+        });
+        said += usize::from(now && !speaking);
+        speaking = now;
+        if hour(world) >= 12.6 {
+            break;
+        }
+    }
+    assert!(fact(sim.world(), who, "delivered_vegetables"), "{}", state(sim.world_mut(), who));
+    assert_eq!(said, 1, "the greeting is said once");
+}
+
+/// The Wet Whistle's trio plays from noon to midnight.
+#[test]
+fn the_trio_of_the_wet_whistle_plays_on_after_six_hours() {
+    let mut sim = boot("frontier_wet_whistle", 12.0);
+    let who = "npc_frontier_bassist";
+    let plays = |world: &mut World| {
+        body_of(world, who).filter(|body| world.get::<PlayingItem>(*body).is_some()).and_then(|body| world.get::<Life>(body))
+            .is_some_and(|life| matches!(life.doing, Doing::Holding { .. }))
+    };
+    for _ in 0..3600 {
+        sim.step(base());
+        if plays(sim.world_mut()) {
+            break;
+        }
+    }
+    assert!(plays(sim.world_mut()), "premise: {}", state(sim.world_mut(), who));
+    set_hour(sim.world_mut(), 19.5);
+    sim.step_n(base(), 120);
+    assert!(plays(sim.world_mut()), "{}", state(sim.world_mut(), who));
+}
+
+/// A rest that passes the evening finds the people of the town at home.
+#[test]
+fn a_rest_brings_the_travelers_home() {
+    use ambition_platformer2d::actors::body::journey::{canonical_occurrence, whereabouts_of, Whereabouts};
+    use ambition_platformer2d::platformer::lifecycle::{session_world_component, AuthoredOccurrences};
+    use ambition_platformer2d::time::ClockAdvanceRequest;
+    use ambition_platformer2d::world::rooms::RoomSet;
+
+    let mut sim = boot("hobford_rented_home", 17.5);
+    sim.step_n(base(), 30);
+    ambition_platformer2d::platformer::host_intents::write_host_intent(sim.world_mut(), ClockAdvanceRequest::Hours(5));
+    sim.step_n(base(), 5);
+    assert!(hour(sim.world()) > 22.0, "premise: the clock jumped");
+    let world = sim.world_mut();
+    for (who, home) in [("npc_hobford_purl", "@tailor_hearth"), ("npc_valley_miller", "@mill_kitchen")] {
+        let id = canonical_occurrence(world, who).expect("one placement");
+        let rooms = session_world_component::<RoomSet>(world).expect("rooms");
+        let room = rooms.anchor_room(home.trim_start_matches('@')).expect("a home").to_owned();
+        let at = whereabouts_of(world.resource::<AuthoredOccurrences>(), rooms, &id);
+        assert!(matches!(&at, Whereabouts::At { room: here, .. } if *here == room), "{who} is at {at:?}, not in {room}: {}", state(world, who));
+    }
+}
+
+/// The rows that `character` holds a pose in, and the places (to 20 px) where it
+/// does so, while the clock goes from `from` to `until` in `room`; and for how
+/// many seconds it holds one.
+fn at_work(room: &str, character: &str, from: f32, until: f32) -> (Vec<String>, Vec<i32>, f32) {
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    let mut sim = boot(room, from);
+    let (mut rows, mut places, mut ticks) = (Vec::new(), Vec::new(), 0);
+    while hour(sim.world()) < until {
+        sim.step(base());
+        let world = sim.world_mut();
+        let Some(body) = body_of(world, character) else { continue };
+        let Some(row) = world.get::<PinnedRow>(body).and_then(|pinned| pinned.rows.first().map(ToString::to_string)) else { continue };
+        let x = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("a body").pos.x;
+        ticks += 1;
+        if !rows.contains(&row) {
+            rows.push(row);
+        }
+        let place = (x / 20.0).round() as i32;
+        if !places.contains(&place) {
+            places.push(place);
+        }
+    }
+    (rows, places, ticks as f32 / 60.0)
+}
+
+/// Tuppence keeps her shop: she goes round it, and does a thing at each place.
+#[test]
+fn tuppence_goes_round_her_shop() {
+    let (rows, places, seconds) = at_work("intro_hobford", "npc_valley_trader", 8.0, 9.0);
+    assert!(rows.iter().any(|row| row == "interact") && rows.iter().any(|row| row == "idle_back"), "rows {rows:?}");
+    assert!(places.len() >= 2 && seconds > 20.0, "places {places:?}, {seconds} s");
+}
+
+/// Kit repairs for the whole of his morning.
+#[test]
+fn kit_works_until_noon() {
+    let (rows, _, seconds) = at_work("intro_hobford", "npc_hobford_kit", 9.0, 11.0);
+    assert!(seconds > 100.0, "{seconds} s at {rows:?}");
+}
+
+/// The clock runs from `from` to `until` in `room`. Then: which of `people` are
+/// still in it.
+fn still_out(room: &str, from: f32, until: f32, people: &[&str]) -> Vec<String> {
+    let mut sim = boot(room, from);
+    while hour(sim.world()) < until {
+        sim.step(base());
+    }
+    let world = sim.world_mut();
+    people.iter().filter_map(|who| body_of(world, who).map(|_| state(world, who))).collect()
+}
+
+/// At eleven at night the streets are empty.
+#[test]
+fn the_street_of_hobford_is_empty_at_eleven() {
+    let out = still_out("intro_hobford", 20.9, 23.0, &[
+        "npc_valley_trader", "npc_hobford_gherkin", "npc_hobford_agnes", "npc_hobford_kit", "npc_hobford_anvil",
+        "npc_hobford_purl", "npc_hobford_widdershins",
+    ]);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+const STREET_OF_MATH_TOWN: [&str; 6] =
+    ["npc_peggy", "npc_victor", "npc_data_lovelace", "npc_olivia", "npc_leib_knives", "npc_hypatia_prime"];
+
+#[test]
+fn the_street_of_math_town_is_empty_at_eleven() {
+    let out = still_out("math_town_street", 20.9, 23.0, &STREET_OF_MATH_TOWN);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+#[test]
+fn the_shops_of_the_capital_have_no_keeper_at_eleven() {
+    for (shop, keeper) in [
+        ("frontier_capital_lobby_arcade_grocer", "npc_capital_grocer"),
+        ("frontier_capital_lobby_arcade_clothier", "npc_capital_clothier"),
+        ("frontier_capital_lobby_arcade_metal_shop", "npc_capital_tinsmith"),
+        ("frontier_capital_lobby_arcade_corner_store", "npc_capital_shopkeeper"),
+        ("frontier_capital_lobby_ward_1_upper_shop", "npc_capital_bookseller"),
+        ("frontier_capital_lobby_rail_workers_artisan", "npc_capital_potter"),
+    ] {
+        let out = still_out(shop, 22.0, 23.0, &[keeper]);
+        assert!(out.is_empty(), "{shop}: {out:#?}");
+    }
+}
+
+/// `character` starts its day in `from` at `hour`. It comes to `place`, which is
+/// in `to`, in `hours` hours.
+fn comes_to(from: &str, character: &str, hour_of_day: f32, hours: f32, to: &str, place: &str) {
+    use ambition_platformer2d::platformer::lifecycle::session_world_component;
+    use ambition_platformer2d::world::rooms::RoomSet;
+
+    let mut sim = boot(from, hour_of_day);
+    sim.step_n(base(), 10);
+    if from != to {
+        crate::common::world::arrive_in(sim.app_mut(), to);
+    }
+    let rooms = session_world_component::<RoomSet>(sim.world()).expect("rooms");
+    assert_eq!(rooms.anchor_room(place), Some(to), "the place is in the room");
+    let anchor = rooms.rooms().iter().find(|room| room.id == to).and_then(|room| {
+        ambition_platformer2d::actors::body::place::place_named(room, &format!("@{place}"), Default::default())
+    }).expect("an anchor");
+    while hour(sim.world()) < hour_of_day + hours {
+        sim.step(base());
+        let world = sim.world_mut();
+        let Some(body) = body_of(world, character) else { continue };
+        let at = world.get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("a body").pos;
+        if (at.x - anchor.x).abs() < 24.0 {
+            println!("{character} at {place} at {:.2}", hour(world));
+            return;
+        }
+    }
+    panic!("{character} is not at {place}: {}", state(sim.world_mut(), character));
+}
+
+#[test]
+fn the_people_of_the_street_have_an_hour_at_the_cafe() {
+    comes_to("math_town_street", "npc_peggy", 10.0, 1.0, "math_cafe", "cafe_peggy");
+    comes_to("math_town_street", "npc_leib_knives", 12.0, 1.0, "math_cafe", "cafe_leib");
+    comes_to("math_town_street", "npc_hypatia_prime", 17.0, 1.0, "math_cafe", "cafe_hypatia");
+}
+
+/// It rains on Math Town: nobody walks in it.
+#[test]
+fn the_street_of_math_town_goes_in_from_the_rain() {
+    let mut save = ambition_platformer2d::persistence::save_data::AmbitionGameSaveData::default();
+    save.set_flag("region.weather_math_town.rain", true);
+    let options = fixed_60hz_room_options("math_town_street").with_start_hour(13.1).with_save(save);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the room boots");
+    while hour(sim.world()) < 14.0 {
+        sim.step(base());
+    }
+    let out: Vec<_> = STREET_OF_MATH_TOWN.iter().filter(|who| body_of(sim.world_mut(), who).is_some()).collect();
+    assert!(out.is_empty(), "{out:?} walk in the rain");
+}
+
+#[test]
+fn a_shopkeeper_of_the_capital_has_an_errand() {
+    comes_to("frontier_capital_lobby_arcade_clothier", "npc_capital_clothier", 9.0, 1.5,
+             "frontier_capital_lobby_arcade_corner_store", "capital_shopkeeper_across");
+    comes_to("frontier_capital_lobby_ward_1_upper_shop", "npc_capital_bookseller", 14.0, 1.8,
+             "frontier_capital_lobby_arcade_metal_shop", "capital_tinsmith_across");
+}
+
+/// One watchman keeps the stair of the castle by day and the other by night.
+#[test]
+fn the_castle_stair_has_two_watches() {
+    comes_to("castle_godwin_kitchens", "npc_castle_osgood", 18.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
+    comes_to("castle_godwin_kitchens", "npc_castle_dunmore", 6.0, 1.0, "castle_godwin_kitchens", "kitchens_porter_desk");
+}
+
+#[test]
+fn mudge_waits_at_the_complaints_office_in_its_hours() {
+    let (rows, _, seconds) = at_work("castle_godwin_complaints", "npc_evil_mudge", 10.0, 10.5);
+    assert!(seconds > 5.0, "{seconds} s at {rows:?}");
+    let out = still_out("castle_godwin_complaints", 17.0, 18.5, &["npc_evil_mudge"]);
+    assert!(out.is_empty(), "{out:#?}");
+}
+
+#[test]
+fn the_people_of_the_office_go_to_the_lecture() {
+    comes_to("business_associates_lobby", "npc_sybil_reception", 18.0, 1.5, "business_college_lecture_hall", "college_seat_reception");
+    let (rows, places, _) = at_work("business_associates_lobby", "npc_sybil_reception", 10.0, 10.5);
+    assert!(rows.len() >= 2 && places.len() >= 2, "{rows:?} at {places:?}");
+}
+
+/// Each scientist has a place for the night, and it is not the door of the lab.
+#[test]
+fn the_scientists_go_home_from_the_lab() {
+    comes_to("eureka_coil_lab", "npc_science_nikobolt", 18.0, 1.5, "eureka_observatory", "nikobolt_night");
+    comes_to("eureka_coil_lab", "npc_science_coulomba", 20.0, 1.5, "eureka_observatory", "coulomba_night");
+}
+
+/// Scout tells Rusk that Garrett is dead. Rusk brings his sister the flour, and
+/// she knows it when Scout comes to the inn.
+#[test]
+fn tallow_hears_of_garrett_from_her_brother() {
+    use crate::common::scenario::Scenario;
+
+    let mut scene = Scenario::in_room("hobford_plough");
+    let knows = |scene: &Scenario, who: &str| scene.holds(&format!("resident.knows {who} news.garrett_died"));
+    set_hour(scene.sim.world_mut(), 9.5);
+    scene.run("resident.learn npc_valley_miller news.garrett_died").unwrap();
+    assert!(knows(&scene, "npc_valley_miller") && !knows(&scene, "npc_valley_innkeeper"));
+    while hour(scene.sim.world()) < 12.0 && !knows(&scene, "npc_valley_innkeeper") {
+        scene.sim.step(base());
+    }
+    assert!(knows(&scene, "npc_valley_innkeeper"), "{}", state(scene.sim.world_mut(), "npc_valley_miller"));
+}
+
+/// Scout sits on a stool that no list names, and stands again.
+#[test]
+fn scout_sits_on_a_stool_that_no_list_names() {
+    let mut sim = boot("hobford_cottage", 12.0);
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
+    let half = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(scout).unwrap().size().y * 0.5;
+    sim.teleport_player((approach.x - 14.0, approach.y - half));
+    sim.step_n(base(), 8);
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 60);
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some(), "Scout sits");
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step_n(base(), 90);
+    assert!(sim.world().get::<FurnitureUse>(scout).is_none(), "Scout stands");
+}
+
+/// Each chair, bench and couch that has seat points, on a floor beside Scout: how
+/// many places of it Scout is offered.
+#[test]
+fn scout_is_offered_each_place_of_each_kind_of_seat() {
+    use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
+    use ambition_platformer2d::interaction_runtime::{InteractOperation, SeatOffer, SeatOffers};
+    use ambition_platformer2d::world::rooms::RoomSet;
+
+    const ROOM: &str = "hobford_cottage";
+    // Kind, its box in the rooms, its places. Jean is a dinosaur: her furniture is
+    // too high for Scout.
+    let kinds: [(&str, f32, f32, usize); 21] = [
+        ("western_bench", 96.0, 36.0, 2), ("math_hotel_desk_chair", 25.0, 49.0, 1), ("math_hotel_armchair", 54.0, 54.0, 1),
+        ("math_hotel_chair", 40.0, 46.0, 1), ("authority_office_chair", 34.0, 55.0, 1), ("math_cafe_chair", 23.0, 48.0, 1),
+        ("business_associates_sofa", 132.0, 40.0, 3), ("orbital_bench", 160.0, 40.0, 3), ("pond_cottage_log_seat", 37.0, 32.0, 1),
+        ("pond_cottage_armchair", 83.0, 76.0, 1), ("authority_bench", 100.0, 72.0, 2), ("hill_guild_chair", 32.0, 62.0, 1),
+        ("wolfenstein_bench", 174.0, 38.0, 4), ("automaton_cafe_chair_left", 20.0, 60.0, 1), ("automaton_cafe_chair_right", 20.0, 60.0, 1),
+        ("springtime_bench", 131.0, 36.0, 3), ("art_directors_chair", 48.0, 60.0, 1), ("court_bench", 161.0, 64.0, 3),
+        ("history_luanda_chair", 112.0, 88.0, 1), ("jean_kitchen_stool", 76.0, 68.0, 0), ("jean_parlour_sofa", 437.0, 126.0, 0),
+    ];
+    let mut sim = boot(ROOM, 12.0);
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (approach, _) = crate::hobford_table_gathering::stool_points(sim.world(), scout, "port_tavern_stool");
+    let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
+    let mut wrong = Vec::new();
+    for (kind, width, height, places) in kinds {
+        let world = sim.world_mut();
+        for mut set in world.query::<&mut RoomSet>().iter_mut(world) {
+            if set.room_index_by_id(ROOM).is_some() {
+                set.edit_room(ROOM, |room| {
+                    let mut seat = room.props[0].clone();
+                    seat.id = "a_seat".into();
+                    seat.name = "a_seat".into();
+                    seat.kind = kind.into();
+                    seat.size = Vec2::new(width, height);
+                    seat.pos = Vec2::new(500.0, approach.y - height * 0.5);
+                    seat.present_when = None;
+                    room.props = vec![seat];
+                }).unwrap();
+            }
+        }
+        crate::common::reseat_quietly(world);
+        let mut offered = std::collections::BTreeSet::new();
+        let mut x = 500.0 - width * 0.5;
+        while x <= 500.0 + width * 0.5 {
+            sim.teleport_player((x, approach.y - half));
+            sim.step_n(base(), 6);
+            if let Some(SeatOffer::Sit(choice)) = sim.world().resource::<SeatOffers>().0.get(&scout) {
+                if let InteractOperation::Sit(place) = choice.selected.operation {
+                    offered.insert(place);
+                }
+            }
+            x += 12.0;
+        }
+        println!("{kind}: {offered:?}");
+        if offered.len() != places {
+            wrong.push(format!("{kind}: {} of {places} places", offered.len()));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The clock runs until each of `people` is in the live room (`here`) or is
+/// out of it, or until `deadline`. Then: which of them are not so.
+fn wait_for(sim: &mut Platformer2dSimHarness, people: &[&str], here: bool, deadline: f32) -> Vec<String> {
+    let late = |sim: &mut Platformer2dSimHarness| -> Vec<String> {
+        let world = sim.world_mut();
+        people.iter().filter(|who| body_of(world, who).is_some() != here).map(|who| who.to_string()).collect()
+    };
+    while hour(sim.world()) < deadline && !late(sim).is_empty() {
+        sim.step_n(base(), 20);
+    }
+    late(sim).iter().map(|who| state(sim.world_mut(), who)).collect()
+}
+
+/// Each of `people` is at their post in `room` by day, leaves it in the evening
+/// and is not there at 23:00.
+fn a_post_by_day_and_a_roof_at_night(room: &str, people: &[&str]) {
+    // One whose placement is at home has an hour to come to the post.
+    let mut sim = boot(room, 9.0);
+    let away = wait_for(&mut sim, people, true, 10.0);
+    assert!(away.is_empty(), "{room} by day: {away:#?}");
+    set_hour(sim.world_mut(), 17.98);
+    let late = wait_for(&mut sim, people, false, 19.5);
+    assert!(late.is_empty(), "{room} in the evening: {late:#?}");
+    // The clock jumps from the evening to the night, so the walk home is in the
+    // hour after it.
+    set_hour(sim.world_mut(), 22.98);
+    while hour(sim.world()) < 23.3 {
+        sim.step_n(base(), 20);
+    }
+    let out = wait_for(&mut sim, people, false, 23.9);
+    assert!(out.is_empty(), "{room} at eleven: {out:#?}");
+}
+
+#[test]
+fn the_pirate_port_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("pirate_port_gate_plaza", &["npc_port_ines", "npc_port_tomas"]);
+    a_post_by_day_and_a_roof_at_night("pirate_port_waterfront", &["npc_port_agnes"]);
+    a_post_by_day_and_a_roof_at_night("pirate_port_docks", &["npc_port_jory", "npc_port_bram"]);
+    a_post_by_day_and_a_roof_at_night("pirate_wreckers_reef", &["npc_port_brine"]);
+}
+
+#[test]
+fn the_ninja_village_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("ninja_village_gate_shrine", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji"]);
+    a_post_by_day_and_a_roof_at_night("ninja_village_street", &["npc_village_daichi", "npc_village_ume"]);
+    a_post_by_day_and_a_roof_at_night("ninja_village_forest", &["npc_village_moriyama"]);
+    a_post_by_day_and_a_roof_at_night("ninja_bamboo_pass", &["npc_village_matsuda"]);
+}
+
+#[test]
+fn dry_dock_and_the_siding_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("frontier_landing_pad", &["npc_frontier_clerk"]);
+    a_post_by_day_and_a_roof_at_night("frontier_refinery", &["npc_frontier_foreman"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_row", &["npc_frontier_laundress"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_works", &["npc_frontier_crane_driver"]);
+    a_post_by_day_and_a_roof_at_night("frontier_clinker_yard", &["npc_frontier_yardmaster"]);
+    a_post_by_day_and_a_roof_at_night("frontier_siding_station", &["npc_frontier_station_agent"]);
+    a_post_by_day_and_a_roof_at_night("frontier_sprocket_row", &["npc_frontier_mechanic"]);
+}
+
+#[test]
+fn the_plaza_of_business_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("business_founders_plaza", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity"]);
+    a_post_by_day_and_a_roof_at_night("business_records_processing", &["npc_business_records_clerk"]);
+    a_post_by_day_and_a_roof_at_night("business_exchange_street", &["npc_business_justin_case"]);
+    a_post_by_day_and_a_roof_at_night("business_write_off", &["npc_business_ward_count"]);
+}
+
+#[test]
+fn brackenford_goes_in_at_night() {
+    a_post_by_day_and_a_roof_at_night("fantasy_brackenford", &["npc_fantasy_broker", "gnome_forager"]);
+}
+
+/// The company of the evening: they come in at the door, and they are there.
+#[test]
+fn the_towns_meet_in_the_evening() {
+    for (room, people) in [
+        ("pirate_port_tavern", &["npc_port_ines", "npc_port_tomas", "npc_port_agnes", "npc_port_jory", "npc_port_bram", "npc_port_brine"][..]),
+        ("ninja_village_tea_room", &["npc_village_sato", "npc_village_nagisa", "npc_village_kenji", "npc_village_daichi", "npc_village_ume", "npc_village_moriyama", "npc_village_matsuda"][..]),
+        ("frontier_wet_whistle", &["npc_frontier_clerk", "npc_frontier_foreman", "npc_frontier_laundress", "npc_frontier_crane_driver", "npc_frontier_yardmaster"][..]),
+        ("frontier_lie_down_inn", &["npc_frontier_station_agent", "npc_frontier_mechanic"][..]),
+        ("business_college_lecture_hall", &["npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity", "npc_business_records_clerk"][..]),
+        ("business_patent_office", &["npc_business_justin_case"][..]),
+        ("business_pawn_shop", &["npc_business_ward_count"][..]),
+        ("brackenford_inn", &["npc_fantasy_cooper", "gnome_tinker", "npc_fantasy_broker", "gnome_forager"][..]),
+    ] {
+        // The first shift ends at five and the second at six.
+        let mut sim = boot(room, 17.9);
+        let missing = wait_for(&mut sim, people, true, 20.5);
+        assert!(missing.is_empty(), "{room}: {missing:#?} did not come");
+    }
+}

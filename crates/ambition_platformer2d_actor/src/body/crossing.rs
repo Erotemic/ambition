@@ -134,7 +134,7 @@ pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
             return true;
         }
         let walls = collision.room(Some(&stamp)).and_then(|room| room.solids_for(body));
-        walls.as_deref().or(authored).is_some_and(|walls| ambition_platformer2d_world::rooms::body_fits(walls, at, size))
+        walls.as_deref().or(authored).is_some_and(|walls| ambition_platformer2d_world::rooms::body_walks_in(walls, at, size))
     };
     let feet = ambition_platformer2d_world::rooms::arrival_feet(nominal);
     let size = rider.size();
@@ -143,10 +143,13 @@ pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
     let at = match cohort.rides.mount_of(root).filter(|mount| moving.contains(mount)) {
         None => {
             let at = ae::Vec2::new(nominal.x, feet - size.y * 0.5);
-            if !fits(root, at, size) {
-                return None;
+            if collision.passes_solids(root) {
+                at
+            } else {
+                let walls = collision.room(Some(&stamp)).and_then(|room| room.solids_for(root));
+                walls.as_deref().or(authored)
+                    .and_then(|walls| ambition_platformer2d_world::rooms::walk_in_place(walls, at, size))?
             }
-            at
         }
         Some(mount) => {
             let (mountable, mount_body, unmirrored) = seats.mounts.get(mount).ok()?;
@@ -195,9 +198,11 @@ pub fn admit_dormant_arrival(
 ) -> Option<ae::Vec2> {
     let feet = ae::Vec2::new(nominal.x, ambition_platformer2d_world::rooms::arrival_feet(nominal));
     let at = feet - ae::Vec2::new(0.0, size.y * 0.5);
-    let fits = collision.passes_solids(body)
-        || authored.is_some_and(|walls| ambition_platformer2d_world::rooms::body_fits(walls, at, size));
-    fits.then_some(feet)
+    if collision.passes_solids(body) {
+        return Some(feet);
+    }
+    let stands = ambition_platformer2d_world::rooms::walk_in_place(authored?, at, size)?;
+    Some(feet + (stands - at))
 }
 
 /// Take the items `held` into live room `into` with their holders (XR1), and

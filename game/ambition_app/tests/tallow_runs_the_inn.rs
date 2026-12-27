@@ -35,7 +35,8 @@ fn tallow_tidies_the_common_room_then_returns_to_the_counter() {
         sim.step(base());
         let world = sim.world();
         let x = world.get::<BodyKinematics>(tallow).unwrap().pos.x;
-        walked |= x < last_x - 0.1;
+        // The room is under way when Scout comes in: she is at the table by now.
+        walked |= (x - last_x).abs() > 0.1;
         last_x = x;
         let tidying = world.get::<PinnedRow>(tallow)
             .is_some_and(|row| row.rows == ["tidy_surface"] && row.looping && row.elapsed > 0.2);

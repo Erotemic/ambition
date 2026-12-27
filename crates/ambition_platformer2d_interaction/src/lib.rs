@@ -363,18 +363,27 @@ impl InteractSelection {
 /// What the seats offer each body at the selection cut. The seats' owner
 /// rebuilds it each tick just before [`InteractSelectionSet`], and the
 /// selection reads it, so the selection names no part of the seats' owner.
-#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct SeatOffers(pub std::collections::HashMap<Entity, SeatOffer>);
 
+/// The free seat that a press takes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SeatChoice {
+    pub selected: InteractSelected,
+    /// The floor of a chair that no scene owns. It is ranked against the people in
+    /// reach. `None`: a place at a table, a bed or an instrument, which come first.
+    pub unlisted_at: Option<ambition_platformer2d_core::Vec2>,
+}
+
 /// One body's offer from the seats.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SeatOffer {
     /// The body sits. Its press is for this (`None` while it settles), and
     /// nothing else is offered to it.
     Seated(Option<InteractSelected>),
     /// The body can sit at a free seat in reach. A door the body stands in
     /// comes first.
-    Sit(InteractSelected),
+    Sit(SeatChoice),
 }
 
 /// The set that rebuilds [`InteractSelection`]. Its readers run after it.

@@ -81,6 +81,7 @@ links to.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the
   moveset observatory.
 - [`test-suite-rationalization.md`](test-suite-rationalization.md) — current owner of the test-suite reduction.
+- [`test-consolidation-worklist.md`](test-consolidation-worklist.md) — the tests inside the crates to delete or join, by crate.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
 - [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
 - [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.
@@ -312,6 +313,7 @@ links to.
 
 
 - [`engine/asset-preparation-and-residency.md`](engine/asset-preparation-and-residency.md)
+- [`engine/shared-part-paint.md`](engine/shared-part-paint.md)
   — current replacement review: selected rigs, multi-room parallax, readiness
   identity and retirement of derived part answers.
 - [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md)
@@ -435,8 +437,8 @@ links to.
 - [`engine/world-facts-observations-and-memory.md`](engine/world-facts-observations-and-memory.md)
 - [`engine/agentic-character-runtime.md`](engine/agentic-character-runtime.md)
 - [`engine/radiant-npc-planning.md`](engine/radiant-npc-planning.md) — selected HTN/utility comparison, authored NPC schedules, smart objects and offscreen persistence.
-- [`engine/resident-days-review.md`](engine/resident-days-review.md) — faults in the days of residents, and the towns that do not use them yet.
-- [`engine/sit-on-any-seat.md`](engine/sit-on-any-seat.md) — plan: any body that can sit uses any seat, from the art and with no list.
+- [`engine/resident-days-review.md`](engine/resident-days-review.md) — done: who has a day, and the parts that content uses little.
+- [`engine/sit-on-any-seat.md`](engine/sit-on-any-seat.md) — any body that can sit uses any seat, from the art and with no list. Open: more bodies that can sit, and the move into the engine.
 - [`engine/story-sequences.md`](engine/story-sequences.md) — authored scenes: roles, waits, skips and results.
 
 - [`engine/authored-gameplay-logic-and-orchestration.md`](engine/authored-gameplay-logic-and-orchestration.md)

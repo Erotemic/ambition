@@ -90,14 +90,17 @@ continue across days.
 ## Sitting at a table
 
 Place a named floor point at each stool and a focus point at the table.
-In `seats`, list each seat point and its focus by room name. The routine
-claims the seat, walks to its floor point, then uses `sit` for the duration
-in `holds`. A driven body can use Interact at a free seat. Use Interact
-again to stand. The same action keeps the seat occupied for both controllers.
+A prop is a seat when its sheet has the point `contact:seat`, and a couch when
+it also has `contact:seat_2` and more. The sitter turns to `contact:front` if
+the sheet has it. In `seats`, give a seat the table that its sitter looks at. A
+routine claims the seat by the name of the prop, walks to its floor point, then
+uses `sit` for the duration in `holds` or until its window ends. A driven body
+can use Interact at a free seat. Use Interact again to stand.
 
-In `seated_rows`, name the seated idle row for each supported form. The
-body uses `chair_sit_down` and `chair_stand_up` for the transitions.
-Author each transition at 0.6 seconds.
+A driven body can sit when its sheet has `chair_sit_down`, `chair_sit_idle` and
+`chair_stand_up`, and a seat landmark. For a resident, also name the seated idle row
+in `seated_rows`.
+
 The pose keeps the feet on the floor. Set the stool height to the seat
 contact of the character's pose. Check the contact in the room.
 

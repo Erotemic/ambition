@@ -1400,7 +1400,22 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
             // Start with the leading edge outside the grade at either end
             // of the follower's approach tolerance.
             let offset = direction * (half_width + ARRIVE_TOLERANCE);
-            let start = Vec2::new(a.clamp(frame.along(from) - offset), a.top);
+            let mut along = frame.along(from) - offset;
+            // Where a flight up starts on the same landing, a body keeps to the
+            // flight it came down. To go on down it starts behind the foot of
+            // that flight, where it stands on this one only.
+            for (foot, top) in pieces.iter().flat_map(|&(p, q)| [(p, q), (q, p)]) {
+                let behind_foot = frame.along(foot) - offset - direction;
+                if frame.below(to) > a.top
+                    && frame.below(top) < a.top - SLOPE_END_REACH
+                    && joins(a, foot)
+                    && (frame.along(top) - frame.along(foot)) * direction > 0.0
+                    && (behind_foot - along) * direction < 0.0
+                {
+                    along = behind_foot;
+                }
+            }
+            let start = Vec2::new(a.clamp(along), a.top);
             let onto = (half_width + 4.0).min(b.width() * 0.5);
             legs.push(NavLeg {
                 kind: NavLegKind::Slope,

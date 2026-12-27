@@ -74,8 +74,9 @@ impl InteractTargets<'_, '_> {
     /// The target `subject`'s press is for, and what it does to it: the first
     /// of [`interact_order`] over what the press reaches. `door` is the
     /// distance to the door the body stands in, if any, which keeps the press
-    /// from a body to talk to no nearer than it.
-    pub fn chosen(&self, subject: Entity, reach: &InteractReach, door: Option<f32>) -> Option<(Entity, InteractKind)> {
+    /// from a body to talk to no nearer than it. The last value is how far the
+    /// target is ([`InteractReach::preference`]).
+    pub fn chosen(&self, subject: Entity, reach: &InteractReach, door: Option<f32>) -> Option<(Entity, InteractKind, f32)> {
         let rooms = self.talkable.rooms();
         let candidate = |kind, center, entity| InteractCandidate {
             kind,
@@ -111,17 +112,24 @@ impl InteractTargets<'_, '_> {
                     .map(|preference| touched(InteractKind::Open, preference, entity))
             });
         let first = interact_order(talkers.chain(switches).chain(chests)).into_iter().next()?;
-        Some((first.id.1, first.kind))
+        Some((first.id.1, first.kind, first.preference))
     }
 }
+
+/// How much nearer than a person a chair must be to take the press: a stool at a
+/// dealer's table must not take the talk that starts the game.
+const PERSON_KEEPS_THE_PRESS: f32 = 16.0;
 
 /// Rebuild [`InteractSelection`] for every driven body, and for the
 /// controlled subject (the primary player on the startup frame).
 ///
 /// The precedence, stated here and nowhere else:
 /// A body inside a vehicle gets out, and reaches nothing else.
-/// A body in a chair stands up. A body at a seat point can sit unless it
-/// stands in a door. Other interactions use this order.
+/// A body in a chair stands up. A body that stands in a door is offered no
+/// seat. A place at a table, a bed and an instrument come before the rest. Any
+/// other chair comes after a switch and a chest, and it takes the press from a
+/// person only if it is nearer by [`PERSON_KEEPS_THE_PRESS`]. Other
+/// interactions use this order.
 /// 1. what the press reaches (a body, a switch, a chest: [`InteractTargets::chosen`]);
 /// 2. for a body that rides, the door it stands in, before getting off (the
 ///    one press would otherwise both leave and bail, and the mount stay
@@ -181,9 +189,8 @@ pub fn select_interactions(
         let reach = InteractReach::of(kin, step, frame, room, geometry.as_deref().and_then(|geometry| geometry.motion_for(body, room)));
         let door_zone = rooms.as_ref().and_then(|rooms| rooms.nearest_door_zone_under(body, reach.collision_box(), reach.pos()));
         let door = door_zone.map(|door| targets.door_preference(&reach, door));
-        let target = targets
-            .chosen(body, &reach, door)
-            .map(|(entity, kind)| InteractSelected { operation: kind.into(), target: Some(entity) });
+        let chosen = targets.chosen(body, &reach, door);
+        let target = chosen.map(|(entity, kind, _)| InteractSelected { operation: kind.into(), target: Some(entity) });
         let ride = || {
             let mount = ambition_mount::nearest_commandeerable(body, kin, &board, mounts.iter(), &[])?;
             Some(InteractSelected { operation: InteractOperation::Ride, target: Some(mount) })
@@ -211,9 +218,14 @@ pub fn select_interactions(
                 .or(Some(InteractSelected { operation: InteractOperation::Dismount, target: None }))
         } else {
             let seat = door.is_none().then_some(offer).flatten().and_then(|offer| match offer {
-                SeatOffer::Sit(selected) => Some(selected),
+                SeatOffer::Sit(choice) => Some(choice),
                 SeatOffer::Seated(_) => None,
-            });
+            }).filter(|choice| match (choice.unlisted_at, chosen) {
+                (Some(floor), Some((_, InteractKind::Talk, person))) =>
+                    reach.preference(floor.with_y(reach.pos().y)) + PERSON_KEEPS_THE_PRESS < person,
+                (Some(_), Some(_)) => false,
+                _ => true,
+            }).map(|choice| choice.selected);
             seat.or(target).or_else(ride).or_else(use_door)
         }
     };

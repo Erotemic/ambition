@@ -32,9 +32,14 @@
     "port_brig": (),
     // The flying ship that takes Charlie Beagle's party on.
     "port_sky_ship": (),
+    "port_sky_ship_flag": (),
     "port_sky_ship_near": (),
     // The poles and rope rails of the plaza's two high walks.
     "port_plaza_gantry": (),
+    // What holds up the gantry, the piers and the chandler's stair.
+    "port_dock_gantry": (),
+    "port_east_piles": (),
+    "port_chandler_steps": (),
     "port_brig_flag": (),
     "port_brig_pennants": (),
     "port_cove_entrance": (),

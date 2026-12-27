@@ -301,6 +301,7 @@ mod quality_change_keeps_each_character;
 mod registered_character_art_resolves;
 mod replay_fixture_regression;
 mod repro_walls;
+mod residents_keep_their_windows;
 mod resolved_combat_tuning;
 mod attack_clashes;
 mod rollback_contact;

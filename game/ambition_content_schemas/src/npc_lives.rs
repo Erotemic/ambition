@@ -276,10 +276,9 @@ impl NpcLives {
                 schedule.bind_places(|destination| {
                     let Some(role) = destination.strip_prefix('$') else { return };
                     assigned = true;
-                    match self.place_assignment(resident, role) {
-                        Some(assignment) if assignment.starts_with('@') && assignment.len() > 1 => *destination = assignment.to_owned(),
-                        Some(assignment) if self.places.contains_key(assignment) => destination.clone_from(&self.places[assignment].arrival),
-                        _ => problems.push(format!("lives.{resident}.places.{role} needs a place ID or anchor")),
+                    match self.arrival(resident, role) {
+                        Some(arrival) => *destination = arrival,
+                        None => problems.push(format!("lives.{resident}.places.{role} needs a place ID or anchor")),
                     }
                 });
                 schedule.bind_slots(|role, verb| {
@@ -307,9 +306,35 @@ impl NpcLives {
                     life.domain = domain;
                 }
                 result.domains.entry(life.domain.clone()).or_insert_with(|| schedule.lower());
+            } else if let Some(domain) = self.domains.get(&life.domain) {
+                // A hand-written domain names the places of a resident by role too.
+                let mut domain = domain.clone();
+                let mut assigned = false;
+                for primitive in domain.primitive.values_mut() {
+                    let Some(target) = &mut primitive.action.target else { continue };
+                    let Some(role) = target.strip_prefix('$') else { continue };
+                    assigned = true;
+                    match self.arrival(resident, role) {
+                        Some(arrival) => *target = arrival,
+                        None => problems.push(format!("lives.{resident}.places.{role} needs a place ID or anchor")),
+                    }
+                }
+                if assigned {
+                    life.domain = format!("{} [{resident}]", life.domain);
+                    result.domains.insert(life.domain.clone(), domain);
+                }
             }
         }
         result
+    }
+
+    /// The anchor where `resident` arrives at the place of this role.
+    fn arrival(&self, resident: &str, role: &str) -> Option<String> {
+        let assignment = self.place_assignment(resident, role)?;
+        if assignment.starts_with('@') {
+            return (assignment.len() > 1).then(|| assignment.to_owned());
+        }
+        self.places.get(assignment).map(|place| place.arrival.clone())
     }
 
     fn place_assignment(&self, resident: &str, role: &str) -> Option<&str> {
@@ -425,6 +450,19 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             if matches!(&window.activity, Activity::Sleep(slots) if slots.is_empty()) {
                 problems.push(format!("`schedules.{name}` needs a bed for `{}`", window.id));
             }
+            if let Activity::Round(stops) = &window.activity {
+                if stops.is_empty() || stops.iter().any(|(place, row)| place.trim().is_empty() || row.trim().is_empty())
+                    || !authored.holds.get(schedule::TEND).is_some_and(|hours| *hours > 0.0)
+                {
+                    problems.push(format!("`schedules.{name}` needs places, a row at each, and a `tend` hold for `{}`", window.id));
+                }
+                if window.then.is_some() || window.remain.is_some() {
+                    problems.push(format!("`schedules.{name}`: the round `{}` has no end, so nothing comes after it", window.id));
+                }
+            }
+            if window.lasts && !matches!(&window.activity, Activity::Work(_) | Activity::Sit(_)) {
+                problems.push(format!("`schedules.{name}`: only work or a seat lasts to the end of `{}`", window.id));
+            }
             if !matches!(&window.activity, Activity::Visit(_)) && (window.greeting.is_some() || window.linger.is_some()) {
                 problems.push(format!("`schedules.{name}` uses a greeting or a hold outside a visit"));
             }
@@ -479,7 +517,9 @@ fn problems(authored: &NpcLives) -> Vec<String> {
     }
     for (character, life) in &lives.lives {
         let Some(domain) = lives.domains.get(&life.domain) else { continue };
-        for (verb, row) in &life.activity_rows {
+        for (key, row) in &life.activity_rows {
+            // A verb, or one task of the domain (a stop of a round).
+            let verb = domain.primitive.get(key).map_or(key, |task| &task.action.verb);
             let timed = lives.holds.get(verb).is_some_and(|hours| *hours > 0.0);
             let used = domain.primitive.values().any(|task| task.action.verb == *verb);
             if !timed || !used || row.trim().is_empty() {

@@ -463,7 +463,10 @@ fn scout_falls_onto_the_freight_and_wakes_in_the_workshop() {
     drop(bay);
     let mut inn = room_with("frontier_lie_down_inn", after.clone());
     inn.step_n(crate::common::base(), 30);
-    assert_eq!(cast(&mut inn), ["npc_frontier_innkeeper"]);
+    // The people of the siding come in for the evening.
+    let guests = cast(&mut inn);
+    assert!(guests.iter().any(|who| who == "npc_frontier_innkeeper"), "{guests:?}");
+    assert!(!guests.iter().any(|who| who == "npc_alice" || who == "npc_bob"), "{guests:?}");
     drop(inn);
 
     // The line is closed: its train stands at Halfway Siding, and Abel stands

@@ -147,7 +147,8 @@ pub struct LifeSpec {
     pub lines: BTreeMap<String, String>,
     /// Facts read from the world when the body plans, by fact name.
     pub observes: BTreeMap<String, Observation>,
-    /// Animation rows for this body's timed activities.
+    /// Animation rows for this body's timed activities, by task or by verb. The
+    /// row of the task is used first.
     pub activity_rows: BTreeMap<String, String>,
     /// The end hour for tasks that must finish at the close of their window.
     pub activity_ends: BTreeMap<String, i64>,
@@ -165,12 +166,20 @@ impl LifeBook {
         clock: &ambition_time::DayClock,
         cycle: &ambition_time::DayCycle,
     ) -> Option<(&'a str, f32, bool)> {
-        let verb = &life.steps.first()?.action.verb;
-        let row = self.lives.get(character)?.activity_rows.get(verb)?;
+        let step = life.steps.first()?;
+        let verb = &step.action.verb;
+        let spec = self.lives.get(character)?;
+        let row = spec.activity_rows.get(&step.task).or_else(|| spec.activity_rows.get(verb))?;
         let now = day_seconds(clock, cycle);
         match life.doing {
             Doing::Holding { until } if now < until => {
-                let length = hold_seconds(*self.holds.get(verb)?, cycle);
+                // A task that lasts to the end of its window has no length of
+                // its own: its row loops from the same time a day before.
+                let length = if spec.activity_ends.contains_key(&step.task) {
+                    f64::from(cycle.day_length_s)
+                } else {
+                    hold_seconds(*self.holds.get(verb)?, cycle)
+                };
                 Some((row, (now - until + length).max(0.0) as f32, true))
             }
             _ => None,
@@ -283,7 +292,8 @@ pub struct Life {
     /// that cut the last plan short ("the bench was taken"). `None` for a
     /// plan of a new hour, or one made because something seen changed.
     pub because: Option<LifeStop>,
-    /// Taken from the ledger, and the hours away not yet caught up.
+    /// The body came with its room: the hour it is in, and the hours away,
+    /// are not yet caught up.
     pub returning: bool,
     /// Where the body is to be put, once (the last place its schedule sent it
     /// while it was away).
@@ -451,7 +461,18 @@ pub fn attach_lives(
             if !life_is_active(spec, save.as_deref()) || specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
                 continue;
             }
-            let life = ledger.rows.get(worn.id()).map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
+            let row = ledger.rows.get(worn.id());
+            let mut life = row.map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
+            // A room that opens has its residents where their hour has them.
+            // A life that a story flag turns on can start in a live room:
+            // that body walks.
+            let story_starts_it = (spec.active_after_flag.is_some() && row.is_none())
+                || spec.away_between.as_ref().is_some_and(|(left, _)| save.as_deref().is_some_and(|save| save.data().flag(left)));
+            life.returning = !story_starts_it || (row.is_some() && spec.retrospective);
+            if !life.returning {
+                // It plans on its first look, whatever hour it last planned in.
+                life.stopped = Some(LifeStop::Interrupted(DIRECTION.into()));
+            }
             commands.entity(body).insert(life);
             if let Some(look) = &spec.wears {
                 commands.entity(body).insert(ambition_characters::actor::WornSkin(look.as_str().into()));
@@ -663,6 +684,11 @@ pub fn start_dormant_lives(world: &mut World) {
             world.resource_mut::<LifeLedger>().dormant_deferred.remove(&name);
         }
         if live.contains(&id) {
+            // A live body plans for itself. One that walks out of its room on a
+            // journey plans here, when it gets there.
+            if world.resource::<Journeys>().records.contains_key(&id) {
+                world.resource_mut::<LifeLedger>().dormant_deferred.insert(name, id);
+            }
             continue;
         }
         if world.resource::<Journeys>().records.contains_key(&id) {
@@ -741,6 +767,8 @@ struct Look<'a> {
     here: ae::Vec2,
     /// The feet of a body that can use a prop, and whether the body is still.
     ready: Option<(ae::Vec2, bool)>,
+    /// The body is off the floor: it was just put at its place.
+    falls: bool,
     chair: Option<&'a FurnitureUse>,
     playing: Option<&'a crate::performance::PlayingItem>,
     /// Where a speech bubble over the body goes.
@@ -867,6 +895,7 @@ pub(crate) fn live_lives(
         let journeying = journey.is_some_and(|journey| journey.outcome == ambition_platformer2d_actor::body::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
         let committed = ledger.expeditions.commits(&character);
+        let falls = seat_body.as_ref().is_some_and(|seat| seat.falls());
         let ready = seat_body.and_then(|seat| seat.routine_ready());
         let look = Look {
             body,
@@ -876,6 +905,7 @@ pub(crate) fn live_lives(
             social: social.as_deref().map(|book| (book, &*witnesses, character.as_str())),
             here: kinematics.pos,
             ready,
+            falls,
             chair,
             playing,
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
@@ -899,9 +929,13 @@ pub(crate) fn live_lives(
             stop(&mut life, LifeStop::Interrupted(JOURNEY.into()));
         }
         if life.returning {
-            catch_up(&mut commands, &mut life, &book, &mut facts, &look, &specs, clock.day, hour);
+            catch_up(&mut commands, &mut life, &book, &mut facts, &look, &specs, &contacts, clock.day, hour);
             life.returning = false;
             life.planned_in = Some((clock.day, hour));
+            // Its next step is done from the place it is put at.
+            if life.put_at.is_some() {
+                continue;
+            }
         }
         if binding.is_some_and(|binding| binding.is_provoked()) {
             if !life.steps.is_empty() || life.claim.is_some() {
@@ -939,7 +973,8 @@ pub(crate) fn live_lives(
             stop(&mut life, LifeStop::Taken(slot));
         }
         let domain_changed = look.spec.is_some_and(|spec| spec.domain != life.domain);
-        let new_hour = (life.planned_in != Some((clock.day, hour)) || domain_changed) && life.doing != Doing::Sitting && playing.is_none();
+        let new_hour = (life.planned_in != Some((clock.day, hour)) || domain_changed) && life.doing != Doing::Sitting && playing.is_none()
+            && !finishes_first(&life, &book, look.spec, now);
         let seen_change = life.doing == Doing::Idle
             && look.spec.is_some_and(|spec| {
                 spec.observes
@@ -958,9 +993,7 @@ pub(crate) fn live_lives(
             });
         if new_hour || seen_change || gives_up {
             if new_hour {
-                let hour_start = hold_seconds(hour as f32, &cycle)
-                    + f64::from(clock.day) * f64::from(cycle.day_length_s);
-                if matches!(life.doing, Doing::Holding { until } if until <= hour_start)
+                if matches!(life.doing, Doing::Holding { until } if until <= now)
                     && life.steps.first().is_some_and(|step| {
                         if step.action.verb != WORK {
                             return true;
@@ -1117,6 +1150,7 @@ fn catch_up(
     facts: &mut RoomFacts,
     look: &Look,
     specs: &LiveRoomSpecs,
+    contacts: &PropContacts,
     day: u32,
     hour: i64,
 ) {
@@ -1125,6 +1159,22 @@ fn catch_up(
             begin_day(life, look.spec);
         }
         replan(commands, life, book, facts, look, day.into(), hour);
+        // The hour was under way before the room opened: the body is where
+        // its walks in this room end. The claim and the seat follow on the
+        // next ticks, behind the room's fade.
+        let mut reached = None;
+        while let Some(place) = life.steps.first().filter(|step| step.action.verb == GO_TO)
+            .and_then(|step| step.action.target.as_deref())
+            .filter(|target| match target.strip_prefix('@') {
+                Some(anchor) => look.rooms.and_then(|rooms| rooms.anchor_room(anchor)) == look.place.as_deref(),
+                None => elsewhere(target, look.place.as_deref()).is_none(),
+            })
+            .and_then(|target| place_to_stand(contacts, specs.spec_of(look.body)?, target, look.here))
+        {
+            reached = Some(place);
+            finish_step(life, book);
+        }
+        life.put_at = reached.filter(|place| *place != look.here);
         return;
     }
     let Some(domain) = book.domains.get(&life.domain).cloned() else { return };
@@ -1365,6 +1415,13 @@ fn finish_step(life: &mut Life, book: &LifeBook) {
     life.doing = if life.steps.is_empty() { Doing::Idle } else { Doing::Starting };
 }
 
+/// Where a body that is sent to `target` in `room` stands: the approach of a
+/// seat or of a prop, or the place of that name.
+fn place_to_stand(contacts: &PropContacts, room: &RoomSpec, target: &str, here: ae::Vec2) -> Option<ae::Vec2> {
+    contacts.named(room, target).and_then(|prop| prop.point("contact:approach"))
+        .or_else(|| ambition_platformer2d_actor::body::place::place_named(room, target, here))
+}
+
 fn work_points(contacts: &PropContacts, room: Option<&RoomSpec>, target: &str) -> Option<(ae::Vec2, ae::Vec2)> {
     let prop = contacts.named(room?, target)?;
     Some((prop.point("contact:approach")?, prop.point("contact:work")?))
@@ -1416,6 +1473,7 @@ fn carry_out(
         };
         match life.doing.clone() {
             Doing::Idle => return Carried::Waits,
+            Doing::Starting if look.falls && matches!(step.action.verb.as_str(), SIT | SLEEP | PLAY | WORK) => return Carried::Waits,
             Doing::Starting if journey_target.is_some() => {
                 let Some((room, place)) = journey_target else { return Carried::Waits };
                 // The journey there was refused: a failed step. The journey
@@ -1440,14 +1498,7 @@ fn carry_out(
                 return Carried::Waits;
             }
             Doing::Starting if step.action.verb == GO_TO => {
-                let Some(place) = specs.spec_of(body).and_then(|room| {
-                    if let Some(focus) = book.seats.get(&room.id).and_then(|slots| slots.get(&target)) {
-                        seating::seat_place(contacts, room, &target, focus).map(|seat| seat.floor)
-                    } else {
-                        contacts.named(room, &target).and_then(|prop| prop.point("contact:approach"))
-                            .or_else(|| ambition_platformer2d_actor::body::place::place_named(room, &target, look.here))
-                    }
-                }) else {
+                let Some(place) = specs.spec_of(body).and_then(|room| place_to_stand(contacts, room, &target, look.here)) else {
                     stop(life, LifeStop::NoPlace(target));
                     return Carried::Waits;
                 };
@@ -1576,8 +1627,7 @@ fn carry_out(
                         performance?;
                         crate::performance::seated_place(contacts, room, seat)
                     } else if posture == Posture::Chair {
-                        let focus = book.seats.get(&room.id)?.get(seat)?;
-                        seating::seat_place(contacts, room, seat, focus)
+                        seating::seat_place(contacts, book, room, seat)
                     } else {
                         seating::bed_place(contacts, room, seat)
                     }
@@ -1627,7 +1677,8 @@ fn carry_out(
                     }
                 } else {
                     face_point(commands, body, floor, work);
-                    if hold(life, book, cycle, now, WORK) {
+                    if let Some(length) = activity_length(book, cycle, now, look, &step.task, WORK).filter(|length| *length > 0.0) {
+                        life.doing = Doing::Holding { until: now + length };
                         return Carried::Waits;
                     }
                 }
@@ -1641,6 +1692,12 @@ fn carry_out(
                 }
                 let verb = step.action.verb.clone();
                 if hold(life, book, cycle, now, &verb) {
+                    // At a prop it turns to the thing that it works on.
+                    if let Some((floor, work)) = work_points(contacts, specs.spec_of(body), &target)
+                        .filter(|(floor, _)| look.ready.is_some_and(|(feet, _)| in_reach(feet, *floor)))
+                    {
+                        face_point(commands, body, floor, work);
+                    }
                     return Carried::Waits;
                 }
                 finish_step(life, book);
@@ -1702,15 +1759,15 @@ fn carry_out(
     Carried::Waits
 }
 
+/// How long a task lasts: to the end of its window if it has one, or for the
+/// hours that the book gives the verb.
 fn activity_length(
     book: &LifeBook, cycle: &ambition_time::DayCycle, now: f64, look: &Look, task: &str, verb: &str,
 ) -> Option<f64> {
     let hours = book.holds.get(verb).copied().filter(|length| length.is_finite() && *length > 0.0)?;
-    let duration = hold_seconds(hours, cycle);
-    let Some(end) = look.spec.and_then(|spec| spec.activity_ends.get(task)) else { return Some(duration) };
+    let Some(end) = look.spec.and_then(|spec| spec.activity_ends.get(task)) else { return Some(hold_seconds(hours, cycle)) };
     let day = f64::from(cycle.day_length_s);
-    let remaining = (hold_seconds(*end as f32, cycle) - now.rem_euclid(day)).rem_euclid(day);
-    Some(duration.min(remaining))
+    Some((hold_seconds(*end as f32, cycle) - now.rem_euclid(day)).rem_euclid(day))
 }
 
 /// Hold the body at its task for the hours the book gives `verb`. False when
@@ -1722,6 +1779,25 @@ fn hold(life: &mut Life, book: &LifeBook, cycle: &ambition_time::DayCycle, now: 
     }
     life.doing = Doing::Holding { until: now + hold_seconds(hours, cycle) };
     true
+}
+
+/// The longest hold (hours) that a new hour lets a body finish.
+const SHORT_HOLD_H: f32 = 0.5;
+
+/// A new hour does not cut a short task: the greeting and the use at the end of
+/// a visit are one act, and its fact is set by the last of them. A task that
+/// has the end of its window (`activity_ends`) keeps its own time too.
+fn finishes_first(life: &Life, book: &LifeBook, spec: Option<&LifeSpec>, now: f64) -> bool {
+    let short = |step: Option<&Step>| step.is_some_and(|step| {
+        book.holds.get(&step.action.verb).is_some_and(|hours| *hours > 0.0 && *hours <= SHORT_HOLD_H)
+    });
+    match life.doing {
+        Doing::Holding { until } if now < until => short(life.steps.first())
+            || life.steps.first().is_some_and(|step| spec.is_some_and(|spec| spec.activity_ends.contains_key(&step.task))),
+        Doing::Holding { .. } => short(life.steps.get(1)),
+        Doing::Starting => short(life.steps.first()),
+        _ => false,
+    }
 }
 
 fn hold_seconds(hours: f32, cycle: &ambition_time::DayCycle) -> f64 {
@@ -2063,6 +2139,7 @@ mod tests {
             social: None,
             here: ae::Vec2::ZERO,
             ready: None,
+            falls: false,
             chair: None, playing: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,
@@ -2142,6 +2219,7 @@ mod tests {
                 social: None,
                 here: ae::Vec2::ZERO,
                 ready: None,
+                falls: false,
                 chair: None, playing: None,
                 speaks_at: ae::Vec2::ZERO,
                 visit: None,
@@ -2251,6 +2329,7 @@ mod tests {
             social: None,
             here: ae::Vec2::ZERO,
             ready: None,
+            falls: false,
             chair: None, playing: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,

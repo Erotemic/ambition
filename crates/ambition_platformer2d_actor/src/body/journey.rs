@@ -42,6 +42,8 @@ pub struct Journey {
     pub via: Option<String>,
     /// The group commitment that can change this journey.
     pub commitment: Option<String>,
+    /// It leads the player there, and waits for them (`body/lead.rs`).
+    pub guides: bool,
     pub outcome: JourneyOutcome,
     /// Legs that failed since the last one the body completed. A failed leg
     /// is a setback, not the end: the body tries it again after a wait, and
@@ -61,7 +63,7 @@ const BLOCKED_WAIT_TICKS: u32 = 600;
 
 impl Journey {
     pub fn to(room: impl Into<String>, place: impl Into<String>, brain: impl Into<String>) -> Self {
-        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, via: None, commitment: None, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
+        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, via: None, commitment: None, guides: false, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
     }
 
     /// Pending, and its last legs failed: something stands in the way now (a
@@ -84,7 +86,7 @@ impl Journey {
             JourneyOutcome::Refused(why) => 2 + why as u64,
         };
         let named = ae::snapshot::checksum_bytes(
-            format!("{}/{}/{}/{:?}/{:?}/{:?}", self.room, self.place, self.brain, self.arrival_fact, self.commitment, self.via).as_bytes(),
+            format!("{}/{}/{}/{:?}/{:?}/{:?}/{}", self.room, self.place, self.brain, self.arrival_fact, self.commitment, self.via, self.guides).as_bytes(),
         );
         ae::navigation::mix(named ^ outcome.rotate_left(48) ^ (u64::from(self.setbacks) << 40) ^ u64::from(self.wait))
     }
@@ -134,6 +136,7 @@ pub struct JourneyRecord {
     pub arrival_fact: Option<String>,
     pub via: Option<String>,
     pub commitment: Option<String>,
+    pub guides: bool,
     /// The traveler's top walking speed (px/s), for the dormant estimate.
     pub speed: f32,
     /// Last live body dimensions. A traveler first sent while absent has no measurement.
@@ -230,6 +233,7 @@ impl Journeys {
             ae::snapshot::put_str(&mut bytes, record.arrival_fact.as_deref().unwrap_or(""));
             ae::snapshot::put_str(&mut bytes, record.via.as_deref().unwrap_or(""));
             ae::snapshot::put_str(&mut bytes, record.commitment.as_deref().unwrap_or(""));
+            ae::snapshot::put_bool(&mut bytes, record.guides);
             bytes.extend(record.speed.to_bits().to_le_bytes());
             ae::snapshot::put_bool(&mut bytes, record.size.is_some());
             if let Some(size) = record.size {
@@ -546,6 +550,7 @@ fn record_of(
         arrival_fact: journey.arrival_fact.clone(),
         via: journey.via.clone(),
         commitment: journey.commitment.clone(),
+        guides: journey.guides,
         size,
         speed: brain.and_then(ambition_characters::brain::Brain::travel_pace).map_or(top, |pace| pace.min(top)),
         dormant: None,
@@ -626,6 +631,7 @@ pub fn resume_journeys(
         journey.arrival_fact = record.arrival_fact.clone();
         journey.via = record.via.clone();
         journey.commitment = record.commitment.clone();
+        journey.guides = record.guides;
         commands.entity(body).insert((journey, ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts));
         commands.queue(super::direction::bind_direction_of(body));
         brains.write(super::brain_command::BrainCommand::use_preset(
@@ -687,6 +693,8 @@ pub struct SavedJourney {
     pub via: Option<String>,
     #[serde(default)]
     pub commitment: Option<String>,
+    #[serde(default)]
+    pub guides: bool,
     /// The top walking speed, in whole px/s.
     pub speed: u32,
     #[serde(default)]
@@ -702,6 +710,7 @@ ambition_persistence::canonical_encoding!(SavedJourney {
     arrival_fact,
     via,
     commitment,
+    guides,
     speed,
     size_bits,
     leg
@@ -770,6 +779,7 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
             arrival_fact: record.arrival_fact.clone(),
             via: record.via.clone(),
             commitment: record.commitment.clone(),
+            guides: record.guides,
             speed: record.speed.max(0.0).round() as u32,
             size_bits: record.size.map(|size| (size.x.to_bits(), size.y.to_bits())),
             leg: record.dormant.as_ref().map(SavedDormantLeg::from_leg),
@@ -808,6 +818,7 @@ pub fn restore_journeys(
                 arrival_fact: row.arrival_fact,
                 via: row.via,
                 commitment: row.commitment,
+                guides: row.guides,
                 speed: row.speed as f32,
                 size: row.size_bits.map(|(x, y)| ae::Vec2::new(f32::from_bits(x), f32::from_bits(y)))
                     .filter(|size| size.is_finite() && size.min_element() > 0.0),
@@ -950,6 +961,7 @@ pub fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journey: Jour
         arrival_fact: journey.arrival_fact,
         via: journey.via,
         commitment: journey.commitment,
+        guides: journey.guides,
         speed,
         size: journeys.records.get(&id).and_then(|kept| kept.size),
         // A new destination starts a new leg from where the traveler is.

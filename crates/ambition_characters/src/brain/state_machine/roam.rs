@@ -104,6 +104,7 @@ pub(super) fn tick_roam(cfg: &RoamCfg, state: &mut RoamState, snapshot: &BrainSn
     let at_play = playful(cfg, state.picks);
     let catch_up = advice.catch_up_speed.min(snapshot.max_run_speed);
     let pace = |far: bool| match (at_play, far) {
+        _ if advice.lead_pace.is_some() => advice.lead_pace.unwrap_or_default(),
         // At play the body runs, and the follower slows it at the point.
         (true, _) => snapshot.max_run_speed,
         (false, true) => cfg.trot_speed.max(catch_up),
@@ -133,6 +134,10 @@ pub(super) fn tick_roam(cfg: &RoamCfg, state: &mut RoamState, snapshot: &BrainSn
                 state.nav.stop();
             }
         }
+    }
+    if let Some(at) = advice.look_at {
+        out.facing = snapshot.face_toward(snapshot.acceleration_frame().to_local(at - advice.feet).x);
+        return;
     }
     if state.nav.leg.is_none() && advice.goal == state.nav.goal
         && matches!(advice.next, NavNext::Waiting(RouteWait::Unsupported | RouteWait::Deferred))

@@ -134,6 +134,11 @@ where
         "actor.visit",
         |visit| visit.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::lead::Leading>(
+        OWNER,
+        "actor.leading",
+        |leading| leading.probe(),
+    );
     registrar.rollback_component_clone_probed::<crate::body::WitnessedThreat>(
         OWNER,
         "actor.witnessed_threat",

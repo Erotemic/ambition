@@ -577,6 +577,10 @@ pub struct NavAdvice {
     /// The body follows another one and is behind: it goes at least this fast
     /// (px/s), up to its own top speed. 0 for every other body.
     pub catch_up_speed: f32,
+    /// The body leads a player: it goes at this pace (px/s) and not its own.
+    pub lead_pace: Option<f32>,
+    /// It has a place to go to, and stands and looks at this point.
+    pub look_at: Option<Vec2>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

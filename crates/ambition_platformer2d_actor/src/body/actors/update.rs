@@ -1634,6 +1634,7 @@ pub fn integrate_sim_bodies(
                 Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
                 Option<&ambition_platformer2d_shared_tangle::lifecycle::SessionScopedEntity>,
                 Option<&ambition_mount::MountReservedFor>,
+                Option<&crate::body::lead::Leading>,
             ),
         ),
         (
@@ -1722,7 +1723,7 @@ pub fn integrate_sim_bodies(
         playback,
         authored_tuning,
         envelope,
-        (out_of_play, action_step, dilation, room, session, reservation),
+        (out_of_play, action_step, dilation, room, session, reservation, leading),
     )| {
         let Some(mut cq) = clusters else {
             return;
@@ -1745,6 +1746,17 @@ pub fn integrate_sim_bodies(
             law.flight_drag = law.flight_accel;
             law
         });
+        // A body with short legs keeps ahead of the player it leads.
+        let own_law = || authored_tuning.map(|tuning| tuning.0).unwrap_or_else(|| {
+            let tuning = &em.config.tuning;
+            crate::body::movement::fallback_movement_tuning(tuning, tuning.flight_speed(&em.policy.0))
+        });
+        let short_legs = leading.map(|leading| leading.stride).filter(|stride| *stride > 1.0 && approach.is_none())
+            .map(|stride| (own_law(), stride));
+        let approach = approach.or_else(|| short_legs.map(|(mut law, stride)| {
+            law.max_run_speed *= stride;
+            law
+        }));
         // Travel spends the gameplay dilation of the body's clock, never its
         // proper-time rate: a relativistic body's coordinate motion is on
         // world time (ADR 0011).
@@ -1783,6 +1795,10 @@ pub fn integrate_sim_bodies(
                     Err(_) => admission,
                 }),
         );
+        // The stride is this step's. The body's routes are planned with its own law.
+        if let (Some((law, _)), MotionModel::AxisSwept(axis)) = (short_legs, &mut *motion_model) {
+            axis.params = law.axis_swept_params();
+        }
         frame_out.stamp = tick.as_ref().map(|tick| ae::BodyStepStamp {
             tick: tick.0,
             room: room.map(|room| room.0.ordinal()),

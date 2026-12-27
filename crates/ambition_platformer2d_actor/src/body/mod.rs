@@ -55,6 +55,7 @@ pub mod dormancy;
 pub mod errand;
 pub mod journey;
 pub mod follow;
+pub mod lead;
 pub(crate) mod companion;
 pub mod condition;
 pub mod crossing;
@@ -318,7 +319,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                     },
                 ),
                 observe_actor_decision_inputs,
-                crate::body::navigation::advise_navigation,
+                (crate::body::lead::keep_the_lead, crate::body::navigation::advise_navigation).chain(),
             )
                 .in_set(ActorDecisionSet::Observe),
         );

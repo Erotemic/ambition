@@ -213,6 +213,12 @@ impl InteractReach {
         center.distance(self.front())
     }
 
+    /// [`Self::preference`] along the floor only. A person's center is as high as
+    /// they are tall, so it is no measure against a chair.
+    pub fn floor_distance(&self, at: ambition_platformer2d_core::Vec2) -> f32 {
+        (at - self.front()).dot(self.side).abs()
+    }
+
     /// The point the body reaches with: the front of its material, the way
     /// it faces.
     pub fn front(&self) -> ambition_platformer2d_core::Vec2 {

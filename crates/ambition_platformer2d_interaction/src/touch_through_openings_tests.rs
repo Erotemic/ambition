@@ -45,3 +45,13 @@ fn a_straddler_touches_with_its_material_and_meets_the_target_in_its_own_chart()
     assert!(preference < 20.0, "preference is measured where the body meets the switch, not across the world: {preference}");
     assert_eq!(reach(-1.0, true).refuses_touch(None, &FAR, true), Some("not faced"), "a body facing away from the opening");
 }
+
+/// Scout is short, and Alice's middle is over her head. A stool at Scout's feet
+/// is not nearer than Alice for that reason (the opening, 2026-12-27).
+#[test]
+fn a_tall_person_is_no_farther_along_the_floor() {
+    let me = reach(1.0, false);
+    let tall = me.front() + Vec2::new(4.0, -16.0);
+    assert_eq!(me.floor_distance(tall), 4.0);
+    assert!(me.preference(tall) > 16.0, "premise: the height makes the person far");
+}

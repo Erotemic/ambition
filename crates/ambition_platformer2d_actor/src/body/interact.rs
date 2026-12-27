@@ -500,11 +500,9 @@ pub fn interact_ecs_actors_and_switches(
                 crate::body::npcs::npc_message(interactable, &identity.name, false),
                 2.6,
             );
-            // THE DIALOGUE MODE IS FOR ONE PLAYER (OW1 cut 7u, Q163). The
-            // mode stops every gameplay-gated system of every live room, so
-            // in it another player could not take a door or pick anything up,
-            // in another room or beside the talker, while that player's body
-            // still moved. A conversation claims only the talker's input
+            // THE DIALOGUE MODE IS FOR ONE PLAYER (OW1 cut 7u, Q163). It is
+            // for what is shown (the prompt, the area's title); gameplay goes
+            // on in it. A conversation claims only the talker's input
             // (ruling 2026-08-06). So with another seat driving a body, or
             // another room live, the conversation holds only its own
             // participants: the talker's seat is captured by the dialogue

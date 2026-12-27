@@ -118,7 +118,7 @@ impl Plugin for RoomTransitionSchedulePlugin {
                     .in_set(GameplayGated)
                     .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlayContributions),
                 ambition_platformer2d_session::rooms::detect_room_transition_system
-                    .run_if(ambition_platformer2d_shared_tangle::schedule::crossings_allowed)
+                    .run_if(ambition_platformer2d_shared_tangle::schedule::gameplay_allowed)
                     .in_set(RoomTransitionSet::Detect),
                 // Observe a live transfer before the passage checks its room.
                 ambition_platformer2d_session::rooms::exit::advance_directed_exits

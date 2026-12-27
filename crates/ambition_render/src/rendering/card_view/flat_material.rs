@@ -28,6 +28,19 @@ pub struct FlatCardMaterial {
     pub uv_transform: Affine2,
     /// `Opaque`, `Mask` or `Blend`. A card has no other blend.
     pub alpha_mode: AlphaMode,
+    /// The mask of the paint slots, for a card of one part of a body in the
+    /// paint of its character (`actors/rigged/painted.rs`).
+    #[texture(3)]
+    pub mask: Option<Handle<Image>>,
+    pub paint: Option<CardPaint>,
+}
+
+/// The colours of a painted card, and where its mask is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CardPaint {
+    pub colours: ambition_sprite_sheet::character::rigged::PartPaint,
+    /// From the UV of the art to the UV of the mask: scale (xy), offset (zw).
+    pub mask_uv: Vec4,
 }
 
 #[derive(Clone, ShaderType)]
@@ -36,6 +49,8 @@ struct FlatCardUniform {
     uv_axes: Vec4,
     uv_origin: Vec2,
     cutoff: f32,
+    paint: [Vec4; 3],
+    mask_uv: Vec4,
 }
 
 impl AsBindGroupShaderType<FlatCardUniform> for FlatCardMaterial {
@@ -46,6 +61,8 @@ impl AsBindGroupShaderType<FlatCardUniform> for FlatCardMaterial {
             uv_axes: axes.x_axis.extend(axes.y_axis.x).extend(axes.y_axis.y),
             uv_origin: self.uv_transform.translation,
             cutoff: if let AlphaMode::Mask(cutoff) = self.alpha_mode { cutoff } else { 0.0 },
+            paint: self.paint.map_or([Vec4::ZERO; 3], |paint| paint.colours.map(|colour| colour.extend(1.0))),
+            mask_uv: self.paint.map_or(Vec4::ZERO, |paint| paint.mask_uv),
         }
     }
 }
@@ -57,6 +74,8 @@ pub enum FlatCardKey {
     Opaque,
     Mask,
     Blend,
+    /// `Blend`, in the paint of a character.
+    Painted,
 }
 
 impl From<&FlatCardMaterial> for FlatCardKey {
@@ -64,6 +83,7 @@ impl From<&FlatCardMaterial> for FlatCardKey {
         match material.alpha_mode {
             AlphaMode::Opaque => Self::Opaque,
             AlphaMode::Mask(_) => Self::Mask,
+            _ if material.mask.is_some() => Self::Painted,
             _ => Self::Blend,
         }
     }
@@ -101,6 +121,7 @@ impl Material for FlatCardMaterial {
                 FlatCardKey::Opaque => fragment.shader_defs.push("CARD_OPAQUE".into()),
                 FlatCardKey::Mask => fragment.shader_defs.push("CARD_MASK".into()),
                 FlatCardKey::Blend => {}
+                FlatCardKey::Painted => fragment.shader_defs.push("CARD_PAINTED".into()),
             }
         }
         descriptor.primitive.cull_mode = None;

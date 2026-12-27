@@ -4,7 +4,7 @@ mod look;
 mod worn;
 pub mod parts;
 
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 11;
 
 pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 
@@ -12,7 +12,7 @@ pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 /// the binary layout. The RON source can use an older schema.
 pub fn compiled_path(logical: &str) -> Option<String> {
     logical.strip_suffix("_parts.ron")
-        .map(|stem| format!("__prepared/sprite_parts/v10/{stem}_parts.bin"))
+        .map(|stem| format!("__prepared/sprite_parts/v11/{stem}_parts.bin"))
 }
 
 /// Compile a part table with the same wire format as the live reader.
@@ -26,6 +26,7 @@ pub fn compile_metadata(logical: &str, source: &[u8]) -> Result<Option<(String, 
     table.validate_landmarks().map_err(|error| format!("{logical}: {error}"))?;
     table.validate_tweens().map_err(|error| format!("{logical}: {error}"))?;
     table.validate_worn().map_err(|error| format!("{logical}: {error}"))?;
+    table.validate_paint().map_err(|error| format!("{logical}: {error}"))?;
     // The poses of a worn table are whole after the join, and are checked there.
     if table.worn.is_none() {
         table.validate_hierarchy().map_err(|error| format!("{logical}: {error}"))?;

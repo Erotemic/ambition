@@ -61,7 +61,21 @@ pub struct RigPart {
     /// The part's drawn size in full-resolution sheet pixels. In a tier table
     /// the rect is smaller; the part is drawn at this size all the same.
     pub size: Vec2,
+    /// Where the mask of its paint slots is, for a part that takes its colours
+    /// from the character that draws it ([`RiggedSpriteAsset::paint`]).
+    pub mask: Option<PartMask>,
 }
+
+/// The place of a part's mask: a page, and a rectangle of the size of the
+/// part's own.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PartMask {
+    pub page: u16,
+    pub rect: URect,
+}
+
+/// A colour in sRGB for each of the three slots of a [`PartMask`].
+pub type PartPaint = [Vec3; 3];
 
 impl RigPart {
     /// The pivot as a sprite anchor: `(-0.5, -0.5)` is the bottom left.
@@ -184,6 +198,8 @@ pub struct RiggedSpriteAsset {
     max_draws: usize,
     /// The tracks that show how hurt the body is ([`is_wound_track`]).
     wound_tracks: Vec<u16>,
+    /// The colours of each track that draws a part with a mask, by track.
+    paints: Arc<BTreeMap<u16, PartPaint>>,
 }
 
 /// A range of immutable draws in a flipbook's shared draw table.
@@ -632,6 +648,7 @@ pub enum RiggedSpriteError {
     Landmarks(String),
     Hierarchy(String),
     Tween(String),
+    Paint(String),
     /// A look with no base table, or one that does not fit its base.
     Look(String),
     Schema { found: u32 },
@@ -671,6 +688,7 @@ impl std::fmt::Display for RiggedSpriteError {
             Self::Landmarks(error) => write!(f, "invalid landmarks: {error}"),
             Self::Hierarchy(error) => write!(f, "invalid part hierarchy: {error}"),
             Self::Tween(error) => write!(f, "invalid clip tween: {error}"),
+            Self::Paint(error) => write!(f, "invalid paint: {error}"),
             Self::Look(error) => write!(f, "invalid look: {error}"),
             Self::Parse(error) => write!(f, "does not parse: {error}"),
             Self::Schema { found } => write!(
@@ -747,6 +765,7 @@ impl RiggedSpriteAsset {
         }
         published.validate_landmarks().map_err(RiggedSpriteError::Landmarks)?;
         published.validate_tweens().map_err(RiggedSpriteError::Tween)?;
+        published.validate_paint().map_err(RiggedSpriteError::Paint)?;
         let hierarchy = Arc::new(Hierarchy::new(published.validate_hierarchy().map_err(RiggedSpriteError::Hierarchy)?, published.tracks.len()));
         let pose_tracks = published.pose_track_ids().map_err(RiggedSpriteError::Hierarchy)?;
         let parts = published
@@ -768,6 +787,7 @@ impl RiggedSpriteAsset {
                     rect: URect::new(x, y, x + w, y + h),
                     pivot: Vec2::new(part.pivot.0, part.pivot.1) / scale,
                     size: Vec2::new(w as f32, h as f32) / scale,
+                    mask: part.mask.map(|(page, (x, y, w, h))| PartMask { page, rect: URect::new(x, y, x + w, y + h) }),
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -898,6 +918,7 @@ impl RiggedSpriteAsset {
             realize: published.realize,
             parts,
             part_names: published.parts.into_iter().map(|part| part.name).collect(),
+            paints: Arc::new(published.paints.iter().map(|(track, paint)| (*track, paint.map(|(r, g, b)| Vec3::new(r, g, b)))).collect()),
             wound_tracks: (0..published.tracks.len()).filter(|i| is_wound_track(&published.tracks[*i])).map(|i| i as u16).collect(),
             track_roles: TrackRoles::of_all(&published.tracks),
             hierarchy,
@@ -986,6 +1007,7 @@ impl RiggedSpriteAsset {
             .map(|(tier_part, full)| RigPart {
                 page: tier_part.page,
                 rect: tier_part.rect,
+                mask: tier_part.mask,
                 ..*full
             })
             .collect();
@@ -1001,6 +1023,13 @@ impl RiggedSpriteAsset {
             parts,
             ..self.clone()
         }))
+    }
+
+    /// The mask and the colours of `draw`, when its part takes its colours from
+    /// this character. `None` for a part that is drawn as it is painted.
+    pub fn paint(&self, draw: &PartDraw) -> Option<(PartMask, &PartPaint)> {
+        let mask = self.parts.get(usize::from(draw.part))?.mask?;
+        Some((mask, self.paints.get(&draw.track?)?))
     }
 
     /// The parts on `page`, in part order: the atlas layout of that page.

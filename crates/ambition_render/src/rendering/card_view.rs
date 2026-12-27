@@ -796,6 +796,9 @@ pub struct CardMeshes {
     meshes: HashMap<QuadKey, RecentAsset<Mesh>>,
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
     materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<FlatCardMaterial>>,
+    /// By the art, the mask, and the bits of the colour, the paint and the
+    /// place of the mask.
+    painted_materials: HashMap<(AssetId<Image>, AssetId<Image>, [u32; 17]), RecentAsset<FlatCardMaterial>>,
     tiled_materials: HashMap<Entity, RecentAsset<FlatCardMaterial>>,
     frames: u8,
 }
@@ -810,6 +813,7 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
     }
     cache.frames = 0;
     cache.meshes.retain(|_, asset| asset.retain());
+    cache.painted_materials.retain(|_, asset| asset.retain());
     cache.subdivided.retain(|_, variants| {
         variants.retain_mut(|(_, asset)| asset.retain());
         !variants.is_empty()
@@ -1135,6 +1139,30 @@ impl CardMeshes {
         }).get()
     }
 
+    fn painted_material(
+        &mut self,
+        art: &Handle<Image>,
+        mask: &Handle<Image>,
+        color: Color,
+        paint: flat_material::CardPaint,
+        materials: &mut Assets<FlatCardMaterial>,
+    ) -> Handle<FlatCardMaterial> {
+        let mut bits = [0; 17];
+        let values = color.to_linear().to_f32_array().into_iter()
+            .chain(paint.colours.into_iter().flat_map(|colour| colour.to_array()))
+            .chain(paint.mask_uv.to_array());
+        for (bit, value) in bits.iter_mut().zip(values) {
+            *bit = value.to_bits();
+        }
+        self.painted_materials.entry((art.id(), mask.id(), bits)).or_insert_with(|| {
+            RecentAsset::new(FlatCardMaterial {
+                mask: Some(mask.clone()),
+                paint: Some(paint),
+                ..sprite_material(Some(art.clone()), color)
+            }, materials)
+        }).get()
+    }
+
     fn parallax_material(
         &mut self,
         source: Entity,
@@ -1174,6 +1202,8 @@ fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> FlatCardMate
         base_color_texture: texture,
         uv_transform: bevy::math::Affine2::IDENTITY,
         alpha_mode: AlphaMode::Blend,
+        mask: None,
+        paint: None,
     }
 }
 
@@ -1604,7 +1634,7 @@ pub(super) fn realize_card_bodies(
             let feet = sample.feet?;
             let body_color = sample.direct_body_color();
             for (index, draw) in draws.iter().enumerate() {
-                let Some(RiggedPartImage { page, rect, size, anchor }) = presentation.part_image(draw) else {
+                let Some(RiggedPartImage { page, rect, size, anchor, paint }) = presentation.part_image(draw) else {
                     continue;
                 };
                 let Some(page_size) = images.get(page).map(|image| image.size().as_vec2()) else {
@@ -1617,7 +1647,14 @@ pub(super) fn realize_card_bodies(
                     anchor,
                     flip: [false; 2],
                 }, &mut meshes);
-                let material = if body_color == LinearRgba::WHITE {
+                let painted = paint.and_then(|(mask, mask_rect, colours)| {
+                    let mask_page = images.get(mask)?.size().as_vec2();
+                    let mask_uv = super::actors::rigged::painted::mask_uv(rect, page_size, mask_rect, mask_page);
+                    Some((mask, flat_material::CardPaint { colours, mask_uv }))
+                });
+                let material = if let Some((mask, paint)) = painted {
+                    PartMaterial::Shared(cache.painted_material(page, mask, part_color(draw, body_color), paint, &mut materials))
+                } else if body_color == LinearRgba::WHITE {
                     PartMaterial::Shared(cache.textured_material(page, draw.color, &mut materials))
                 } else {
                     PartMaterial::Tinted { image: page.clone(), color: part_color(draw, body_color) }

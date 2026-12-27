@@ -90,3 +90,25 @@ names passes through.
 - Do not use one word "unique" for a stack limit and for a permanent unlock.
 
 `cargo run -p ambition_app_tools --bin item_report` explains the items in a save.
+
+## An item in a hand
+
+`held_item` in the character catalog puts an item in a character's hand, and
+`held_item_art.ron` says how it is drawn there: the picture, its size, where the
+hand holds it (`grip`), and the beam of a lit lamp (`light`).
+
+The body's art shows that it holds something. While a body has an item in its
+hand, `holding_row` (`ambition_sprite_sheet`) names the row to try in front of
+the ordinary one, and a sheet without that row draws the ordinary one:
+
+| Ordinary row | With an item in the hand |
+| --- | --- |
+| `idle`, `walk`, `wave`, `talk` and `talk_*` | `item_idle`, `item_walk`, `item_wave`, `item_talk`: the item is low and still, and the free hand makes the gesture |
+| `fight_idle`, `fight_walk` | `item_hold`, `item_fight_walk`: ready |
+
+A character of the generator gets these rows with `game.holds` in its record. A
+body that sits on a chair or sleeps has put its item by (`puts_item_by`), and it
+is not drawn.
+
+A lit lamp lights a dark room ahead of it. Its holder, and a player near that
+holder, also see by it (`presentation/lantern.rs`).

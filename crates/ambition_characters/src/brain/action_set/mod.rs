@@ -664,6 +664,36 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 rebinds: Default::default(),
             },
         );
+        // The laser sword of the valley's knights. The swing is the swing of
+        // the item, as the noodle's is; it cuts deeper and does not reach so far.
+        items.insert(
+            "laser_sword",
+            HeldItemSpec {
+                id: "laser_sword".into(),
+                melee: Some(MeleeActionSpec::Batter(BatterSpec {
+                    windup_s: 0.18,
+                    active_s: 0.10,
+                    recover_s: 0.24,
+                    damage: 2,
+                    reach_px: 62.0,
+                    knockback: 170.0,
+                    contact: None,
+                })),
+                ranged: None,
+                use_behavior: HeldUseBehavior::Auto,
+                rebinds: Default::default(),
+            },
+        );
+        // The flashlight has no verb: what holds it sees by it (its light is
+        // in the game's held item art).
+        items.insert(
+            "flashlight",
+            HeldItemSpec {
+                id: "flashlight".into(),
+                use_behavior: HeldUseBehavior::KeepOnUse,
+                ..HeldItemSpec::default()
+            },
+        );
         // The toy guitar: the plastic controller of a rhythm game. Its attack
         // is a riff whose notes hit people.
         items.insert(

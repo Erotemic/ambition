@@ -725,6 +725,13 @@ const PLAYED_UNDER_NECK: (f32, f32) = (0.08, 0.28);
 /// between the hand and the draw before it.
 const HELD_ITEM_UNDER_HAND: f32 = 0.5e-4;
 
+/// The lights of the beam of a lit item ([`HeldItemLight`]): each one's place
+/// from the lens and its radius in reaches of the beam, and its intensity. The
+/// circles get wider and weaker with distance, and together they are a beam.
+///
+/// [`HeldItemLight`]: ambition_platformer2d_shared_tangle::held_item_art::HeldItemLight
+const ITEM_BEAM: [(f32, f32, f32); 4] = [(0.05, 0.16, 1.0), (0.24, 0.22, 0.95), (0.48, 0.30, 0.85), (0.76, 0.36, 0.6)];
+
 /// Marks the sprite shown in the player's hand for the currently held item.
 #[derive(Component)]
 pub struct HeldItemVisual;
@@ -843,6 +850,9 @@ pub(crate) fn sync_held_item_visual(
     for mut held in in_hand.chain(over_hand) {
         let facing = if held.facing >= 0.0 { 1.0 } else { -1.0 };
         let hand = held.hand;
+        if hands.put_by(held.holder) {
+            continue;
+        }
         let Some((room, world)) = held.room.and_then(|room| Some((room, rooms.in_room(room)?))) else {
             continue;
         };
@@ -1002,7 +1012,10 @@ pub(crate) fn sync_held_item_visual(
                 };
                 Sprite::from_color(color, Vec2::new(14.0, 28.0))
             });
-        commands.spawn_session_scoped(
+        let lamp = manifest.as_deref()
+            .and_then(|manifest| manifest.effective().into_iter().find(|entry| entry.item_id == held.item_id))
+            .and_then(|entry| Some((entry.light?, entry.size.x)));
+        let item = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
                 HeldItemVisual,
@@ -1019,7 +1032,26 @@ pub(crate) fn sync_held_item_visual(
                 transform,
                 Name::new("Held item visual"),
             ),
-        );
+        ).id();
+        if let Some((light, length)) = lamp {
+            for (ahead, radius, intensity) in ITEM_BEAM {
+                let at = (light.lens - 0.5) * length + ahead * light.reach;
+                commands.spawn_session_scoped(
+                    session_scope.in_room(Some(room)),
+                    (
+                        ChildOf(item),
+                        Name::new("Held item light"),
+                        Transform::from_xyz(at, 0.0, 0.0),
+                        Visibility::Inherited,
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::CastsLight {
+                            radius: radius * light.reach,
+                            intensity,
+                            color: light.color,
+                        },
+                    ),
+                );
+            }
+        }
     }
 }
 

@@ -157,6 +157,25 @@ timing uses `cue_seconds`.
 The pose needs a seat landmark. The same seat also owns entry and exit.
 See `hobford_supper` in the lives file for the seated bite cues.
 
+## Pass an office from one resident to the next
+
+In `offices`, name the worn gear that shows the office and the held item that
+the gear is while it changes hands. Put `seats` in the order of the turns. Each
+seat has a character, the anchor of its `home`, and an anchor for a `guest`,
+about one step from the home and on the same floor. Two seats can have the same
+character: the home finds the body. Make the anchors with a `DebugLabel` that
+has a name and no text.
+
+At each of the `hours`, the holder walks to the next available seat, takes the
+gear off, and gives it from hand to hand. Then the holder goes home without it.
+`leg_minutes` limits the walk. If the walk or the handing over stops, the holder
+keeps the office and goes home. `lines` are said during the handing over.
+The walk goes on in rooms that are not live, and a save keeps the holder.
+
+In a dialogue, use `verdict_pair("office.held_by", "<office>", "@talker")`.
+See `mayor_of_mara_town` in the lives file. Give each character that can hold
+the office a row in the gear's `fits` (`worn_gear.ron`).
+
 ## Give a party a recurring outing
 
 In `expeditions`, set the repeat interval in days and the hours when

@@ -296,6 +296,20 @@
             ],
         ),
         (
+            id: "mara_borrowed_pencil",
+            speakers: ["npc_mara_vance", "npc_mara_subclause"],
+            earshot: 300.0,
+            pace: 1.6,
+            repeat_after: Some(60.0),
+            lines: [
+                ("npc_mara_subclause", "Could I borrow a pencil?"),
+                ("npc_mara_vance", "I'd have to ask Mara. It's hers."),
+                ("npc_mara_subclause", "Which Mara?"),
+                ("npc_mara_vance", "The competent one."),
+                ("npc_mara_subclause", "Oh, good. That narrows it down."),
+            ],
+        ),
+        (
             id: "mara_competence_review",
             speakers: ["npc_mara_vance", "npc_mara_subclause"],
             earshot: 340.0,

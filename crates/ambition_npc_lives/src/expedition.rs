@@ -443,16 +443,16 @@ fn answer(world: &World, args: &[AuthoredArg], matches: impl FnOnce(&Commitment)
         || WhyNot::new("expedition", name, "the trip is in another phase"))
 }
 
-struct Traveler {
-    body: Option<Entity>,
-    room: String,
-    feet: ae::Vec2,
-    available: bool,
-    health: i32,
-    damage: i32,
+pub(crate) struct Traveler {
+    pub(crate) body: Option<Entity>,
+    pub(crate) room: String,
+    pub(crate) feet: ae::Vec2,
+    pub(crate) available: bool,
+    pub(crate) health: i32,
+    pub(crate) damage: i32,
 }
 
-fn traveler(
+pub(crate) fn traveler(
     world: &World,
     rooms: &RoomSet,
     live: &BTreeMap<SimId, Entity>,
@@ -501,11 +501,11 @@ fn traveler(
     })
 }
 
-fn room_of<'a>(rooms: &'a RoomSet, place: &str) -> Option<&'a str> {
+pub(crate) fn room_of<'a>(rooms: &'a RoomSet, place: &str) -> Option<&'a str> {
     rooms.anchor_room(place.strip_prefix('@')?)
 }
 
-fn route_exists(rooms: &RoomSet, from: &str, to: &str) -> bool {
+pub(crate) fn route_exists(rooms: &RoomSet, from: &str, to: &str) -> bool {
     if from == to {
         return true;
     }
@@ -515,7 +515,7 @@ fn route_exists(rooms: &RoomSet, from: &str, to: &str) -> bool {
         .is_some_and(|(from, to)| rooms.route(from, to).is_some())
 }
 
-fn reached(rooms: &RoomSet, traveler: &Traveler, anchor: &str) -> bool {
+pub(crate) fn reached(rooms: &RoomSet, traveler: &Traveler, anchor: &str) -> bool {
     room_of(rooms, anchor)
         .filter(|room| *room == traveler.room)
         .and_then(|room| rooms.definition_by_id(room))
@@ -523,7 +523,7 @@ fn reached(rooms: &RoomSet, traveler: &Traveler, anchor: &str) -> bool {
         .is_some_and(|target| target.distance(traveler.feet) <= 32.0)
 }
 
-fn send(world: &mut World, id: SimId, traveler: &Traveler, journey: Journey) {
+pub(crate) fn send(world: &mut World, id: SimId, traveler: &Traveler, journey: Journey) {
     if let Some(body) = traveler.body {
         let live = live_room_of(world.get(body), world.get::<LiveRoomInstance>(body));
         direct_journey(world, body, LiveBodyId::new(id, live), journey);
@@ -532,13 +532,13 @@ fn send(world: &mut World, id: SimId, traveler: &Traveler, journey: Journey) {
     }
 }
 
-fn assigned_journey(name: &str, room: &str, place: &str, brain: &str) -> Journey {
+pub(crate) fn assigned_journey(name: &str, room: &str, place: &str, brain: &str) -> Journey {
     let mut journey = Journey::to(room, place, brain);
     journey.commitment = Some(name.into());
     journey
 }
 
-fn live_bodies(world: &mut World) -> BTreeMap<SimId, Entity> {
+pub(crate) fn live_bodies(world: &mut World) -> BTreeMap<SimId, Entity> {
     let mut bodies = world.query_filtered::<(&SimId, Entity), With<ae::BodyKinematics>>();
     bodies.iter(world).map(|(id, entity)| (id.clone(), entity)).collect()
 }

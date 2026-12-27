@@ -17,7 +17,7 @@
 //! drawn baked shows no gear, and the first time this is seen for a gear and
 //! a sheet, one warning says so.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -30,7 +30,7 @@ use ambition_sim_view::{WornGearFact, WornGearView};
 use ambition_sprite_sheet::character::CharacterAnimator;
 
 use super::actors::rigged::{
-    ask_for_parts, forget_parts, root_shows, PartSetDraws, PartSetRequest, PlacedPart,
+    ask_for_parts, forget_parts, root_shows, CoveredTracks, PartSetDraws, PartSetRequest, PlacedPart,
 };
 use super::posed_hand::VisualRoots;
 use super::primitives::WorldSprite;
@@ -194,6 +194,7 @@ pub fn sync_worn_gear_visuals(
         Without<WornGearVisual>,
     >,
     asked: Query<(Entity, &PartSetRequest)>,
+    covering: Query<(Entity, &CoveredTracks)>,
     mut visuals: Query<(Entity, &mut WornGearVisual, &mut Transform)>,
     mut warnings: Local<GearWarnings>,
 ) {
@@ -205,6 +206,8 @@ pub fn sync_worn_gear_visuals(
     };
     // The asks each root needs this frame, by root and reader name.
     let mut wanted_asks: BTreeSet<(Entity, String)> = BTreeSet::new();
+    // What the gear on each root takes the place of.
+    let mut covered: BTreeMap<Entity, Vec<String>> = BTreeMap::new();
     let mut wanted = Vec::new();
     for fact in &view.0 {
         let Some(gear) = manifest.as_deref().and_then(|manifest| manifest.get(&fact.gear)) else {
@@ -223,6 +226,9 @@ pub fn sync_worn_gear_visuals(
             let reader = format!("{READER}{}", fit.track);
             let part = draws.and_then(|draws| draws.parts(&reader).last().map(|part| (draws.place, part)));
             wanted_asks.insert((root, reader));
+            if !fit.covers.is_empty() {
+                covered.entry(root).or_default().extend(fit.covers.iter().cloned());
+            }
             if !root_shows(visibility) {
                 continue;
             }
@@ -276,6 +282,17 @@ pub fn sync_worn_gear_visuals(
         }
     }
 
+    for (root, _) in &covering {
+        if !covered.contains_key(&root) {
+            commands.entity(root).try_remove::<CoveredTracks>();
+        }
+    }
+    for (root, tracks) in covered {
+        if covering.get(root).is_ok_and(|(_, now)| now.0 == tracks) {
+            continue;
+        }
+        commands.entity(root).try_insert(CoveredTracks(tracks));
+    }
     for &(root, ref reader) in &wanted_asks {
         if asked.get(root).is_ok_and(|(_, request)| request.tracks_of(reader).is_some()) {
             continue;
@@ -340,7 +357,7 @@ mod tests {
     use super::*;
 
     fn fit() -> GearFit {
-        GearFit { track: "head".into(), scale: 1.5, offset: Vec2::new(4.0, 6.0), turn_degrees: 10.0 }
+        GearFit { track: "head".into(), scale: 1.5, offset: Vec2::new(4.0, 6.0), turn_degrees: 10.0, covers: Vec::new() }
     }
 
     fn part(at: Vec3, turn: f32) -> PlacedPart {

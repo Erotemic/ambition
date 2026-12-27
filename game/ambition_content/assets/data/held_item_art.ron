@@ -43,6 +43,8 @@
         path: "sprites/full/flashlight_spritesheet.png", size: (39.8, 18.4), grip: Some(0.195),
         light: Some((reach: 230.0, lens: 0.5, color: (1.0, 0.93, 0.70))),
     ),
+    // The hat of the mayor of Mara Town, on its way from one head to the next.
+    "mayor_top_hat": (path: "sprites/full/mayor_top_hat_in_hand_spritesheet.png", size: (19.3, 25.1), grip: Some(0.156)),
     // The coconut (renderer target `coconut`): a thing to throw, and what the
     // African swallow carries.
     "coconut": (path: "sprites/full/props/coconut.png", size: (18.0, 15.0)),

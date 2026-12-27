@@ -95,6 +95,21 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                 wait_seconds: row.wait_seconds, cue_seconds: row.cue_seconds, scenes,
             })
         }).collect(),
+        offices: lives.offices.iter().map(|(name, office)| {
+            use ambition_content_schemas::npc_lives::OfficeVoice as Authored;
+            use ambition_platformer2d::lives::office::{Office, OfficeSeat, OfficeVoice};
+            (name.clone(), Office {
+                gear: office.gear.clone(), item: office.item.clone(), hours: office.hours.clone(), brain: office.brain.clone(),
+                leg_minutes: office.leg_minutes.unwrap_or(120),
+                seats: office.seats.iter().map(|seat| OfficeSeat {
+                    character: seat.character.clone(), home: seat.home.clone(), guest: seat.guest.clone(),
+                }).collect(),
+                lines: office.lines.iter().map(|(voice, text)| (match voice {
+                    Authored::Giver => OfficeVoice::Giver,
+                    Authored::Taker => OfficeVoice::Taker,
+                }, text.clone())).collect(),
+            })
+        }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
         seated_rows: lives.seated_rows.clone(),

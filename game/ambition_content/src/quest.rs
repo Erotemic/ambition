@@ -328,6 +328,8 @@ mod tests {
             "comet_dinner",
             // The Voyage of the Beagle: it says that Charlie wants a scout.
             "beagle_voyage",
+            // Mara Town's one pencil: it says to ask at the factory.
+            "mara_pencil",
         ];
         expected.sort_unstable();
         assert_eq!(marked, expected);

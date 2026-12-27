@@ -25,16 +25,45 @@ const CELLS: &str = "castle_godwin_cells";
 const TOWER: &str = "castle_godwin_tower";
 const WORKSHOP: &str = "castle_godwin_workshop";
 
-/// The staff talk in the kitchens; the stair goes up through the ceiling to
+/// The staff keep hours. This is `room` at ten in the morning.
+fn a_morning_in(room: &str) -> bevy::prelude::App {
+    use ambition_platformer2d::time::{DayClock, DayCycle};
+    let mut app = a_session_in(room);
+    let cycle = *app.world().resource::<DayCycle>();
+    *app.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 10.0);
+    app
+}
+
+/// `character` comes to the live room and stands at a place there.
+fn wait_for(app: &mut bevy::prelude::App, character: &str) {
+    use ambition_platformer2d::{character::CharacterForm, engine_core::BodyKinematics};
+    let mut still = 0;
+    for _ in 0..60 * 90 {
+        app.update();
+        let world = app.world_mut();
+        let rests = world
+            .query::<(&CharacterForm, &BodyKinematics)>()
+            .iter(world)
+            .any(|(form, body)| form.id() == character && body.vel.length() < 1.0);
+        still = if rests { still + 1 } else { 0 };
+        if still > 60 {
+            return;
+        }
+    }
+    panic!("`{character}` did not come");
+}
+
+/// The staff talk in the kitchens, and the day watch at the gate; the stair goes up through the ceiling to
 /// the gatehouse, and back down.
 #[test]
 #[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_castle_staff_talk_in_the_kitchens_under_the_gatehouse() {
-    let mut app = a_session_in(KITCHENS);
+    let mut app = a_morning_in(KITCHENS);
     talk(&mut app, "npc_castle_osgood", "What do you do here?");
     talk(&mut app, "npc_castle_hargreave", "What are you cooking?");
-    talk(&mut app, "npc_castle_dunmore", "What does the Guild want?");
     go(&mut app, GATEHOUSE, Some("kitchens_stair"));
+    wait_for(&mut app, "npc_castle_dunmore");
+    talk(&mut app, "npc_castle_dunmore", "What does the Guild want?");
     go(&mut app, KITCHENS, Some("castle_godwin_gatehouse_stair"));
 }
 
@@ -44,8 +73,9 @@ fn the_castle_staff_talk_in_the_kitchens_under_the_gatehouse() {
 #[test]
 #[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_lower_floor_runs_from_the_kitchens_through_the_cells_into_the_tower() {
-    let mut app = a_session_in(KITCHENS);
+    let mut app = a_morning_in(KITCHENS);
     go(&mut app, COMPLAINTS, Some("kitchens_east"));
+    wait_for(&mut app, "npc_evil_mudge");
     talk(&mut app, "npc_evil_mudge", "What number are you?");
     go(&mut app, CELLS, Some("complaints_east"));
     talk(&mut app, "npc_castle_quill", "What are you in for?");

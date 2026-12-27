@@ -28,7 +28,7 @@ use bevy_ecs::component::Component;
 use super::adhesive_crawler::{AdhesiveCrawlerMotion, CrawlerParams};
 use super::surface_momentum::{MomentumParams, SurfaceMotion};
 use super::{AxisHorizontalLaw, AxisSweptParams};
-use crate::body_clusters::{BodyLedgeState, LEDGE_KNOCK_OFF_COOLDOWN};
+use crate::body_clusters::BodyLedgeState;
 use crate::Vec2;
 
 /// Stable identity for diagnostics, authoring, and transition tests.
@@ -1372,7 +1372,7 @@ pub fn knock_off_ledge(model: &mut MotionModel, ledge: &mut BodyLedgeState) -> b
         return false;
     };
     if axis.state.ledge_grab.take().is_some() {
-        ledge.release_cooldown = ledge.release_cooldown.max(LEDGE_KNOCK_OFF_COOLDOWN);
+        ledge.release_cooldown = ledge.release_cooldown.max(axis.params.abilities.ledge.knock_off_cooldown);
         // ⛔⛔ AND THE CATCH'S UNVESTED PROTECTION GOES WITH THE CATCH. A ledge
         // catch arms its earned invulnerability immediately but holds it behind
         // `ledge_vulnerable_timer` — those are the exposed frames a hit is meant
@@ -1430,7 +1430,7 @@ mod ledge_knock_off_tests {
             "ledge grab cleared so the player falls"
         );
         assert!(
-            ledge.release_cooldown >= LEDGE_KNOCK_OFF_COOLDOWN,
+            ledge.release_cooldown >= crate::body_clusters::LEDGE_KNOCK_OFF_COOLDOWN,
             "re-grab lockout armed"
         );
     }

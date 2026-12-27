@@ -297,7 +297,7 @@ pub(super) fn update_hud(
             .as_ref()
             .map(|ledge| {
                 if ledge.climbing {
-                    let pct = (ledge.climb_elapsed / ae::LEDGE_CLIMB_TIME).clamp(0.0, 1.0) * 100.0;
+                    let pct = ledge.getup_progress(&axis.params) * 100.0;
                     format!("\nLEDGE: climb {pct:.0}%")
                 } else {
                     "\nLEDGE: hang".to_string()

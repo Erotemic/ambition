@@ -430,6 +430,13 @@ impl ClipRequest {
         if let Some(progress) = facts.dodge_roll_progress.filter(|_| chain.first().is_some_and(|row| row.starts_with("roll"))) {
             request.head_mut().time = Some(ClipTime::Phase(progress));
         }
+        // A getup from a ledge runs on the getup's own progress, whatever its
+        // authored time.
+        if let Some(ledge) = facts.ledge.filter(|ledge| {
+            ledge.climbing && chain == ambition_character_sprites::ledge_getup_clip(ledge.getup_kind)
+        }) {
+            request.head_mut().time = Some(ClipTime::Phase(ledge.progress));
+        }
         if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
             let owner = request.head_mut();
             if let Some(clock) = reaction_clock {

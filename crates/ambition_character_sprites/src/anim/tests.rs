@@ -88,6 +88,7 @@ fn hang_state(getup: ae::LedgeGetupKind, climbing: bool) -> ae::LedgeFacts {
     ae::LedgeFacts {
         climbing,
         getup_kind: getup,
+        progress: 0.0,
     }
 }
 

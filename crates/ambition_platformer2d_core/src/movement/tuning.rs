@@ -73,6 +73,11 @@ pub const DOUBLE_JUMP_SPEED: f32 = 520.0;
 pub const WALL_JUMP_X: f32 = 430.0;
 pub const WALL_SLIDE_SPEED: f32 = 145.0;
 pub const WALL_CLIMB_SPEED: f32 = 210.0;
+pub const WALL_CLIMB_DEADZONE: f32 = 0.25;
+
+fn wall_climb_deadzone() -> f32 {
+    WALL_CLIMB_DEADZONE
+}
 pub const DASH_SPEED: f32 = 760.0;
 pub const DASH_TIME: f32 = 0.115;
 pub const DASH_COOLDOWN: f32 = 0.160;
@@ -678,6 +683,9 @@ pub struct MovementTuning {
     pub wall_jump_x: f32,
     pub wall_slide_speed: f32,
     pub wall_climb_speed: f32,
+    /// How far up or down the stick must lean to climb a wall.
+    #[serde(default = "wall_climb_deadzone")]
+    pub wall_climb_deadzone: f32,
     pub dash_speed: f32,
     pub dash_time: f32,
     pub dash_cooldown: f32,
@@ -1199,6 +1207,9 @@ pub struct AxisLocomotion {
     pub wall_jump_x: f32,
     pub wall_slide_speed: f32,
     pub wall_climb_speed: f32,
+    /// How far up or down the stick must lean to climb a wall.
+    #[serde(default = "wall_climb_deadzone")]
+    pub wall_climb_deadzone: f32,
     pub coyote_time: f32,
     pub jump_buffer: f32,
     /// See [`MovementTuning::jump_squat_time`]. `0.0` = the leap is instant.
@@ -1819,6 +1830,7 @@ impl MovementTuning {
                 wall_jump_x: self.wall_jump_x,
                 wall_slide_speed: self.wall_slide_speed,
                 wall_climb_speed: self.wall_climb_speed,
+                wall_climb_deadzone: self.wall_climb_deadzone,
                 coyote_time: self.coyote_time,
                 jump_buffer: self.jump_buffer,
                 jump_squat_time: self.jump_squat_time,
@@ -1929,6 +1941,7 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     wall_jump_x: WALL_JUMP_X,
     wall_slide_speed: WALL_SLIDE_SPEED,
     wall_climb_speed: WALL_CLIMB_SPEED,
+    wall_climb_deadzone: WALL_CLIMB_DEADZONE,
     dash_speed: DASH_SPEED,
     dash_time: DASH_TIME,
     dash_cooldown: DASH_COOLDOWN,

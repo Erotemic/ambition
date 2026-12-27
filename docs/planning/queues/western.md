@@ -181,6 +181,8 @@ resident lives, `KinematicPath` and the train code.
     [the frame cost of the belt](../engine/belt-frame-cost.md).
 19. **The trains look wrong in two ways** (Jon, 2026-12-26): smoke and light that
     stay behind, and a train that runs backwards. [The reports](../game/trains-that-feel-right.md#open-seen-in-play).
+20. **[You are in a car only if you came in by its door](../game/railway-car-insides.md).** (Jon, 2026-12-26.) A drop from the
+    roof falls in front of the train. The windows are real. Start with step 1, the windows.
 
 ## The place
 
@@ -193,7 +195,7 @@ sword) passes the main way. Better abilities find more.
 The first act plays to its end. `arcs/first-act-closure.md` in the story
 repository has the order of its parts.
 
-Rocq robs the freight, and Peyote Lean rides with him. Marshal Gallus of Dry
+Rocq robs the freight, and Coyote Lean rides with him. Marshal Gallus of Dry
 Dock is another character: do not give one the other's lines or art.
 
 ## Sky and space

@@ -118,13 +118,17 @@ for the arena's entry:
 > **Marshal Gallus:** I blew the whistle an hour ago. You did not hear it? Everybody hears it.
 > **Marshal Gallus:** Hold still. This is the good hat.
 
-## Peyote Lean, his partner
+## Coyote Lean, his partner
 
 Jon, 2026-11-21: Marshal Gallus was a lawman and is now a train robber, and
-he has a partner: **Peyote Lean**, a coyote outlaw (concept art
+he has a partner: **Coyote Lean**, a coyote outlaw (concept art
 `assets/concept_art/misc/Peyote Lean*.png`). His name is a quiet nod to the
 Lean proof assistant, as the Marshal's card title is to Coq/Rocq; it is not
 his personality.
+
+Jon renamed him on 2026-12-26; he was Peyote Lean. The ids still have the old name (`npc_peyote_lean`,
+`peyote_revolver`, the renderer's `peyote_lean` and its sheet), and so do the concept art files. A player sees none
+of them. Rename the ids only together with a new publish of his sheet and an edit of the maps.
 
 **The look.** Tall and rangy against the Marshal's round bulk: large pointed
 ears that stand up through a wide-brimmed hat, a long snout in a steel basket
@@ -300,7 +304,7 @@ card).
 - Jon, 2026-11-21: the Marshal was a lawman and is now a train robber. "Who
   he is" above, his card and his lines in the game are older: they make him the
   marshal of Dry Dock. Align them with the train robber, and decide if he
-  rides the Rustler with Peyote Lean.
+  rides the Rustler with Coyote Lean.
 
 - The boss's art is a baked sheet. PART-FIRST
   ([part-first publication](../../tools/sprite-publication.md#characters-that-draw-from-parts)) may move it

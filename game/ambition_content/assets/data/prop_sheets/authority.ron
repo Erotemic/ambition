@@ -5,7 +5,7 @@
     "authority_bastion_door": (),
     // The Central Hub's scenery (`targets/props/authority_props.py`): each
     // piece drawn in its room's coordinates.
-    "authority_info_booth": (),
+    "authority_info_booth": (over: Actors),
     "authority_freight_crate": (),
     "authority_freight_crate_small": (),
     "authority_freight_case": (),
@@ -24,7 +24,7 @@
     "authority_baggage_lantern": (),
     "authority_baggage_scabbard": (),
     "authority_baggage_cloud": (),
-    "authority_baggage_counter": (),
+    "authority_baggage_counter": (over: Actors),
     "authority_baggage_bell": (),
     "authority_luggage_valise": (),
     "authority_luggage_roller": (),
@@ -40,7 +40,7 @@
     "authority_banner_lamp_post": (),
     "authority_notice_board": (),
     "authority_manifest_portico": (),
-    "authority_office_counter": (),
+    "authority_office_counter": (over: Actors),
     "authority_filing_cabinets": (),
     "authority_office_chair": (),
     "authority_ticket_dispenser": (),

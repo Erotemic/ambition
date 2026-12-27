@@ -15,7 +15,7 @@
     "port_waterfront_laundry": (),
     "port_waterfront_middle": (),
     "port_tavern_front": (),
-    "port_chandler_stall": (),
+    "port_chandler_stall": (over: Actors),
     "port_chandlery": (),
     "port_net_loft": (),
     "port_net_alley_nets": (),

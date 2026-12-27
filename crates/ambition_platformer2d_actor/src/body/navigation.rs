@@ -403,6 +403,7 @@ pub fn advise_navigation(
                 bevy::prelude::Has<ambition_characters::control::ControlHolds>,
                 bevy::prelude::Has<ambition_characters::control::CommandedMove>,
                 Option<&super::journey::Journey>,
+                Option<&super::lead::Leading>,
             ),
         ),
     >,
@@ -442,7 +443,7 @@ pub fn advise_navigation(
     }
     cache.take_built(None);
     let mut room_edges = std::collections::HashMap::new();
-    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded, journey)) in &bodies {
+    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded, journey, leading)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
         if dt <= 0.0 {
             continue;
@@ -470,6 +471,12 @@ pub fn advise_navigation(
         if ground.on_ground && pending_errand.is_none() && pending_visit.is_some_and(|v| v.paused) {
             continue;
         }
+        // It waits for the player it leads, the same way, and looks at them.
+        if let Some(leading) = leading.filter(|leading| ground.on_ground && leading.waits()) {
+            advice.by_body.insert(entity, NavAdvice { feet: kinematics.pos, look_at: Some(leading.player_at), ..NavAdvice::default() });
+            continue;
+        }
+        let lead_pace = leading.and_then(|leading| leading.pace);
         let live_room = rooms.of(entity);
         let selected = target.filter(|target| target.entity.is_some()).map(|target| target.pos);
         let attended = match request.approach {
@@ -509,6 +516,7 @@ pub fn advise_navigation(
             .map_or(0.0, |(_, _, at, model)| model.unboosted_top_speed() * at.material.scale());
         let waiting = |reason| NavAdvice {
             catch_up_speed,
+            lead_pace,
             feet: physical_feet,
             goal: request.next_leg,
             next: request.next_leg.map_or(NavNext::NoRequest, |_| NavNext::Waiting(reason)),

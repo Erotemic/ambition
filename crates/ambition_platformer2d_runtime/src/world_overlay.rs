@@ -74,6 +74,7 @@ pub fn rebuild_feature_ecs_world_overlay(
                     aabb,
                     kind: ae::BlockKind::PogoOrb,
                     velocity: ae::Vec2::ZERO,
+                    drag: ae::Vec2::ZERO,
                     art_color: None,
                 });
             }
@@ -84,6 +85,7 @@ pub fn rebuild_feature_ecs_world_overlay(
                 aabb: centered.aabb(),
                 kind: ae::BlockKind::PogoOrb,
                 velocity: ae::Vec2::ZERO,
+                drag: ae::Vec2::ZERO,
                 art_color: None,
             });
         }

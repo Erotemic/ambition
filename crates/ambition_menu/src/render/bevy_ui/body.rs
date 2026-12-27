@@ -87,6 +87,14 @@ impl<Action: Clone + PartialEq + Send + Sync + 'static> BevyUiMenuPageBodies<'_,
         for (entity, _) in old.into_iter().flatten() {
             commands.entity(entity).despawn();
         }
+        // Siblings of one layer draw in the order of the children, and a step
+        // zone must be over its row. A new node went to the end.
+        let order: Vec<Entity> = rendered.nodes.iter().flatten().map(|(entity, _)| *entity).collect();
+        let drawn = children.get(body).into_iter().flatten().filter(|child| order.contains(child));
+        let kept = drawn.clone().count();
+        if !drawn.eq(order.iter().take(kept)) {
+            commands.entity(body).insert_children(0, &order);
+        }
         true
     }
 }

@@ -244,7 +244,8 @@ pub(super) fn step_crawler(
         if let Some(block) = world.first_overlapping_block(probe, cling_pred) {
             // Its share of the tick: a crossing cuts the tick into parts.
             let [start, end] = crate::frame::thread::step_window(admission);
-            clusters.kinematics.pos += block.velocity * (end - start) as f32;
+            clusters.kinematics.pos += block.velocity * (end - start) as f32
+                + (block.drag - normal * block.drag.dot(normal)) * dt;
         }
     }
     if !crawling {

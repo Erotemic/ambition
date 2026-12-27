@@ -2241,3 +2241,49 @@ mod held_look_tests {
         assert!((centre_y(1.0, Some(-ae::Vec2::Y)) - (level - lean)).abs() < 0.5);
     }
 }
+
+mod still_view_tests {
+    use super::*;
+
+    const BASE: ae::Vec2 = ae::Vec2::new(480.0, 270.0);
+
+    fn zoomed(room: ae::Vec2, at: ae::Vec2) -> CameraSnapshot2d {
+        let world = ae::World::new("still", room, ae::Vec2::ZERO, Vec::new());
+        let zone = CameraZoneSpec {
+            composition: Default::default(),
+            id: "far".into(),
+            name: "far".into(),
+            aabb: ae::Aabb::new(room * 0.5, room * 0.5),
+            priority: 0,
+            zoom: Some(2.0),
+            target_offset: ae::Vec2::ZERO,
+            easing_hz: None,
+            cinematic_lock: false,
+            clamp_mode: CameraClampMode::RoomBounds,
+            scroll_policy: Default::default(),
+        };
+        still_view(&world, &[zone], at, StillLens {
+            base_view: BASE,
+            viewport_px: BASE * 2.0,
+            aspect_policy: CameraAspectPolicy::FixedHeight,
+            framing: CameraFramingPreset::Centered,
+            ease_tuning: CameraEaseTuning::default(),
+            reference_frame: CameraReferenceFrame::WorldFixed,
+            subject_down: None,
+        })
+    }
+
+    #[test]
+    fn a_player_in_a_zone_of_zoom_2_sees_twice_as_far() {
+        let view = zoomed(ae::Vec2::new(4000.0, 2000.0), ae::Vec2::new(2000.0, 1000.0));
+        assert_eq!(view.active_camera_zone.as_deref(), Some("far"));
+        assert!((view.visible_view - BASE * 2.0).length() < 0.5, "{:?}", view.visible_view);
+    }
+
+    #[test]
+    fn the_view_stops_at_the_edge_of_the_room() {
+        let view = zoomed(ae::Vec2::new(4000.0, 2000.0), ae::Vec2::new(20.0, 1980.0));
+        let half = view.visible_view * 0.5;
+        assert!((view.center_world - ae::Vec2::new(half.x, 2000.0 - half.y)).length() < 0.5, "{view:?}");
+    }
+}

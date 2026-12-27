@@ -353,6 +353,17 @@ impl Brain {
         }
     }
 
+    /// Where the body walks to before its next maneuver, or on a walk its end.
+    /// `None` while it has no leg or is past that point.
+    pub fn leg_approach(&self) -> Option<ae::Vec2> {
+        let nav = match self {
+            Brain::StateMachine(StateMachineCfg::Roam { state, .. }) => &state.nav,
+            Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) => &state.nav,
+            Brain::StateMachine(_) => return None,
+        };
+        nav.leg.as_ref().filter(|_| nav.phase == ae::navigation::LegPhase::Approach).map(ae::navigation::approach_point)
+    }
+
     /// Short label for this brain backend — useful in debug overlays
     /// and trace dumps. Single word per backend.
     pub fn label(&self) -> &'static str {

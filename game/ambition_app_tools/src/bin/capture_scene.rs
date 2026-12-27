@@ -26,8 +26,7 @@ use ambition_platformer2d::render::rendering::{
     CameraSnapshot2d, CameraViewState, PresentedViewFrames, ViewCameraSet,
 };
 use ambition_platformer2d::sim_view::camera_snapshot::{
-    resolve_follow_camera_snapshot, CameraFocus2d, CameraSnapshotResolveInput,
-    CameraSnapshotResolveMode,
+    still_view, StillLens,
 };
 use bevy::app::AppExit;
 #[path = "capture_scene/art_snapshot.rs"]
@@ -3926,48 +3925,17 @@ fn apply_capture_snapshot(
         };
         frame.snapshot.clone()
     } else {
-        resolve_follow_camera_snapshot(
-            CameraSnapshotResolveInput {
-                pull: None,
-                policy: None,
-                cutscene: None,
-                world: &world.0,
-                camera_zones: &active_spec.camera_zones,
-                focus: CameraFocus2d {
-                    center_world: config.focus,
-                    tick_center_world: config.focus,
-                    grounded: false,
-                    size: ae::Vec2::new(30.0, 48.0),
-                    base_size: ae::Vec2::new(30.0, 48.0),
-                    facing: 1.0,
-                    velocity_world: ae::Vec2::ZERO,
-                    look: 0.0,
-                    scale: 1.0,
-                },
-                base_view,
-                viewport_px: ae::Vec2::new(config.size.x as f32, config.size.y as f32),
-                aspect_policy: user_settings.video.camera_aspect,
-                framing: user_settings.video.camera_framing,
-                overview_scale: 1.0,
-                room_zoom_scale: 1.0,
-                overview_camera: false,
-                snap_camera: true,
-                blink: None,
-                dt: 0.0,
-                mode: CameraSnapshotResolveMode::Instant,
-                extra_clamp_center_world: None,
-                chart_transit: None,
-                must_frame_world: None,
-                view_box: None,
-                ease_tuning: *ease_tuning,
-                screen_framing: None,
-                reference_frame: if config.camera_roll.is_some() {
-                    ae::CameraReferenceFrame::SubjectFrame
-                } else { ae::CameraReferenceFrame::WorldFixed },
-                subject_down: config.camera_roll.map(|angle| ae::Vec2::new(angle.sin(), angle.cos())),
-            },
-            None,
-        )
+        still_view(&world.0, &active_spec.camera_zones, config.focus, StillLens {
+            base_view,
+            viewport_px: ae::Vec2::new(config.size.x as f32, config.size.y as f32),
+            aspect_policy: user_settings.video.camera_aspect,
+            framing: user_settings.video.camera_framing,
+            ease_tuning: *ease_tuning,
+            reference_frame: if config.camera_roll.is_some() {
+                ae::CameraReferenceFrame::SubjectFrame
+            } else { active_spec.metadata.view_frame.unwrap_or(ae::CameraReferenceFrame::WorldFixed) },
+            subject_down: config.camera_roll.map(|angle| ae::Vec2::new(angle.sin(), angle.cos())),
+        })
     };
 
     let x = snapshot.center_world.x - world.0.size.x * 0.5;

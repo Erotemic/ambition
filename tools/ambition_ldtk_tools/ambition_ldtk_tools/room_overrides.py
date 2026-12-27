@@ -5,7 +5,7 @@ of small edits made on top of what the room's generator writes:
 
     {"schema": "ambition.room_overrides.v1",
      "rooms": {"math_cafe": [
-        {"op": "move",   "iid": I, "kind": "Prop", "from": [x, y], "to": [x, y]},
+        {"op": "move",   "iid": I, "kind": "Prop", "from": [x, y], "to": [x, y], "size": [w, h]},  (size: when it was resized)
         {"op": "set",    "iid": I, "kind": "Prop", "at": [x, y], "fields": {"active": false}},
         {"op": "remove", "iid": I, "kind": "Prop", "at": [x, y]},
         {"op": "add",    "iid": I, "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {}}},
@@ -92,6 +92,8 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
     if added is not None:  # an added entity carries its own edits
         if kind == "move":
             added["entity"]["px"] = edit["to"]
+            if edit.get("size"):
+                added["entity"]["size"] = edit["size"]
         elif kind == "set":
             added["entity"].setdefault("fields", {}).update(edit["fields"])
         return ops
@@ -99,7 +101,9 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
         prior = next((op for op in mine if op["op"] == "move"), None)
         if prior is not None:
             prior["to"] = edit["to"]
-            if prior["to"] == prior["from"]:
+            if edit.get("size"):
+                prior["size"] = edit["size"]
+            if prior["to"] == prior["from"] and not prior.get("size"):
                 ops.remove(prior)
         else:
             ops.append(edit)
@@ -200,10 +204,11 @@ def apply_level(project: dict, level: dict, ops: list[dict]) -> tuple[list[str],
             # one saves and references know.
             entity["iid"] = op["iid"]
         if kind == "move":
-            if list(entity["px"]) != list(op["to"]):
-                apply_move(entity, op["to"], None, grid_size_of(project, level),
+            size = op.get("size")
+            if list(entity["px"]) != list(op["to"]) or (size and [entity["width"], entity["height"]] != list(size)):
+                apply_move(entity, op["to"], size, grid_size_of(project, level),
                            int(level.get("worldX", 0)), int(level.get("worldY", 0)))
-                lines.append(f"{room}: moved {entity['__identifier']} {op['iid']} to {op['to']}")
+                lines.append(f"{room}: moved {entity['__identifier']} {op['iid']} to {op['to']}" + (f", {size[0]}x{size[1]}" if size else ""))
         elif kind == "set":
             now = {fi["__identifier"]: fi.get("__value") for fi in entity.get("fieldInstances") or []}
             for name, value in op["fields"].items():
@@ -334,11 +339,10 @@ def diff_room(made: dict, edited: dict, defaults: dict | None = None) -> tuple[l
             pairs.append((twin, e))
     for m, e in pairs:
         base = {"iid": e["iid"], "kind": e["__identifier"]}
-        if (m["width"], m["height"]) != (e["width"], e["height"]):
-            left.append(f"{e['__identifier']} {e['iid']} resized {m['width']}x{m['height']} -> {e['width']}x{e['height']}: "
-                        f"change it in the generator script")
-        if list(m["px"]) != list(e["px"]):
-            ops.append({"op": "move", **base, "from": list(m["px"]), "to": list(e["px"])})
+        resized = (m["width"], m["height"]) != (e["width"], e["height"])
+        if resized or list(m["px"]) != list(e["px"]):
+            ops.append({"op": "move", **base, "from": list(m["px"]), "to": list(e["px"]),
+                        **({"size": [e["width"], e["height"]]} if resized else {})})
         mf, ef = _plain_fields(m, defaults), _plain_fields(e, defaults)
         changed = {k: ef.get(k) for k in sorted(set(mf) | set(ef)) if mf.get(k) != ef.get(k)}
         if changed:

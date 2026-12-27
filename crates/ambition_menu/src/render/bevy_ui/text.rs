@@ -132,11 +132,11 @@ pub(super) fn fit_menu_text(
         &ChildOf,
         Ref<TextLayoutInfo>,
         Ref<ComputedUiRenderTargetInfo>,
-        Ref<MenuTextFit>,
+        Mut<MenuTextFit>,
         &mut TextFont,
     )>,
 ) {
-    for (parent, layout, target, fit, mut font) in &mut texts {
+    for (parent, layout, target, mut fit, mut font) in &mut texts {
         let Ok((node, page_parent)) = boxes.get(parent.parent()) else {
             continue;
         };
@@ -166,6 +166,11 @@ pub(super) fn fit_menu_text(
                 FontSize::Px(page.content_box().size().y * page.inverse_scale_factor() * percent / 100.0)
             }
         };
+        // The page can have another height than at the spawn. A shorter string
+        // starts at the size that the page gives now.
+        if matches!(fit.maximum, TextMaximum::PageHeight(_)) && fit.start != maximum_font {
+            fit.bypass_change_detection().start = maximum_font;
+        }
         let measured = layout.size.x;
         if available <= 0.0 { continue; }
         if measured <= 0.0 {
@@ -593,6 +598,62 @@ mod tests {
             app.update();
         }
         assert_eq!(first, drawn(&mut app));
+    }
+
+    /// A list mixes rows with step zones and rows without. After a scroll each
+    /// zone is still over its own row.
+    #[test]
+    fn a_step_zone_stays_over_its_row_after_a_scroll() {
+        let page = |rows: &[(u8, bool)]| {
+            let mut page = MenuPageModel::new((), "Video", MenuColor::BLACK);
+            for (index, (action, zones)) in rows.iter().enumerate() {
+                let at = row(index);
+                let kind = MenuControlKind::OptionToggle;
+                page.control(at, kind, format!("Row {action}"), Some("On".into()), false, false, Some(*action));
+                for (x, side) in [(at.x, 100), (at.x + at.w - 6.0, 200)] {
+                    if *zones {
+                        let zone = MenuRect::new(x, at.y, 6.0, at.h);
+                        page.control(zone, MenuControlKind::OptionChoice, "<", None, false, false, Some(action + side));
+                    }
+                }
+            }
+            page
+        };
+        let mut app = real_text_app();
+        show(&mut app, &page(&[(0, true), (1, false), (2, true)]), 0);
+        app.update();
+        show(&mut app, &page(&[(1, false), (2, true)]), 0);
+        app.update();
+        let mut bodies = app.world_mut().query_filtered::<&Children, With<BevyUiMenuBody>>();
+        let drawn: Vec<u8> = bodies.single(app.world()).unwrap().iter()
+            .filter_map(|child| app.world().get::<AmbitionMenuControl<u8>>(child)?.action)
+            .collect();
+        assert_eq!(drawn, [1, 2, 102, 202]);
+    }
+
+    /// The window grows while a menu is open. A shorter description is then
+    /// drawn at the size that it keeps, from its first frame.
+    #[test]
+    fn a_shorter_text_after_a_resize_starts_at_the_size_it_keeps() {
+        let mut app = real_text_app();
+        let mut page = MenuPageModel::<(), u8>::new((), "Items", MenuColor::BLACK);
+        page.dynamic_text(1, 50.0, 70.0, 4.0, MenuTextAlign::Center, MenuColor::WHITE);
+        show(&mut app, &page, 0);
+        let line = app.world_mut().query_filtered::<Entity, With<MenuDynamicText>>().single(app.world()).unwrap();
+        let say = |app: &mut App, text: &str, frames: usize| {
+            app.world_mut().get_mut::<MenuDynamicTextContent>(line).unwrap().0 = text.into();
+            for _ in 0..frames {
+                app.update();
+            }
+            app.world().get::<TextFont>(line).unwrap().font_size
+        };
+        let small = say(&mut app, "A bomb that waits", 12);
+        let mut camera = app.world_mut().query::<&mut Camera>().single_mut(app.world_mut()).unwrap();
+        camera.computed.target_info.as_mut().unwrap().physical_size = UVec2::new(1920, 1080);
+        let large = say(&mut app, "A bomb that waits for you", 12);
+        assert_ne!(small, large, "the premise: the text grows with the window");
+        let first = say(&mut app, "A bomb", 1);
+        assert_eq!((first, say(&mut app, "A bomb", 12)), (large, large));
     }
 
     /// A value too long for its row keeps 75% of the size of the other rows

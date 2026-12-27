@@ -647,7 +647,7 @@ Oiler: Where is he now?
 Crook: By his wagon. Counting it.
 <<present_speaker "npc_oiler">>
 Oiler: I left a jack out in that yard.
-<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "keeps_to_its_tasks" "-">>
+<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "goes_on_its_way" "-">>
 <<command "world.set_flag" "west_bear_away" false>>
 <<command "world.set_flag" "west_bear_acquitted" true>>
 ===

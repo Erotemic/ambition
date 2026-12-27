@@ -232,7 +232,7 @@ pub(crate) fn propose(
         }
     }
     for block in world.blocks.swept_near(region) {
-        if block.velocity != Vec2::ZERO || !is_support_surface(block.kind) {
+        if block.velocity != Vec2::ZERO || block.drag != Vec2::ZERO || !is_support_surface(block.kind) {
             continue;
         }
         let aabb = block.aabb;

@@ -551,9 +551,9 @@
             patrol_effort: 0.5,
             chase_effort: 1.0,
             attack_cooldown_s: 0.7,
-            retreat_after_swing_s: 0.35,
+            retreat_after_swing_s: 0.6,
             shares_sightings: true,
-            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, waits_its_turn: true, footsies: Some((hold_px: 120.0, wait_s: 0.7))),
+            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true, waits_its_turn: true),
         ),
         // The dojo's duelists (the Shadow Duelist and the Blue Scarf): close
         // and cut, as the striker preset they ran did, with a beat on first

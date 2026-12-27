@@ -7,8 +7,45 @@
         (
             id: "npc_rival_captain",
             contracts: (moveset: Some((
-                verbs: {"attack": "thermidor_claw_snap", "attack_forward": "thermidor_anchor_cleave", "attack_down": "thermidor_anchor_sweep", "attack_dash": "thermidor_tail_rocket", "special": "thermidor_tail_rocket"},
+                verbs: {"attack": "thermidor_tail_rocket", "attack_up": "thermidor_claw_snap", "attack_forward": "thermidor_anchor_cleave", "attack_down": "thermidor_anchor_sweep", "attack_dash": "thermidor_three_courses", "special": "thermidor_tail_rocket"},
                 moves: [
+                (
+                    // The claw, then the low sweep, then the cleave. Each has its own warning and
+                    // its own open time. A hit hurts him, but he goes on to the next course: step away
+                    // again. After the last the anchor sticks in the deck, and there a hit stops him.
+                    // The volumes are those of the three moves below. It is his running attack, so
+                    // he serves it when he arrives; near his foe he answers with the tail rocket.
+                    id: "thermidor_three_courses",
+                    display_name: Some("Three Courses"),
+                    clip: (clip: "three_courses", fallbacks: ["claw_snap", "idle"]),
+                    duration_s: 4.30,
+                    windows: [
+                        (start_s: 0.00, end_s: 0.52, tag: Startup, motion_scale: 0.0, volumes: []),
+                        (start_s: 0.52, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (65.0, 10.0), half_extents: (21.0, 14.0)), depicted_by_owner: true, damage: 2, knockback: 190.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.66, end_s: 1.12, tag: Recovery, motion_scale: 0.0, volumes: []),
+                        (start_s: 1.12, end_s: 1.76, tag: Startup, motion_scale: 0.0, volumes: []),
+                        (start_s: 1.76, end_s: 1.94, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (38.0, 29.0), half_extents: (27.0, 21.0)), depicted_by_owner: true, damage: 2, knockback: 200.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.45)))]),
+                        (start_s: 1.94, end_s: 2.40, tag: Recovery, motion_scale: 0.0, volumes: []),
+                        (start_s: 2.40, end_s: 3.16, tag: Startup, motion_scale: 0.0, volumes: []),
+                        (start_s: 3.16, end_s: 3.22, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (62.0, -8.0), half_extents: (23.0, 30.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 3.22, end_s: 3.34, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (45.0, 29.0), half_extents: (25.0, 21.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 3.34, end_s: 4.30, tag: Recovery, motion_scale: 0.0, volumes: []),
+                        (start_s: 0.0, end_s: 3.34, tag: Armor, volumes: [], motion_scale: 1.0),
+                    ],
+                    events: [
+                        (at_s: 0.00, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.50, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.50, kind: Impulse(local: (120.0, 0.0), mode: Set)),
+                        (at_s: 0.50, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 1.70, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 1.72, kind: Impulse(local: (90.0, 0.0), mode: Set)),
+                        (at_s: 1.72, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 1.84, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 3.12, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
+                ),
                 (
                     // The open claw goes back beside his ear, and then it shuts in front of him.
                     id: "thermidor_claw_snap",
@@ -17,7 +54,7 @@
                     duration_s: 1.32,
                     windows: [
                         (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
-                        (start_s: 0.52, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (56.0, -6.0), half_extents: (21.0, 14.0)), depicted_by_owner: true, damage: 2, knockback: 190.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
+                        (start_s: 0.52, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (65.0, 10.0), half_extents: (21.0, 14.0)), depicted_by_owner: true, damage: 2, knockback: 190.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.25)))]),
                         (start_s: 0.66, end_s: 1.32, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [
@@ -36,14 +73,14 @@
                     clip: (clip: "anchor_cleave", fallbacks: ["idle"]),
                     duration_s: 1.90,
                     windows: [
-                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
-                        (start_s: 0.80, end_s: 0.86, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (62.0, -8.0), half_extents: (23.0, 30.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
-                        (start_s: 0.86, end_s: 0.94, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (45.0, 29.0), half_extents: (25.0, 21.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 0.0, end_s: 0.76, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.76, end_s: 0.82, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (62.0, -8.0), half_extents: (23.0, 30.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
+                        (start_s: 0.82, end_s: 0.94, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (45.0, 29.0), half_extents: (25.0, 21.0)), depicted_by_owner: true, damage: 3, knockback: 230.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.35)))]),
                         (start_s: 0.94, end_s: 1.90, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                        (at_s: 0.76, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.72, kind: Sfx(cue: "swing.heavy")),
                     ],
                     gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
                 ),
@@ -77,6 +114,7 @@
                         (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
                         (start_s: 0.88, end_s: 1.32, tag: Active, motion_scale: 0.0, volumes: [(shape: Rect(offset: (24.0, 18.0), half_extents: (22.0, 17.0)), depicted_by_owner: true, damage: 3, knockback: 250.0, knockback_growth: Some(0.0), launch_dir: Some((1.0, -0.5)))]),
                         (start_s: 1.32, end_s: 2.50, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.0, end_s: 1.32, tag: Armor, volumes: [], motion_scale: 1.0),
                     ],
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
@@ -84,6 +122,12 @@
                         (at_s: 0.86, kind: Sfx(cue: "swing.heavy")),
                         (at_s: 0.86, kind: Impulse(local: (470.0, 0.0), mode: Set)),
                         (at_s: 0.86, kind: HoldVelocity(seconds: 0.44)),
+                        // One speed all the way. The brain adds this part to the reach of the tail, so
+                        // he starts from about 107 px and not only when he touches his foe.
+                        (at_s: 0.89, kind: Impulse(local: (470.0, 0.0), mode: Set)),
+                        (at_s: 0.89, kind: HoldVelocity(seconds: 0.13)),
+                        (at_s: 1.02, kind: Impulse(local: (470.0, 0.0), mode: Set)),
+                        (at_s: 1.03, kind: HoldVelocity(seconds: 0.27)),
                         (at_s: 1.30, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
                     gates: (stance: Grounded, roots_steering: true, stops_at_ledge: true),
@@ -130,7 +174,7 @@
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.36, kind: Sfx(cue: "swing.light")),
-                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: Impulse(local: (210.0, 0.0), mode: Set)),
                         (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
                         (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
@@ -178,7 +222,7 @@
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.36, kind: Sfx(cue: "swing.light")),
-                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: Impulse(local: (210.0, 0.0), mode: Set)),
                         (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
                         (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
@@ -226,7 +270,7 @@
                     events: [
                         (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         (at_s: 0.36, kind: Sfx(cue: "swing.light")),
-                        (at_s: 0.36, kind: Impulse(local: (330.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: Impulse(local: (210.0, 0.0), mode: Set)),
                         (at_s: 0.36, kind: HoldVelocity(seconds: 0.24)),
                         (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],

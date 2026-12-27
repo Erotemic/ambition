@@ -13,13 +13,13 @@
             composition: None,
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 150.0, move_style: WalkHeavy)),
-            // He picks among his four moves, and each has its own answer.
+            // He walks in and serves the three courses. If his foe is still near, he goes tail first.
             autonomous_profile: Some((
-                template: Fighter, fighter_level: 4,
+                template: MeleeBrute,
                 aggro_radius: 900.0, attack_range: 70.0,
                 patrol_effort: 0.4, chase_effort: 0.8,
                 attack_cooldown_s: 0.7,
-                tactics: (notice_s: 0.6),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true, lurk_px: 90.0),
             )),
             max_health: Some(24),
             tags: ["pirate", "lobster", "heavy", "enemy"],

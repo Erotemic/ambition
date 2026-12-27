@@ -21,6 +21,10 @@ One day is 1,440 s, so **one hour of the day is 60 s of play**. A resident with
 About 770 character IDs are placed outside the Halls. **116 have a day.** An
 animal or a story placement is in these counts.
 
+The review said which maps need days. Its words for two of them are:
+Science "two scientists and the band", and Evil "watches, a complaints office that
+closes". Both are done.
+
 | Map | Placed | With a day | The others |
 |---|---|---|---|
 | Fantasy | 68 | 26 | Hobford and Brackenford are done. The rest stand on a road or in a story |
@@ -28,8 +32,8 @@ animal or a story placement is in these counts.
 | Pirates and ninjas | 42 | 18 | The port and the village are done. The cove, the dojo of the raiders and the voyage are scenes |
 | Math | 60 | 17 | The town street and two hotel rooms are done. The rest stay in their rooms |
 | Business | 37 | 14 | The plaza, the offices and the shops are done. The loop does not end, and the staff of Associates upstairs are placed twice |
-| Science | 36 | 6 | The plan asked for two scientists and the band. The rest stay in their labs |
-| Evil | 27 | 3 | The gate of the castle has two watches, and the complaints office closes. The rest are guards and prisoners |
+| Science | 36 | 6 | Nikobolt, Coulomba and the four of the band. The rest stay in their labs |
+| Evil | 27 | 3 | Osgood and Dunmore, the two watches of the castle gate, and Mudge at the complaints office. The rest are guards and prisoners |
 | Art | 22 | 3 | Pablo and Rob Boss go in to the studio, and Crow to the library. The rest have a scene in place |
 | Magical | 25 | 2 | Fred and Theo share the pond and the cottage. The rest have a scene in place |
 | History | 152 | 0 | Exhibits, one to a niche |
@@ -50,10 +54,12 @@ Each test is in `residents_keep_their_windows.rs`.
   have a day only after their part of the story, so the cabbage and the housing
   start from a save that has it.
 - **At any hour, a town room that you enter looks as if it was busy before you
-  came.** `a_room_that_you_enter_is_busy_already` goes into 27 rooms of seven
-  maps, in the morning, the afternoon and the evening. In two seconds somebody
-  there works, sits, plays or walks. `the_band_is_at_its_instruments_when_the_door_opens`
-  is the case that the review found.
+  came.** The six `a_room_is_busy_before_you_came_…` tests take each of the 24
+  hours. At each hour Scout goes into four to nine rooms where people are, in
+  seven maps. In two seconds somebody there works, sits, plays, walks or sleeps.
+  `the_band_is_at_its_instruments_when_the_door_opens` is the case that the
+  review found. A lodger with no bed stands in the lodging at night, and a room
+  with only lodgers in it is not in these tests.
 - **At 23:00 the streets of Hobford, Math Town and the capital are nearly empty,
   and the beds are not.** `the_street_of_hobford_is_empty_at_eleven`,
   `the_street_of_math_town_is_empty_at_eleven`,

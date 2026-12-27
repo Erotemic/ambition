@@ -77,6 +77,25 @@
             root: "run_inn",
             compound: {
                 "run_inn": [
+                    // The door has no lock, and guests are in the room all night.
+                    (
+                        name: "clean before opening",
+                        when: [
+                            Lt("hour", Fact("open_hour")),
+                            Ne("unreachable:inn_common_table_work", Is(Bool(true))),
+                            Ne("absent:inn_common_table_work", Is(Bool(true))),
+                        ],
+                        subtasks: ["walk_to_table", "clean", "serve", "clean", "walk_to_table", "clean", "serve", "clean"],
+                    ),
+                    (
+                        name: "clean after closing",
+                        when: [
+                            Ge("hour", Fact("close_hour")),
+                            Ne("unreachable:inn_common_table_work", Is(Bool(true))),
+                            Ne("absent:inn_common_table_work", Is(Bool(true))),
+                        ],
+                        subtasks: ["walk_to_table", "clean", "serve", "clean", "walk_to_table", "clean", "serve", "clean"],
+                    ),
                     (name: "before opening", when: [Lt("hour", Fact("open_hour"))], subtasks: ["rest"]),
                     (name: "after closing", when: [Ge("hour", Fact("close_hour"))], subtasks: ["rest"]),
                     (
@@ -106,6 +125,7 @@
                 "walk_to_table": (action: (verb: "go_to", target: Some("inn_common_table_work"))),
                 "first_tidy": (effects: [Set("first_round", Bool(true))], action: (verb: "tidy_table")),
                 "supper_tidy": (effects: [Set("supper_round", Bool(true))], action: (verb: "tidy_table")),
+                "clean": (action: (verb: "tidy_table")),
                 "serve": (action: (verb: "go_to", target: Some("inn_counter_service"))),
                 "rest": (action: (verb: "rest")),
             },
@@ -1258,7 +1278,7 @@
             windows: [
                 (id: "home_at_night", hours: (22, 7), activity: Visit("$home"), remain: Some("$home")),
                 (id: "kept_post", hours: (7, 18), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
-                (id: "evening_in_company", hours: (18, 22), activity: Visit("$evening"), remain: Some("$evening")),
+                (id: "evening_in_company", hours: (18, 22), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
             ],
         ),
         "early_post_day": (
@@ -1266,14 +1286,16 @@
             windows: [
                 (id: "home_at_night", hours: (21, 6), activity: Visit("$home"), remain: Some("$home")),
                 (id: "kept_post", hours: (6, 17), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
-                (id: "evening_in_company", hours: (17, 21), activity: Visit("$evening"), remain: Some("$evening")),
+                (id: "evening_in_company", hours: (17, 21), activity: Round([("$evening", "talk"), ("$evening", "interact")])),
             ],
         ),
-        // A person who lives where they work, and is up as long as the door is.
+        // A person who lives where they work, and is up as long as the door is
+        // open. No door here has a lock, so there is a round at night too.
         "keeper_day": (
             otherwise: Some("$post"),
             windows: [
                 (id: "kept_house", hours: (6, 23), activity: Round([("$post", "interact"), ("$round", "idle_back")])),
+                (id: "kept_the_night", hours: (23, 6), activity: Round([("$round", "idle_back"), ("$post", "interact")])),
             ],
         ),
         // Fred (dialogue: magical_fred_frog) is by the pond by day, and at home
@@ -1295,6 +1317,7 @@
             otherwise: Some("$post"),
             windows: [
                 (id: "kept_house", hours: (6, 23), activity: Round([("$post", "talk"), ("$round", "notice")])),
+                (id: "kept_the_night", hours: (23, 6), activity: Round([("$round", "notice"), ("$post", "talk")])),
             ],
         ),
         // The complaints office is open from nine to five. The queue is Mudge.

@@ -697,6 +697,28 @@ pub fn stance_row(row: &str, crouched: bool) -> String {
     if crouched { format!("{row}{CROUCH_VARIANT_SUFFIX}") } else { row.to_owned() }
 }
 
+/// The row of a body with an item in its hand, for the ordinary `row`: at ease
+/// the item is held low and the free hand makes the gesture, and near a foe it
+/// is held ready. `None`: the row is the same with an item. A sheet that does
+/// not author the answer draws the ordinary row.
+pub fn holding_row(row: &str) -> Option<&'static str> {
+    match row {
+        "idle" => Some("item_idle"),
+        "walk" => Some("item_walk"),
+        "wave" => Some("item_wave"),
+        "fight_idle" => Some("item_hold"),
+        "fight_walk" => Some("item_fight_walk"),
+        _ if row == "talk" || row.starts_with("talk_") => Some("item_talk"),
+        _ => None,
+    }
+}
+
+/// Whether a body puts by the item in its hand while it draws `row`: it sits
+/// on a chair or it sleeps, and its hands are free or at rest.
+pub fn puts_item_by(row: &str) -> bool {
+    row.starts_with("chair_") || row.starts_with("sleep") || row == "wake"
+}
+
 /// How many layers a body wears over its row at one time.
 pub const LAYER_SLOTS: usize = 3;
 

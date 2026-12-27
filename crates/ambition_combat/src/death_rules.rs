@@ -43,6 +43,46 @@ pub struct DeathRules {
 pub struct KillBeat {
     pub freeze_s: f32,
     pub shake_px: f32,
+    /// How fast the dead go down. Absent: as their art and gravity say.
+    #[serde(default)]
+    pub pace: DeathPace,
+}
+
+/// How fast a dead body goes down in one game's rooms. It is for the bodies a
+/// player defeats on the way: a boss and a player keep their own timing.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeathPace {
+    /// How many times as fast as authored the death row plays.
+    pub row: f32,
+    /// A row that is longer than this after `row` plays in this time.
+    pub longest_row_s: f32,
+    /// What a dead body's gravity is multiplied by.
+    pub fall: f32,
+}
+
+impl Default for DeathPace {
+    fn default() -> Self {
+        Self { row: 1.0, longest_row_s: f32::INFINITY, fall: 1.0 }
+    }
+}
+
+impl DeathPace {
+    /// Seconds a row authored for `row_s` plays.
+    pub fn row_seconds(&self, row_s: f32) -> f32 {
+        (row_s / self.row).min(self.longest_row_s)
+    }
+
+    fn is_usable(&self) -> bool {
+        self.row.is_finite() && self.row > 0.0 && self.longest_row_s > 0.0 && self.fall.is_finite() && self.fall > 0.0
+    }
+}
+
+impl KillBeat {
+    /// Whether the runtime can use each of its numbers.
+    pub(crate) fn is_usable(&self) -> bool {
+        self.freeze_s.is_finite() && self.freeze_s >= 0.0 && self.shake_px.is_finite() && self.shake_px >= 0.0 && self.pace.is_usable()
+    }
 }
 
 /// How a participant's death looks in one game's rooms, declared in a

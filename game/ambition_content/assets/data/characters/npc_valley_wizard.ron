@@ -2,8 +2,8 @@
     characters: {
         "npc_valley_wizard": (
             display_name: "Hedge Wizard",
-            // A long blue robe, a pointed hat, and an imported pocket calculator
-            // he reads as a book of sums.
+            // A long blue robe with stars, a pointed hat, and an imported
+            // flashlight that he takes for a wand of light.
             tumbles: true,
             manifest: "sprites/full/valley_wizard_spritesheet.ron",
             tier: MainHall,
@@ -12,12 +12,13 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("flashlight"),
             attack_vfx: Some("spirit_strike_fx"),
             provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "adventurer", "peaceful"],
             barks: (
-                idle: ["Seven times eight. Fifty-six. Again it knows.", "The sun charges it. I have not told the sun."],
-                hall: ["Forty years of three charms, and then a box that does every sum there is.", "It has never once been wrong. That is how you know it is cursed."],
+                idle: ["*click* Noon. *click* Not noon.", "It got dimmer on Tuesday. So did I."],
+                hall: ["Forty years of three charms, and then a stick with the noon in it.", "I shook it and it got brighter. That is how you know it is alive."],
             ),
             hall_dialogue_id: Some("hall_npc_valley_wizard"),
         ),

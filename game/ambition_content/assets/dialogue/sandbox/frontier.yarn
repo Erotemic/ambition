@@ -647,7 +647,7 @@ Oiler: Where is he now?
 Crook: By his wagon. Counting it.
 <<present_speaker "npc_oiler">>
 Oiler: I left a jack out in that yard.
-<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "keeps_to_its_tasks" "-">>
+<<command "actor.travel_to" "npc_oiler" "frontier_capital_salvage" "yard_oiler" "goes_on_its_way" "-">>
 <<command "world.set_flag" "west_bear_away" false>>
 <<command "world.set_flag" "west_bear_acquitted" true>>
 ===
@@ -2105,6 +2105,62 @@ title: whistle_loan_shark
 <<present_speaker "loan_shark">>
 Loan Shark: You've got an honest face. I could lend you a better one.
 ===
+title: frontier_gorge_carline
+---
+<<present_speaker "npc_frontier_gorge_carline">>
+<<if verdict("world.flag_set", "coal_at_cinder_reach") == "satisfied">>
+    Gorge: The notice says "delay". A delay is when it's coming. This is a stop.
+<<else>>
+    Gorge: Gorge Carline, conductor. Sit down, stand up, I'm not your mother.
+<<endif>>
+-> What does a conductor do?
+    Gorge: I walk up and down a thing that is already moving. They pay me for the up.
+-> You don't like the signs?
+    Gorge: "Halfway Siding." Halfway to what? I wrote to the railway and asked. They sent me a sign.
+    Gorge: And there's a rope back there with a card on it that says DO NOT READ THIS CARD. That one I respect.
+-> What's Tomas like to work with?
+    Gorge: He says good morning to the signals. Every one. We're late, and the signals are very happy.
+-> ‹go›
+===
+title: frontier_alec_boltwin
+---
+<<present_speaker "npc_frontier_alec_boltwin">>
+Alec: Welcome aboard the MESA EXPRESS! Alec Boltwin, conductor! You are in the second coach!
+-> Why are you shouting?
+    Alec: The express is loud, and I am on it. Also I enjoy it.
+-> When do we stop?
+    Alec: RED MESA! Eight seconds! Those who hesitate see it from the window!
+-> What's Jack Nimble like to work with?
+    Alec: He leaves on the first word of "all aboard". I have learned to say it from inside.
+-> ‹go›
+===
+title: frontier_pierce_brassman
+---
+<<present_speaker "npc_frontier_pierce_brassman">>
+Pierce: Brassman. Pierce Brassman. It is on the badge, but I like to say it.
+-> Do you want my ticket?
+    Pierce: I punched it as you came in. You felt nothing. That is the training.
+-> What's in the box car that hums?
+    Pierce: What box car?
+    Pierce: It is a very good hum. I have never heard it.
+-> What's the Contrary Mary like to work with?
+    Pierce: I ask her to go slowly. We are never late.
+-> ‹go›
+===
+title: frontier_ringold_starr
+---
+<<present_speaker "npc_frontier_ringold_starr">>
+Ringold: Hello! Ringold Starr. You're on the High Belt. Next stop's the other end of the sky.
+-> What holds it up?
+    Ringold: Nothing. It goes all the way round, so there's nowhere for it to fall to. It would have to fall everywhere at once.
+    Ringold: The lifts stop it from wandering off.
+-> Who's pulling us?
+    Ringold: Anthony Thracite. He used to have to wait behind the passenger trains, down there. He said it was like being a wardrobe.
+    Ringold: Up here he has the whole sky, and nobody stands in front of him.
+-> What's that you're tapping?
+    Ringold: The rails. Click-clack, click-clack, and then there's one missing by the coaling stage. I put it in.
+-> ‹go›
+===
 title: frontier_piano_tuner
 ---
 <<present_speaker "npc_frontier_piano_tuner">>
@@ -2132,8 +2188,9 @@ Clem: Beans, squash, bluebonnets. You look like a squash person.
 -> What are the ropes by the track for?
     Clem: For people on the roof. The ropes slap you, and then there is a bridge. You want to be lying low by the bridge.
     Clem: I know it because a conductor told me. I have never been on a roof. I have samples.
--> Who was that on the other track?
-    Clem: Anthony Thracite. He waits there to let the passenger trains by. It is all coal back there. He says it runs in the family.
+-> What's that line across the sky?
+    Clem: The High Belt. It is a railway. Anthony Thracite takes the coal round it. He says it runs in the family.
+    Clem: There's a lift up to it from the mesa top. I looked at the lift once. I have samples.
 -> ‹go›
 ===
 title: frontier_schoolteacher

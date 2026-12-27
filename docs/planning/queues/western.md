@@ -26,13 +26,21 @@ resident lives, `KinematicPath` and the train code.
   `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
   train with `world.change_train`. The engine at the west end of a train is
   an ordinary one.
-- **A train can go aside** (`rail_line.LOOPS`). Dry Dock and the capital have a
-  second track behind the first. Anthony Thracite's freight goes between them, and
-  waits there while the passenger trains pass. No floor of a waiting train is
-  level with a floor that goes by in front of it, or it would take the riders. `rail_timetable.check` refuses a
-  timetable that puts two trains on one track, so a change of a stop, a speed or a
-  length cannot make them meet. `python3 rail_line.py` prints the timetable. Each
-  large station has a board of its trains.
+- **The High Belt goes round the planet, over all of it** (`high_belt.py`, room
+  `frontier_high_belt`, art `frontier_high_belt.py`). A lift goes up to it from
+  the mesa top (Saddle High) and from Civic Heights (Capital High). Anthony
+  Thracite's freight has it for itself, with a stop under the coaling stage. The
+  belt is a line in the sky of each room that shows `frontier_planet_sky`.
+- **No train waits beside a track, and no two tracks run side by side** (Jon,
+  2026-12-27: "I don't want parallel railways with a lot of overlap"). More
+  traffic gets a line at another height. `rail_timetable.check` refuses a timetable that puts two
+  trains on one track. `python3 rail_line.py` prints the timetable. Each large
+  station has a board of its trains.
+- **Each train has a conductor** (`rail_line.CONDUCTORS`): Gorge Carline with
+  Tomas Thomas, Alec Boltwin with Jack Nimble, Pierce Brassman with the Contrary
+  Mary, and Ringold Starr on the High Belt. The names are puns on narrators of
+  stories about engines (Jon, 2026-12-27). Do not use those people's faces,
+  voices or lines.
 - **The ride is a level.** A trunk on the flat car goes up to the roofs. Low
   bridges sweep a standing rider off; ropes warn of each one, and a crouch or a
   drop between the cars passes it. Mail cranes hold a bag that a jump from a

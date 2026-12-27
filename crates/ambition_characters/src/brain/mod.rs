@@ -117,6 +117,14 @@ pub enum BrainBeat {
 }
 
 impl Brain {
+    /// Forget the foe, so that the next sight of it is noticed again: a body
+    /// that comes back from the dead.
+    pub fn forget_foe(&mut self) {
+        if let Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) = self {
+            *state = Default::default();
+        }
+    }
+
     /// It stands and looks at a foe it has just seen (a brute's, a flyer's or
     /// a skirmisher's [`MeleeTactics::notice_s`], a fighter's engagement): its sheet's
     /// `notice` row is drawn.
@@ -351,6 +359,17 @@ impl Brain {
             Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) => state.nav.goal,
             Brain::StateMachine(_) => None,
         }
+    }
+
+    /// Where the body walks to before its next maneuver, or on a walk its end.
+    /// `None` while it has no leg or is past that point.
+    pub fn leg_approach(&self) -> Option<ae::Vec2> {
+        let nav = match self {
+            Brain::StateMachine(StateMachineCfg::Roam { state, .. }) => &state.nav,
+            Brain::StateMachine(StateMachineCfg::MeleeBrute { state, .. }) => &state.nav,
+            Brain::StateMachine(_) => return None,
+        };
+        nav.leg.as_ref().filter(|_| nav.phase == ae::navigation::LegPhase::Approach).map(ae::navigation::approach_point)
     }
 
     /// Short label for this brain backend — useful in debug overlays

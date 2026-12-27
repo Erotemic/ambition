@@ -37,6 +37,8 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use bevy_inspector_egui::bevy_egui::{egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext};
 
+mod camera;
+
 
 /// Depth bands a developer hides or shows as one, far to near.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -157,6 +159,10 @@ pub(crate) struct RoomEditor {
     /// A right drag in progress: where the cursor was, and the room point
     /// the camera looked at then.
     pan: Option<(Vec2, Vec2)>,
+    /// What the screen shows now.
+    screen: Option<Screen>,
+    /// The zones that frame the room, when the Camera switch is on.
+    camera: camera::CameraEdit,
     palette: Option<serde_json::Value>,
     palette_room: String,
     fields: Option<FieldsView>,
@@ -169,6 +175,17 @@ pub(crate) struct RoomEditor {
     selection_revision: u64,
     fetched_tx: Sender<Fetched>,
     fetched_rx: Mutex<Receiver<Fetched>>,
+}
+
+/// The part of the room on the screen, in room units.
+#[derive(Clone, Copy, Debug)]
+struct Screen {
+    centre: Vec2,
+    size: Vec2,
+    /// The view of a pan over the view of zoom 1.
+    zoom: f32,
+    /// Room units per pixel of the window.
+    per_pixel: Vec2,
 }
 
 struct Reply {
@@ -248,6 +265,8 @@ impl Default for RoomEditor {
             paint_value: 1,
             paint_start: None,
             pan: None,
+            screen: None,
+            camera: Default::default(),
             palette: None,
             palette_room: String::new(),
             fields: None,
@@ -310,6 +329,7 @@ impl RoomEditor {
         if !fields.is_empty() {
             ops.push(serde_json::json!({"op": "set_room", "fields": fields}));
         }
+        ops.extend(self.camera.ops());
         ops
     }
 
@@ -342,6 +362,7 @@ impl RoomEditor {
         self.new_room_field = Default::default();
         self.room_rows.clear();
         self.palette_room.clear();
+        self.camera.discard();
         self.failed = None;
     }
 
@@ -368,7 +389,7 @@ impl RoomEditor {
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<RoomEditor>()
         .add_systems(Last, (open_at_start, report_open_and_close).chain())
-        .add_systems(Update, (survey, point, show_bands, read_replies).chain().run_if(editor_open_or_closing))
+        .add_systems(Update, (survey, point, camera::resolve, show_bands, read_replies).chain().run_if(editor_open_or_closing))
         .add_systems(PostUpdate, draw.run_if(editor_open_or_closing))
         .add_systems(EguiPrimaryContextPass, panel.run_if(editor_open));
 }
@@ -437,6 +458,9 @@ fn survey(
         editor.refresh();
         editor.confirm_close = false;
         editor.selected = None;
+        let on = editor.camera.on;
+        editor.camera = Default::default();
+        editor.camera.on = on;
         editor.room = spec.id.clone();
     }
     editor.objects.clear();
@@ -556,7 +580,7 @@ fn point(
     if !tools.room_editor_visible {
         return;
     }
-    if editor.pending.is_some() || editor.confirm_close || editor.dirty() { return; }
+    if editor.pending.is_some() || editor.confirm_close || (editor.dirty() && !editor.camera.on) { return; }
     let (over_panel, typing) = egui.iter_mut().next().map_or((false, false), |mut context| {
         let context = context.get_mut();
         (context.is_pointer_over_egui() || context.egui_is_using_pointer(), context.egui_wants_keyboard_input())
@@ -607,6 +631,12 @@ fn point(
             tools.camera_look_scale = (tools.camera_look_scale * factor).clamp(1.0, 8.0);
         }
     }
+    editor.screen = units.zip(sight).map(|((per_pixel, centre), sight)| Screen {
+        centre: tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y)),
+        size: sight.size,
+        zoom: if tools.camera_look_at.is_some() { tools.camera_look_scale } else { 1.0 },
+        per_pixel,
+    });
     if !mouse.pressed(MouseButton::Right) {
         editor.pan = None;
     }
@@ -623,6 +653,10 @@ fn point(
         _ => "Pointer outside the window".into(),
     };
     let editor = &mut *editor;
+    if editor.camera.on {
+        camera::point(editor, &mut tools, &mouse, &keys, typing);
+        return;
+    }
 
     // What is under the pointer, without the hidden bands: the smallest
     // first. A card's measured cover is coarse, so a wide foreground strip
@@ -987,6 +1021,10 @@ fn draw(editor: Res<RoomEditor>, tools: Res<DeveloperTools>, primary: PrimaryLiv
     };
     let key = |o: &Object| (o.kind, o.id.clone());
     drawings.draw(DrawingScope::Room(room.expect("checked above")), |g| {
+        if editor.camera.on {
+            camera::draw(&editor, g);
+            return;
+        }
         // The cells a paint drag covers, and where a new thing would go.
         if let (Mode::Paint, Some(start), Some(end)) = (&editor.mode, editor.paint_start, editor.pointer) {
             let [x, y, w, h] = paint_rect(editor.room_point(start), editor.room_point(end), editor.grid());
@@ -1085,6 +1123,14 @@ fn panel(mut tools: ResMut<DeveloperTools>, mut actions: MessageWriter<Developer
             ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.weak(&editor.where_text);
             ui.separator();
+            if ui.checkbox(&mut editor.camera.on, "Camera").on_hover_text("Edit the zones that frame this room").changed() {
+                editor.selected = None;
+                editor.drag = None;
+            }
+            if editor.camera.on {
+                camera::panel(ui, editor);
+                return;
+            }
             match editor.selected.clone().and_then(|key| editor.find(&key).cloned()) {
                 Some(object) => {
                     ui.label(egui::RichText::new(&object.label).strong());

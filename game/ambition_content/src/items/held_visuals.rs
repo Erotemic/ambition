@@ -8,7 +8,7 @@
 //! The renderer names none of these paths; it resolves the merged manifest
 //! into image handles at startup.
 
-use ambition_platformer2d_shared_tangle::held_item_art::{HeldItemArtAppExt, HeldItemArtEntry};
+use ambition_platformer2d_shared_tangle::held_item_art::{HeldItemArtAppExt, HeldItemArtEntry, HeldItemLight};
 use bevy::math::Vec2;
 use bevy::prelude::App;
 
@@ -21,6 +21,10 @@ pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack) -> Vec<
             let entry = HeldItemArtEntry::new(id.clone(), art.path.clone(), Vec2::new(art.size.0, art.size.1));
             let entry = match art.grip {
                 Some(grip) => entry.gripped_at(grip),
+                None => entry,
+            };
+            let entry = match art.light {
+                Some(light) => entry.lit(HeldItemLight { reach: light.reach, lens: light.lens, color: light.color }),
                 None => entry,
             };
             if art.aims { entry.aiming() } else { entry }

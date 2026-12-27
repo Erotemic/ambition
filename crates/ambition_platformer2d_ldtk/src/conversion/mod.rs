@@ -1463,6 +1463,19 @@ mod tests {
         );
     }
 
+    /// `belt_speed` makes a ledge a conveyor belt, and is refused on what is not one.
+    #[test]
+    fn a_ledge_authors_the_speed_of_its_belt() {
+        let drag = |kind: &str, speed: Value| {
+            synthetic_level(vec![entity_at(kind, [160, 400], [64, 16], &[("belt_speed", speed)])])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
+                .map(|rooms| rooms.rooms()[0].world.blocks[0].drag)
+        };
+        assert_eq!(drag("OneWayPlatform", serde_json::json!(-100.0)).unwrap(), ae::Vec2::new(-100.0, 0.0));
+        assert_eq!(drag("Solid", Value::Null).unwrap(), ae::Vec2::ZERO);
+        assert!(drag("HazardBlock", serde_json::json!(100.0)).is_err_and(|error| format!("{error:?}").contains("belt_speed")));
+    }
+
     /// A stage authors where it ends.
     ///
     /// `WorldEdgeMargins::fall` must be authorable per stage: a platform fighter's

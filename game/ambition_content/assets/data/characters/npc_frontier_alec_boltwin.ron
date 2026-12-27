@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_frontier_alec_boltwin": (
+            display_name: "Alec Boltwin",
+            // The conductor of the Mesa express: a horse with a grand voice who announces everything.
+            manifest: "sprites/full/frontier_alec_boltwin_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(180.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Ladies and gentlemen: a hill.", "The Mesa express! It is this one."],
+                hall: ["I announce the stations. When there are none, I announce the weather.", "My mother heard me from the next county. She waved."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_alec_boltwin"),
+        ),
+    },
+)

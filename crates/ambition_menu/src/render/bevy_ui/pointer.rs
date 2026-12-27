@@ -36,7 +36,7 @@ fn activate<Action>(
     settings: Option<&ambition_persistence::settings::UserSettings>,
     activated: &mut MessageWriter<crate::MenuActionActivated<Action>>,
 ) where
-    Action: Clone + Send + Sync + 'static,
+    Action: Clone + PartialEq + Send + Sync + 'static,
 {
     let Some(focus) = state.arm.armed().copied() else {
         return;
@@ -48,7 +48,8 @@ fn activate<Action>(
     let tap_mode = settings
         .map(|settings| settings.controls.menu_tap_mode)
         .unwrap_or_default();
-    if tap_mode.resolve_press(focus, &focus, destructive, &mut state.confirm_armed)
+    let target = (focus, action.clone());
+    if tap_mode.resolve_press(target.clone(), &target, destructive, &mut state.confirm_armed)
         == ambition_input::settings::MenuPointerPress::Confirm
     {
         activated.write(crate::MenuActionActivated { menu, action });
@@ -66,7 +67,7 @@ pub(super) fn install_messages(app: &mut App) {
     app.add_message::<PointerInput>();
 }
 
-pub(super) fn press_actions<Action: Clone + Send + Sync + 'static>(
+pub(super) fn press_actions<Action: Clone + PartialEq + Send + Sync + 'static>(
     press: On<Pointer<Press>>,
     controls: Query<(&AmbitionMenuControl<Action>, &crate::MenuSurface), With<Button>>,
     mut menus: Query<&mut crate::MenuInteraction<Action>>,

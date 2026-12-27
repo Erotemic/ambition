@@ -16,6 +16,7 @@ pub mod expedition;
 pub mod gathering;
 pub mod knowledge;
 pub mod life;
+pub mod office;
 pub mod performance;
 pub mod property;
 mod rollback_registration;
@@ -83,6 +84,10 @@ impl Plugin for NpcLivesPlugin {
         );
         crate::knowledge::publish(app);
         crate::expedition::publish_operations(app);
+        crate::office::publish_operations(app);
+        ambition_durable_sections::DurableSectionApp::durable_section::<
+            crate::office::OfficesSection, _, _,
+        >(app, crate::office::mirror, crate::office::restore);
         ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::social::SocialMemorySection, _, _,
         >(app, crate::social::mirror, crate::social::restore);
@@ -123,6 +128,8 @@ impl Plugin for NpcLivesPlugin {
                 ),
                 crate::life::put_returning_lives.run_if(any_with_component::<crate::life::Life>),
                 crate::life::keep_life_ledger.run_if(any_with_component::<crate::life::Life>),
+                crate::office::dress_the_holders
+                    .run_if(|book: Res<crate::life::LifeBook>| !book.offices.is_empty()),
                 crate::gathering::advance
                     .run_if(|book: Res<crate::life::LifeBook>| !book.gatherings.is_empty())
                     .run_if(any_with_component::<crate::seating::FurnitureUse>),
@@ -131,6 +138,20 @@ impl Plugin for NpcLivesPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(BodyStep::VisitsSettled)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
+        );
+        // A press to talk to a sleeper, before the interaction takes presses.
+        app.init_resource::<ambition_platformer2d_interaction::AwaitedTalks>();
+        app.add_systems(
+            sim,
+            crate::seating::wake_to_talk
+                .run_if(
+                    any_with_component::<crate::seating::FurnitureUse>
+                        .or_else(|talks: Res<ambition_platformer2d_interaction::AwaitedTalks>| !talks.0.is_empty()),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(ambition_platformer2d_interaction::InteractSelectionSet)
+                .before(ambition_platformer2d_shared_tangle::schedule::FeatureInteractionSet::Actuate)
+                .before(crate::seating::advance),
         );
         // What the seats offer each body, for the Interact selection, which
         // reads the offers and names none of this group.

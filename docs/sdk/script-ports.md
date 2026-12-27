@@ -75,7 +75,7 @@ Port `ambition.boss.special_cast@5`, trigger: read as `this.trigger`.
 
 ## `boss_conduct`
 
-Port `ambition.boss.conduct@13`, trigger: read as `this.trigger`.
+Port `ambition.boss.conduct@14`, trigger: read as `this.trigger`.
 
 | field | value | meaning |
 |---|---|---|
@@ -103,6 +103,7 @@ Port `ambition.boss.conduct@13`, trigger: read as `this.trigger`.
 | `reach` | list of number or () | Free movement distances [left, right, up, down], each capped at REACH_CAP. |
 | `points` | list of { name: text, at: [x, y] } | Named points of the drawn body, where the last drawn frame puts them. |
 | `route` | list of [x, y] | Points of the room's path that has this boss's behaviour id. |
+| `practice` | bool | A practice copy in the Hall of Bosses: nothing of the story follows from it. |
 
 ## `conducted_pose`
 

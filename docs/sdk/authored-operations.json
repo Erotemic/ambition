@@ -3180,6 +3180,24 @@
       "summary": "true while the player's bag holds at least one of the named item kind"
     },
     {
+      "id": "office.held_by",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "office",
+          "summary": "the authored office"
+        },
+        {
+          "kind": "Individual",
+          "name": "who",
+          "summary": "the body, or its character"
+        }
+      ],
+      "published_at": "crates/ambition_npc_lives/src/office.rs",
+      "summary": "this body holds the office now"
+    },
+    {
       "id": "poker.can_sit",
       "kind": "condition",
       "params": [
@@ -3643,12 +3661,13 @@
     "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
     "crates/ambition_held_items/src/lib.rs": "e1690cba1fa6e86b",
-    "crates/ambition_npc_lives/src/expedition.rs": "587180403202acd9",
+    "crates/ambition_npc_lives/src/expedition.rs": "30996676d82f15e2",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
+    "crates/ambition_npc_lives/src/office.rs": "0f59ec98b9f2b96e",
     "crates/ambition_npc_lives/src/property.rs": "27c5bf9d1911d45b",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
     "crates/ambition_platformer2d_actor/src/body/delight.rs": "e2e413b64e495302",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e64c5520509d6a4",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "a018bb790c91870f",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
@@ -3661,7 +3680,7 @@
     "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
     "crates/ambition_platformer2d_runtime/src/milestones.rs": "53dfdf902aea89a3",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "246337b1f26c83fe",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "0a615e41170a2af4",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",

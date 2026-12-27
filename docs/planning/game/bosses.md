@@ -470,11 +470,11 @@ continuity if her combat role changes.
    superseded by this spell.
 5. **The hall fight.** The unwarded head fights through phase 2 and enrage
    and leaves the Wolfenstein head as a corpse on defeat.
-6. **Return route.** A caged drain lever available after boss defeat
-   crumbles cracked wall/floor/niche looks and opens a passage back to the
-   castle gatehouse. Lock walls with a `break` row crumble; other looks
-   slide into their lintels. The crack and its hidden breach do not appear
-   open before the correct state change.
+6. **Return route.** The door of the old drain, in the west wall of the final
+   hall, has bars. When the Inugami is dead, Morinu comes back, throws at them
+   and goes; the scene `castle_godwin_way_out` opens the bars and the drain's
+   cracked mouth in the gatehouse, with her or without her. The copy in the
+   Hall of Bosses has an open door.
 
 **The last stand (art, Jon 2026-11-11).** At its last hit point it bursts
 unhurtable again, Morinu's great seal holds it, and the next blow kills it in

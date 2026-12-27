@@ -692,7 +692,9 @@ pub struct MenuSurface(pub Entity);
 pub struct MenuInteraction<Action> {
     pub(crate) arm: ambition_ui_nav::PressArm<MenuFocusKey>,
     pub(crate) armed: Option<Action>,
-    pub(crate) confirm_armed: Option<MenuFocusKey>,
+    /// The control that waits for its second tap, with its action: a list that
+    /// scrolls puts another action in the same place.
+    pub(crate) confirm_armed: Option<(MenuFocusKey, Action)>,
     pub(crate) preview: Option<Action>,
     pub(crate) bounds: Option<PointerTapBounds>,
     pointer: Option<bevy::picking::pointer::PointerId>,
@@ -721,11 +723,14 @@ impl<Action> MenuInteraction<Action> {
         focus: MenuFocusKey,
         action: Action,
         position: Vec2,
-    ) -> bool {
+    ) -> bool
+    where
+        Action: PartialEq,
+    {
         if self.suppressed.contains(&pointer) {
             return false;
         }
-        if self.confirm_armed != Some(focus) {
+        if self.confirm_armed.as_ref().is_some_and(|(at, waits)| *at != focus || *waits != action) {
             self.confirm_armed = None;
         }
         self.bounds = None;

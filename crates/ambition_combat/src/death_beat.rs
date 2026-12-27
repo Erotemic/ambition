@@ -23,6 +23,8 @@ pub fn advance_death_beats(
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         // The body's simulation name salts the draw of a death no hit chose.
         Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+        // A boss and a player go down in their own time, not at the game's pace.
+        (Has<crate::components::BossPhase>, Has<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
     )>,
     // Which run of the world draws (`sim_random`); none outside a match.
     context: Option<Res<ambition_platformer2d_core::sim_random::MatchRandomContext>>,
@@ -46,7 +48,7 @@ pub fn advance_death_beats(
         std::collections::BTreeMap::new();
     // And the longest kill freeze of each live room, which holds that room.
     let mut freeze_of_rooms = std::collections::BTreeMap::new();
-    for (entity, health, mut beat, caps, room, sim_id) in &mut bodies {
+    for (entity, health, mut beat, caps, room, sim_id, (boss, player)) in &mut bodies {
         let alive = health.alive();
         if !beat.needs_update(alive) {
             continue;
@@ -71,6 +73,9 @@ pub fn advance_death_beats(
         });
         if !was_dead && beat.since_s.is_some() {
             if let Some(kill) = beats.of(entity).copied() {
+                if !boss && !player {
+                    beat.row_s = kill.pace.row_seconds(beat.row_s);
+                }
                 let held = shake_of_rooms.entry(room.map(|room| room.0)).or_insert(0.0);
                 *held = held.max(kill.shake_px);
                 if let Some(room) = room {
@@ -80,6 +85,7 @@ pub fn advance_death_beats(
                 beat_of_kills = Some(beat_of_kills.map_or(kill, |held| crate::KillBeat {
                     freeze_s: held.freeze_s.max(kill.freeze_s),
                     shake_px: held.shake_px.max(kill.shake_px),
+                    ..held
                 }));
             }
         }

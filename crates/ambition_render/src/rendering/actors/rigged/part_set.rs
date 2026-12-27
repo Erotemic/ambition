@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 
-use ambition_sprite_sheet::character::rigged::{RiggedSpriteAsset, SharedPartFrame};
+use ambition_sprite_sheet::character::rigged::{PartDraw, RiggedSpriteAsset, SharedPartFrame};
 
 use super::{RiggedLocalSample, RiggedPresentation};
 
@@ -154,6 +154,22 @@ pub struct PlacedPart {
     /// The pivot under [`PartSetDraws::place`]: where, turned and scaled as
     /// the draw is. Its z is the depth of the draw among the body's draws.
     pub local: Transform,
+}
+
+/// The tracks that a rigged root does not draw now, because something worn has
+/// taken their place (`GearFit::covers`). It is apart from
+/// [`RiggedTrackMask`](super::RiggedTrackMask), which the portals own.
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct CoveredTracks(pub Vec<String>);
+
+impl CoveredTracks {
+    pub(super) fn uncover(&self, flipbook: &RiggedSpriteAsset, draws: &mut Vec<PartDraw>) {
+        draws.retain(|draw| {
+            !draw.track
+                .and_then(|track| flipbook.tracks().get(usize::from(track)))
+                .is_some_and(|name| self.0.contains(name))
+        });
+    }
 }
 
 /// Write the answer for one root: for each reader, the draws of `draws` on

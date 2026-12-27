@@ -132,7 +132,7 @@ pub(super) fn propose<'w>(
         if !is_support_surface(block.kind) {
             continue;
         }
-        if block.velocity != Vec2::ZERO {
+        if block.velocity != Vec2::ZERO || block.drag != Vec2::ZERO {
             return None;
         }
         let aabb = block.aabb;

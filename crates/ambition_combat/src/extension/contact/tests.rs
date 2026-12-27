@@ -517,7 +517,7 @@ fn world_contacts_keep_solver_order_bounds_and_step_freshness() {
         &ae::Block { id: ae::GeoId::placement(ae::PlacementId::new("crate:one"), 4),
             name: "a display name is not an identity".into(),
             aabb: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::ONE),
-            kind: ae::BlockKind::Solid, velocity: ae::Vec2::ZERO, art_color: None },
+            kind: ae::BlockKind::Solid, velocity: ae::Vec2::ZERO, drag: ae::Vec2::ZERO, art_color: None },
         ae::Vec2::Y, 0.25, ae::collision_semantics::ContactKind::Head, 150.0,
     );
     first.involuntary = true;

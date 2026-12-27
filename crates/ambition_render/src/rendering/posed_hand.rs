@@ -153,6 +153,14 @@ impl PosedHands<'_, '_> {
         self.roots.of(holder.body, holder.feature.as_deref())
     }
 
+    /// Whether `holder` has put its item by in the row it draws now
+    /// ([`puts_item_by`](ambition_sprite_sheet::character::puts_item_by)).
+    pub fn put_by(&self, holder: &ItemHolder) -> bool {
+        self.draws.get(self.root(holder)).ok()
+            .and_then(|(_, animator)| animator?.drawn_clip())
+            .is_some_and(ambition_sprite_sheet::character::puts_item_by)
+    }
+
     /// The depth `holder`'s root was last placed at ([`VisualRoots::drawn_z`]).
     pub fn root_z(&self, holder: &ItemHolder) -> Option<f32> {
         self.roots.drawn_z(holder.body, holder.feature.as_deref())

@@ -66,14 +66,25 @@ pub(crate) fn tap(app: &mut App, key: KeyCode) {
     app.update();
 }
 
+/// The live body of the character `id`. `id@x` is the one nearest to `x`,
+/// where a room has two bodies of one character.
 pub(crate) fn npc(app: &mut App, id: &str) -> Entity {
+    let (who, x) = named_near(id);
     let world = app.world_mut();
     world
-        .query::<(Entity, &CharacterForm)>()
+        .query::<(Entity, &CharacterForm, &BodyKinematics)>()
         .iter(world)
-        .find(|(_, worn)| worn.id() == id)
-        .map(|(entity, _)| entity)
+        .filter(|(_, worn, _)| worn.id() == who)
+        .min_by(|(.., a), (.., b)| match x {
+            Some(x) => (a.pos.x - x).abs().total_cmp(&(b.pos.x - x).abs()),
+            None => std::cmp::Ordering::Equal,
+        })
+        .map(|(entity, ..)| entity)
         .unwrap_or_else(|| panic!("the room stages `{id}`"))
+}
+
+fn named_near(id: &str) -> (&str, Option<f32>) {
+    id.split_once('@').map_or((id, None), |(who, x)| (who, Some(x.parse().expect("`id@x` has a number"))))
 }
 
 /// Unseen travelers walk their legs eight times as fast
@@ -89,6 +100,7 @@ pub(crate) fn hurry_unseen_travelers(app: &mut App) {
 pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
     use ambition_platformer2d::actors::body::journey::Journeys;
     use ambition_platformer2d::platformer::sim_id::SimId;
+    let (id, _) = named_near(id);
     // Ten minutes: Bob's walk home from the royal tomb crosses ten rooms,
     // and on to the gate four more.
     for _ in 0..60 * 600 {

@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_frontier_ringold_starr": (
+            display_name: "Ringold Starr",
+            // The conductor of the High Belt: a cheerful hound who keeps time on whatever is near him.
+            manifest: "sprites/full/frontier_ringold_starr_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(163.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Mind the gap. It's nine hundred miles.", "Tap, tap, rest. Tap, tap, rest."],
+                hall: ["I've been round the world four thousand times. I've never been anywhere.", "The belt has a rhythm. I only join in."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_ringold_starr"),
+        ),
+    },
+)

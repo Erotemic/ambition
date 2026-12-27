@@ -545,7 +545,8 @@ def entity_to_intgrid_value(ent_spec: dict) -> int | None:
     # A surface with its own colour stays an entity: a cell has no colour of
     # its own, so lowering it would drop the colour (a ledge a prop draws is
     # authored `#00000000`, and its block draws nothing).
-    if (ent_spec.get("fields") or {}).get("color"):
+    fields = ent_spec.get("fields") or {}
+    if fields.get("color") or fields.get("belt_speed"):
         return None
     if ident == "Solid":
         return INTGRID_VALUE_SOLID

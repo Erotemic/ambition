@@ -727,7 +727,7 @@ pub(super) fn integrate_velocity_clusters(
             // The part of the tick this step covers: a crossing cuts the tick,
             // and each part carries its own share (`continuation`).
             let [start, end] = crate::frame::thread::step_window(admission);
-            let surface_step = support.surface_velocity * (end - start) as f32;
+            let surface_step = support.surface_velocity * (end - start) as f32 + world.drag_of(support) * dt;
             // A body that lands came here with the frame's motion of this
             // step: that part of the support's own motion is done.
             let (came, goes) = (lent * dt, surface_step.dot(frame.side()));

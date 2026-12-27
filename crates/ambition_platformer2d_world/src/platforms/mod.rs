@@ -1455,6 +1455,7 @@ impl MovingPlatformState {
                     tier: ae::BlinkWallTier::Soft,
                 }
             },
+            drag: ae::Vec2::ZERO,
             art_color: None,
         }
     }

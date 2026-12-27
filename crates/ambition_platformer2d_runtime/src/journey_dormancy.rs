@@ -533,6 +533,7 @@ impl Plugin for JourneyDormancyPlugin {
         app.add_systems(
             sim,
             (ambition_npc_lives::expedition::advance_expeditions.before(DurableHorizonSet::DomainMirror),
+                ambition_npc_lives::office::advance_offices.before(DurableHorizonSet::DomainMirror),
                 start_dormant_lives, advance_dormant_journeys)
                 .chain()
                 .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))

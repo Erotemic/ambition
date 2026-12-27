@@ -7,7 +7,9 @@ use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection, SeatChoice, SeatOffer, SeatOffers};
+use ambition_platformer2d_interaction::{
+    AwaitedTalks, InteractOperation, InteractSelected, InteractSelection, SeatChoice, SeatOffer, SeatOffers,
+};
 use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
@@ -130,6 +132,18 @@ pub struct FurnitureUse {
     routine: bool,
     gesture: Option<SeatedGesture>,
     pub(crate) performance_row: Option<String>,
+    woken: Option<Woken>,
+}
+
+/// Why a sleeper gets up before its night is over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Woken {
+    /// The player in this seat pressed to talk. The talk opens when it is up.
+    ToTalk(ambition_characters::control::PlayerSlot),
+    /// It is up, and the talk was asked for this tick.
+    Answered,
+    /// The player who woke it was hit, or went into another talk.
+    LeftAlone,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -144,10 +158,18 @@ impl FurnitureUse {
         self.remaining.is_some_and(|left| left <= 0.0)
     }
 
-    /// The body gets up from the seat, which its player left.
+    /// The body gets up from the seat from now, unless it does already. One
+    /// that is halfway down gets up from there.
     pub(crate) fn rise(&mut self) {
-        self.elapsed = self.elapsed.max(self.posture.start().1);
-        self.remaining = Some(self.posture.end().1);
+        let start = self.posture.start().1;
+        let left = self.posture.end().1 * (self.elapsed / start).min(1.0);
+        self.elapsed = self.elapsed.max(start);
+        self.remaining = Some(self.remaining.map_or(left, |already| already.min(left)));
+    }
+
+    /// Whether a press woke it. [`wake_to_talk`] ends this use, not the life.
+    pub(crate) fn woken(&self) -> bool {
+        self.woken.is_some()
     }
 
     pub(crate) fn rises(&self) -> bool {
@@ -332,6 +354,7 @@ pub(crate) fn begin(
         routine: duration.is_some(),
         gesture: None,
         performance_row,
+        woken: None,
     };
     commands.entity(body).insert(chair);
     if let Some(focus) = focus {
@@ -343,8 +366,13 @@ pub(crate) fn advance(
     mut commands: Commands,
     time: Res<ambition_time::WorldTime>,
     rooms: LiveRooms,
+    #[cfg(feature = "dialogue")] conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     mut bodies: Query<(Entity, Option<FurnitureBody>, Option<&Life>, &mut FurnitureUse)>,
 ) {
+    #[cfg(feature = "dialogue")]
+    let talks = |body| conversation.as_ref().is_some_and(|conversation| conversation.holds(body));
+    #[cfg(not(feature = "dialogue"))]
+    let talks = |_: Entity| false;
     let dt = time.sim_dt();
     for (entity, body, life, mut chair) in &mut bodies {
         let seated = body.is_some_and(|body| {
@@ -367,8 +395,12 @@ pub(crate) fn advance(
                 chair.gesture = None;
             }
         }
+        // A body does not get up in the middle of its talk.
+        let exit = chair.posture.end().1;
         if let Some(left) = &mut chair.remaining {
-            *left = (*left - dt).max(0.0);
+            if *left <= exit || *left - dt > exit || !talks(entity) {
+                *left = (*left - dt).max(0.0);
+            }
         }
         if chair.complete() && !chair.routine {
             commands.entity(entity).remove::<FurnitureUse>();
@@ -559,6 +591,70 @@ pub(crate) fn offer_seats(
     }
     if offers.0 != now {
         offers.0 = now;
+    }
+}
+
+/// A press to talk to a sleeper wakes it: it gets up, and then the talk opens
+/// with no second press ([`AwaitedTalks`]). It does not open when the player is
+/// hit, goes out of reach or starts another talk first. Awake with no talk to
+/// have, the sleeper plans again, and goes back to bed by its own routine.
+///
+/// A talk that a scene opens with a sleeper is no press, and leaves it asleep.
+pub(crate) fn wake_to_talk(
+    mut commands: Commands,
+    selection: Option<Res<InteractSelection>>,
+    mut awaited: ResMut<AwaitedTalks>,
+    mut acting: ActingParticipant,
+    #[cfg(feature = "dialogue")] conversation: Option<Res<ambition_conversation::ActiveConversation>>,
+    driven: Query<(Entity, &DrivingParticipant, Option<&BodyCombat>)>,
+    mut sleepers: Query<(Entity, &mut FurnitureUse, Option<&mut Life>)>,
+) {
+    #[cfg(feature = "dialogue")]
+    let talks = |body| conversation.as_ref().is_some_and(|conversation| conversation.of_body(body).is_some());
+    #[cfg(not(feature = "dialogue"))]
+    let talks = |_: Entity| false;
+    if !awaited.0.is_empty() {
+        awaited.0.clear();
+    }
+    for (sleeper, mut bed, life) in &mut sleepers {
+        match bed.woken {
+            Some(Woken::ToTalk(slot)) => {
+                let talker = driven.iter().find(|(body, seat, combat)| {
+                    seat.0 == slot && !combat.is_some_and(BodyCombat::is_knocked) && !talks(*body)
+                });
+                match talker {
+                    None => bed.woken = Some(Woken::LeftAlone),
+                    Some((body, ..)) if bed.complete() => {
+                        awaited.0.insert(body, sleeper);
+                        bed.woken = Some(Woken::Answered);
+                    }
+                    Some(_) => {}
+                }
+            }
+            Some(Woken::Answered | Woken::LeftAlone) if bed.complete() && !talks(sleeper) => {
+                if let Some(mut life) = life {
+                    life.wake();
+                }
+                commands.entity(sleeper).remove::<FurnitureUse>();
+            }
+            _ => {}
+        }
+    }
+    let Some(selection) = selection else { return };
+    for (body, seat, _) in &driven {
+        if !acting.buffered_interact(body) {
+            continue;
+        }
+        let talk = selection.of(body).filter(|selected| selected.operation == InteractOperation::Talk).and_then(|selected| selected.target);
+        let Some((_, mut bed, _)) = talk.and_then(|sleeper| sleepers.get_mut(sleeper).ok()) else { continue };
+        if bed.posture != Posture::Bed || !bed.routine || bed.woken == Some(Woken::Answered) {
+            continue;
+        }
+        bed.rise();
+        if !matches!(bed.woken, Some(Woken::ToTalk(_))) {
+            bed.woken = Some(Woken::ToTalk(seat.0));
+        }
+        acting.consume_interact(body);
     }
 }
 

@@ -80,7 +80,8 @@ in the story repo (`docs/storylines/worlds/unfinished.md`, D19).
 The rules of the joke:
 
 - There is one house, and the street has it five times. The women have one
-  face. A new resident differs by one garment.
+  face and one colouring. Each has her own hair and the tools of her trade
+  (Jon, 2026-12-27: "visually different a little bit").
 - Nobody in the town sees a problem. Nobody explains the joke, and no line
   names language models or prompts.
 - A gear turns, and what it turns does nothing.
@@ -114,7 +115,7 @@ The rooms:
 | Id | Name | Where | Note |
 | --- | --- | --- | --- |
 | `npc_mara_warden` | Warden Mara | the gate, and the Light | Wards a gate that does not close. |
-| `npc_mara_voss` | Mara Voss | houses 1 and 4, and two in the Copper Cog | Four of them. The two in the street have never met. |
+| `npc_mara_voss` | Mara Voss | houses 1, 4 and 5, and two in the Copper Cog | Five of them. The first two in the street have never met. |
 | `npc_mara_vance` | Mara Vance | house 2, and the Copper Cog | The librarian. She has glasses. |
 | `npc_mara_elara` | Mara Elara | the Copper Cog | Forty gears pour the ale. |
 | `npc_mara_subclause` | Subclause 4(d) | the clock tower | Looks after the variety of the residents. Uses the art of 4(b). |
@@ -123,9 +124,21 @@ The rooms:
 Art: `targets/props/mara_town_props.py`, and `data/townsfolk/mara_*.chargen.yaml`.
 Dialogue: `dialogue/sandbox/mara_town.yarn`.
 
+The mayor: the residents take turns (Jon, 2026-12-27). The mayor wears the one
+top hat, walks to the next resident every three hours, and gives them the hat
+by hand. Who has a cap takes it off for the hat (`covers` in `worn_gear.ron`):
+Jon does not want a hat on a hat. The order is the Warden, Voss of the clocks, Vance, Elara, Voss of the
+gears, Elias (`offices` in `npc_lives.ron`).
+
+The pencil (Jon, 2026-12-27: "some sort of pencil factory, or Mara's borrowing
+some other Mara's pencils"): the fifth house is Mara & Mara Pencils, which has
+made one pencil. Quest `mara_pencil`: the player follows it from Mara to Mara
+and finds it behind Mara Vance's ear, where it has been drawn all the time. Who
+notices it can ask her at once. The factory then writes down how to make a
+second one, and that takes the whole pencil.
+
 Next for the town: it grows. The agents add a house and a Mara between visits
-(the baker is promised in Subclause 4(d)'s lines). A quest that sends the
-player from keeper to keeper and ends where it began. A way under the street,
+(the baker is promised in Subclause 4(d)'s lines). A way under the street,
 so that the region has a loop. Music of its own.
 
 ## The people and the things that fight

@@ -1033,6 +1033,7 @@ fn the_real_kernel_publishes_a_sample_that_crosses_the_zone_it_was_stopped_on() 
         aabb: ae::Aabb::new(center, half),
         velocity: ae::Vec2::ZERO,
         kind: ae::BlockKind::Solid,
+        drag: ae::Vec2::ZERO,
         art_color: None,
     };
     let world = ae::World::new(

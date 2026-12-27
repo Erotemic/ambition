@@ -149,21 +149,35 @@ pub enum CombatStanding {
     /// Socially hostile: it chases and attacks, and it takes the full damage
     /// path.
     Hostile,
-    /// A bystander. Striking one PROVOKES it — barks, strikes, the flip to
-    /// hostile — rather than hurting it.
+    /// Peaceful, and struck past its patience with nothing to answer with (a
+    /// farm animal, a walking machine). It stays peaceful, and a hit hurts it.
+    Harmed,
+    /// A bystander. A strike is counted and does not hurt it. Past its
+    /// threshold it turns hostile, or is [`Self::Harmed`] when it has no
+    /// policy to fight with.
     Bystander,
 }
 
 impl CombatStanding {
-    /// Derive standing from social disposition and the [`ActiveCombatant`] marker.
-    pub fn of(disposition: ActorDisposition, active_combatant: bool) -> Self {
+    /// Derive standing from social disposition, the [`ActiveCombatant`] marker
+    /// and the strikes the body has taken.
+    pub fn of(disposition: ActorDisposition, active_combatant: bool, aggression: Option<&ActorAggression>) -> Self {
         if active_combatant {
             Self::Combatant
         } else if disposition.is_hostile() {
             Self::Hostile
+        } else if aggression.is_some_and(|aggression| {
+            matches!(aggression.mode, AggressionMode::RetaliatesWhenHit { .. }) && aggression.provoked()
+        }) {
+            Self::Harmed
         } else {
             Self::Bystander
         }
+    }
+
+    /// Whether this body fights: a harmed one does not.
+    pub fn fights(self) -> bool {
+        matches!(self, Self::Combatant | Self::Hostile)
     }
 
     /// Whether this body is in a fight — so it keeps its attack state, holds its
@@ -1098,7 +1112,7 @@ mod actor_disposition_tests {
     /// neither could hurt the other.
     #[test]
     fn a_combatant_is_damageable_however_its_brain_feels() {
-        let standing = CombatStanding::of(ActorDisposition::Peaceful, true);
+        let standing = CombatStanding::of(ActorDisposition::Peaceful, true, None);
         assert_eq!(standing, CombatStanding::Combatant);
         assert!(
             standing.takes_damage(),
@@ -1116,9 +1130,24 @@ mod actor_disposition_tests {
     /// striking one PROVOKES it rather than hurting it.
     #[test]
     fn a_bystander_is_provoked_rather_than_hurt() {
-        let standing = CombatStanding::of(ActorDisposition::Peaceful, false);
+        let standing = CombatStanding::of(ActorDisposition::Peaceful, false, None);
         assert_eq!(standing, CombatStanding::Bystander);
         assert!(!standing.takes_damage());
+    }
+
+    /// A body with nothing to fight with stays peaceful when it is struck past
+    /// its patience, and can be hurt from then on. One that ignores hits is not.
+    #[test]
+    fn a_harmless_body_past_its_patience_is_hurt_and_does_not_fight() {
+        let struck = |mut aggression: ActorAggression, strikes| {
+            aggression.strikes = strikes;
+            CombatStanding::of(ActorDisposition::Peaceful, false, Some(&aggression))
+        };
+        assert_eq!(struck(ActorAggression::retaliates_when_hit(3), 2), CombatStanding::Bystander);
+        let harmed = struck(ActorAggression::retaliates_when_hit(3), 3);
+        assert_eq!(harmed, CombatStanding::Harmed);
+        assert!(harmed.takes_damage() && !harmed.fights() && !harmed.is_combatant());
+        assert_eq!(struck(ActorAggression::passive(), 9), CombatStanding::Bystander);
     }
 
     /// Being in a fight is not the same fact as whose business your death
@@ -1131,7 +1160,7 @@ mod actor_disposition_tests {
     fn an_eliminated_fighter_is_no_longer_a_combatant() {
         // Elimination removes the participation marker and leaves death
         // ownership alone; this is the standing that results.
-        let standing = CombatStanding::of(ActorDisposition::Peaceful, false);
+        let standing = CombatStanding::of(ActorDisposition::Peaceful, false, None);
         assert_ne!(
             standing,
             CombatStanding::Combatant,
@@ -1144,7 +1173,7 @@ mod actor_disposition_tests {
     /// joins a fight without a ruleset putting it in one.
     #[test]
     fn a_hostile_body_needs_no_ruleset() {
-        let standing = CombatStanding::of(ActorDisposition::Hostile, false);
+        let standing = CombatStanding::of(ActorDisposition::Hostile, false, None);
         assert_eq!(standing, CombatStanding::Hostile);
         assert!(standing.takes_damage());
     }

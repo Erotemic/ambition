@@ -152,8 +152,7 @@ pub(crate) fn observe_actor_decision_inputs(
             }
             continue;
         }
-        let fighting = ambition_combat::components::CombatStanding::of(*disposition, in_a_fight)
-            .takes_damage();
+        let fighting = ambition_combat::components::CombatStanding::of(*disposition, in_a_fight, None).fights();
         if !fighting || carrying.and_then(|slot| slot.rider).is_some_and(alive) {
             continue;
         }

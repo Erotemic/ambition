@@ -1882,6 +1882,13 @@ mod focus_gate_tests {
         );
     }
 
+    /// What was just pressed is held, and what was just released is up. The time
+    /// itself does not matter, so no clock is read.
+    fn next_device_frame(actions: &mut ActionState<InputAction>) {
+        let at = Time::<Real>::default().startup();
+        actions.tick(at, at);
+    }
+
     /// The press that leaves a conversation is the conversation's until it is
     /// let go: one physical button is Back there and Blink in play, and a held
     /// or released Blink would blink. A button held from before stays held.
@@ -1895,11 +1902,11 @@ mod focus_gate_tests {
         actions.press(&SHIELD);
         assert!(edges.read(&actions, filters, true).held(ControlButton::SHIELD));
         // The surface opens, and Blink's button goes down in it.
-        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        next_device_frame(&mut actions);
         actions.press(&BLINK);
         edges.observe(&actions, filters, true);
         // It closes with the button still down.
-        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        next_device_frame(&mut actions);
         let frame = edges.read(&actions, filters, true);
         assert!(!frame.held(ControlButton::BLINK) && !frame.pressed(ControlButton::BLINK));
         assert!(frame.held(ControlButton::SHIELD), "a button held from before the surface goes on");
@@ -1907,7 +1914,7 @@ mod focus_gate_tests {
         let frame = edges.read(&actions, filters, true);
         assert!(!frame.released(ControlButton::BLINK), "the release is the surface's too");
         // The next press is the player's own.
-        actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+        next_device_frame(&mut actions);
         actions.press(&BLINK);
         assert!(edges.read(&actions, filters, true).pressed(ControlButton::BLINK));
     }
@@ -1985,7 +1992,7 @@ mod focus_gate_tests {
         // The jump is held from now on, not pressed again on each frame.
         let mut devices = app.world_mut().query::<&mut ActionState<InputAction>>();
         for mut actions in devices.iter_mut(app.world_mut()) {
-            actions.tick(bevy::platform::time::Instant::now(), bevy::platform::time::Instant::now());
+            next_device_frame(&mut actions);
         }
 
         // 1. A conversation this seat is in suppresses its input — through a

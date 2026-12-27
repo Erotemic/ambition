@@ -301,8 +301,9 @@ rotating order at the belt start:
 
 The first is two lines in `QueryState::update_archetypes_unsafe_world_cell`, after the two `update_archetypes` calls:
 `if self.archetype_generation == world.archetypes().generation() { return; }`. Bevy reads `component_access.required`
-first, which is in another block of memory. **Not in the game:** Jon decides if we carry a patched `bevy_ecs` (a pinned
-git revision, not a `path`, see `Cargo.toml`) or only send it to Bevy.
+first, which is in another block of memory. **Not in the game, and it stays out:** Jon, 2026-12-26 (told
+to CalculexOptimizer): we do not touch Bevy. No fork, no pinned revision, no vendored copy, and no pull request or issue
+to Bevy. The change stays on file here.
 Next without a patch: start fewer systems each tick and each frame.
 
 ## Stage 7: a hitch does not make a second one

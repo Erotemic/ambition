@@ -914,6 +914,10 @@ const CHASE_FLAME: &str = "ssj2_green";
 /// fall.
 const HELLFIRE_ROW: &str = "hellfire_death";
 const HELLFIRE_S: f32 = 28.0 * 0.07;
+/// Its end is over: this long after it died Morinu comes for the way out, this
+/// far from the hall's west wall.
+const WAY_OUT_S: f32 = 2.6;
+const WAY_OUT_FROM_WALL: f32 = 330.0;
 /// Her great seal's ring of talismans (`morinu_great_seal`): it closes round
 /// the head as her seal strikes, holds while it lies guttered, and bursts and
 /// burns with the killing blow. The ring is `SEAL_RING` of the effect's
@@ -1240,6 +1244,21 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let lit = SPIRIT_LIT + (1.0 - SPIRIT_LIT) * ease((t - DEATH_LEAVES_U * DEATH_S) / 2.0);
         inv.submit::<BossStagePort>(BossStage { lit: if lived { lit } else { 1.0 }, flash: 0.0, card: 0.0 })?;
         c.dead_for = Some(t);
+        if lived && c.arrived && !inu.practice && t >= WAY_OUT_S && was < WAY_OUT_S {
+            // Morinu comes back once more, for the door of the old drain
+            // behind you (its bars open with the scene `castle_godwin_way_out`).
+            inv.submit::<BossSummonPort>(BossSummon {
+                label: "morinu_way_out".into(),
+                serial: Vec::new(),
+                position: [hall.left + WAY_OUT_FROM_WALL, hall.floor - 80.0],
+                half_size: crate::morinu::HALF_SIZE,
+                character_id: crate::morinu::MORINU_ID.into(),
+                health: Some(ALLY_HEALTH),
+                keeps_contact_damage: false,
+                side: SummonSide::Player,
+                holds: vec![crate::morinu::WAY_OUT.into()],
+            })?;
+        }
         c.warded = false;
         c.ward_t = None;
         let row = if hellfire { HELLFIRE_ROW } else { "death" };

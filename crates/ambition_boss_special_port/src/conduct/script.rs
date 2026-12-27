@@ -72,6 +72,8 @@ ambition_extension_sdk::port_record! {
         points: Vec<DrawnPoint>,
         /// Points of the room's path that has this boss's behaviour id.
         route: Vec<[f32; 2]>,
+        /// A practice copy in the Hall of Bosses: nothing of the story follows from it.
+        practice: bool,
     }
 }
 

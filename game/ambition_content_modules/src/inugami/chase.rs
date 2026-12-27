@@ -19,12 +19,15 @@ const PACE_LAST: f32 = 320.0;
 /// its head and comes on at this part of its pace.
 pub(super) const BITE_REST_S: f32 = 1.7;
 const REST_PACE: f32 = 0.25;
-/// Its face is never farther behind the runner than this along the route: the
-/// edge of the picture behind them. It comes up to it at `CATCH_UP`.
-const FAR: f32 = 370.0;
+/// Its face is never farther behind the runner than this along the route, and
+/// where the route goes down, `FAR_DOWN`. The picture shows 480 px behind a
+/// runner and 344 above them (the zones of `throne_course.py`), so at least
+/// 100 px of its face is always in it. It comes up to it at `CATCH_UP`.
+const FAR: f32 = 340.0;
+const FAR_DOWN: f32 = 240.0;
 const CATCH_UP: f32 = 900.0;
 /// It lets the runner this far past its face before it sets off.
-pub(super) const HEAD_START: f32 = 260.0;
+pub(super) const HEAD_START: f32 = 240.0;
 /// Its face this near the runner bites.
 pub(super) const BITE_NEAR: f32 = 26.0;
 /// The most it moves in a second, for any reason.
@@ -123,7 +126,8 @@ impl Route {
 /// bite.
 pub(super) fn advance(route: &Route, head: f32, runner: f32, reach: f32, rested: Option<f32>, dt: f32) -> f32 {
     let end = route.length();
-    let pace = if route.at(head).1.y.abs() > 0.7 {
+    let down = |s: f32| route.at(s).1.y.abs() > 0.7;
+    let pace = if down(head) {
         PACE_DOWN
     } else if head > end - LAST_STRETCH {
         PACE_LAST
@@ -132,7 +136,8 @@ pub(super) fn advance(route: &Route, head: f32, runner: f32, reach: f32, rested:
     };
     let pace = if rested.is_some() { pace * REST_PACE } else { pace };
     let behind = runner - head - reach;
-    let pace = if behind > FAR { CATCH_UP.max(pace) } else { pace };
+    let far = if down(runner) { FAR_DOWN } else { FAR };
+    let pace = if behind > far { CATCH_UP.max(pace) } else { pace };
     // Its face comes up to the runner and no farther: its jaws are what hurts,
     // and a runner past them would be safe inside its head.
     (head + pace * dt).min((runner - reach).max(head)).min(end)

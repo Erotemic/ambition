@@ -2,7 +2,7 @@
 //! run on foot by three runners: a clean one arrives, one who makes two
 //! mistakes arrives hurt, and one who stops is caught. On each tick the head
 //! is on its route, and the camera shows more of the way ahead than of the way
-//! behind.
+//! behind, with the front of his face in the picture.
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
@@ -26,6 +26,8 @@ struct Run {
     arrived: bool,
     /// The boards on its way still whole at the end.
     boards: Vec<String>,
+    /// The least of his face in the picture on each way of the route.
+    least_face: Vec<(ae::Vec2, f32)>,
 }
 
 fn boss(sim: &mut Platformer2dSimHarness, id: &str) -> Entity {
@@ -105,11 +107,15 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             .find_map(|room| room.spec().kinematic_paths.iter().find(|p| p.matches_id(INUGAMI_ID)).map(|p| p.path.points.clone()));
         specs.expect("the room authors the hunt's route")
     };
-    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false, boards: Vec::new() };
+    let mut out = Run { bites: 0, blows: 0, seconds: 0.0, arrived: false, boards: Vec::new(), least_face: Vec::new() };
     let mut waited = vec![0.0_f32; stops.len()];
     let mut last_bite: Option<f32> = None;
     let mut hold_jump = 0;
     let mut closest: f32 = f32::MAX;
+    // The way both run on (the route's), for how long, and the least of his
+    // face in the picture on each way.
+    let mut stretch = (ae::Vec2::ZERO, 0.0_f32);
+    let mut least_face: Vec<(ae::Vec2, f32)> = Vec::new();
     for tick in 0..(budget_s * 60.0) as usize {
         let kin = *sim.world().get::<ae::BodyKinematics>(body).expect("a body");
         let west = kin.pos.y > UNDER;
@@ -160,6 +166,30 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
             assert!(off < 24.0, "the head left its route by {off:.0} px at {head}");
             closest = closest.min(c.run_you - c.run_head);
         }
+        let way = |s: f32| {
+            let mut start = 0.0;
+            route.windows(2).map(|leg| (leg[1] - leg[0]).normalize()).zip(route.windows(2).map(|leg| {
+                start += leg[0].distance(leg[1]);
+                start
+            })).find(|(_, end)| s <= *end).map_or(ae::Vec2::X * dir, |(way, _)| way.round())
+        };
+        let on = way(c.run_you);
+        stretch = if c.set_off && on == way(c.run_head) && on == stretch.0 { (on, stretch.1 + 1.0 / 60.0) } else { (on, 0.0) };
+        // A fall is over sooner than a run.
+        if stretch.1 > if on.y.abs() > 0.5 { 0.5 } else { 2.0 } {
+            let head_id = boss(&mut sim, INUGAMI_ID);
+            let reach = sim.world().get::<ae::BodyKinematics>(head_id).expect("a body").size().x * 0.5;
+            let world = sim.world_mut();
+            let view = ambition_platformer2d::sim_view::the_only_view(world);
+            let snap = &world.get::<ambition_platformer2d::sim_view::camera_snapshot::ResolvedCameraSnapshot>(view)
+                .and_then(|s| s.frame()).expect("a camera frame").snapshot;
+            let half = snap.visible_view.dot(on.abs()) * 0.5;
+            let face = half + (head + on * reach - snap.center_world).dot(on);
+            match least_face.iter_mut().find(|(at, _)| *at == on) {
+                Some((_, least)) => *least = least.min(face),
+                None => least_face.push((on, face)),
+            }
+        }
         // The view has turned once the runner is well into a stretch.
         if (!west && (8700.0..9300.0).contains(&kin.pos.x)) || (west && (2400.0..9200.0).contains(&kin.pos.x)) {
             let world = sim.world_mut();
@@ -172,9 +202,10 @@ fn run(stops: &[(f32, bool, f32)], budget_s: f32) -> Run {
         }
     }
     let world = sim.world_mut();
+    out.least_face = least_face;
     out.boards = world.query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::breakables::BreakableFeature)>()
         .iter(world).filter(|(id, board)| id.as_str().contains("boards") && !board.broken()).map(|(id, _)| id.as_str().to_string()).collect();
-    println!("boards whole {:?}", out.boards);
+    println!("boards whole {:?}; least of his face in the picture {:?}", out.boards, out.least_face);
     println!("arrived {} in {:.1} s, bites {}, blows {}, nearest {closest:.0}", out.arrived, out.seconds, out.bites, out.blows);
     out
 }
@@ -184,6 +215,7 @@ fn a_clean_runner_arrives_unbitten() {
     let run = run(&[], 75.0);
     assert!(run.arrived && run.bites == 0, "bites {}", run.bites);
     assert!(run.boards.is_empty(), "the head goes through the boards, and left {:?} whole", run.boards);
+    assert!(run.least_face.len() == 3 && run.least_face.iter().all(|(_, px)| *px >= 100.0), "his face in the picture: {:?}", run.least_face);
 }
 
 #[test]

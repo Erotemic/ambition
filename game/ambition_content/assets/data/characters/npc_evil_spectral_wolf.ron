@@ -9,7 +9,7 @@
         // castle; Jon will use it more later.
         "npc_evil_spectral_wolf": (
             display_name: "Spectral Wolf",
-            manifest: "sprites/full/evil_spectral_wolf_spritesheet.ron",
+            manifest: "sprites/full/evil_spectral_wolf_booties_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(56.0),

@@ -260,6 +260,7 @@ mod hobford_table_gathering;
 mod hobford_band;
 mod a_player_sits_in_with_the_band;
 mod the_inugami_chase;
+mod the_way_out_of_the_castle;
 mod the_wolfs_leaps;
 mod hobford_goose_visit;
 mod hobford_expedition;

@@ -1319,6 +1319,12 @@ Spectral Wolf: *a red shape at the edge of the light; then only the light*
     Spectral Wolf: *it is beside you; it was always beside you*
 -> Whose dog were you?
     Spectral Wolf: *the snapped collar still has the regime's tag on it. The wolf does not care any more*
+-> Put on the booties.
+    <<transform "npc_evil_spectral_wolf">>
+    <<jump hall_npc_evil_spectral_wolf>>
+-> Take off the booties.
+    <<transform "npc_evil_spectral_wolf_barefoot">>
+    <<jump hall_npc_evil_spectral_wolf>>
 ===
 
 title: hall_npc_evil_heavy

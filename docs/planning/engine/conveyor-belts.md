@@ -1,6 +1,6 @@
 # Conveyor belts that move you
 
-**Status:** the belt is built. What is left is one regenerate of a map and a look at it.
+**Status:** built, and `evil_springtime_works` is made again. Left: ride its three belts.
 
 **Owner:** [kinematic world objects](kinematic-world-objects.md).
 

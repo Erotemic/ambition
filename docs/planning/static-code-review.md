@@ -14,18 +14,17 @@ the people, encounters and shops of the Business dimension.
 
 | ID | Severity | Finding | Confidence |
 | --- | --- | --- | --- |
-| [S112](#s112) | medium | After a scroll, a row of the grid menu covers its own ◀ and ▶ | 93% |
-| [S113](#s113) | medium | Far scenery of a wide room can stay invisible | 92% |
-| [S114](#s114) | medium | A possessed body goes out of sight in a railway car or a hut | 85% |
-| [S115](#s115) | medium, two players | Kitchen Arena: The Pull fills itself in a few ticks | 90% |
-| [S116](#s116) | medium, author tool | The scenery tool stops on four rooms, and on every command without `--room` | 100%, run |
-| [S117](#s117) | low | A thing drawn before its sheet loads never gets its outside | 90%, 50% that it is seen |
-| [S118](#s118) | low | After a resize with the menu open, the description text flickers | 85% |
-| [S119](#s119) | low | Kitchen Arena: cooks keep a pose after a practice or a surrender | 80% |
-| [S120](#s120) | low | Kitchen Arena: the "random" round that Quison leaves out is always the same | 95% |
-| [S121](#s121) | low | "Two taps to quit" can take one tap after the pause list scrolls | 70% |
+| S112 | medium | After a scroll, a row of the grid menu covers its own ◀ and ▶ | 93% |
+| S113 | medium | Far scenery of a wide room can stay invisible | 92% |
+| S114 | medium | A possessed body goes out of sight in a railway car or a hut | 85% |
+| S115 | medium, two players | Kitchen Arena: The Pull fills itself in a few ticks | 90% |
+| S116 | medium, author tool | The scenery tool stops on four rooms, and on every command without `--room` | 100%, run |
+| S117 | low | A thing drawn before its sheet loads never gets its outside | 90%, 50% that it is seen |
+| S118 | low | After a resize with the menu open, the description text flickers | 85% |
+| S119 | low | Kitchen Arena: cooks keep a pose after a practice or a surrender | 80% |
+| S120 | low | Kitchen Arena: the "random" round that Quison leaves out is always the same | 95% |
+| S121 | low | "Two taps to quit" can take one tap after the pause list scrolls | 70% |
 
-<a id="s112"></a>
 ### S112. After a scroll, a row of the grid menu covers its own ◀ and ▶
 
 **Where:** `BevyUiMenuPageBodies::update` (`crates/ambition_menu/src/render/bevy_ui/body.rs`), `match_page_nodes`
@@ -44,7 +43,6 @@ lists this occurs in about half of the scroll positions of Controls and in nearl
 come after the row with the same `rect.y` in the `Children` of the body.
 **Fix:** after the loop, put the children in the order of the model when it changed.
 
-<a id="s113"></a>
 ### S113. Far scenery of a wide room can stay invisible
 
 **Where:** `hide_art_no_view_reaches` (`crates/ambition_render/src/rendering/far_art.rs`): `PlacedArt`, `hidden.retain`.
@@ -62,7 +60,6 @@ propagation looks only at changes, so the parent and its new child stay hidden f
 **Test:** in the tests of `far_art.rs`: `a_room(50_000.0)`, art at 20,000, update. Spawn a child of it, then look at 19,900. Both must be shown.
 **Fix:** when an entity leaves `hidden` for any reason but a despawn, call `set_changed()` on its `Visibility`.
 
-<a id="s114"></a>
 ### S114. A possessed body goes out of sight in a railway car or a hut
 
 **Where:** `open_covers_for_players` (`crates/ambition_render/src/rendering/covers.rs`).
@@ -74,7 +71,6 @@ Its nameplate goes away too.
 **Test:** a closed cover and one actor in its box whose body has `DrivingParticipant`. The opacity must fall, and the actor must not get `BehindCover`.
 **Fix:** ask who is driven, as `darkness.rs` does (`With<DrivingParticipant>`, `BodyPoseView`), and leave driven bodies out of the `actors` pass.
 
-<a id="s115"></a>
 ### S115. Kitchen Arena: The Pull fills itself in a few ticks with two cooks
 
 **Where:** `fn pull` and `fn service` (`game/ambition_content/rhai/kitchen_arena.rhai`).
@@ -87,7 +83,6 @@ cook in the list.
 **Test:** the `the_kitchen_arena` harness with a cook at each post and `arena_try_6`. `points` must not be 10 after 14 ticks.
 **Fix:** keep the id of the cook who carries. Only that body delivers, slips and holds.
 
-<a id="s116"></a>
 ### S116. The scenery tool stops with an `AttributeError`
 
 **Where:** `_excluded` and `resolve` (`tools/ambition_ldtk_tools/ambition_ldtk_tools/scenery.py`), since `83a976a8d7`.
@@ -99,7 +94,6 @@ intro_wake_room` was run and fails. No wrong file is written.
 
 **Fix:** `(row.get("air") or {}).get("leave", ())`. **Test:** a row with `extra_recipes` and no `air`, in `test_scenery_air.py`.
 
-<a id="s117"></a>
 ### S117. A thing drawn before its sheet loads never gets its outside
 
 **Where:** `sync_picture_covers` (`covers.rs`). A prop with no loaded sheet has no `Sprite` yet, so `hosts.get(host)` fails and the code
@@ -109,7 +103,6 @@ open. A usual room change loads the sheets first. A live room that is drawn with
 **Test:** spawn a `PropVisual` of a covered kind with no sprite, update, insert the picture, update. There must be one `PictureCover`.
 **Fix:** keep the host in `waiting` while it exists and has no picture.
 
-<a id="s118"></a>
 ### S118. After a resize with the menu open, the description text flickers
 
 **Where:** `apply_dynamic_text` and `MenuTextFit::start` (`crates/ambition_menu/src/render/bevy_ui/text.rs`). `start` is in pixels of the
@@ -120,7 +113,6 @@ window at the spawn, and a resize does not write it again. Each time a descripti
 the size 12 updates later.
 **Fix:** let `fit_menu_text` write `start` when it finds a new largest size.
 
-<a id="s119"></a>
 ### S119. Kitchen Arena: cooks keep a pose after a practice or a surrender
 
 **Where:** `kitchen_arena.rhai`. The end of a practice calls `put_away()`, which releases nobody, so the judges of The Service keep the "happy" pose. The
@@ -129,7 +121,6 @@ judge only if the sheet has a `happy` row; the art was not looked at.
 
 **Fix:** release all five of `RIVALS` in `put_away()`.
 
-<a id="s120"></a>
 ### S120. Kitchen Arena: the "random" round that Quison leaves out is always the same
 
 **Where:** the IDLE branch of `contest` (`kitchen_arena.rhai`). `seed` is in the record of the room, so it is 0 each time the room is built. For Quison
@@ -138,7 +129,6 @@ contest with each other rival repeats itself in the same way. The [plan](game/ki
 
 **Fix:** mix in something that a rewind keeps, for example the sim tick of the call.
 
-<a id="s121"></a>
 ### S121. "Two taps to quit" can take one tap after the pause list scrolls
 
 **Where:** `confirm_armed` (`crates/ambition_menu/src/lib.rs`, `press_pointer`). The first tap arms the PLACE of a row and not its action. The pause list scrolls

@@ -27,6 +27,7 @@ const FACT_FAMILIES: &[&str] = &[
     "fifty_two.",      // `ambition_tables::fifty_two`: how a game of 52 Pickup ended
     "song.",           // `ambition_tables::band`: how a band's song ended
     "calendar.",       // `day_cycle::weekday_flag`: the day of the week
+    "train.",          // `rendering/train_times.rs`: where a live train is, for a signal or a chute
     "region.",         // `world_facts::region_state_flag`: the state a region is in
 ];
 

@@ -4,7 +4,7 @@
 //! gets off on its platform, and walks back by the road. The belt is one room,
 //! so a rider can jump off between two stations, too.
 
-use crate::common::walk::{stand_at_the_arrival, the_base_kit, walk_to, Pad};
+use crate::common::walk::{put_feet_on, stand_at_the_arrival, the_base_kit, walk_to, Pad};
 use ambition_platformer2d::engine_core as ae;
 use crate::common::{base, fixed_60hz_room_sim};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
@@ -796,4 +796,40 @@ fn a_traveler_goes_up_to_the_high_belt_and_rides_it_to_the_capital() {
     hold(&mut sim, -1.0, 900, "the deck goes to the lift", |sim| sim.observation().player_pos.0 <= LIFT);
     press(&mut sim);
     hold(&mut sim, 0.0, 120, "the lift goes down", |sim| sim.observation().active_room == "frontier_capital_heights");
+}
+
+/// From the coaling halt to the flag on the coal moon (`high_belt.coal_works`):
+/// the tower, a bucket, the rim of the bin, the belt that runs against her, and
+/// the mine with its seam of coal.
+#[test]
+fn the_base_kit_climbs_from_the_coaling_halt_to_the_top_of_the_coal_moon() {
+    const MOON: f32 = 9000.0;
+    let mut sim = fixed_60hz_room_sim("frontier_high_belt");
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    put_feet_on(sim.world_mut(), ae::Vec2::new(8100.0, 1020.0));
+    sim.step_n(base(), 10);
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(8200.0, 828.0)).expect("up the landings");
+    for frame in 0..60 * 12 {
+        if sim.observation().on_ground && feet(&mut sim) < 800.0 {
+            break;
+        }
+        let ahead = 8290.0 - sim.observation().player_pos.0;
+        sim.step(AgentAction { jump: frame % 50 == 0, jump_held: frame % 50 < 30, move_x: (ahead / 40.0).clamp(-1.0, 1.0), ..base() });
+    }
+    assert!(feet(&mut sim) < 800.0, "she did not board: {:?}", sim.observation().player_pos);
+    hold(&mut sim, 0.0, 60 * 10, "a bucket takes her up", |sim| feet(sim) < 575.0);
+    for frame in 0..45 {
+        sim.step(AgentAction { move_x: 1.0, jump: frame == 0, jump_held: frame < 20, ..base() });
+    }
+    assert!((feet(&mut sim) - 562.0).abs() < 4.0, "she is on the rim of the bin: {:?}", sim.observation().player_pos);
+    hold(&mut sim, 1.0, 60 * 20, "she outruns the belt", |sim| sim.observation().player_pos.0 >= MOON + 500.0);
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(MOON + 720.0, 390.0)).expect("up to the second gallery");
+    for frame in 0..60 * 10 {
+        if sim.observation().player_pos.0 < MOON + 600.0 {
+            break;
+        }
+        sim.step(AgentAction { move_x: -1.0, attack: frame % 30 == 0, attack_held: frame % 30 < 4, ..base() });
+    }
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(MOON + 780.0, 220.0)).expect("out of the shaft to the flag");
 }

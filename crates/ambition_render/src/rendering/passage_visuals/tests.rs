@@ -378,6 +378,54 @@ fn a_scene_door_draws_its_named_skin_and_opening() {
     assert_eq!(app.world().get::<Sprite>(door).unwrap().image, closed);
 }
 
+/// A door that is a prop is held at the frame the passage asks for, and only
+/// while it asks. A prop beside the door does not move, and a prop whose row
+/// another system chose keeps it.
+#[test]
+fn a_passage_opens_the_prop_that_its_door_is() {
+    use super::super::primitives::{PropClip, PropVisual};
+    use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
+    use ambition_platformer2d_world::rooms::{
+        insert_room_set, LoadingZone, LoadingZoneActivation, LoadingZonePresentation, PropSpec, RoomSet, RoomSpec,
+    };
+
+    let prop = |id: &str, x: f32| PropSpec {
+        id: id.into(), name: id.into(), kind: "door".into(), pos: ae::Vec2::new(x, 100.0), size: ae::Vec2::splat(80.0),
+        rotation_radians: 0.0, flip_x: false, flip_y: false, draw: Default::default(), draw_order: None, scenery_depth: None, present_when: None,
+    };
+    let mut spec = RoomSpec::new("hall", ae::World::new("hall", ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));
+    spec.props = vec![prop("door", 100.0), prop("chair", 300.0), prop("lift", 100.0)];
+    spec.loading_zones = vec![LoadingZone {
+        id: "out".into(), name: "out".into(), activation: LoadingZoneActivation::Door,
+        aabb: ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::new(24.0, 48.0)), presentation: LoadingZonePresentation::SceneArt,
+    }];
+    let mut app = App::new();
+    app.insert_resource(ambition_sim_view::PassageViews::default());
+    app.add_systems(Update, open_door_props);
+    insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("hall", vec![spec], Vec::new()));
+    let room = app.world_mut().query_filtered::<&LiveRoomInstance, With<RoomInstanceRoot>>().single(app.world()).copied().unwrap();
+    let mut spawn = |id: &str| app.world_mut().spawn(PropVisual {
+        id: id.into(), kind: "door".into(), name: id.into(), size: Vec2::splat(80.0), draw: Default::default(), flip_x: false, flip_y: false,
+    }).id();
+    let (door, chair, lift) = (spawn("door"), spawn("chair"), spawn("lift"));
+    let chosen = PropClip(ambition_sim_view::ClipRequest::only("open"));
+    app.world_mut().entity_mut(lift).insert(chosen.clone());
+    let held = |app: &App, prop: Entity| app.world().get::<PropClip>(prop).cloned();
+    let at = |phase: f32| Some(PropClip(ambition_sim_view::ClipRequest::only(DOOR_OPEN_ROW).timed(ambition_sim_view::ClipTime::Phase(phase))));
+
+    for (open, phase) in [(0.41, 0.4), (1.0, 1.0)] {
+        app.insert_resource(ambition_sim_view::PassageViews { doors: vec![(Some(room), "out".into(), open)], ..Default::default() });
+        app.update();
+        assert_eq!(held(&app, door), at(phase));
+        assert_eq!(held(&app, chair), None);
+        assert_eq!(held(&app, lift), Some(chosen.clone()));
+    }
+    app.insert_resource(ambition_sim_view::PassageViews::default());
+    app.update();
+    assert_eq!(held(&app, door), None);
+    assert_eq!(held(&app, lift), Some(chosen));
+}
+
 fn door_test_app() -> App {
     let mut app = App::new();
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());

@@ -41,24 +41,29 @@ change of the engine (`rendering/daylight.rs`).
 | `pirate_port_tavern` | the harbour (`window_harbour`) |
 | `eureka_patent_office`, `eureka_coil_lab` | the institute (`window_eureka`) |
 | `mara_tavern` | the unfinished land |
+| `business_trading_floor`, `business_the_loop`, `business_college_lecture_hall`, `business_surprise_supplies`, `business_loading_dock` | the city (`business`) |
+| `math_cafe` | the terraces (`window_terrace`); the café has a wall of its own now |
+| `orbital_station_spoke`, `orbital_station_tether_terminus` | space and the planet (`orbital_truss`, `window_orbit`) |
+| `evil_springtime_academy` | the Avenue: the art is open, and its theme is already the capital's |
 
 ## Looked at: nothing to do
 
 - **Open already:** the saloon, the inn, the workshop and the lobbies of the
   Western, `intro_wake_room`, `unfinished_site_office`,
-  `eureka_elevator_station`, `eureka_elevator_climb`.
+  `eureka_elevator_station`, `eureka_elevator_climb`, the rooms and corridors
+  of Hylbert's hotel, `orbital_station_service_deck`,
+  `orbital_station_observation_deck`, `orbital_station_damaged_spur`.
 - **No window with a view:** `castle_godwin_complaints`, `eureka_qed_studios`,
   `ninja_village_tea_room` and `ninja_village_dojo` (paper and a grille),
-  `noodly_sanctum` (stained glass).
-- **A front seen from outside:** `eureka_quad`.
+  `noodly_sanctum` (stained glass), `business_slop_works` (tall lights),
+  `evil_springtime_cellar`, `math_gate_hall`, `military_tower`,
+  `frontier_belt_capital_freight` (the cellar of the post).
+- **A front seen from outside:** `eureka_quad`, `frontier_clinker_works`.
 
-## To look at
+## Left: a map edit in `evil.ldtk`
 
-| Dimension | Rooms |
-|---|---|
-| Business | `business_trading_floor`, `business_the_loop`, `business_college_lecture_hall`, `business_slop_works`, `business_surprise_supplies`, `business_loading_dock` |
-| Evil | `evil_bellows_cottage` and `evil_crumb_cottage` (painted: the hotel's window), `evil_springtime_academy`, `evil_springtime_cellar` |
-| Mathematical | `math_hotel_guest_room`, `math_hotel_guest_suite`, `math_hotel_room_goras`, `math_hotel_corridor`, `math_hotel_floor`, `math_cafe`, `math_gate_hall` |
-| Western | `frontier_belt_capital_freight`, `frontier_clinker_works` |
-| Space | `orbital_station_service_deck`, `orbital_station_observation_deck`, `orbital_station_spoke`, `orbital_station_damaged_spur`, `orbital_station_tether_terminus` |
-| Other | `military_tower` |
+`evil_bellows_cottage` and `evil_crumb_cottage` have open windows, but the
+inside of Castle Godwin stands behind them. Give each room the level field
+`backdrop: "window_moor"` and keep its theme. The recipe is in
+`room_themes.json`: the dead ridges of the moor and the roofs of the hamlet. The
+field is defined in `evil.ldtk` already.

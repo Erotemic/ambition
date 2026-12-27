@@ -35,6 +35,10 @@ pub struct Window {
     /// The named anchor of the room where the activity takes place.
     pub at: Option<String>,
     pub activity: Activity,
+    /// The resident works or sits until the window ends, not for the length
+    /// that `holds` gives the verb.
+    #[serde(default)]
+    pub lasts: bool,
     /// The resident who must be present when the activity starts.
     pub requires: Option<String>,
     /// The line to say when a visit reaches its destination.
@@ -56,7 +60,16 @@ pub enum Activity {
     Sit(Vec<String>),
     Sleep(Vec<String>),
     Play(Vec<String>),
+    /// Places in one room and the row to play at each, again and again: a
+    /// person at work in a shop. The window has no end but its hours, so the
+    /// round sets no fact and starts again with each hour.
+    Round(Vec<(String, String)>),
 }
+
+/// The verb of one stop in a round.
+pub(super) const TEND: &str = "tend";
+/// How often one plan goes round. The plan of the next hour starts again.
+const PASSES: usize = 4;
 
 const DAY: &str = "day";
 const RAINING: &str = "schedule:raining";
@@ -79,8 +92,10 @@ impl Schedule {
             {
                 resolve(destination);
             }
-            if let Activity::Visit(destination) = &mut window.activity {
-                resolve(destination);
+            match &mut window.activity {
+                Activity::Visit(destination) => resolve(destination),
+                Activity::Round(stops) => stops.iter_mut().for_each(|(place, _)| resolve(place)),
+                _ => {}
             }
         }
     }
@@ -88,7 +103,7 @@ impl Schedule {
     pub(super) fn bind_slots(&mut self, mut resolve: impl FnMut(&str, &str) -> Vec<String>) {
         for window in &mut self.windows {
             let (verb, slots) = match &mut window.activity {
-                Activity::Visit(_) => continue,
+                Activity::Visit(_) | Activity::Round(_) => continue,
                 Activity::Work(slots) => ("work", slots),
                 Activity::Sit(slots) => ("sit", slots),
                 Activity::Sleep(slots) => ("sleep", slots),
@@ -145,7 +160,13 @@ impl Schedule {
                     let stay = walk(&mut domain, format!("{}.remain", window.id), place);
                     choices.push(method("stay for the rest of the window", complete, vec![stay]));
                 }
-                when.push(Condition::Ne(window.id.clone(), bool_value(true)));
+                // A night is not over because one began after midnight: the
+                // sleep of the morning sets its fact in the day it ends in,
+                // and the bed is open again that evening. Its end hour
+                // limits it (`activity_ends`).
+                if !matches!(window.activity, Activity::Sleep(_)) {
+                    when.push(Condition::Ne(window.id.clone(), bool_value(true)));
+                }
                 choices.push(method(
                     &window.id,
                     when,
@@ -184,8 +205,13 @@ impl Schedule {
             for (index, (slot, verb)) in window.slots().into_iter().enumerate() {
                 life.observes
                     .insert(free_fact(slot), Observation::Free(slot.into()));
-                if matches!(verb, "sleep" | "play") {
+                if window.lasts || matches!(verb, "sleep" | "play") {
                     life.activity_ends.insert(window.slot_task(index, verb), window.hours.1);
+                }
+            }
+            if let Activity::Round(stops) = &window.activity {
+                for (index, (_, row)) in stops.iter().enumerate() {
+                    life.activity_rows.insert(window.slot_task(index, TEND), row.clone());
                 }
             }
         }
@@ -207,7 +233,7 @@ impl Window {
 
     pub(super) fn slots(&self) -> Vec<(&str, &str)> {
         match &self.activity {
-            Activity::Visit(_) => vec![],
+            Activity::Visit(_) | Activity::Round(_) => vec![],
             Activity::Work(slots) => slots.iter().map(|slot| (slot.as_str(), "work")).collect(),
             Activity::Sit(slots) => slots.iter().map(|slot| (slot.as_str(), "sit")).collect(),
             Activity::Sleep(slots) => slots.iter().map(|slot| (slot.as_str(), "sleep")).collect(),
@@ -253,6 +279,20 @@ impl Window {
                 available(place),
                 followed_by(visit, &after),
             ));
+        }
+        if let Activity::Round(stops) = &self.activity {
+            let pass: Vec<_> = stops.iter().enumerate().map(|(i, (place, _))| {
+                let stop = self.slot_task(i, "stop");
+                let go = walk(domain, self.slot_task(i, "approach"), place);
+                let tend = primitive(domain, self.slot_task(i, TEND), TEND, place, vec![]);
+                // A place that is gone is passed by.
+                domain.compound.insert(stop.clone(), vec![
+                    method("tend", available(place), vec![go, tend]),
+                    method("pass by", vec![], vec![]),
+                ]);
+                stop
+            }).collect();
+            options.push(method("go round", vec![], pass.repeat(PASSES)));
         }
         for (i, (place, verb)) in self.slots().into_iter().enumerate() {
             let task = |name| self.slot_task(i, name);

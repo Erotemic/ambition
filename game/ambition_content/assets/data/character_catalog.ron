@@ -888,6 +888,18 @@
             playful: 0.0,
             notice_radius: 0.0,
         ),
+        // A resident who has a day in more than one room: a brisk walk, so
+        // that a visit across the town fits in its hours.
+        "walks_to_town": Roam(
+            speed: 90.0,
+            trot_speed: 90.0,
+            rest_min_s: 1000000.0,
+            rest_max_s: 1000000.0,
+            company: 0.0,
+            stay_within: 0.0,
+            playful: 0.0,
+            notice_radius: 0.0,
+        ),
         // Keep the same pace on short and long legs. The route follower
         // slows the body at the stop. Unseen travel uses the same trot.
         "goes_on_its_way": Roam(

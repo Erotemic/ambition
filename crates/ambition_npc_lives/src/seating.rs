@@ -13,7 +13,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Posture {
@@ -89,6 +89,11 @@ impl FurnitureBodyItem<'_, '_> {
 
     pub(crate) fn still(&self) -> bool {
         self.kin.vel.length_squared() <= 1.0
+    }
+
+    /// Off the floor with nothing wrong: it lands, and then it is ready.
+    pub(crate) fn falls(&self) -> bool {
+        !self.driven && self.health.alive() && !self.ground.on_ground
     }
 
     pub(crate) fn routine_ready(&self) -> Option<(ae::Vec2, bool)> {
@@ -216,11 +221,28 @@ pub(crate) struct FurniturePlace {
     pub(crate) hands: Option<ae::Vec2>,
 }
 
-pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, focus: &str) -> Option<FurniturePlace> {
-    let prop = contacts.named(room, slot)?;
-    let floor = prop.point("contact:approach")?;
-    let contact = prop.point("contact:seat")?;
-    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: ambition_platformer2d_actor::body::place::place_named(room, focus, floor)?, hands: None })
+pub(crate) fn seat_place(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
+    let prop = room.props.iter().find(|prop| prop.name == slot || prop.id == slot)?;
+    seat_points(contacts, book, room, prop)
+}
+
+/// How far in front of a chair with no table its sitter looks.
+const SEAT_VIEW: f32 = 40.0;
+
+/// A prop is a seat when its sheet has a seat and an approach. (An instrument
+/// has a point to play at too: it is a place in a band, not a chair.) Its sitter
+/// looks at the table that the book gives it, or to its front.
+fn seat_points(contacts: &PropContacts, book: &LifeBook, room: &RoomSpec, prop: &ambition_platformer2d_world::rooms::PropSpec) -> Option<FurniturePlace> {
+    let placed = contacts.placed(prop)?;
+    let floor = placed.point("contact:approach")?;
+    let contact = placed.point("contact:seat")?;
+    if contact.y >= floor.y || placed.point("contact:play").is_some() {
+        return None;
+    }
+    let table = book.seats.get(&room.id).and_then(|slots| slots.get(&prop.name).or_else(|| slots.get(&prop.id)));
+    let focus = table.and_then(|table| ambition_platformer2d_actor::body::place::place_named(room, table, floor))
+        .unwrap_or(floor + ae::Vec2::new(if prop.flip_x { -SEAT_VIEW } else { SEAT_VIEW }, 0.0));
+    Some(FurniturePlace { floor, contact, focus, hands: None })
 }
 
 /// A prop is a bed when its sheet has a pillow, a foot and an approach.
@@ -228,10 +250,10 @@ pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) ->
     bed_points(&contacts.named(room, slot)?)
 }
 
-/// What a claim of `bed` says. A routine claims a bed by its name, and the first
+/// What a claim of `bed` (or of a chair) says. A routine claims a bed by its name, and the first
 /// prop of that name is its bed ([`PropContacts::named`]), so that bed has the
 /// name whoever takes it. Another bed of the same name has its placement id.
-fn bed_slot<'a>(props: &'a [ambition_platformer2d_world::rooms::PropSpec], bed: &'a ambition_platformer2d_world::rooms::PropSpec) -> &'a str {
+fn prop_slot<'a>(props: &'a [ambition_platformer2d_world::rooms::PropSpec], bed: &'a ambition_platformer2d_world::rooms::PropSpec) -> &'a str {
     let named = props.iter().find(|prop| prop.name == bed.name || prop.id == bed.name);
     if named.is_some_and(|prop| prop.id == bed.id) { &bed.name } else { &bed.id }
 }
@@ -342,18 +364,12 @@ impl SeatOptions<'_, '_> {
     }
 
     fn slot<'a>(&'a self, room: &'a RoomSpec, posture: Posture, index: usize) -> Option<(&'a str, FurniturePlace)> {
-        match posture {
-            Posture::Chair => {
-                let book = self.book.as_deref()?;
-                let (name, focus) = book.seats.get(&room.id)?.iter().nth(index)?;
-                Some((name, seat_place(&self.contacts, room, name, focus)?))
-            }
-            Posture::Bed => {
-                let prop = room.props.get(index)?;
-                let points = bed_points(&self.contacts.placed(prop)?)?;
-                Some((bed_slot(&room.props, prop), points))
-            }
-        }
+        let prop = room.props.get(index)?;
+        let points = match posture {
+            Posture::Chair => seat_points(&self.contacts, self.book.as_deref()?, room, prop)?,
+            Posture::Bed => bed_points(&self.contacts.placed(prop)?)?,
+        };
+        Some((prop_slot(&room.props, prop), points))
     }
 
     /// The instrument in reach on a stage where a band plays. A player can
@@ -384,16 +400,12 @@ impl SeatOptions<'_, '_> {
         let (room, live, feet, character) = self.on_offer(body)?;
         let book = self.book.as_deref()?;
         let landmarks = self.landmarks.as_ref()?;
-        let counts = [
-            (Posture::Chair, book.seats.get(&room.id).map_or(0, BTreeMap::len)),
-            (Posture::Bed, room.props.len()),
-        ];
-        let (posture, index, _) = counts.into_iter().filter(|(posture, count)| {
-            *count > 0 && posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))
-        }).flat_map(|(posture, count)| (0..count).map(move |index| (posture, index)))
+        let (posture, index, _) = [Posture::Chair, Posture::Bed].into_iter().filter(|posture| {
+            posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))
+        }).flat_map(|posture| (0..room.props.len()).map(move |index| (posture, index)))
             // The approach of a bed is beside its box. This skips the contacts
             // of each prop that is far from the body.
-            .filter(|&(posture, index)| posture == Posture::Chair || room.props.get(index).is_some_and(|prop| {
+            .filter(|&(_, index)| room.props.get(index).is_some_and(|prop| {
                 prop.pos.distance(feet) <= prop.size.length() + 12.0
             }))
             .filter_map(|(posture, index)| {
@@ -523,7 +535,7 @@ mod bed_tests {
             present_when: None,
         };
         let beds = [bed("a", "bunk"), bed("b", "bunk"), bed("c", "cot")];
-        let claims: Vec<&str> = beds.iter().map(|one| bed_slot(&beds, one)).collect();
+        let claims: Vec<&str> = beds.iter().map(|one| prop_slot(&beds, one)).collect();
         assert_eq!(claims, ["bunk", "b", "cot"]);
     }
 }

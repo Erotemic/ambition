@@ -136,6 +136,7 @@ links to.
   NPC combat coverage, readable attacks, per-strike depiction and bounded
   content batches; owns NPC-KIT-1/2.
 - [`game/enemy-patterns.md`](game/enemy-patterns.md) — reusable enemy behavior and authored encounter design.
+- [`game/conscripts-dig-out.md`](game/conscripts-dig-out.md) — the Risen Conscript comes back out of the ground.
 - [`game/goblin-combat-progression.md`](game/goblin-combat-progression.md) — enemy capabilities, fighter move selection and encounter validation.
 - [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
 - [`game/kobold-settlement.md`](game/kobold-settlement.md) — kobolds as a Fantasy-dimension population: proposed settlement direction.

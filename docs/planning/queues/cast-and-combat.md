@@ -26,10 +26,33 @@ and modules.
    0.8 s: `chargen/motion.py`, `_seq("death_idle", 4, 200, True, ...)` in the sprite renderer. Read from source; 95%.
    - Make it one pose: `_seq("death_idle", 1, 200, True, _cycle([k.lying(face_up=True, blink=1.0)]), cat="reaction")`. It is the last pose of
      `death`, so nothing jumps. Leave `prone_*`, `sleep` and `trip_idle`: those people are alive.
+   - The Risen Conscript and the Crawling Conscript twitch a hand on purpose (`death_idle` in `evil_zombie.py` and
+     `evil_zombie_crawler.py`). Jon saw it on 2026-12-26 and it looks wrong. Remove both.
    - Do not change the game's loop. A wreck that smokes needs it.
    - About 35 hand-made characters also have a `death_idle` of 4 to 8 frames. Compare their frames: a head, a chest or an eye must not move. Smoke,
      sparks and slime can. Those of the Barrow machines return one dead pose already.
    - Publish each generated person again. This is many sheets, so do it with the next large publish.
+4. **[The Risen Conscript digs himself out again](../game/conscripts-dig-out.md).** (Jon, 2026-12-26.) Do item 3's two conscripts with its art.
+5. **Booties for the spectral wolf.** (Jon, 2026-12-26: "All dogs need booties in the Nazi dimension.") It is the only dog placed in
+   `evil.ldtk` without them: the attack hounds and the four pets have them. Read from source; 99%.
+   - `dog_looks.py` (sprite renderer) fits boots to the hound's paws, and the wolf has the hound's bones and the same paw names. Add
+     `evil_spectral_wolf` to its `TARGETS`. The wolf's module has only `render`: give it a `publish(target, doc, metadata, out_dir)` as the hound's has,
+     and use that path in `entry`. The boots must fade with the wolf, so draw them before `opacity` is applied.
+   - Point the `manifest` in `npc_evil_spectral_wolf.ron` at the new sheet. Keep the barefoot one as `npc_evil_spectral_wolf_barefoot`, as the hound does.
+   - Look at `springtime_pic_leader_hound` too: Blondie wears booties by the law of the place.
+   - The game has no rule that puts booties on a dog that comes along with Scout. If one can come, it must change to its `_booties` character there.
+   - Test: each placed character of `evil.ldtk` with the tag `dog` or `wolf` uses a sheet with `booties` in its name. Wolfenstein is a man in part and
+     a boss: leave him.
+6. **Make the crypt gate on the Searchlight Moor a door.** (Jon, 2026-12-26: a crypt with a door that you cannot go into, and a ladder
+   that rises above it.) Read from source; 90%. The gate (`moor_crypt_gate`) is drawn as an open doorway with steps, but the way in is a hole in the
+   floor below it. Its ladder starts 64 px **above** the floor, in front of the doorway. Up at the door climbs that ladder to nowhere; only Down goes in.
+   - In `generators/evil_moor/make_specs.py` make `moor_crypt_stair` a `door(...)` at x 2290 on `FLOOR`, and one solid floor from the bog to the east edge.
+   - In the crypt make `crypt_up` a `door(...)` at x 1488 on `CRYPT_FLOOR`, and one ceiling. Remove the two `Climbable` paints of the pair (`main`), and see that
+     the old cells go. Keep both ids: `dev_checks/the_searchlight_moor.rs` uses them.
+   - In `crypt_room` (`evil_inn_props.py`) the dark shaft at x 1488 to 1536 becomes a doorway 96 high with steps that go up. The gate's picture is right.
+   - Correct the two comments that say "no door". Look at the ladder of plot 13 in the allotments: it has the same 64 px, but over an open
+     hole, so it can be right.
+   - Walk it both ways with the player's inputs, and look at both rooms.
 
 Then take a new fight from the owners' pages, or ask.
 

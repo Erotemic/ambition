@@ -48,6 +48,9 @@ struct PreparedCharacterOverrides {
     /// content identity) it rendered before rigs existed.
     #[serde(skip_serializing_if = "Option::is_none")]
     body_rig: Option<crate::actor::BodyRigDefinition>,
+    /// See [`CharacterDefinition::fighter_rig`]. Validated as `body_rig` is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fighter_rig: Option<crate::actor::BodyRigDefinition>,
     vitals: Vitals,
     /// See [`CharacterDefinition::death_traits`]. FOLDED at finalize: this,
     /// else the catalog row's.
@@ -1293,6 +1296,9 @@ pub struct PreparedCharacterDefinition {
     /// This body's semantic rig, validated and shared by every body of the
     /// character. See [`crate::actor::body_rig`].
     pub body_rig: Option<std::sync::Arc<crate::actor::PreparedBodyRig>>,
+    /// The rig a match seat gives this body when it has no `body_rig`. See
+    /// [`CharacterDefinition::fighter_rig`].
+    pub fighter_rig: Option<std::sync::Arc<crate::actor::PreparedBodyRig>>,
     pub vitals: Vitals,
     /// What this body does when it dies, if it authored anything. See
     /// [`CharacterDefinition::death_traits`] — `None` stays `None`
@@ -1939,13 +1945,17 @@ fn prepare_character(
         .collect();
     // A rig that does not validate is REPORTED and DROPPED: the body is built
     // without articulated geometry rather than with geometry nothing can solve.
-    let body_rig = definition.body_rig.filter(|rig| match rig.prepare() {
-        Ok(_) => true,
-        Err(error) => {
-            unresolved.push(format!("body rig: {error}"));
-            false
-        }
-    });
+    let mut validated = |rig: Option<crate::actor::BodyRigDefinition>, name: &str| {
+        rig.filter(|rig| match rig.prepare() {
+            Ok(_) => true,
+            Err(error) => {
+                unresolved.push(format!("{name}: {error}"));
+                false
+            }
+        })
+    };
+    let body_rig = validated(definition.body_rig, "body rig");
+    let fighter_rig = validated(definition.fighter_rig, "fighter rig");
     let prepared = PreparedCharacterOverrides {
         id: definition.id.as_str().to_string(),
         display_name: definition.display_name,
@@ -1956,6 +1966,7 @@ fn prepare_character(
         body: definition.body,
         hurtboxes: definition.hurtboxes,
         body_rig,
+        fighter_rig,
         vitals: definition.vitals,
         death_traits: definition.death_traits,
         abilities: definition.abilities,
@@ -2028,6 +2039,12 @@ impl CastAuthorities {
     }
 }
 
+/// A rig of the cast, ready to share. Preparation validated it, so this cannot
+/// fail; the `expect` names the broken promise if it ever does.
+fn prepared_rig(rig: crate::actor::BodyRigDefinition) -> std::sync::Arc<crate::actor::PreparedBodyRig> {
+    std::sync::Arc::new(rig.prepare().expect("preparation keeps only a body rig that prepares"))
+}
+
 fn finalize_character(
     overrides: PreparedCharacterOverrides,
     authorities: &CastAuthorities,
@@ -2047,6 +2064,7 @@ fn finalize_character(
         body,
         hurtboxes,
         body_rig,
+        fighter_rig,
         vitals,
         death_traits,
         abilities,
@@ -2363,14 +2381,8 @@ fn finalize_character(
         portrait,
         body,
         hurtboxes,
-        // Validated at preparation, so this cannot fail; the `expect` names the
-        // broken promise if it ever does.
-        body_rig: body_rig.map(|rig| {
-            std::sync::Arc::new(
-                rig.prepare()
-                    .expect("preparation keeps only a body rig that prepares"),
-            )
-        }),
+        body_rig: body_rig.map(prepared_rig),
+        fighter_rig: fighter_rig.map(prepared_rig),
         kit,
         cue_dependencies,
         vfx_dependencies,

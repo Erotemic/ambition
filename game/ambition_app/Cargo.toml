@@ -267,7 +267,12 @@ wasm-bindgen = { version = "0.2", optional = true }
 # A/B lever for the allocator-churn optimization track: desktop profiling
 # (target/profiles/desktop-lifecycle-1) shows glibc malloc at 5-8% of
 # self-time in every phase. default-features off = plain fast mode.
-mimalloc = { version = "0.1", default-features = false, optional = true }
+#
+# `no_thp`: mimalloc otherwise asks Linux for huge pages for each large block. When
+# memory is short or split up, the kernel then stops the thread that touches the
+# block while it moves other pages. On calculex this was 5199 stalls in 120 s,
+# and freezes of up to 0.35 s, for no gain in frame time.
+mimalloc = { version = "0.1", default-features = false, features = ["no_thp"], optional = true }
 # The app's own pack schema (`versus_rules::rounds`) derives its reader.
 serde = { workspace = true }
 # `project.ron` (`app::project`).

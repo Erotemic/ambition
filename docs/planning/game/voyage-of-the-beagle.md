@@ -56,3 +56,25 @@ clothes and manner, and the tale itself.
   be used as a boss, the ship becomes the Mockingbird. Jon wants to keep the
   Mockingbird as a boss, so do not use that name for the ship before he decides.
   Keep the ship name out of ids, flags and file names.
+
+## Open faults in the pirate and ninja rooms
+
+Seen in pictures of each room of `pirates_and_ninjas.ldtk` on 2026-12-26, and
+not repaired. The enemies were not fought: nobody has judged them in play.
+
+- **Labels:** white labels are hard to read on a pale sky or wall (the sky
+  lookout, the tea house, the names over doors).
+- **Built posts:** the thick posts and beams of the Structure layer are still
+  in the waterfront's stair, the net loft, the docks' gantry and the gate
+  shrine.
+- **Room edges:** an outdoor room ends at a high column of brick or earth.
+- **Sky lookout:** a stone ceiling with grass goes across the open sky, and
+  there is grass on the ship's deck.
+- **Wreckers' Reef:** the ladder on the bow is beside the mast stump, not on
+  it. The east rock has a green blur.
+- **Lighthouse Point:** the ground is one flat length with two enemies.
+- **Bamboo Pass:** it ends at a waterfall, and there is no way on.
+- **Brig at the docks:** her name board shows only an anchor.
+- **Chests:** they are too large beside the people.
+- **Backdrops:** the large dark buildings and roofs at the front of the port's
+  and the village's backdrops are heavy.

@@ -548,6 +548,11 @@ pub struct PlatformLook {
     /// distance that the platform goes.
     #[serde(default)]
     pub running_gear: Vec<RunningGear>,
+    /// The distance (frame pixels) that one round of [`Self::row`] rolls. The
+    /// row then goes by the distance, and not by time: its wheels turn on the
+    /// rail.
+    #[serde(default)]
+    pub rolls_px: Option<f32>,
     /// It has a chimney, and is heard.
     #[serde(default)]
     pub engine: Option<PlatformEngine>,
@@ -684,6 +689,9 @@ fn look_problems(rows: &PlatformLookRows) -> Vec<String> {
         }
         if let Some(hum) = look.hum.as_ref().filter(|hum| !(hum.at_px_s > 0.0 && hum.within_px_s > 0.0 && hum.shake_px > 0.0)) {
             problems.push(format!("`{kind}.hum` is {hum:?}; its speeds and its shake are more than 0"));
+        }
+        if let Some(rolls) = look.rolls_px.filter(|rolls| !(rolls.is_finite() && *rolls > 0.0)) {
+            problems.push(format!("`{kind}.rolls_px` is {rolls}; it is a distance of more than 0"));
         }
         for gear in &look.running_gear {
             let sizes = [gear.size_px[0], gear.size_px[1], gear.radius_px];

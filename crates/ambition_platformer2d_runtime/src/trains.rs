@@ -30,6 +30,12 @@
 //! train: the cars then stop, stand and leave together. Give each room its own
 //! copy of the line, moved by the room's place: all rooms then agree.
 //!
+//! A car can change its form: a locomotive that stands up. One whose placement
+//! `stands_up` does it at each long stop, and is folded when its timetable
+//! takes it away; `world.change_train` does it for a scene. It is no footing until it is itself again. The command says what it
+//! does about its riders: it waits for them, drops them or crushes them. A
+//! train that is only unwilling asks `world.train_is_empty` first.
+//!
 //! A passenger is an NPC whose placement `rides` a car: the first tick that
 //! has the body puts it on the car, wherever the timetable has it.
 
@@ -43,7 +49,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomIns
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_platformer2d_world::placements::{BodyStart, Ride};
 use ambition_platformer2d_world::platforms::timetable::TrainsSeen;
-use ambition_platformer2d_world::platforms::MovingPlatformState;
+use ambition_platformer2d_world::platforms::{FormRiders, MovingPlatformState, PlatformForm};
 use ambition_platformer2d_actor::body::direction::Posed;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::{Commands, Entity, Has, Mut, Query, Res, ResMut, World};
@@ -238,6 +244,131 @@ pub fn ride(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -
         world.entity_mut(body).insert(BodyStart { rides, ..Default::default() });
     }
     CommandOutcome::Done
+}
+
+/// `world.change_train(train, row, seconds, riders)`: see [`change_train`].
+pub fn change_train_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "change_train"),
+        summary: "give the cars of a train another form, a row of their sheet; they are no footing until the row is `rest`, their ordinary form",
+        params: &[
+            TRAIN,
+            ParamSpec { name: "row", kind: ParamKind::Name, summary: "the row of the sheet that shows the form, or `rest`" },
+            ParamSpec { name: "seconds", kind: ParamKind::Number, summary: "how long the change takes: the row plays once in that time. With 0 it loops" },
+            ParamSpec { name: "riders", kind: ParamKind::Name, summary: "`wait`: refuse while a body stands on it; `drop`: they fall off; `crush`: its moving works kill a player who is on them" },
+        ],
+    }
+}
+
+/// `world.change_train`: refuses when no live room has a car of the train,
+/// and with `wait` while a body stands on one.
+pub fn change_train(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let (Some(train), Some(row), Some(seconds), Some(riders)) = (
+        args[0].as_name(),
+        args[1].as_name(),
+        args[2].as_number().filter(|seconds| (0.0..=60.0).contains(seconds)),
+        args[3].as_name().and_then(FormRiders::named),
+    ) else {
+        return CommandOutcome::refused("`world.change_train` takes a train, a row, 0 to 60 seconds, and `wait`, `drop` or `crush`");
+    };
+    match riders_of(world, train) {
+        None => return CommandOutcome::refused(format!("no live room has a car of train `{train}`")),
+        Some(aboard) if aboard > 0 && riders == FormRiders::Wait => {
+            return CommandOutcome::refused(format!("{aboard} bodies stand on train `{train}`, and it waits for them"));
+        }
+        Some(_) => {}
+    }
+    let seconds = seconds as f32;
+    let form = (row != "rest").then(|| PlatformForm { row: row.to_owned(), seconds, left: seconds, riders });
+    let mut rooms = world.query::<&mut MovingPlatformSet>();
+    for mut set in rooms.iter_mut(world) {
+        for car in set.0.iter_mut().filter(|car| is_car_of(car, train)) {
+            car.change_form(form.clone());
+        }
+    }
+    CommandOutcome::Done
+}
+
+/// How many bodies stand on the cars of `train`, or `None` when no live room
+/// has one.
+fn riders_of(world: &World, train: &str) -> Option<usize> {
+    let mut rooms = world.try_query::<(&LiveRoomInstance, &MovingPlatformSet)>()?;
+    let cars: Vec<_> = rooms.iter(world)
+        .flat_map(|(room, set)| set.0.iter().filter(|car| is_car_of(car, train)).map(move |car| (*room, car)))
+        .collect();
+    if cars.is_empty() {
+        return None;
+    }
+    let aboard = world.try_query::<(&InRoomInstance, &ae::BodyKinematics, &ae::BodyGroundState)>().map_or(0, |mut bodies| {
+        bodies.iter(world)
+            .filter(|(at, kin, ground)| cars.iter()
+                .any(|(room, car)| *room == at.0 && car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y)))
+            .count()
+    });
+    Some(aboard)
+}
+
+/// `world.train_is_empty(train)`: for a train that will not change while
+/// somebody is on it, and says so.
+pub fn train_is_empty_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "train_is_empty"),
+        summary: "true while no body stands on a car of the train",
+        params: &[TRAIN],
+    }
+}
+
+/// `world.train_is_empty`: unanswerable when no live room has a car of the train.
+pub fn train_is_empty(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(train) = args[0].as_name() else {
+        return ConditionOutcome::unanswerable("`world.train_is_empty` takes a train name");
+    };
+    let Some(aboard) = riders_of(world, train) else {
+        return ConditionOutcome::unanswerable(format!("no live room has a car of train `{train}`"));
+    };
+    ConditionOutcome::from_bool(aboard == 0, || {
+        ambition_authored_logic::WhyNot::new("world.train_is_empty", train, format!("{aboard} bodies stand on it"))
+    })
+}
+
+/// Each tick, before the platforms advance: a car that stands up at its stops
+/// takes the next step of that (`MovingPlatformSpec::stands_up`).
+pub fn stand_up_at_stops(
+    mut rooms: Query<(&LiveRoomInstance, &mut MovingPlatformSet)>,
+    bodies: Query<(&InRoomInstance, &ae::BodyKinematics, &ae::BodyGroundState)>,
+) {
+    for (room, mut set) in &mut rooms {
+        if set.0.iter().all(|car| car.stands_up.is_none()) {
+            continue;
+        }
+        let ridden: Vec<bool> = set.0.iter()
+            .map(|car| car.stands_up.as_ref().is_some_and(|act| {
+                let group: Vec<_> = set.0.iter().filter(|other| other.id.starts_with(&act.group)).collect();
+                bodies.iter().filter(|(at, ..)| at.0 == *room)
+                    .any(|(_, kin, ground)| group.iter().any(|car| car.is_supporting_body(kin.aabb(), ground.on_ground, ae::Vec2::Y)))
+            }))
+            .collect();
+        for (car, ridden) in set.0.iter_mut().zip(ridden) {
+            car.stand_up_at_stop(ridden);
+        }
+    }
+}
+
+/// Each tick, after the platforms advance: the moving works of a car that
+/// changes its form kill each player in them ([`FormRiders::Crush`]).
+pub fn crush_in_the_works(
+    rooms: Query<(&LiveRoomInstance, &MovingPlatformSet)>,
+    players: Query<(Entity, &InRoomInstance, &ae::BodyKinematics), bevy::prelude::With<DrivingParticipant>>,
+    mut hits: bevy::prelude::MessageWriter<ambition_combat::events::HitEvent>,
+) {
+    use ae::AabbExt;
+    for (room, set) in &rooms {
+        for works in set.0.iter().filter_map(MovingPlatformState::crushing_works) {
+            for (body, _, kin) in players.iter().filter(|(_, at, kin)| at.0 == *room && kin.aabb().strict_intersects(works)) {
+                hits.write(crate::obstructions::lethal_crush(body, kin, Some(*room)));
+            }
+        }
+    }
 }
 
 const PLATFORM: ParamSpec = ParamSpec { name: "platform", kind: ParamKind::Name, summary: "the id of a moving platform of the room, such as `frontier_salt_line_box`" };

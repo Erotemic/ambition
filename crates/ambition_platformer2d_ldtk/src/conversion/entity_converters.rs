@@ -1460,7 +1460,10 @@ pub(super) fn convert_moving_platform(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmi
         )
         .with_visual(visual)
         .with_one_way(field_bool(entity, "one_way").unwrap_or(false))
-        .with_line(plank_turn(entity)?),
+        .with_line(plank_turn(entity)?)
+        .with_stands_up(
+            field_text(entity, "stands_up").map(|text| ambition_platformer2d_world::platforms::StandsUp::parse(&text)).transpose()?,
+        ),
     ))
 }
 

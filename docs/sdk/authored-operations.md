@@ -715,6 +715,16 @@ advance the day clock to the next start of the named day phase
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<phase>` (Name): the day phase to go on to: morning, day, evening or night
 
+### `world.change_train <train> <row> <seconds> <riders>`
+
+give the cars of a train another form, a row of their sheet; they are no footing until the row is `rest`, their ordinary form
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
+- `<row>` (Name): the row of the sheet that shows the form, or `rest`
+- `<seconds>` (Number): how long the change takes: the row plays once in that time. With 0 it loops
+- `<riders>` (Name): `wait`: refuse while a body stands on it; `drop`: they fall off; `crush`: its moving works kill a player who is on them
+
 ### `world.erase <placement>`
 
 erase an authored placement by id (a prop, a pickup or a body); it stays erased until restored
@@ -1311,6 +1321,12 @@ true while the region is in the named state
 true while the named world mechanism is latched on in the save
 
 - `<switch>` (Name): the latched switch id, as the save layer and the authored level spell it
+
+### `world.train_is_empty <train>`
+
+true while no body stands on a car of the train
+
+- `<train>` (Name): the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`
 
 ### `world.train_stands <train>`
 

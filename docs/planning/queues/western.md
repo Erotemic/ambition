@@ -18,6 +18,11 @@ resident lives, `KinematicPath` and the train code.
   stations (`rail_line.py`): Halfway Siding to Dry Dock, Dry Dock to the
   Capital, and the Capital to the dunes behind Halfway Siding. A rider can go
   the whole way. The parked Number 9 closes the ring between the two ends.
+- **The Siding line's locomotive is a robot** (`frontier_line_robber.py`). It
+  stands up at Halfway Siding and at Dry Dock, and is folded again before its
+  timetable takes it away (`stands_up` on its platforms). It waits until nobody
+  is on it. `ROBBER_RIDERS` in `rail_line.py` changes that to `drop` or `crush`.
+  A scene can do the same to any train with `world.change_train`.
 - **The ride is a level.** A trunk on the flat car goes up to the roofs. Low
   bridges sweep a standing rider off; ropes warn of each one, and a crouch or a
   drop between the cars passes it. Mail cranes hold a bag that a jump from a

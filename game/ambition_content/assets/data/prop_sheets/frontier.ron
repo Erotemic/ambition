@@ -127,6 +127,8 @@
     "frontier_line_box": (),
     "frontier_line_engine": (),
     "frontier_line_engine_west": (),
+    // The Siding line's locomotive is a robot (`frontier_line_robber.py`).
+    "frontier_line_robber": (),
     "frontier_line_driver": (),
     "frontier_line_truck_wheel": (),
     "frontier_line_side_rod": (),

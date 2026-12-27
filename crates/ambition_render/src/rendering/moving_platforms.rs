@@ -607,7 +607,17 @@ pub(super) fn sync_moving_platform_visuals(
                     transform.rotation = Quat::from_rotation_z(turn);
                 }
                 // A loop: no move plays a platform's row, so nothing ends it.
+                let form = platform.form();
+                let row = form.map_or(row, |form| form.row.as_str());
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
+                animator.slave_clip_to(match form {
+                    // A change goes once. A form that has no change loops.
+                    Some(form) => (form.seconds > 0.0).then(|| form.progress()),
+                    None => look.rolls_px.map(|rolls| {
+                        let gone = drawn_at[slot][visual.index].x / sheet_scale(look, platform).max(f32::EPSILON);
+                        (gone / rolls).rem_euclid(1.0)
+                    }),
+                });
                 super::actors::advance_bound_sheet(
                     entity, &mut binding, &mut scene, &mut animator, dt,
                     sheet_flipped(look, platform, air_x),

@@ -696,6 +696,8 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_condition(day_phase_descriptor(), day_phase);
         app.publish_condition(weather_descriptor(), weather);
         app.publish_command(crate::trains::set_train_speed_descriptor(), crate::trains::set_train_speed);
+        app.publish_command(crate::trains::change_train_descriptor(), crate::trains::change_train);
+        app.publish_condition(crate::trains::train_is_empty_descriptor(), crate::trains::train_is_empty);
         app.publish_condition(crate::trains::train_stopped_descriptor(), crate::trains::train_stopped);
         app.publish_condition(crate::trains::train_stands_descriptor(), crate::trains::train_stands);
         app.publish_command(crate::trains::wait_for_train_descriptor(), crate::trains::wait_for_train);

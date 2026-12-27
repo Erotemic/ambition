@@ -31,6 +31,9 @@ impl Plugin for PlayerSchedulePlugin {
                 crate::obstructions::recover_squashed_bodies).chain()
             .in_set(GameplayGated)
             .in_set(PlayerSimulationSet::PostPossession));
+        app.add_systems(sim, crate::trains::crush_in_the_works
+            .in_set(GameplayGated)
+            .in_set(PlayerSimulationSet::PostPossession));
         // The game's one-way rule on each room's world, before bodies step.
         app.add_systems(sim, crate::obstructions::apply_one_way_rule
             .in_set(ambition_platformer2d_shared_tangle::schedule::SimClockHead)

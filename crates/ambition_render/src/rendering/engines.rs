@@ -96,7 +96,7 @@ pub fn run_the_engines(
     for (room, set) in &rooms {
         for platform in &set.0 {
             let Some(look) = platform.visual.as_ref().and_then(|kind| looks.0.get(kind)) else { continue };
-            let Some(engine) = look.engine.as_ref().filter(|engine| leads(engine, platform)) else { continue };
+            let Some(engine) = look.engine.as_ref().filter(|engine| platform.is_footing() && leads(engine, platform)) else { continue };
             let state = EngineBeat {
                 beat: (platform.pos.x / engine.beat_px).floor() as i64,
                 speed: platform.last_delta().x.abs() * TICKS_PER_SECOND,
@@ -158,7 +158,7 @@ pub fn light_the_line(
     for (room, world, set) in &rooms {
         for platform in &set.0 {
             let Some(look) = platform.visual.as_ref().and_then(|kind| looks.as_ref()?.0.get(kind)) else { continue };
-            let Some(engine) = look.engine.as_ref().filter(|engine| leads(engine, platform)) else { continue };
+            let Some(engine) = look.engine.as_ref().filter(|engine| platform.is_footing() && leads(engine, platform)) else { continue };
             let Some(lens) = engine.headlight_px else { continue };
             let lens = sheet_place(look, platform, platform.pos, lens);
             let way = if engine.faces_right { 1.0 } else { -1.0 };

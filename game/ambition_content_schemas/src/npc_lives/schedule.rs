@@ -292,7 +292,7 @@ impl Window {
                 ]);
                 stop
             }).collect();
-            options.push(method("go round", vec![], pass.repeat(PASSES)));
+            options.push(method("go round", vec![], vec![pass; PASSES].concat()));
         }
         for (i, (place, verb)) in self.slots().into_iter().enumerate() {
             let task = |name| self.slot_task(i, name);

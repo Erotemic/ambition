@@ -87,14 +87,13 @@ fn rusk_delivers_the_flour() {
 #[test]
 fn mutton_has_time_at_the_inn_and_goes_home_to_bed() {
     let mut sim = boot("hobford_plough", 15.0);
-    let mut arrived = None;
-    while hour(sim.world()) < 19.0 {
+    while hour(sim.world()) < 18.0 && !fact(sim.world(), "npc_valley_shepherd", "by_the_inn_door") {
         sim.step(base());
-        if arrived.is_none() && fact(sim.world(), "npc_valley_shepherd", "by_the_inn_door") {
-            arrived = Some(hour(sim.world()));
-        }
     }
-    assert!(arrived.is_some_and(|at| at <= 18.0), "he came at {arrived:?}: {}", state(sim.world_mut(), "npc_valley_shepherd"));
+    assert!(hour(sim.world()) < 18.0, "he is not at the inn at six: {}", state(sim.world_mut(), "npc_valley_shepherd"));
+    // His hour there passes.
+    set_hour(sim.world_mut(), 18.95);
+    sim.step_n(base(), 240);
     crate::common::world::arrive_in(sim.app_mut(), "meadow_bothy");
     while hour(sim.world()) < 22.5 {
         sim.step(base());

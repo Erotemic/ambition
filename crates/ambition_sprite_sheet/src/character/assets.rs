@@ -4,7 +4,7 @@
 //! sheet. The engine knows no character by name, and "this id has no sheet" is
 //! different from "no such id" (see [`CharacterSheetState`]).
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::prelude::*;
 

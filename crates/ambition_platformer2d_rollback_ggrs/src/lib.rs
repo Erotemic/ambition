@@ -8,7 +8,7 @@
 //! [`GgrsRollbackRegistrar`].
 
 use bevy::{
-    ecs::schedule::{LogLevel, ScheduleBuildSettings, SingleThreadedExecutor},
+    ecs::schedule::{LogLevel, ScheduleBuildSettings, ScheduleLabel, SingleThreadedExecutor},
     prelude::*,
 };
 use bevy_ggrs::{GgrsPlugin, RollbackFrameRate};
@@ -123,6 +123,28 @@ impl Plugin for AmbitionRollbackPlugin {
         // builds successfully, so nothing else would say so.
         app.insert_resource(ambition_platformer2d_runtime::EngineRollbackStateDeclared);
     }
+}
+
+/// Build the schedules that advance the simulation, now.
+///
+/// Bevy builds a schedule on its first run. These run first in the first tick
+/// of a session, and to build them takes a large part of a second there (over
+/// 1000 systems). A host with a window does it before its first frame.
+pub fn build_simulation_schedules(world: &mut World) {
+    build_schedule(world, AdvanceWorld);
+    build_schedule(world, GgrsSchedule);
+}
+
+/// Build the schedules that save and load the simulation, now. Only a session
+/// that saves needs them.
+pub(crate) fn build_snapshot_schedules(world: &mut World) {
+    build_schedule(world, SaveWorld);
+    build_schedule(world, LoadWorld);
+}
+
+fn build_schedule(world: &mut World, label: impl ScheduleLabel) {
+    // A schedule that does not build reports its error on its first run.
+    let _ = world.try_schedule_scope(label, |world, schedule| schedule.initialize(world).map(drop));
 }
 
 /// The GGRS backend, and NOTHING about which domains exist.

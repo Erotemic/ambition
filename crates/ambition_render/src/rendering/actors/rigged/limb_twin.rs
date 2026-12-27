@@ -231,14 +231,14 @@ pub fn follow_limb_twins(
                 Option<&InRoomInstance>,
                 Option<&BoundSpriteQuality>,
                 Option<&CharacterColorShift>,
-                Has<SeatedInVessel>,
+                (Has<SeatedInVessel>, Has<crate::rendering::covers::BehindCover>),
             ),
         ),
         (With<LimbTwins>, Without<LimbTwin>),
     >,
 ) {
     for (twin, of, animator, mut sprite, mut anchor, mut transform, (layers, room, tier, shift)) in &mut twins {
-        let Ok((root_animator, (plane, prepared), plane_anchor, root_transform, (root_layers, root_room, root_tier, root_shift, root_seated))) =
+        let Ok((root_animator, (plane, prepared), plane_anchor, root_transform, (root_layers, root_room, root_tier, root_shift, (in_vessel, behind_cover)))) =
             roots.get(of.of)
         else {
             continue;
@@ -270,7 +270,7 @@ pub fn follow_limb_twins(
         // it go with it. A body seated in a cart keeps it in its seat: over
         // the bodies seated with it, under the cart's near side, which the
         // seat's depth band leaves room for.
-        let over_bodies = if root_seated {
+        let over_bodies = if in_vessel || behind_cover {
             transform.translation.z
         } else {
             transform.translation.z.max(LIMB_OVER_BODIES_Z)

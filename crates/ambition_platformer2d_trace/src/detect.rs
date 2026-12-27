@@ -291,6 +291,13 @@ fn build_moving_platform_states(
     let player_pos = clusters.kinematics.pos;
     let player_aabb = body_box(clusters);
     let on_ground = clusters.ground.on_ground;
+    // A long room has hundreds of platforms, and the exact test is not cheap.
+    let may_touch = |p: &ambition_platformer2d_world::platforms::MovingPlatformState| {
+        [p.aabb(), p.previous_aabb()].into_iter().any(|at| {
+            let (gap, reach) = ((at.center() - player_aabb.center()).abs(), at.half_size() + player_aabb.half_size() + 64.0);
+            gap.x <= reach.x && gap.y <= reach.y
+        })
+    };
     moving_platforms
         .iter()
         .map(|p| {
@@ -301,7 +308,7 @@ fn build_moving_platform_states(
                 size: p.size.into(),
                 aabb: aabb.into(),
                 direction: p.direction(),
-                player_riding: p.is_supporting_body(player_aabb, on_ground, feet_dir),
+                player_riding: may_touch(p) && p.is_supporting_body(player_aabb, on_ground, feet_dir),
                 player_distance,
             }
         })

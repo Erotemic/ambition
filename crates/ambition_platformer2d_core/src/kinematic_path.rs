@@ -375,9 +375,17 @@ impl PreparedPath {
     /// the way it leaves by.
     pub fn heading(&self, phase: PathPhase) -> Vec2 {
         // A little further on: a mover that waits at a turn has turned.
-        let mut ahead = self.travelled(phase) + 0.5;
+        self.way_at(self.travelled(phase) + 0.5)
+    }
+
+    /// The way a mover at `phase` came by. It is [`Self::heading`], but at a turn.
+    pub fn arrival(&self, phase: PathPhase) -> Vec2 {
+        self.way_at(self.travelled(phase) - 0.5)
+    }
+
+    fn way_at(&self, mut ahead: f64) -> Vec2 {
         if self.mode != KinematicPathMode::Once {
-            ahead %= self.round_trip();
+            ahead = ahead.rem_euclid(self.round_trip());
         }
         let back = self.mode == KinematicPathMode::PingPong && ahead > self.length();
         let leg = self.leg_at(if back { self.round_trip() - ahead } else { ahead });

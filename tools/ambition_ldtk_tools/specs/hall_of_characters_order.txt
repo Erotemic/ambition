@@ -264,6 +264,7 @@ npc_business_reed_commend
 npc_business_phil_d_back
 npc_business_cy_kull
 npc_business_ward_count
+npc_business_sue_poena
 hostile_takeover
 patent_troll
 the_footnote
@@ -791,6 +792,7 @@ triceratops
 dire_wolf
 megatherium
 stegosaurus
+npc_jean
 spinosaurus
 quetzalcoatlus
 
@@ -975,6 +977,10 @@ arena_cabbage
 arena_udon_nest
 arena_dough
 arena_bellows
+arena_pan_1
+arena_pan_2
+arena_pan_3
+arena_bell
 npc_marshal_gallus
 npc_rocq
 npc_giant_gnu_whole

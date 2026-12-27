@@ -8,7 +8,7 @@
 //!
 //! [`RoomTransitionStyle::hold`]: crate::rendering::room_transition_cover::RoomTransitionStyle::hold
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 

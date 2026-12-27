@@ -46,7 +46,7 @@ pub fn effect_cue(sprite_content: &ambition_sprite_sheet::SpriteContent, fx: FxI
 /// id is a one-way hash and a miss is by definition not a shipped row, so only
 /// the hash can be printed.
 fn note_effect_miss(sprite_content: &ambition_sprite_sheet::SpriteContent, fx: FxId) {
-    use std::collections::HashSet;
+    use bevy::platform::collections::HashSet;
     use std::sync::Mutex;
     static SEEN: std::sync::OnceLock<Mutex<HashSet<u64>>> = std::sync::OnceLock::new();
     let seen = SEEN.get_or_init(|| Mutex::new(HashSet::new()));
@@ -334,7 +334,7 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     // Each heart style is drawn once on first use. Without an image store
     // (a headless test) the particles retain their fallback colour.
     mut images: Option<ResMut<Assets<Image>>>,
-    mut heart_images: Local<std::collections::HashMap<HeartStyle, Handle<Image>>>,
+    mut heart_images: Local<bevy::platform::collections::HashMap<HeartStyle, Handle<Image>>>,
     time: Res<Time>,
     mut fault_episodes: Local<portal_fault::FaultEpisodes>,
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
@@ -827,7 +827,7 @@ pub fn update_speech_bubbles(
 ) {
     let dt = time.delta_secs();
     // The youngest line of each speaker: a body says one thing at a time.
-    let mut newest = std::collections::HashMap::<Entity, (f32, Entity)>::new();
+    let mut newest = bevy::platform::collections::HashMap::<Entity, (f32, Entity)>::new();
     for (entity, bubble, ..) in &query {
         if let Some(speaker) = bubble.speaker {
             let line = newest.entry(speaker).or_insert((bubble.age, entity));

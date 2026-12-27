@@ -250,6 +250,8 @@ Tests: `castle_godwin_variants` (removed in the 2026-12-04 test rationalization,
 
 ### Conscripts
 
+Plan: [the Risen Conscript digs himself out again](conscripts-dig-out.md).
+
 In the Gatehouse baseline, the Risen Conscript hurt Scout on contact at
 tick 117. The game then ignored its grab at tick 132. The Conscript now
 plants for the warning, takes one step into the grab, and lowers its arms

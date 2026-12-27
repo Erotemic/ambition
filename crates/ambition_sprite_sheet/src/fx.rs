@@ -92,7 +92,7 @@ pub fn fx_sheets(content: &crate::SpriteContent) -> &[FxSheet] {
 }
 
 /// The effect sheets of the records `records`.
-pub(crate) fn fx_sheets_of(records: &std::collections::HashMap<String, crate::SheetRecord>) -> Vec<FxSheet> {
+pub(crate) fn fx_sheets_of(records: &bevy::platform::collections::HashMap<String, crate::SheetRecord>) -> Vec<FxSheet> {
     let mut sheets: Vec<FxSheet> = records
         .iter()
         // A tier copy (`<target>.<marker>`) is the same sheet reduced, not
@@ -196,7 +196,7 @@ pub fn authored_effects(content: &crate::SpriteContent) -> &BTreeMap<&'static st
 /// `records` of the same generation.
 pub(crate) fn authored_effects_of(
     sheets: &[FxSheet],
-    records: &std::collections::HashMap<String, crate::SheetRecord>,
+    records: &bevy::platform::collections::HashMap<String, crate::SheetRecord>,
 ) -> BTreeMap<&'static str, AuthoredEffect> {
     {
         let mut index = BTreeMap::new();

@@ -8,7 +8,7 @@
 //! room becomes live hums without the opening cue, and a gate whose room
 //! unloads stops humming.
 
-use std::collections::{HashMap, HashSet};
+use bevy::platform::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 

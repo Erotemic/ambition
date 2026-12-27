@@ -226,8 +226,9 @@ fn time_route_maps(
             let mut cache = NavGraphCache::with_capacity(1);
             cache.ground(&key, world);
             let start = Instant::now();
-            let links = cache.get_or_build_measured(key, world, &[], None).map_or(0, |graph| graph.links.len());
-            (start.elapsed().as_secs_f64() * 1000.0, links, cache.preparation_work().rollouts)
+            let (surfaces, links) = cache.get_or_build_measured(key, world, &[], None)
+                .map_or((0, 0), |graph| (graph.ground.surfaces.len(), graph.links.len()));
+            (start.elapsed().as_secs_f64() * 1000.0, surfaces, links, cache.preparation_work().rollouts)
         };
         println!("[hall_bench] route_map {} fly={} whole={:.1?} band={:.1?} estimated={:.1?}", form.id(), abilities.abilities.fly,
             time(key), time(key.in_band(band)), time(key.estimated()));

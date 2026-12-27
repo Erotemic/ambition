@@ -1620,6 +1620,31 @@ fn a_flying_skirmisher_with_no_foe_sweeps_its_post_and_a_grounded_one_stands() {
     assert_eq!(far, 0.0, "a grounded skirmisher with no foe stands where it is");
 }
 
+/// A hostile flyer that does not roam (a thing in a box on a shelf) keeps
+/// still at its perch while it sees nobody.
+#[test]
+fn a_hostile_flyer_with_no_roam_keeps_still_at_its_perch() {
+    let mut sm = StateMachineCfg::Aerial { cfg: AerialCfg { roam_radius: 0.0, ..aerial_cfg(1.0) }, state: AerialState::default() };
+    let mut out = crate::actor::control::ActorControlFrame::default();
+    let mut s = BrainSnapshot::idle();
+    s.actor_pos = ae::Vec2::new(236.0, 188.0);
+    for i in 0..120 {
+        // First nobody, and then a foe too far off (the reach is 90 px).
+        s.target_alive = i >= 60;
+        s.target_pos = ae::Vec2::new(500.0, 188.0);
+        s.sim_time = i as f32 / 60.0;
+        s.dt = 1.0 / 60.0;
+        tick_simple_state_machine(&mut sm, &s, &mut out);
+        assert_eq!(out.velocity_target.vec(), ae::Vec2::ZERO, "tick {i}");
+        assert!(crate::brain::Brain::StateMachine(sm.clone()).is_perched(), "tick {i}: it is on its perch");
+    }
+    s.target_pos = ae::Vec2::new(300.0, 188.0);
+    tick_simple_state_machine(&mut sm, &s, &mut out);
+    tick_simple_state_machine(&mut sm, &s, &mut out);
+    assert!(out.velocity_target.vec().length() > 1.0, "it comes out for a foe that is near");
+    assert!(!crate::brain::Brain::StateMachine(sm).is_perched(), "and it is not on its perch");
+}
+
 /// A hunting bird with no prey circles its roost; it does not park on its
 /// anchor (MEASURED: a stochastic parrot at 0% moving for a whole fight).
 #[test]

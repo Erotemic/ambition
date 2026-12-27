@@ -32,7 +32,7 @@
 //! translucent sprite has no pixels to light, so
 //! there the whole night is less deep.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::{
     ecs::system::SystemParam,

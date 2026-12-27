@@ -130,6 +130,13 @@ pub enum TableSystems {
     Draw,
 }
 
+/// Also true one time after the table closes, for what shows an open table and
+/// has to go back.
+fn a_table_is_open_or_just_closed(table: Option<Res<session::CardSession>>, mut was_open: Local<bool>) -> bool {
+    let open = table.is_some();
+    std::mem::replace(&mut *was_open, open) || open
+}
+
 pub struct CardTablePlugin;
 
 impl Plugin for CardTablePlugin {
@@ -153,6 +160,12 @@ impl Plugin for CardTablePlugin {
             .configure_sets(
                 Update,
                 (TableSystems::Input, TableSystems::Drive, TableSystems::Present, TableSystems::Draw).chain(),
+            )
+            // About forty systems do nothing without a table. Only the input
+            // phase opens one.
+            .configure_sets(
+                Update,
+                (TableSystems::Drive, TableSystems::Present, TableSystems::Draw).run_if(a_table_is_open_or_just_closed),
             )
             .add_systems(
                 Update,

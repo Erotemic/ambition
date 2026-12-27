@@ -1,6 +1,6 @@
 //! Select shared atlas pages from the target's library and quality tier.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use crate::SpritePackCatalog;
 

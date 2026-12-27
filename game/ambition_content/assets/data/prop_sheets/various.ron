@@ -18,6 +18,7 @@
     "wolfenstein_bench": (),
     // The command wall and gallery decks in the War Room.
     "war_room_command_wall": (backdrop: true),
+    "war_room_relay_trace": (backdrop: true),
     // Primeval's palm.
     "coconut_palm": (),
     // The mockingbird's shark, which is also a moving platform.
@@ -59,17 +60,22 @@
     "qed_studio_camera_east": (),
     "qed_studio_camera_west": (),
     "qed_van_de_graaff": (),
+    "qed_van_de_graaff_arc": (),
     "qed_floor_tape": (),
     "qed_formula_board": (),
     "qed_quine_board": (),
     "qed_band_rug": (),
     "qed_production": (),
+    "qed_monitor_rack": (),
+    "qed_booth_screens": (),
     // The jungle: the Tyrant King's hall.
     "primeval_tyrant_hall_room": (),
+    "primeval_brazier_fire": (),
     // The Evil dimension's forest road.
     "evil_forest_roadside": (),
     // The Pirate Sky Lookout (PvN, out of town).
     "sky_lookout_deck": (),
+    "sky_lookout_flag": (),
     "mockingbird_shore_mooring": (),
     "complaints_room": (),
     "terminus_hall": (),
@@ -78,6 +84,7 @@
     "rookery_hide": (),
     "point_lighthouse": (),
     "point_cottage": (),
+    "point_cottage_smoke": (),
     "spoke_west": (),
     "spoke_east": (),
     // GNU-ton's arena: the space apple trees his apple rain falls from.
@@ -166,15 +173,19 @@
     // The Pirate Port's well, and the cellars under customs (PvN).
     "plaza_well": (),
     "cellars_vault": (),
+    "cellars_still_fire": (),
     "tunnel_west": (),
     "tunnel_east": (),
     "tunnel_freight_cut": (),
     "hoard_room": (),
     "collider_tunnel": (),
+    "collider_console_screens": (),
     // The orbital station's damaged spur (Science).
     "spur_west": (),
     "spur_east": (),
+    "spur_wire_arcs": (),
     "inn_room": (),
+    "inn_fire": (),
     // The Fibonacci Meadow, east of the woods (Math).
     "meadow_farm": (),
     "meadow_squares": (),
@@ -182,6 +193,7 @@
     // The Smoking Mountain (jungle, past the tar pits).
     "volcano_west": (),
     "volcano_east": (),
+    "volcano_plume": (),
     // The orbital station's observation deck: its window.
     "obs_deck_window": (),
     // Eureka's gate court.
@@ -232,6 +244,7 @@
     "morinu_moon_window": (backdrop: true),
     "morinu_shoji": (backdrop: true),
     "morinu_hearth": (),
+    "morinu_smoke_window": (),
     "morinu_pot_hook": (),
     "morinu_tea_table": (),
     "morinu_talisman_desk": (),

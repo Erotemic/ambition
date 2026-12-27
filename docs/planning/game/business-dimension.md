@@ -91,7 +91,8 @@ are a reference for the look, not a layout.
 - **Surprise Supplies** (`business_surprise_supplies`): the shop with Rhea's
   counter, Janet's office over it, and the racks of the warehouse, which are
   the way to the office and the roof. The **Surprise Closet**
-  (`business_surprise_closet`) has two Surprise Elementals. The **loading dock**
+  (`business_surprise_closet`) has a Surprise Elemental in one of its boxes. The
+  player has met one loose in the warehouse. The **loading dock**
   (`business_loading_dock`) has the takeover fight.
 - **Slop Solutions**: the campus (`business_slop_campus`: tanks, main, tower
   with the cleaners' skip, a fountain of product) and the works
@@ -109,7 +110,7 @@ are a reference for the look, not a layout.
   trays carry one report round past them all. Nothing goes out of it, and no
   line explains it away.
 - **The Patent Office** (`business_patent_office`): the wall of files, the
-  examiner's window, and the court with its ring. Who comes to the ring is
+  Patent Clerk's window, and the court with its ring. Who comes to the ring is
   served with a literal summons (bismuth).
 - **The Perpetual Summit** (`business_perpetual_summit`): a ballroom of two
   storeys and a gallery, with a talk that does not end.
@@ -138,13 +139,14 @@ with no top in sight. It is a landmark there and not a room yet.
 | `npc_business_rhea_ream` | Rhea Ream | Surprise Supplies | The owner. A first proposal: the story leaves the owner open. |
 | `npc_business_moira_volume` | Moira Volume | Slop Solutions | The regional manager. A first proposal. |
 | `npc_business_justin_case` | Justin Case | Exchange Street | The insurer. |
-| `npc_business_art_pryor` | Art Pryor | Patent Office | The examiner. The Patent Clerk stays at the branch in Eureka, where the comet's dinner needs him. |
+| `special_patent_clerk` | Patent Clerk | Patent Office | He has the window (Jon, 2026-12-26). He goes to the dinner on the comet from here. Art Pryor has the branch in Eureka. |
 | `npc_business_kay_note`, `npc_business_annette_works` | Kay Note, Annette Works | the summit | The speaker, and a guest. |
 | `npc_iomal_underfoot` | Iomal Otto Underfoot | pawn shop | The octopus, formerly of the Administration. Four of his arms work while two hold the news. His napkin is private, and no line or prop shows it. |
 | `npc_business_vig` | Vig | pawn shop | The owner, a loan shark of twenty-three. A first proposal for the name. |
 | `npc_business_connie_sultan`, `npc_business_reed_commend`, `npc_business_phil_d_back`, `npc_business_cy_kull` | Connie Sultan, Reed Commend, Phil D. Back, Cy Kull | the Loop | They consult for each other, in that order. |
 | `npc_paul_diracula` | Paul Diracula | the insurer's kiosk | His claim: a needle on a pivot came down on a circle, which the insurer's model calls impossible. |
 | `npc_business_ward_count` | Ward Count | the Write-Off | He sells used words. He knows that the Patent Troll has filed for "affirmative". |
+| `npc_business_sue_poena` | Sue Poena | the Patent Office | A lawyer. Her summons is literal: `business_patents.summons`, three waves of bismuth in the ring of the court. |
 | `something_bad` | Something Bad | the Write-Off, the Paper Trail | A foot in a hood. Ward Count says that something bad is afoot, and he is right. |
 | `the_footnote` | The Footnote | plaza | A foot, and a scholar. He fights whoever says that no one reads the small print. |
 
@@ -160,6 +162,7 @@ log: the story wants the player to find the sign, not to be sent to it.
 | Scout takes the lead to Zorlack in the Shadow Dojo | `ninja_leader__lead` sets `business_vacancy_filled`. He leaves the dojo, the clan calls Scout its leader, and he is in the warehouse. He still spars in the Bamboo Pass on his day off. |
 | Scout holds the loading dock (`business_loading_dock`) | A shutter stands in its way in until he has the post. The fight is `business_supplies.takeover`: three waves of hostile takeovers. |
 | Zorlack gets his letter from Slop Solutions | `business_zorlack_supplies__offer` sets `business_zorlack_promoted`. He is in the office over the atrium, and Janet and Moira speak of him. |
+| The epilogue: a hostile takeover of Surprise Supplies, for Janet | `business_zorlack_slop__merger` sets `business_merged`. Janet is by the stair of the works. |
 
 The flag that opens the vacancy is the rank of the ninja village, because it is
 the milestone of Pirates and Ninjas that is in the game now. Change `VACANCY`

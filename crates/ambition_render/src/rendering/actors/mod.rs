@@ -870,7 +870,7 @@ pub fn upgrade_actor_sprites(
     boss_render: Res<ambition_sim_view::BossRenderIndex>,
     // Names we've already warned about resolving no sprite, so the warning fires
     // once per offending name instead of every frame the actor is unbound.
-    mut warned_sprite_names: Local<std::collections::HashSet<String>>,
+    mut warned_sprite_names: Local<bevy::platform::collections::HashSet<String>>,
 ) {
     let Some(assets) = assets else {
         return;
@@ -1154,15 +1154,24 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
     images: Res<Assets<Image>>,
     gpu: GpuImageReadiness,
     props: Query<(Entity, &PropVisual, Option<&BoundSpriteQuality>, Option<&CharacterAnimator>, Option<&super::world::PropTile>)>,
+    // What gives a prop another sheet or another binding.
+    moved: Query<(), (With<PropVisual>, Or<(Changed<PropVisual>, Changed<BoundSpriteQuality>)>)>,
+    mut unbound: RemovedComponents<BoundSpriteQuality>,
+    // A prop waits for its picture.
+    mut waits: Local<bool>,
 ) {
     let Some(assets) = assets else {
         return;
     };
+    let lost = unbound.read().count() > 0;
+    if !*waits && !lost && !assets.is_changed() && moved.is_empty() {
+        return;
+    }
+    *waits = false;
     // Stamp the resident realization's tier, not the requested setting, like
-    // the actor path. The next frame then matches and the loop settles. There
-    // is no `assets.is_changed()` early-out: images decode asynchronously, so
-    // the frame `GameAssets` changes is not the frame the texture is ready. The
-    // tier comparison is the convergence check, and it is cheap.
+    // the actor path. The next frame then matches and the loop settles. Images
+    // decode asynchronously, so the frame `GameAssets` changes is not the frame
+    // the texture is ready: `waits` asks again until it is.
     for (entity, prop, bound_quality, bound_animator, tile) in &props {
         let Some(asset) = assets.characters.prop_asset_for_kind(&prop.kind) else {
             continue;
@@ -1171,6 +1180,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
             continue;
         }
         if !realization_is_ready(&asset_server, &images, &gpu, asset) {
+            *waits = true;
             continue;
         }
         let mut bundle =

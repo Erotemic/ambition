@@ -1615,12 +1615,15 @@ pub struct AerialCfg {
     pub cruise_speed: f32,
     /// Attack dive speed (px/s).
     pub dive_speed: f32,
-    /// Peaceful: drop-beside-player "talk" radius. Hostile: unused gate today.
+    /// Peaceful: drop-beside-player "talk" radius. Hostile: the reach of its
+    /// sight on its perch, with a `roam_radius` of zero.
     pub aggro_radius: f32,
     /// The reach (px) of the dive peck of a body with no attack move. A body
     /// with an attack move reads [`BrainSnapshot::melee_reach`].
     pub attack_range: f32,
     /// How far the bird ranges from its anchor (px); also the dive altitude.
+    /// A hostile bird with `0.0` hangs still at its anchor until its foe comes
+    /// into its aggro radius.
     pub roam_radius: f32,
     /// Seconds it hangs still, lined up over its foe, before it dives: the
     /// tell ([`super::MeleeTactics::dive_tell_s`]).
@@ -1632,7 +1635,8 @@ pub struct AerialCfg {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AerialPhase {
-    /// Lively: airborne dwell on a high perch.
+    /// Lively: airborne dwell on a high perch. Hostile, with no roam: still at
+    /// its anchor, and it has not seen its foe.
     #[default]
     Perch,
     /// Lively: in transit to the current waypoint.
@@ -1839,7 +1843,11 @@ fn tick_aerial_hostile(
         state.phase = AerialPhase::Stalk;
     }
 
-    if !snapshot.target_alive {
+    // One that keeps to its perch (`roam_radius` 0) wakes only for a foe in
+    // its aggro radius.
+    let perches = cfg.roam_radius == 0.0;
+    let asleep = perches && !state.noticed && (snapshot.target_pos - pos).length() > cfg.aggro_radius;
+    if !snapshot.target_alive || asleep {
         state.noticed = false;
         state.noticing = 0.0;
         // No prey: circle the roost, waypoint to waypoint, instead of parking on
@@ -1850,8 +1858,10 @@ fn tick_aerial_hostile(
             aerial_pick_roost_waypoint(cfg, state, snapshot.acceleration_frame());
         }
         let delta = state.waypoint - pos;
+        state.phase = if perches && delta.length() < 2.0 { AerialPhase::Perch } else { AerialPhase::Stalk };
         out.velocity_target = apply_flying_separation(
-            ae::WorldVec2(delta.normalize_or_zero() * cfg.cruise_speed * 0.6),
+            // The clamp stops it at a perch: a body on its anchor has no speed.
+            ae::WorldVec2((delta * 8.0).clamp_length_max(cfg.cruise_speed * 0.6)),
             cfg.cruise_speed,
             snapshot,
         );
@@ -1863,6 +1873,7 @@ fn tick_aerial_hostile(
     if !state.noticed {
         state.noticed = true;
         state.noticing = cfg.notice_s;
+        state.phase = AerialPhase::Stalk;
     }
     if state.is_noticing() {
         state.noticing = (state.noticing - snapshot.dt).max(0.0);

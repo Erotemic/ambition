@@ -6734,6 +6734,12 @@ Surprise Elemental: ...
     Surprise Elemental: SURPRISE!
 -> Are you hiding?
     Surprise Elemental: No. SURPRISE! Oh dear. You were looking right at me.
+-> Where do you hide, then?
+    <<transform "surprise_elemental_box">>
+    Surprise Elemental: Where you have already looked.
+-> Come out.
+    <<transform "surprise_elemental">>
+    Surprise Elemental: SURPRISE! I practiced that one.
 -> See you around.
 ===
 
@@ -7900,6 +7906,12 @@ Moira: One hall? You could have eleven. I could have them here tomorrow.
 -> Would they be good?
     Moira: They'd be *here*.
 ===
+title: hall_npc_business_sue_poena
+---
+Sue: This hall is a public record. So are you, now.
+-> Am I in trouble?
+    Sue: Everyone is. Most of them haven't been served yet.
+===
 title: hall_npc_business_justin_case
 ---
 Justin: I'm required to tell you that I'm standing on a trapdoor.
@@ -8010,4 +8022,14 @@ title: hall_npc_rival_deckhand_tiger
 Cole: Best hat on the ship, this. Lets the thoughts drain.
 -> Which thoughts?
     Cole: Couldn't tell you.
+===
+title: hall_npc_jean
+---
+Jean: Hello, love! Come round the front, I can't see you down there.
+-> You're Garrett's mother?
+    Jean: I am! He builds things. Ever so clever. I ask him what they do and he tells me, and then I ask him if he's eating.
+-> You're a dinosaur.
+    Jean: And he's a finch. He got his father's nose.
+-> Do you two talk much?
+    Jean: I send him cards. He's never said a word about them, so I expect he's busy. I've done him one with a boat on it.
 ===

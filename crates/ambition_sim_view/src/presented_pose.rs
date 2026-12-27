@@ -601,8 +601,8 @@ pub fn advance_presented_body_poses(
 /// history lives in one index beside the read-model it mirrors.
 #[derive(Resource, Default, Debug)]
 pub struct PresentedFeaturePoses {
-    poses: std::collections::HashMap<Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-        std::collections::HashMap<String, PresentedPose>>,
+    poses: bevy::platform::collections::HashMap<Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        bevy::platform::collections::HashMap<String, PresentedPose>>,
 }
 
 impl PresentedFeaturePoses {

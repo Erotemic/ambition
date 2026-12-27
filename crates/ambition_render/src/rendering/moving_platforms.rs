@@ -71,14 +71,14 @@ const VESSEL_FLOOR_SLACK: f32 = 4.0;
 /// The looks a game registers for its platform sheets, by kind.
 #[derive(Resource, Default, Clone, Debug)]
 pub struct PlatformLooks(
-    pub std::collections::HashMap<String, PlatformLook>,
+    pub bevy::platform::collections::HashMap<String, PlatformLook>,
     /// The kinds each content provider stated ([`Self::state`]).
     std::collections::BTreeMap<String, Vec<String>>,
 );
 
 impl PlatformLooks {
     /// The looks keyed by kind, with no provider stated: a fixture's.
-    pub fn of(looks: std::collections::HashMap<String, PlatformLook>) -> Self {
+    pub fn of(looks: bevy::platform::collections::HashMap<String, PlatformLook>) -> Self {
         Self(looks, Default::default())
     }
 
@@ -192,7 +192,7 @@ fn sheet_point(platform: &MovingPlatformState, at: ae::Vec2) -> ae::Vec2 {
 /// drawn at its tick position stepped against them, and the Mockingbird's
 /// shark lift vibrated under its rider (Jon, 2026-11-11).
 #[derive(Default)]
-pub struct PresentedPlatforms(std::collections::HashMap<(LiveRoomInstance, usize), ambition_sim_view::PresentedPose>);
+pub struct PresentedPlatforms(bevy::platform::collections::HashMap<(LiveRoomInstance, usize), ambition_sim_view::PresentedPose>);
 
 /// How a thing that shakes at one speed ([`PlatformLook::hum`]) is off its
 /// place: how far up (screen), and its turn. Its still end stays where it is.
@@ -552,7 +552,7 @@ pub(super) fn sync_moving_platform_visuals(
     // shorter roster reuses its slot.
     // For each room and platform: its picture, and the front layer of its sheet.
     let mut drawn: Vec<Vec<[bool; 2]>> = live.iter().map(|(_, _, platforms, _)| vec![[false; 2]; platforms.len()]).collect();
-    let mut geared: std::collections::HashSet<(usize, usize, usize)> = Default::default();
+    let mut geared: bevy::platform::collections::HashSet<(usize, usize, usize)> = Default::default();
     for (entity, visual, mut transform, mut binding, animator, panel) in &mut existing {
         let found = live.iter().position(|(room, ..)| *room == visual.room).and_then(|slot| {
             let (_, world, platforms, air_x) = live[slot];
@@ -775,7 +775,7 @@ mod tests {
         };
         let mut app = app_with_platforms(vec![cart("rear", 40.0), cart("front", 100.0)]);
         app.init_resource::<ambition_sim_view::FeatureViewIndex>()
-            .insert_resource(PlatformLooks::of(std::collections::HashMap::from([("cart".into(), PlatformLook {
+            .insert_resource(PlatformLooks::of(bevy::platform::collections::HashMap::from([("cart".into(), PlatformLook {
                 sheet: None,
                 row: "idle".into(),
                 frame_px: [100.0, 60.0],

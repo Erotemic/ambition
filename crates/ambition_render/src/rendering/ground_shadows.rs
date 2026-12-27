@@ -23,7 +23,7 @@
 //!   a game that wants one.
 //! - A room that names no theme, or a theme with no shadow picture, has none.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::prelude::*;
 

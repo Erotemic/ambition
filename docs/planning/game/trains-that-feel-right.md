@@ -1,6 +1,6 @@
 # Trains that feel right
 
-**State:** built (2026-12-26). No item is open.
+**State:** the four stages are built (2026-12-26). [Two reports from play](#open-seen-in-play) are open.
 **Direction:** Jon, 2026-12-24: "when I jump off a train I don't really stay in
 its reference frame even though I probably should. Getting trains to work right
 (at least the illusion of it) will be important." And: "the train also moves
@@ -19,8 +19,9 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 - The stick, the stop assist, a dash, a second jump and a hit work on the
   velocity without `frame_run`. So a jump on a roof is the jump on still ground.
 - At a landing the velocity becomes relative to the new support. A wall gives the
-  body the wall's motion. Water, a ladder, a rope, flight and a ledge end it. A
-  blink keeps it.
+  body the wall's motion. Water, a ladder, a rope and a ledge end it. A
+  blink keeps it. A body that flies keeps it while the train is less than 420 px
+  under it, over a low car and a gap also.
 - A body in the air over a moving block takes the block's present speed, so a
   train that brakes does not leave its rider ahead.
 - A walk from a train that goes on to a floor beside it keeps the speed also. A
@@ -35,7 +36,8 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 ## Stage 2: an engine at the front in both directions
 
 **Built 2026-12-25.** An engine is at each end (`rail_line.SURFACES`). The one in
-front works, and the other is dark. The x of a train is that of its first coach,
+front works, and the other is dark. At the end of the line the other
+one takes over 4.5 s before the train leaves. The x of a train is that of its first coach,
 so the coaches stand at each platform as before. At Halfway Siding, which is at the
 west edge of the room, the train stands 640 px further east.
 
@@ -58,6 +60,31 @@ platform:
 
 The Number 9 is parked, so its wheels and those of its engine are part of its
 picture.
+
+## Stage 4: a car has an outside
+
+**Built 2026-12-26.** The passenger coaches and the Number 9's three loading cars show
+their closed sides. The side of a car fades when a player goes into that car, and comes
+back when the player leaves. It is the `cover` of a prop sheet, so any thing with an
+inside can have one (`assets/data/prop_sheets/README.md`). At night the lamps of a closed car
+shine through its windows (`lamps`).
+
+## Open: seen in play
+
+Jon, 2026-12-26, on calculex, in an unattended ride of 150 s from Frontier Siding
+(`AMBITION_AUTOPLAY=railway`, `18c62780ca`). He did not watch closely, so make each
+one happen again before you change code. No cause is known.
+
+1. **The smoke and the light stay behind.** They stopped in one place while the train
+   went on to the end of its line.
+2. **The train runs backwards.**
+
+The same ride (9,600 ticks, both ways, 2026-12-26) showed one fault that can look like
+both: the smoke and the headlight went to the engine at the other end just before the
+train stopped. The engine that brought the train in now works until 4.5 s before it
+leaves. In that ride each car was drawn at its place, and the light was with the leading
+engine. If one of the two is seen again, write down the line, the station and the way
+the train went.
 
 ## Not in this plan
 

@@ -710,7 +710,7 @@ pub fn layout_world_labels(
 
         // Owner ids are unique only within a view: the same sign in two views
         // is two entities with one id. So rebuild this map per view.
-        let resolved: std::collections::HashMap<&str, &LabelPlacement> = placements
+        let resolved: bevy::platform::collections::HashMap<&str, &LabelPlacement> = placements
             .iter()
             .map(|placement| (placement.owner_id.as_str(), placement))
             .collect();
@@ -744,7 +744,7 @@ fn apply_view_layout(
     view_entity: Entity,
     room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     on_hand: &ambition_sim_view::ViewsOnHand,
-    resolved: &std::collections::HashMap<&str, &LabelPlacement>,
+    resolved: &bevy::platform::collections::HashMap<&str, &LabelPlacement>,
     zoom: f32,
     ease: f32,
     labels: &mut Query<(

@@ -10,7 +10,7 @@
 //! Medium use one player light. High and Ultra also use the room's lights.
 //! The GPU evaluates the mask per pixel. Android uses a filtered CPU texture.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::ecs::system::SystemParam;

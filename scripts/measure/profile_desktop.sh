@@ -1354,6 +1354,10 @@ write_host_environment() {
         echo "## Graphics env overrides (these can force software rendering)"
         env | grep -E '^(VK_|WGPU_|MESA_|LIBGL|GALLIUM_|__NV_|__GL|__VK|NVIDIA_|DRI_|AMD_)' | sort || true
         echo
+        echo "## Huge pages"
+        grep . /sys/kernel/mm/transparent_hugepage/{enabled,defrag} 2>/dev/null || true
+        env | grep -i '^MIMALLOC_' | sort || true
+        echo
         echo "## DRM render nodes"
         ls -l /dev/dri/ 2>&1 || true
         echo
@@ -2019,6 +2023,10 @@ write_memory_snapshot() {
         date -u +%FT%TZ
         printf 'scope=%s limit_mib=%s cgroup=%s\n' "$memory_scope" "$memory_limit_mib" "$group"
         awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/' /proc/meminfo
+        # Counters since boot: the difference between two stages is the work that
+        # the kernel did to make room for huge pages, for the whole computer.
+        # One stall is one allocation that waited for it.
+        awk '/^(compact_(stall|fail|success|migrate_scanned|free_scanned)|thp_fault_(alloc|fallback)|allocstall_[a-z]+) /' /proc/vmstat
         for name in memory.current memory.peak memory.max memory.events; do
             if [[ -n "$group" && -r "$path/$name" ]]; then
                 printf '\n%s\n' "$name"

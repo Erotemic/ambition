@@ -219,7 +219,7 @@
                 condition: FlagSet("comet_dinner_on"),
             ),
             (
-                description: "Bring three guests: one from the Western, one from Eureka and one from the little moon.",
+                description: "Bring three guests: one from the Western, one from the Patent Office in Capital and one from the little moon.",
                 condition: FlagSet("comet_guests_ready"),
             ),
             (

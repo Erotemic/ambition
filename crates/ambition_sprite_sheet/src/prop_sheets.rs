@@ -78,6 +78,28 @@ pub struct AuthoredPropSheet {
     /// when the prop breaks or is not shown.
     #[serde(default)]
     pub light: Option<PropLight>,
+    /// The outside of a thing that a body can go into. The row's own picture
+    /// is what is seen from inside.
+    #[serde(default)]
+    pub cover: Option<PropCover>,
+}
+
+/// The outside of a thing: drawn over its picture and over the actors in it,
+/// until a player goes in.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PropCover {
+    /// The prop kind that draws the outside. Its frame is the same part of
+    /// the room as the frame of the picture it covers.
+    pub sheet: String,
+    /// The space a body is inside, as the top left and the bottom right in
+    /// the frame: `(0, 0)` is the frame's top left, `(1, 1)` its bottom right.
+    /// The bottom is the floor. A body whose feet are over it is inside.
+    pub inside: ((f32, f32), (f32, f32)),
+    /// The lamps in it, placed in the frame. They shine through the windows
+    /// while it is closed, and light the inside while it is open.
+    #[serde(default)]
+    pub lamps: Vec<PropLight>,
 }
 
 /// A lamp in a prop's picture.
@@ -157,6 +179,8 @@ pub struct PropSheetSource {
     pub sways: f32,
     /// Its lamp ([`AuthoredPropSheet::light`]).
     pub light: Option<PropLight>,
+    /// Its outside ([`AuthoredPropSheet::cover`]).
+    pub cover: Option<PropCover>,
 }
 
 /// Prop sheet declarations shared by asset loading and presentation.
@@ -262,6 +286,11 @@ impl PropSheets {
         self.rows.get(kind).and_then(|source| source.light)
     }
 
+    /// The outside of a thing of `kind` ([`AuthoredPropSheet::cover`]).
+    pub fn cover(&self, kind: &str) -> Option<&PropCover> {
+        self.rows.get(kind).and_then(|source| source.cover.as_ref())
+    }
+
     /// How far a prop of `kind` leans in a full wind, as a part of its height.
     pub fn sways(&self, kind: &str) -> f32 {
         self.rows.get(kind).map_or(0.0, |source| source.sways)
@@ -341,6 +370,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         repeat_width: row.repeat_width,
         sways: row.sways,
         light: row.light,
+        cover: row.cover.clone(),
     }
 }
 
@@ -382,11 +412,21 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
         if !(row.scale.is_finite() && row.scale > 0.0) {
             problems.push(format!("`{kind}.scale` is {}; it is finite and more than 0", row.scale));
         }
-        if row.light.is_some_and(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
-            problems.push(format!("`{kind}.light` has a radius over 0 and an intensity from 0 to 1"));
+        let lamps = row.cover.iter().flat_map(|cover| &cover.lamps);
+        if row.light.iter().chain(lamps).any(|light| light.radius <= 0.0 || !(0.0..=1.0).contains(&light.intensity)) {
+            problems.push(format!("each light of `{kind}` has a radius over 0 and an intensity from 0 to 1"));
         }
         if !(0.0..=0.3).contains(&row.sways) {
             problems.push(format!("`{kind}.sways` is a part of the height from 0 to 0.3"));
+        }
+        if let Some(cover) = &row.cover {
+            let ((left, top), (right, bottom)) = cover.inside;
+            if !(0.0 <= left && left < right && right <= 1.0 && 0.0 <= top && top < bottom && bottom <= 1.0) {
+                problems.push(format!("`{kind}.cover.inside` is {:?}; it is a box in the frame, from 0 to 1", cover.inside));
+            }
+            if !rows.contains_key(&cover.sheet) {
+                problems.push(format!("`{kind}.cover.sheet` is `{}`; it is a prop kind of the same file", cover.sheet));
+            }
         }
         if row.repeat_width.is_some_and(|width| !width.is_finite() || width < 1.0) {
             problems.push(format!("`{kind}.repeat_width` must be finite and at least 1 room unit"));
@@ -690,7 +730,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, resident: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None, sways: 0.0, light: None, cover: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -745,7 +785,7 @@ fn a_prop_kind_has_one_sheet() {
         packed: false,
         resident: false, backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
-        repeat_width: None, sways: 0.0, light: None,
+        repeat_width: None, sways: 0.0, light: None, cover: None,
     };
     let mut sheets = PropSheets::default();
     sheets.register("a", source());

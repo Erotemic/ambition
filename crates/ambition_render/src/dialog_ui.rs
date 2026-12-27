@@ -203,7 +203,7 @@ pub fn sync_default_dialog_ui(
     overlays: Query<(Entity, Option<&DialogBoxSource>), With<DialogOverlayRoot>>,
     ui_fonts: Option<Res<UiFonts>>,
     surface: ParticipantSurface,
-    mut previous_rect: Local<std::collections::HashMap<DialogBoxSource, Option<Rect>>>,
+    mut previous_rect: Local<bevy::platform::collections::HashMap<DialogBoxSource, Option<Rect>>>,
     mut logged_font_state: Local<bool>,
 ) {
     // A box whose view is gone goes with it.

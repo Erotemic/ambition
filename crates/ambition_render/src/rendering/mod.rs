@@ -126,6 +126,7 @@ pub mod cast_bubble;
 pub mod card_view;
 mod retained_entities;
 mod camera;
+pub(crate) mod far_art;
 pub mod control_legend;
 pub mod debug_viz;
 pub mod observed_geometry;
@@ -175,6 +176,7 @@ pub mod body_visibility;
 pub mod submerged;
 pub mod engines;
 pub mod moving_platforms;
+pub mod covers;
 mod vessel_order;
 mod nameplates;
 mod parallax;
@@ -551,8 +553,15 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
                     // bodies are placed, and before every drawable placed
                     // from a body's root (its parts, flash, held art), so
                     // they are placed from the seat this frame.
-                    moving_platforms::seat_bodies_in_vessels
-                        .run_if(moving_platforms::platforms_or_seated_bodies)
+                    (
+                        moving_platforms::seat_bodies_in_vessels
+                            .run_if(moving_platforms::platforms_or_seated_bodies),
+                        covers::sync_picture_covers.after(moving_platforms::sync_moving_platform_visuals),
+                        covers::open_covers_for_players
+                            .run_if(covers::covers_or_hidden_actors)
+                            .after(moving_platforms::seat_bodies_in_vessels)
+                            .after(covers::sync_picture_covers),
+                    )
                         .after(actors::sync_visuals)
                         .before(BodyOwnedDrawableSync)
                         .before(posed_hand::HeldItemPresentationSet),

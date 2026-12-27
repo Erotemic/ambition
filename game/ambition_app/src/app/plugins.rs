@@ -82,6 +82,11 @@ pub fn add_simulation_plugins(app: &mut App) {
     // backend selected.
     if simulation_host.is_rollback() {
         app.add_plugins(ambition_platformer2d::rollback::AmbitionRollbackPlugin);
+        app.add_systems(
+            bevy::prelude::PostStartup,
+            ambition_platformer2d::rollback::build_simulation_schedules
+                .run_if(bevy::prelude::any_with_component::<bevy::window::PrimaryWindow>),
+        );
     }
 
     app.add_plugins(super::sim_resources::AmbitionGameSimulationSetupPlugin);

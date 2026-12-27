@@ -45,6 +45,9 @@ pub(crate) mod the_fantasy_country;
 /// Run when you change the rooms or portals of the Gnu-ton Handle.
 pub(crate) mod the_gnu_ton_handle;
 
+/// Run when you change the rooms, the talk or the day of Jean, Garrett's mother.
+pub(crate) mod jeans_house;
+
 /// Run when you change the Kitchen Arena, its cooks or its food.
 pub(crate) mod the_kitchen_arena;
 

@@ -7,7 +7,7 @@ use ambition_sprite_sheet::character::CharacterSpriteAsset;
 use ambition_sprite_sheet::prop_sheets::{PropSheetSource, PropSheets};
 #[cfg(feature = "ambition_render")]
 use std::collections::BTreeMap;
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_sprite_sheet::boss as sprites;
 use ambition_platformer2d_assets::character_sprites;
@@ -64,6 +64,11 @@ pub(crate) fn room_prop_kinds(room: &ambition_platformer2d_world::rooms::RoomSpe
         }))
 }
 
+/// These kinds, and the outside of each that has one: it is seen first.
+fn with_covers<'a>(sheets: &'a PropSheets, kinds: impl Iterator<Item = &'a str>) -> impl Iterator<Item = &'a str> {
+    kinds.flat_map(|kind| std::iter::once(kind).chain(sheets.cover(kind).map(|cover| cover.sheet.as_str())))
+}
+
 #[cfg_attr(not(feature = "ambition_render"), allow(dead_code))]
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct RoomPropSheets<'w> {
@@ -87,7 +92,7 @@ impl RoomPropSheets<'_> {
         if config.no_assets {
             return;
         }
-        let required: std::collections::BTreeSet<_> = room_prop_kinds(room).collect();
+        let required: std::collections::BTreeSet<_> = with_covers(sheets, room_prop_kinds(room)).collect();
         load_prop_sheets(
             sprite_content,
             sheets.iter().filter(|(kind, _)| required.contains(kind)),
@@ -202,7 +207,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     near.extend(neighbours);
     near.extend(far.iter().filter_map(|room| set.resolve(room).ok()));
     let in_reach: std::collections::BTreeSet<String> =
-        near.iter().flat_map(|room| room_prop_kinds(room.spec())).map(str::to_owned).collect();
+        near.iter().flat_map(|room| with_covers(&sheets, room_prop_kinds(room.spec()))).map(str::to_owned).collect();
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())
         .budget
         .clone();

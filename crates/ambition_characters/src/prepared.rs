@@ -3273,21 +3273,28 @@ impl StagedCharacterOverrides {
     /// folded registry. Refuse on serialization failure: an error
     /// message is not a valid fingerprint for a prepared generation.
     pub fn deterministic_dump(&self) -> Result<String, String> {
-        let mut out = String::new();
-        for (id, staged) in &self.by_id {
-            let rendered = ron::to_string(&staged.inner).map_err(|error| {
-                format!(
-                    "the staged cast cannot be rendered as canonical generation \
-                     material: character `{}`: {error}",
-                    id.as_str()
-                )
-            })?;
-            out.push_str(id.as_str());
-            out.push('=');
-            out.push_str(&rendered);
-            out.push('\n');
-        }
-        Ok(out)
+        use bevy::tasks::{ComputeTaskPool, ParallelSlice, TaskPool};
+        // Each character's text is its own, so the pool writes them and the
+        // parts are joined in id order.
+        let cast: Vec<_> = self.by_id.iter().collect();
+        let parts = cast.par_splat_map(ComputeTaskPool::get_or_init(TaskPool::default), None, |_, cast| {
+            let mut out = String::new();
+            for (id, staged) in cast {
+                let rendered = ron::to_string(&staged.inner).map_err(|error| {
+                    format!(
+                        "the staged cast cannot be rendered as canonical generation \
+                         material: character `{}`: {error}",
+                        id.as_str()
+                    )
+                })?;
+                out.push_str(id.as_str());
+                out.push('=');
+                out.push_str(&rendered);
+                out.push('\n');
+            }
+            Ok(out)
+        });
+        parts.into_iter().collect::<Result<String, String>>()
     }
 
     fn id_for_display_name(&self, display_name: &str) -> Option<&str> {

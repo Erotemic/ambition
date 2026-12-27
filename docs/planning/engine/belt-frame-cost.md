@@ -264,6 +264,48 @@ changes. The time is not measured again.
   drawn platform each frame, on screen or not. Skip the ones out of view, and
   write only a change.
 
+**Second part BUILT, 2026-12-26.** Ranked by instructions of the main thread, because frame times on the
+shared VM change by 30% from run to run. The belt start on the VM, four alternating pairs: 24.7 to 19.5 million
+instructions a frame (21% less). A small room needs about 9 million. **It saved almost no time:** on a quiet VM the
+best runs were 10.16 ms before and 10.08 ms after, and calculex saw no change on its autoplay route. Do not rank by
+instructions again; rank by cycles.
+
+- `far_art.rs` hides art that no view reaches in a room wider than 7,680 px.
+- The drawing crates used Rust's default hash. Fifteen systems build or read maps of all of the room's things
+  each frame, so it was about 10% of the work. They use Bevy's hash now.
+- Ten save sections were read from their text two times a tick. Their text is compared now.
+- `refresh_prop_sprites_on_game_assets_change` runs only after a change.
+- 212 marker systems a tick are 2, and 94 conditions a frame are 2. Card tables and the note highway cost nothing
+  when there is none.
+
+**Tried and left out:** 2 MB pages for the code (250 MB). Address lookups fell by 60% and the frame time did not
+change (20.7 against 20.8 ms, eight pairs).
+
+**What is left** in the belt, share of instructions: the bodies' movement 4.4%, visibility 4.8%,
+`realize_color_meshes` 2.9%, `sync_moving_platform_visuals` 2.1%, `isolate_cards` 1.9%, ignition 1.7%. The main thread
+runs 0.2 to 0.3 instructions a cycle: it waits for memory. To touch fewer things matters more than fewer instructions.
+CalculexOptimizer has the render sub-app, and the loading of pictures by distance.
+
+**Ranked by cycles, on a quiet VM (2026-12-26).** About 40% of the main thread is Bevy starting systems, and it is
+the same in a small room: `QueryState::update_archetypes` 11 to 14%, the executor and `System::run` about 10%, reads of
+resources 6%, `system_type` 3%. Each start waits for memory. So the count of systems that start is the cost, and the
+belt itself is the smaller part. Two trials in one binary of a patched `bevy_ecs`, switched at run time, six rounds in
+rotating order at the belt start:
+
+| | Main thread, median | Paired change |
+|---|---|---|
+| Bevy 0.19.1 | 8.36 ms | |
+| Compare the archetype generation first | 7.88 ms | -5.4% |
+| Ask for the memory of the next systems | 8.42 ms | -0.7% (nothing) |
+| Both | 7.85 ms | -4.2% |
+
+The first is two lines in `QueryState::update_archetypes_unsafe_world_cell`, after the two `update_archetypes` calls:
+`if self.archetype_generation == world.archetypes().generation() { return; }`. Bevy reads `component_access.required`
+first, which is in another block of memory. **Not in the game, and it stays out:** Jon, 2026-12-26 (told
+to CalculexOptimizer): we do not touch Bevy. No fork, no pinned revision, no vendored copy, and no pull request or issue
+to Bevy. The change stays on file here.
+Next without a patch: start fewer systems each tick and each frame.
+
 ## Stage 7: a hitch does not make a second one
 
 **BUILT 2026-12-24** (`limit_local_catch_up`): 4 ticks, for a game with no other

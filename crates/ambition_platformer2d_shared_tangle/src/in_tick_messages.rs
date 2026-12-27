@@ -17,9 +17,46 @@
 use bevy::ecs::message::Message;
 use bevy::prelude::*;
 
+use ambition_platformer2d_core::replay_messages::next_message_id;
 pub use ambition_platformer2d_core::replay_messages::{held_message_ids, InTickWindow};
 
 use crate::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase};
+
+/// The marks of each watched channel.
+///
+/// One system marks all of the heads and one all of the tails. There are more
+/// than a hundred channels, and a system for each was a seventh of all that
+/// the sim schedule started in a tick: the work of a mark is two stores, and
+/// the start of a system is several cache misses.
+#[derive(Resource, Default)]
+struct WatchedChannels(Vec<ChannelMarks>);
+
+#[derive(Clone, Copy)]
+struct ChannelMarks {
+    head: fn(&mut World),
+    tail: fn(&mut World),
+}
+
+fn mark_head<M: Message>(world: &mut World) {
+    if let Some(mut window) = world.get_resource_mut::<InTickWindow<M>>() {
+        window.begin_tick();
+    }
+}
+
+fn mark_tail<M: Message>(world: &mut World) {
+    let Some(next) = world.get_resource::<Messages<M>>().map(next_message_id) else { return };
+    if let Some(mut window) = world.get_resource_mut::<InTickWindow<M>>() {
+        window.end_tick(next);
+    }
+}
+
+fn mark_tick_heads(world: &mut World) {
+    world.resource_scope(|world, channels: Mut<WatchedChannels>| channels.0.iter().for_each(|channel| (channel.head)(world)));
+}
+
+fn mark_tick_tails(world: &mut World) {
+    world.resource_scope(|world, channels: Mut<WatchedChannels>| channels.0.iter().for_each(|channel| (channel.tail)(world)));
+}
 
 /// Check `M`'s in-tick contract in the sim schedule: mark each tick's head
 /// (before the core phases) and tail (after the last sim-side phase). A
@@ -33,18 +70,20 @@ pub fn watch_in_tick_message<M: Message>(app: &mut App) {
     }
     app.init_resource::<InTickWindow<M>>();
     let sim = ambition_sim_schedule::SimScheduleExt::sim_schedule(app);
-    app.add_systems(
-        sim,
-        ambition_platformer2d_core::replay_messages::mark_in_tick_head::<M>
-            .in_set(GameplaySimulationRoot)
-            .before(Platformer2dSimulationPhase::CoreSimulation),
-    );
-    app.add_systems(
-        sim,
-        ambition_platformer2d_core::replay_messages::mark_in_tick_tail::<M>
-            .in_set(GameplaySimulationRoot)
-            .after(Platformer2dSimulationPhase::FeatureViewSync),
-    );
+    if !app.world().contains_resource::<WatchedChannels>() {
+        app.init_resource::<WatchedChannels>().add_systems(
+            sim,
+            (
+                mark_tick_heads
+                    .in_set(GameplaySimulationRoot)
+                    .before(Platformer2dSimulationPhase::CoreSimulation),
+                mark_tick_tails
+                    .in_set(GameplaySimulationRoot)
+                    .after(Platformer2dSimulationPhase::FeatureViewSync),
+            ),
+        );
+    }
+    app.world_mut().resource_mut::<WatchedChannels>().0.push(ChannelMarks { head: mark_head::<M>, tail: mark_tail::<M> });
     if std::env::var("AMBITION_STRICT_IN_TICK").as_deref() == Ok("report") {
         mark_phase_boundaries::<M>(app, sim);
     }

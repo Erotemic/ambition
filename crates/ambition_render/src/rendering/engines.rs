@@ -5,7 +5,7 @@
 //! The rows are the platform's look (`PlatformLook::engine`). Everything is
 //! derived from where the platform is; nothing here moves it.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::config::world_to_bevy;
@@ -27,6 +27,9 @@ use super::moving_platforms::{sheet_place, PlatformLooks};
 const IDLE_PUFF_TICKS: u64 = 36;
 /// The whistle comes this long before the engine leaves.
 const WHISTLE_SECONDS: f64 = 2.4;
+/// The engine for the way back lights its lamp and smokes this long before the
+/// train leaves.
+const STEAM_UP_SECONDS: f64 = 4.5;
 /// The brakes are heard from this speed (world px/s) to the stop.
 const BRAKE_SPEED: f32 = 250.0;
 /// The speed at which the chimney throws its puffs highest.
@@ -53,9 +56,11 @@ struct GivenOff {
     brake: bool,
 }
 
-/// Whether `engine` is at the front of the way that `platform` goes.
+/// Whether `engine` is the one that works: it is at the front of the way that
+/// `platform` goes. At the end of the line the other one takes over just before
+/// the train leaves.
 fn leads(engine: &PlatformEngine, platform: &MovingPlatformState) -> bool {
-    platform.path_heading().is_some_and(|way| way.x != 0.0 && (way.x > 0.0) == engine.faces_right)
+    platform.working_way(STEAM_UP_SECONDS).is_some_and(|way| way.x != 0.0 && (way.x > 0.0) == engine.faces_right)
 }
 
 fn give_off(before: Option<EngineBeat>, now: EngineBeat, tick: u64) -> GivenOff {

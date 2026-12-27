@@ -126,7 +126,7 @@ fn is_attack_tint_default(on: &bool) -> bool {
 /// authority. This crate owns no process-global override.
 #[derive(Clone, Debug, Default)]
 pub struct BossSheetRegistry {
-    by_key: std::collections::HashMap<String, BossSheetSpec>,
+    by_key: bevy::platform::collections::HashMap<String, BossSheetSpec>,
 }
 
 impl BossSheetRegistry {

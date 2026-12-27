@@ -7,7 +7,7 @@
 //! side room does not make its own area's card show again on the way back.
 //! Each local view follows the room of its own subject.
 
-use std::collections::HashMap;
+use bevy::platform::collections::HashMap;
 
 use bevy::prelude::*;
 

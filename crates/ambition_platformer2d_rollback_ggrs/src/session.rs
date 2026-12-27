@@ -706,6 +706,9 @@ fn install_session_with_ownership(
     ownership: RollbackSessionOwnership,
 ) {
     use ambition_platformer2d_shared_tangle::lifecycle::NetworkMenuPause;
+    if saves_frames(&session) {
+        crate::build_snapshot_schedules(world);
+    }
     let contract = timeline_contract(world);
     let owner = ambition_platformer2d_shared_tangle::lifecycle::live_session_scope(world);
     // AC23 and the cross-session rule are one rule, in
@@ -742,6 +745,16 @@ fn install_session_with_ownership(
         confirmed: -1,
         session: generation,
     });
+}
+
+/// Whether GGRS asks this session to save. A sync test that does not rewind,
+/// which is the default local session, never does.
+fn saves_frames(session: &AmbitionGgrsSession) -> bool {
+    match session {
+        Session::SyncTest(session) => session.check_distance() > 0,
+        Session::P2P(_) => true,
+        Session::Spectator(_) => false,
+    }
 }
 
 /// Read the contract that a new timeline will install.

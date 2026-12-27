@@ -29,6 +29,11 @@ bring an effect forward. State the role of the effect.
   `order_block_tie` gives each body a tie that is fixed for its life.
 - **An active rider sits in the block of its mount**, one seat over it. Use the
   active relation. `RidingOn` alone stays after the mount dies.
+- **An outside hides who is in the thing.** A prop sheet's `cover` is drawn over the
+  sheet's picture (`rendering/covers.rs`). It is behind each body that is not in the
+  thing, and over each actor that is. It fades while a player is in the thing, so a
+  player is never behind it. How to state one:
+  `game/ambition_content/assets/data/prop_sheets/README.md`.
 - **A vessel owns its seats.** A seated body goes one block under the near side
   of the vessel, with everything that it wears, holds or flashes. A room with
   several vessels orders each vessel as a whole (rear, riders, near side), then

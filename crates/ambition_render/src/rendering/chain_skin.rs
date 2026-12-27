@@ -181,7 +181,7 @@ impl ChainEarth {
         /// Column width for "the top of the earth here": one LDtk cell.
         const COLUMN: f32 = 16.0;
         let column = |x: f32| (x / COLUMN).floor() as i64;
-        let mut tops: std::collections::HashMap<i64, f32> = std::collections::HashMap::new();
+        let mut tops: bevy::platform::collections::HashMap<i64, f32> = bevy::platform::collections::HashMap::new();
         for polygon in earth {
             let (min_x, max_x, min_y) = polygon.iter().fold(
                 (f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY),

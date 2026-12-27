@@ -32,7 +32,7 @@ pub fn upgrade_boss_sprites(
     >,
     // Boss keys already warned about (no dedicated sheet), so each warns
     // once.
-    mut warned_generic_bosses: Local<std::collections::HashSet<String>>,
+    mut warned_generic_bosses: Local<bevy::platform::collections::HashSet<String>>,
 ) {
     let Some(assets) = assets else {
         return;
@@ -290,7 +290,7 @@ pub fn demand_boss_part_sheets(
     assets: Option<Res<GameAssets>>,
     bosses: Query<&BossAnimator>,
     demand: Option<ResMut<ambition_characters::load_demand::CharacterLoadDemand>>,
-    mut asked: Local<std::collections::HashSet<String>>,
+    mut asked: Local<bevy::platform::collections::HashSet<String>>,
 ) {
     let (Some(assets), Some(mut demand)) = (assets, demand) else {
         return;

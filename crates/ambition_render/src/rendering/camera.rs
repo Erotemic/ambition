@@ -148,6 +148,11 @@ pub(super) fn perspective_eye_distance(height: f32, fov_degrees: f32) -> f32 {
 pub struct PresentedViewFrames(Vec<(Entity, PresentedViewFrame)>);
 
 impl PresentedViewFrames {
+    /// Each view that was framed this frame.
+    pub fn iter(&self) -> impl Iterator<Item = (Entity, &PresentedViewFrame)> {
+        self.0.iter().map(|(view, frame)| (*view, frame))
+    }
+
     /// The frame of `view`, when it was framed this frame.
     pub fn of(&self, view: Entity) -> Option<&PresentedViewFrame> {
         self.0.iter().find(|(entity, _)| *entity == view).map(|(_, frame)| frame)

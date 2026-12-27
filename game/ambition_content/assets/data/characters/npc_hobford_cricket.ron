@@ -12,6 +12,7 @@
             height_cm: Some(173.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            held_item: Some("flashlight"),
             provoked_profile: Some("hobford_adventurer_defender"),
             locomotion_preset: Some("hall_walk"),
             // A body to provoke: a bare-handed civilian states her pool.

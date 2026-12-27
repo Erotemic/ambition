@@ -7,6 +7,7 @@
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall, body_kind: Standard, height_cm: Some(176.0),
             default_brain: "townsfolk_roam", default_action_set: "knight_sweep",
+            held_item: Some("laser_sword"),
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("hobford_knight_defender"),
             max_health: Some(4),

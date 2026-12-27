@@ -33,6 +33,17 @@ impl Namespace for HeldItemSprite {
 /// An authored held-item art reference.
 pub type HeldItemSpriteRef = Ref<HeldItemSprite>;
 
+/// The beam of a lamp a hand holds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeldItemLight {
+    /// From the lens, in world units.
+    pub reach: f32,
+    /// Where the lens is along the picture, from 0 (its near end) to 1.
+    pub lens: f32,
+    /// sRGB, `0..=1`.
+    pub color: [f32; 3],
+}
+
 /// One game's declaration of art for a held/inventory item: the held-item spec
 /// id → the asset path to draw and its on-screen size. Pure data (no render
 /// types), so a provider crate contributes it without a render dependency.
@@ -52,6 +63,8 @@ pub struct HeldItemArtEntry {
     /// It points where its holder aims, as a ranged weapon does, though it
     /// grants no ranged verb.
     pub aims: bool,
+    /// The light it gives in a hand, for a lit lamp.
+    pub light: Option<HeldItemLight>,
 }
 
 impl HeldItemArtEntry {
@@ -63,7 +76,14 @@ impl HeldItemArtEntry {
             size,
             grip: None,
             aims: false,
+            light: None,
         }
+    }
+
+    /// This item is a lit lamp.
+    pub fn lit(mut self, light: HeldItemLight) -> Self {
+        self.light = Some(light);
+        self
     }
 
     /// This item points where its holder aims.

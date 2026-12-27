@@ -520,6 +520,100 @@ slowdown is the machine, not a lock in the code; more threads would not
 help. (On-CPU profiles do not show waits; count `-e context-switches` with
 dwarf stacks to see them.)
 
+## Worklist: the third audit pass (2026-12-27)
+
+Written from a static read on a machine that cannot build. Do it on a machine
+that can compile. Each step is one commit. After each step, run the modules it
+changed, and `app_it_sync` for steps that move a file.
+
+**Why again:** `ambition_app` had 1,751 tests on 2026-12-18 and has 2,042 on
+2026-12-27. Of the 303 new ones, 254 run by default. **None of the 254 is in
+`routine_skip.txt` or `routine_skip_wide.txt`**, because the tier is a list of
+names from a run of 2026-12-08. So a `--changed` run that selects their modules
+runs them all, however long each takes. Many of them walk one place, follow one
+resident, or play one scene, which the policy sends to `dev_checks/`.
+
+### Step 1: time the new tests, and write the tiers again
+
+Do this first: it shortens each routine run, and it gives the times that the
+other steps are judged by. Take a full `app_it` run with six threads and
+`--report-time`, then run `python3 scripts/measure/slow_tier.py --routine
+--from-log <log> --write`, and the same with `--wide`. Record the number of new
+rows and the time of the lane before and after.
+
+### Step 2: move to `dev_checks/`
+
+Move the file, take its `mod` line out of `app_it.rs`, add it to
+`dev_checks/mod.rs` with a line that says when to run it, and give each test
+`#[ignore = "dev check: ..."]`. Repair the links in the pages that name the
+file (`git grep <module>`). Bodies read.
+
+| Tests | Why |
+|---|---|
+| `the_high_country` (5), `the_brine_mills` (4), `the_capital_is_a_climb` (3), `the_brine_cavern_is_climbed_by_pogo` (2) | A walk of one place at authored coordinates. |
+| `the_western_line`: the 15 tests from `the_base_kit_crosses_cinder_reach_and_climbs_its_crater` to the end of the file, as `dev_checks::the_western_stretches` | The same. Keep the first 7 in the suite: they are the rules of a moving train. The helpers `stage_at`, `along`, `feet` and `hold` are used by both parts. |
+| `the_wolfs_leaps` (3), `the_inugami_chase` (4) | One boss's feel. Keep them: F4 and F8 of [his plan](game/wolfenstein-fight-and-aura.md) use them. |
+| `the_final_boss_is_made_to_miss` (7), `the_final_boss_briefs_his_agent` (4) | One boss's fight and scenes. |
+| `the_fight_on_the_train` (4), and `the_night_mail` without `a_bounty_goes_in_the_purse` (2) | One scene. That a train carries bodies is tested in `the_western_line`. |
+| `the_voyage_of_the_beagle` (2) | A playthrough of a quest, two times. The runs differ in one choice. |
+| `hobford_band`: `goose_sits_in_on_bass_then_goes_home`, `wren_sits_in_on_the_triangle_two_evenings_a_week` | One resident's evening. The band and the journey have their own tests. |
+| `hobford_residents_keep_their_days`: `anvil_sleeps_at_the_forge_home`, `goose_sleeps_in_his_cottage`, `mutton_sleeps_in_the_bothy` | Keep `kit_and_agnes_sleep_in_the_rented_home` as the one test of going to bed. |
+
+### Step 3: join or remove
+
+| Tests | Do this | What still covers it |
+|---|---|---|
+| `hobford_residents_keep_their_days`: the 6 tests that only call `keeps` | Join them into one test over a table of resident, hour, window and place. They boot the app 20 times to read a plan. If the planner can be asked without an App, put the table in the content crate. | The same rows. Keep `gherkin_goes_in_from_the_rain`. |
+| `hobford_residents_keep_their_days`: 3 of the 4 `scout_overhears_*` tests | Keep `scout_overhears_tuppence_and_temper_argue_the_order`. Remove the others. | `overheard.rs`: `the_shipped_scenes_are_well_formed`, `repeating_scenes_go_round_after_each_is_heard`. |
+| `mara_town_talk_goes_round` | Remove. | `repeating_scenes_go_round_after_each_is_heard`. |
+| `the_ship_of_the_imagination`: `scout_does_not_attack_from_inside_the_ship`, `nothing_reaches_scout_inside_the_ship`, `the_portal_gun_is_not_fired_from_inside_the_ship`, `scout_possesses_nobody_from_inside_the_ship`, `scout_does_not_talk_from_inside_the_ship` | Join them into one test: do each act on foot, board once, do each act again. | `scouts_own_buttons_do_nothing_inside_the_ship` already asserts that no move starts. |
+| `eureka_quine_band::quine_plays_the_evening_set_then_puts_the_instruments_down` | Remove. | `the_inn_band_plays_then_returns_the_guitar` is the same capability. Keep `john_fetches_a_bass_that_lies_away_from_the_stage`, and `hotel_twin_primes` (a stage in a room made from a template). |
+| `a_bomb_opens_the_divers_store::the_same_blows_break_the_wall_when_it_is_not_blast_only` | Remove. It is a control. | The policy: a control needs no permanent slot. |
+| `the_king_leaves_his_bomb_bag` | Remove. It pins where three pickups lie. | Pickups have their own tests. |
+| `shuriken_are_authored_in_rhai` | Keep, without the `4..=5` stars in a second, which pins a tuned rate. Assert more than one. | |
+
+### Step 3b: put the story's playthroughs on the story route
+
+These play one part of the story from a milestone to the next. The
+[story route](queues/engine-and-release.md#story-route) already runs such tests
+at each milestone of the story, and the first ones on it are ignored by
+default. Move these to `dev_checks/` too, and give each a row in that table:
+
+- `the_trip_for_help` (3), `the_man_who_lives_on_a_comet` (1), and
+  `the_western_fights_can_be_won` (2; it has a row).
+- `the_cartographers_go_home_by_halfway_siding` (10; it has a row). Keep its
+  two `a_run_begins_at_each_milestone_*` tests in the suite: they ask a
+  question of every milestone. Read from names and comments, not bodies.
+
+Steps 2, 3 and 3b take 92 of the 254 out of the default run: 76 move and 16
+go. Without them, a broken scene is seen at the next run of the route, not at
+the next full run. Do step 3b last, and run the route once after it.
+
+**Keep:** `a_rewind_keeps_to_its_room`, `card_tables_in_a_hosted_world`, each
+`two_peers_*` test, `a_companions_fight_survives_every_rewind`,
+`story_mechanics_land` (one test for each mechanic), `npcs_fight_beside_you`,
+and `a_journey_over_rooms`.
+
+### Step 4: measuring scripts that nothing uses
+
+`scripts/tests` has 1,709 tests in 237 files. Ten of the scripts they test are
+one-time measurements that no script, page, crate or command list names. Their
+tests read made-up samples, or only show that the script still runs; none
+guards the game. Remove each script with its test: 2,209 lines of script and
+1,244 lines (54 tests).
+
+`measure_sheet_occupancy`, `pose_body_box_distinctness`,
+`measure_move_clock_shape`, `audit_test_corpus`,
+`measure_installer_call_coverage`, `repeated_statements_in_one_function`,
+`measure_symbol_sites_by_system`, `measure_portrait_tier_headroom`,
+`unpriced_baseline_crates`, `authoring_surface`.
+
+Do not remove `messages_nothing_reads`, `measure_id_prefixes_spelled_twice`,
+`one_owner_per_canonical_identity`, `demo_resources_inserted_at_plugin_build`,
+`measure_system_sets_without_members`, `measure_tier_variant_scaling` or
+`measure_unreferenced_workspace_dependencies`. No script calls them either, but
+their tests check the real tree.
+
 ## Next
 
 1. One feature's feel (one item, one character, one scene), and content that

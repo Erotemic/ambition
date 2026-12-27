@@ -78,6 +78,9 @@ story that we can trust.
 10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
+11. **[The architecture review](../engine/architecture-review-2026-12-27.md), lanes A and C.** (Jon, 2026-12-27.) Start with C1 (held items are data:
+   no other game can add a weapon now), then C2, G1 (the public entry point gets sound, a save, doors and a HUD) and G2 (draw the tiles that LDtk
+   paints). Each item has its steps and its end. Lane B is with [agent 4](tables-and-bands.md#items).
 
 ## Story route
 

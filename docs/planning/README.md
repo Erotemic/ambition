@@ -395,6 +395,7 @@ links to.
 
 
 - [`engine/kinematic-world-objects.md`](engine/kinematic-world-objects.md)
+- [`engine/conveyor-belts.md`](engine/conveyor-belts.md) — belts that carry what stands on them.
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 - [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
   — scripted walk lifetime, admitted route execution, shared Visit ownership
@@ -506,6 +507,7 @@ links to.
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [Room inspection and relocation](engine/room-inspection-and-relocation.md) — room dependencies, move preparation and route checks.
 - [`engine/in-game-room-editing.md`](engine/in-game-room-editing.md) — edit layout and scenery with Shift+F11.
+- [`engine/camera-framing-in-the-game.md`](engine/camera-framing-in-the-game.md) — see and edit the camera zones with Shift+F11.
 
 
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)

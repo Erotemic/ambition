@@ -1,7 +1,8 @@
 # The Wolfenstein fight and the shared aura: handoff
 
 **State:** BUILT, both parts, for the Inugami. Each beat was filmed at the
-player's camera on 2026-12-24. Open: the next customers of the aura ([below](#next-customers)).
+player's camera on 2026-12-24. Open: [his face is off the picture in the
+chase](#f8-his-face-is-off-the-picture-in-the-chase-open), and the next customers of the aura ([below](#next-customers)).
 
 **What Jon wants:** a polished, high quality metroidvania boss fight from
 the slab to the last blow, and auras that are expressive and made for their
@@ -168,6 +169,43 @@ Each boss has its own color; theirs is ember.
 You are close on the head at its finish, so she comes clear of it and of you
 (`sealer_x` in `inugami.rs`). She stood on you both before, and a label over
 your body is dimmed: her "Strike now!" could not be read.
+
+### F8. His face is off the picture in the chase: open
+
+Jon (2026-12-26): "Wolfenstein doesn't get far enough on screen for you to actually see him at all. Maybe the blue ghosts around him are too much
+there."
+
+He is right on both. From the source; not run. Confidence 90%.
+
+- **The camera shows 240 px behind the runner, and the face can be 370 px behind** (`FAR`). It sets off only when the runner is 260 px away
+  (`HEAD_START`), and a clean run (270 px/s) opens the distance to its pace (250). So in a clean run his face is about 130 px outside the picture. In the shaft
+  it is worse: the view shows about 100 px above the runner.
+- **The spirits' ring is much wider than his head.** The ring is 104 frame pixels each way (`SPIRIT_RING`), and the half width of his head is 46. At his chase height
+  (560 px) his face is about 235 px from his middle, and the spirits go to about 585, which is 350 px past his face. Each is about 100 px across. So
+  the picture has blue spirits and no wolf, and in the final hall the near ones cross his face.
+
+**Step 1: show him.** In `throne_course.py`, for the castle and the copy in the Hall of Bosses (all tune):
+
+| | Now | Change to |
+|---|---|---|
+| Zoom of the east, run and drop zones | 1.6 (909 x 512) | `ARENA_ZOOM`, 2.15 (1221 x 688), as the arena and the final hall have |
+| `target_offset_x`, east and run | 213 and -213 | 130 and -130: 740 px ahead, 480 behind |
+| `target_offset_y`, drop | 160 | 0: 344 px above |
+| `FAR` (`chase.rs`) | 370 | 340 across, and a new `FAR_DOWN` of 240 for the shaft |
+| `HEAD_START` | 260 | 240 |
+
+At least 100 px of his face is then always in the picture. The way ahead is longer than now, so the lightning marks (340 and 250 px ahead) stay in view. Do not make
+`FAR` much smaller: Jon said on 2026-12-22 that he "rubber bands too close", and a runner who stops has only `FAR` / 250 seconds. Do not frame the head
+with `frame_the_pursuit` in the run: that took the way ahead away.
+
+**Step 2: a smaller ring.** In `wolfenstein_inugami.py` (sprite renderer) set `SPIRIT_RING` to (60, 30). Move the centre 14 frame pixels toward the neck and
+14 down, so that the near half passes under his jaw and not over his eyes. Make each spirit about 6 frame pixels, not 9 to 11, with a weaker outer
+glow. Keep four, and keep `SPIRIT_TURN_S`: the fight's clock uses it. The three ring rows read the same constants, so no row jumps to the next. The spirits must still
+read as the reason that he cannot be hurt. Publish the sheet.
+
+**Done when** `the_inugami_chase` also asserts, on the clean run and after the first 2 s of each stretch, that the front 100 px of his head is inside the view;
+its other assertions still pass (more ahead than behind, no bite on a clean run); and the chase is filmed at the player's camera, east, down and west. His eyes and
+jaws must be readable in each film.
 
 **Part 1 is done when** the test passes and each beat is filmed at the player's
 camera. Met on 2026-12-24.

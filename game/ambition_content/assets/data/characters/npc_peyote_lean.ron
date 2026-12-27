@@ -1,13 +1,13 @@
 (
     characters: {
-        // Peyote Lean: a coyote outlaw who rides with Rocq (concept
+        // Coyote Lean: a coyote outlaw who rides with Rocq (concept
         // art `assets/concept_art/misc/Peyote Lean*.png`; renderer resident
         // `peyote_lean`). Tall and quiet, where Rocq explains. He keeps
         // his distance, draws, and fires two shots from his revolver (the held
         // item `frontier_revolver`, not his drawing); close in, he clubs with
         // it. Placement says where he stands and whose side he is on.
         "npc_peyote_lean": (
-            display_name: "Peyote Lean",
+            display_name: "Coyote Lean",
             tumbles: true,
             cast: (importance: Secondary, roles: {"story": ["outlaw"]}),
             manifest: "sprites/full/peyote_lean_spritesheet.ron",

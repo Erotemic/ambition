@@ -73,10 +73,10 @@ story that we can trust.
 7. **Make a rebuild shorter.** (Jon, 2026-12-26.) In the optimized builds of 2026-09-05 the rollback crate ended last and
    held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which
    decides if its other steps are worth their cost.
-8. **[Conveyor belts that move you](../engine/conveyor-belts.md).** (Jon, 2026-12-26.) The belts in Springtime are pictures over a plain ledge.
-9. **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** (Jon, 2026-12-26.) Shift+F11 can pan, but it does not
+8. (Taken 2026-12-26, toothbrush session.) **[Conveyor belts that move you](../engine/conveyor-belts.md).** (Jon, 2026-12-26.) The belts in Springtime are pictures over a plain ledge.
+9. (Taken 2026-12-26, toothbrush session.) **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** (Jon, 2026-12-26.) Shift+F11 can pan, but it does not
    show or change the camera zones. Step 1 is useful alone.
-10. **Close the gap between a wall and the floor.** (Jon, 2026-12-26, in Springtime's art exhibition.) Read from source; 80% that this is
+10. (Taken 2026-12-26, toothbrush session.) **Close the gap between a wall and the floor.** (Jon, 2026-12-26, in Springtime's art exhibition.) Read from source; 80% that this is
     what he saw. The wall picture stops at the floor's top line, y 512. The desktop view is in perspective, and it draws a backdrop prop 45
     units behind the floor. So the lower edge of the wall goes up by 6 to 7 px when the camera is above the floor line, and the room's
     background shows. About 100 rooms have a backdrop picture that stops at a floor in this way, so correct the view and not the art.

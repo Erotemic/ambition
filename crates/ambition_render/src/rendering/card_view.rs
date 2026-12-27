@@ -1999,6 +1999,8 @@ pub(super) fn realize_card_scenery(
             }
             continue;
         };
+        // A counter hides its clerk and not the player who walks past.
+        let between_bodies = subject.is_none() && gear.is_none() && super::world::is_between_bodies(global.translation().z);
         let (mut card_place, paint) = if let Some(depth) = art.4 {
             let place = global.compute_transform();
             let paint = physical_paint(depth.0, place.translation.z);
@@ -2011,11 +2013,15 @@ pub(super) fn realize_card_scenery(
                 sprite_span_place(&global.compute_transform(), frame.size.x, [start.plane, end.plane]),
                 CardPaintDepth((start.paint.0 + end.paint.0) * 0.5),
             )
-        } else if afterimage || cover {
+        } else if afterimage || cover || between_bodies {
             let place = global.compute_transform();
             let z = place.translation.z;
             let room = source_room(entity, &rooms, &parents);
-            let paint = depths.scene_paint_depth(z, room).unwrap_or_else(|| depths.scenery(z, room).paint);
+            let paint = depths.scene_paint_depth(z, room).unwrap_or_else(|| {
+                // No body is over it: it is over all of them.
+                let z = if between_bodies { ambition_platformer2d_core::config::WORLD_Z_PLAYER } else { z };
+                depths.scenery(z, room).paint
+            });
             (CardDepth::on_plane(PLAY_PLANE_Z).place(&place), paint)
         } else {
             let place = global.compute_transform();
@@ -2552,6 +2558,51 @@ mod tests {
         let tie_spread = (45.0 - (-18.0)) * CLASSIFICATION_TIE_SCALE;
         let smallest_gap = (atmosphere_z - near_z).min(foreground_z - atmosphere_z);
         assert!(tie_spread < smallest_gap, "the tie {tie_spread} stays below the gap {smallest_gap}");
+    }
+
+    /// A counter hides the clerk behind it and not the player before it, with a
+    /// player in the room and without one.
+    #[test]
+    fn a_counter_is_between_its_clerk_and_the_player() {
+        let mut app = App::new();
+        app.init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
+            .init_resource::<Assets<TextureAtlasLayout>>()
+            .init_resource::<CardMeshes>()
+            .init_resource::<CardRootDepths>()
+            .add_systems(Update, (realize_card_bodies, realize_card_sprite_bodies, realize_card_scenery).chain());
+        let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
+        let sprite = |z: f32| {
+            let at = Vec3::new(0.0, 0.0, z);
+            (
+                Sprite { image: image.clone(), custom_size: Some(Vec2::new(16.0, 24.0)), ..default() },
+                Transform::from_translation(at),
+                GlobalTransform::from_translation(at),
+                InheritedVisibility::VISIBLE,
+            )
+        };
+        let counter = crate::rendering::world::over_actors_z();
+        app.world_mut().spawn((sprite(15.0), BoundFeatureKind::new(FeatureVisualKind::Actor, Vec2::new(16.0, 24.0))));
+        app.world_mut().spawn(sprite(counter)).insert(WorldSprite);
+        let player = app.world_mut().spawn((sprite(20.0), PlayerVisual)).id();
+        app.update();
+        let depths = |app: &mut App| {
+            let world = app.world_mut();
+            let shown = |visibility: &Visibility| *visibility != Visibility::Hidden;
+            let mut bodies: Vec<f32> = world.query_filtered::<(&CardPaintDepth, &Visibility), With<CardSpriteBody>>()
+                .iter(world).filter(|(_, visibility)| shown(visibility)).map(|(paint, _)| paint.0).collect();
+            bodies.sort_by(f32::total_cmp);
+            let counter = world.query_filtered::<(&CardPaintDepth, &Visibility), With<CardScenery>>()
+                .iter(world).find(|(_, visibility)| shown(visibility)).map(|(paint, _)| paint.0).expect("the counter is drawn");
+            (bodies, counter)
+        };
+        let (bodies, counter) = depths(&mut app);
+        assert!(bodies[0] < counter && counter < bodies[1], "{counter} in {bodies:?}");
+        app.world_mut().entity_mut(player).insert((Visibility::Hidden, InheritedVisibility::HIDDEN));
+        app.update();
+        let (bodies, counter) = depths(&mut app);
+        assert!(bodies.iter().all(|body| *body < counter), "{counter} over {bodies:?}");
     }
 
     /// RV3: a room's props and its turf are cards at their 2D places, in the

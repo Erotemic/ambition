@@ -45,6 +45,14 @@ HEIGHT_CM = {
 }
 
 
+def foot(kind: str, px: float = 2.0) -> float:
+    """How far below the top of its frame the art of `kind` ends, in world
+    units: what stands on a floor is placed by it, so a piece that is drawn
+    again at another height still stands there."""
+    _x, y, _w, h = body_box(kind)
+    return (y + h) / (pixels_per_unit(kind) or px)
+
+
 def units(cm):
     """Centimetres in world units."""
     return round(cm * UNITS_PER_CM)

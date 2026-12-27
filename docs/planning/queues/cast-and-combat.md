@@ -12,6 +12,9 @@ and modules.
 
 ## Items
 
+**Taken, 2026-12-26 evening, by the toothbrush session and its sub-agents:** items 1 to 11. Items 2, 3 and 5 to 10 go to one
+sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-agent, item 1 to a third. Ask before you start one.
+
 1. **Settle the [open review findings](../static-code-review.md),** S112 to S121. Start with S112 (the grid menu's ◀ and ▶).
    Confirm each one with its test first.
 2. **Only a feathered animal sheds feathers.** (Jon, 2026-12-26.) The feathers are not a game effect. The art tool paints them into
@@ -64,18 +67,22 @@ and modules.
    - Use only the invented mark (`evil_faction_mark.py`), never a real symbol. Dogs and machines wear none.
    - Look at the rolled sleeves, and at Bellows and Hargreave, whose clothes are also red. The band must stay on the same arm when the person turns.
    - Publish these sheets with those of item 3.
-8. **Hobford's music out of Castle Godwin.** (Jon, 2026-12-26: "much too happy music".) Five rooms play `doves_of_the_commons`, the bouncy G major
-   tune of Hobford: the kitchens, the complaints office, the workshop, the cells and the guild room. Read from the map; 99%.
-   - Change `music=` in `generators/castle_kitchens/make_specs.py` (map repo) and generate the rooms again. The tracks exist. First choice, for Jon to
-     hear: `oppressive_crush` in the workshop and the complaints office, `vault_in_the_dark` in the cells, `crooked_lantern` (a hushed waltz in E minor)
-     in the kitchens and the guild room.
-   - The tune's own description says that it is also for "Castle Godwin's back rooms". Correct that in `dev/compose_doves_of_the_commons.py` (music renderer).
-   - Springtime's rooms have `artists_guild_chiaroscuro`, the Art dimension's waltz, as `music_track` (`STREET_MUSIC`). It plays only when the city's own song
-     is not published. Use `oppressive_crush` there, so that a missing song is not a happy one.
-   - Do not change the city's own waltz: it is pleasant on purpose ([the music of Springtime](../game/springtime.md#the-music)).
-   - Test: no room of `evil.ldtk` has a `music_track` that a room of `fantasy.ldtk` plays, except `vault_in_the_dark`.
 9. **[Walls inside Castle Godwin, and the way out after Wolfenstein](../game/castle-godwin-walls-and-way-out.md).** (Jon, 2026-12-26.) The posters get
    walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
+10. **[Show Wolfenstein's head in the chase](../game/wolfenstein-fight-and-aura.md#f8-his-face-is-off-the-picture-in-the-chase-open).** (Jon, 2026-12-26.)
+   His face stays outside the picture, and only the blue spirits are in it. Do it before item 9: both write the throne room.
+11. **A harmless body can be killed again. Small: do it first.** (Jon, 2026-12-26: "I can't seem to kill" a Dune Strandbeest.) Since `0bc079e270`
+   (2026-12-25) nothing the player does can hurt it. Read from source; 97%.
+   - A peaceful body is a `CombatStanding::Bystander`: a hit gives a flash and a bark, and no damage. Three hits made it hostile, and then it took damage. That
+     commit rightly stopped a body with no attack from getting a fighter's policy, so it never turns hostile, and so it never takes damage.
+   - It is so for each character with no attack, no harmful touch and no `provoked_profile`: the three strandbeests, the hens, sheep, cows, rabbits, camels, the house dogs and more
+     (about 160 rows, about 60 of them placed outside the Halls).
+   - Do not undo the commit. Give `CombatStanding::of` (`ambition_combat/src/components/actors.rs`) the body's `ActorAggression::provoked()`, and add a standing
+     `Harmed` for a peaceful body that is past its strike threshold: `takes_damage` is true, `is_combatant` is false. The strikes are counted already, before
+     the exit for a body with no policy (`body/aggression.rs`). It stays peaceful, keeps its brain and does not chase. A `Passive` body stays unhurt.
+   - Callers: `body/damage/actor_hit.rs` (the damage gate) and `body/actors/update.rs`. Correct the comment on `Bystander`.
+   - Test: three hits, then `max_health` more, kill a `strandbeest_dune`; it never turns hostile; it stays dead by its respawn policy; two hits do no damage. Do the
+     same with a player on its back: he gets off and is not hurt.
 
 Then take a new fight from the owners' pages, or ask.
 

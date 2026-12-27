@@ -21,6 +21,8 @@ projectile_polygon
 
 [The intro lab]
 npc_creator
+npc_jem
+npc_dill
 npc_oiler
 npc_fia
 npc_erdish

@@ -67,16 +67,6 @@ sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-age
    - Use only the invented mark (`evil_faction_mark.py`), never a real symbol. Dogs and machines wear none.
    - Look at the rolled sleeves, and at Bellows and Hargreave, whose clothes are also red. The band must stay on the same arm when the person turns.
    - Publish these sheets with those of item 3.
-8. **Hobford's music out of Castle Godwin.** (Jon, 2026-12-26: "much too happy music".) Five rooms play `doves_of_the_commons`, the bouncy G major
-   tune of Hobford: the kitchens, the complaints office, the workshop, the cells and the guild room. Read from the map; 99%.
-   - Change `music=` in `generators/castle_kitchens/make_specs.py` (map repo) and generate the rooms again. The tracks exist. First choice, for Jon to
-     hear: `oppressive_crush` in the workshop and the complaints office, `vault_in_the_dark` in the cells, `crooked_lantern` (a hushed waltz in E minor)
-     in the kitchens and the guild room.
-   - The tune's own description says that it is also for "Castle Godwin's back rooms". Correct that in `dev/compose_doves_of_the_commons.py` (music renderer).
-   - Springtime's rooms have `artists_guild_chiaroscuro`, the Art dimension's waltz, as `music_track` (`STREET_MUSIC`). It plays only when the city's own song
-     is not published. Use `oppressive_crush` there, so that a missing song is not a happy one.
-   - Do not change the city's own waltz: it is pleasant on purpose ([the music of Springtime](../game/springtime.md#the-music)).
-   - Test: no room of `evil.ldtk` has a `music_track` that a room of `fantasy.ldtk` plays, except `vault_in_the_dark`.
 9. **[Walls inside Castle Godwin, and the way out after Wolfenstein](../game/castle-godwin-walls-and-way-out.md).** (Jon, 2026-12-26.) The posters get
    walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
 10. **[Show Wolfenstein's head in the chase](../game/wolfenstein-fight-and-aura.md#f8-his-face-is-off-the-picture-in-the-chase-open).** (Jon, 2026-12-26.)

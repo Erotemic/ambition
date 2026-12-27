@@ -458,7 +458,9 @@ fn survey(
         editor.refresh();
         editor.confirm_close = false;
         editor.selected = None;
-        editor.camera = camera::CameraEdit { on: editor.camera.on, ..Default::default() };
+        let on = editor.camera.on;
+        editor.camera = Default::default();
+        editor.camera.on = on;
         editor.room = spec.id.clone();
     }
     editor.objects.clear();

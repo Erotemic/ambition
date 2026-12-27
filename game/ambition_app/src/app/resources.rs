@@ -5,7 +5,6 @@ use ambition_platformer2d::combat::feel::FeelTuning;
 use ambition_platformer2d::dev_tools::dev_tools::{
     DeveloperTools, EditableAbilitySet, EditableMovementTuning, EditablePlayerStats,
 };
-use ambition_platformer2d::ldtk_map as ldtk_world;
 
 use super::cli::{cli_start_milestone_arg, cli_start_profile_arg, cli_start_room_arg};
 

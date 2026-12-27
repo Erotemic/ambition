@@ -100,14 +100,97 @@ type DormantReads<'w, 's> = (
 /// Advance each journey whose traveler is not live. The reads are kept
 /// between ticks: a new `SystemState` matches every archetype again.
 pub fn advance_dormant_journeys(world: &mut World, state: &mut bevy::ecs::system::SystemState<DormantReads<'static, 'static>>) {
-    if world.get_resource::<Journeys>().is_none_or(|journeys| journeys.records.is_empty()) {
+    for (sim_id, step) in dormant_steps(world, state, &|_| true) {
+        apply(world, &sim_id, step);
+    }
+}
+
+/// The most steps one traveler takes in a jump of the clock: a leg is four.
+const JUMP_STEPS: usize = 400;
+
+/// The clock jumped over `seconds` (a rest, a story's night). Each traveler
+/// that nobody sees walks for that time, and one who has the time arrives. Then
+/// the plan of `last_hour`, the last hour that was skipped, sends the residents
+/// out, and they arrive too: a person who was at work when Scout lay down is at
+/// home when Scout gets up. An expedition keeps its own deadlines.
+///
+/// While a room replays alone, the other rooms are hidden and not gone, so
+/// nobody travels.
+pub(crate) fn travel_through_a_jump(world: &mut World, seconds: f32, last_hour: ambition_time::DayClock) {
+    if world.contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>()
+        || !world.contains_resource::<Journeys>()
+    {
         return;
     }
-    let steps = {
-        let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
+    let mut state = bevy::ecs::system::SystemState::<DormantReads<'static, 'static>>::new(world);
+    walk_unseen_for(world, &mut state, seconds);
+    let Some(now) = world.get_resource::<ambition_time::DayClock>().copied() else { return };
+    world.insert_resource(last_hour);
+    ambition_npc_lives::life::start_dormant_lives(world);
+    world.insert_resource(now);
+    walk_unseen_for(world, &mut state, seconds);
+}
+
+fn walk_unseen_for(world: &mut World, state: &mut bevy::ecs::system::SystemState<DormantReads<'static, 'static>>, seconds: f32) {
+    let Some(journeys) = world.get_resource::<Journeys>() else { return };
+    let period = world.get_resource::<ambition_time::SimStepPeriod>().map_or(1.0 / 60.0, |period| period.0).max(1e-6);
+    let pace = world.get_resource::<DormantJourneyPace>().map_or(1, |pace| pace.0.max(1));
+    let ticks = (seconds / period / pace as f32) as u64;
+    let party = ambition_npc_lives::expedition::travelers(world);
+    let mut left: std::collections::BTreeMap<SimId, u64> = journeys.records.iter()
+        .filter(|(id, record)| !party.contains(*id)
+            && ambition_platformer2d_actor::body::follow::followed(&record.place).is_none())
+        .map(|(id, _)| (id.clone(), ticks))
+        .collect();
+    for _ in 0..JUMP_STEPS {
+        let mut steps = dormant_steps(world, state, &|id| left.contains_key(id));
+        if steps.is_empty() {
             return;
+        }
+        for (id, step) in &mut steps {
+            match step {
+                Step::Walk { next, row } => {
+                    let leg = world.resource::<Journeys>().records.get(id).and_then(|record| record.dormant.as_ref());
+                    let (Some(leg), Some(time)) = (leg.filter(|leg| !leg.done()), left.get_mut(id)) else {
+                        left.remove(id);
+                        continue;
+                    };
+                    let walked = (leg.ticks - leg.walked).min(*time);
+                    *time -= walked;
+                    *next = leg.walked + walked;
+                    *row = (*next == leg.ticks).then(|| (leg.room.clone(), leg.to)).or_else(|| row.take());
+                    if *next < leg.ticks {
+                        left.remove(id);
+                    }
+                }
+                // A shut way stays shut, and a live body walks for itself.
+                Step::Wait(_) | Step::Enter { .. } | Step::Arrive { .. } | Step::End(_) => {
+                    left.remove(id);
+                }
+                Step::Rebind(_) | Step::Begin(_) | Step::Cross { .. } => {}
+            }
+        }
+        for (id, step) in steps {
+            apply(world, &id, step);
+        }
+    }
+}
+
+/// The next step of each traveler that no live body carries, for those that
+/// `moves` names.
+fn dormant_steps(
+    world: &mut World,
+    state: &mut bevy::ecs::system::SystemState<DormantReads<'static, 'static>>,
+    moves: &dyn Fn(&SimId) -> bool,
+) -> Vec<(SimId, Step)> {
+    if world.get_resource::<Journeys>().is_none_or(|journeys| journeys.records.is_empty()) {
+        return Vec::new();
+    }
+    {
+        let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
+            return Vec::new();
         };
-        let Some(occurrences) = occurrences else { return };
+        let Some(occurrences) = occurrences else { return Vec::new() };
         // A pinned destination will create its travelers at the selected
         // positions. Keep their legs there until publication or withdrawal.
         // Other rooms continue to run, including during peer preparation.
@@ -132,7 +215,7 @@ pub fn advance_dormant_journeys(world: &mut World, state: &mut bevy::ecs::system
         };
         let mut steps = Vec::new();
         for (id, record) in &journeys.records {
-            if live.contains(id) {
+            if live.contains(id) || !moves(id) {
                 continue;
             }
             let follow = ambition_platformer2d_actor::body::follow::followed(&record.place)
@@ -158,9 +241,6 @@ pub fn advance_dormant_journeys(world: &mut World, state: &mut bevy::ecs::system
             }
         }
         steps
-    };
-    for (sim_id, step) in steps {
-        apply(world, &sim_id, step);
     }
 }
 

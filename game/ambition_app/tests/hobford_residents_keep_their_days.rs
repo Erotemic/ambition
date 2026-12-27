@@ -74,7 +74,7 @@ fn the_lower_street_and_mill_workers_go_home_after_dark() {
 #[test]
 fn purl_mends_at_her_stall_thanks_kit_and_sups_at_the_inn() {
     keeps("hobford_downtown", "npc_hobford_purl", 9.0, "opened_stall", "@hobford_tailor_workshop");
-    keeps("hobford_downtown", "npc_hobford_purl", 12.5, "thanked_kit", "@kit_repair_pickup");
+    keeps("hobford_downtown", "npc_hobford_purl", 11.0, "thanked_kit", "@kit_repair_pickup");
     keeps("hobford_downtown", "npc_hobford_purl", 18.0, "supper", "@inn_common_arrival");
 }
 
@@ -96,7 +96,7 @@ fn temper_keeps_his_counter_and_spends_the_evening_at_the_inn() {
 fn mutton_keeps_his_flock_brings_purl_the_wool_and_goes_home_to_his_bothy() {
     keeps("intro_high_meadow", "npc_valley_shepherd", 6.0, "counted_the_flock", "@meadow_flock");
     keeps("intro_high_meadow", "npc_valley_shepherd", 9.0, "wool_to_purl", "@hobford_tailor_workshop");
-    keeps("intro_high_meadow", "npc_valley_shepherd", 18.0, "by_the_inn_door", "@inn_common_arrival");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 17.0, "by_the_inn_door", "@inn_common_arrival");
     keeps("intro_high_meadow", "npc_valley_shepherd", 20.2, "home_to_the_bothy", "@bothy_hearth");
     keeps("intro_high_meadow", "npc_valley_shepherd", 22.0, "slept", "@bothy_hearth");
 }
@@ -176,13 +176,13 @@ fn scout_overhears_sir_cumference_ask_temper_for_a_laser_sword() {
     panic!("Scout did not overhear Sir Cumference and Temper: {heard:?}");
 }
 
-/// Mutton comes to the inn's door at six (`shepherd_day`), where he can see
+/// Mutton comes to the inn's door before six (`shepherd_day`), where he can see
 /// the sky; Tallow at her counter points out one of his cloud sheep
 /// (`hobford_one_of_yours`).
 #[test]
 fn scout_overhears_tallow_and_mutton_watch_a_cloud_sheep() {
     use ambition_app::AmbitionSim as _;
-    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_plough").with_start_hour(17.5))
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_plough").with_start_hour(16.2))
         .expect("the room boots");
     sim.step_n(base(), 10);
     let mut heard: Vec<String> = Vec::new();

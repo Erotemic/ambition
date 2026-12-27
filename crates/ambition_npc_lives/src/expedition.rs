@@ -213,6 +213,15 @@ impl Commitment {
     }
 }
 
+/// The bodies that are out with a party. The party has its own deadlines.
+pub fn travelers(world: &World) -> BTreeSet<SimId> {
+    world.get_resource::<LifeLedger>().into_iter()
+        .flat_map(|ledger| ledger.expeditions.0.values())
+        .filter(|trip| trip.active() && trip.phase != Phase::Finishing)
+        .flat_map(|trip| trip.party.iter().map(|member| SimId::from_snapshot(member.occurrence.clone())))
+        .collect()
+}
+
 impl ExpeditionLog {
     pub(crate) fn waiting(&self, name: &str, id: &SimId) -> bool {
         self.0.get(name).is_some_and(|trip| {

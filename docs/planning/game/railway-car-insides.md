@@ -32,11 +32,14 @@ So down and jump on the roof drops you in front of the train, onto the station p
 In `coach`: make each pane a hole. Set its alpha to about 0.15 of the glass colour and remove the painted hill. Keep the frame, the middle bar, the blind and one
 weak streak of reflection. The backdrop and the land then show and move past.
 
-In `coach_outside`: make each pane, and the panes of the two doors, a warm tint with an alpha of about 0.35 (tune). Remove the painted seats. The passengers and the lamps of the
+In `coach_outside`: make each pane a warm tint with an alpha of about 0.35 (tune). Remove the painted seats. The passengers and the lamps of the
 cutaway show through it, because actors in a closed car are drawn just behind the cover.
 
 Look at both in the 2D and the perspective view, by day and by night. If the perspective view cuts a pale pixel out or draws it opaque, use a full hole and draw only the
-streak. Publish `frontier_line_coach_1`, `_2` and their two `_outside` sheets. The Night Mail uses the same coach. Look also at `frontier_belt_passenger` (the parked coach) for the same fault.
+streak. In `coach_outside` also remove the door at each end ("A door at each end"), and carry the wall, the belt rail and a panel on in its place: a door that is only paint
+looks like a way in. Look at the box cars' outsides (`loading_car_outside`) for the same.
+
+Publish `frontier_line_coach_1`, `_2` and their two `_outside` sheets. The Night Mail uses the same coach. Look also at `frontier_belt_passenger` (the parked coach) for the same fault.
 
 ## Step 2: the cabin
 
@@ -107,7 +110,7 @@ In a small room with one moving coach (420 px/s) over a track:
 **Done when** they pass, and a ride from Frontier Siding is filmed: board, walk through both coaches with the land moving in the windows, climb to the roof, drop in
 front of the train at a station.
 
-## For Jon, not blocking
+## Decided
 
-The near wall has a door drawn at each end, facing the player. The plan goes in by the ends of the car only. Those doors could also work: stand in front of one while the train waits and press Up. If
-not, draw panels in their place, so that they do not look like a way in.
+The near wall has a door drawn at each end, facing the player. Those doors do not work, and a car does not get one (Jon, 2026-12-26: "there could be cases where those
+doors work. I don't think the train cars are one of them."). Step 1 takes them out of the picture. Another building can have a door that faces the player.

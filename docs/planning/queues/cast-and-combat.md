@@ -78,6 +78,18 @@ and modules.
    walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
 10. **[Show Wolfenstein's head in the chase](../game/wolfenstein-fight-and-aura.md#f8-his-face-is-off-the-picture-in-the-chase-open).** (Jon, 2026-12-26.)
    His face stays outside the picture, and only the blue spirits are in it. Do it before item 9: both write the throne room.
+11. **A harmless body can be killed again. Small: do it first.** (Jon, 2026-12-26: "I can't seem to kill" a Dune Strandbeest.) Since `0bc079e270`
+   (2026-12-25) nothing the player does can hurt it. Read from source; 97%.
+   - A peaceful body is a `CombatStanding::Bystander`: a hit gives a flash and a bark, and no damage. Three hits made it hostile, and then it took damage. That
+     commit rightly stopped a body with no attack from getting a fighter's policy, so it never turns hostile, and so it never takes damage.
+   - It is so for each character with no attack, no harmful touch and no `provoked_profile`: the three strandbeests, the hens, sheep, cows, rabbits, camels, the house dogs and more
+     (about 160 rows, about 60 of them placed outside the Halls).
+   - Do not undo the commit. Give `CombatStanding::of` (`ambition_combat/src/components/actors.rs`) the body's `ActorAggression::provoked()`, and add a standing
+     `Harmed` for a peaceful body that is past its strike threshold: `takes_damage` is true, `is_combatant` is false. The strikes are counted already, before
+     the exit for a body with no policy (`body/aggression.rs`). It stays peaceful, keeps its brain and does not chase. A `Passive` body stays unhurt.
+   - Callers: `body/damage/actor_hit.rs` (the damage gate) and `body/actors/update.rs`. Correct the comment on `Bystander`.
+   - Test: three hits, then `max_health` more, kill a `strandbeest_dune`; it never turns hostile; it stays dead by its respawn policy; two hits do no damage. Do the
+     same with a player on its back: he gets off and is not hurt.
 
 Then take a new fight from the owners' pages, or ask.
 

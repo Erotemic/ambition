@@ -108,6 +108,7 @@
     "business_patent_front": (),
     "business_hotel_front": (),
     "business_stair_rail": (),
+    "business_stair_shaft": (backdrop: true),
     "business_patent_drawers": (),
     "business_patent_court_wall": (),
     "business_patent_bench": (),

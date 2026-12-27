@@ -44,13 +44,20 @@ def entity(etype, x, y, w, h, **fields) -> str:
     return f'( type: "{etype}", px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}], fields: ( {field_text} ) ),'
 
 
+def _exact(y):
+    """A top between two rows of cells stays a surface of its own, with no
+    colour: the art draws it. As cells it rounded up, and a body stood as much
+    as 14 over the picture."""
+    return {"color": "#00000000"} if y % 16 else {}
+
+
 def solid(name, x, y, w, h):
-    return entity("Solid", x, y, w, h, name=name)
+    return entity("Solid", x, y, w, h, name=name, **_exact(y))
 
 
 def ledge(name, x, y, w):
     """A one-way platform whose top is at `y`."""
-    return entity("OneWayPlatform", x, y, w, 16, name=name)
+    return entity("OneWayPlatform", x, y, w, 16, name=name, **_exact(y))
 
 
 def breakable_wall(id, x, y, w, h, look="", hp=3, name=None, **feedback):
@@ -158,7 +165,7 @@ def _without_superseded(rid, entities):
 
 
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None, paint=(), area=None, camera=None, view_lift=0):
+         parallax_theme=None, backdrop=None, paint=(), area=None, camera=None, view_lift=0):
     """The spec text of a room: its camera and title are added here.
 
     `area`: the room that this level is a part of, when several levels make
@@ -177,6 +184,10 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
 
     Set `parallax_theme` when the room uses a different terrain theme from
     its biome.
+
+    `backdrop`: the recipe of `room_themes.json` that stands behind the room,
+    when it is not that of the theme. An indoor room whose windows are openings
+    names what is outside here, and keeps its indoor theme.
     """
     world_x, world_y = at
     w, h = size
@@ -185,7 +196,7 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     if view_lift:
         cam["target_offset_y"] = -view_lift
     looks = "".join(f'\n    {key}: "{value}",' for key, value in (
-        ("biome", biome), ("parallax_theme", parallax_theme or biome), ("music_track", music)) if value)
+        ("biome", biome), ("parallax_theme", parallax_theme or biome), ("backdrop", backdrop), ("music_track", music)) if value)
     danger = "\n    dangerous: true," if dangerous else ""
     body = list(entities) + [entity("CameraZone", 0, 0, w, h, id=f"{rid}_camera", name=f"{rid}_camera", mode="Default", **cam)]
     if title:
@@ -228,11 +239,17 @@ def run(*args) -> tuple[int, str]:
 
 
 def ensure_world(world: Path, uid_offset: int) -> int:
-    """Scaffold the world file when it is not there yet."""
-    if world.exists():
-        return 0
-    code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
-    return code
+    """Scaffold the world file when it is not there yet, and let a ledge say
+    that the art draws it (`_exact`)."""
+    if not world.exists():
+        code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
+        if code:
+            return code
+    for surface in ("Solid", "OneWayPlatform"):
+        code, out = run("def", "update-entity", surface, str(world), "--add-field", "color:String:", "--in-place")
+        if code and "already" not in out:
+            return code
+    return 0
 
 
 def selected_rooms(argv=None) -> set[str] | None:

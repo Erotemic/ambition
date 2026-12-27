@@ -889,12 +889,17 @@ impl MovingPlatformState {
         }
     }
 
-    /// The way it goes along its path; while it waits, the way it leaves by.
-    pub fn path_heading(&self) -> Option<ae::Vec2> {
-        match &self.motion {
-            MovingPlatformMotion::Path { path, phase, .. } => Some(path.heading(*phase)),
-            _ => None,
-        }
+    /// The way it goes. While it stands, the way it came, and from `ready`
+    /// seconds before it leaves, the way it leaves by.
+    pub fn working_way(&self, ready: f64) -> Option<ae::Vec2> {
+        let MovingPlatformMotion::Path { path, phase, .. } = &self.motion else { return None };
+        Some(if self.last_delta != ae::Vec2::ZERO {
+            self.last_delta.normalize_or_zero()
+        } else if self.leaves_in(ready) {
+            path.heading(*phase)
+        } else {
+            path.arrival(*phase)
+        })
     }
 
     /// Whether it stands at a stop now and its timetable takes it away in

@@ -74,6 +74,7 @@ is the city's waltz, and it goes to the minor ending that the city cuts off. Jon
 
 Jon (2026-12-25): "you're dancing and having a good time, but you know the army's behind the door". A march in a major key
 was "triumphant", not sinister. In the usual mix the march must be heard, not only the waltz.
+Jon (2026-12-26): "Springtime's waltz is perfect. It was made for springtime." Do not change it or replace it.
 
 `world.set_region springtime war` puts the city's rooms in `war`. Nothing in the story does that yet.
 

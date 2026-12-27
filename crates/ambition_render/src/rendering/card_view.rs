@@ -167,8 +167,12 @@ pub const TURF_DEPTH: f32 = TERRAIN_DEPTH + 0.1;
 /// The back of the scenery props' band: in front of the turf, behind the
 /// portal line. A prop's place in the band is its 2D order.
 pub const SCENERY_DEPTH: f32 = TERRAIN_DEPTH + 0.15;
-/// Backdrop props: behind a vessel's back panel.
+/// The paint key of backdrop props: behind a vessel's back panel.
 pub const BACKDROP_DEPTH: f32 = -(VESSEL_DEPTH + 5.0);
+/// Where backdrop props stand: just behind the earth. A wall meets its floor at
+/// a line, and at [`BACKDROP_DEPTH`] the perspective drew its foot some pixels
+/// over the floor.
+const BACKDROP_PLANE: f32 = TERRAIN_DEPTH - 2.0 * EARTH_BEHIND_SKIN;
 /// Scale for 2D draw order inside a paint band.
 const BAND_ORDER_SCALE: f32 = 0.1;
 /// Leave space between room scenery and the play-plane body order.
@@ -1892,7 +1896,7 @@ fn scenery_depth(z: f32, front: f32) -> f32 {
     } else if z >= WORLD_Z_BLOCK {
         TURF_DEPTH
     } else {
-        BACKDROP_DEPTH
+        BACKDROP_PLANE
     }
 }
 
@@ -1999,6 +2003,8 @@ pub(super) fn realize_card_scenery(
             }
             continue;
         };
+        // A counter hides its clerk and not the player who walks past.
+        let between_bodies = subject.is_none() && gear.is_none() && super::world::is_between_bodies(global.translation().z);
         let (mut card_place, paint) = if let Some(depth) = art.4 {
             let place = global.compute_transform();
             let paint = physical_paint(depth.0, place.translation.z);
@@ -2011,11 +2017,15 @@ pub(super) fn realize_card_scenery(
                 sprite_span_place(&global.compute_transform(), frame.size.x, [start.plane, end.plane]),
                 CardPaintDepth((start.paint.0 + end.paint.0) * 0.5),
             )
-        } else if afterimage || cover {
+        } else if afterimage || cover || between_bodies {
             let place = global.compute_transform();
             let z = place.translation.z;
             let room = source_room(entity, &rooms, &parents);
-            let paint = depths.scene_paint_depth(z, room).unwrap_or_else(|| depths.scenery(z, room).paint);
+            let paint = depths.scene_paint_depth(z, room).unwrap_or_else(|| {
+                // No body is over it: it is over all of them.
+                let z = if between_bodies { ambition_platformer2d_core::config::WORLD_Z_PLAYER } else { z };
+                depths.scenery(z, room).paint
+            });
             (CardDepth::on_plane(PLAY_PLANE_Z).place(&place), paint)
         } else {
             let place = global.compute_transform();
@@ -2554,6 +2564,51 @@ mod tests {
         assert!(tie_spread < smallest_gap, "the tie {tie_spread} stays below the gap {smallest_gap}");
     }
 
+    /// A counter hides the clerk behind it and not the player before it, with a
+    /// player in the room and without one.
+    #[test]
+    fn a_counter_is_between_its_clerk_and_the_player() {
+        let mut app = App::new();
+        app.init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<FlatCardMaterial>>()
+            .init_resource::<Assets<TextureAtlasLayout>>()
+            .init_resource::<CardMeshes>()
+            .init_resource::<CardRootDepths>()
+            .add_systems(Update, (realize_card_bodies, realize_card_sprite_bodies, realize_card_scenery).chain());
+        let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
+        let sprite = |z: f32| {
+            let at = Vec3::new(0.0, 0.0, z);
+            (
+                Sprite { image: image.clone(), custom_size: Some(Vec2::new(16.0, 24.0)), ..default() },
+                Transform::from_translation(at),
+                GlobalTransform::from_translation(at),
+                InheritedVisibility::VISIBLE,
+            )
+        };
+        let counter = crate::rendering::world::over_actors_z();
+        app.world_mut().spawn((sprite(15.0), BoundFeatureKind::new(FeatureVisualKind::Actor, Vec2::new(16.0, 24.0))));
+        app.world_mut().spawn(sprite(counter)).insert(WorldSprite);
+        let player = app.world_mut().spawn((sprite(20.0), PlayerVisual)).id();
+        app.update();
+        let depths = |app: &mut App| {
+            let world = app.world_mut();
+            let shown = |visibility: &Visibility| *visibility != Visibility::Hidden;
+            let mut bodies: Vec<f32> = world.query_filtered::<(&CardPaintDepth, &Visibility), With<CardSpriteBody>>()
+                .iter(world).filter(|(_, visibility)| shown(visibility)).map(|(paint, _)| paint.0).collect();
+            bodies.sort_by(f32::total_cmp);
+            let counter = world.query_filtered::<(&CardPaintDepth, &Visibility), With<CardScenery>>()
+                .iter(world).find(|(_, visibility)| shown(visibility)).map(|(paint, _)| paint.0).expect("the counter is drawn");
+            (bodies, counter)
+        };
+        let (bodies, counter) = depths(&mut app);
+        assert!(bodies[0] < counter && counter < bodies[1], "{counter} in {bodies:?}");
+        app.world_mut().entity_mut(player).insert((Visibility::Hidden, InheritedVisibility::HIDDEN));
+        app.update();
+        let (bodies, counter) = depths(&mut app);
+        assert!(bodies.iter().all(|body| *body < counter), "{counter} over {bodies:?}");
+    }
+
     /// RV3: a room's props and its turf are cards at their 2D places, in the
     /// 2D view's order: a backdrop prop behind the cart's back panel, the
     /// turf in front of the block skin, a scenery prop in front of the turf
@@ -2623,10 +2678,9 @@ mod tests {
         let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
         assert!(near(depth(10.0), SCENERY_DEPTH), "scenery in its band: {}", depth(10.0));
         assert!(near(depth(20.0), CARD_BODY_STEP), "foreground plane: {}", depth(20.0));
-        assert!(near(depth(30.0), BACKDROP_DEPTH), "backdrop: {}", depth(30.0));
+        assert!(near(depth(30.0), BACKDROP_PLANE), "a wall stands where its floor is: {}", depth(30.0));
         assert!(near(depth(90.0), -120.0), "authored depth is the card's place: {}", depth(90.0));
         assert!(depth(40.0) >= TURF_DEPTH, "turf: {}", depth(40.0));
-        assert!(depth(30.0) < -VESSEL_DEPTH, "a backdrop is behind the cart's back panel");
         assert!(TERRAIN_DEPTH + 0.04 < depth(40.0) && depth(40.0) < depth(10.0) && depth(10.0) < PLAY_PLANE_Z,
             "skin, turf, scenery, then the portal line");
         assert_eq!(depth(70.0), 0.0);
@@ -2635,6 +2689,7 @@ mod tests {
         let paint_at = |world: &mut World, x| world.query_filtered::<(&Transform, &CardPaintDepth), With<CardScenery>>()
             .iter(world).find_map(|(place, paint)| (place.translation.x == x).then_some(paint.0)).unwrap();
         assert!(paint_at(world, 20.0) > body_paint_z(false, 1));
+        assert!(paint_at(world, 30.0) < -VESSEL_DEPTH, "a backdrop is painted behind the cart's back panel");
         assert!(paint_at(world, 70.0) < body_paint_z(false, 0));
         let front_effect = paint_at(world, 80.0);
         assert!(body_paint_z(false, 0) < front_effect && front_effect < body_paint_z(false, 1));

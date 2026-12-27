@@ -268,6 +268,11 @@ where
         "derived.seat_offers",
         "rebuilt each tick from the chairs and the seats in reach, just before the Interact selection reads it",
     );
+    registrar.declare_rollback_derived_resource::<ambition_platformer2d_interaction::AwaitedTalks>(
+        OWNER,
+        "derived.awaited_talks",
+        "written from the woken sleepers and taken by the interaction in the same tick",
+    );
     registrar.declare_rollback_derived_resource::<ambition_platformer2d_interaction::InteractSelection>(
         OWNER,
         "derived.interact_selection",

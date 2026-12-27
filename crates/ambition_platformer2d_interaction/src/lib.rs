@@ -366,6 +366,13 @@ impl InteractSelection {
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct SeatOffers(pub std::collections::HashMap<Entity, SeatOffer>);
 
+/// The talks that start this tick with no press of their own, by the body that
+/// starts each: the press woke a sleeper, who is up now. The sleepers' owner
+/// writes them just before the interaction executes, which takes them; a talk
+/// that is refused there does not open.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct AwaitedTalks(pub std::collections::HashMap<Entity, Entity>);
+
 /// One body's offer from the seats.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SeatOffer {

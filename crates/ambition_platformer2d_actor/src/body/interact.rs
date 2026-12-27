@@ -353,7 +353,7 @@ pub fn interact_ecs_actors_and_switches(
     // The live rooms with their specs: a door the body stands in is nearer
     // than a body to talk to, or not.
     // And the tick, which dates a talk in the talker's room.
-    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, geometry, cast): (
+    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, awaited, geometry, cast): (
         MessageWriter<SwitchActivated>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<&ambition_characters::control::DrivingParticipant>,
@@ -362,6 +362,8 @@ pub fn interact_ecs_actors_and_switches(
         MessageWriter<ambition_platformer2d_interaction::ActivationCommitted>,
         // What each body's press is selected for, at the input cut.
         Option<Res<ambition_platformer2d_interaction::InteractSelection>>,
+        // The talks an earlier press waits for, whose sleeper is up now.
+        Option<ResMut<ambition_platformer2d_interaction::AwaitedTalks>>,
         // The openings that cut a body: a switch is touched by its admitted
         // material, as the selection had it.
         Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
@@ -385,8 +387,10 @@ pub fn interact_ecs_actors_and_switches(
         subjects.extend(primary.iter().next());
     }
     let mut talk_opened = false;
+    let awaited = awaited.filter(|awaited| !awaited.0.is_empty()).map(|mut awaited| std::mem::take(&mut awaited.0)).unwrap_or_default();
     for subject in subjects {
-        if !acting.buffered_interact(subject) {
+        let awaited = awaited.get(&subject).copied();
+        if awaited.is_none() && !acting.buffered_interact(subject) {
             continue;
         }
         let Ok((subject_kin, subject_step, subject_frame, subject_id)) = bodies.get(subject) else {
@@ -430,7 +434,7 @@ pub fn interact_ecs_actors_and_switches(
         // body: a body's press is selected for one operation, so nothing else
         // of this body's is to be tried.
         if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression),
-        )) = selected_target(InteractOperation::Talk).filter(|_| !talk_opened).and_then(|entity| actors.get(entity).ok())
+        )) = awaited.or_else(|| selected_target(InteractOperation::Talk)).filter(|_| !talk_opened).and_then(|entity| actors.get(entity).ok())
         {
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
@@ -542,6 +546,10 @@ pub fn interact_ecs_actors_and_switches(
             // One conversation is open at a time, so no other body can open one
             // on this tick; another seat's switch press is still served.
             talk_opened = true;
+            continue;
+        }
+        // An awaited talk is not a press: with no talk to open it does nothing.
+        if awaited.is_some() {
             continue;
         }
         if let Some(switch_entity) = selected_target(InteractOperation::Activate) {

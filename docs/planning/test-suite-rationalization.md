@@ -614,6 +614,13 @@ Do not remove `messages_nothing_reads`, `measure_id_prefixes_spelled_twice`,
 `measure_unreferenced_workspace_dependencies`. No script calls them either, but
 their tests check the real tree.
 
+### Step 5: the tests inside the crates
+
+13 crates have 6,103 unit and demo tests. The [worklist](test-consolidation-worklist.md) names 601 to delete, join or move
+down, crate by crate, with what still covers each. Start with the 312 at 85% or more: 11,200 lines.
+The largest are a second fight simulator that only six tests use (1,208 lines), the seventeen choreography tests of one fighter (682), two
+ignored Mary-O level runs that a fixture course replaced (686), and the per-fighter files of `ambition_content`.
+
 ## Next
 
 1. One feature's feel (one item, one character, one scene), and content that

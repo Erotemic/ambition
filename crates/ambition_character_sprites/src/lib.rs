@@ -10,7 +10,7 @@ mod attack_hitbox;
 mod posed_body;
 
 pub use anim::{
-    ActorAnimState, FighterClipFacts, GuardBreakBeat, MotionSpeeds, Recoil, body_state_clip, extent_along, recovery_clip,
+    ActorAnimState, FighterClipFacts, GuardBreakBeat, MotionSpeeds, Recoil, body_state_clip, ledge_getup_clip, extent_along, recovery_clip,
     pick_actor_anim, pick_player_anim, reaction_beat_for_clip,
 };
 pub use attack_hitbox::{

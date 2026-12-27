@@ -575,7 +575,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 621 -> 622: A body's intent (`ActorControl`) holds its verbs as three sets of bits
 // (`verbs`) in place of 24 flags, and carries each edge of a button that a person
 // presses.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 622;
+// 622 -> 623: A ledge hang holds the way it still has to settle (`offset`) and the
+// getup that was asked for (`queued`); a getup may be a `Vault`. The ledge rules
+// hold their vault, delays, times and reaches, and the tuning holds
+// `wall_climb_deadzone`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 623;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

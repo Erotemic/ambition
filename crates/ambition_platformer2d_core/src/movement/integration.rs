@@ -2195,7 +2195,7 @@ pub(super) fn apply_wall_abilities_clusters(
     // the ground stands. (A climber faces away from its wall, below.)
     let faces_the_wall =
         kinematics.facing == kinematics.material.project_facing(-wall.wall_normal_x, frame.side());
-    if ground.on_ground && !(abilities.abilities.wall_climb && local_stick.y < -0.25 && faces_the_wall) {
+    if ground.on_ground && !(abilities.abilities.wall_climb && local_stick.y < -tuning.locomotion.wall_climb_deadzone && faces_the_wall) {
         return;
     }
     let pressing_into_wall =
@@ -2206,7 +2206,7 @@ pub(super) fn apply_wall_abilities_clusters(
     let held_by_a_climb = abilities.abilities.wall_climb
         && (was_clinging || ground.on_ground)
         && local_stick.x.abs() <= 0.1
-        && local_stick.y.abs() > 0.25;
+        && local_stick.y.abs() > tuning.locomotion.wall_climb_deadzone;
     if !pressing_into_wall && !held_by_a_climb {
         return;
     }
@@ -2216,7 +2216,7 @@ pub(super) fn apply_wall_abilities_clusters(
     if facing != 0.0 {
         kinematics.facing = facing;
     }
-    if abilities.abilities.wall_climb && local_stick.y.abs() > 0.25 {
+    if abilities.abilities.wall_climb && local_stick.y.abs() > tuning.locomotion.wall_climb_deadzone {
         state.wall_hold = crate::WallHold::Climbing;
         let along_down = kinematics.vel.dot(basis.down);
         kinematics.vel +=

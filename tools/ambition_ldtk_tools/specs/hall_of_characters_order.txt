@@ -78,6 +78,7 @@ npc_ninja_morinu
 
 [Scientists]
 npc_charley_beagle_svg
+npc_carmen_canary
 npc_niels_boar
 npc_vera_ruin
 npc_carl_stargan
@@ -729,6 +730,10 @@ npc_pirate_cutlass_viper
 npc_pirate_heavy_iron_mary
 npc_pirate_heavy_broadside_bess
 npc_pirate_heavy_salt_annet
+npc_rival_captain
+npc_rival_deckhand
+npc_rival_deckhand_blue
+npc_rival_deckhand_tiger
 stochastic_parrot
 npc_burning_flying_shark
 

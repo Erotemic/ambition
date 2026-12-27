@@ -1,0 +1,27 @@
+(
+    characters: {
+        // A blue prawn of the same crew, with a frying pan for a hat.
+        "npc_rival_deckhand_blue": (
+            display_name: "Skillet Sue",
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_deckhand_blue_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(160.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 118.0, move_style: Walk)),
+            named_autonomous_profile: Some("rival_deckhand"),
+            max_health: Some(4),
+            tags: ["pirate", "prawn", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice"), tell: Some("enemy.pirate_viper.tell")),
+            hall_dialogue_id: Some("hall_npc_rival_deckhand_blue"),
+            barks: (
+                on_hit: ["Ow, me feelers!", "That dented it!"],
+                provoked: ["Into the pot with ye!"],
+                hall: ["It's a hat. It was a pan. It's the same amount of trouble."],
+            ),
+        ),
+    },
+)

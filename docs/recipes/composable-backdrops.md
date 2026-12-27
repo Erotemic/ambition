@@ -577,6 +577,12 @@ The existing Cove and Forest recipes remain compatible with their own palettes.
 
 Publish the twelve new source cards, not the recipe IDs.
 
+The rooms in the air have a morning sky (`voyage_high_sky`) in place of the
+evening sea. `pirate_high_sea` puts the tops of clouds under a ship that flies
+(`voyage_cloud_floor`, `voyage_cloud_race`), and it repeats in a `sky_scroll`
+room. `pirate_parrot_isle` puts green islands and a lagoon behind the beach
+(`voyage_far_isles`, `voyage_lagoon`).
+
 ### Gate Authority: civic and transit scenery
 
 The legacy `authority` sky and all composable Authority skies are gate-free.

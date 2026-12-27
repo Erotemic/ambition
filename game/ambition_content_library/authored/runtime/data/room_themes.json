@@ -3400,6 +3400,26 @@
         "foreground": "none"
       }
     },
+    "pirate_high_sea": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "voyage_high_sky",
+        "far_backplate": "voyage_cloud_floor",
+        "near_background": "voyage_cloud_race",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_parrot_isle": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "voyage_high_sky",
+        "far_backplate": "voyage_far_isles",
+        "near_background": "voyage_lagoon",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "pirate_open_sea": {
       "base": "pirate_port",
       "layers": {

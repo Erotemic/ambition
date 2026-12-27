@@ -469,7 +469,8 @@ fn sweep(at: ae::Vec2, width: f32, flying: bool, it: &mut Itinerary) -> Autopilo
         return AutopilotOrder::Press(ControlFrame { buttons: ControlButtons::NONE.press(ControlButton::UTILITY), ..ControlFrame::default() });
     }
     let end = 4.0 * CROSS_INSET;
-    let turn = if it.sweep.west { at.x < end } else { at.x > width - end };
+    // Turn at the end of the room, or at what no height goes over.
+    let turn = it.sweep.lift > SWEEP_LIFT_MAX || if it.sweep.west { at.x < end } else { at.x > width - end };
     if turn {
         eprintln!("[autoplay] sweep reached x={:.0} frame={}", at.x, it.frames);
         it.sweep = Sweep { west: !it.sweep.west, last_x: at.x, ..Sweep::default() };
@@ -480,7 +481,7 @@ fn sweep(at: ae::Vec2, width: f32, flying: bool, it: &mut Itinerary) -> Autopilo
     run.last_x = at.x;
     if run.held_frames > SWEEP_HELD_FRAMES {
         run.held_frames = 0;
-        run.lift = (run.lift + SWEEP_LIFT) % (SWEEP_LIFT_MAX + SWEEP_LIFT);
+        run.lift += SWEEP_LIFT;
     }
     let height = it.arrival.y - run.lift;
     AutopilotOrder::Press(ControlFrame {

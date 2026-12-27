@@ -7988,6 +7988,41 @@ Hostile Takeover: Sign here.
 -> What does it say?
     Hostile Takeover: It says you signed.
 ===
+title: hall_npc_carmen_canary
+---
+Cam: Stop there. No, half a step back. You've got a plinth growing out of your head.
+-> Are you filming me?
+    Cam: I'm filming the plinth.
+-> What do you shoot?
+    Cam: Birds, mostly. The ones that don't rent.
+===
+title: hall_npc_rival_captain
+---
+Thermidor: You stand before Commodore Thermidor the Thrice-Boiled, Terror of the Nine Soups!
+-> Thrice?
+    Thermidor: The first time, I was asleep. The second time, I was curious.
+    Thermidor: The third time, I'd left my hat in there.
+-> Nice bib.
+    Thermidor: It was my size. That's what worried me.
+===
+title: hall_npc_rival_deckhand
+---
+Percy: I was the soup of the day. I left before lunch.
+-> And the saucepan?
+    Percy: Mine by rights. I'd done all the work in it.
+===
+title: hall_npc_rival_deckhand_blue
+---
+Sue: Touch the pan and you'll wear it.
+-> I like the pan.
+    Sue: ...It's non-stick.
+===
+title: hall_npc_rival_deckhand_tiger
+---
+Cole: Best hat on the ship, this. Lets the thoughts drain.
+-> Which thoughts?
+    Cole: Couldn't tell you.
+===
 title: hall_npc_jean
 ---
 Jean: Hello, love! Come round the front, I can't see you down there.

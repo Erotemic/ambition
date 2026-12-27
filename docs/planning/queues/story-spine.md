@@ -20,6 +20,9 @@ keep their cursors. A milestone is a declared fact that they share.
    `scripts/dev/act_zero_walk.sh`.
 7. (Taken 2026-12-26, toothbrush session.) **[A character that leads you keeps your pace](../engine/leading-the-player.md).** (Jon, 2026-12-26.) Fia walks at one fifth of
    Scout's speed. Start with step 1.
+8. **[Repair the days of residents, then use them in more towns](../engine/resident-days-review.md).** (Jon, 2026-12-26.) Some visits
+   cannot happen, beds fail after midnight, and most residents stand still. Do
+   the steps in order. Read from source; not run.
 
 ## Acceptance
 

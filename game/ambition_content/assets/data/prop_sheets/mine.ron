@@ -3,6 +3,8 @@
     "mine_seam_wall": (),
     "mine_tunnel": (),
     "mine_headframe": (),
+    "mine_stair_house": (),
+    "mine_stair_door": (),
     "mine_hopper": (),
     "mine_rail": (),
     "mine_rack": (),

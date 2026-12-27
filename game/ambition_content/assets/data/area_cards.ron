@@ -72,6 +72,9 @@
         "pirate_customs_cellars", "pirate_wreckers_reef", "pirate_lighthouse_point",
     ]),
     (name: "Pirate Cove", subtitle: Some("Pirates and Ninjas"), rooms: ["pirate_cove", "pirate_sky_lookout"]),
+    (name: "The Thrasher", subtitle: Some("She is meant to be on fire"), rooms: ["pvn_voyage_ship"]),
+    (name: "Parrot Island", subtitle: Some("Everything here has been said before"), rooms: ["pvn_voyage_isle"]),
+    (name: "The Commodore's Ship", subtitle: Some("Nobody here is on the menu"), rooms: ["pvn_voyage_rival"]),
     (name: "Ninja Village", subtitle: Some("Pirates and Ninjas"), rooms: ["ninja_*"]),
 
     // ---- the Evil dimension ----

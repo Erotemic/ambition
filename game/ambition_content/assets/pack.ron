@@ -407,6 +407,7 @@
         (path: "data/characters/npc_capital_vendor.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_carl_runga.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_carl_stargan.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_carmen_canary.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_castle_dunmore.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_castle_hargreave.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_castle_osgood.ron", schema: "character_catalog", version: 2),
@@ -867,6 +868,10 @@
         (path: "data/characters/npc_raptor_stalker.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_richard_duckling.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_riffle_alien.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_rival_captain.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_rival_deckhand.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_rival_deckhand_blue.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_rival_deckhand_tiger.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_robot_beacon.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_robot_bolt.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_robot_bolt_booties.ron", schema: "character_catalog", version: 2),
@@ -927,6 +932,7 @@
         (path: "data/characters/npc_supreme_leader.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_sybil.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_synthetic_friend.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_tavern_television.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_tech_bro_disruptor.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_toad_theo.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_tower_bankole.ron", schema: "character_catalog", version: 2),
@@ -1151,6 +1157,7 @@
         (path: "data/cutscenes/boss_stage.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/gnu_ton.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/story.ron", schema: "cutscene_library", version: 1),
+        (path: "data/cutscenes/voyage.ron", schema: "cutscene_library", version: 1),
         // ⭐⭐ EVERY MOVE TABLE THIS PROVIDER AUTHORS IS CONTENT, NOT CODE
         // (fast-iteration I2, step 5). No `authored/*.rs` and no robot lineage
         // code compiles a moveset into the host any more;
@@ -1285,6 +1292,7 @@
         (path: "data/movesets/mites.ron", schema: "moveset", version: 1),
         (path: "data/movesets/gnu_ton_apples.ron", schema: "moveset", version: 1),
         (path: "data/movesets/pirate_heavies.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/rival_crew.ron", schema: "moveset", version: 1),
         (path: "data/movesets/long_weapons.ron", schema: "moveset", version: 1),
         (path: "data/movesets/pirate_cutlasses.ron", schema: "moveset", version: 1),
         // A character's platform-fighter facet: what it is on a Smash stage where
@@ -1411,6 +1419,7 @@
         (path: "data/prop_sheets/various.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/vegetation.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/village.ron", schema: "prop_sheets", version: 1),
+        (path: "data/prop_sheets/voyage.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/weather.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/western.ron", schema: "prop_sheets", version: 1),
         (path: "data/prop_sheets/well.ron", schema: "prop_sheets", version: 1),
@@ -1452,6 +1461,7 @@
         (path: "dialogue/sandbox/military_tower.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/ninja_village.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/comet.yarn", schema: "yarn_dialogue", version: 1),
+        (path: "dialogue/sandbox/voyage.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/eureka.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/castle_godwin.yarn", schema: "yarn_dialogue", version: 1),
         (path: "dialogue/sandbox/primeval.yarn", schema: "yarn_dialogue", version: 1),

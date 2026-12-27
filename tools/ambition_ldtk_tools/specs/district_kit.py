@@ -144,6 +144,66 @@ def paint_text(paints) -> str:
     return f"\n    intgrid: (paint: [\n        {rows},\n    ]),"
 
 
+#: The box of a corbel (`shelf_corbels.py`), and how far it goes up behind the
+#: ledge.
+CORBEL_W, CORBEL_H, CORBEL_UP = 20, 27, 7
+
+
+def _bare_ledges(entities, only=None):
+    """The ledges that nothing holds, as (x, y, w, h), and the room's solids: no
+    solid touches the ledge, no prop comes to it from below or from the side,
+    and no `supports` box has it."""
+    import re
+
+    boxes = [(m[1], *(int(m[i]) for i in range(2, 6)), line)
+             for line in entities for m in [re.search(r'type: "(\w+)", px: \[(-?\d+), (-?\d+)\], size: \[(\d+), (\d+)\]', line)] if m]
+
+    def holds(kind, x, y, w, h, ledge_box):
+        lx, ly, lw, lh = ledge_box
+        if not (x < lx + lw + 4 and lx - 4 < x + w and y < ly + lh + 4 and ly - 4 < y + h):
+            return False
+        if kind in ("Solid", "Supports"):
+            return True
+        behind = x <= lx + 4 and x + w >= lx + lw - 4 and y <= ly - 20 and y + h >= ly + 40
+        return kind == "Prop" and not behind and y + h > ly + lh + 8
+
+    bare = []
+    for kind, x, y, w, h, line in boxes:
+        name = re.search(r'name: "([^"]*)"', line)
+        if kind != "OneWayPlatform" or only is not None and (not name or name[1] not in only):
+            continue
+        # The room's art draws a clear one, and what holds it.
+        if '"#00000000"' in line:
+            continue
+        if not any(holds(k, *box, (x, y, w, h)) for k, *box, other in boxes if other is not line):
+            bare.append((x, y, w, h))
+    return bare, [box[1:5] for box in boxes if box[0] == "Solid"]
+
+
+def held(entities, look, *, only=None):
+    """`entities`, with two corbels of `look` ("oak", "stone" or "steel") under
+    each ledge that nothing holds. Use it for a room with a wall behind its
+    ledges. `only`: the names of the ledges to look at."""
+    out = []
+    for x, y, w, _h in _bare_ledges(entities, only)[0]:
+        inset = 10 if w < 160 else 22
+        out += [prop(f"corbel {at} {y}", f"shelf_corbel_{look}", at, y + CORBEL_UP, CORBEL_W, CORBEL_H, draw="Structure")
+                for at in (x + inset, x + w - inset - CORBEL_W)]
+    return [*out, *entities]
+
+
+def posted(entities, *, only=None):
+    """`entities`, with posts (`supports`) from each ledge that nothing holds
+    down to the ground under it: for a room with no wall behind its ledges."""
+    bare, solids = _bare_ledges(entities, only)
+    out = []
+    for x, y, w, h in bare:
+        grounds = [sy for sx, sy, sw, _sh in solids if sy > y + h and sx < x + w and x < sx + sw]
+        if grounds:
+            out.append(supports(x, y, w, min(grounds) - y, rails=False))
+    return [*entities, *out]
+
+
 def _without_superseded(rid, entities):
     """`entities` less the decorative props that the room's spatial scenery
     replaces (`ambition_ldtk_tools.scenery`, the `replaces` of its row)."""
@@ -239,12 +299,16 @@ def run(*args) -> tuple[int, str]:
 
 
 def ensure_world(world: Path, uid_offset: int) -> int:
-    """Scaffold the world file when it is not there yet, and let a ledge say
-    that the art draws it (`_exact`)."""
+    """Scaffold the world file when it is not there yet."""
     if not world.exists():
         code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
         if code:
             return code
+    return 0
+
+
+def _let_the_art_draw_ledges(world: Path) -> int:
+    """Give the surfaces of `world` the field that says so (`_exact`)."""
     for surface in ("Solid", "OneWayPlatform"):
         code, out = run("def", "update-entity", surface, str(world), "--add-field", "color:String:", "--in-place")
         if code and "already" not in out:
@@ -304,6 +368,9 @@ def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, over
         print("  keep an edit: `python -m ambition_ldtk_tools level ownership adopt <level> --ldtk <world>`", file=sys.stderr)
         print("  discard it: run the generator with --overwrite-hand-edits", file=sys.stderr)
         return 1
+    if any("#00000000" in texts[path] for path in specs):
+        if code := _let_the_art_draw_ledges(world):
+            return code
     for path in specs:
         if level_ids[path] in owned:
             print(f"skip {level_ids[path]}: LDtk-owned ({generated_record.record_path(world).name})")

@@ -1,0 +1,27 @@
+(
+    characters: {
+        // A prawn of the crew of Commodore Thermidor. The pot on its head was meant for it.
+        "npc_rival_deckhand": (
+            display_name: "Potluck Percy",
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_deckhand_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(152.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 118.0, move_style: Walk)),
+            named_autonomous_profile: Some("rival_deckhand"),
+            max_health: Some(4),
+            tags: ["pirate", "prawn", "enemy"],
+            cues: (notice: Some("enemy.pirate.notice"), tell: Some("enemy.pirate_viper.tell")),
+            hall_dialogue_id: Some("hall_npc_rival_deckhand"),
+            barks: (
+                on_hit: ["Off my deck!", "My pot!"],
+                provoked: ["Into the pot with ye!"],
+                hall: ["I was the soup of the day. I left before lunch."],
+            ),
+        ),
+    },
+)

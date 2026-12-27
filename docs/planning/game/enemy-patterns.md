@@ -587,6 +587,48 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
 ```
 
+## Commodore Thermidor and his prawns
+
+Thermidor (`npc_rival_captain`) is the lobster who boards Roo's ship in
+[the Voyage of the Beagle](voyage-of-the-beagle.md). He is a `MeleeBrute`
+with two attacks. `movesets/rival_crew.ron` has both.
+
+- **Three Courses** (his running attack, so he serves it when he arrives):
+  the claw goes back beside his ear and snaps; the anchor drags behind him
+  and goes round low; the anchor waits over his hat and comes down into the
+  deck. The warnings are 0.52, 0.64 and 0.76 s. After the first two he is
+  open for 0.46 s, and after the last for 0.96 s, while he pulls at the
+  anchor. Step back from the claw and the cleave, and jump the sweep.
+- **Full Astern** (his standing attack, for a foe who is still within about
+  107 px): he sits and coils for 0.88 s, then goes about 205 px along the
+  deck tail first. After it he is dizzy for 1.18 s. Jump over him.
+
+Until the last strike of each attack is over he has armor: a hit hurts him,
+but it does not stop him, and he is drawn pale. When his colour comes back,
+he is open.
+
+Do not give him the `Fighter` brain. It was tried. `WorldView::floor_ahead`
+reads one solid as the whole floor, so each joint in his deck was a ledge to
+him, and he hopped beside it and did not attack.
+
+The prawns (`npc_rival_deckhand`, `_blue`, `_tiger`) thrust a carving fork:
+0.40 s of warning out of a run, or 0.52 s when they stand, then 0.6 s open.
+They wait for their turn, and they step back for 0.6 s after each thrust. A
+hold out of reach (`footsies`) was removed: a prawn with a wall behind it
+could not get to its distance, so it never came in.
+
+Measured on 2026-12-26 on the deck of `pvn_voyage_rival`, with a headless
+player who has only the starting kit and 60 HP. A player who stands still lost
+all of it to Thermidor in 48 s. A simple player who steps back, jumps the rush
+and hits in the open time beat him in 26 s and lost 3 HP. The same player beat three prawns together in 5.6 s and lost 2 HP.
+
+```bash
+cd game/ambition_app && AMBITION_QUALITY_PROFILE=medium ../../target/debug/capture_scene \
+  pvn_voyage_rival player ../../target/thermidor.png 1280x720 --player-at 520,590@40 \
+  --command "encounter.start encounter:beagle.rival_captain@50" \
+  --at-tick 220 --frames 110 --stride 5 --combat-overlay
+```
+
 ## Pirate flintlock
 
 The Lookout holds the pistol through aim, muzzle flash, and recoil.

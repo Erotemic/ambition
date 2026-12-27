@@ -1,0 +1,35 @@
+(
+    characters: {
+        // A lobster with an anchor, and one of the many rivals of Roo Badely.
+        // He has been in the pot three times, and he tells everybody.
+        "npc_rival_captain": (
+            display_name: "Commodore Thermidor",
+            cast: (importance: Tertiary, roles: {"story": ["rival"], "encounter": ["boss"]}),
+            tumbles: true,
+            manifest: "sprites/full/rival_captain_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(205.0),
+            composition: None,
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 150.0, move_style: WalkHeavy)),
+            // He walks in and serves the three courses. If his foe is still near, he goes tail first.
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 900.0, attack_range: 70.0,
+                patrol_effort: 0.4, chase_effort: 0.8,
+                attack_cooldown_s: 0.7,
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true, lurk_px: 90.0),
+            )),
+            max_health: Some(24),
+            tags: ["pirate", "lobster", "heavy", "enemy"],
+            cues: (notice: Some("enemy.pirate_heavy.notice")),
+            hall_dialogue_id: Some("hall_npc_rival_captain"),
+            barks: (
+                on_hit: ["That's shell, sir. It grows back.", "I've had hotter baths!", "Mind the bib!"],
+                provoked: ["You'll be a side dish."],
+                hall: ["Thrice boiled. Never once served.", "They've put me beside a door. I assume it's the grand one."],
+            ),
+        ),
+    },
+)

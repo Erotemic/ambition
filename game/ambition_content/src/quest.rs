@@ -326,6 +326,8 @@ mod tests {
             "ninja_village_rank_exam",
             // The first voyage: it says to ask Carl.
             "comet_dinner",
+            // The Voyage of the Beagle: it says that Charlie wants a scout.
+            "beagle_voyage",
         ];
         expected.sort_unstable();
         assert_eq!(marked, expected);

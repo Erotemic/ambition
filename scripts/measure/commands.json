@@ -35,6 +35,24 @@
       "cwd": "repository root"
     },
     {
+      "id": "profile_tour",
+      "title": "Profile many parts of the game and rank them",
+      "owner": "scripts/measure",
+      "command": "python3 scripts/measure/profile_tour.py --help",
+      "help": "python3 scripts/measure/profile_tour.py --help",
+      "requires": [
+        "scripts/measure/profile_tour.py",
+        "scripts/measure/profile_desktop.sh"
+      ],
+      "docs": "docs/recipes/profiling.md",
+      "inputs": "The names of the cases, or old profile bundles.",
+      "outputs": "One profile bundle for each case and one ranked table.",
+      "mutation": "Runs the host and writes profiling artifacts.",
+      "build": "Needs the target bind and profile tools. All cases use one build.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
       "id": "architecture_census",
       "title": "Measure engine architecture and source ownership",
       "owner": "scripts/measure",

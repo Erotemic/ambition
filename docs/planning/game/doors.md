@@ -11,38 +11,38 @@ It is not painted into a wall or a building, and nothing is drawn over a painted
 - In the sprite generator, `Piece(leaves=...)` gives a prop that row. `split_door` makes a door that is drawn in a wall a piece of its own and leaves a doorway.
   Place the new piece in the room at its frame, and add it to `prop_sheets/<world>.ron`.
 
+- **The street doors of the Western wards** stand in fronts that are scenery cards, and a card has no opening. A front shows its door shut, also far from the
+  walk. Where a body can go in, the room puts the same door over it, in the same picture (`street_doors` in `frontier_capital_street_scale.py`).
+- A zone with a door prop has no `door_skin`: the game refuses a skin on it, and so does `validate`.
+
 ## Census (2026-12-26, `LoadingZone` entities with the activation `Door`; edge exits are not in it)
 
 | How it is drawn | Doors | Opens |
 |---|---|---|
-| A door skin of the game | 478 | yes |
-| A prop | 63 | yes |
+| A door skin of the game | 474 | yes |
+| A prop | 95 | yes |
 | A gate or an arch portal | 36 | not a door |
-| The scene, with no door prop | 51 | see below |
+| The scene, with no door prop | 23 | not doors: arrival points of the belt, ladders, cave mouths, the open gate of Castle Godwin, two open arches of the hotel |
 | **All** | **628** | |
 
-Of the 478, 172 stood on a building, a room or a cave when the count started. One door of each kind was photographed.
+One door of each kind was photographed, not each door.
 
 ## Repaired
 
-- Jean's house: a new small door, outside and in. The painted one is out of the kitchen wall.
-- Cut out of the wall, and it opens: Fred and Theo's cottage, the Iron Bastion, the Military Tower's two doors, QED-TV, Tesseract Laboratories, Oiler's workshop.
-- It was a still prop, and it opens: the Western street, barn and stair-house doors, the haunted hotel's room doors, the pond cottage's inner door.
-- The painted door under the game's door is gone: the two cottages and the bakery in Lower Godwin.
-- The door fits its building: the ranger hut is as tall as its door, and the hotel's ballroom and guest arches are as wide as theirs.
-- Three doors that stood in front of shop glass and pipes in the Western capital are now stair houses, as the other stairs are.
+- **Jean's house:** a new small door, outside and in. The painted one is out of the kitchen wall.
+- **Cut out of the wall, and it opens:** Fred and Theo's cottage, the Iron Bastion, the Military Tower's two doors, QED-TV, Tesseract Laboratories, the Eureka
+  lecture hall, Oiler's workshop, Hylbert's Grand Hotel, and the 8 fronts of Business.
+- **The 19 street doors of the Western wards** open.
+- **A still prop that opens now:** the Western street, barn and stair-house doors, the haunted hotel's room doors, the pond cottage's inner door.
+- **The painted door behind the real one is gone:** two cottages and the bakery in Lower Godwin, the tavern of the pirate port.
+- **The door fits its building:** the ranger hut and the chapel's mound at the ferry are higher than their doors, the arches of the hotel's ballroom and guest
+  rooms are as wide as theirs, boards shut the rest of the cave mouth at the shelters, and the Lie-Down Inn's doorway is at its door.
+- **A wall behind the door:** the pit stair in the mine yard has a hut. Three doors in front of shop glass and pipes in the Western capital are stair houses.
+- **The Gate Authority's lift** has steel doors that slide.
 - The road board of Brackenford does not cover the cooperage's door.
 
 ## To do
 
-1. **19 street doors of the Western wards** are painted in the block buildings and do not open: `rail_workers` 3, `lower_wards` 9, `east_ward` 5,
-   `south_ward` 2. Cut one leaf out of the building kit, and one prop serves all of them.
-2. **Hylbert's Grand Hotel** (`math_hotel_lobby_street`): the front door is painted in the portico.
-3. **Business**, painted and still: `lane_loop_door`, `supply_roof_door`, `supply_shop_door`, `campus_front_door`, `exchange_floor_door`,
-   `exchange_patent_door`, `exchange_summit_door`, `write_off_pawn_door`.
-4. **Doors that stand in the open, with no wall behind them**: the pit stair in the mine yard (`yard_to_shaft`), and the chapel at the ferry, whose mound is
-   lower than its door (`ferry_to_chapel`).
-5. **A wooden door where a lift door belongs**: `meadow_lift_up`. The bars of the shaft are drawn over it.
-6. **A doorway wider than its door**: the Lie-Down Inn, the shelter on the High Pass, the Eureka lecture hall.
-
-These are not doors and stay as they are: the arrival points on the belt, ladders, cave mouths, the open gate of Castle Godwin, the staff and spectral arches.
+- `hobford_iron`, a village door, is on the zones of the Gate Authority's office and barracks in Hobford. A steel skin would fit them.
+- Two stairs of the Western capital still have the wooden door of the default skin, where the others have a stair house: `heights_rail_workers`, and the way
+  down to the desert road in the lower wards, which stands at the end of a wall.

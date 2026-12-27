@@ -259,6 +259,35 @@ fn railway_autoplay_goes_along_the_belt_and_back() {
 }
 
 #[test]
+#[ignore = "dev check: the profiling route along the desert road, under the trains"]
+fn railway_road_autoplay_goes_under_the_rails() {
+    use ambition_platformer2d::scripted_input::install_autoplay;
+
+    // The rails are at y 708 and the road is near y 1400.
+    const UNDER_THE_RAILS: f32 = 800.0;
+    let mut sim = fixed_60hz_room_sim("frontier_capital_lower_wards");
+    install_autoplay(sim.app_mut(), "railway_road");
+    let (mut ticks, mut under, mut from, mut to) = (0, 0, f32::MAX, f32::MIN);
+    for _ in 0..7_200 {
+        sim.app_mut().update();
+        let seen = sim.observation();
+        if seen.active_room == "frontier_belt" {
+            let (x, y) = seen.player_pos;
+            if ticks % 300 == 0 { eprintln!("[railway road] tick={ticks} x={x} y={y}"); }
+            ticks += 1;
+            under += usize::from(y > UNDER_THE_RAILS);
+            (from, to) = (from.min(x), to.max(x));
+        }
+        std::thread::yield_now();
+    }
+    assert!(ticks > 1_800, "the route was in the belt for {ticks} ticks only: {:?}", sim.observation());
+    assert!(under * 10 > ticks * 8, "under the rails for {under} of {ticks} ticks");
+    assert!(to - from > 8_000.0, "the route stayed between x {from} and {to}");
+    let last = sim.observation().player_pos.0;
+    assert!(to - last > 4_000.0, "the route stopped at x {last}, near its east end {to}");
+}
+
+#[test]
 #[ignore = "full Hall traversal at five rendered frames per second"]
 fn autoplay_returns_from_the_hall_with_slow_render_frames() {
     use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};

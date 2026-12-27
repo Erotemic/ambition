@@ -498,3 +498,14 @@ def test_an_arrival_inside_painted_wall_is_told():
                 layer["intGridCsv"] = [1] * len(layer["intGridCsv"])
     found = told(_write_and_validate(project)[1])
     assert any("arrives" in m for m in found) and any("EdgeExit" in m for m in found), found
+
+
+def test_a_door_skin_needs_the_scene_label():
+    """The game refuses a world with a skin on a zone that draws no door."""
+    project = _scenario(source_zone_px=[60, 0], source_zone_size=[96, 16], target_zone_px=[60, 184], target_zone_size=[96, 16])
+    skin = lambda: [e for e in _write_and_validate(project)[0] if "door_skin" in e]
+    assert not skin()
+    zone = next(e for level in project["levels"] for layer in level["layerInstances"] for e in layer.get("entityInstances", ())
+                if e["__identifier"] == "LoadingZone")
+    zone["fieldInstances"].append({"__identifier": "door_skin", "__type": "String", "__value": "hobford_iron", "defUid": 0, "realEditorValues": []})
+    assert skin()

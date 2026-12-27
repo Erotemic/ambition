@@ -74,6 +74,8 @@ and modules.
      is not published. Use `oppressive_crush` there, so that a missing song is not a happy one.
    - Do not change the city's own waltz: it is pleasant on purpose ([the music of Springtime](../game/springtime.md#the-music)).
    - Test: no room of `evil.ldtk` has a `music_track` that a room of `fantasy.ldtk` plays, except `vault_in_the_dark`.
+9. **[Walls inside Castle Godwin, and the way out after Wolfenstein](../game/castle-godwin-walls-and-way-out.md).** (Jon, 2026-12-26.) The posters get
+   walls to hang on. The lever at the end goes: the door has bars, and Morinu opens it when he is dead.
 
 Then take a new fight from the owners' pages, or ask.
 

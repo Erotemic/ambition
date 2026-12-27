@@ -157,6 +157,8 @@ links to.
 - [`game/combat-stances.md`](game/combat-stances.md) — combat stances (built).
 - [`game/grapple.md`](game/grapple.md) — the grapple (built).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
+- [`game/castle-godwin-walls-and-way-out.md`](game/castle-godwin-walls-and-way-out.md) —
+  walls behind the posters of Castle Godwin, and Morinu opens the way out.
 - [`game/wolfenstein-fight-and-aura.md`](game/wolfenstein-fight-and-aura.md) —
   handoff: the Inugami chase, Wolfenstein's phase, and the shared body aura.
 - [`game/monty-car-boss.md`](game/monty-car-boss.md) — Monty Hall prize encounter, A NEW CAR.

@@ -81,6 +81,10 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   `keeps_to_its_tasks` (40 px/s) for one who does not. Use the same preset for
   `dormant_brain`, or the pace changes at the door. A `stand_still` placement
   plans and never walks.
+- Give a resident only places that it can walk to. A walking body uses floors,
+  slopes, stairs, hops and drops, and not ladders. An unseen journey reads only
+  the doors, so it crosses a ladder that the live body stands at. It takes the
+  nearest exit to the next room.
 - Name an `activity_rows` key only for a timed verb a window uses as its
   `linger`; any other key refuses the whole content pack at load.
 

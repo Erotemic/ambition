@@ -53,6 +53,16 @@
             (room: "frontier_belt", way: Sweep, cross: true),
         ],
     ),
+    // The same room from below: along the desert road, under the rails and the
+    // trains. The door from the Lower Wards comes out on the road, so start there
+    // (`--start-room frontier_capital_lower_wards`).
+    "railway_road": (
+        fight_at_stops: false, repeat: false, equip: None,
+        assist: (endless_health: true),
+        stops: [
+            (room: "frontier_belt", way: Sweep, cross: true),
+        ],
+    ),
     "portal_profile": (
         fight_at_stops: false, repeat: true, equip: None,
         stops: [

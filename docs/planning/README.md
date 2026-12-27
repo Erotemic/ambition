@@ -120,6 +120,8 @@ links to.
   long stage, and a train that is a room of its own.
 - [`game/rescaling-campaign.md`](game/rescaling-campaign.md) — one metric scale for
   people, doors and furniture; Scout does not change.
+- [`game/look-and-feel-list.md`](game/look-and-feel-list.md) — what looks or feels weak in the game, to polish.
+- [`game/railway-car-insides.md`](game/railway-car-insides.md) — a car is entered by its door, and a drop from its roof falls in front.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.

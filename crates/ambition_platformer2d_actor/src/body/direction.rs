@@ -659,6 +659,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "lead"),
+            summary: "travel to a named place in a room with the player behind: it keeps a little ahead at the \
+                player's pace, and waits for a player who falls behind before it goes on or leaves the room",
+            params: &[CHARACTER, DESTINATION_ROOM, DESTINATION_PLACE, BRAIN, ARRIVAL_FACT],
+        },
+        lead,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "travel_via"),
             summary: "walk to a ring and wait for a link to the destination room before crossing",
             params: &[CHARACTER, DESTINATION_ROOM, DESTINATION_PLACE, BRAIN, ARRIVAL_FACT, ZONE],
@@ -1405,6 +1414,14 @@ fn retire(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_l
 /// on when the body is not live, and the arrival writes `fact` (`-` for
 /// none).
 fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    travel(world, args, context, false)
+}
+
+fn lead(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext) -> CommandOutcome {
+    travel(world, args, context, true)
+}
+
+fn travel(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_logic::CommandContext, guides: bool) -> CommandOutcome {
     let (Some(character), Some(room_id), Some(place), Some(brain), Some(fact)) =
         (Who::of(&args[0]), args[1].as_name(), args[2].as_name(), args[3].as_name(), args[4].as_name())
     else {
@@ -1424,6 +1441,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_authore
     }
     let mut journey = super::journey::Journey::to(room_id, place, brain);
     journey.arrival_fact = (fact != "-").then(|| fact.to_owned());
+    journey.guides = guides;
     if let Some(zone) = args.get(5).and_then(AuthoredArg::as_name) {
         if world.get_resource::<ambition_platformer2d_world::rooms::GateNetworkCatalog>().and_then(|c| c.ring(zone)).is_none() {
             return CommandOutcome::refused(format!("no ring at {zone}"));

@@ -10,7 +10,8 @@ positions, offsets and rects are room pixels, y down, from the room's top-left;
 a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
-                                                                         rests it on the first floor under it)
+                                                                         rests it on the first floor under it;
+                                                                         "size": [w, h] resizes it, a camera zone)
     (a prop or entity is named by its "iid" from `room show`, or by "kind", "name" or
     "id" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"},
     {"op": "move_prop", "id": "east_farm_to_gorge", "dy": -64})
@@ -535,6 +536,8 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             if kind == "move_prop":
                 px = op.get("px") or [at[0] + int(op.get("dx", 0)), at[1] + int(op.get("dy", 0))]
                 item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
+                if op.get("size"):
+                    item["size"] = [max(1, int(v)) for v in op["size"]]
                 if op.get("snap_to_floor"):
                     # Rest it on the floor under where it was put, never on
                     # one far from it (a span over a gap finds a ledge above).
@@ -551,6 +554,8 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                         lines.append(f"{op['iid']}: no floor under it within its height of y={int(px[1])}; left where it was put")
                 lines.append(move_entity(project, level, item))
                 edit = {"op": "move", **base, "from": at, "to": list(entity["px"])}
+                if op.get("size"):
+                    edit["size"] = item["size"]
                 # A building's doors go with it: each Door zone inside the
                 # prop's box moves by what the prop moved (snap included).
                 shift = (entity["px"][0] - at[0], entity["px"][1] - at[1])

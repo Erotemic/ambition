@@ -47,7 +47,7 @@ fn the_gameplay_gate_is_carried_by_the_set() {
         // arm would mean nothing.
         for (_key, _system, conditions) in graph.systems.iter() {
             for condition in conditions {
-                if condition.condition.name().contains("gameplay_allowed") {
+                if condition.condition.name().contains("gameplay_goes_on") {
                     still_carried_per_system += 1;
                 }
             }
@@ -68,12 +68,12 @@ fn the_gameplay_gate_is_carried_by_the_set() {
 
     // ⭐ THE OTHER HALF: the hoist is only a win if the per-system copies are
     // GONE. Four deliberate set-level attachments live in `portal_schedule.rs`
-    // (`PortalSet::*.run_if(gameplay_allowed)`), which are the shape this change
+    // (`PortalSet::*.run_if(gameplay_goes_on)`), which are the shape this change
     // moved everything else TO -- they are on SETS, so they are not counted
     // here, and this number is about systems.
     assert_eq!(
         still_carried_per_system, 0,
-        "{still_carried_per_system} systems still carry `gameplay_allowed` \
+        "{still_carried_per_system} systems still carry `gameplay_goes_on` \
          individually; each one is an evaluation per frame that the set already \
          answers"
     );

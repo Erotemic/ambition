@@ -422,7 +422,10 @@ def dress_palette(repo: Path, room: str = "") -> dict:
         from ambition_ldtk_tools import room_model as model
         from ambition_ldtk_tools.ldtk.locate import find_world
 
-        rooms = model.room(find_world(room), room)
+        world = find_world(room)
+        rooms = model.room(world, room)
+        zone = next((d for d in model.project(world)["defs"]["entities"] if d["identifier"] == "CameraZone"), {})
+        out["zone_fields"] = [field["identifier"] for field in zone.get("fieldDefs") or []]
         collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
         out["cell_values"] = (collision or {}).get("values", {})
         out["grid"] = (collision or {}).get("grid", 16)

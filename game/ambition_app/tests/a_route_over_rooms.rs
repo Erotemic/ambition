@@ -65,9 +65,14 @@ fn shipped_rooms() -> RoomSet {
 fn crossing(rooms: &RoomSet, room: usize, zone: &str) -> Option<usize> {
     let definition = rooms.definition(room)?;
     let zone = rooms.spec(&definition).loading_zones.iter().find(|z| z.id == zone)?;
-    rooms
-        .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
-        .and_then(|transition| transition.target.catalog_index())
+    // An exit that the scene goes on through is crossed when the middle of the
+    // body is past the side of the room.
+    let past = (zone.aabb.max.x - zone.aabb.min.x) * 0.5 + 1.0;
+    [0.0, past, -past].into_iter().find_map(|x| {
+        let mut body = zone.aabb;
+        (body.min.x, body.max.x) = (body.min.x + x, body.max.x + x);
+        rooms.transition_for_player(&definition, body, ae::Vec2::ZERO, true)?.target.catalog_index()
+    })
 }
 
 #[test]
@@ -127,7 +132,8 @@ fn a_room_that_no_zone_leads_into_has_no_route() {
     // Every room some route reaches is reached by its last hop's zone.
     for room in &reached {
         if let Some(last) = rooms.route(hub, *room).and_then(|route| route.last().cloned()) {
-            assert_eq!(crossing(&rooms, last.from, &last.zone), Some(*room));
+            let name = |room: usize| rooms.rooms()[room].id.as_str();
+            assert_eq!(crossing(&rooms, last.from, &last.zone), Some(*room), "{} of {} into {}", last.zone, name(last.from), name(*room));
         }
     }
     let never: Vec<&str> = (0..rooms.rooms().len())

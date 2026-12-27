@@ -227,7 +227,7 @@ fn routed_exit(
 /// Attacks may still advance on the detection frame, but replay fixtures confirm
 /// player-position determinism because attacks do not push the player.
 ///
-/// Gated by `crossings_allowed` at the registration site: transitions must not
+/// Gated by `gameplay_allowed` at the registration site: transitions must not
 /// fire while paused. In dialogue only a side exit that the scene goes on
 /// through does: a train carries the talkers out of the room. The host coordinator is unconditional and
 /// is a no-op when no transition transaction is active.

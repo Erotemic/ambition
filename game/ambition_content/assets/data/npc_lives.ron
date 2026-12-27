@@ -496,6 +496,27 @@
             "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
         ],
     },
+    offices: {
+        // Everyone in Mara Town is competent, so everyone takes a turn at being
+        // the mayor. The mayor brings the hat to the next one (Jon, 2026-12-27).
+        "mayor_of_mara_town": (
+            gear: "mayor_top_hat", item: "mayor_top_hat", hours: [7, 10, 13, 16, 19, 22],
+            brain: "goes_on_its_way", leg_minutes: Some(150),
+            seats: [
+                (character: "npc_mara_warden", home: "@mayor_seat_gate", guest: "@mayor_guest_gate"),
+                (character: "npc_mara_voss", home: "@mayor_seat_clocks", guest: "@mayor_guest_clocks"),
+                (character: "npc_mara_vance", home: "@mayor_seat_library", guest: "@mayor_guest_library"),
+                (character: "npc_mara_elara", home: "@mayor_seat_tavern", guest: "@mayor_guest_tavern"),
+                (character: "npc_mara_voss", home: "@mayor_seat_gears", guest: "@mayor_guest_gears"),
+                (character: "npc_mara_elias", home: "@mayor_seat_light", guest: "@mayor_guest_light"),
+            ],
+            lines: [
+                (Giver, "It's your turn. I ran the town flawlessly."),
+                (Taker, "I'd expect nothing less."),
+                (Taker, "I already have a plan."),
+            ],
+        ),
+    },
     gatherings: {
         // The table of room 58008. Each opens with the question.
         "calculator_1": (

@@ -99,6 +99,19 @@ pub struct CombatCapabilities {
     /// The shots it bursts into when it dies. See
     /// [`ambition_characters::actor::DeathBurst`].
     pub bursts_into: Option<ambition_characters::actor::DeathBurst>,
+    /// How it digs itself out of the ground after a death. `None`: it stays
+    /// down.
+    pub digs_out: Option<BodyDigsOut>,
+}
+
+/// [`ambition_characters::actor::DigsOut`] with the rows of the body's own
+/// sheet, in seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BodyDigsOut {
+    pub lies_s: f32,
+    pub bury_s: f32,
+    pub under_s: f32,
+    pub climb_s: f32,
 }
 
 /// The current scene's minimum health for a body allowed to take damage.
@@ -216,6 +229,10 @@ impl CombatCapabilities {
                 ..style.clone()
             })
             .collect();
+        self.digs_out = self.digs_out.and_then(|digs| {
+            row_seconds("buried")?;
+            Some(BodyDigsOut { bury_s: row_seconds("bury")?, climb_s: row_seconds("dig_out")?, ..digs })
+        });
         self
     }
 }
@@ -235,6 +252,7 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             death_sound,
             corpse,
             bursts_into,
+            digs_out,
         } = traits;
         Self {
             explodes_on_death: *explodes_on_death,
@@ -250,6 +268,7 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             death_sound: death_sound.clone(),
             corpse: *corpse,
             bursts_into: bursts_into.clone(),
+            digs_out: digs_out.map(|digs| BodyDigsOut { lies_s: digs.lies_s, bury_s: 0.0, under_s: digs.under_s, climb_s: 0.0 }),
         }
     }
 }

@@ -115,7 +115,8 @@ fn declare() {
                 #{ tag: 14, name: "heat", kind: "f32" },
                 // Bit n: judge n has a bowl.
                 #{ tag: 15, name: "served", kind: "u32" },
-                #{ tag: 16, name: "carrying", kind: "bool" },
+                // The body that carries the bowl or the noodle. Empty: nobody.
+                #{ tag: 16, name: "carrier", kind: "text 128" },
                 // The number of the next creation request.
                 #{ tag: 17, name: "ticket", kind: "u32" },
                 // Seconds to the next time that the gauges move.
@@ -210,6 +211,9 @@ fn roll(state) {
     state.seed = (state.seed * 48271) % 2147483647;
     state
 }
+// The seed of a contest that starts at `tick`. The room forgets the last one
+// when it is built again, so the tick is what makes two contests differ.
+fn seeded(last, n, tick) { (last * 7 + tick * 40503) % 1000003 + 7919 * n + 11 }
 fn drawn(state) { state.seed.to_float() / 2147483647.0 }
 
 // `bits` with `bit` off.
@@ -220,6 +224,13 @@ fn tenth(x) { let v = (x * 10.0).round() / 10.0; `${v}` }
 fn body_of(bodies, form) {
     let found = bodies.filter(|body| body.form == form);
     if found.is_empty() { () } else { found[0] }
+}
+
+// The thing that was carried is loose: its carrier is dead or gone.
+fn lost(state, cooks) {
+    if state.carrier == "" { return false; }
+    for cook in cooks { if cook.id == state.carrier { return false; } }
+    true
 }
 
 // The judges: the first three cooks who do not compete.
@@ -259,6 +270,7 @@ fn put_away() {
     this.command("set_piece.turn arena_needle -96 0.5");
     this.command("fire.set arena_stove 0.4 1");
     this.command("set_piece.show arena_bowl_ready false");
+    for rival in global::RIVALS { this.command(`actor.release ${rival}`); }
     for n in 1..=4 {
         this.command(`set_piece.show arena_lamp_${n} false`);
         this.command(`set_piece.show arena_bowl_${n} false`);
@@ -462,12 +474,16 @@ fn fire(state, bodies) {
 fn service(state, bodies) {
     let cooks = bodies.filter(|body| body.driven && body.alive);
     let who = judges(state.level);
+    if lost(state, cooks) {
+        state.carrier = "";
+        this.show("arena_bowl_held", false);
+        this.command("set_piece.show arena_bowl_ready true");
+    }
     for cook in cooks {
         let feet = cook.position[1] + cook.size[1] * 0.5;
-        if state.carrying { this.hold("arena_bowl_held", cook); }
-        if !state.carrying {
+        if state.carrier == "" {
             if feet > global::FLOOR - 60.0 && abs(cook.position[0] - global::STOVE_X) < 46.0 {
-                state.carrying = true;
+                state.carrier = cook.id;
                 this.command("set_piece.show arena_bowl_ready false");
                 this.hold("arena_bowl_held", cook);
                 this.show("arena_bowl_held", true);
@@ -475,11 +491,13 @@ fn service(state, bodies) {
             }
             continue;
         }
+        if state.carrier != cook.id { continue; }
+        this.hold("arena_bowl_held", cook);
         if abs(feet - global::DECK) > 24.0 { continue; }
         for n in who {
             if (state.served & (1 << n)) != 0 || abs(cook.position[0] - global::SEATS[n]) > 34.0 { continue; }
             state.served = state.served | (1 << n);
-            state.carrying = false;
+            state.carrier = "";
             this.show("arena_bowl_held", false);
             // A bowl is worth more while it is hot.
             state.points = min(state.points + 2.4 + 1.2 * state.left / global::SECONDS[3], 10.0);
@@ -557,25 +575,33 @@ fn pull(state, bodies) {
         this.command(`set_piece.turn arena_wheel_${n + 1} ${(x * 2.6) % 360.0} 0`);
     }
     state.next -= this.dt;
-    for cook in bodies.filter(|body| body.driven && body.alive) {
+    let cooks = bodies.filter(|body| body.driven && body.alive);
+    if lost(state, cooks) {
+        state.carrier = "";
+        state.want = 1 - state.want;
+        this.show("arena_skein", false);
+    }
+    for cook in cooks {
         let x = cook.position[0];
         let feet = cook.position[1] + cook.size[1] * 0.5;
-        if state.carrying { this.hold("arena_skein", cook); }
+        let carries = state.carrier == cook.id;
+        if carries { this.hold("arena_skein", cook); }
         if state.next <= 0.0 && feet > global::FLOOR - 34.0 && (abs(x - state.things[0][0]) < 30.0 || abs(x - state.things[1][0]) < 30.0) {
             // A wheel: the noodle slips, and the cook goes back for its end.
             this.command(`actor.push ${cook.form} ${if x < 740.0 { 120 } else { -120 }} -260`);
             this.command("world.sound kitchen.dough");
             state.next = 1.0;
-            if state.carrying {
-                state.carrying = false;
+            if carries {
+                state.carrier = "";
                 state.want = 1 - state.want;
                 this.show("arena_skein", false);
                 this.say("npc_quison", "It SLIPPED! Back to the post!");
             }
             continue;
         }
+        if state.carrier != "" && !carries { continue; }
         if abs(x - global::POSTS[state.want]) > 30.0 || feet < global::FLOOR - 120.0 { continue; }
-        if state.carrying {
+        if carries {
             state.count += 1;
             state.points = min(state.points + 10.0 / 7.0, 10.0);
             if state.count <= 6 {
@@ -584,7 +610,7 @@ fn pull(state, bodies) {
             }
             this.command("world.sound kitchen.chop");
         } else {
-            state.carrying = true;
+            state.carrier = cook.id;
             this.hold("arena_skein", cook);
             this.show("arena_skein", true);
             this.command("world.sound kitchen.dough");
@@ -811,7 +837,6 @@ fn verdict(state) {
 }
 
 fn send_home(level) {
-    for n in 0..4 { this.command(`actor.release ${global::RIVALS[n]}`); }
     if level <= 4 { this.command(`actor.walk_to ${global::RIVALS[level - 1]} arena_seat_${level} goes_on_its_way`); }
 }
 
@@ -852,7 +877,7 @@ fn contest() {
             state.rival = 0.0;
             state.left = 0.4;
             state.titled = false;
-            state.seed = state.seed * 7 % 1000003 + 7919 * n + 11;
+            state.seed = seeded(state.seed, n, this.tick);
             this.put_away();
             this.command("world.set_flag arena_on true");
             this.command(`world.set_flag arena_try_${n} false`);
@@ -869,8 +894,7 @@ fn contest() {
             state.rival = 0.0;
             state.left = 0.4;
             state.titled = false;
-            // The rounds of two contests differ: the seed goes on from the last.
-            state.seed = state.seed * 7 % 1000003 + 7919 * n + 11;
+            state.seed = seeded(state.seed, n, this.tick);
             state = roll(state);
             state.omit = (drawn(state) * 4.0).to_int() % 4;
             this.put_away();
@@ -940,7 +964,7 @@ fn contest() {
                 state.was_struck = false;
                 state.heat = 0.5;
                 state.served = 0;
-                state.carrying = false;
+                state.carrier = "";
                 state.left = global::SECONDS[index];
                 state = this.lay_table(state);
                 state.phase = global::PLAY;

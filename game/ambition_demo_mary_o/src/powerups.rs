@@ -2619,6 +2619,7 @@ mod discovery_tests {
             name: name.to_string(),
             aabb: ae::Aabb::new(ae::Vec2::new(48.0, 96.0), ae::Vec2::splat(8.0)),
             kind,
+            drag: ae::Vec2::ZERO,
             art_color: None,
             velocity: ae::Vec2::ZERO,
         }

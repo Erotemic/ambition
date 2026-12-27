@@ -59,6 +59,7 @@ pub fn contribute_breakable_blocks(
             aabb: aabb.aabb(),
             kind,
             velocity: ae::Vec2::ZERO,
+            drag: ae::Vec2::ZERO,
             art_color: None,
         });
         *at += 1;

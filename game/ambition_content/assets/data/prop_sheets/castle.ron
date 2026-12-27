@@ -33,12 +33,25 @@
     "castle_throne_wall": (backdrop: true),
     "castle_throne_arcade": (backdrop: true),
     "castle_throne_chains": (backdrop: true),
+    // The walls inside the castle (`targets/props/castle_interior_props.py`):
+    // bays laid side by side behind the play. Posters hang on the plain ones.
+    "castle_bay_plain": (backdrop: true),
+    "castle_bay_plain_b": (backdrop: true),
+    "castle_bay_plain_c": (backdrop: true),
+    "castle_bay_window": (backdrop: true),
+    "castle_bay_pier": (backdrop: true),
+    "castle_bay_barracks": (backdrop: true),
+    "castle_hall_bay_plain": (backdrop: true),
+    "castle_hall_bay_plain_b": (backdrop: true),
+    "castle_hall_bay_window": (backdrop: true),
+    "castle_hall_bay_pier": (backdrop: true),
+    "castle_lab_bay": (backdrop: true),
+    "castle_lab_bay_window": (backdrop: true),
     // The old drain under Castle Godwin: its cracked wall and the cracked
     // floor over its mouth (`LockWall` looks: each fills its wall's box), and
     // the breach left when either is broken through.
     "castle_cracked_wall": (),
     "castle_cracked_floor": (),
-    "castle_cracked_niche": (),
     "castle_drain_breach": (),
     // The castle kitchens (Evil).
     "castle_kitchens_room": (),

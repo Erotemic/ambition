@@ -42,6 +42,10 @@ pub struct AuthoredGearFit {
     /// lifts the side of the pictures that is to the way the body faces.
     #[serde(default)]
     pub turn: f32,
+    /// The tracks of the wearer that the gear takes the place of. They are not
+    /// drawn while the gear is worn: nobody wears a hat on a hat.
+    #[serde(default)]
+    pub covers: Vec<String>,
 }
 
 fn head_track() -> String {
@@ -106,6 +110,9 @@ fn problems(rows: &WornGearRows) -> Vec<String> {
         for (sheet, fit) in &gear.fits {
             if fit.track.trim().is_empty() {
                 problems.push(format!("`{id}`: the fit for `{sheet}` has an empty `track`"));
+            }
+            if fit.covers.iter().any(|track| track.trim().is_empty() || *track == fit.track) {
+                problems.push(format!("`{id}`: the fit for `{sheet}` covers an empty track, or the track that it is on"));
             }
             if !(fit.scale.is_finite() && fit.scale > 0.0) {
                 problems.push(format!("`{id}`: the fit for `{sheet}` has `scale` {}; it is finite and more than 0", fit.scale));

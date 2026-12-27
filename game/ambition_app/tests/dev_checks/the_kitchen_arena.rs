@@ -53,7 +53,7 @@ fn contest(world: &mut World) -> Contest {
     };
     Contest {
         phase: whole(0), round: whole(1), cook: part(5), rival: part(6), points: part(7), heat: part(13),
-        served: whole(14), carrying: matches!(record.get(FieldRef(15)).unwrap(), Value::Bool(true)),
+        served: whole(14), carrying: matches!(record.get(FieldRef(15)).unwrap(), Value::Text(id) if !id.is_empty()),
         kind: whole(20), count: whole(22), want: whole(23), left: part(3),
         things: match record.get(FieldRef(24)).unwrap() {
             Value::Seq(pairs) => pairs.iter().map(|pair| if let Value::Vec2([x, y]) = pair { Vec2::new(*x, *y) } else { Vec2::ZERO }).collect(),
@@ -266,6 +266,41 @@ fn the_oil_can_be_practised() {
 #[ignore = "dev check: change the Kitchen Arena, its cooks or its food"]
 fn the_pull_can_be_practised() {
     a_practice_can_be_cooked(6);
+}
+
+/// Two cooks, one at each post: the noodle is in the hands of one of them, so
+/// it does not cross the room by itself.
+#[test]
+#[ignore = "dev check: change the Kitchen Arena, its cooks or its food"]
+fn two_cooks_who_stand_still_do_not_pull_the_noodle() {
+    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::fixed_60hz_room_options(ROOM)).unwrap();
+    sim.step_n(AgentAction::default(), 30);
+    let cooks = {
+        let world = sim.world_mut();
+        let first = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+        crate::two_players_two_live_rooms::bob_beside_alice(&mut sim, ROOM, Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
+        let world = sim.world_mut();
+        let all: Vec<_> = world.query_filtered::<Entity, With<ambition_platformer2d::characters::control::DrivingParticipant>>().iter(world).collect();
+        let second = all.into_iter().find(|body| *body != first).unwrap();
+        [first, second]
+    };
+    sim.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("arena_try_6", true);
+    let mut played = 0;
+    for _ in 0..60 * 8 {
+        for (cook, x) in cooks.iter().zip([470.0, 1000.0]) {
+            let mut body = sim.world_mut().get_mut::<ae::BodyKinematics>(*cook).unwrap();
+            body.pos = ae::Vec2::new(x, 592.0 - body.size().y * 0.5);
+            body.vel = ae::Vec2::ZERO;
+        }
+        sim.step(AgentAction::default());
+        let now = contest(sim.world_mut());
+        if now.phase == 2 {
+            played += 1;
+            assert!(now.count == 0, "tick {played} of the round: doubled {} times", now.count);
+            if played > 40 { return assert!(now.carrying, "the cook at the first post took the noodle"); }
+        }
+    }
+    panic!("the round did not start");
 }
 
 #[test]

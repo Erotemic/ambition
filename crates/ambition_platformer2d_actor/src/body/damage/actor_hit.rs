@@ -142,6 +142,9 @@ pub(crate) fn apply_actor_hit(
     // match, not to the world's exploration economy.
     ruleset_owns_death: bool,
     active_combatant: bool,
+    aggression: Option<&ambition_combat::components::ActorAggression>,
+    // It has dug itself out of the ground before: its spoils are paid.
+    risen: bool,
     em: &mut ambition_platformer2d_actor_spawn::body_seed::clusters::ActorMut<'_>,
     // The body's explicit movement policy, for typed policy operations (the
     // crawler cling-break detach).
@@ -228,7 +231,7 @@ pub(crate) fn apply_actor_hit(
     // death-ownership marker, which correlates and does not mean the same thing.
     // An eliminated fighter's body keeps standing, its death still belongs to
     // the match, and it is not fighting; the correlation breaks exactly there.
-    if !ambition_combat::components::CombatStanding::of(disposition, active_combatant)
+    if !ambition_combat::components::CombatStanding::of(disposition, active_combatant, aggression)
         .takes_damage()
     {
         // Body-generic post-hit i-frame — the same consume-time gate
@@ -693,7 +696,7 @@ pub(crate) fn apply_actor_hit(
                 // wields leaves it as a `GroundItem` the player can grab and
                 // use (a pirate's gun-sword); a hand that holds a world object
                 // leaves that by custody instead.
-                economy = Some(EconomySpoils {
+                economy = (!risen).then(|| EconomySpoils {
                     id: em.identity.id.clone(),
                     weapon: held_at_death
                         .clone()
@@ -775,7 +778,7 @@ pub(crate) fn apply_actor_hit(
         if killed {
             // The spoils, as a fact. Only a body with a simulation identity
             // can leave any: each drop states whose death it fell out of.
-            let role = writers.defeat_drops.get(actor_entity).ok().cloned();
+            let role = writers.defeat_drops.get(actor_entity).ok().filter(|_| !risen).cloned();
             if economy.is_some() || role.is_some() {
                 if let Some(parent) = super::drop_parent(writers, actor_entity, "body", &em.identity.id) {
                     if let Some(spoils) = writers.spoils.as_mut() {

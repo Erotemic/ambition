@@ -53,6 +53,18 @@ edit that is already in the source. If you close with a draft, select
 **Cancel** to continue work on that draft.
 Without the editor server the game runs `scripts/regen/dress.sh` (slower).
 
+## Frame the camera
+
+Turn on **Camera** in the panel. The pointer then finds only the camera zones (blue) and the **stand-in**, a cross that is a player.
+
+- Drag the cross through the room. The white rectangle is what a player there sees, by the game's own rule. **V** looks through it.
+- Drag a zone by its edge. Drag a handle of the selected zone to resize it. The grid is 16 px; hold Alt for 1 px.
+- Or pan and zoom to a view that looks right, select a zone, and press a button: **Use this zoom**, **Hold this view** (the camera stands still),
+  **Follow, framed like this** (the player at the cross is where they are on the screen), **Keep the view inside this**.
+- **New zone** makes one round the middle of the screen.
+
+The rectangle shows a change at once. Nothing is written before **Save**, and one Undo takes a save back. A button is off when the map does not define its fields.
+
 ## From an agent
 
 The same operations, without the game:

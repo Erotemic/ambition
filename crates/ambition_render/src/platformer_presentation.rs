@@ -37,6 +37,9 @@ impl Plugin for SessionRoomVisualsPlugin {
         crate::rendering::planar_mesh::install_planar_mesh_2d::<bevy::sprite_render::ColorMaterial>(app);
         // Room/parallax passes consume the resolved quality budget; install its idempotent owner.
         app.add_plugins(crate::quality::VisualQualityPlugin);
+        if !app.is_plugin_added::<crate::render_executors::RenderExecutorsPlugin>() {
+            app.add_plugins(crate::render_executors::RenderExecutorsPlugin);
+        }
         if !app.is_plugin_added::<crate::late_mesh_specialization::LateMeshSpecializationPlugin>() {
             app.add_plugins(crate::late_mesh_specialization::LateMeshSpecializationPlugin);
         }

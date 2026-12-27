@@ -23,6 +23,11 @@
     "meadow_lift_up": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "precinct_lift_down": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 
+    // The old drain, up from the hall where the Inugami dies to the front of
+    // Castle Godwin: Morinu breaks its bars when he is dead (the scene
+    // `castle_godwin_way_out`).
+    "castle_godwin_throne_passage": Bars(until: "world.flag_set castle_godwin_way_out_open"),
+
     // The Barrows (ACT0-BARROW-ACCESS): the King's Barrow on the moor is
     // the one way in. The two small mounds' doors on the cairnfield are
     // barred, from both sides, until the king falls; then they are

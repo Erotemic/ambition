@@ -1,6 +1,6 @@
 # Agent 2: story spine
 
-**In hand:** nothing. What is left needs a person: watch and hear the recorded run.
+**In hand:** nothing. Item 6 needs a person: watch and hear the recorded run.
 
 **Result:** authors can write a long story with branches, see its state, and
 test any part of it without playing all of it.
@@ -18,6 +18,8 @@ keep their cursors. A milestone is a declared fact that they share.
    showed is corrected ([its owner](../game/act-zero.md)). Gated: a person
    watches and hears it, and judges its feel. The film is not in git; make it with
    `scripts/dev/act_zero_walk.sh`.
+7. **[A character that leads you keeps your pace](../engine/leading-the-player.md).** (Jon, 2026-12-26.) Fia walks at one fifth of
+   Scout's speed. Start with step 1.
 
 ## Acceptance
 

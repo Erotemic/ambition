@@ -35,6 +35,7 @@ ambition_content_library = { path = "../ambition_content_library", features = ["
 # ⭐ DIRECT, not through the engine facade: authoring a move is a value
 # computation, and I1's whole point is that it must not pull the graph.
 ambition_entity_catalog = { path = "../../crates/ambition_entity_catalog" }
+bevy_system_sleep = { path = "../../crates/bevy_system_sleep" }
 # The capabilities the demo simulates with. Its looks (prop clips, the view
 # cone's mode) are `render`'s, so a simulation-only composition links no
 # renderer through it.

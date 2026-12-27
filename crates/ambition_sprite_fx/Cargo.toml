@@ -11,6 +11,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 ambition_geometry = { path = "../ambition_geometry" }
+bevy_system_sleep = { path = "../bevy_system_sleep" }
 # The RENDER FLOOR of this workspace: the lowest crate that may name a material.
 #
 # ⛔ It exists as its own crate rather than living in

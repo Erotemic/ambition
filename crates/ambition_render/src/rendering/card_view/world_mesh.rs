@@ -4,6 +4,7 @@ use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PresentationOf};
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::{PortalCarryOrder, PortalConeMesh, PortalGlow};
+use bevy::app::AppLabel;
 use bevy::asset::AssetEventSystems;
 use bevy::camera::visibility::{NoFrustumCulling, RenderLayers, VisibilitySystems};
 use bevy::ecs::system::{SystemParam, SystemParamItem};
@@ -40,7 +41,7 @@ use crate::folded_mesh::AddedLightMaterial;
 #[cfg(not(target_os = "android"))]
 use crate::rendering::hit_flash::{finish_flash_pipelines, FlashIsDrawn, HitFlashMaterial};
 use crate::rendering::body_image::BodyPartSurface;
-use crate::rendering::planar_mesh::PreparedPlanarMesh;
+use crate::rendering::planar_mesh::{any_asset, sleep_until_painted, PreparedPlanarMesh};
 use crate::rendering::chain_skin::ChainEarth;
 use crate::rendering::terrain_skin::TerrainSkinMesh;
 use crate::rendering::world::RoomGrid;
@@ -50,6 +51,10 @@ pub(super) struct CardWorldMesh;
 
 #[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
 pub(super) struct CardWorldMeshSet;
+
+/// The systems that put the skins on cards. One condition stands before all.
+#[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
+struct CardSkinSet;
 
 #[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
 struct CardTextureBindings;
@@ -64,10 +69,11 @@ pub(super) fn install(app: &mut App) {
             .before(AssetEventSystems)
             .before(VisibilitySystems::CheckVisibility),
     );
+    install_card_skin_condition(app);
     app.add_systems(
         PostUpdate,
         realize_color_meshes
-            .run_if(cards_are_visible_or_were)
+            .in_set(CardSkinSet)
             .in_set(CardWorldMeshSet),
     );
     if app.get_sub_app(RenderApp).is_some() {
@@ -172,25 +178,55 @@ impl CardMaterialSource for ambition_portal2d_presentation::PortalClipMaterial {
     }
 }
 
+/// A game's material can come to an app that has no card view.
+fn install_card_skin_condition(app: &mut App) {
+    struct CardSkinCondition;
+    impl Plugin for CardSkinCondition {
+        fn build(&self, app: &mut App) {
+            app.configure_sets(PostUpdate, CardSkinSet.run_if(cards_are_visible_or_were));
+        }
+    }
+    if !app.is_plugin_added::<CardSkinCondition>() {
+        app.add_plugins(CardSkinCondition);
+    }
+}
+
 /// Draw a planar material with the same bindings in the card view. Its fragment
 /// shader must accept the 3D vertex output when `AMBITION_CARD_MESH` is set.
 pub fn install_card_mesh_material<M: CardMaterialSource>(app: &mut App)
 where
     M::Data: PartialEq + Eq + std::hash::Hash + Clone,
 {
-    #[cfg(feature = "portal_render")]
-    super::portal_windows::clipping::register_material::<CardMaterial<M>>(app);
-    app.add_plugins(MaterialPlugin::<CardMaterial<M>>::default())
-        .add_systems(
-            PostUpdate,
-            realize_shaded_meshes::<M>
-                .in_set(CardWorldMeshSet)
-                .run_if(cards_are_visible_or_were),
-        );
-    prepare_card_material_after_image::<CardMaterial<M>>(app);
+    install_card_skin_condition(app);
+    let in_use = |world: &World| any_asset::<M>(world) || any_asset::<CardMaterial<M>>(world);
+    bevy_system_sleep::sleep_until(app, &[RenderApp.intern()], in_use, |app| {
+        #[cfg(feature = "portal_render")]
+        super::portal_windows::clipping::register_material::<CardMaterial<M>>(app);
+        app.add_plugins(MaterialPlugin::<CardMaterial<M>>::default())
+            .add_systems(
+                PostUpdate,
+                realize_shaded_meshes::<M>
+                    .in_set(CardWorldMeshSet)
+                    .in_set(CardSkinSet),
+            );
+        prepare_card_material_after_image::<CardMaterial<M>>(app);
+    });
 }
 
-pub(super) fn prepare_card_material_after_image<M: Material>(app: &mut App)
+/// Install a material of the cards themselves, which sleeps while none exists.
+pub(super) fn install_card_material<M: Material>(app: &mut App)
+where
+    M::Data: PartialEq + Eq + std::hash::Hash + Clone,
+{
+    sleep_until_painted::<M>(app, |app| {
+        #[cfg(feature = "portal_render")]
+        super::portal_windows::clipping::register_material::<M>(app);
+        app.add_plugins(MaterialPlugin::<M>::default());
+        prepare_card_material_after_image::<M>(app);
+    });
+}
+
+fn prepare_card_material_after_image<M: Material>(app: &mut App)
 where
     M::Data: PartialEq + Eq + std::hash::Hash + Clone,
 {

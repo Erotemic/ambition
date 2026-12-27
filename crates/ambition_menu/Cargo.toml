@@ -43,6 +43,7 @@ bevy = { version = "0.19.1", default-features = false, features = [
 # it, and a fourth copy of "did this press survive as a tap" is exactly the
 # drift this renderer's bridge exists to prevent.
 ambition_ui_nav = { path = "../ambition_ui_nav" }
+bevy_system_sleep = { path = "../bevy_system_sleep" }
 # The Map tab's own three edges, arriving with it from the actor monolith
 # . none of them widens what an edit rebuilds: this crate
 # already sat downstream of `ambition_platformer2d_core` through

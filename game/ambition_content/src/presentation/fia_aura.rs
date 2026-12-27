@@ -8,7 +8,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_world::governing_rules::LiveRuleRooms;
 use ambition_render::rendering::planar_mesh::{
-    install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
+    install_planar_material, PlanarUnitQuad, PreparedPlanarMesh,
 };
 use ambition_render::rendering::actors::rigged::{
     ask_for_parts, forget_parts, PartSetDraws, PartSetRequest,
@@ -27,7 +27,7 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 const FADE_SECONDS: f32 = 0.22;
@@ -123,8 +123,7 @@ pub(super) fn install(app: &mut App) {
     {
         return;
     }
-    app.add_plugins(Material2dPlugin::<FiaEnvelopeMaterial>::default());
-    install_planar_mesh_2d::<FiaEnvelopeMaterial>(app);
+    install_planar_material::<FiaEnvelopeMaterial>(app);
     #[cfg(feature = "card_view")]
     ambition_render::rendering::card_view::install_card_mesh_material::<FiaEnvelopeMaterial>(app);
     // After the animators publish the frame, so the body image is this one.

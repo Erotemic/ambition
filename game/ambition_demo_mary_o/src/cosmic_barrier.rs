@@ -25,12 +25,12 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::{AsBindGroup, ShaderType},
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_platformer2d::render::rendering::actors::rigged::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest};
 use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual};
 
@@ -131,8 +131,7 @@ pub fn install(app: &mut App) {
     app.insert_resource(CosmicBarrierInstalled);
     ambition_platformer2d::content_asset!(app, "src/shaders/cosmic_barrier.wgsl");
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<MaryOCosmicBarrierMaterial>::default());
-        install_planar_mesh_2d::<MaryOCosmicBarrierMaterial>(app);
+        install_planar_material::<MaryOCosmicBarrierMaterial>(app);
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicBarrierMaterial>(app);
     }

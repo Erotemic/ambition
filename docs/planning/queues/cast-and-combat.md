@@ -15,7 +15,7 @@ and modules.
 **Taken, 2026-12-26 evening, by the toothbrush session and its sub-agents:** items 1 to 11. Items 2, 3 and 5 to 10 go to one
 sub-agent (the only writer of `evil.ldtk`), items 4 and 11 to the combat sub-agent, item 1 to a third. Ask before you start one.
 
-1. **Settle the [open review findings](../static-code-review.md),** S112 to S123. Start with S112 (the grid menu's ◀ and ▶).
+1. **Settle the [open review findings](../static-code-review.md),** S112 to S129. Start with S112 (the grid menu's ◀ and ▶).
    Confirm each one with its test first.
 2. **Only a feathered animal sheds feathers.** (Jon, 2026-12-26.) The feathers are not a game effect. The art tool paints them into
    the `hurt` and `death` rows. `BirdFx` (`targets/characters/_bird_fx.py` in the sprite renderer) was made for birds, and four dinosaurs with

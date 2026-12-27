@@ -41,6 +41,9 @@ pub struct GearFit {
     /// The turn of the pictures on the anchor, in degrees. A positive turn
     /// lifts the side of the pictures that is to the way the body faces.
     pub turn_degrees: f32,
+    /// The tracks of the wearer that the gear takes the place of (its own cap
+    /// under a top hat). They are not drawn while the gear is worn.
+    pub covers: Vec<String>,
 }
 
 /// One provider's declaration of one gear.

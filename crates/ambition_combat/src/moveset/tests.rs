@@ -767,7 +767,7 @@ fn a_getup_press_selects_the_getup_attack() {
 #[test]
 fn the_trigger_starts_the_getup_attack_the_step_selected() {
     let hang = |climbing, getup_kind| ae::BodyMotionFacts {
-        ledge: Some(ae::LedgeFacts { climbing, getup_kind }),
+        ledge: Some(ae::LedgeFacts { climbing, getup_kind, progress: 0.0 }),
         ..Default::default()
     };
     let cases = [

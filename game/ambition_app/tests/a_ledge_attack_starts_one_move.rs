@@ -3,10 +3,12 @@
 //! (`LedgeGetupAttack`), and that press starts one move.
 //!
 //! Alice catches the right face of a floating block in the sandbox, through
-//! the real schedule: the kernel's step, then combat's trigger. A press
-//! before the climb unlocks starts nothing. The first press after it is the
-//! ledge attack, and it starts one move (Alice binds no `attack_ledge`, so
-//! her ordinary attack answers it). A press during the lift starts nothing.
+//! the real schedule: the kernel's step, then combat's trigger. The rules here
+//! catch a fall with no input and make the hang wait before it acts. A press
+//! in that wait starts no move from the hang; when the wait ends, the kernel
+//! takes it as the ledge attack, and it starts one move (Alice binds no
+//! `attack_ledge`, so her ordinary attack answers it). A press during the lift
+//! starts nothing.
 
 #![cfg(feature = "rl_sim")]
 
@@ -53,6 +55,8 @@ fn a_ledge_attack_starts_one_move() {
             .with_required_start_room(ROOM),
     )
     .expect("the sandbox builds in the calibration lab");
+    sim.world_mut().resource_mut::<ae::ActiveMovementTuning>().0.ledge =
+        ae::LedgeRules { act_delay: 0.06, ..ae::LedgeRules::LEGACY };
     for _ in 0..10 {
         sim.step(base());
     }
@@ -82,21 +86,24 @@ fn a_ledge_attack_starts_one_move() {
     }
     assert!(caught, "precondition: Alice did not catch the ledge");
 
-    // The tick she catches it, the climb is not unlocked: the kernel does not
-    // take the press, and combat starts nothing from the hang.
+    // The hang still waits: the kernel holds the press, and combat starts
+    // nothing from the hang.
     sim.step(press());
-    assert_eq!(hang(&mut sim, alice), Some(false), "a press before the climb unlocks moved the hang");
+    assert_eq!(hang(&mut sim, alice), Some(false), "a press in the wait moved the hang");
     assert_eq!(playing(&mut sim, alice), None, "a press on the hang started a move");
-    for _ in 0..20 {
-        sim.step(base());
-        assert_eq!(playing(&mut sim, alice), None, "a press on the hang started a move later");
-    }
-    assert_eq!(hang(&mut sim, alice), Some(false), "precondition: Alice no longer hangs");
 
-    // The kernel takes this press as the ledge attack, and combat starts the
-    // move it answers it with.
-    sim.step(press());
-    assert_eq!(hang(&mut sim, alice), Some(true), "the ledge attack press did not start the lift");
+    // The wait ends. The kernel takes the press as the ledge attack, and combat
+    // starts the move it answers it with, on that tick and not before.
+    let mut lifted = false;
+    for _ in 0..10 {
+        sim.step(base());
+        if hang(&mut sim, alice) == Some(true) {
+            lifted = true;
+            break;
+        }
+        assert_eq!(playing(&mut sim, alice), None, "a move started from the hang");
+    }
+    assert!(lifted, "the press in the wait was lost");
     let started = playing(&mut sim, alice).expect("the ledge attack started no move");
 
     // A press during the lift starts nothing more.

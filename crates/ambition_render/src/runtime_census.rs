@@ -787,6 +787,97 @@ fn report_render_world_ecs_census(
     );
 }
 
+/// When the main world last finished a frame's schedules. The two worlds share it.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Resource, Clone, Default)]
+struct MainFrameEnd(std::sync::Arc<std::sync::Mutex<Option<std::time::Instant>>>);
+
+#[cfg(not(target_arch = "wasm32"))]
+fn mark_main_frame_end(end: Res<MainFrameEnd>) {
+    *end.0.lock().unwrap() = Some(std::time::Instant::now());
+}
+
+/// Where the time between two main frames goes, once a second, for each frame:
+///
+/// ```text
+/// [census] render_handover t=12.000 frames=90 wait=1.900 handover=1.200 render=8.400
+/// ```
+///
+/// - `wait`: the main thread was done, and the render thread still worked on
+///   the frame before. While this is more than zero the render thread sets the
+///   frame rate, and less work on the main thread only makes it longer.
+/// - `handover`: sync and extract, when neither world can go on.
+/// - `render`: the render schedule, from its first set to its last.
+///
+/// The main world's mark is a system in `Last`, so `wait` can hold a part of
+/// that schedule.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Resource, Default)]
+struct RenderHandover {
+    started: Option<std::time::Instant>,
+    reported: Option<std::time::Instant>,
+    render_began: Option<std::time::Instant>,
+    render_ended: Option<std::time::Instant>,
+    frames: u32,
+    wait: std::time::Duration,
+    handover: std::time::Duration,
+    render: std::time::Duration,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl RenderHandover {
+    /// The render world starts a frame at `now`; `main_ended` is the end of the
+    /// main frame it draws.
+    fn begin(&mut self, now: std::time::Instant, main_ended: Option<std::time::Instant>) {
+        if let (Some(main), Some(render)) = (main_ended, self.render_ended) {
+            self.wait += render.saturating_duration_since(main);
+            self.handover += now.saturating_duration_since(main.max(render));
+        }
+        self.render_began = Some(now);
+    }
+
+    fn end(&mut self, now: std::time::Instant) {
+        if let Some(began) = self.render_began {
+            self.render += now.saturating_duration_since(began);
+            self.frames += 1;
+        }
+        self.render_ended = Some(now);
+    }
+
+    /// The row of the last second, when one is due.
+    fn row(&mut self, now: std::time::Instant) -> Option<String> {
+        let started = *self.started.get_or_insert(now);
+        let reported = *self.reported.get_or_insert(now);
+        if self.frames == 0 || now.saturating_duration_since(reported).as_secs() < 1 {
+            return None;
+        }
+        let each = |total: std::time::Duration| total.as_secs_f64() * 1000.0 / f64::from(self.frames);
+        let row = format!(
+            "[census] render_handover t={:.3} frames={} wait={:.3} handover={:.3} render={:.3}",
+            now.saturating_duration_since(started).as_secs_f64(),
+            self.frames, each(self.wait), each(self.handover), each(self.render),
+        );
+        self.reported = Some(now);
+        (self.frames, self.wait, self.handover, self.render) = Default::default();
+        Some(row)
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn begin_render_frame(mut clock: ResMut<RenderHandover>, main: Res<MainFrameEnd>) {
+    let main_ended = *main.0.lock().unwrap();
+    clock.begin(std::time::Instant::now(), main_ended);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn end_render_frame(mut clock: ResMut<RenderHandover>) {
+    let now = std::time::Instant::now();
+    clock.end(now);
+    if let Some(row) = clock.row(now) {
+        eprintln!("{row}");
+    }
+}
+
 /// Report changed sprites, visibility, UI nodes, and text by entity name.
 pub fn report_changed_sprites(
     census: Res<RuntimeCensus>,
@@ -855,8 +946,18 @@ impl Plugin for PresentationCensusPlugin {
         // see it.
         #[cfg(not(target_arch = "wasm32"))]
         if RuntimeCensus::from_env().enabled() {
+            let main_end = MainFrameEnd::default();
             if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
-                render_app.add_systems(bevy::render::Render, report_render_world_ecs_census);
+                use bevy::render::{Render, RenderSystems};
+                render_app
+                    .insert_resource(main_end.clone())
+                    .init_resource::<RenderHandover>()
+                    .add_systems(Render, (
+                        report_render_world_ecs_census,
+                        begin_render_frame.before(RenderSystems::ExtractCommands),
+                        end_render_frame.after(RenderSystems::PostCleanup),
+                    ));
+                app.insert_resource(main_end).add_systems(Last, mark_main_frame_end);
             }
         }
 
@@ -875,6 +976,29 @@ impl Plugin for PresentationCensusPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The main thread waits only when the render thread ends after it, and the
+    /// handover starts when both are done.
+    #[test]
+    fn the_handover_splits_the_wait_from_the_copy() {
+        let start = std::time::Instant::now();
+        let at = |ms: u64| start + std::time::Duration::from_millis(ms);
+        let mut clock = RenderHandover::default();
+        assert_eq!(clock.row(at(0)), None);
+        clock.begin(at(0), None);
+        clock.end(at(10));
+        // The main frame ended at 7: it waits 3, and the copy takes 2.
+        clock.begin(at(12), Some(at(7)));
+        clock.end(at(16));
+        // The main frame ended at 20, after the render thread: no wait.
+        clock.begin(at(21), Some(at(20)));
+        clock.end(at(25));
+        assert_eq!(clock.row(at(500)), None, "a second has not gone by");
+        assert_eq!(
+            clock.row(at(1000)).as_deref(),
+            Some("[census] render_handover t=1.000 frames=3 wait=1.000 handover=1.000 render=6.000")
+        );
+    }
 
     #[test]
     fn the_most_specific_marker_wins() {

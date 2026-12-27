@@ -264,6 +264,8 @@ mod hobford_goose_visit;
 mod hobford_expedition;
 mod hobford_kit_repairs;
 mod hobford_residents_keep_their_days;
+mod mara_town_mayor;
+mod mara_town_pencil;
 mod mara_town_talk_goes_round;
 mod the_ministry_guards_see_only_ahead;
 mod the_brine_cavern_is_climbed_by_pogo;

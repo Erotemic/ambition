@@ -133,6 +133,7 @@ pub fn ledge_carry_for_frame(
     body_aabb: Aabb,
     body_size: Vec2,
     gravity_dir: Vec2,
+    max_tilt_deg: f32,
 ) -> LedgeCarry {
     // Only a MOVING solid can carry anything, and the zero-velocity test is a
     // cheap `Vec2` compare that skips the matcher for every static block — which
@@ -152,7 +153,7 @@ pub fn ledge_carry_for_frame(
                     gravity_dir,
                 ))
     }) else {
-        return line_ledge_carry(world, contact, body_aabb, body_size, gravity_dir);
+        return line_ledge_carry(world, contact, body_aabb, body_size, gravity_dir, max_tilt_deg);
     };
 
     let delta = carrier.velocity;
@@ -183,6 +184,7 @@ fn line_ledge_carry(
     body_aabb: Aabb,
     body_size: Vec2,
     gravity_dir: Vec2,
+    max_tilt_deg: f32,
 ) -> LedgeCarry {
     let frame = crate::AccelerationFrame::new(gravity_dir);
     let lip = Ledge::lip_of(contact, body_size * 0.5, frame);
@@ -199,7 +201,7 @@ fn line_ledge_carry(
     let Some((ci, _, ledge)) = carrier else {
         return LedgeCarry::Stay;
     };
-    if !ledge.grabbable(frame) {
+    if !ledge.grabbable(frame, max_tilt_deg) {
         return LedgeCarry::KnockOff;
     }
     let delta = world.chains[ci].carried(lip) - lip;
@@ -251,8 +253,8 @@ impl Ledge {
     }
 
     /// It is level enough to hang from.
-    pub fn grabbable(&self, frame: crate::AccelerationFrame) -> bool {
-        self.tilt_deg(frame) <= super::LEDGE_TILT_LIMIT_DEG
+    pub fn grabbable(&self, frame: crate::AccelerationFrame, max_tilt_deg: f32) -> bool {
+        self.tilt_deg(frame) <= max_tilt_deg
     }
 
     /// The height (as a coordinate along `frame.down`) of its surface at
@@ -382,6 +384,20 @@ pub fn probe_ledge_grab_in_frame(
     gravity_dir: Vec2,
     reach: LedgeReach,
 ) -> Option<LedgeContact> {
+    probe_ledge(player_pos, player_size, wall_normal_x, world, gravity_dir, reach, true)
+}
+
+/// [`probe_ledge_grab_in_frame`]; `hangs` says that the body will hang there,
+/// so its place under the lip must be clear too.
+fn probe_ledge(
+    player_pos: Vec2,
+    player_size: Vec2,
+    wall_normal_x: f32,
+    world: &World,
+    gravity_dir: Vec2,
+    reach: LedgeReach,
+    hangs: bool,
+) -> Option<LedgeContact> {
     // AMBITION_REVIEW(discrete_ok): CC2 §3.3 ledge audit — this probe fires
     // OFF a resolved wall contact (`wall_normal_x`, a Class-A kernel output;
     // the body is already clung/resting against the wall this frame), not off a
@@ -411,7 +427,7 @@ pub fn probe_ledge_grab_in_frame(
     let head_down = player_pos.dot(frame.down) - player_size.y * 0.5;
     let mut best: Option<(LedgeContact, f32)> = None;
     for (ledge, block) in block_ledges.chain(line_ledges) {
-        let Some(candidate) = ledge_contact_at(player_pos, player_size, ledge, block, world, frame, reach) else {
+        let Some(candidate) = ledge_contact_at(player_pos, player_size, ledge, block, world, frame, reach, hangs) else {
             continue;
         };
         let distance = (ledge.lip.dot(frame.down) - head_down).abs();
@@ -434,6 +450,7 @@ fn ledge_contact_at(
     world: &World,
     frame: crate::AccelerationFrame,
     reach: LedgeReach,
+    hangs: bool,
 ) -> Option<LedgeContact> {
     let half = player_size * 0.5;
     let player_side = player_pos.dot(frame.side);
@@ -451,7 +468,7 @@ fn ledge_contact_at(
     if (ledge.lip.dot(frame.side) - cling_side).abs() > reach.horizontal {
         return None;
     }
-    if !ledge.grabbable(frame) {
+    if !ledge.grabbable(frame, reach.max_tilt_deg) {
         return None;
     }
     let half_world = frame.to_world_half(half);
@@ -465,7 +482,7 @@ fn ledge_contact_at(
         return None;
     }
     let hang_center = ledge.hang_centre(half, frame);
-    if world.body_overlaps_any(Aabb::new(hang_center, half_world - Vec2::new(2.0, 2.0)), others) {
+    if hangs && world.body_overlaps_any(Aabb::new(hang_center, half_world - Vec2::new(2.0, 2.0)), others) {
         return None;
     }
     Some(LedgeContact {
@@ -503,7 +520,11 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     if state.elapsed == 0.0 && dt > 0.0 {
         grant_the_catch(clusters, axis_state, &tuning);
     }
+    let settling = tuning.abilities.ledge.settle_time - state.elapsed;
     state.elapsed += dt;
+    if !state.climbing {
+        state.offset *= if settling > dt { 1.0 - dt / settling } else { 0.0 };
+    }
     let facing = clusters.kinematics.material.project_facing(into_platform_axis(state.contact), frame.side());
     if facing != 0.0 {
         clusters.kinematics.facing = facing;
@@ -530,22 +551,24 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
 
     if state.climbing {
         state.climb_elapsed += dt;
-        let duration_scale = ledge_getup_duration_scale(state, &tuning);
-        let duration = state.getup_duration() * duration_scale;
-        let progress = (state.climb_elapsed / duration).clamp(0.0, 1.0);
-        clusters.kinematics.pos = getup_position(state, progress, frame.down(), LedgeReach::of(clusters.kinematics.material));
+        let progress = state.getup_progress(&tuning);
+        let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
+        clusters.kinematics.pos = getup_position(state, progress, frame.down(), reach);
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
         axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
 
         if progress >= 1.0 {
-            clusters.kinematics.pos = getup_end_position(state, frame.down(), LedgeReach::of(clusters.kinematics.material));
+            clusters.kinematics.pos = getup_end_position(state, frame.down(), reach);
             // Carry HORIZONTAL momentum into exit; drop the Y so the
             // player doesn't relaunch off the platform they just stood
             // on. (Ledge-jump path keeps Y because that's a hop.)
             let boost = ledge_boost_for_state_in_frame(state, frame, &tuning);
             clusters.kinematics.vel = boost - frame.down() * boost.dot(frame.down());
+            if state.getup_kind == LedgeGetupKind::Vault {
+                clusters.kinematics.vel = vault_exit_velocity(state, input, frame, &tuning);
+            }
             clusters.ground.on_ground = true;
             axis_state.wall_hold = crate::WallHold::None;
             clusters.wall.on_wall = false;
@@ -561,33 +584,45 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     // "down" = toward the feet (drop). Gravity- + input-mode-relative via the
     // resolved stick `y`.
     let local_stick = input.local_axis();
-    let input_up = local_stick.y < -0.4;
-    let input_down = local_stick.y > 0.4;
-    let input_into_platform = local_stick.x * into_platform_axis(state.contact) > 0.4;
-    let input_away_from_platform = local_stick.x * away_from_platform_axis(state.contact) > 0.4;
-    let climb_unlocked = state.elapsed >= LEDGE_MIN_CLIMB_DELAY;
     let rules = tuning.abilities.ledge;
+    let deadzone = rules.getup_deadzone;
+    let input_up = local_stick.y < -deadzone;
+    let input_down = local_stick.y > deadzone;
+    let input_into_platform = local_stick.x * into_platform_axis(state.contact) > deadzone;
+    let input_away_from_platform = local_stick.x * away_from_platform_axis(state.contact) > deadzone;
+    let climb_unlocked = state.elapsed >= rules.act_delay;
+    // A press before the hang answers is kept, not eaten. The jump's own
+    // buffer keeps a jump, also one pressed just before the catch.
+    if !climb_unlocked {
+        if input.shield_held && clusters.abilities.abilities.shield {
+            state.queued = Some(LedgeGetupKind::Roll);
+        } else if input.attack_pressed {
+            state.queued = Some(LedgeGetupKind::Attack);
+        }
+    }
+    let jump = input.jump_pressed() || axis_state.buffer_jump > 0.0;
 
-    let want_roll = climb_unlocked && input.shield_held && clusters.abilities.abilities.shield;
+    let want_roll = climb_unlocked
+        && clusters.abilities.abilities.shield
+        && (input.shield_held || state.queued == Some(LedgeGetupKind::Roll));
     let want_ledge_release =
-        climb_unlocked && !want_roll && input.jump_pressed() && input_away_from_platform;
+        climb_unlocked && !want_roll && jump && input_away_from_platform;
     let want_ledge_jump =
-        climb_unlocked && !want_roll && !want_ledge_release && input.jump_pressed();
+        climb_unlocked && !want_roll && !want_ledge_release && jump;
     let want_getup_attack = climb_unlocked
         && !want_roll
         && !want_ledge_release
         && !want_ledge_jump
-        && input.attack_pressed;
-    let want_climb = climb_unlocked
-        && !want_roll
+        && (input.attack_pressed || state.queued == Some(LedgeGetupKind::Attack));
+    let toward = rules.climb_on_toward && state.elapsed >= rules.toward_delay && input_into_platform;
+    let want_climb = !want_roll
         && !want_ledge_release
         && !want_ledge_jump
         && !want_getup_attack
-        && (input_up
-            || input.interact_pressed
-            || (rules.climb_on_toward && state.elapsed >= LEDGE_TOWARD_CLIMB_DELAY && input_into_platform)
+        && (climb_unlocked && (input_up || input.interact_pressed)
+            || toward
             // A direct mantle climbs with no input, unless the stick asks to drop.
-            || (rules.mantle && !input_down && !input_away_from_platform));
+            || (climb_unlocked && rules.mantle && !input_down && !input_away_from_platform));
     let want_drop = !want_roll
         && !want_ledge_jump
         && !want_getup_attack
@@ -597,12 +632,12 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         state.climbing = true;
         state.getup_kind = LedgeGetupKind::Roll;
         state.climb_elapsed = 0.0;
-        clusters.kinematics.pos = state.contact.anchor;
+        clusters.kinematics.pos = state.contact.anchor + state.offset;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
         axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
-        axis_state.ledge_invuln_timer = (LEDGE_ROLL_TIME + 0.10) * rules.getup_protection;
+        axis_state.ledge_invuln_timer = rules.roll_protected * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         events.operations.push(MovementOp::LedgeRoll);
         return true;
@@ -614,6 +649,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
         let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
+        axis_state.buffer_jump = 0.0;
         clusters.kinematics.vel =
             launch_away_from_feet(frame, tuning, away_x, tuning.locomotion.wall_jump_x);
         events.operations.push(MovementOp::LedgeJump);
@@ -626,8 +662,10 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
         let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
+        // This press is spent. Kept, it was a double jump on the next tick.
+        axis_state.buffer_jump = 0.0;
         let mut launch =
-            launch_away_from_feet(frame, tuning, into_x, tuning.locomotion.jump_speed * 0.35);
+            launch_away_from_feet(frame, tuning, into_x, tuning.locomotion.jump_speed * rules.jump_into);
         launch += ledge_boost_for_state_in_frame(state, frame, &tuning);
         clusters.kinematics.vel = launch;
         events.operations.push(MovementOp::LedgeJump);
@@ -645,14 +683,14 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         state.climbing = true;
         state.getup_kind = LedgeGetupKind::Attack;
         state.climb_elapsed = 0.0;
-        clusters.kinematics.pos = state.contact.anchor;
+        clusters.kinematics.pos = state.contact.anchor + state.offset;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
         axis_state.wall_hold = crate::WallHold::None;
         clusters.wall.on_wall = false;
-        // ⚠ the whole attack is intangible, and that is a decision rather
-        // than an inheritance now — see `LEDGE_GETUP_ATTACK_INVULN`.
-        axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN * rules.getup_protection;
+        // The swing is covered and the tail is not: see
+        // `LEDGE_GETUP_ATTACK_INVULN`.
+        axis_state.ledge_invuln_timer = rules.attack_protected * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         // Combat answers this op with the body's ledge attack
         // (`attack_ledge`). The kernel owns only the lift.
@@ -661,9 +699,9 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     }
     if want_climb {
         state.climbing = true;
-        state.getup_kind = LedgeGetupKind::Climb;
+        state.getup_kind = if toward && rules.vault_reach > 0.0 { LedgeGetupKind::Vault } else { LedgeGetupKind::Climb };
         state.climb_elapsed = 0.0;
-        clusters.kinematics.pos = state.contact.anchor;
+        clusters.kinematics.pos = state.contact.anchor + state.offset;
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = false;
         axis_state.wall_hold = crate::WallHold::None;
@@ -675,12 +713,26 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
 
     // Default: stay in the hang. Re-pin pos to the anchor and zero vel
     // so gravity / wall-slide doesn't drift the player off the lip.
-    clusters.kinematics.pos = state.contact.anchor;
+    clusters.kinematics.pos = state.contact.anchor + state.offset;
     clusters.kinematics.vel = Vec2::ZERO;
     axis_state.wall_hold = crate::WallHold::Clinging;
     clusters.wall.on_wall = true;
     axis_state.ledge_grab = Some(state);
     true
+}
+
+/// The speed a vault gives back: the run speed, or more of what the body came
+/// with (as the momentum rules cap it), while the stick is held toward the
+/// platform; none when it is not.
+fn vault_exit_velocity(state: LedgeGrabState, input: InputState, frame: crate::MotionFrame, tuning: &AxisSweptParams) -> Vec2 {
+    let into = into_platform_axis(state.contact);
+    if input.local_axis().x * into <= tuning.abilities.ledge.grab_intent_deadzone {
+        return Vec2::ZERO;
+    }
+    let run = tuning.locomotion.max_run_speed;
+    let momentum = tuning.abilities.ledge_momentum;
+    let came_with = (state.momentum_at_grab.dot(frame.side()) * into * momentum.x_gain).min(momentum.x_cap);
+    frame.side() * into * run.max(came_with)
 }
 
 /// Classify whether the grab geometry also satisfies the original,
@@ -692,14 +744,15 @@ pub fn classify_ledge_grab_in_frame(
     player_size: Vec2,
     contact: LedgeContact,
     gravity_dir: Vec2,
+    reach: LedgeReach,
 ) -> LedgeGrabQuality {
     let frame = crate::AccelerationFrame::new(gravity_dir);
     let half = player_size * 0.5;
     let player_side = player_pos.dot(frame.side);
     let player_down = player_pos.dot(frame.down);
     let head_down = player_down - half.y;
-    let precise_min_down = head_down - LEDGE_PRECISE_REACH_UP;
-    let precise_max_down = head_down + LEDGE_PRECISE_REACH_DOWN;
+    let precise_min_down = head_down - reach.precise_up;
+    let precise_max_down = head_down + reach.precise_down;
 
     // Invert the local-frame anchor formula from `probe_ledge_grab_in_frame`:
     // anchor.side = block_wall_side + wall_normal * (half.x - 1)
@@ -712,7 +765,7 @@ pub fn classify_ledge_grab_in_frame(
 
     if lip_down >= precise_min_down
         && lip_down <= precise_max_down
-        && (block_wall_side - cling_side).abs() <= LEDGE_PRECISE_HORIZONTAL_REACH
+        && (block_wall_side - cling_side).abs() <= reach.precise_out
     {
         LedgeGrabQuality::Precise
     } else {
@@ -1001,9 +1054,20 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     };
     let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
     let mut contact: Option<LedgeContact> = None;
-    if let Some(wall_normal) =
-        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input, rules.grab_intent_deadzone)
-    {
+    let requested =
+        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input, rules.grab_intent_deadzone);
+    let mut vault = false;
+    if let Some(wall_normal) = requested {
+        match vault_in_reach(world, clusters, axis_state, input, frame, tuning, wall_normal, reach) {
+            VaultRead::Go(lip) if !landing() => {
+                contact = Some(lip);
+                vault = true;
+            }
+            VaultRead::Wait => return false,
+            VaultRead::Go(_) | VaultRead::None => {}
+        }
+    }
+    if let (None, Some(wall_normal)) = (contact, requested) {
         if !landing() {
             contact = probe_ledge_grab_in_frame(
                 clusters.kinematics.pos,
@@ -1035,7 +1099,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             .filter(|c| !locked_out(&*clusters.ledge, *c, size * 0.5, frame.down()))
             .min_by(|a, b| {
                 let rank = |c: &LedgeContact| {
-                    let precise = classify_ledge_grab_in_frame(pos, size, *c, frame.down()).is_precise();
+                    let precise = classify_ledge_grab_in_frame(pos, size, *c, frame.down(), reach).is_precise();
                     // Facing the lip: the body reaches toward the platform.
                     let faces = into_platform_axis(*c) * facing > 0.0;
                     (!precise, c.anchor.distance_squared(pos), !faces)
@@ -1044,6 +1108,12 @@ pub fn try_start_ledge_grab_clusters_in_frame(
                 let (pb, db, fb) = rank(b);
                 pa.cmp(&pb).then(da.total_cmp(&db)).then(fa.cmp(&fb))
             });
+    }
+    // The hands come to the lip by the body's own motion: let them.
+    if let Some(lip) = contact.filter(|_| rules.wait_for_hands && !vault) {
+        if hands_still_coming(clusters, axis_state, lip, frame, swept_from) {
+            return false;
+        }
     }
     // THE SWEEP: a fast fall can carry the head past a lip's whole reach
     // band between two samples (58 units: at 20 fps, a fall of 1,160 u/s),
@@ -1090,6 +1160,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         clusters.kinematics.size(),
         contact,
         frame.down(),
+        reach,
     );
 
     let pre_wall_fresh = axis_state.pre_wall_vel_age <= LEDGE_REGRAB_COOLDOWN;
@@ -1101,22 +1172,26 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         clusters.kinematics.vel
     };
 
-    clusters.kinematics.pos = contact.anchor;
+    let offset = if vault || rules.settle_time > 0.0 { clusters.kinematics.pos - contact.anchor } else { Vec2::ZERO };
+    clusters.kinematics.pos = contact.anchor + offset;
     clusters.kinematics.vel = Vec2::ZERO;
     let facing = clusters.kinematics.material.project_facing(into_platform_axis(contact), frame.side());
     if facing != 0.0 {
         clusters.kinematics.facing = facing;
     }
-    axis_state.wall_hold = crate::WallHold::Clinging;
+    axis_state.wall_hold = if vault { crate::WallHold::None } else { crate::WallHold::Clinging };
     // The catch ends a dash. A hang does not count its time down, so it would
     // go on after the ledge jump, with no gravity.
     axis_state.dash_timer = 0.0;
     // And it lets go of a rope, which would pull the body off again after it.
     axis_state.wire = None;
-    clusters.wall.on_wall = true;
+    clusters.wall.on_wall = !vault;
     clusters.wall.wall_normal_x = contact.wall_normal_x;
     axis_state.ledge_grab = Some(LedgeGrabState {
         momentum_at_grab,
+        offset,
+        climbing: vault,
+        getup_kind: if vault { LedgeGetupKind::Vault } else { LedgeGetupKind::Climb },
         ..LedgeGrabState::hanging_with_quality(contact, grab_quality)
     });
     // Smash-Bros style ledge intangibility: a brief invuln window on grab.
@@ -1165,6 +1240,85 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // resources) are paid on the hang's first tick (`grant_the_catch`), not
     // here: combat arbitrates a contested edge after this latch, in this same
     // tick, and a body that loses it there must not keep what the edge gave.
-    events.operations.push(MovementOp::LedgeGrab);
+    // A vault is a step over a lip, not a catch that is heard.
+    events.operations.push(if vault { MovementOp::LedgeClimbStart } else { MovementOp::LedgeGrab });
     true
+}
+
+/// What the lip a body reaches toward is to a vault.
+enum VaultRead {
+    /// No lip to vault, or the rules have no vault.
+    None,
+    /// The body's own rise still does the work: neither vault nor hang yet.
+    Wait,
+    Go(LedgeContact),
+}
+
+/// The vault ([`super::LedgeRules::vault_reach`]) open to a body that reaches
+/// toward `wall_normal`'s wall. A rising body keeps its own arc while that
+/// clears the lip, and until it is no faster than the vault starts, so the
+/// vault takes it over without a jolt.
+fn vault_in_reach(
+    world: &World,
+    clusters: &crate::body_clusters::BodyClustersMut<'_>,
+    axis_state: &crate::movement::AxisManeuverState,
+    input: InputState,
+    frame: crate::MotionFrame,
+    tuning: &AxisSweptParams,
+    wall_normal: f32,
+    reach: LedgeReach,
+) -> VaultRead {
+    let rules = tuning.abilities.ledge;
+    let body = &*clusters.kinematics;
+    let (pos, size, scale) = (body.pos, body.size(), body.material.scale());
+    let descend = body.vel.dot(frame.down());
+    if rules.vault_reach <= 0.0 || descend > rules.vault_max_fall * scale || clusters.ledge.release_cooldown > 0.0 {
+        return VaultRead::None;
+    }
+    let whole_body = LedgeReach { down: size.y, ..reach };
+    let Some(lip) = probe_ledge(pos, size, wall_normal, world, frame.down(), whole_body, false)
+        .filter(|lip| !locked_out(&*clusters.ledge, *lip, size * 0.5, frame.down()))
+    else {
+        return VaultRead::None;
+    };
+    // How far the feet are below where they will stand.
+    let to_rise = (pos - lip.climb_target).dot(frame.down());
+    if to_rise <= 0.0 || to_rise > rules.vault_reach * scale {
+        return VaultRead::None;
+    }
+    let rise = -descend;
+    let climbs_the_wall = axis_state.wall_hold == crate::WallHold::Climbing;
+    if rise > 0.0 && !climbs_the_wall && (clears(rise, to_rise, frame) || rise > 2.0 * to_rise / rules.vault_time.max(1.0e-3)) {
+        return VaultRead::Wait;
+    }
+    // A wall is held with no side input while the body climbs down it.
+    if climbs_the_wall && input.local_axis().y > 0.0 {
+        return VaultRead::None;
+    }
+    VaultRead::Go(lip)
+}
+
+/// A body that rises at `rise` goes `height` higher on its own.
+fn clears(rise: f32, height: f32, frame: crate::MotionFrame) -> bool {
+    rise * rise >= 2.0 * frame.gravity_acceleration().dot(frame.down()).max(1.0) * height
+}
+
+/// The body's motion still brings it nearer to where it would hang from
+/// `lip`, by more than this tick's step; or its jump clears the lip.
+fn hands_still_coming(
+    clusters: &crate::body_clusters::BodyClustersMut<'_>,
+    axis_state: &crate::movement::AxisManeuverState,
+    lip: LedgeContact,
+    frame: crate::MotionFrame,
+    swept_from: Option<Vec2>,
+) -> bool {
+    let body = &*clusters.kinematics;
+    let descend = body.vel.dot(frame.down());
+    let to_rise = (body.pos - lip.climb_target).dot(frame.down());
+    if descend < 0.0 && axis_state.wall_hold != crate::WallHold::Climbing && clears(-descend, to_rise, frame) {
+        return true;
+    }
+    let to_hang = (lip.anchor - body.pos).dot(frame.down());
+    let step = swept_from.map_or(0.0, |from| (body.pos - from).dot(frame.down()).abs());
+    to_hang * descend > 0.0 && to_hang.abs() > step
 }

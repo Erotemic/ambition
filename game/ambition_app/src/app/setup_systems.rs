@@ -113,12 +113,11 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
         asset_catalog,
         &asset_server,
         &mut atlas_layouts,
-        // The room whose theme binds the block art: Ambition's start room, or
-        // the engine's default theme in a hub without Ambition.
-        &prepared_world
+        // Ambition's start room, when its world is ready and no launcher
+        // stands before it.
+        prepared_world
             .as_deref()
-            .map(|world| world.room_set.activation_spec().metadata.clone())
-            .unwrap_or_default(),
+            .map(|world| &world.room_set.activation_spec().metadata),
         quality.as_deref().map(|q| &q.budget),
         // No prop sheets at boot: a session decodes the ones its rooms in
         // reach show (`game_assets::load_the_prop_sheets_in_reach`).

@@ -1,0 +1,21 @@
+(
+    characters: {
+        "npc_frontier_pierce_brassman": (
+            display_name: "Pierce Brassman",
+            // The conductor of the salt line: a well dressed cat who punches tickets as if it were a secret.
+            manifest: "sprites/full/frontier_pierce_brassman_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(177.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "frontier", "peaceful"],
+            barks: (
+                idle: ["Your ticket. Discreetly.", "We were never at Copper."],
+                hall: ["I have punched a ticket in the dark, on a roof, in the rain. It was valid.", "The coat is wool. The salt respects wool."],
+            ),
+            hall_dialogue_id: Some("hall_npc_frontier_pierce_brassman"),
+        ),
+    },
+)

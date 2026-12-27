@@ -1,0 +1,126 @@
+#![cfg(feature = "rl_sim")]
+//! The mayor of Mara Town brings the hat to the next one, and it goes from head
+//! to hand to hand to head (`offices` in `npc_lives.ron`).
+
+use ambition_app::Platformer2dSimHarness;
+use ambition_platformer2d::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome};
+use ambition_platformer2d::characters::{actor::CharacterForm, equipment::WornEquipment};
+use ambition_platformer2d::combat::held_items::HeldItem;
+use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::time::{DayClock, DayCycle};
+use bevy::prelude::World;
+
+use crate::common::base;
+use crate::the_gate_network::{room, room_with, save};
+
+const HAT: &str = "mayor_top_hat";
+
+fn set_time(sim: &mut Platformer2dSimHarness, day: u32, hour: f32) {
+    let world = sim.world_mut();
+    let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), hour);
+    clock.day = day;
+    *world.resource_mut::<DayClock>() = clock;
+}
+
+/// Each hat in the live room: who has it, whether it is on the head, and where.
+fn hats(sim: &mut Platformer2dSimHarness) -> Vec<(String, bool, f32)> {
+    let world = sim.world_mut();
+    let mut seen = Vec::new();
+    for (form, kin, worn, held) in world
+        .query::<(&CharacterForm, &BodyKinematics, Option<&WornEquipment>, Option<&HeldItem>)>()
+        .iter(world)
+    {
+        if worn.is_some_and(|worn| worn.wears(HAT)) {
+            seen.push((form.id().to_owned(), true, kin.pos.x));
+        }
+        if held.is_some_and(|held| held.id() == HAT) {
+            seen.push((form.id().to_owned(), false, kin.pos.x));
+        }
+    }
+    seen
+}
+
+fn is_mayor(world: &World, character: &str) -> bool {
+    matches!(
+        world.resource::<ConditionCatalog>().evaluate(
+            world,
+            &ConditionId::new("office", "held_by"),
+            &[AuthoredArg::Name("mayor_of_mara_town".into()), AuthoredArg::Name(character.into())],
+            &AuthoredAsk::new("test", "who is the mayor"),
+        ),
+        ConditionOutcome::Satisfied
+    )
+}
+
+/// Step until `character` is the mayor. There is one hat on each tick.
+fn until_mayor(sim: &mut Platformer2dSimHarness, character: &str, ticks: usize) -> Vec<(String, bool)> {
+    let mut trail: Vec<(String, bool)> = Vec::new();
+    for _ in 0..ticks {
+        sim.step(base());
+        let now = hats(sim);
+        assert_eq!(now.len(), 1, "one hat, in one place: {now:?} after {trail:?}");
+        let (who, on, _) = now[0].clone();
+        if trail.last() != Some(&(who.clone(), on)) {
+            trail.push((who, on));
+        }
+        if is_mayor(sim.world(), character) {
+            return trail;
+        }
+    }
+    panic!("{character} did not become the mayor: {trail:?}, {:?}", hats(sim));
+}
+
+#[test]
+fn the_mayor_walks_to_the_next_one_and_hands_over_the_hat() {
+    let mut sim = room("mara_town");
+    set_time(&mut sim, 3, 6.9);
+    sim.step_n(base(), 40);
+    let first = hats(&mut sim);
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert!(first[0].0 == "npc_mara_warden" && first[0].1, "the Warden is the first mayor: {first:?}");
+    let gate = first[0].2;
+
+    let trail = until_mayor(&mut sim, "npc_mara_voss", 3600);
+    let step = |who: &str, on: bool| (who.to_owned(), on);
+    assert_eq!(
+        trail,
+        [step("npc_mara_warden", true), step("npc_mara_warden", false), step("npc_mara_voss", false), step("npc_mara_voss", true)],
+    );
+    let voss = hats(&mut sim)[0].2;
+    assert!((voss - gate).abs() > 200.0, "the Warden made the journey, and Voss stayed at the clocks");
+
+    // The Warden goes home without it.
+    sim.step_n(base(), 2400);
+    let world = sim.world_mut();
+    let warden = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
+        .find(|(form, _)| form.id() == "npc_mara_warden").map(|(_, kin)| kin.pos.x).unwrap();
+    assert!((warden - gate).abs() < 24.0, "the Warden is back at the gate: {warden} and {gate}");
+}
+
+#[test]
+fn the_mayor_goes_on_with_the_walk_after_a_reload() {
+    let mut sim = room("mara_town");
+    set_time(&mut sim, 3, 6.9);
+    sim.step_n(base(), 40);
+    until_mayor(&mut sim, "npc_mara_voss", 3600);
+    set_time(&mut sim, 3, 10.05);
+    sim.step_n(base(), 90);
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut sim = room_with("mara_town", saved);
+    assert!(is_mayor(sim.world(), "npc_mara_voss"), "the save keeps the mayor");
+    assert_eq!(hats(&mut sim).len(), 1);
+    until_mayor(&mut sim, "npc_mara_vance", 4800);
+
+    // The next one keeps the tavern. The hat goes in by its door.
+    set_time(&mut sim, 3, 13.05);
+    for _ in 0..9000 {
+        sim.step(base());
+        assert!(hats(&mut sim).len() <= 1);
+        if is_mayor(sim.world(), "npc_mara_elara") {
+            assert!(hats(&mut sim).is_empty(), "the hat is in the tavern");
+            return;
+        }
+    }
+    panic!("Elara did not become the mayor: {:?}", hats(&mut sim));
+}

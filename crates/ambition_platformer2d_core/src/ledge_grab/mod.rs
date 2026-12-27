@@ -197,6 +197,11 @@ pub struct LedgeReach {
     pub horizontal: f32,
     pub roll_overshoot: f32,
     pub fall_snap_speed: f32,
+    /// The precise band inside it, and the steepest surface it catches.
+    pub precise_up: f32,
+    pub precise_down: f32,
+    pub precise_out: f32,
+    pub max_tilt_deg: f32,
 }
 
 impl LedgeReach {
@@ -207,6 +212,10 @@ impl LedgeReach {
         horizontal: LEDGE_HORIZONTAL_REACH,
         roll_overshoot: LEDGE_ROLL_OVERSHOOT,
         fall_snap_speed: runtime::FALL_SNAP_MIN_VY,
+        precise_up: LEDGE_PRECISE_REACH_UP,
+        precise_down: LEDGE_PRECISE_REACH_DOWN,
+        precise_out: LEDGE_PRECISE_HORIZONTAL_REACH,
+        max_tilt_deg: LEDGE_TILT_LIMIT_DEG,
     };
 
     /// The catch reach `rules` author, for a body of `material`: canonical
@@ -217,25 +226,18 @@ impl LedgeReach {
             up: rules.reach_up * scale,
             down: rules.reach_down * scale,
             horizontal: rules.reach_out * scale,
-            roll_overshoot: LEDGE_ROLL_OVERSHOOT * scale,
+            roll_overshoot: rules.roll_overshoot * scale,
             fall_snap_speed: rules.fall_snap_speed * scale,
+            precise_up: rules.precise_up * scale,
+            precise_down: rules.precise_down * scale,
+            precise_out: rules.precise_out * scale,
+            max_tilt_deg: rules.max_tilt_deg,
         }
     }
 
     /// The reach of a body of `material`: the canonical reach at its scale.
     pub fn of(material: crate::frame::BodyMaterial) -> Self {
-        let scale = material.scale();
-        if scale == 1.0 {
-            return Self::CANONICAL;
-        }
-        let c = Self::CANONICAL;
-        Self {
-            up: c.up * scale,
-            down: c.down * scale,
-            horizontal: c.horizontal * scale,
-            roll_overshoot: c.roll_overshoot * scale,
-            fall_snap_speed: c.fall_snap_speed * scale,
-        }
+        Self::of_rules(LedgeRules::LEGACY, material)
     }
 }
 
@@ -321,6 +323,10 @@ pub enum LedgeGetupKind {
     /// ledge attack move (`attack_ledge`), or its ordinary attack when it
     /// binds none.
     Attack,
+    /// Over the lip in one motion from where the body is, with no hang
+    /// ([`LedgeRules::vault_reach`]). It ends at the run speed when the stick
+    /// is still held toward the platform.
+    Vault,
 }
 
 /// Whether a grab was earned inside the original tight ledge probe or
@@ -361,6 +367,11 @@ pub struct LedgeGrabState {
     pub climb_elapsed: f32,
     pub momentum_at_grab: Vec2,
     pub grab_quality: LedgeGrabQuality,
+    /// Where the body is from the place it hangs. A hang eases it to zero
+    /// ([`LedgeRules::settle_time`]); a getup starts from it.
+    pub offset: Vec2,
+    /// A getup pressed before the hang answers ([`LedgeRules::act_delay`]).
+    pub queued: Option<LedgeGetupKind>,
 }
 
 impl LedgeGrabState {
@@ -375,6 +386,8 @@ impl LedgeGrabState {
             // Directly constructed/test states model the old precise grab
             // unless the real latch path overwrites this from geometry.
             grab_quality: LedgeGrabQuality::Precise,
+            offset: Vec2::ZERO,
+            queued: None,
         }
     }
 
@@ -412,13 +425,22 @@ impl LedgeGrabState {
     }
 
     /// Duration of the active getup at this state's `getup_kind`.
-    /// Returns 0 if not currently in a getup.
-    pub fn getup_duration(self) -> f32 {
+    pub fn getup_duration(self, tuning: &AxisSweptParams) -> f32 {
+        let rules = tuning.abilities.ledge;
         match self.getup_kind {
-            LedgeGetupKind::Climb => LEDGE_CLIMB_TIME,
-            LedgeGetupKind::Roll => LEDGE_ROLL_TIME,
-            LedgeGetupKind::Attack => LEDGE_GETUP_ATTACK_TIME,
+            LedgeGetupKind::Climb => rules.climb_time * ledge_getup_duration_scale(self, tuning),
+            LedgeGetupKind::Roll => rules.roll_time * ledge_getup_duration_scale(self, tuning),
+            LedgeGetupKind::Attack => rules.attack_time * ledge_getup_duration_scale(self, tuning),
+            LedgeGetupKind::Vault => rules.vault_time,
         }
+    }
+
+    /// How far the getup in progress is, `0.0` to `1.0`; `0.0` in a hang.
+    pub fn getup_progress(self, tuning: &AxisSweptParams) -> f32 {
+        if !self.climbing {
+            return 0.0;
+        }
+        (self.climb_elapsed / self.getup_duration(tuning).max(1.0e-6)).clamp(0.0, 1.0)
     }
 }
 
@@ -452,15 +474,23 @@ fn climb_control_point_in_frame(contact: LedgeContact, target: Vec2, gravity_dir
     contact.anchor + (delta - inboard)
 }
 
-fn climb_position_in_frame(contact: LedgeContact, progress: f32, gravity_dir: Vec2) -> Vec2 {
+fn climb_position_in_frame(contact: LedgeContact, offset: Vec2, progress: f32, gravity_dir: Vec2) -> Vec2 {
     let t = smoothstep(progress);
     let control = climb_control_point_in_frame(contact, contact.climb_target, gravity_dir);
-    quadratic_bezier(contact.anchor, control, contact.climb_target, t)
+    quadratic_bezier(contact.anchor + offset, control, contact.climb_target, t)
+}
+
+/// The vault's curve: the climb's, with no ease. It starts straight up and
+/// ends straight across, each at a constant speed for its way, so it takes the
+/// body over from its own rise and gives it back to its own run.
+fn vault_position_in_frame(contact: LedgeContact, offset: Vec2, progress: f32, gravity_dir: Vec2) -> Vec2 {
+    let control = climb_control_point_in_frame(contact, contact.climb_target, gravity_dir);
+    quadratic_bezier(contact.anchor + offset, control, contact.climb_target, progress)
 }
 
 #[cfg(test)]
 fn climb_position(contact: LedgeContact, progress: f32) -> Vec2 {
-    climb_position_in_frame(contact, progress, Vec2::new(0.0, 1.0))
+    climb_position_in_frame(contact, Vec2::ZERO, progress, Vec2::new(0.0, 1.0))
 }
 
 /// Roll target: ``climb_target`` plus an extra ``LEDGE_ROLL_OVERSHOOT``
@@ -476,7 +506,7 @@ fn roll_target(contact: LedgeContact) -> Vec2 {
     roll_target_in_frame(contact, Vec2::new(0.0, 1.0), LEDGE_ROLL_OVERSHOOT)
 }
 
-fn roll_position_in_frame(contact: LedgeContact, progress: f32, gravity_dir: Vec2, overshoot: f32) -> Vec2 {
+fn roll_position_in_frame(contact: LedgeContact, offset: Vec2, progress: f32, gravity_dir: Vec2, overshoot: f32) -> Vec2 {
     // Roll should not read as a diagonal drift. Use the same
     // "rise onto the platform, then sweep inboard" arc as climb, but
     // keep the roll's fast-commit timing by mirroring the easing so
@@ -485,27 +515,28 @@ fn roll_position_in_frame(contact: LedgeContact, progress: f32, gravity_dir: Vec
     let t = 1.0 - smoothstep(1.0 - progress.clamp(0.0, 1.0));
     let target = roll_target_in_frame(contact, gravity_dir, overshoot);
     let control = climb_control_point_in_frame(contact, target, gravity_dir);
-    quadratic_bezier(contact.anchor, control, target, t)
+    quadratic_bezier(contact.anchor + offset, control, target, t)
 }
 
 #[cfg(test)]
 fn roll_position(contact: LedgeContact, progress: f32) -> Vec2 {
-    roll_position_in_frame(contact, progress, Vec2::new(0.0, 1.0), LEDGE_ROLL_OVERSHOOT)
+    roll_position_in_frame(contact, Vec2::ZERO, progress, Vec2::new(0.0, 1.0), LEDGE_ROLL_OVERSHOOT)
 }
 
 fn getup_position(state: LedgeGrabState, progress: f32, gravity_dir: Vec2, reach: LedgeReach) -> Vec2 {
     match state.getup_kind {
-        LedgeGetupKind::Climb => climb_position_in_frame(state.contact, progress, gravity_dir),
-        LedgeGetupKind::Roll => roll_position_in_frame(state.contact, progress, gravity_dir, reach.roll_overshoot),
+        LedgeGetupKind::Climb => climb_position_in_frame(state.contact, state.offset, progress, gravity_dir),
+        LedgeGetupKind::Vault => vault_position_in_frame(state.contact, state.offset, progress, gravity_dir),
+        LedgeGetupKind::Roll => roll_position_in_frame(state.contact, state.offset, progress, gravity_dir, reach.roll_overshoot),
         // Attack uses the same arc as Climb — only the timing,
         // invuln, and triggered slash differ.
-        LedgeGetupKind::Attack => climb_position_in_frame(state.contact, progress, gravity_dir),
+        LedgeGetupKind::Attack => climb_position_in_frame(state.contact, state.offset, progress, gravity_dir),
     }
 }
 
 fn getup_end_position(state: LedgeGrabState, gravity_dir: Vec2, reach: LedgeReach) -> Vec2 {
     match state.getup_kind {
-        LedgeGetupKind::Climb => state.contact.climb_target,
+        LedgeGetupKind::Climb | LedgeGetupKind::Vault => state.contact.climb_target,
         LedgeGetupKind::Roll => roll_target_in_frame(state.contact, gravity_dir, reach.roll_overshoot),
         LedgeGetupKind::Attack => state.contact.climb_target,
     }
@@ -539,6 +570,8 @@ fn ledge_clearance_blocker_kind(kind: BlockKind) -> bool {
 mod runtime;
 pub use runtime::*;
 
+#[cfg(test)]
+mod feel_tests;
 #[cfg(test)]
 mod tests;
 
@@ -605,6 +638,54 @@ pub struct LedgeRules {
     /// dodge, recovery). Off: the catch still ends a spent recovery's
     /// helplessness, and refills nothing.
     pub refresh_on_catch: bool,
+    /// A catch waits while the body's own motion still brings its hands to
+    /// the lip, and a jump that will clear the lip is never caught. Off: a lip
+    /// anywhere in reach catches at once, however far the body then moves.
+    pub wait_for_hands: bool,
+    /// THE VAULT: a body that reaches toward a lip, with its feet at most
+    /// this far below it (canonical units), goes over the lip in one motion,
+    /// with no hang, and leaves it at its run speed. Holding toward the
+    /// platform in a hang vaults too. `0.0`: no vault.
+    pub vault_reach: f32,
+    /// A body that falls faster than this (canonical units/s) is caught by
+    /// its hands, and does not vault from the fall.
+    pub vault_max_fall: f32,
+    /// Seconds of a vault. Its last speed is about twice the way across the
+    /// lip divided by this, so choose it to meet the run speed.
+    pub vault_time: f32,
+    /// Seconds in which a caught body eases to where it hangs. `0.0`: it is
+    /// there on the tick of the catch.
+    pub settle_time: f32,
+    /// Seconds of hang before a press (jump, attack, shield, interact, up) is
+    /// answered. A jump, attack or shield pressed earlier is kept.
+    pub act_delay: f32,
+    /// Seconds of hang before a stick held toward the platform climbs it.
+    pub toward_delay: f32,
+    /// How far the stick must lean to climb, drop or let go of a hang.
+    pub getup_deadzone: f32,
+    /// Seconds of each getup, before a carried momentum shortens it
+    /// ([`crate::movement::LedgeMomentumTuning::getup_speedup_gain`]).
+    pub climb_time: f32,
+    pub roll_time: f32,
+    pub attack_time: f32,
+    /// Seconds of protection of a getup roll and a getup attack, before
+    /// [`Self::getup_protection`] scales them.
+    pub roll_protected: f32,
+    pub attack_protected: f32,
+    /// How much further in than a climb a roll lands (canonical units).
+    pub roll_overshoot: f32,
+    /// The sideways speed of a ledge jump over the platform, as a fraction of
+    /// the jump speed.
+    pub jump_into: f32,
+    /// The precise band inside the reach (canonical units): a catch in it
+    /// earns the momentum rewards.
+    pub precise_up: f32,
+    pub precise_down: f32,
+    pub precise_out: f32,
+    /// Seconds before a body that was knocked off a ledge can catch one.
+    pub knock_off_cooldown: f32,
+    /// The steepest tilt from level (degrees) of a surface that has a ledge.
+    pub max_tilt_deg: f32,
 }
 
 /// A catch's protection, earned by time off a ledge and worn down by
@@ -679,6 +760,26 @@ impl LedgeRules {
         fall_snap_speed: runtime::FALL_SNAP_MIN_VY,
         grab_intent_deadzone: LEDGE_GRAB_INTENT_DEADZONE,
         refresh_on_catch: true,
+        wait_for_hands: false,
+        vault_reach: 0.0,
+        vault_max_fall: 0.0,
+        vault_time: LEDGE_CLIMB_TIME,
+        settle_time: 0.0,
+        act_delay: LEDGE_MIN_CLIMB_DELAY,
+        toward_delay: LEDGE_MIN_CLIMB_DELAY,
+        getup_deadzone: 0.4,
+        climb_time: LEDGE_CLIMB_TIME,
+        roll_time: LEDGE_ROLL_TIME,
+        attack_time: LEDGE_GETUP_ATTACK_TIME,
+        roll_protected: LEDGE_ROLL_TIME + 0.10,
+        attack_protected: LEDGE_GETUP_ATTACK_INVULN,
+        roll_overshoot: LEDGE_ROLL_OVERSHOOT,
+        jump_into: 0.35,
+        precise_up: LEDGE_PRECISE_REACH_UP,
+        precise_down: LEDGE_PRECISE_REACH_DOWN,
+        precise_out: LEDGE_PRECISE_HORIZONTAL_REACH,
+        knock_off_cooldown: crate::body_clusters::LEDGE_KNOCK_OFF_COOLDOWN,
+        max_tilt_deg: LEDGE_TILT_LIMIT_DEG,
     };
 
     /// A platform fighter's match: the legacy rules, which are the genre's.

@@ -106,6 +106,9 @@ class Result:
     freeze: float = 0.0
     phases: dict[str, float] = field(default_factory=dict)
     gpu: float = 0.0
+    # For each frame: the main thread's wait for the render thread, and the render thread's own work.
+    wait: float | None = None
+    render: float | None = None
     main_room: str = "-"
     slow_room: str = "-"
     slow_fps: float = 0.0
@@ -155,6 +158,11 @@ def measure(bundle: Path) -> Result:
         names = [n for n in phases[0] if n not in ("wall_s", "t", "frames")]
         result.phases = {n: sum(int(r["frames"]) * float(r[n] or 0) for r in phases) / weight for n in names}
 
+    handover = [r for r in rows(bundle, "render_handover.csv") if float(r["wall_s"]) >= start]
+    drawn = sum(int(r["frames"]) for r in handover)
+    if drawn:
+        result.wait, result.render = (sum(int(r["frames"]) * float(r[n]) for r in handover) / drawn for n in ("wait", "render"))
+
     passes: dict[str, list[float]] = {}
     for r in rows(bundle, "render_diagnostics.csv"):
         if r["path"].endswith("/elapsed_gpu") and float(r["wall_s"]) >= start:
@@ -181,14 +189,15 @@ def report(bundles: list[Path]) -> str:
     results = [measure(bundle) for bundle in bundles]
     good = sorted((r for r in results if not r.problem), key=lambda r: r.fps)
     lines = [
-        "| case | fps | p95 ms | time in dips | worst freeze ms | larger side | main thread ms | simulation | Update | PostUpdate | graphics ms | most time in | slowest room |",
-        "| --- | --: | --: | --: | --: | --- | --: | --: | --: | --: | --: | --- | --- |",
+        "| case | fps | p95 ms | time in dips | worst freeze ms | larger side | main thread ms | simulation | Update | PostUpdate | waits for render thread | render thread ms | graphics ms | most time in | slowest room |",
+        "| --- | --: | --: | --: | --: | --- | --: | --: | --: | --: | --: | --: | --: | --- | --- |",
     ]
     for r in good:
+        side = lambda ms: "-" if ms is None else f"{ms:.1f}"
         phase = lambda name: f"{r.phases.get(name, 0):.1f}"
         lines.append(
             f"| {r.name} | {r.fps:.0f} | {r.p95:.1f} | {r.dips:.0%} | {r.freeze:.0f} | {r.limit} | {r.main_thread:.1f} |"
-            f" {phase('PreUpdate')} | {phase('Update')} | {phase('PostUpdate')} | {r.gpu:.1f} | {r.main_room} | {r.slow_room} ({r.slow_fps:.0f} fps) |"
+            f" {phase('PreUpdate')} | {phase('Update')} | {phase('PostUpdate')} | {side(r.wait)} | {side(r.render)} | {r.gpu:.1f} | {r.main_room} | {r.slow_room} ({r.slow_fps:.0f} fps) |"
         )
     lines += [f"\nNot measured: {r.name}: {r.problem}." for r in results if r.problem]
     lines += [

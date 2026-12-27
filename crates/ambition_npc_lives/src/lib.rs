@@ -16,6 +16,7 @@ pub mod expedition;
 pub mod gathering;
 pub mod knowledge;
 pub mod life;
+pub mod office;
 pub mod performance;
 pub mod property;
 mod rollback_registration;
@@ -83,6 +84,10 @@ impl Plugin for NpcLivesPlugin {
         );
         crate::knowledge::publish(app);
         crate::expedition::publish_operations(app);
+        crate::office::publish_operations(app);
+        ambition_durable_sections::DurableSectionApp::durable_section::<
+            crate::office::OfficesSection, _, _,
+        >(app, crate::office::mirror, crate::office::restore);
         ambition_durable_sections::DurableSectionApp::durable_section::<
             crate::social::SocialMemorySection, _, _,
         >(app, crate::social::mirror, crate::social::restore);
@@ -123,6 +128,8 @@ impl Plugin for NpcLivesPlugin {
                 ),
                 crate::life::put_returning_lives.run_if(any_with_component::<crate::life::Life>),
                 crate::life::keep_life_ledger.run_if(any_with_component::<crate::life::Life>),
+                crate::office::dress_the_holders
+                    .run_if(|book: Res<crate::life::LifeBook>| !book.offices.is_empty()),
                 crate::gathering::advance
                     .run_if(|book: Res<crate::life::LifeBook>| !book.gatherings.is_empty())
                     .run_if(any_with_component::<crate::seating::FurnitureUse>),

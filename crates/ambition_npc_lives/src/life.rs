@@ -115,6 +115,7 @@ pub struct LifeBook {
     pub dormant_brains: BTreeMap<String, String>,
     pub expeditions: BTreeMap<String, crate::expedition::Expedition>,
     pub gatherings: BTreeMap<String, crate::gathering::Gathering>,
+    pub offices: BTreeMap<String, crate::office::Office>,
     /// How long a verb holds a body at its task (hours of the day).
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
@@ -234,6 +235,7 @@ pub struct LifeLedger {
     dormant_deferred: BTreeMap<String, SimId>,
     pub(crate) expeditions: crate::expedition::ExpeditionLog,
     pub(crate) gatherings: crate::gathering::GatheringLog,
+    pub(crate) offices: crate::office::OfficeLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
     /// definition id, thing, day * 24 + hour): a body that comes back on a
     /// later tick, or into a room built again, books against what the bodies

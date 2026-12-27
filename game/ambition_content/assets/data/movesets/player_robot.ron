@@ -1204,13 +1204,13 @@
                                             // the floor 34 px ahead (the sheet's `attack_down`
                                             // shape is the same line).
                                             shape: Rect(
-                                                offset: (18.0, 4.0),
-                                                half_extents: (17.0, 7.0),
+                                                offset: (32.0, 8.0),
+                                                half_extents: (30.0, 9.0),
                                             ),
                                             damage: 1,
-                                            knockback: 60.0,
-                                            knockback_growth: Some(1.2),
-                                            launch_dir: Some((0.5, -0.85)),
+                                            knockback: 84.0,
+                                            knockback_growth: Some(1.0),
+                                            launch_dir: Some((0.28, -0.96)),
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_poke"),

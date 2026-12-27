@@ -757,3 +757,43 @@ fn the_rocket_sled_takes_a_rider_who_crouches_to_the_finish() {
     assert!(crouched > 3500.0, "a rider who crouches is at {crouched}");
     assert!(stood < 1900.0, "a rider who stands is at {stood}");
 }
+
+/// The High Belt (`generators/frontier/high_belt.py`): up in the lift from the
+/// mesa top over Dry Dock, round to the capital on Anthony Thracite's train,
+/// and down to Civic Heights.
+#[test]
+fn a_traveler_goes_up_to_the_high_belt_and_rides_it_to_the_capital() {
+    const HIGH: &str = "frontier_high_line";
+    // The middle of the first coach at the two ends, and the lift at the second.
+    const WEST: f32 = 1804.0;
+    const EAST: f32 = 13804.0;
+    const LIFT: f32 = 12186.0;
+    let press = |sim: &mut Platformer2dSimHarness| {
+        sim.step(AgentAction { interact: true, interact_held: true, ..base() });
+    };
+    let mut sim = fixed_60hz_room_sim("frontier_saddle_lookout");
+    sim.step_n(base(), 30);
+    the_base_kit(&mut Pad::new(&mut sim));
+    hold(&mut sim, 1.0, 120, "the lift is on the mesa top", |sim| sim.observation().player_pos.0 >= 155.0);
+    press(&mut sim);
+    hold(&mut sim, 0.0, 120, "the lift goes up", |sim| sim.observation().active_room == "frontier_high_belt");
+    hold(&mut sim, 1.0, 900, "the deck goes to the coach", |sim| sim.observation().player_pos.0 >= WEST);
+    wait_for_the_train(&mut sim, HIGH, WEST);
+    sim.step(AgentAction { jump: true, jump_held: true, ..base() });
+    sim.step_n(base(), 50);
+    let floor = |sim: &mut Platformer2dSimHarness| car(sim, HIGH, "coach_1").0 .1 - 8.0;
+    assert!((feet(&mut sim) - floor(&mut sim)).abs() < 2.0, "she stands in the coach: feet {}", feet(&mut sim));
+    let mut tick = 0;
+    while { let ((x, _), moved) = car(&mut sim, HIGH, "coach_1"); (x - EAST).abs() > 1.0 || moved != 0.0 } {
+        sim.step(base());
+        tick += 1;
+        assert!(tick < 60 * 90, "the train goes to the capital");
+    }
+    assert!((feet(&mut sim) - floor(&mut sim)).abs() < 2.0, "she is still in the coach: feet {}", feet(&mut sim));
+    // Off the coach to the deck, and along it to the lift.
+    sim.step(AgentAction { move_y: 1.0, jump: true, jump_held: true, ..base() });
+    sim.step_n(base(), 30);
+    hold(&mut sim, -1.0, 900, "the deck goes to the lift", |sim| sim.observation().player_pos.0 <= LIFT);
+    press(&mut sim);
+    hold(&mut sim, 0.0, 120, "the lift goes down", |sim| sim.observation().active_room == "frontier_capital_heights");
+}

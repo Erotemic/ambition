@@ -22,6 +22,8 @@ pub struct LedgeFacts {
     /// False while hanging; true once a getup (climb/roll/attack) committed.
     pub climbing: bool,
     pub getup_kind: LedgeGetupKind,
+    /// How far the getup is, `0.0` to `1.0`: its row is timed to it.
+    pub progress: f32,
 }
 
 /// Indicates that a domain other than locomotion controls body pose.
@@ -486,6 +488,7 @@ impl BodyMotionFacts {
             ledge: state.ledge_grab.as_ref().map(|grab| LedgeFacts {
                 climbing: grab.climbing,
                 getup_kind: grab.getup_kind,
+                progress: grab.getup_progress(&axis.params),
             }),
         }
     }

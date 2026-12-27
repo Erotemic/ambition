@@ -1269,6 +1269,17 @@
         "far_backplate": {"center": [0.0, -240.0], "extent": [7450.0, 2260.0], "depth": 980.0}
       }
     },
+    "frontier_orbit": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_orbit_sky",
+        "far_backplate": "frontier_orbit_land",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "at_infinity": ["sky", "far_backplate"]
+    },
     "frontier_rail_belt_city": {
       "base": "frontier",
       "layers": {

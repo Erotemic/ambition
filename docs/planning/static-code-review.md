@@ -4,7 +4,7 @@
 
 **Method: static only,** except where a finding says that it was run. Nothing was built and
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
-real. S1 to S111 are settled.
+real. S1 to S111, S113, S114 and S117 are settled.
 
 **Read:** each code change from `7f810b7cdd` to `3dbfde9960` (2026-12-26), about 5,200 added lines, without
 tests and most data. No fault was found in the engine half (the trains, the action locks, the parry answers, the route
@@ -15,11 +15,8 @@ the people, encounters and shops of the Business dimension.
 | ID | Severity | Finding | Confidence |
 | --- | --- | --- | --- |
 | S112 | medium | After a scroll, a row of the grid menu covers its own ◀ and ▶ | 93% |
-| S113 | medium | Far scenery of a wide room can stay invisible | 92% |
-| S114 | medium | A possessed body goes out of sight in a railway car or a hut | 85% |
 | S115 | medium, two players | Kitchen Arena: The Pull fills itself in a few ticks | 90% |
 | S116 | medium, author tool | The scenery tool stops on four rooms, and on every command without `--room` | 100%, run |
-| S117 | low | A thing drawn before its sheet loads never gets its outside | 90%, 50% that it is seen |
 | S118 | low | After a resize with the menu open, the description text flickers | 85% |
 | S119 | low | Kitchen Arena: cooks keep a pose after a practice or a surrender | 80% |
 | S120 | low | Kitchen Arena: the "random" round that Quison leaves out is always the same | 95% |
@@ -43,34 +40,6 @@ lists this occurs in about half of the scroll positions of Controls and in nearl
 come after the row with the same `rect.y` in the `Children` of the body.
 **Fix:** after the loop, put the children in the order of the model when it changed.
 
-### S113. Far scenery of a wide room can stay invisible
-
-**Where:** `hide_art_no_view_reaches` (`crates/ambition_render/src/rendering/far_art.rs`): `PlacedArt`, `hidden.retain`.
-
-A far leaf gets `InheritedVisibility::HIDDEN`, and its `Visibility` does not change. If it then gets a child, it is not
-`PlacedArt` any more. The next step of 400 px drops it from `hidden` and does not mark its `Visibility` as changed. Bevy's
-propagation looks only at changes, so the parent and its new child stay hidden for the life of the room.
-
-- **A certain way:** `realize_plane_scenery` draws each card as children of the card, and the card view does not. Start in `frontier_belt` with
-  the perspective renderer, then change to the 2D renderer (Ctrl+F5, or the Renderer panel).
-- **A possible way in normal play (30%):** the 2D renderer is the default on Android and Steam Deck. The cards can be judged in a frame before they
-  get their children. If this occurs, the severity is high.
-- **A third way:** a far car or hut gets its outside (`sync_picture_covers`) after it was hidden, for example when the art waits for a new quality.
-
-**Test:** in the tests of `far_art.rs`: `a_room(50_000.0)`, art at 20,000, update. Spawn a child of it, then look at 19,900. Both must be shown.
-**Fix:** when an entity leaves `hidden` for any reason but a despawn, call `set_changed()` on its `Visibility`.
-
-### S114. A possessed body goes out of sight in a railway car or a hut
-
-**Where:** `open_covers_for_players` (`crates/ambition_render/src/rendering/covers.rs`).
-
-`players` is `With<PlayerVisual>`, and only a home body has that marker (`ambition_platformer2d_session/src/setup.rs`). A possessed body is
-an actor with a `FeatureVisual`. When it goes into a car, no player is inside, so the outside stays closed, and the body is put behind it as a passenger.
-Its nameplate goes away too.
-
-**Test:** a closed cover and one actor in its box whose body has `DrivingParticipant`. The opacity must fall, and the actor must not get `BehindCover`.
-**Fix:** ask who is driven, as `darkness.rs` does (`With<DrivingParticipant>`, `BodyPoseView`), and leave driven bodies out of the `actors` pass.
-
 ### S115. Kitchen Arena: The Pull fills itself in a few ticks with two cooks
 
 **Where:** `fn pull` and `fn service` (`game/ambition_content/rhai/kitchen_arena.rhai`).
@@ -93,15 +62,6 @@ cook in the list.
 intro_wake_room` was run and fails. No wrong file is written.
 
 **Fix:** `(row.get("air") or {}).get("leave", ())`. **Test:** a row with `extra_recipes` and no `air`, in `test_scenery_air.py`.
-
-### S117. A thing drawn before its sheet loads never gets its outside
-
-**Where:** `sync_picture_covers` (`covers.rs`). A prop with no loaded sheet has no `Sprite` yet, so `hosts.get(host)` fails and the code
-goes on without a push to `waiting`. The host is asked only when it is added, so it never gets an outside: the car or hut is always
-open. A usual room change loads the sheets first. A live room that is drawn without that preparation can show the fault.
-
-**Test:** spawn a `PropVisual` of a covered kind with no sprite, update, insert the picture, update. There must be one `PictureCover`.
-**Fix:** keep the host in `waiting` while it exists and has no picture.
 
 ### S118. After a resize with the menu open, the description text flickers
 

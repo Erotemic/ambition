@@ -12,8 +12,8 @@ and modules.
 
 ## Items
 
-1. **Settle the [open review findings](../static-code-review.md),** S112 to S121. Start with S112 (the grid menu's ◀ and ▶)
-   and S113 (far scenery that stays invisible). Confirm each one with its test first.
+1. **Settle the [open review findings](../static-code-review.md),** S112 to S121. Start with S112 (the grid menu's ◀ and ▶).
+   Confirm each one with its test first.
 
 Then take a new fight from the owners' pages, or ask.
 

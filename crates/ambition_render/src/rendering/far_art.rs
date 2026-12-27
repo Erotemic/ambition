@@ -95,7 +95,9 @@ fn hide_art_no_view_reaches(
             PlacedArt,
         >,
         Query<Entity, (PlacedArt, Or<(Changed<GlobalTransform>, Changed<InheritedVisibility>, Changed<Aabb>)>)>,
+        Query<&mut Visibility>,
     )>,
+    parents: Query<Entity, (With<InRoomInstance>, Added<Children>)>,
     cards: Query<&SpatialSceneryCard>,
     all: Query<Entity, PlacedArt>,
     mut judged: Local<Judged>,
@@ -131,11 +133,22 @@ fn hide_art_no_view_reaches(
     }
     let Judged { reaches, hidden, asked } = &mut *judged;
     asked.clear();
+    // Hidden art that is not judged any more, for example because it now has
+    // a child, goes back to its owner's answer.
+    asked.extend(parents.iter().filter(|entity| hidden.contains(entity)));
+    if !steady {
+        asked.extend(hidden.iter().filter(|entity| !all.contains(**entity)));
+    }
+    for entity in asked.drain(..) {
+        hidden.remove(&entity);
+        if let Ok(mut own) = art.p2().get_mut(entity) {
+            own.set_changed();
+        }
+    }
     if steady {
         asked.extend(art.p1().iter());
     } else {
         asked.extend(all.iter());
-        hidden.retain(|entity| all.contains(*entity));
     }
     let mut art = art.p0();
     for &entity in asked.iter() {

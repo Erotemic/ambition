@@ -1079,6 +1079,22 @@ impl MovingPlatformState {
         }
     }
 
+    /// The seconds until it next leaves a stop within `reach` of `x` to the
+    /// east (`way` over 0) or to the west. It is less than 0 for `ago` seconds
+    /// after it has left. `None` while its line is closed or a story holds it,
+    /// and for a platform that never leaves there that way.
+    pub fn next_departure(&self, x: f32, reach: f32, way: f32, ago: f64) -> Option<f64> {
+        let MovingPlatformMotion::Path { path, phase, .. } = &self.motion else { return None };
+        let fraction = f64::from(self.speed_fraction());
+        if fraction <= 0.0 {
+            return None;
+        }
+        path.departures(path.phase_from(*phase, -ago * fraction))
+            .filter(|leaves| (leaves.place.x - x).abs() <= reach && leaves.way.x * way > 0.0)
+            .map(|leaves| leaves.seconds / fraction - ago)
+            .min_by(f64::total_cmp)
+    }
+
     fn take_its_place(&mut self, place: impl FnOnce(&ae::PreparedPath) -> ae::PathPhase) {
         if !self.timetable_due {
             return;

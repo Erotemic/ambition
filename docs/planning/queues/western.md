@@ -35,7 +35,10 @@ resident lives, `KinematicPath` and the train code.
   2026-12-27: "I don't want parallel railways with a lot of overlap"). More
   traffic gets a line at another height. `rail_timetable.check` refuses a timetable that puts two
   trains on one track. `python3 rail_line.py` prints the timetable. Each large
-  station has a board of its trains.
+  station has a board that counts down to its trains. A signal is at stop, and
+  clears for a train that is about to leave. Both read the live train
+  (`rendering/train_times.rs`): `{train <platform> <east|west>}` in a sign, and
+  `world.flag_set train.<platform>.<east|west>.clear` in a prop's `present_when`.
 - **Each train has a conductor** (`rail_line.CONDUCTORS`): Gorge Carline with
   Tomas Thomas, Alec Boltwin with Jack Nimble, Pierce Brassman with the Contrary
   Mary, and Ringold Starr on the High Belt. The names are puns on narrators of

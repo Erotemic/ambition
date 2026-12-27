@@ -685,7 +685,7 @@ def _excluded(row: dict, doc: dict, also: dict[str, str] | None = None) -> dict[
     `also`), with every card supported (directly or not) by one that is left
     out."""
     bands = (STAND_IN_BANDS | set(row.get("exclude_bands", ()))) - set(row.get("include_bands", ()))
-    bands |= set(row.get("air", {}).get("leave", ())) - set(row.get("include_bands", ()))
+    bands |= set((row.get("air") or {}).get("leave", ())) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
     included = set(row.get("include_ids", ()))
     only = set(row["only_bands"]) if row.get("only_bands") else None

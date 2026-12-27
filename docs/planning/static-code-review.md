@@ -4,7 +4,7 @@
 
 **Method: static only,** except where a finding says that it was run. Nothing was built and
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
-real. S1 to S111, S113, S114 and S117 are settled.
+real. S1 to S111, S113, S114, S116 and S117 are settled.
 
 **Read:** each code change from `7f810b7cdd` to `3dbfde9960` (2026-12-26), about 5,200 added lines, without
 tests and most data. No fault was found in the engine half (the trains, the action locks, the parry answers, the route
@@ -16,7 +16,6 @@ the people, encounters and shops of the Business dimension.
 | --- | --- | --- | --- |
 | S112 | medium | After a scroll, a row of the grid menu covers its own ◀ and ▶ | 93% |
 | S115 | medium, two players | Kitchen Arena: The Pull fills itself in a few ticks | 90% |
-| S116 | medium, author tool | The scenery tool stops on four rooms, and on every command without `--room` | 100%, run |
 | S118 | low | After a resize with the menu open, the description text flickers | 85% |
 | S119 | low | Kitchen Arena: cooks keep a pose after a practice or a surrender | 80% |
 | S120 | low | Kitchen Arena: the "random" round that Quison leaves out is always the same | 95% |
@@ -51,17 +50,6 @@ cook in the list.
 
 **Test:** the `the_kitchen_arena` harness with a cook at each post and `arena_try_6`. `points` must not be 10 after 14 ticks.
 **Fix:** keep the id of the cook who carries. Only that body delivers, slips and holds.
-
-### S116. The scenery tool stops with an `AttributeError`
-
-**Where:** `_excluded` and `resolve` (`tools/ambition_ldtk_tools/ambition_ldtk_tools/scenery.py`), since `83a976a8d7`.
-
-`resolve` gives each of the `extra_recipes` `{"air": air, **source}`. In a world with no `air` the key is there with the value `None`, so
-`row.get("air", {}).get("leave", ())` fails. The rooms are `intro_wake_room`, `hobford_western_falls`, `hobford_east_farm` and `math_takagi_saddle`.
-`intro_wake_room` is the first row of the table, so `plan`, `check`, `audit`, `ledges` and `apply` without `--room` stop before the first room. `plan --room
-intro_wake_room` was run and fails. No wrong file is written.
-
-**Fix:** `(row.get("air") or {}).get("leave", ())`. **Test:** a row with `extra_recipes` and no `air`, in `test_scenery_air.py`.
 
 ### S118. After a resize with the menu open, the description text flickers
 

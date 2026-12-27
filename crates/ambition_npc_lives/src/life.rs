@@ -1012,7 +1012,9 @@ pub(crate) fn live_lives(
                     begin_day(&mut life, look.spec);
                 }
             }
-            life.because = None;
+            // What it saw can change while it talks. The talk is still why it
+            // plans again.
+            life.because = life.stopped.clone().filter(|why| !new_hour && matches!(why, LifeStop::Interrupted(_)));
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             if !gives_up || new_hour {
                 life.planned_in = Some((clock.day, hour));

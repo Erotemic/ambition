@@ -271,7 +271,8 @@ fn still_out(room: &str, from: f32, until: f32, people: &[&str]) -> Vec<String> 
     while hour(sim.world()) < until {
         sim.step(base());
     }
-    people.iter().filter(|who| body_of(sim.world_mut(), who).is_some()).map(|who| state(sim.world_mut(), who)).collect()
+    let world = sim.world_mut();
+    people.iter().filter_map(|who| body_of(world, who).map(|_| state(world, who))).collect()
 }
 
 /// At eleven at night the streets are empty.
@@ -321,7 +322,7 @@ fn comes_to(from: &str, character: &str, hour_of_day: f32, hours: f32, to: &str,
     }
     let rooms = session_world_component::<RoomSet>(sim.world()).expect("rooms");
     assert_eq!(rooms.anchor_room(place), Some(to), "the place is in the room");
-    let anchor = rooms.rooms.iter().find(|room| room.id == to).and_then(|room| {
+    let anchor = rooms.rooms().iter().find(|room| room.id == to).and_then(|room| {
         ambition_platformer2d::actors::body::place::place_named(room, &format!("@{place}"), Default::default())
     }).expect("an anchor");
     while hour(sim.world()) < hour_of_day + hours {

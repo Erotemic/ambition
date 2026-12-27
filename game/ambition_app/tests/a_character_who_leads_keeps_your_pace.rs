@@ -42,16 +42,19 @@ fn step(scenario: &mut Scenario, move_x: f32) -> (f32, Option<LeadPhase>, f32) {
 #[test]
 fn a_resident_you_run_after_stays_ahead_of_you() {
     let mut scenario = Scenario::in_room("intro_hobford");
-    put_the_player_behind(&mut scenario, 130.0);
+    put_the_player_behind(&mut scenario, 220.0);
     scenario.run(&format!("actor.travel_to {GUIDE} intro_hobford hobford_mayor_commons goes_on_its_way -")).unwrap();
-    // The player follows at the guide's own walk until it has noticed.
+    let from = places(&mut scenario).0;
+    let mut set_off = false;
     let mut leads = 0;
     let mut nearest = f32::MAX;
     let mut told = Vec::new();
     for tick in 0..420 {
         let (guide, phase, player) = places(&mut scenario);
         let runs = phase == Some(LeadPhase::Leads);
-        step(&mut scenario, if runs || guide - player > 140.0 { 1.0 } else { 0.0 });
+        // The guide sets off, and then the player runs after it without a stop.
+        set_off |= (guide - from).abs() > 8.0;
+        step(&mut scenario, if set_off { 1.0 } else { 0.0 });
         if tick % 20 == 0 {
             told.push((tick, (guide - player).round(), phase));
         }

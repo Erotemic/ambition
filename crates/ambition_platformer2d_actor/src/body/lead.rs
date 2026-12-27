@@ -37,7 +37,7 @@ const WAIT_AT: f32 = 300.0;
 const GO_AT: f32 = 180.0;
 /// A player this near behind it, who goes the same way for [`NOTICED_TICKS`], is led (px).
 const NOTICED: f32 = 240.0;
-const NOTICED_TICKS: u32 = 60;
+const NOTICED_TICKS: u32 = 20;
 /// It waits this long, and then goes on and does not wait again for [`GOES_ON_TICKS`].
 const WAIT_TICKS: u32 = 480;
 const GOES_ON_TICKS: u32 = 1200;

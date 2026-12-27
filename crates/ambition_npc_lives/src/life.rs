@@ -1012,7 +1012,8 @@ pub(crate) fn live_lives(
                     begin_day(&mut life, look.spec);
                 }
             }
-            life.because = None;
+            // What he saw while something held him does not hide that it held him.
+            life.because = failed.filter(|why| !new_hour && matches!(why, LifeStop::Interrupted(_)));
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             if !gives_up || new_hour {
                 life.planned_in = Some((clock.day, hour));

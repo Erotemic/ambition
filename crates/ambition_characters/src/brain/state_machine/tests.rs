@@ -1725,6 +1725,7 @@ mod melee_reach_tests {
             },
             state: AerialState {
                 initialized: true,
+                noticed: true,
                 phase: AerialPhase::Dive,
                 ..Default::default()
             },

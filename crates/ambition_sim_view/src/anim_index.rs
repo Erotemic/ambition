@@ -690,6 +690,24 @@ pub fn engaged_clip(
 /// shipped fighter sheets; a sheet without it falls through the chain.
 pub const SMASH_CHARGE_CLIP: &str = "smash_charge";
 
+/// The request of a body that holds a charge: the charge's row ahead of the
+/// move's own, so a sheet with no such row draws the move. A charged shot is
+/// aimed (`AIM_CLIP`) where the sheet draws that.
+pub fn held_charge_clip(
+    charge: Option<f32>,
+    playback: Option<&ambition_combat::moveset::MovePlayback>,
+    clip: Option<ClipRequest>,
+) -> Option<ClipRequest> {
+    if charge.is_none() {
+        return clip;
+    }
+    let held = match clip {
+        Some(chain) => chain.ahead_of(SMASH_CHARGE_CLIP),
+        None => ClipRequest::only(SMASH_CHARGE_CLIP),
+    };
+    Some(if playback.is_some_and(|playback| playback.charges_a_shot()) { held.ahead_of(AIM_CLIP) } else { held })
+}
+
 /// Retain pose clocks by body. Publish frames by live room and feature ID.
 #[derive(Resource, Default, Clone, Debug)]
 pub struct ActorAnimIndex {
@@ -1169,11 +1187,7 @@ pub(crate) fn rebuild_actor_anim_index(
                 (stance, gait) => stance.or(gait),
             }
         } else { action };
-        let clip = clip.map(|chain| match charge {
-                Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),
-                None => chain,
-            })
-            .or_else(|| charge.map(|_| ClipRequest::only(SMASH_CHARGE_CLIP)))
+        let clip = held_charge_clip(charge, a.playback, clip)
             .or_else(|| aim_over_legs(a.anim.is_some_and(|f| f.aim_anim_active) && free, anim))
             .or_else(|| ClipRequest::air_jump(a.anim, anim, free));
         // A weapon transition can replace the gait, but never an action or a pose.

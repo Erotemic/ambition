@@ -2039,6 +2039,23 @@ write_memory_snapshot() {
     } > "$out_dir/memory-$stage.txt" 2>/dev/null || true
 }
 
+# Autoplay saves as a player does, and a session resumes in the saved room. So
+# each autoplay run gets the player's settings and no save: it cannot change the
+# player's save, and its workload does not depend on the run before it.
+# A caller that sets AMBITION_DATA_DIR keeps its own directory.
+player_data_dir_from_caller="${AMBITION_DATA_DIR:-}"
+isolate_autoplay_player_data() {
+    [[ "$workload" == "ambition-autoplay" && -z "$player_data_dir_from_caller" ]] || return 0
+    local source="${XDG_DATA_HOME:-$HOME/.local/share}/ambition" fresh="$out_base/.autoplay-player-data" file
+    rm -rf "$fresh"
+    mkdir -p "$fresh/ambition"
+    for file in settings.ron developer.ron; do
+        if [[ -f "$source/$file" ]]; then cp "$source/$file" "$fresh/ambition/$file"; fi
+    done
+    export AMBITION_DATA_DIR="$fresh"
+    log "player data: a new empty save for this run; your own save is not used or changed"
+}
+
 main() {
     enter_memory_scope
     keep_screen_awake
@@ -2048,6 +2065,7 @@ main() {
     # arguments. Running its binary directly makes Cargo compilation outside
     # the perf process tree an invariant, not a best-effort warm-build guess.
     apply_launch_plan
+    isolate_autoplay_player_data
     log "profiling the $build_profile build: ${plan_binary:-<unresolved>}"
     if [[ -n "$plan_features" ]]; then log "cargo features: $plan_features"; fi
     if [[ "$workload" == "ambition-autoplay" ]]; then
@@ -2087,6 +2105,7 @@ main() {
             build_effective_run_args
             resolve_launch_plan
             apply_launch_plan
+            isolate_autoplay_player_data
             log "pass 2/2: native perf and frame census (no Tracy client)"
         elif [[ "$two_pass_smash" == "yes" ]]; then
             log "pass 1/2: native perf and frame census (no Tracy client)"

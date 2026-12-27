@@ -51,9 +51,12 @@ impl Published {
         self.pages.splice(0..0, wardrobe.pages.iter().cloned());
         for part in &mut self.parts {
             part.page += first_page;
+            if let Some((page, _)) = &mut part.mask {
+                *page += first_page;
+            }
         }
         self.parts.splice(0..0, wardrobe.parts.iter().map(|part| PublishedPart {
-            name: part.name.clone(), page: part.page, rect: part.rect, pivot: part.pivot,
+            name: part.name.clone(), page: part.page, rect: part.rect, pivot: part.pivot, mask: part.mask,
         }));
 
         // A quality tier has parts and pages only.

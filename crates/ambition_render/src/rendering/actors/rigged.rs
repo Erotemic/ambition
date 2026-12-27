@@ -102,6 +102,7 @@
 use bevy::platform::collections::{HashMap, HashSet};
 use std::sync::Arc;
 pub(in crate::rendering) mod plane_raster;
+pub(in crate::rendering) mod painted;
 mod readiness;
 
 use bevy::camera::visibility::RenderLayers;
@@ -119,7 +120,7 @@ use crate::rendering::body_image::BodyRasterSource;
 use crate::rendering::camera::coverage::{GameplayCoverage, GameplayOutputs, PlayPlane};
 use crate::rendering::{impostor_compositing, ART_COMPOSITING};
 use ambition_sprite_sheet::character::rigged::{
-    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartPose, PartPresentation, PerformedBodyWarp, PosedParts,
+    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartPaint, PartPose, PartPresentation, PerformedBodyWarp, PosedParts,
     SharedPartFrame, Swing,
     RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages, BLINK_WARP_S,
 };
@@ -536,6 +537,7 @@ pub fn add_rigged_impostor_material_plugin(app: &mut App) {
         app.add_plugins(bevy::sprite_render::Material2dPlugin::<ImpostorUnpremultiply>::default());
         readiness::install(app);
     }
+    painted::install(app);
 }
 
 /// A body's place in the impostor atlases.
@@ -659,6 +661,7 @@ pub fn rigged_presentation_drive() -> bevy::ecs::schedule::ScheduleConfigs<bevy:
         prepare_rigged_demand,
         sample_rigged_presentations,
         drive_rigged_presentations,
+        painted::draw_painted_slots,
     )
         .chain()
         .in_set(RiggedDriveSet)
@@ -749,6 +752,9 @@ pub(in crate::rendering) struct RiggedPartImage<'a> {
     pub rect: Rect,
     pub size: Vec2,
     pub anchor: Vec2,
+    /// The page and the rectangle of its mask, and its colours, when the part
+    /// is in the paint of its character.
+    pub paint: Option<(&'a Handle<Image>, Rect, PartPaint)>,
 }
 
 impl RiggedPresentation {
@@ -760,6 +766,9 @@ impl RiggedPresentation {
             rect: part.rect.as_rect(),
             size: part.size,
             anchor: part.anchor(),
+            paint: self.pages.flipbook.paint(draw).and_then(|(mask, paint)| {
+                Some((self.pages.pages.get(usize::from(mask.page))?, mask.rect.as_rect(), *paint))
+            }),
         })
     }
 
@@ -864,6 +873,7 @@ fn swing_at(follow: ambition_sprite_sheet::character::FollowThrough, seconds: f3
 
 /// One reusable part sprite of a rigged presentation.
 #[derive(Component)]
+#[require(painted::PaintedSlot)]
 pub struct RiggedPartSlot;
 
 /// One of the impostor atlas's cameras.
@@ -1056,6 +1066,7 @@ type Slots<'w, 's> = Query<
         &'static mut Transform,
         &'static mut Visibility,
         &'static mut RenderLayers,
+        &'static mut painted::PaintedSlot,
     ),
     (With<RiggedPartSlot>, Without<RiggedPresentation>),
 >;
@@ -2033,7 +2044,7 @@ fn drive_rigged_presentations(
         };
         if presentation.layers != layers {
             for slot in &presentation.slots {
-                if let Ok((_, _, _, _, mut slot_layers)) = slots.get_mut(*slot) {
+                if let Ok((_, _, _, _, mut slot_layers, _)) = slots.get_mut(*slot) {
                     *slot_layers = layers.clone();
                 }
             }
@@ -2486,7 +2497,7 @@ fn write_slots(presentation: &RiggedPresentation, draws: &[PartDraw], slots: &mu
 /// [`write_slots`] onto other slots than the body's own.
 fn write_slots_of(presentation: &RiggedPresentation, on: &[Entity], draws: &[PartDraw], slots: &mut Slots, color_of: impl Fn(&PartDraw) -> Color) {
     for (index, slot) in on.iter().enumerate() {
-        let Ok((mut sprite, mut slot_anchor, mut transform, mut visibility, _)) = slots.get_mut(*slot) else {
+        let Ok((mut sprite, mut slot_anchor, mut transform, mut visibility, _, mut painted)) = slots.get_mut(*slot) else {
             continue;
         };
         let Some((draw, image)) = draws.get(index).and_then(|draw| {
@@ -2495,8 +2506,16 @@ fn write_slots_of(presentation: &RiggedPresentation, on: &[Entity], draws: &[Par
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        if sprite.image != *image.page {
-            sprite.image = image.page.clone();
+        let color = color_of(draw);
+        // A painted part draws its own quad, so its sprite has no image.
+        let own = image.paint.map(|(mask, mask_rect, paint)| painted::PaintedDraw {
+            page: image.page.clone(), rect: image.rect, mask: mask.clone(), mask_rect, paint,
+            size: image.size, anchor: image.anchor, color: color.to_linear(),
+        });
+        let page = if own.is_some() { &ambition_sprite_sheet::character::NO_BAKED_IMAGE } else { image.page };
+        painted.set_if_neq(painted::PaintedSlot(own));
+        if sprite.image != *page {
+            sprite.image = page.clone();
         }
         // Each field is written only when it differs. A slot that shows the
         // same part at the same place as last frame stays unchanged, so its
@@ -2508,7 +2527,6 @@ fn write_slots_of(presentation: &RiggedPresentation, on: &[Entity], draws: &[Par
         if sprite.custom_size != Some(image.size) {
             sprite.custom_size = Some(image.size);
         }
-        let color = color_of(draw);
         if sprite.color != color {
             sprite.color = color;
         }

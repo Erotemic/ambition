@@ -82,9 +82,10 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   `dormant_brain`, or the pace changes at the door. A `stand_still` placement
   plans and never walks.
 - Give a resident only places that it can walk to. A walking body uses floors,
-  slopes, stairs, hops and drops, and not ladders. An unseen journey reads only
-  the doors, so it crosses a ladder that the live body stands at. It takes the
-  nearest exit to the next room.
+  slopes, stairs, hops and drops. It climbs a ladder only when the ladder ends at
+  an exit in the floor or the ceiling, so do not put a place up a ladder in the
+  same room. An unseen journey reads only the doors, so it crosses a way that the
+  live body stands at. It takes the nearest exit to the next room.
 - Name an `activity_rows` key only for a timed verb a window uses as its
   `linger`; any other key refuses the whole content pack at load.
 

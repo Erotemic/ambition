@@ -1322,17 +1322,15 @@ step an otherwise self-contained body. Preserve deterministic motion-policy and
 shape assumptions in reachability tests; a new spatial index requires measured
 cost rather than a decomposition target.
 
-## Residents do not climb ladders
+## A ladder to a place in the same room
 
-The navigation of a walking body has slopes, stairs, hops and drops, and no
-ladder. A resident whose way goes by a ladder stands and waits
-(`ErrandSight::Waiting`), and an unseen one crosses it, because an unseen
-journey reads only the doors. The [review of the days of residents](resident-days-review.md) asked for watches at the gate of Castle
-Godwin. The only way up to the gatehouse is a ladder, so the two watchmen keep
-the porter's desk at its foot.
+A traveler climbs a ladder that ends at an exit in the floor or the ceiling, and
+climbs out of the shaft that it arrives in (`body/ladder.rs`, 2026-12-27). A
+ladder is still not in the navigation graph. A body that is sent to a place that
+only a ladder in the **same** room reaches stands and waits
+(`ErrandSight::Waiting`) or finds no route. The tests of the days of
+residents found no such place.
 
-**To do:** add a ladder leg to `NavLegKind`
+**To do, when content needs it:** add a ladder leg to `NavLegKind`
 (`crates/ambition_platformer2d_core/src/navigation.rs`), proposed where a
-climbable region joins two surfaces, or a surface and an exit in the floor or the
-ceiling. Then a body that arrives in a shaft must climb out of it. **Test:**
-Osgood walks from the kitchens to the gatehouse and back, in view.
+climbable region joins two surfaces.

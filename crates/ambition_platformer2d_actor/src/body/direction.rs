@@ -2681,7 +2681,10 @@ pub fn leave_through_zones(
         // body comes up against it and never inside.
         let reach = ae::Vec2::splat(ae::navigation::ARRIVE_TOLERANCE);
         let near = ae::Aabb { min: zone.aabb.min - reach, max: zone.aabb.max + reach };
-        if visit.outcome != VisitOutcome::Arrived && !cluster.kinematics.aabb().strict_intersects(near) {
+        // The visit of an exit by a ladder ends at the foot of the ladder.
+        let arrived = visit.outcome == VisitOutcome::Arrived
+            && !super::ladder::is_ladder_exit(&rooms.spec(from).world, zone);
+        if !arrived && !cluster.kinematics.aabb().strict_intersects(near) {
             leaving.passage = DeparturePassage::Approach;
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;

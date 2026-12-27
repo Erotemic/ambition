@@ -12,7 +12,7 @@
 
 use bevy::prelude::*;
 
-use ambition_platformer2d_shared_tangle::schedule::gameplay_allowed;
+use crate::schedule::gameplay_goes_on;
 use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
 use ambition_portal2d::PortalSet;
@@ -51,7 +51,7 @@ impl Plugin for PortalSchedulePlugin {
             PortalSet::Pose
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate)
                 .after(ambition_platformer2d_shared_tangle::schedule::MovingPlatformsAdvanced)
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
         app.configure_sets(
             sim,
@@ -69,7 +69,7 @@ impl Plugin for PortalSchedulePlugin {
             PortalSet::InputWarp
                 .in_set(Platformer2dSimulationPhase::PlayerInput)
                 .after(ambition_platformer2d_actor::control::ControlledBrainTick)
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
 
         // Weapon maintenance stays ungated for orphan cleanup / roll
@@ -78,7 +78,7 @@ impl Plugin for PortalSchedulePlugin {
             sim,
             PortalSet::WeaponAndProjectiles
                 .in_set(Platformer2dSimulationPhase::PlayerSimulation)
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
         app.configure_sets(
             sim,
@@ -106,7 +106,7 @@ impl Plugin for PortalSchedulePlugin {
                 .in_set(
                     ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate,
                 )
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
 
         // Frame: eviction shoves a straddler off a moved or closed plane, which
@@ -119,7 +119,7 @@ impl Plugin for PortalSchedulePlugin {
                 .in_set(Platformer2dSimulationPhase::PlayerSimulation)
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::BodyPathSet::Constrain)
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
 
         // Passages: where each pair and each body in transit is this tick, for
@@ -141,7 +141,7 @@ impl Plugin for PortalSchedulePlugin {
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
                 // Portal CCD reads the settled path, after every carry.
                 .in_set(ambition_platformer2d_shared_tangle::schedule::BodyPathSet::Crossing)
-                .run_if(gameplay_allowed),
+                .run_if(gameplay_goes_on),
         );
 
         // The sets that act on portals sleep in rooms whose game uses none

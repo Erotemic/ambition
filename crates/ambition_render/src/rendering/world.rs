@@ -443,9 +443,12 @@ pub fn spawn_room_visuals(
         // A sign that names controls by action is written from the control
         // prompt, so it starts with every control unresolved.
         let legend = super::control_legend::ControlLegend::for_text(&label.payload.text);
-        let text = legend
-            .as_ref()
-            .map_or_else(|| label.payload.text.clone(), |legend| legend.unresolved_text());
+        let times = super::train_times::TrainTimes::for_text(&label.payload.text, label.payload.position.x);
+        let text = match (&legend, &times) {
+            (Some(legend), _) => legend.unresolved_text(),
+            (None, Some(times)) => times.unread(),
+            (None, None) => label.payload.text.clone(),
+        };
         let sign = spawn_world_label(
             commands,
             session_scope,
@@ -459,6 +462,8 @@ pub fn spawn_room_visuals(
         );
         if let Some(legend) = legend {
             commands.entity(sign).insert(legend);
+        } else if let Some(times) = times {
+            commands.entity(sign).insert(times);
         }
     }
     for (index, prop) in spec.props.iter().enumerate() {
@@ -637,7 +642,7 @@ pub fn spawn_room_prop(
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
         if let Some(condition) = &prop.present_when {
-            commands.entity(visual).insert((super::primitives::PropPresence(condition.clone()), Visibility::Hidden));
+            commands.entity(visual).insert((super::primitives::PropPresence { when: condition.clone(), x }, Visibility::Hidden));
         }
         // An authored depth places the card directly in the spatial renderers;
         // the 2D path keeps its legacy draw-order transform. Props at one
@@ -690,14 +695,18 @@ pub(super) fn prop_fallback(size: BVec2) -> Sprite {
     Sprite::from_color(Color::srgba(0.55, 0.45, 0.85, 0.55), size)
 }
 
-/// Show each prop that has a condition while the world's flags hold it.
+/// Show each prop that has a condition while the world's flags, and the trains
+/// at the prop ([`super::train_times`]), hold it.
 pub fn show_props_by_their_flags(
     save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+    rooms: Query<&ambition_platformer2d_world::collision::MovingPlatformSet>,
     mut props: Query<(&super::primitives::PropPresence, &mut Visibility)>,
 ) {
-    let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
     for (presence, mut visibility) in &mut props {
-        let shown = presence.0.holds(&flag);
+        let shown = presence.when.holds(&|flag| {
+            super::train_times::train_flag(flag, presence.x, rooms.iter())
+                .unwrap_or_else(|| save.as_ref().is_some_and(|save| save.data().flag(flag)))
+        });
         visibility.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
     }
 }

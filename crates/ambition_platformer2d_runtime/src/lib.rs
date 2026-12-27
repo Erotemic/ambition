@@ -740,7 +740,7 @@ pub fn add_headless_foundation(app: &mut App) {
 /// Run every main-world schedule on the single-threaded executor: the frame
 /// schedules (`First`..`Last`), `StateTransition`, `SpawnScene` and the fixed
 /// ones (`FixedFirst`..`FixedLast`). Call it after the plugins that make the
-/// schedules. The render sub-app keeps its own executors.
+/// schedules. `ambition_render` sets those of the render sub-app.
 ///
 /// The systems are small, so dispatch to other threads costs more than it
 /// buys. MEASURED (findings F22, profiling build, standalone Mary-O 1-1):
@@ -790,7 +790,7 @@ pub fn serialize_main_schedules(app: &mut App) {
 /// Serializes every main-world schedule that exists when the app is
 /// complete (`Plugin::cleanup`, after every plugin's `finish`): the ones
 /// [`serialize_main_schedules`] names, and each one another plugin added.
-/// The render sub-app has its own world and keeps its executors.
+/// The render sub-app has its own world; `ambition_render` sets its executors.
 pub struct SerialScheduleSweep;
 
 impl Plugin for SerialScheduleSweep {

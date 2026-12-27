@@ -594,15 +594,11 @@ pub struct ObjectHitSlot;
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct ShotTargetSlot;
 
-/// Run condition for systems that may advance gameplay only in [`GameMode::Playing`].
-pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {
-    mode.get().allows_gameplay()
-}
-
-/// Run condition for the detection of a room crossing: play, and a talk that
-/// does not stop the world, in which a train can carry a talker out of the
-/// room.
-pub fn crossings_allowed(mode: Res<State<GameMode>>, dialogue_policy: Option<Res<DialogueStopsTheWorld>>) -> bool {
+/// Run condition for systems that advance gameplay: [`GameMode::Playing`], and a
+/// talk that does not stop the world ([`DialogueStopsTheWorld`]). A talk claims
+/// its members (their input, their control hold) and nothing else, so an enemy
+/// beside a talker attacks, and a train carries a talker out of the room.
+pub fn gameplay_allowed(mode: Res<State<GameMode>>, dialogue_policy: Option<Res<DialogueStopsTheWorld>>) -> bool {
     match mode.get() {
         GameMode::Dialogue => !dialogue_policy.is_some_and(|policy| policy.0),
         mode => mode.allows_gameplay(),

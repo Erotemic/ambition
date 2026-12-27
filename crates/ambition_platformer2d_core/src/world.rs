@@ -100,6 +100,7 @@ impl AuthoredBlock {
             aabb: aabb_from_min_size(Vec2::new(self.at.0, self.at.1), Vec2::new(self.size.0, self.size.1)),
             kind: self.kind,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -137,12 +138,12 @@ pub struct Block {
     /// emergent property of standing on a moving solid — uniform across every body
     /// (player, clone, enemy, slug), with no per-actor wiring. A static solid is
     /// just the `velocity == ZERO` degenerate case.
-    ///
-    /// The two quantities are:
-    ///
-    /// For a moving platform these are the same vector. For a conveyor belt they are not:
-    /// displacement is `ZERO` and drag is not.
     pub velocity: Vec2,
+    /// How fast the surface of a still block takes what stands on it, in px/s along the
+    /// world's axes: a conveyor belt. The block itself does not move, so the sweeps
+    /// and a ledge hang do not read it. The surface-momentum body does not either.
+    #[serde(default)]
+    pub drag: Vec2,
     /// Placeholder art override. `None` (the default) draws the block through
     /// the shared per-`BlockKind` art.
     ///
@@ -239,6 +240,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::Solid,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -250,6 +252,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::BlinkWall { tier },
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -261,6 +264,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::OneWay,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -272,6 +276,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::Hazard,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -283,6 +288,7 @@ impl Block {
             aabb: Aabb::new(center, Vec2::new(radius, radius)),
             kind: BlockKind::PogoOrb,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -294,6 +300,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::Rebound { impulse },
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -324,6 +331,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::Solid,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -344,6 +352,7 @@ impl Block {
             aabb: aabb_from_min_size(min, size),
             kind: BlockKind::OneWay,
             velocity: Vec2::ZERO,
+            drag: Vec2::ZERO,
             art_color: None,
         }
     }
@@ -1559,6 +1568,12 @@ impl MaterialCollider<'_> {
         }
     }
 
+    /// The drag of a belt, px/s in the world, less the part that goes into the
+    /// face with this `normal`: a belt does not push what is at its end.
+    fn drag_along(self, normal: Vec2) -> Vec2 {
+        match self { Self::Block(block) => block.drag - normal * block.drag.dot(normal), _ => Vec2::ZERO }
+    }
+
     pub fn displacement(self) -> Vec2 {
         match self { Self::Block(block) => block.velocity, Self::Chain { chain, .. } => chain.velocity, Self::Rim(rim) => rim.displacement }
     }
@@ -1610,7 +1625,8 @@ impl MaterialCollider<'_> {
     }
 
     /// The surface's velocity at `contact` in the cast body's root chart, on
-    /// the caller's clock: [`Self::step_in_root`] over the caller's own `dt`.
+    /// the caller's clock: [`Self::step_in_root`] over the caller's own `dt`,
+    /// and the drag of a belt.
     /// A body in a room at half pace passes half the shared tick, so a
     /// surface or aperture that moves with it reads its own speed, not twice
     /// or half of it.
@@ -1623,10 +1639,15 @@ impl MaterialCollider<'_> {
             crate::frame::thread::Refusal { path, link, reason: crate::frame::thread::RefusalReason::Numeric(reason) }
         };
         let step = self.step_in_root(contact, admission)?;
+        let normal = contact.map.vector(contact.normal).map_err(numeric)?.normalize_or_zero();
+        let mut drag = self.drag_along(normal);
+        if drag != Vec2::ZERO {
+            drag = contact.map.inverse().and_then(|inverse| inverse.vector(drag)).map_err(numeric)?;
+        }
         if !step.is_finite() || !dt.is_finite() { return Err(numeric(crate::frame::NumericFault::NonFinite)); }
-        if step == Vec2::ZERO { return Ok(Vec2::ZERO); }
+        if step == Vec2::ZERO { return Ok(drag); }
         if dt <= 0.0 { return Err(numeric(crate::frame::NumericFault::InvalidFrame)); }
-        crate::frame::Sim2::IDENTITY.vector_from_wide(step.as_dvec2() / f64::from(dt)).map_err(numeric)
+        crate::frame::Sim2::IDENTITY.vector_from_wide(step.as_dvec2() / f64::from(dt) + drag.as_dvec2()).map_err(numeric)
     }
 
     /// Surface speed at the physical contact point, in world units per second.
@@ -1733,6 +1754,15 @@ impl World {
             return None;
         }
         self.blocks.iter().find(|b| &b.id == id)
+    }
+
+    /// The drag (px/s) of the belt that `support` rests on: zero for all else.
+    pub fn drag_of(&self, support: &crate::collision_semantics::Contact) -> Vec2 {
+        let crate::collision_semantics::ContactSource::Block { id, .. } = &support.source else { return Vec2::ZERO };
+        self.blocks
+            .swept_near(Aabb::new(support.point, Vec2::ONE))
+            .find(|block| block.drag != Vec2::ZERO && block.id == *id)
+            .map_or(Vec2::ZERO, |belt| belt.drag)
     }
 
     /// Resolve a host-face reference to its live world-frame anchor: the face

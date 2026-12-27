@@ -162,3 +162,24 @@ def test_an_exit_between_two_generated_rooms_is_an_override_of_each():
     [staged] = [staged for real, staged in report["stage"].files.items() if real.name.endswith(".overrides.json")]
     rooms = room_overrides.load(None, staged)
     assert {"alien_moon_flats", "alien_moon_shelves"} <= set(rooms), sorted(rooms)
+
+
+def test_a_zone_that_was_moved_and_resized_keeps_both_when_its_room_is_made_again():
+    import copy
+
+    from ambition_ldtk_tools import room_overrides
+
+    zone = {"iid": "Zone-1", "__identifier": "CameraZone", "px": [0, 0], "__grid": [0, 0], "width": 640, "height": 360, "fieldInstances": []}
+    made = {"identifier": "room", "worldX": 0, "worldY": 0,
+            "layerInstances": [{"__identifier": "Ambition", "__type": "Entities", "__gridSize": 16, "entityInstances": [zone]}]}
+    project = {"defaultGridSize": 16, "levels": [made]}
+    move = {"op": "move", "iid": "Zone-1", "kind": "CameraZone", "from": [0, 0]}
+    ops = room_overrides.note([], {**move, "to": [0, 0], "size": [800, 400]})
+    ops = room_overrides.note(ops, {**move, "to": [32, 16]})
+    assert ops == [{**move, "to": [32, 16], "size": [800, 400]}], "a later move keeps the size"
+    again = copy.deepcopy(made)
+    assert len(room_overrides.apply_level(project, again, ops)[0]) == 1
+    now = again["layerInstances"][0]["entityInstances"][0]
+    assert (now["px"], now["width"], now["height"]) == ([32, 16], 800, 400)
+    assert room_overrides.apply_level(project, again, ops) == ([], []), "and a second time changes nothing"
+    assert room_overrides.diff_room(made, again) == (ops, []), "the same edit made in LDtk is captured"

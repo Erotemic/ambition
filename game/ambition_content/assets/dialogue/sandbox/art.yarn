@@ -368,13 +368,13 @@ Geppetto: Welcome to the Museum of Superseded Things! You're just in time. Which
     Geppetto: Come and talk to me at each stop. I won't go on until you ask.
     <<command "world.set_flag" "museum_at_desk" false>>
     <<command "world.set_flag" "museum_away" true>>
-    <<command "actor.travel_to" "@talker" "museum_storeroom" "tour_stop" "goes_on_its_way" "museum_at_stores">>
+    <<command "actor.lead" "@talker" "museum_storeroom" "tour_stop" "goes_on_its_way" "museum_at_stores">>
 -> Show me the east wing.
     Geppetto: Follow me to the right, into Early Works. I'll meet you by the cart.
     Geppetto: Come and talk to me at each stop. I won't go on until you ask.
     <<command "world.set_flag" "museum_at_desk" false>>
     <<command "world.set_flag" "museum_away" true>>
-    <<command "actor.travel_to" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
+    <<command "actor.lead" "@talker" "museum_early_works" "tour_stop" "goes_on_its_way" "museum_at_early">>
 -> I'll lead. Will you come along?
     <<jump art_museum_follow>>
 -> How long has this been hanging here?
@@ -417,7 +417,7 @@ Geppetto: Back to the register, then. You can join me there for another tour.
 <<command "world.set_flag" "museum_following" false>>
 <<command "world.set_flag" "museum_at_desk" false>>
 <<command "world.set_flag" "museum_away" true>>
-<<command "actor.travel_to" "@talker" "museum_first_gallery" "tour_stop" "goes_on_its_way" "museum_at_desk">>
+<<command "actor.lead" "@talker" "museum_first_gallery" "tour_stop" "goes_on_its_way" "museum_at_desk">>
 ===
 
 title: art_museum_stores
@@ -427,7 +427,7 @@ Geppetto: I asked him which page to put under glass. He gave me eight.
 -> Take me to Eight Steps.
     Geppetto: West again. Listen for the projector.
     <<command "world.set_flag" "museum_at_stores" false>>
-    <<command "actor.travel_to" "@talker" "museum_steps" "tour_stop" "goes_on_its_way" "museum_at_strip">>
+    <<command "actor.lead" "@talker" "museum_steps" "tour_stop" "goes_on_its_way" "museum_at_strip">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_stores" false>>
     <<jump art_museum_home>>
@@ -448,7 +448,7 @@ Geppetto: Eight drawings on the wall, eight steps in the projector. The red dot 
 -> Take me to the Matinee.
     Geppetto: To the left, please. The little fellow has a part in a picture.
     <<command "world.set_flag" "museum_at_strip" false>>
-    <<command "actor.travel_to" "@talker" "museum_matinee" "tour_stop" "goes_on_its_way" "museum_at_matinee">>
+    <<command "actor.lead" "@talker" "museum_matinee" "tour_stop" "goes_on_its_way" "museum_at_matinee">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_strip" false>>
     <<jump art_museum_home>>
@@ -474,7 +474,7 @@ Geppetto: That's AI Slop Zeta across the stage. I found them in two boxes marked
 -> Take me to the robot cases.
     Geppetto: One last stop to the west. Mind the brass steps.
     <<command "world.set_flag" "museum_at_matinee" false>>
-    <<command "actor.travel_to" "@talker" "museum_orrery" "tour_stop" "goes_on_its_way" "museum_at_orrery">>
+    <<command "actor.lead" "@talker" "museum_orrery" "tour_stop" "goes_on_its_way" "museum_at_orrery">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_matinee" false>>
     <<jump art_museum_home>>
@@ -518,7 +518,7 @@ Geppetto: Start with the cart. Those wheels have been turning since the very beg
 -> Take me to The Ascent of Sprite.
     Geppetto: Keep going right, past GNU-ton. Watch the feet in the next room.
     <<command "world.set_flag" "museum_at_early" false>>
-    <<command "actor.travel_to" "@talker" "museum_alice_and_bob" "tour_stop" "goes_on_its_way" "museum_at_pairs">>
+    <<command "actor.lead" "@talker" "museum_alice_and_bob" "tour_stop" "goes_on_its_way" "museum_at_pairs">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_early" false>>
     <<jump art_museum_home>>
@@ -548,7 +548,7 @@ Geppetto: On the right I let them walk in those clothes again. Look how the litt
 -> Take me to The First Morning.
     Geppetto: One more room to the right. I had to take the door off its hinges to get this one in.
     <<command "world.set_flag" "museum_at_pairs" false>>
-    <<command "actor.travel_to" "@talker" "museum_first_morning" "tour_stop" "goes_on_its_way" "museum_at_morning">>
+    <<command "actor.lead" "@talker" "museum_first_morning" "tour_stop" "goes_on_its_way" "museum_at_morning">>
 -> Let's go back to the Grand Hall.
     <<command "world.set_flag" "museum_at_pairs" false>>
     <<jump art_museum_home>>

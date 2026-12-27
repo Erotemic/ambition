@@ -43,6 +43,20 @@ pub struct CharacterDeathTraits {
     /// Shots it bursts into when it dies ([`DeathBurst`]): a spirit's fire
     /// that runs the floor out of it. `None` bursts into nothing.
     pub bursts_into: Option<DeathBurst>,
+    /// The ground takes this body, and it digs itself out again, each time it
+    /// falls ([`DigsOut`]). `None` stays where it fell.
+    pub digs_out: Option<DigsOut>,
+}
+
+/// How a dead body comes back out of the ground: it lies `lies_s` after its
+/// death row, sinks (its sheet's `bury` row), is under for `under_s`
+/// (`buried`), and climbs out (`dig_out`). Then it is alive where it fell. A
+/// body whose sheet lacks a row stays down.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DigsOut {
+    pub lies_s: f32,
+    pub under_s: f32,
 }
 
 /// The shots a body bursts into when it dies: `count` of them out of the

@@ -55,7 +55,7 @@
     "qed_lighting_grid": (),
     "qed_on_air_sign": (),
     "qed_news_backdrop": (),
-    "qed_anchor_desk": (),
+    "qed_anchor_desk": (over: Actors),
     "qed_studio_light": (),
     "qed_studio_camera_east": (),
     "qed_studio_camera_west": (),
@@ -210,6 +210,7 @@
     "court_bench": (),
     "court_lamp": (),
     "crypt_room": (),
+    "crypt_room_door": (),
     // The orbital station's service deck.
     "svc_clutter": (),
     // The hall of the Shadow Clan (PvN).

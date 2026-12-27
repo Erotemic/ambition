@@ -139,6 +139,20 @@ impl Plugin for NpcLivesPlugin {
                 .after(BodyStep::VisitsSettled)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
         );
+        // A press to talk to a sleeper, before the interaction takes presses.
+        app.init_resource::<ambition_platformer2d_interaction::AwaitedTalks>();
+        app.add_systems(
+            sim,
+            crate::seating::wake_to_talk
+                .run_if(
+                    any_with_component::<crate::seating::FurnitureUse>
+                        .or_else(|talks: Res<ambition_platformer2d_interaction::AwaitedTalks>| !talks.0.is_empty()),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(ambition_platformer2d_interaction::InteractSelectionSet)
+                .before(ambition_platformer2d_shared_tangle::schedule::FeatureInteractionSet::Actuate)
+                .before(crate::seating::advance),
+        );
         // What the seats offer each body, for the Interact selection, which
         // reads the offers and names none of this group.
         app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();

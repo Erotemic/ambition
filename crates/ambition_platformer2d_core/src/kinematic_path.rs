@@ -398,10 +398,35 @@ impl PreparedPath {
         if back { -way } else { way }
     }
 
+    /// Each time in the next cycle that a mover at `phase`, which nothing holds,
+    /// leaves a stop. A route with no stops has none.
+    pub fn departures(&self, phase: PathPhase) -> impl Iterator<Item = PathDeparture> + '_ {
+        let now = phase.0 / f64::from(self.speed);
+        self.pace.iter().flat_map(move |pace| {
+            pace.waits().map(move |(from, leaves)| {
+                let place = PathPhase(from * f64::from(self.speed));
+                PathDeparture {
+                    place: self.position(place),
+                    way: self.heading(place),
+                    seconds: (leaves - now).rem_euclid(pace.seconds),
+                }
+            })
+        })
+    }
+
     /// Playback direction at `phase`: `-1` on a ping-pong's way back, else `+1`.
     pub fn direction(&self, phase: PathPhase) -> i32 {
         if self.mode == KinematicPathMode::PingPong && self.travelled(phase) > self.length() { -1 } else { 1 }
     }
+}
+
+/// A mover leaves a stop: from where, which way (of length one), and in how
+/// many seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PathDeparture {
+    pub place: Vec2,
+    pub way: Vec2,
+    pub seconds: f64,
 }
 
 /// The distance a mover with stops has travelled at each second of one cycle:
@@ -476,6 +501,13 @@ impl Pace {
             }
             _ => 0.0,
         }
+    }
+
+    /// When each wait begins and ends, in seconds of the cycle.
+    fn waits(&self) -> impl Iterator<Item = (f64, f64)> + '_ {
+        self.parts.iter().enumerate().filter(|(_, part)| part.speed == 0.0 && part.accel == 0.0).map(|(index, part)| {
+            (part.at, self.parts.get(index + 1).map_or(self.seconds, |next| next.at))
+        })
     }
 
     fn push(&mut self, from: f64, speed: f64, accel: f64, seconds: f64) {

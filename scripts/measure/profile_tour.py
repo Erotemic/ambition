@@ -9,6 +9,8 @@ with the slowest case first. All cases use one build.
     scripts/measure/profile_tour.py --only railway_road,castle_boss
     scripts/measure/profile_tour.py --list
     scripts/measure/profile_tour.py --report DIR...    # rank old bundles again
+    # Compare the values of one environment setting in one build, in alternating runs:
+    scripts/measure/profile_tour.py --only mary_o --compare AMBITION_QUALITY_PROFILE=high,potato
 
 Do not use the computer while it runs, and keep the window visible.
 """
@@ -56,14 +58,15 @@ CASES = [
 ]
 
 
-def run_case(case: Case, tour: str, args: argparse.Namespace) -> Path | None:
-    name = f"tour-{tour}-{case.name}"
+def run_case(case: Case, tour: str, args: argparse.Namespace, extra: dict[str, str] | None = None, tag: str = "") -> Path | None:
+    name = f"tour-{tour}-{case.name}{tag}"
     env = dict(os.environ, AMBITION_AUTOPLAY=case.autoplay)
     # An uncapped run needs X11: Wayland paces the window to the screen.
     env.pop("WAYLAND_DISPLAY", None)
     env.pop("AMBITION_BOOT_ROUTE", None)
     if case.boot_route:
         env["AMBITION_BOOT_ROUTE"] = case.boot_route
+    env.update(extra or {})
     command = [str(REPO / "scripts/measure/profile_desktop.sh"), "--autoplay", "--duration", str(args.seconds),
                "--uncapped", "--no-tracy", "--jobs", str(args.jobs), "--name", name]
     if case.start_room:
@@ -108,6 +111,7 @@ class Result:
     gpu: float = 0.0
     # For each frame: the main thread's wait for the render thread, and the render thread's own work.
     wait: float | None = None
+    handover: float | None = None
     render: float | None = None
     main_room: str = "-"
     slow_room: str = "-"
@@ -161,7 +165,8 @@ def measure(bundle: Path) -> Result:
     handover = [r for r in rows(bundle, "render_handover.csv") if float(r["wall_s"]) >= start]
     drawn = sum(int(r["frames"]) for r in handover)
     if drawn:
-        result.wait, result.render = (sum(int(r["frames"]) * float(r[n]) for r in handover) / drawn for n in ("wait", "render"))
+        result.wait, result.handover, result.render = (
+            sum(int(r["frames"]) * float(r[n]) for r in handover) / drawn for n in ("wait", "handover", "render"))
 
     passes: dict[str, list[float]] = {}
     for r in rows(bundle, "render_diagnostics.csv"):
@@ -210,11 +215,58 @@ def report(bundles: list[Path]) -> str:
     return "\n".join(lines)
 
 
+def compare(cases: list[Case], args: argparse.Namespace, tour: str) -> int:
+    """Run each case with each value, in an order that turns round after each round,
+    so a computer that gets warmer or slower does not favour one value."""
+    setting, _, listed = args.compare.partition("=")
+    values = listed.split(",")
+    runs: dict[tuple[str, str], list[Result]] = {}
+    try:
+        for number in range(args.rounds):
+            for case in cases:
+                for value in values if number % 2 == 0 else values[::-1]:
+                    print(f"\n[tour] round {number + 1} of {args.rounds}: {case.name}, {setting}={value}", flush=True)
+                    bundle = run_case(case, tour, args, {setting: value}, f"-r{number + 1}-{value}")
+                    result = measure(bundle) if bundle else Result(case.name, problem="no profile")
+                    if result.problem:
+                        print(f"[tour] {case.name}: {result.problem}", file=sys.stderr)
+                        if not runs:
+                            return 1
+                        continue
+                    runs.setdefault((case.name, value), []).append(result)
+    except KeyboardInterrupt:
+        print("\n[tour] stopped; the finished runs are compared below", file=sys.stderr)
+    text = comparison(runs, setting, values)
+    path = SUMMARIES / f"compare-{tour}.md"
+    path.write_text(f"# {setting}, compared {tour}\n\n{text}\n")
+    print(f"\n{text}\n\n[tour] saved: {path}")
+    return 0
+
+
+def comparison(runs: dict[tuple[str, str], list[Result]], setting: str, values: list[str]) -> str:
+    lines = [f"| case | {setting} | frame ms, each run | mean | against `{values[0]}` | p95 ms | main thread ms | wait | handover | render |",
+             "| --- | --- | --- | --: | --: | --: | --: | --: | --: | --: |"]
+    mean = lambda numbers: statistics.mean(numbers) if numbers else float("nan")
+    for name in dict.fromkeys(case for case, _ in runs):
+        base = mean([1000 / r.fps for r in runs.get((name, values[0]), [])])
+        for value in values:
+            found = runs.get((name, value), [])
+            if not found:
+                continue
+            frames = [1000 / r.fps for r in found]
+            sides = " | ".join(f"{mean([getattr(r, n) for r in found if getattr(r, n) is not None]):.2f}" for n in ("wait", "handover", "render"))
+            lines.append(f"| {name} | {value} | {', '.join(f'{ms:.2f}' for ms in frames)} | {mean(frames):.2f} | {mean(frames) / base - 1:+.1%} |"
+                         f" {mean([r.p95 for r in found]):.1f} | {mean([r.main_thread for r in found]):.2f} | {sides} |")
+    return "\n".join(lines + ["", "A difference counts only when the runs of one value do not overlap the runs of the other."])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", help="names of cases, with commas between them")
     parser.add_argument("--seconds", type=int, default=90, help="capture time of a case, loading included (default: 90)")
     parser.add_argument("--jobs", type=int, default=4, help="build jobs (default: 4)")
+    parser.add_argument("--compare", metavar="NAME=A,B", help="run each case with each value of an environment setting, in turn")
+    parser.add_argument("--rounds", type=int, default=3, help="rounds of --compare (default: 3)")
     parser.add_argument("--list", action="store_true", help="print the cases and stop")
     parser.add_argument("--report", nargs="+", type=Path, metavar="DIR", help="rank these bundles, run nothing")
     args = parser.parse_args()
@@ -233,6 +285,10 @@ def main() -> int:
             parser.error(f"no such case: {', '.join(sorted(unknown))}")
         cases = [case for case in CASES if case.name in names]
     tour = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if args.compare:
+        if "=" not in args.compare or "," not in args.compare:
+            parser.error("--compare takes NAME=A,B")
+        return compare(cases, args, tour)
     bundles = []
     try:
         for number, case in enumerate(cases, 1):

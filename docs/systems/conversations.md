@@ -17,7 +17,10 @@ stay possible. Jon, 2026-08-06:
 
 The rules are symmetric. No rule reads "can the player still talk". `RoomTransition`
 and `Cutscene` do stop the world, because they are not conversations. An experience
-can also choose to stop the world for its dialogue.
+can also choose to stop the world for its dialogue. A talk that a scene opened holds
+the world; one that a press opened does not, with one player or more
+(`gameplay_goes_on`). So an enemy that can reach a talker attacks, and the hit ends
+the talk.
 
 `ActiveConversation` in `ambition_conversation` is the simulation authority. Holds and
 UI are projections of it. See [dialogue authoring](../recipes/dialogue-authoring.md)
@@ -28,6 +31,9 @@ for the text.
 - `ambition_interaction::talk_reach` answers whether two bodies can talk. Opening, the
   Talk prompt, the break rule and "a nearer talk keeps the press" all ask it. To change
   the range, change that function.
+- A press to talk to a sleeper wakes the sleeper. The sleeper gets up, and then the talk
+  opens with no second press (`seating::wake_to_talk`). A seated resident talks from the
+  chair.
 - When a conversation opens, the initiator walks to a small gap from the other body,
   on a safe side. A side is safe with no solid or hazard on the way and a floor below.
   With no safe side, the two only turn to face each other.

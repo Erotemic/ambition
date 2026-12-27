@@ -179,9 +179,9 @@ impl AuthoredRoomRules {
             problems.extend(combat_problems(combat));
         }
         if let Some(beat) = self.kill_beat {
-            if !(beat.freeze_s.is_finite() && beat.freeze_s >= 0.0 && beat.shake_px.is_finite() && beat.shake_px >= 0.0) {
+            if !beat.is_usable() {
                 problems.push(format!(
-                    "`kill_beat` is {beat:?}; its freeze is seconds and its shake pixels, each finite and not negative"
+                    "`kill_beat` is {beat:?}; its freeze is seconds and its shake pixels, each finite and not negative, and each number of its pace is more than 0"
                 ));
             }
         }

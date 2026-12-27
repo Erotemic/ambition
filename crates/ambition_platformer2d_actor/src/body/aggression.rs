@@ -212,9 +212,7 @@ pub const CHALLENGE_GRACE_S: f32 = 2.0;
 /// An ARMED `<<challenge>>`: the player consented to fight this actor, but the hostile flip is
 /// deferred until the dialog box has closed AND `grace` seconds of gameplay have elapsed.
 /// Without the delay the actor turned hostile mid-dialog while the player was still reading the
-/// box and overlapping its body — and because the victim-side damage system is gated off during
-/// dialog, the player's post-hit i-frame never got set, so the actor's body-contact FX streamed
-/// every frame with no separation. The grace gives the player a chance to move away. rollback
+/// box and overlapping its body. The grace gives the player a chance to move away. rollback
 /// state, and it was not — `<<challenge>>` inserted it from `Update` while
 /// [`tick_pending_challenges`] removes it in the sim schedule. It rewinds now, and the insert
 /// is a simulation decision like every other.
@@ -277,13 +275,12 @@ pub fn arm_requested_challenges(
 
 /// Count down each armed [`PendingChallenge`] and, once its grace elapses, emit the
 /// `Challenged` stimulus that `apply_actor_stimuli` turns into the hostile flip.
-/// Gated on `gameplay_allowed`, so the grace only ticks in `Playing` — i.e. AFTER
-/// the dialog box closes (dialog/cutscene/pause suspend gameplay), exactly matching
-/// "flip hostile after the box closes and a few seconds pass".
+/// The grace waits while anything holds the actor (the talk that challenged it, a
+/// scene), so it turns hostile a few seconds after the box closes.
 pub fn tick_pending_challenges(
     world_time: Res<ambition_time::WorldTime>,
     mut commands: Commands,
-    mut pending: Query<(Entity, &mut PendingChallenge)>,
+    mut pending: Query<(Entity, &mut PendingChallenge), Without<ambition_characters::control::ControlHolds>>,
     mut stimuli: MessageWriter<ActorStimulus>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {

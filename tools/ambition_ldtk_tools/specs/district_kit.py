@@ -55,9 +55,10 @@ def solid(name, x, y, w, h):
     return entity("Solid", x, y, w, h, name=name, **_exact(y))
 
 
-def ledge(name, x, y, w):
-    """A one-way platform whose top is at `y`."""
-    return entity("OneWayPlatform", x, y, w, 16, name=name, **_exact(y))
+def ledge(name, x, y, w, *, drawn=True):
+    """A one-way platform whose top is at `y`. `drawn=False`: the art of the
+    room draws it, and it is clear."""
+    return entity("OneWayPlatform", x, y, w, 16, name=name, **({} if not drawn else _exact(y)), **({} if drawn else {"color": "#00000000"}))
 
 
 def breakable_wall(id, x, y, w, h, look="", hp=3, name=None, **feedback):

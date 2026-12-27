@@ -37,7 +37,7 @@ use ambition_combat::actor_tuning::ActorConfig;
 ///   so — which is why no hold keeps a copy to restore.
 ///
 /// - A DEAD body falls by all of its gravity, whatever its authored scale:
-///   see `gravity_scale_of`.
+///   see `dead_gravity_scale`.
 ///
 /// - Every arm's response then converts to the body's material scale
 ///   ([`FrameEnv::resolve_body`], SR1): a body at half size falls by half the
@@ -71,12 +71,14 @@ pub fn resolve_body_motion_frames(
             &ActorSurfaceState,
             // `None`: a body that cannot die, so it is always alive.
             Option<&ambition_characters::actor::BodyHealth>,
-            Has<PoseOwnedExternally>,
+            (Has<PoseOwnedExternally>, Has<ambition_combat::components::BossPhase>),
             Option<&ambition_platformer2d_shared_tangle::frame_env::KeptDown>,
             &mut ResolvedMotionFrame,
         ),
         Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
     >,
+    // How fast the dead fall, as the game of the body's room states it.
+    kills: ambition_platformer2d_world::governing_rules::RulesOf<ambition_combat::KillBeat>,
 ) {
     // ⚠ THE PLAYER ARM DOES NOT MULTIPLY BY `surface.gravity_scale`, AND THAT IS
     // NOT AN OVERSIGHT — it is why the two arms exist. MEASURED 2026-09-05, after
@@ -102,7 +104,7 @@ pub fn resolve_body_motion_frames(
         let player_response = if posed { 0.0 } else { tuning.gravity };
         resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), player_response, carried.copied().unwrap_or_default(), kept));
     }
-    for (entity, kin, carried, config, authored, surface, health, posed, kept, mut resolved) in &mut actors {
+    for (entity, kin, carried, config, authored, surface, health, (posed, boss), kept, mut resolved) in &mut actors {
         let response = if posed {
             0.0
         } else {
@@ -112,15 +114,20 @@ pub fn resolve_body_motion_frames(
             // (`movement_law_of`). Reading only the config here gave every
             // match seat the actor config's gravity whatever its body said.
             authored.map_or(config.tuning.movement.gravity, |a| a.0.gravity)
-                * gravity_scale_of(surface, health.is_none_or(|health| health.alive()))
+                * if health.is_none_or(|health| health.alive()) {
+                    surface.gravity_scale
+                } else {
+                    let pace = kills.of(entity).filter(|_| !boss).map(|kill| kill.pace);
+                    dead_gravity_scale(pace.unwrap_or_default())
+                }
         };
         resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), response, carried.copied().unwrap_or_default(), kept));
     }
 }
 
-/// The part of its gravity that a body falls by: its authored
-/// `ActorSurfaceState::gravity_scale` while it is alive (an aerial body: 0),
-/// and all of it after it dies.
+/// The part of its gravity that a dead body falls by: all of it, whatever its
+/// `ActorSurfaceState::gravity_scale` was alive (an aerial body: 0), times
+/// what its game says the dead fall by ([`ambition_combat::DeathPace`]).
 ///
 /// ⭐ THE SIMPLE CORPSE FALL (Jon, 2026-10-23: "when flying things die they
 /// fall up. They should fall down. at normal gravity"). A dead body has no
@@ -132,12 +139,8 @@ pub fn resolve_body_motion_frames(
 /// the scale and never writes it.
 ///
 /// A ragdoll can replace this rule later. A device with low power can keep it.
-pub fn gravity_scale_of(surface: &ActorSurfaceState, alive: bool) -> f32 {
-    if alive {
-        surface.gravity_scale
-    } else {
-        1.0
-    }
+pub fn dead_gravity_scale(pace: ambition_combat::DeathPace) -> f32 {
+    pace.fall
 }
 
 #[cfg(test)]

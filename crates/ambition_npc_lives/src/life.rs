@@ -1014,9 +1014,8 @@ pub(crate) fn live_lives(
                     begin_day(&mut life, look.spec);
                 }
             }
-            // What it saw can change while it talks. The talk is still why it
-            // plans again.
-            life.because = life.stopped.clone().filter(|why| !new_hour && matches!(why, LifeStop::Interrupted(_)));
+            // What he saw while something held him does not hide that it held him.
+            life.because = failed.filter(|why| !new_hour && matches!(why, LifeStop::Interrupted(_)));
             replan(&mut commands, &mut life, &book, &mut facts, &look, clock.day.into(), hour);
             if !gives_up || new_hour {
                 life.planned_in = Some((clock.day, hour));
@@ -1076,7 +1075,7 @@ pub(crate) fn live_lives(
 pub fn interrupt_talked_to_lives(
     mut commands: Commands,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
-    mut bodies: Query<(&mut Life, Option<&Visit>)>,
+    mut bodies: Query<(&mut Life, Option<&Visit>, Option<&FurnitureUse>)>,
 ) {
     let Some(conversation) = conversation else {
         return;
@@ -1084,7 +1083,7 @@ pub fn interrupt_talked_to_lives(
     // Every body the conversation holds: the one talked to, and each that
     // joined.
     for held in conversation.held() {
-        let Ok((mut life, visit)) = bodies.get_mut(held) else {
+        let Ok((mut life, visit, seat)) = bodies.get_mut(held) else {
             continue;
         };
         if life.steps.is_empty() && life.claim.is_none() {
@@ -1094,6 +1093,10 @@ pub fn interrupt_talked_to_lives(
         if matches!(life.doing, Doing::Sitting | Doing::Holding { .. })
             && life.steps.first().is_some_and(|step| step.action.verb == PLAY)
         {
+            continue;
+        }
+        // A seated body talks from its seat. One that a press woke is up.
+        if life.doing == Doing::Sitting && seat.is_some_and(|seat| !seat.woken()) {
             continue;
         }
         // The claim is the life's own field: other bodies read it from there on
@@ -1399,6 +1402,14 @@ pub(crate) fn yield_to_direction(life: &mut Life) {
     }
     life.claim = None;
     stop(life, LifeStop::Interrupted(DIRECTION.into()));
+}
+
+impl Life {
+    /// Its sleep was broken: it lets go of its bed, and plans again.
+    pub(crate) fn wake(&mut self) {
+        self.claim = None;
+        stop(self, LifeStop::Interrupted(SLEEP.into()));
+    }
 }
 
 fn stop(life: &mut Life, why: LifeStop) {
@@ -1751,7 +1762,7 @@ fn carry_out(
                     stop(life, LifeStop::Interrupted(verb));
                     return Carried::Waits;
                 };
-                if !chair.complete() {
+                if !chair.complete() || chair.woken() {
                     return Carried::Waits;
                 }
                 commands.entity(body).remove::<FurnitureUse>();

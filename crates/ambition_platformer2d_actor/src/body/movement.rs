@@ -112,7 +112,7 @@ pub(crate) fn update_actor(
         // still subject to physics"). Only its will stops: it is moved
         // by the same kernel with no intent. It cannot fly, and a crawler
         // lets go of its surface. Its weight comes back in the frame
-        // resolution (`gravity_scale_of`), so a flyer falls under the
+        // resolution (`dead_gravity_scale`), so a flyer falls under the
         // normal gravity of its room. A revive restores its flight
         // (`reset_body_clusters`), and a crawler takes hold again by its
         // own contact rule.

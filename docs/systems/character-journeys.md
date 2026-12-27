@@ -26,7 +26,7 @@ starts it. See [NPC lives](npc-lives.md) for schedules and
 | Health and damage between rooms | `OccurrenceConditions`, by occurrence. No row means whole |
 | Building the body in a live room | `live_presence::materialize`, the one road a placement arrives by ([ADR 0030](../adr/0030-spawn-provenance-is-data.md)) |
 
-Code: `journey.rs`, `follow.rs`, `visit.rs`, `direction.rs` and `condition.rs` in the
+Code: `journey.rs`, `follow.rs`, `lead.rs`, `visit.rs`, `direction.rs` and `condition.rs` in the
 actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
 
 ## A companion
@@ -41,6 +41,15 @@ actor crate's `body` module, and `journey_dormancy.rs` in the runtime.
   health in two seconds, and it fights again at half.
 
 `actor.stop_following` ends all of this.
+
+## A traveler who leads
+
+A player who goes the same way close behind a traveler for a second is led (`lead.rs`, `Leading`). While it leads, the traveler
+goes at the player's speed with a gap of 130 px, a little faster than the player can when they come near, and slower when they do. It stops at 300 px and
+looks back, and it waits at a door before it crosses. After 8 seconds it goes on at its own pace: nobody's day stops for a player who
+went elsewhere. A raider, a body in a fight, a follower, a party and a resident on its own rounds do not lead.
+
+`actor.lead` is `actor.travel_to` for a guide: it leads from the start, and it waits for as long as the player is in the room.
 
 ## Live and dormant travel
 

@@ -73,9 +73,8 @@ story that we can trust.
 7. **Make a rebuild shorter.** (Jon, 2026-12-26.) In the optimized builds of 2026-09-05 the rollback crate ended last and
    held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which
    decides if its other steps are worth their cost.
-8. (Taken 2026-12-26, toothbrush session.) **[Conveyor belts that move you](../engine/conveyor-belts.md).** (Jon, 2026-12-26.) The belts in Springtime are pictures over a plain ledge.
-9. (Taken 2026-12-26, toothbrush session.) **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** (Jon, 2026-12-26.) Shift+F11 can pan, but it does not
-   show or change the camera zones. Step 1 is useful alone.
+8. **[Conveyor belts that move you](../engine/conveyor-belts.md).** Built. Left: make `evil_springtime_works` again, and ride its three belts.
+9. **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** Built (Shift+F11, **Camera**). Left: the same zone fields in every map, when no agent writes maps.
 10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.

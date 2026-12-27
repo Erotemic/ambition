@@ -120,6 +120,8 @@ links to.
   long stage, and a train that is a room of its own.
 - [`game/rescaling-campaign.md`](game/rescaling-campaign.md) — one metric scale for
   people, doors and furniture; Scout does not change.
+- [`game/look-and-feel-list.md`](game/look-and-feel-list.md) — what looks or feels weak in the game, to polish.
+- [`game/railway-car-insides.md`](game/railway-car-insides.md) — a car is entered by its door, and a drop from its roof falls in front.
 - [`game/trains-that-feel-right.md`](game/trains-that-feel-right.md) — a rider keeps
   the train's motion, and the engine leads.
 - [`engine/belt-frame-cost.md`](engine/belt-frame-cost.md) — make the railway room cheap.
@@ -136,6 +138,7 @@ links to.
   NPC combat coverage, readable attacks, per-strike depiction and bounded
   content batches; owns NPC-KIT-1/2.
 - [`game/enemy-patterns.md`](game/enemy-patterns.md) — reusable enemy behavior and authored encounter design.
+- [`game/conscripts-dig-out.md`](game/conscripts-dig-out.md) — the Risen Conscript comes back out of the ground.
 - [`game/goblin-combat-progression.md`](game/goblin-combat-progression.md) — enemy capabilities, fighter move selection and encounter validation.
 - [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
 - [`game/kobold-settlement.md`](game/kobold-settlement.md) — kobolds as a Fantasy-dimension population: proposed settlement direction.
@@ -156,12 +159,15 @@ links to.
 - [`game/combat-stances.md`](game/combat-stances.md) — combat stances (built).
 - [`game/grapple.md`](game/grapple.md) — the grapple (built).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
+- [`game/castle-godwin-walls-and-way-out.md`](game/castle-godwin-walls-and-way-out.md) —
+  walls behind the posters of Castle Godwin, and Morinu opens the way out.
 - [`game/wolfenstein-fight-and-aura.md`](game/wolfenstein-fight-and-aura.md) —
   handoff: the Inugami chase, Wolfenstein's phase, and the shared body aura.
 - [`game/monty-car-boss.md`](game/monty-car-boss.md) — Monty Hall prize encounter, A NEW CAR.
 - [`game/monty-show-exhibition.md`](game/monty-show-exhibition.md) — the Monty show staged in Rhai: composed scenes, set pieces, live presence.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.
 - [`game/chargen-species-knobs-and-2d-overlays.md`](game/chargen-species-knobs-and-2d-overlays.md) — species parameters and per-view overlay art.
+- [`game/painted-windows.md`](game/painted-windows.md) — rooms whose windows are pictures, and how to open one.
 - [`game/chargen-cartoon-look.md`](game/chargen-cartoon-look.md) — the small cartoon drawing layer, and how residents move to it.
 - [`game/character-generations.md`](game/character-generations.md) — audit
   distinct historical visual looks and curate presentation-only skins (Q170 ruled).
@@ -395,6 +401,7 @@ links to.
 
 
 - [`engine/kinematic-world-objects.md`](engine/kinematic-world-objects.md)
+- [`engine/conveyor-belts.md`](engine/conveyor-belts.md) — belts that carry what stands on them.
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 - [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
   — scripted walk lifetime, admitted route execution, shared Visit ownership
@@ -506,6 +513,9 @@ links to.
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [Room inspection and relocation](engine/room-inspection-and-relocation.md) — room dependencies, move preparation and route checks.
 - [`engine/in-game-room-editing.md`](engine/in-game-room-editing.md) — edit layout and scenery with Shift+F11.
+- [`engine/leading-the-player.md`](engine/leading-the-player.md) —
+  a character you follow keeps your pace and waits for you.
+- [`engine/camera-framing-in-the-game.md`](engine/camera-framing-in-the-game.md) — see and edit the camera zones with Shift+F11.
 
 
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)

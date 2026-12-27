@@ -300,16 +300,8 @@ const RUNTIME_PARALLAX_LAYERS: &[RuntimeParallaxLayerSpec] = &[
         panel_scale: 1.72,
     },
     // The one layer in front of the play. It is the last, so a tier that
-    // draws fewer layers drops it first. Its panel is large and it uses its
-    // whole overhang, so it moves a little more than the room does in a room
-    // two views wide: it reads as nearer than the play.
-    //
-    // It follows the height of the camera only a little. Its art is things
-    // that hang into the top of the view and things that stand into the
-    // bottom of it, and the middle of the view is empty
-    // (`backgrounds/foregrounds.py` in the art submodule). A panel that
-    // followed the height of the camera would show its lower part in a view
-    // near the floor of a room: the plants, over the whole view.
+    // draws fewer layers drops it first. It is drawn only at a place that its
+    // backdrop authors in the room ([`draws_foreground`]).
     RuntimeParallaxLayerSpec {
         asset: ParallaxLayerAsset::Foreground,
         factor: 1.0,
@@ -372,10 +364,14 @@ fn spawn_parallax_layers(
     } else {
         &[None]
     };
-    let has_foreground = metadata.visual_profile.foreground_treatment.as_deref() != Some("none");
+    let place_of = |asset| {
+        ParallaxLayerAsset::STACK.iter().zip(backdrop.placements).find_map(|(&slot, place)| (slot == asset).then_some(place)).flatten()
+    };
+    let has_foreground = metadata.visual_profile.foreground_treatment.as_deref() != Some("none")
+        && draws_foreground(backdrop.flat, backdrop.alternate.is_some(), place_of(ParallaxLayerAsset::Foreground).is_some());
     for (spec, image, slot) in RUNTIME_PARALLAX_LAYERS
         .iter()
-        .filter(|spec| spec.asset != ParallaxLayerAsset::Foreground || (has_foreground && !backdrop.flat))
+        .filter(|spec| spec.asset != ParallaxLayerAsset::Foreground || has_foreground)
         .filter_map(|spec| backdrop.layers.get(spec.asset).map(|image| (spec, image)))
         .take(if backdrop.flat { 4 } else { backdrop.max_layers })
         .flat_map(|(spec, image)| slots.iter().map(move |slot| (spec, image, *slot)))
@@ -423,29 +419,28 @@ fn spawn_parallax_layers(
         );
         // The flat picture and the registered two-state sky use a view composition.
         if !backdrop.flat && backdrop.alternate.is_none() {
-            let authored = ParallaxLayerAsset::STACK.iter().zip(backdrop.placements)
-                .find_map(|(&slot, place)| (slot == spec.asset).then_some(place)).flatten();
-            // The foreground frames each view: it hangs into the top of the view
-            // and its middle is empty. With no authored place it keeps the
-            // placement of its view, and is not as large as the room.
-            let layout = match authored {
-                Some(place) => Some(SceneryLayout::Finite {
+            layer.insert(match place_of(spec.asset) {
+                Some(place) => SceneryLayout::Finite {
                     room: Rect::from_center_size(place.center.into(), place.extent.into()),
                     depth: place.depth,
                     with_camera: Vec2::ZERO,
                     covers: false,
-                }),
-                None if spec.asset == ParallaxLayerAsset::Foreground => None,
-                None => Some(SceneryLayout::migrate(&visual, scenery::camera_reach(world))),
-            };
-            if let Some(layout) = layout {
-                layer.insert(layout);
-            }
+                },
+                None => SceneryLayout::migrate(&visual, scenery::camera_reach(world)),
+            });
         }
         if let (Some(slot), Some(scroll)) = (slot, scroll) {
             layer.insert(ParallaxWrap { slot, speed_px_s: scroll * spec.factor });
         }
     }
+}
+
+/// Whether a backdrop's foreground is drawn. What is in front of the play is a
+/// thing of the room, so it needs a place there. Without one it hung on the
+/// view and slid over the room when the player walked (Jon, 2026-12-26). A flat
+/// backdrop, and the sky with two states, are placed by the view.
+fn draws_foreground(flat: bool, two_states: bool, has_place: bool) -> bool {
+    has_place && !flat && !two_states
 }
 
 /// The flat backdrop of a tier that draws no parallax: one panel of the

@@ -19,8 +19,8 @@
 //!    its ward and her talismans stay on it; she goes.
 //! 5. It fights in the hall to the last of its strength; it bursts into its
 //!    fire, Morinu's great seal strikes, and the next blow ends it in
-//!    hellfire, and the cage of the lever up the old drain opens. The route
-//!    completes.
+//!    hellfire. Morinu comes back and the bars of the old drain open. The
+//!    route completes.
 //!
 //! ```sh
 //! cargo run -p ambition_app --example inugami_e2e
@@ -37,8 +37,8 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::*;
 
 const ROOM: &str = "castle_godwin_throne";
-/// The cage of the lever in the final hall (`make_specs.py`, `throne`).
-const CAGE: &str = "castle_godwin_throne_lever_cage";
+/// The door of the old drain in the final hall (`data/door_locks.ron`).
+const WAY_OUT: &str = "castle_godwin_throne_passage";
 /// The whole run may take this long (ticks at 60 Hz).
 const BUDGET: u64 = 60 * 60 * 8;
 
@@ -111,9 +111,8 @@ struct State {
     player: ae::Vec2,
     completed: bool,
     pilot: String,
-    /// The lever's cage in the final hall has opened (`boss.cleared` of the
-    /// Inugami's encounter): the way back up the old drain.
-    cage_open: bool,
+    /// The bars of the way back up the old drain are open.
+    way_out: bool,
 }
 
 impl State {
@@ -140,7 +139,8 @@ const STEPS: &[Step] = &[
     Step { name: "her great seal leaves it open", within: 60 * 20, done: |s| s.c().is_some_and(|c| c.exposed) },
     Step { name: "the killing blow", within: 60 * 60, done: |s| s.head.entity.is_some() && !s.head.alive },
     Step { name: "it burns away in hellfire", within: 60 * 10, done: |s| s.c().is_some_and(|c| c.dead_for.is_some_and(|t| t > 2.0)) },
-    Step { name: "the lever's cage opens", within: 60 * 10, done: |s| s.cage_open },
+    Step { name: "Morinu comes for the door", within: 60 * 5, done: |s| s.morinu.is_some() },
+    Step { name: "the bars of the old drain open", within: 60 * 5, done: |s| s.way_out },
     Step { name: "the route completes", within: 60 * 30, done: |s| s.completed },
 ];
 
@@ -195,10 +195,9 @@ fn main() {
             morinu: morinu(world),
             player: player(world).0,
             completed: world.get_resource::<ambition_content::autoplay::Itinerary>().is_some_and(|it| it.completed),
-            cage_open: world
-                .get_resource::<ambition_platformer2d::world::gated_lock_walls::GatedLockWallVerdicts>()
-                .and_then(|v| v.by_wall.get(CAGE))
-                .is_some_and(|outcome| outcome.is_satisfied()),
+            way_out: world
+                .get_resource::<ambition_platformer2d::world::rooms::DoorLockPhases>()
+                .is_some_and(|locks| locks.is_open(WAY_OUT)),
             pilot: world.get_resource::<ambition_platformer2d::autopilot::Autopilot>()
                 .map_or("-".into(), |pilot| format!("{:?}", pilot.status())),
             ..State::default()

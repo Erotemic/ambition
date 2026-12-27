@@ -35,6 +35,11 @@
 //! strike now, and leaves the blow to you. Its conductor keeps the time her
 //! seal lands, [`GREAT_SEAL_AT_S`].
 //!
+//! And once when it is dead ([`WAY_OUT`], Jon, 2026-12-26: "maybe [she] comes
+//! back and unlocks the door for you so you can get out the quick way"): she
+//! throws at the bars of the old drain's door, [`DOOR_FROM_HER`], and goes. The
+//! scene `castle_godwin_way_out` opens the bars, with her or without her.
+//!
 //! "Off screen" is not a fact the simulation may read: peers with different
 //! windows would desync. She leaves by height and by time.
 
@@ -58,6 +63,11 @@ pub const VISIT: &str = "ambition.morinu_visit";
 
 /// The status she holds from birth when she comes back for its finish.
 pub const GREAT_SEAL: &str = "ambition.morinu_great_seal";
+
+/// The status she holds from birth when she comes for the way out.
+pub const WAY_OUT: &str = "ambition.morinu_way_out";
+/// From where she is born to the middle of that door.
+pub const DOOR_FROM_HER: [f32; 2] = [-266.0, 32.0];
 
 /// Her body box, world px (half extents).
 pub const HALF_SIZE: [f32; 2] = [14.0, 30.0];
@@ -131,9 +141,24 @@ pub const LINE_RETURN: &str = "Borrowed fire again? Not for long.";
 pub const LINE_WEAK: &str = "It is weak now! Strike, ripple-foot. Strike now!";
 pub const LINE_FINISH: &str = "One blow. Make it yours.";
 
+/// What she says at the door, as she comes and as she goes.
+pub const LINE_SHORT_WAY: &str = "The short way, ripple-foot.";
+pub const LINE_NEVER: &str = "I was never here.";
+
+/// What she comes for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Errand {
+    /// The head's ward of blue fire.
+    Ward,
+    /// Its finish: her great seal.
+    GreatSeal,
+    /// The bars of the door out.
+    WayOut,
+}
+
 record! {
     /// Her visit, so far.
-    pub struct Visit = SchemaKey::new(crate::PROVIDER, "morinu.visit", 3);
+    pub struct Visit = SchemaKey::new(crate::PROVIDER, "morinu.visit", 4);
     /// Gameplay seconds since she came.
     1 age: f32,
     /// The beat she is in ([`Beat`]) and the seconds she has been in it.
@@ -145,8 +170,11 @@ record! {
     5 away: f32,
     6 line_x: f32,
     7 line_y: f32,
-    /// She came back for its finish: her great seal.
-    8 great: bool,
+    /// What she came for ([`Errand`]).
+    8 errand: u32,
+    /// The middle of the door, when she came for the way out.
+    9 door_x: f32,
+    10 door_y: f32,
 }
 
 /// The beats of her visit, in order.
@@ -179,6 +207,19 @@ impl Beat {
 }
 
 impl Visit {
+    /// A visit for `errand`, from its first tick.
+    pub fn on(errand: Errand) -> Visit {
+        Visit { errand: errand as u32, ..Visit::default() }
+    }
+
+    pub fn errand_now(&self) -> Errand {
+        match self.errand {
+            0 => Errand::Ward,
+            1 => Errand::GreatSeal,
+            _ => Errand::WayOut,
+        }
+    }
+
     pub fn beat_now(&self) -> Beat {
         Beat::of_code(self.beat)
     }
@@ -192,7 +233,7 @@ impl Visit {
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
         schemas: vec![Visit::schema()],
-        entries: [("visit", VISIT, visit as fn(&mut Invocation<'_>) -> Result<(), Fault>), ("great_seal", GREAT_SEAL, great_seal)]
+        entries: [("visit", VISIT, visit as fn(&mut Invocation<'_>) -> Result<(), Fault>), ("great_seal", GREAT_SEAL, great_seal), ("way_out", WAY_OUT, way_out)]
             .into_iter()
             .map(|(key, hold, run)| EntryDescriptor {
             reads: vec![FoesPort::KEY],
@@ -240,8 +281,8 @@ pub struct VisitTick {
     pub dismissed: bool,
 }
 
-/// One tick of her visit: she is at `at`, the head (her nearest foe) at
-/// `head`. `v` is her visit so far; it is advanced.
+/// One tick of her visit: she is at `at`, and casts at `head` (her nearest foe,
+/// or the door). `v` is her visit so far; it is advanced.
 pub fn visit_tick_of(v: &mut Visit, at: Vec2, head: Option<Vec2>, dt: f32) -> VisitTick {
     let was = v.age;
     v.age += dt;
@@ -251,12 +292,18 @@ pub fn visit_tick_of(v: &mut Visit, at: Vec2, head: Option<Vec2>, dt: f32) -> Vi
     // drawn nowhere.
     let first = was < CUE_AFTER_S && v.age >= CUE_AFTER_S;
     let mut out = VisitTick::default();
+    let errand = v.errand_now();
+    let great = errand == Errand::GreatSeal;
     let toward = head.map_or(Vec2::ZERO, |h| (h - at).normalize_or_zero());
     match v.beat_now() {
         Beat::Arrive => {
             if first {
                 out.sounds.push(SFX_ARRIVE);
-                out.says = Some(if v.great { LINE_RETURN } else { LINE_ARRIVE });
+                out.says = Some(match errand {
+                    Errand::Ward => LINE_ARRIVE,
+                    Errand::GreatSeal => LINE_RETURN,
+                    Errand::WayOut => LINE_SHORT_WAY,
+                });
                 out.smoke = true;
             }
             out.row = ("blink_in", v.beat_t);
@@ -267,13 +314,17 @@ pub fn visit_tick_of(v: &mut Visit, at: Vec2, head: Option<Vec2>, dt: f32) -> Vi
         }
         Beat::Cast => {
             let (row, throw_at, fly, cast) =
-                if v.great { ("great_seal", GREAT_THROW_AT_S, GREAT_FLY_S, GREAT_CAST_S) } else { ("cast", THROW_AT_S, FLY_S, CAST_S) };
+                if great { ("great_seal", GREAT_THROW_AT_S, GREAT_FLY_S, GREAT_CAST_S) } else { ("cast", THROW_AT_S, FLY_S, CAST_S) };
             out.row = (row, v.beat_t);
             out.course = (toward * DRIFT).into();
             if !v.thrown && v.beat_t >= throw_at {
                 v.thrown = true;
                 out.sounds.push(SFX_THROW);
-                out.says = Some(if v.great { LINE_WEAK } else { LINE_CAST });
+                out.says = match errand {
+                    Errand::Ward => Some(LINE_CAST),
+                    Errand::GreatSeal => Some(LINE_WEAK),
+                    Errand::WayOut => None,
+                };
                 out.throw = head.map(|h| (at.into(), h.into()));
             }
             out.ofuda_hit = v.beat_t >= throw_at + fly && v.beat_t - dt < throw_at + fly;
@@ -282,7 +333,11 @@ pub fn visit_tick_of(v: &mut Visit, at: Vec2, head: Option<Vec2>, dt: f32) -> Vi
                 v.line_x = at.x + v.away * LINE_AWAY;
                 v.line_y = at.y - LINE_UP;
                 out.sounds.push(SFX_LINE);
-                out.says = Some(if v.great { LINE_FINISH } else { LINE_LEAVE });
+                out.says = Some(match errand {
+                    Errand::Ward => LINE_LEAVE,
+                    Errand::GreatSeal => LINE_FINISH,
+                    Errand::WayOut => LINE_NEVER,
+                });
                 v.enter(Beat::Catch);
             }
         }
@@ -328,15 +383,20 @@ fn volley_of(fx: &str, from: Vec2, to: Vec2) -> Effect {
 }
 
 fn visit(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    perform(inv, false)
+    perform(inv, Errand::Ward)
 }
 
 /// Her visit for its finish: her great seal.
 fn great_seal(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    perform(inv, true)
+    perform(inv, Errand::GreatSeal)
 }
 
-fn perform(inv: &mut Invocation<'_>, great: bool) -> Result<(), Fault> {
+/// Her visit to the door out.
+fn way_out(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+    perform(inv, Errand::WayOut)
+}
+
+fn perform(inv: &mut Invocation<'_>, errand: Errand) -> Result<(), Fault> {
     let at = Vec2::from(inv.trigger::<StatusTickPort>()?.position);
     let head = inv
         .observe::<FoesPort>()?
@@ -345,7 +405,13 @@ fn perform(inv: &mut Invocation<'_>, great: bool) -> Result<(), Fault> {
         .map(|foe| Vec2::from(foe.position))
         .min_by(|a, b| a.distance_squared(at).total_cmp(&b.distance_squared(at)));
     let mut v = Visit::load(inv)?;
-    v.great |= great;
+    v.errand = errand as u32;
+    if v.age == 0.0 {
+        let door = at + Vec2::from(DOOR_FROM_HER);
+        (v.door_x, v.door_y) = (door.x, door.y);
+    }
+    let head = if errand == Errand::WayOut { Some(Vec2::new(v.door_x, v.door_y)) } else { head };
+    let great = errand == Errand::GreatSeal;
     let tick = visit_tick_of(&mut v, at, head, inv.dt());
     v.store(inv)?;
     if tick.dismissed {
@@ -357,12 +423,12 @@ fn perform(inv: &mut Invocation<'_>, great: bool) -> Result<(), Fault> {
     let names = std::iter::once(tick.row.0).chain((tick.row.0 == "great_seal").then_some("cast")).map(str::to_string).collect();
     inv.submit::<DrawnRowPort>(DrawnRow { names, ..DrawnRow::body(tick.row.0, tick.row.1, false) })?;
     if let Some((from, to)) = tick.throw {
-        let fx = if v.great { GREAT_VOLLEY_FX } else { VOLLEY_FX };
+        let fx = if great { GREAT_VOLLEY_FX } else { VOLLEY_FX };
         inv.submit::<EffectPort>(volley_of(fx, Vec2::from(from), Vec2::from(to)))?;
     }
     if let (true, Some(h)) = (tick.ofuda_hit, head) {
-        let count = if v.great { 40 } else { 14 };
-        if !v.great {
+        let count = if great { 40 } else { 14 };
+        if !great {
             inv.submit::<EffectPort>(Effect { at: Place::World(h.into()), fx: SEAL_FX.into(), scale: SEAL_SCALE, angle: 0.0 })?;
         }
         inv.submit::<BurstPort>(Burst { at: h.into(), count, speed: 240.0, color: PAPER, kind: "streak".into() })?;
@@ -418,6 +484,26 @@ mod tests {
         let gone = gone_after.expect("she never left");
         assert!(gone < 4.0, "her visit took {gone} s");
         assert!(at.y < head.y - 400.0, "she did not go up her line: {at:?}");
+    }
+
+    /// She comes for the door with no foe left: her talismans go to it, and
+    /// she says only the two lines of that visit.
+    #[test]
+    fn she_throws_at_the_door_and_goes() {
+        let (at, door) = (Vec2::new(346.0, 2544.0), Vec2::new(80.0, 2576.0));
+        let mut v = Visit::on(Errand::WayOut);
+        let (mut said, mut thrown) = (Vec::new(), Vec::new());
+        for _ in 0..600 {
+            let tick = visit_tick_of(&mut v, at, Some(door), DT);
+            said.extend(tick.says);
+            thrown.extend(tick.throw);
+            if tick.dismissed {
+                break;
+            }
+        }
+        assert_eq!(said, vec![LINE_SHORT_WAY, LINE_NEVER]);
+        assert_eq!(thrown, vec![(at.into(), door.into())]);
+        assert!(v.away > 0.0, "she goes up away from the door");
     }
 
     /// Her volley spans the way to the head, midway, turned to it: its

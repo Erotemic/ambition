@@ -178,6 +178,7 @@ pub fn queue_boss_conducts(
                     .and_then(|room| room.kinematic_paths.iter().find(|path| path.matches_id(&config.behavior.id)))
                     .map(|path| path.path.points.iter().map(|p| [p.x, p.y]).collect())
                     .unwrap_or_default(),
+                practice: config.practice,
             },
         );
     }

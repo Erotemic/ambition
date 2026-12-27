@@ -131,4 +131,23 @@
             ),
         ],
     ),
+    // Castle Godwin's way out: when the Inugami is dead, Morinu comes back to
+    // the hall (its conductor calls her) and breaks the bars of the old drain.
+    // Every beat has an end and none can fail, so the door opens with or without
+    // her. A player who leaves first gets the scene on the next visit.
+    (
+        id: "castle_godwin_way_out",
+        starts_in: ["castle_godwin_throne"],
+        starts_when: Some("boss.cleared castle_godwin.wolfenstein_inugami"),
+        holds: Cast,
+        beats: [
+            // Her visit for the great seal ends, then she comes for the door.
+            WaitFor(condition: "actor.count_is npc_ninja_morinu 0", seconds_at_most: 4.0),
+            WaitFor(condition: "actor.count_is npc_ninja_morinu 1", seconds_at_most: 4.0),
+            // Her talismans reach the bars.
+            Wait(seconds: 1.3),
+            SetFlag(id: "castle_godwin_way_out_open", on: true),
+        ],
+        seen_flag: Some("castle_godwin_way_out_seen"),
+    ),
 ]

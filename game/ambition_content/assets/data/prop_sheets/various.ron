@@ -205,6 +205,7 @@
     "court_bench": (),
     "court_lamp": (),
     "crypt_room": (),
+    "crypt_room_door": (),
     // The orbital station's service deck.
     "svc_clutter": (),
     // The hall of the Shadow Clan (PvN).

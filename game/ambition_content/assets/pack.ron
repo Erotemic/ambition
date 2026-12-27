@@ -471,6 +471,7 @@
         (path: "data/characters/npc_evil_mudge.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_evil_prentice.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_evil_spectral_wolf.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_evil_spectral_wolf_barefoot.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_evil_tobias.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_evil_zombie.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_evil_zombie_crawler.ron", schema: "character_catalog", version: 2),

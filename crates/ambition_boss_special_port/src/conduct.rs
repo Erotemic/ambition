@@ -128,6 +128,9 @@ pub struct BossConduct {
     /// The points of the room's path with this boss's behaviour id, in world
     /// units: the way it hunts through the room. Empty where the room has none.
     pub route: Vec<[f32; 2]>,
+    /// A practice copy, in a room of the Hall of Bosses: its fight is the
+    /// same, and nothing of the story follows from it.
+    pub practice: bool,
 }
 
 /// One named point of the drawn body ([`BossConduct::points`]).
@@ -210,7 +213,8 @@ impl Port for BossConductPort {
     /// (2026-10-20): `predecessor`. Version 10 (2026-11-09): `reach`. Version
     /// 11 (2026-11-19): the predecessor's `hall`. Version 12 (2026-12-18):
     /// `points`. Version 13 (2026-12-22): `route`.
-    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 13);
+    /// Version 14 (2026-12-26): `practice`.
+    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 14);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossConduct;
 
@@ -1342,6 +1346,7 @@ mod tests {
             reach: Some([12.0, REACH_CAP, 0.0, 33.5]),
             points: vec![DrawnPoint { name: "core".into(), at: [3.5, -7.25] }],
             route: vec![[0.0, 1.0], [2.5, -3.0]],
+            practice: true,
         };
         assert_eq!(round::<BossConductPort>(&conduct), conduct);
         use ambition_extension_sdk::script::ScriptPort;

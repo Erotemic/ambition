@@ -57,6 +57,10 @@ Jon chose the usual form of 3D games: normal art, and a second picture that says
    painted.
 3. Each paint of a part is a material, so painted parts batch less than sprites. Measure draw calls and frame time on High and on
    Potato before a crowd uses this; per-instance paint is the next step if it costs.
-4. Find who else has the most to give: families that are one rig in other colours. Count identical shapes before a choice.
+4. The player robot and its two colour versions: 52.9 to 41.9 MiB of tight texels with this paint. Item 2 comes first.
+
+Counted 2026-12-27 on the published tables: no other family with more than 3 MiB to give. The Bobs (46 to 13 MiB) and the Maras
+have identical pictures and share them without paint (`SHARED_BODIES`). The 147 residents of the wardrobes take 288 MiB in
+place of 667 after they are published again. A machine that last published them before 2026-12-23 has the old art.
 
 A look that is one shape in one other hue needs none of this. `color_shift` does it now.

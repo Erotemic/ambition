@@ -1,9 +1,10 @@
 # The Voyage of the Beagle, and a polish pass on Pirates and Ninjas
 
-**State:** started 2026-12-26. Claimed by one session with four agents.
+**State:** first version built 2026-12-26: the three rooms, the cast, the talk,
+both fights and the film. Not playtested yet.
 **Direction:** Jon, 2026-12-26: polish the Pirates and Ninjas dimension, and
 start on what the Voyage of the Beagle quest needs. The design is in the story
-repo (`arcs/voyage-of-the-beagle.md`, `worlds/pirate-ninja.md`).
+repo, in the Beagle arc and in the Pirate-Ninja world page.
 
 Charlie Beagle, a naturalist, and Cam Canary, who holds the camera, charter
 Captain Roo Badely's ship to film stochastic parrots for QED TV. Another crew
@@ -78,3 +79,16 @@ not repaired. The enemies were not fought: nobody has judged them in play.
 - **Chests:** they are too large beside the people.
 - **Backdrops:** the large dark buildings and roofs at the front of the port's
   and the village's backdrops are heavy.
+
+## Open work on the voyage
+
+- **The Hall:** Cam, Thermidor and the three prawns have lines and a place in
+  the order, but the Hall is not made again with them.
+- **Not tested:** the player dies or leaves in the middle of a fight.
+- **One early probe** in `pvn_voyage_rival` reset the room at about tick 107.
+  Nobody saw it again, and the cause is not known.
+- **Thermidor's difficulty:** a scripted player beat him in 26 s and lost 3 of
+  60 health. He can be too easy.
+- **Brains:** a `Fighter` brain hops at the joint of two deck solids and does
+  not attack. The `footsies` tactic does not attack when the body is cornered.
+  The crew uses neither. The engine faults are open.

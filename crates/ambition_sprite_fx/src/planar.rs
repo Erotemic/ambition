@@ -1,10 +1,13 @@
 //! Prepared planar surfaces and their plane-camera draw bindings.
 
+use std::hash::Hash;
 use std::marker::PhantomData;
 
 use bevy::camera::visibility::{RenderLayers, VisibilitySystems};
+use bevy::app::AppLabel;
 use bevy::prelude::*;
-use bevy::sprite_render::{Material2d, MeshMaterial2d};
+use bevy::render::RenderApp;
+use bevy::sprite_render::{Material2d, Material2dPlugin, MeshMaterial2d};
 
 /// Marks a surface that supplies its geometry before a renderer binds it.
 #[derive(Component, Default)]
@@ -27,6 +30,27 @@ struct Installed<M: Material2d>(PhantomData<M>);
 pub enum PlanarMesh2d {
     Retire,
     Bind,
+}
+
+/// Register the systems of a material, which sleep while no material of type `M`
+/// exists. Bevy starts some twenty systems a frame for each material type.
+pub fn sleep_until_painted<M: Asset>(app: &mut App, register: impl FnOnce(&mut App)) {
+    bevy_system_sleep::sleep_until(app, &[RenderApp.intern()], any_asset::<M>, register);
+}
+
+pub fn any_asset<A: Asset>(world: &World) -> bool {
+    world.get_resource::<Assets<A>>().is_some_and(|assets| !assets.is_empty())
+}
+
+/// Install the 2D pipeline and the 2D bindings for one material type.
+pub fn install_planar_material<M: Material2d>(app: &mut App)
+where
+    M::Data: PartialEq + Eq + Hash + Clone,
+{
+    sleep_until_painted::<M>(app, |app| {
+        app.add_plugins(Material2dPlugin::<M>::default());
+        install_planar_mesh_2d::<M>(app);
+    });
 }
 
 /// Install the 2D bindings for one material type.

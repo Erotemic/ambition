@@ -57,29 +57,32 @@ pub(crate) fn install(app: &mut App) {
         .register(ShellRouteSpec::new(SANIC_SELECT_ROUTE, "sanic.select"));
     app.init_resource::<SelectedRunner>()
         .init_resource::<Cursor>()
-        .init_resource::<ActiveUiCues>()
-        .add_systems(Update, claim_input.in_set(InputSet::ResolveContext))
-        .add_systems(Update, publish_cue.in_set(InputSet::PublishCues));
+        .init_resource::<ActiveUiCues>();
+    let in_use = |world: &World| world.get_resource::<ShellRouter>().is_some_and(on_select);
+    bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+        app.add_systems(Update, claim_input.in_set(InputSet::ResolveContext))
+            .add_systems(Update, publish_cue.in_set(InputSet::PublishCues));
 
-    #[cfg(not(feature = "render"))]
-    app.add_systems(Update, choose.in_set(InputSet::Consume));
+        #[cfg(not(feature = "render"))]
+        app.add_systems(Update, choose.in_set(InputSet::Consume));
 
-    #[cfg(feature = "render")]
-    {
-        use ambition_platformer2d::menu::render::bevy_ui::{
-            install_bevy_ui_menu_actions, BevyUiMenuInteractionSet,
-        };
-        app.world_mut()
-            .spawn(ambition_platformer2d::menu::MenuInteraction::<Action>::default())
-            .insert(SelectMenu);
-        install_bevy_ui_menu_actions::<Action>(app);
-        app.add_systems(
-            Update,
-            (choose.after(BevyUiMenuInteractionSet), draw)
-                .chain()
-                .in_set(InputSet::Consume),
-        );
-    }
+        #[cfg(feature = "render")]
+        {
+            use ambition_platformer2d::menu::render::bevy_ui::{
+                install_bevy_ui_menu_actions, BevyUiMenuInteractionSet,
+            };
+            app.world_mut()
+                .spawn(ambition_platformer2d::menu::MenuInteraction::<Action>::default())
+                .insert(SelectMenu);
+            install_bevy_ui_menu_actions::<Action>(app);
+            app.add_systems(
+                Update,
+                (choose.after(BevyUiMenuInteractionSet), draw)
+                    .chain()
+                    .in_set(InputSet::Consume),
+            );
+        }
+    });
 }
 
 fn on_select(router: &ShellRouter) -> bool {

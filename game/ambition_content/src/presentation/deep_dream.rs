@@ -14,13 +14,13 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, LiveRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
 };
-use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use ambition_render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::{
     ActorOverlaySet, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
     FeatureVisual, PlayerVisual, PropVisual, RoomVisual,
@@ -91,8 +91,7 @@ pub fn install(app: &mut App) {
     if !app.world().contains_resource::<Assets<Mesh>>() {
         return;
     }
-    app.add_plugins(Material2dPlugin::<PuppySlugDeepDreamMaterial>::default());
-    install_planar_mesh_2d::<PuppySlugDeepDreamMaterial>(app);
+    install_planar_material::<PuppySlugDeepDreamMaterial>(app);
     #[cfg(feature = "card_view")]
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         ambition_render::rendering::card_view::install_card_mesh_material::<PuppySlugDeepDreamMaterial>(app);

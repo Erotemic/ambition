@@ -18,7 +18,7 @@ use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat};
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
+use bevy::sprite_render::{AlphaMode2d, Material2d};
 
 use ambition_characters::control::DrivingParticipant;
 use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
@@ -32,7 +32,7 @@ use ambition_sim_view::{BodyPoseView, PresentedForView, PresentedPose, ResolvedV
 use super::camera::coverage::GameplayOutputs;
 use super::daylight::DAYLIGHT_VEIL_Z;
 use super::lamps::{pack, room_lamps, Lamp, LampsPlugin, LampsUniform};
-use super::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+use super::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
 
 /// Over the daylight veil, under the UI.
@@ -90,8 +90,7 @@ impl Plugin for DarknessPlugin {
         if !app.is_plugin_added::<LampsPlugin>() {
             app.add_plugins(LampsPlugin);
         }
-        app.add_plugins(Material2dPlugin::<DarknessMaterial>::default());
-        install_planar_mesh_2d::<DarknessMaterial>(app);
+        install_planar_material::<DarknessMaterial>(app);
         let world = app.world_mut();
         if let Some(mut meshes) = world.get_resource_mut::<Assets<Mesh>>() {
             let mesh = meshes.add(Rectangle::new(2.0 * FAR, 2.0 * FAR));

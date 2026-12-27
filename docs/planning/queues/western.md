@@ -33,7 +33,8 @@ resident lives, `KinematicPath` and the train code.
   falls into his hopper while he is `here` (`rendering/train_times.rs`). The coal
   is from a small moon that is moored over the track (`high_belt.coal_works`,
   art `frontier_coal_moon.py`): a tower, a chain of buckets, a belt that runs
-  against the traveler, and a mine to climb through to its flag. The
+  against the traveler, and a mine to climb through to its flag. Its music is
+  `one_click_missing`: the rail click is the beat, and each bar leaves out one click. The
   belt is a line in the sky of each room that shows `frontier_planet_sky`.
 - **No train waits beside a track, and no two tracks run side by side** (Jon,
   2026-12-27: "I don't want parallel railways with a lot of overlap"). More

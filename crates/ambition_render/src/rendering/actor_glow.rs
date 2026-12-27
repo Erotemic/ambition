@@ -41,7 +41,7 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey};
 use ambition_persistence::settings::{ActorGlowQuality, ResolvedVisualQuality};
 
 #[cfg(not(target_os = "android"))]
-use super::planar_mesh::install_planar_mesh_2d;
+use super::planar_mesh::install_planar_material;
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
 use super::body_image::{BodyFrameGeometry, BodyFrameGeometryItem};
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
@@ -257,8 +257,7 @@ pub fn add_actor_glow_material_plugin(app: &mut App) {
     {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         bevy::asset::embedded_asset!(app, "actor_glow.wgsl");
-        app.add_plugins(bevy::sprite_render::Material2dPlugin::<ActorGlowMaterial>::default());
-        install_planar_mesh_2d::<ActorGlowMaterial>(app);
+        install_planar_material::<ActorGlowMaterial>(app);
     }
     #[cfg(target_os = "android")]
     let _ = app;

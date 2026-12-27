@@ -76,6 +76,7 @@ ambition_portal2d_presentation = { path = "../ambition_portal2d_presentation", o
 # the portal presentation crate: any sprite may carry a `SpriteEffect`, so
 # this is a real prerequisite of the render layer and not a portal detail.
 ambition_sprite_fx = { path = "../ambition_sprite_fx" }
+bevy_system_sleep = { path = "../bevy_system_sleep" }
 
 # Render-facing by definition: the 2D + UI render pipeline for sprites, Mesh2d,
 # bevy_ui nodes, and text. `ui_api` matches the sandbox baseline; the render

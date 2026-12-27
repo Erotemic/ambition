@@ -539,10 +539,17 @@ fn cluster_lights_on_the_cpu(settings: Option<ResMut<bevy::light::cluster::Globa
     }
 }
 
+/// What makes and keeps the cards. One condition stands before all of it.
+#[derive(SystemSet, Debug, Clone, Eq, PartialEq, Hash)]
+struct CardOutputs;
+
 impl Plugin for CardViewPlugin {
     fn build(&self, app: &mut App) {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         app.add_systems(PreStartup, cluster_lights_on_the_cpu);
+        app.configure_sets(Update, CardOutputs.run_if(card_outputs_enabled))
+            .configure_sets(PostUpdate, CardOutputs.run_if(card_outputs_enabled))
+            .configure_sets(Last, CardOutputs.run_if(card_outputs_enabled));
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
         app.init_resource::<painted_area::PaintedAreas>();
@@ -568,7 +575,7 @@ impl Plugin for CardViewPlugin {
                 realize_card_held_art,
             )
                 .chain()
-                .run_if(card_outputs_enabled)
+                .in_set(CardOutputs)
                 .after(ViewCameraSet)
                 .after(super::actors::sync_visuals)
                 .after(super::actors::animate_player)
@@ -589,7 +596,7 @@ impl Plugin for CardViewPlugin {
                 .in_set(super::camera::coverage::OutputCameraRouting)
                 .before(bevy::camera::CameraUpdateSystems),
         );
-        app.add_systems(Last, prune_card_cache.run_if(card_outputs_enabled));
+        app.add_systems(Last, prune_card_cache.in_set(CardOutputs));
         app.add_systems(Last, painted_area::measure_backdrops.run_if(resource_exists::<Assets<Image>>));
         app.add_systems(
             PostUpdate,
@@ -598,20 +605,20 @@ impl Plugin for CardViewPlugin {
                 .after(super::view_isolation::isolate_live_rooms)
                 .after(bevy::camera::CameraUpdateSystems)
                 .before(bevy::sprite::update_text2d_layout)
-                .run_if(card_outputs_enabled),
+                .in_set(CardOutputs),
         );
         app.add_systems(
             PostUpdate,
             (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, (spatial_scenery::realize_spatial_scenery, spatial_scenery::blow_the_scenery).chain(), seat_scene_guests)
                 .in_set(world_mesh::CardWorldMeshSet)
-                .run_if(card_outputs_enabled),
+                .in_set(CardOutputs),
         );
         app.add_systems(
             PostUpdate,
             labels::realize_card_labels
                 .after(bevy::sprite::update_text2d_layout)
                 .in_set(world_mesh::CardWorldMeshSet)
-                .run_if(card_outputs_enabled),
+                .in_set(CardOutputs),
         );
         app.add_systems(
             PostUpdate,
@@ -621,7 +628,7 @@ impl Plugin for CardViewPlugin {
                 .after(world_mesh::CardWorldMeshSet)
                 .before(bevy::asset::AssetEventSystems)
                 .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility)
-                .run_if(card_outputs_enabled),
+                .in_set(CardOutputs),
         );
     }
 }

@@ -635,16 +635,22 @@ where
     pointer::install_messages(app);
     app.add_observer(pointer::press_actions::<Action>)
         .add_observer(pointer::release_actions::<Action>)
-        .add_systems(PreUpdate, pointer::track_action_motion::<Action>
+        .add_message::<crate::MenuActionActivated<Action>>()
+        .add_message::<crate::MenuActionPreviewed<Action>>();
+    // A menu can go while a pointer is down on it, and the release still counts.
+    let mut a_control_is_up = bevy_system_sleep::any::<With<AmbitionMenuControl<Action>>>();
+    let mut a_pointer_is_held = bevy_system_sleep::any_where::<&crate::MenuInteraction<Action>>(|menu| menu.holds_a_pointer());
+    let in_use = move |world: &World| a_control_is_up(world) || a_pointer_is_held(world);
+    bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+        app.add_systems(PreUpdate, pointer::track_action_motion::<Action>
             .after(bevy::picking::PickingSystems::ProcessInput)
-            .before(bevy::picking::events::pointer_events));
-    app.add_message::<crate::MenuActionActivated<Action>>()
-        .add_message::<crate::MenuActionPreviewed<Action>>()
-        .add_systems(Update, pointer::finish_actions::<Action>.before(BevyUiMenuInteractionSet))
-        .add_systems(
-            Update,
-            publish_bevy_ui_menu_previews::<Action>.in_set(BevyUiMenuInteractionSet),
-        );
+            .before(bevy::picking::events::pointer_events))
+            .add_systems(Update, pointer::finish_actions::<Action>.before(BevyUiMenuInteractionSet))
+            .add_systems(
+                Update,
+                publish_bevy_ui_menu_previews::<Action>.in_set(BevyUiMenuInteractionSet),
+            );
+    });
 }
 
 /// Copy pointer hover into [`MenuVisualState::hovered`].

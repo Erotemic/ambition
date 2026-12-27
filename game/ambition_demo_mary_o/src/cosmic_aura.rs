@@ -24,12 +24,12 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
-use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad};
+use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad};
 use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual};
 use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
 
@@ -106,8 +106,7 @@ pub fn install(app: &mut App) {
     // The material plugin installs render-world state, so it needs an app
     // that renders. An asset registry is not evidence of a renderer.
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<MaryOCosmicAuraMaterial>::default());
-        install_planar_mesh_2d::<MaryOCosmicAuraMaterial>(app);
+        install_planar_material::<MaryOCosmicAuraMaterial>(app);
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicAuraMaterial>(app);
     }

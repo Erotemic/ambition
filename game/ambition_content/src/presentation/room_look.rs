@@ -66,7 +66,7 @@ use ambition_render::rendering::label_layout::{
     layout_world_labels, StaticWorldLabel,
     WorldLabel, WorldLabelStyle,
 };
-use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use ambition_render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
     apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
@@ -895,8 +895,7 @@ pub fn install(app: &mut App) {
         core::mem::forget(library);
     }
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<RoomSkinMaterial>::default());
-        install_planar_mesh_2d::<RoomSkinMaterial>(app);
+        install_planar_material::<RoomSkinMaterial>(app);
         #[cfg(feature = "card_view")]
         {
             ambition_render::rendering::card_view::install_card_mesh_material::<RoomSkinMaterial>(app);
@@ -904,9 +903,10 @@ pub fn install(app: &mut App) {
             ambition_render::rendering::card_view::install_card_mesh_material::<RoomStateMaterial>(app);
             ambition_render::rendering::card_view::install_card_mesh_material::<RoomSkyMaterial>(app);
         }
-        app.add_plugins(Material2dPlugin::<RoomSkyMaterial>::default());
-        install_planar_mesh_2d::<RoomSkyMaterial>(app);
-        app.add_plugins(Material2dPlugin::<RoomFrontFieldMaterial>::default());
+        install_planar_material::<RoomSkyMaterial>(app);
+        ambition_render::rendering::planar_mesh::sleep_until_painted::<RoomFrontFieldMaterial>(app, |app| {
+            app.add_plugins(Material2dPlugin::<RoomFrontFieldMaterial>::default());
+        });
     }
     app.init_resource::<FrontFields>();
     app.add_systems(
@@ -977,8 +977,7 @@ where
     // The material plugin installs render-world state, so it needs an app
     // that renders. An asset registry is not evidence of a renderer.
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
-        app.add_plugins(Material2dPlugin::<M>::default());
-        install_planar_mesh_2d::<M>(app);
+        install_planar_material::<M>(app);
     }
     app.add_systems(
         Update,
@@ -1573,6 +1572,7 @@ fn ink_labels_on_the_clean_side(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_render::rendering::planar_mesh::install_planar_mesh_2d;
 
     #[test]
     fn fog_changes_reach_the_sky_without_a_2d_camera() {

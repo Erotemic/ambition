@@ -44,7 +44,7 @@ use bevy::{
         SpecializedMeshPipelineError,
     },
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d, Material2dKey},
 };
 
 use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
@@ -57,7 +57,7 @@ use ambition_sprite_sheet::game_assets::ParallaxTheme;
 use super::camera::coverage::GameplayOutputs;
 use super::darkness::{carried_at, LightCarriers};
 use super::lamps::{pack, reach_image, room_lamps, GridKey, Lamp, LampsPlugin, LampsUniform, ReachWrites, RoomShadows};
-use super::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+use super::planar_mesh::{install_planar_material, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
 use super::AnimatedWorldSpriteTint;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
@@ -267,9 +267,8 @@ impl Plugin for DaylightPlugin {
         if !app.is_plugin_added::<LampsPlugin>() {
             app.add_plugins(LampsPlugin);
         }
-        app.add_plugins((Material2dPlugin::<DaylightMaterial>::default(), Material2dPlugin::<LampGlowMaterial>::default()));
-        install_planar_mesh_2d::<DaylightMaterial>(app);
-        install_planar_mesh_2d::<LampGlowMaterial>(app);
+        install_planar_material::<DaylightMaterial>(app);
+        install_planar_material::<LampGlowMaterial>(app);
         let world = app.world_mut();
         if let Some(mut meshes) = world.get_resource_mut::<Assets<Mesh>>() {
             let mesh = meshes.add(Rectangle::new(VEIL_SIZE, VEIL_SIZE));

@@ -7,7 +7,7 @@
 
 use bevy::math::Affine2;
 use bevy::mesh::MeshVertexBufferLayoutRef;
-use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin};
+use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::render_resource::{
@@ -131,8 +131,5 @@ impl Material for FlatCardMaterial {
 
 pub(super) fn install(app: &mut App) {
     bevy::asset::embedded_asset!(app, "flat_material.wgsl");
-    app.add_plugins(MaterialPlugin::<FlatCardMaterial>::default());
-    #[cfg(feature = "portal_render")]
-    super::portal_windows::clipping::register_material::<FlatCardMaterial>(app);
-    super::world_mesh::prepare_card_material_after_image::<FlatCardMaterial>(app);
+    super::world_mesh::install_card_material::<FlatCardMaterial>(app);
 }

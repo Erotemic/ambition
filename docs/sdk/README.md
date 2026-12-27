@@ -266,8 +266,9 @@ roster contains is refused at build.
 `RoomSpec` is not `Copy`. If you pass both `.room(room.metadata.clone())` and
 `.playable(.., vec![room])`, clone the metadata.
 
-**`AssetSource` is optional.** You need one only if your game ships its own art;
-a module that declares none still resolves the engine's own assets.
+**`AssetSource` is optional.** You need one only if your game ships its own art.
+There is no engine art to fall back to: a source reads your folder and the
+content libraries that your pack imports, and nothing else.
 
 ### Observing what the engine drew
 

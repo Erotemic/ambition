@@ -140,6 +140,7 @@ links to.
 - [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
 - [`game/kobold-settlement.md`](game/kobold-settlement.md) — kobolds as a Fantasy-dimension population: proposed settlement direction.
 - [`game/hylberts-hotel.md`](game/hylberts-hotel.md) — agent entry point and product acceptance for the addressable infinite hotel.
+- [`game/voyage-of-the-beagle.md`](game/voyage-of-the-beagle.md) — the Beagle quest, and the polish of Pirates and Ninjas.
 - [`game/history-dimension.md`](game/history-dimension.md) — History dimension world concept.
 - [`game/history-dimension-long-range-roadmap.md`](game/history-dimension-long-range-roadmap.md) — longer-term History work, not an execution queue.
 - [`game/history-atlas-report.md`](game/history-atlas-report.md) — dated History coverage and worldbuilding inventory.
@@ -529,8 +530,8 @@ links to.
   — content validated ahead of time for fast admission; deferred.
 - [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md)
 - [`engine/rollback-composition-and-build-cost.md`](engine/rollback-composition-and-build-cost.md)
-  — review task: what a rebuild waits for, what single player pays for rollback, and
-  whether the app can be built without it.
+  — what a rebuild waits for, what single player pays for rollback, and the steps to make
+  both cheaper; starts with a timing on a machine that can build.
 
 
 

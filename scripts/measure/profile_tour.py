@@ -106,6 +106,7 @@ class Result:
     freeze: float = 0.0
     phases: dict[str, float] = field(default_factory=dict)
     gpu: float = 0.0
+    main_room: str = "-"
     slow_room: str = "-"
     slow_fps: float = 0.0
     problem: str = ""
@@ -169,6 +170,7 @@ def measure(bundle: Path) -> Result:
         room = next((name for at, name in reversed(entered) if at <= float(r["wall_s"])), "?")
         rooms.setdefault(room, []).append((int(r["frames"]), float(r["mean"])))
     rates = {room: 1000 * sum(n for n, _ in s) / sum(n * ms for n, ms in s) for room, s in rooms.items() if len(s) >= 3}
+    result.main_room = max(rooms, key=lambda room: sum(n * ms for n, ms in rooms[room]))
     if rates:
         result.slow_room = min(rates, key=rates.__getitem__)
         result.slow_fps = rates[result.slow_room]
@@ -179,14 +181,14 @@ def report(bundles: list[Path]) -> str:
     results = [measure(bundle) for bundle in bundles]
     good = sorted((r for r in results if not r.problem), key=lambda r: r.fps)
     lines = [
-        "| case | fps | p95 ms | time in dips | worst freeze ms | larger side | main thread ms | simulation | Update | PostUpdate | graphics ms | slowest room |",
-        "| --- | --: | --: | --: | --: | --- | --: | --: | --: | --: | --: | --- |",
+        "| case | fps | p95 ms | time in dips | worst freeze ms | larger side | main thread ms | simulation | Update | PostUpdate | graphics ms | most time in | slowest room |",
+        "| --- | --: | --: | --: | --: | --- | --: | --: | --: | --: | --: | --- | --- |",
     ]
     for r in good:
         phase = lambda name: f"{r.phases.get(name, 0):.1f}"
         lines.append(
             f"| {r.name} | {r.fps:.0f} | {r.p95:.1f} | {r.dips:.0%} | {r.freeze:.0f} | {r.limit} | {r.main_thread:.1f} |"
-            f" {phase('PreUpdate')} | {phase('Update')} | {phase('PostUpdate')} | {r.gpu:.1f} | {r.slow_room} ({r.slow_fps:.0f} fps) |"
+            f" {phase('PreUpdate')} | {phase('Update')} | {phase('PostUpdate')} | {r.gpu:.1f} | {r.main_room} | {r.slow_room} ({r.slow_fps:.0f} fps) |"
         )
     lines += [f"\nNot measured: {r.name}: {r.problem}." for r in results if r.problem]
     lines += [

@@ -44,13 +44,20 @@ def entity(etype, x, y, w, h, **fields) -> str:
     return f'( type: "{etype}", px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}], fields: ( {field_text} ) ),'
 
 
+def _exact(y):
+    """A top between two rows of cells stays a surface of its own, with no
+    colour: the art draws it. As cells it rounded up, and a body stood as much
+    as 14 over the picture."""
+    return {"color": "#00000000"} if y % 16 else {}
+
+
 def solid(name, x, y, w, h):
-    return entity("Solid", x, y, w, h, name=name)
+    return entity("Solid", x, y, w, h, name=name, **_exact(y))
 
 
 def ledge(name, x, y, w):
     """A one-way platform whose top is at `y`."""
-    return entity("OneWayPlatform", x, y, w, 16, name=name)
+    return entity("OneWayPlatform", x, y, w, 16, name=name, **_exact(y))
 
 
 def breakable_wall(id, x, y, w, h, look="", hp=3, name=None, **feedback):
@@ -228,11 +235,17 @@ def run(*args) -> tuple[int, str]:
 
 
 def ensure_world(world: Path, uid_offset: int) -> int:
-    """Scaffold the world file when it is not there yet."""
-    if world.exists():
-        return 0
-    code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
-    return code
+    """Scaffold the world file when it is not there yet, and let a ledge say
+    that the art draws it (`_exact`)."""
+    if not world.exists():
+        code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
+        if code:
+            return code
+    for surface in ("Solid", "OneWayPlatform"):
+        code, out = run("def", "update-entity", surface, str(world), "--add-field", "color:String:", "--in-place")
+        if code and "already" not in out:
+            return code
+    return 0
 
 
 def selected_rooms(argv=None) -> set[str] | None:

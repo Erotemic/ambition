@@ -29,5 +29,4 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 | Everywhere (seen with Jean) | A sleeper stays asleep while you talk, and gets up after. When you talk to a sleeper they get up first, with an animation, and then talk, as in Skyrim | combat sub-agent, 12-26 |
 | Everywhere | Gaps where two pieces of one thing meet side by side (wall panels, shelves, building parts). Feet, things and walls on floors are done. Look in pictures, room by room | art sub-agent, 12-26 |
 | `castle_godwin_kitchens` | Gap: the upper pantry shelf (`castle_kitchen_pantry`) is wider than the ledge and the jars under it, and to one side | castle agent |
-| `frontier_belt_capital_freight` | Gap: a line of sky at the right of each letter chute (LATE, LOST, LOVE, BILLS) over the Dead Letter Office. Look again with the walls at the floor's depth | Agent 5 |
 | `evil_bellows_cottage`, `evil_crumb_cottage` | The castle's inside is behind the windows. The map edit is in [painted windows](painted-windows.md) | castle agent |

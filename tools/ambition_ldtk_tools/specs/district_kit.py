@@ -165,7 +165,7 @@ def _without_superseded(rid, entities):
 
 
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None, paint=(), area=None, camera=None, view_lift=0):
+         parallax_theme=None, backdrop=None, paint=(), area=None, camera=None, view_lift=0):
     """The spec text of a room: its camera and title are added here.
 
     `area`: the room that this level is a part of, when several levels make
@@ -184,6 +184,10 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
 
     Set `parallax_theme` when the room uses a different terrain theme from
     its biome.
+
+    `backdrop`: the recipe of `room_themes.json` that stands behind the room,
+    when it is not that of the theme. An indoor room whose windows are openings
+    names what is outside here, and keeps its indoor theme.
     """
     world_x, world_y = at
     w, h = size
@@ -192,7 +196,7 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     if view_lift:
         cam["target_offset_y"] = -view_lift
     looks = "".join(f'\n    {key}: "{value}",' for key, value in (
-        ("biome", biome), ("parallax_theme", parallax_theme or biome), ("music_track", music)) if value)
+        ("biome", biome), ("parallax_theme", parallax_theme or biome), ("backdrop", backdrop), ("music_track", music)) if value)
     danger = "\n    dangerous: true," if dangerous else ""
     body = list(entities) + [entity("CameraZone", 0, 0, w, h, id=f"{rid}_camera", name=f"{rid}_camera", mode="Default", **cam)]
     if title:

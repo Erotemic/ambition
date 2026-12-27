@@ -809,6 +809,192 @@
         }
       }
     },
+    "window_jungle": {
+      "base": "primeval",
+      "layers": {
+        "sky": "primeval",
+        "far_backplate": "primeval_distant_woodland",
+        "near_background": "primeval_cycad_groves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 445.0],
+          "extent": [3600.0, 3600.0],
+          "depth": 1400.0
+        },
+        "far_backplate": {
+          "center": [0.0, 390.0],
+          "extent": [2600.0, 2600.0],
+          "depth": 700.0
+        },
+        "near_background": {
+          "center": [0.0, 253.0],
+          "extent": [2000.0, 2000.0],
+          "depth": 250.0
+        }
+      }
+    },
+    "window_bamboo": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_village",
+        "far_backplate": "ninja_cedar_ridges",
+        "near_background": "forest_bamboo_culms",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 319.0],
+          "extent": [3200.0, 3200.0],
+          "depth": 1400.0
+        },
+        "far_backplate": {
+          "center": [0.0, 251.0],
+          "extent": [2200.0, 2200.0],
+          "depth": 700.0
+        },
+        "near_background": {
+          "center": [0.0, 236.0],
+          "extent": [1300.0, 1300.0],
+          "depth": 200.0
+        }
+      }
+    },
+    "window_starlight": {
+      "base": "starlight",
+      "layers": {
+        "sky": "starlight",
+        "far_backplate": "none",
+        "near_background": "starlight",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 209.0],
+          "extent": [2600.0, 2600.0],
+          "depth": 1400.0
+        },
+        "near_background": {
+          "center": [0.0, 162.0],
+          "extent": [1700.0, 1700.0],
+          "depth": 250.0
+        }
+      }
+    },
+    "window_harbour": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_port",
+        "far_backplate": "none",
+        "near_background": "pirate_moored_ships",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 482.0],
+          "extent": [3200.0, 3200.0],
+          "depth": 1400.0
+        },
+        "near_background": {
+          "center": [0.0, 150.0],
+          "extent": [1300.0, 1300.0],
+          "depth": 250.0
+        }
+      }
+    },
+    "window_eureka": {
+      "base": "eureka",
+      "layers": {
+        "sky": "eureka_open_day",
+        "far_backplate": "eureka_institute_district",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 1091.0],
+          "extent": [3400.0, 3400.0],
+          "depth": 1400.0
+        },
+        "far_backplate": {
+          "center": [0.0, 337.0],
+          "extent": [2200.0, 2200.0],
+          "depth": 700.0
+        }
+      }
+    },
+    "window_terrace": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_terraced_quarters",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 507.0],
+          "extent": [3400.0, 3400.0],
+          "depth": 1400.0
+        },
+        "far_backplate": {
+          "center": [0.0, 248.0],
+          "extent": [2200.0, 2200.0],
+          "depth": 700.0
+        }
+      }
+    },
+    "window_orbit": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "orbital_truss",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 168.0],
+          "extent": [3200.0, 3200.0],
+          "depth": 1400.0
+        }
+      }
+    },
+    "window_moor": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_hamlet_roofs",
+        "near_background": "godwin_moor_reeds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {
+          "center": [0.0, 594.0],
+          "extent": [3200.0, 3200.0],
+          "depth": 1400.0
+        },
+        "far_backplate": {
+          "center": [0.0, 656.0],
+          "extent": [2200.0, 2200.0],
+          "depth": 700.0
+        },
+        "near_background": {
+          "center": [0.0, 320.0],
+          "extent": [1500.0, 1500.0],
+          "depth": 250.0
+        }
+      }
+    },
     "hobford_meadowlands": {
       "base": "hobford",
       "layers": {

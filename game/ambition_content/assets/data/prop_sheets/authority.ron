@@ -2,6 +2,7 @@
 {
     // The foot of the Iron Bastion on Authority Plaza (`authority_bastion_props.py`).
     "authority_iron_bastion": (),
+    "authority_bastion_door": (),
     // The Central Hub's scenery (`targets/props/authority_props.py`): each
     // piece drawn in its room's coordinates.
     "authority_info_booth": (),

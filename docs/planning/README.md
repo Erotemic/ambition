@@ -165,6 +165,7 @@ links to.
 - [`game/monty-show-exhibition.md`](game/monty-show-exhibition.md) — the Monty show staged in Rhai: composed scenes, set pieces, live presence.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.
 - [`game/chargen-species-knobs-and-2d-overlays.md`](game/chargen-species-knobs-and-2d-overlays.md) — species parameters and per-view overlay art.
+- [`game/painted-windows.md`](game/painted-windows.md) — rooms whose windows are pictures, and how to open one.
 - [`game/chargen-cartoon-look.md`](game/chargen-cartoon-look.md) — the small cartoon drawing layer, and how residents move to it.
 - [`game/character-generations.md`](game/character-generations.md) — audit
   distinct historical visual looks and curate presentation-only skins (Q170 ruled).

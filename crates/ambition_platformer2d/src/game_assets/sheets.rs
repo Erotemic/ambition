@@ -485,6 +485,10 @@ fn load_prop_sheets<'a>(sprite_content: &ambition_sprite_sheet::SpriteContent,
 }
 
 /// Build a fresh `GameAssets`, honoring `config` + the shared catalog resource.
+///
+/// `first_room` is the room the app opens in. It is `None` when no room is
+/// chosen yet (a launcher): then no backdrop loads here, and the room that a
+/// session opens asks for its own.
 #[allow(clippy::too_many_arguments)]
 pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     config: &GameAssetConfig,
@@ -495,7 +499,7 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
     asset_server: &AssetServer,
     layouts: &mut Assets<TextureAtlasLayout>,
-    active_room_metadata: &RoomMetadata,
+    first_room: Option<&RoomMetadata>,
     quality: Option<&VisualQualityBudget>,
     prop_sheets: &PropSheets,
 ) -> GameAssets {
@@ -526,9 +530,11 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     let fx = character_sprites::load_fx_sheets(sprite_content, asset_server, layouts, quality);
     let (entities, boss) = load_static_sprite_assets(sprite_content, config, boss_catalog, catalog, asset_server, layouts, quality);
     let mut assets = GameAssets { characters, fx, entities, boss, ..GameAssets::default() };
-    ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(
-        sprite_content, &mut assets, catalog, asset_server, active_room_metadata, quality,
-    );
+    if let Some(room) = first_room {
+        ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(
+            sprite_content, &mut assets, catalog, asset_server, room, quality,
+        );
+    }
     assets
 }
 

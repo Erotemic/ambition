@@ -202,6 +202,15 @@ title: primeval_jean__ask
     <<portrait_clip "speaking">>
     Jean: It's only peanut butter. I cut the crusts off.
     <<jump primeval_jean__ask>>
+-> Who's in the picture in the parlour?
+    <<portrait_clip "speaking">>
+    Jean: That's Jem, and that's Dill. Garrett sent me it. I asked him which was which and he said, the green one.
+    <<jump primeval_jean__ask>>
+-> There's a nail with nothing on it.
+    <<command "actor.pose" "@talker" "tender" "loop">>
+    <<portrait_clip "tender_speaking">>
+    Jean: That one's yours, love. You'll have to stand still for it.
+    <<jump primeval_jean__ask>>
 -> What's in the pot?
     <<portrait_clip "speaking">>
     Jean: It's not ready.

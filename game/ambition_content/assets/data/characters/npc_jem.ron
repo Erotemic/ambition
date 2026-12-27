@@ -1,0 +1,25 @@
+(
+    characters: {
+        // A robot that Garrett built before Scout, with an objective: to collect
+        // rocks, sort them and study what they do. Jem likes the work.
+        "npc_jem": (
+            display_name: "Jem",
+            cast: (importance: Secondary, roles: {"story": ["family"]}),
+            manifest: "sprites/full/jem_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(108.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            locomotion: Some((run_speed: 75.0, move_style: Walk)),
+            max_health: Some(5),
+            tags: ["story", "family", "machine", "robot", "geologist"],
+            barks: (
+                idle: ["Not that one. That one is a brick.", "Hardness six. Good."],
+                hall: ["This floor is not a rock. I checked."],
+                on_hit: ["Please do not chip me."],
+            ),
+            hall_dialogue_id: Some("hall_npc_jem"),
+        ),
+    },
+)

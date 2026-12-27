@@ -569,6 +569,8 @@ pub fn layout_world_labels(
         With<ambition_sim_view::LocalView>,
     >,
     controlled_bodies: Option<Res<ControlledBodiesView>>,
+    // A portal shows another part of its room.
+    #[cfg(feature = "portal_render")] portals: Query<(), With<ambition_portal2d_presentation::PlacedPortal>>,
     mut labels: Query<(
         &mut WorldLabel,
         &Text2d,
@@ -615,6 +617,10 @@ pub fn layout_world_labels(
     // probes, labels the mirror has not reached). With several views it is
     // refused.
     let on_hand = ambition_sim_view::ViewsOnHand::survey(views.iter().map(|(view, ..)| view));
+    #[cfg(feature = "portal_render")]
+    let sees_afar = !portals.is_empty();
+    #[cfg(not(feature = "portal_render"))]
+    let sees_afar = false;
 
     for (view_entity, view_state, resolved) in &views {
         // The room the view frames; a view not framed yet is in the sole live
@@ -650,17 +656,28 @@ pub fn layout_world_labels(
             });
 
         // The lowest view gets the labels of a live room that no view frames.
-        // They have no place in this room: not drawn, and not in the way.
+        // They have no place in this room: not drawn, and not in the way. Nor
+        // has one more than a picture past the edge: it is placed and at its
+        // full opacity again before it can be seen. A spoken line stays, for
+        // it is held inside the picture.
+        let reach = picture.filter(|_| !sees_afar).map(|picture| Rect::from_center_size(picture.center(), picture.size() * 3.0));
+        let is_away = |label: &WorldLabel, stamp: Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>| {
+            is_elsewhere(stamp, room)
+                || (label.family != WorldLabelFamily::Speech
+                    && reach.is_some_and(|reach| !reach.contains(label.anchor.truncate())))
+        };
         for (mut label, .., mut visibility, _, _, key, stamp) in &mut labels {
-            if on_hand.drawn_for(key.copied()) == Some(view_entity) && is_elsewhere(stamp, room) {
-                label.rendered_opacity = 0.0;
+            if on_hand.drawn_for(key.copied()) == Some(view_entity) && is_away(&label, stamp) {
+                if label.rendered_opacity != 0.0 {
+                    label.rendered_opacity = 0.0;
+                }
                 visibility.set_if_neq(Visibility::Hidden);
             }
         }
 
         let mut placements: Vec<LabelPlacement> = Vec::new();
         for (label, text, font, layout, _, _, _, _, key, stamp) in &labels {
-            if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_elsewhere(stamp, room) {
+            if on_hand.drawn_for(key.copied()) != Some(view_entity) || is_away(label, stamp) {
                 continue;
             }
             let mut anchor = label.anchor.truncate();
@@ -823,7 +840,7 @@ fn sync_world_label_outlines(
     labels: Query<(
         Entity, &WorldLabel, Option<&WorldLabelStyle>, &Text2d, &TextFont,
         &TextBounds, &TextLayout, &Anchor, Option<&Children>,
-        Option<&bevy::camera::visibility::RenderLayers>,
+        Option<&bevy::camera::visibility::RenderLayers>, &Visibility,
     ), Without<WorldLabelOutline>>,
     mut outlines: Query<(
         &mut Text2d, &mut TextFont, &mut TextBounds, &mut TextLayout,
@@ -835,7 +852,11 @@ fn sync_world_label_outlines(
         Vec2::new(-0.7, -0.7), Vec2::new(0.7, -0.7),
         Vec2::new(-0.7, 0.7), Vec2::new(0.7, 0.7),
     ];
-    for (entity, label, style, text, font, bounds, layout, anchor, children, layers) in &labels {
+    for (entity, label, style, text, font, bounds, layout, anchor, children, layers, visibility) in &labels {
+        // The stroke of a hidden label is brought up to date when it shows.
+        if *visibility == Visibility::Hidden {
+            continue;
+        }
         let mut existing = children.into_iter().flat_map(|children| children.iter())
             .filter(|child| outlines.contains(*child));
         let Some(stroke) = style.unwrap_or(&label.style).stroke else {
@@ -1499,11 +1520,15 @@ mod tests {
             );
             world.insert_resource(settings());
             world.init_resource::<Time>();
-            let views = [(0, LiveRoomInstance::ACTIVATION), (1, tall)].map(|(id, room)| {
+            let views = [(0, LiveRoomInstance::ACTIVATION, 300.0), (1, tall, 2000.0)].map(|(id, room, middle)| {
                 let view = spawn_view(&mut world, id, TARGET_BELOW);
                 world.entity_mut(view).insert(ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot(Some(
                     ambition_sim_view::camera_snapshot::ResolvedCameraFrame {
-                        snapshot: Default::default(),
+                        // The labels are at the middle of each room.
+                        snapshot: ambition_sim_view::camera_snapshot::CameraSnapshot2d {
+                            center_world: ae::Vec2::new(400.0, middle),
+                            ..Default::default()
+                        },
                         follow_world: Default::default(),
                         room,
                     },
@@ -1555,6 +1580,49 @@ mod tests {
             assert_eq!(world.get::<Transform>(here).unwrap().translation, ANCHOR_B);
             assert_ne!(world.get::<Visibility>(here), Some(&Visibility::Hidden));
             assert_eq!(world.get::<Visibility>(there), Some(&Visibility::Hidden));
+        }
+
+        /// A label far outside the picture is not drawn and pushes nothing.
+        /// It is drawn again before the picture reaches it. A spoken line is
+        /// drawn wherever its speaker is.
+        #[test]
+        fn a_label_far_outside_the_picture_is_not_drawn() {
+            use ambition_sim_view::camera_snapshot::{ResolvedCameraFrame, ResolvedCameraSnapshot};
+            let mut world = World::new();
+            ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(&mut world, room());
+            world.insert_resource(settings());
+            world.init_resource::<Time>();
+            let view = spawn_view(&mut world, 0, TARGET_BELOW);
+            let frame = ResolvedCameraFrame {
+                snapshot: Default::default(), follow_world: Default::default(),
+                room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION,
+            };
+            let wide = frame.snapshot.visible_view.x;
+            world.entity_mut(view).insert(ResolvedCameraSnapshot(Some(frame)));
+            let far = spawn_label(&mut world, "far", ANCHOR_A + Vec3::X * wide * 3.0, view);
+            let said = spawn_label(&mut world, "said", ANCHOR_A + Vec3::X * wide * 3.0, view);
+            world.get_mut::<WorldLabel>(said).unwrap().family = WorldLabelFamily::Speech;
+            let mut hidden = |label| {
+                world.run_system_once(layout_world_labels).unwrap();
+                world.get::<Visibility>(label) == Some(&Visibility::Hidden)
+            };
+            assert!(hidden(far));
+            assert!(!hidden(said));
+            world.get_mut::<WorldLabel>(far).unwrap().anchor = ANCHOR_A;
+            world.run_system_once(layout_world_labels).unwrap();
+            assert_ne!(world.get::<Visibility>(far), Some(&Visibility::Hidden));
+            // A portal can show any part of the room.
+            #[cfg(feature = "portal_render")]
+            {
+                world.get_mut::<WorldLabel>(far).unwrap().anchor = ANCHOR_A + Vec3::X * wide * 3.0;
+                let portal = ambition_portal2d_presentation::PlacedPortal::fixed(
+                    ambition_portal2d_presentation::PortalChannel::Authored(ambition_portal2d_presentation::PortalChannelColor::Purple),
+                    Vec2::ZERO, Vec2::X, 20.0,
+                );
+                world.spawn(portal.unwrap());
+                world.run_system_once(layout_world_labels).unwrap();
+                assert_ne!(world.get::<Visibility>(far), Some(&Visibility::Hidden));
+            }
         }
 
         /// The one-view game is unchanged, also for labels that name no view.
@@ -1663,6 +1731,10 @@ mod tests {
             }
 
             mirror(&mut world);
+            // The placement pass shows a new copy before its stroke is made.
+            for label in projections(&mut world) {
+                world.entity_mut(label).insert(Visibility::Visible);
+            }
             world.run_system_once(sync_world_label_outlines).unwrap();
             let edge = world.get::<Children>(root).unwrap()[0];
             assert_eq!(

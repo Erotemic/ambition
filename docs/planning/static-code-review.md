@@ -6,12 +6,12 @@
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
 real. S1 to S121 are settled.
 
-**Read:** each code change up to `7242e2fb1f` (2026-12-27), and 590 files that ship and that no review had opened
-([coverage](review-coverage.md)); S124 to S129 are from those. The last part, from `3dbfde9960`, was about 2,100 added
-lines and the data of the Voyage of the Beagle: its quest, scenes, talk, fights, moves and rooms. No fault was found in
-the voyage, the settled findings S113, S114 and S117, the counters in the 3D view, the map tools or the profile tour.
-**Not read:** the submodules (only the maps' data was looked at), the art, and the people, encounters and shops of the
-Business dimension.
+**Read:** each code change up to `cdb3cfcced` (2026-12-27), and 590 files that ship and that no review had opened
+([coverage](review-coverage.md)); S124 to S129 are from those. The last part, from `7242e2fb1f`, was about 100 commits:
+the ledge rules and the vault, belts, ladders, bodies that lead, conscripts that dig out, the residents' days, offices and seats,
+the camera zones of the room editor, station boards, painted parts, and the map tools. No fault was found in the engine
+crates of that part, and the older fixes S112, S118 and S121 hold. **Not read:** the submodules (only the maps' data was
+looked at), the art, and the people, encounters and shops of the Business dimension.
 
 | ID | Severity | Finding | Confidence |
 | --- | --- | --- | --- |
@@ -23,6 +23,18 @@ Business dimension.
 | S127 | low, authors | A cell rule that starts with a non-ASCII letter panics | 97% |
 | S128 | low, developer record | The trace recorder counts its events again after a rewind | 88% |
 | S129 | low, developer setting | A portal seen in a portal disappears in the 3D card view | 85% |
+| S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
+| S131 | medium | The two Eureka scientists go home once and never return to the lab | 93% |
+| S132 | medium | A possessed body that no list names sits, but is drawn standing | 94% |
+| S133 | medium, authors | The room editor crashes the game after Save or Discard of a new camera zone | 96% |
+| S134 | medium, authors | Three camera zone buttons write zoom 1.0 when the author has not panned | 88% |
+| S135 | low | After her research trip, Fia starts each visit from the wrong place | 85% |
+| S136 | low | The mayor of Hobford cannot walk while the player sees him | 78% |
+| S137 | low | A player who sits down from the front of a chair can face its back | 55% |
+| S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
+| S139 | low, authors | To select a camera zone with a zoom below 1 changes it | 93% |
+| S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
+| S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 
 ### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
 
@@ -119,6 +131,123 @@ is 0 unless the portal inspector changes it, so players do not see this.
 
 **Test:** hold one nested rig for two frames in the card view. **Fix:** set `is_active = true` for each held rig in `nested::sync`.
 
+### S130. The yardmaster of Clinker Flats leaves on the first night and never comes back
+
+**Where:** `ambition_content/worlds/frontier.ldtk`, level `frontier_clinker_yard`, in the map repo; `npc_frontier_yardmaster` in
+`game/ambition_content/assets/data/npc_lives.ron`.
+
+His day names `@west_yardmaster_post` and `@west_yardmaster_round`. Map commit `79ef6bb` ("Put clerks behind their counters ...") lost both labels,
+and put his `brain_override` back from `walks_to_town` to `stand_still`; its parent `b156d0b` has them. So he goes to the livery at 18:00, and at 7:00
+`anchor_room` finds no post, `start_dormant_lives` logs a warning, and he stays there. In view he stands in the yard all night. All entities of
+the eight worlds of that commit were compared: nothing else was lost.
+
+**Test:** the `frontier_clinker_yard` line of `dry_dock_and_the_siding_goes_in_at_night` should fail now.
+**Fix:** put the two labels and the brain back **in the generator** (`resident("npc_frontier_yardmaster", ..)` in
+`generators/frontier/make_specs.py`), and regenerate. The generator has neither, so an edit of the map alone is lost again. The anchors of most days are in the
+`.ldtk` files only (80%), so look for the same loss after each regeneration.
+
+### S131. The two Eureka scientists go home once and never return to the lab
+
+**Where:** `eureka_scientist_day` in `npc_lives.ron`; `start_dormant_lives` (`crates/ambition_npc_lives/src/life.rs`).
+
+The day knows where they are from their own fact `at`, which only a finished `go_to` sets. A journey between rooms never finishes that step: in view the plan
+stops with `Interrupted(JOURNEY)`, and unseen `send_unseen` writes no fact. At 18:00 they are sent home and `at` is still `lab`. At 8:00 the plan is
+"already in the lab", so nobody is sent, on this day and on each later one.
+
+**Test:** after an unseen evening, `npc_science_nikobolt` must come to `eureka_coil_lab` at 8:00.
+**Fix:** remove `at`. Observe the place, as the window schedules do: `"at_home": AtPlace("nikobolt_night")`, `"at_lab": AtPlace("coil_lab_floor")`.
+
+### S132. A possessed body that no list names sits, but is drawn standing
+
+**Where:** `pin_activities` (`crates/ambition_npc_lives/src/activity.rs`); the offer is `nearest_seat` (`seating.rs`).
+
+The offer asks the art of the body (`Posture::row_of_art`). The drawing still asks the list `seated_rows` (`Posture::idle`), and with no entry it pins no
+row. Possess `npc_valley_knight`, `npc_village_ume` or `npc_frontier_schoolteacher` and press Sit: the prompt changes to Stand, and the body stands beside the
+chair. Scout is in the list.
+
+**Test:** `scout_sits_on_a_stool_that_no_list_names` with the form `npc_valley_knight`: `PinnedRow` must be `chair_sit_idle`.
+**Fix:** use `row_of_art` when the list has no row, or remove the list (step 5 of [the seat plan](engine/sit-on-any-seat.md)). Do the same in `performance.rs`: such a body
+cannot sit in at a piano.
+
+### S133. The room editor crashes the game after Save or Discard of a new camera zone
+
+**Where:** `CameraEdit::discard` and `panel` (`game/ambition_app/src/dev/room_editor/camera.rs`).
+
+"New zone" adds to `draft` and selects the last index. `discard` puts the shorter `saved` list back and does not touch `selected`, and `panel` then reads
+`camera.draft[index]`: out of bounds. A good Save also calls `refresh`, which calls `discard`. The map file is written before the crash. The bounds check in
+`take` runs before `read_replies`, so it comes too late.
+
+**Test:** add a zone, select it, `discard()`: `selected` must be `None` or in range.
+**Fix:** hold the selection by zone id. That also keeps it right when an undo or a reload changes the order. Also check a new zone's id against `saved` and not only `draft`: a zone that was
+removed and made again takes the old id, and is saved as an edit of the old one.
+
+### S134. Three camera zone buttons write zoom 1.0 when the author has not panned
+
+**Where:** `Screen { zoom }` in `point` (`room_editor.rs`), used by "Use this zoom", "Hold this view" and "Follow, framed like this" (`camera.rs`).
+
+`zoom` is `camera_look_scale` during a pan and the constant 1.0 otherwise. Without a pan the screen shows the zone's own zoom (1.15 for a zone that states none), so the
+button writes a zoom that is not "the zoom that the screen has now". After a pan the value is correct.
+
+**Test:** with no pan, in a zone of zoom 1.5, `editor.screen.zoom` must be 1.5. **Fix:** without a pan, take `zoom_multiplier` from the view's snapshot.
+
+### S135. After her research trip, Fia starts each visit from the wrong place
+
+**Where:** `attach_lives` (`life.rs`), `story_starts_it`; `away_between: ("west_research_left", "west_research_told")` in `npc_lives.ron`.
+
+`story_starts_it` is meant for the one time that the story gives her back, but it is true while the first flag is set, and a story flag stays set. So on each later visit she is
+not put at the place of her hour: at 23:00 the player sees her walk to the bed that she should be in. It ends when `npc_fia_touched` replaces her.
+
+**Test:** with both flags and a ledger row, open `frontier_capital_workshop` at 23:00: she must be in bed in the first second.
+**Fix:** keep in the ledger that the life is away, and clear that on the first attach after it.
+
+### S136. The mayor of Hobford cannot walk while the player sees him
+
+**Where:** `npc_hobford_widdershins` in `fantasy.ldtk`, level `hobford_lower_meadow`: `brain_override: stand_still`.
+
+[NPC routines](../authoring/npc-routines.md) says that a `stand_still` placement plans and never walks. When a room opens on him, he has that brain, so at the next hour his journey starts and
+he stands there until the player leaves. At noon he does not go out to the common.
+
+**Test:** open `hobford_town_office` at 11:00 and run to 12:30: he must have left. This case was not run. **Fix:** `keeps_to_its_tasks`, in the generator too.
+
+### S137. A player who sits down from the front of a chair can face its back
+
+**Where:** `press` and `begin` (`crates/ambition_npc_lives/src/seating.rs`).
+
+For a seat that no list names, `begin` measures the side from the player's feet, which can be 20 px from the seat, and not from the seat. If the chair's `front` mark is
+nearer to the seat than the player is, the sign is wrong. The marks could not be read here: if each is more than 20 px from its seat, there is no fault.
+
+**Test:** `front` 12 px to the right, the body 18 px to the right: after the press `facing` is +1. **Fix:** measure from the seat's `contact`.
+
+### S138. The pages of painted characters stay in memory after the characters are gone
+
+**Where:** `draw_painted_slots` (`crates/ambition_render/src/rendering/actors/rigged/painted.rs`), the `Local` map of materials.
+
+Each material in the map holds its two pages, and the map is emptied only above 2,048 entries. So the pages of the locomotives stay after the player leaves the railway, and after a
+change to a lower quality. The size was not measured; the plan gives 32.8 MiB for all pages of the four.
+
+**Test:** draw one painted slot, despawn it, drop the test's handles: the page must leave `Assets<Image>`. **Fix:** prune the map as `prune_card_cache` does.
+
+### S139. To select a camera zone with a zoom below 1 changes it
+
+**Where:** `panel` (`camera.rs`), the `DragValue` with `.range(1.0..=16.0)`.
+
+egui puts a value outside the range back in it and reports a change. Eight shipped zones have 0.82 to 0.9. A click on one sets 1.0, and the next Save writes it. The game draws the same, so only the
+authored value is lost. **Fix:** `.clamp_existing_to_range(false)`.
+
+### S140. No camera zone of `frontier_belt` can be saved from the room editor
+
+**Where:** `RoomEditor::save` sends the room id; `find_world` (`ldtk/locate.py`) looks for a level of that name.
+
+`frontier_belt` is an area of 14 levels with 17 zones, and `central_hub_complex` one of 3. Save is refused, so nothing is lost but the author's work. Props have the same limit.
+**Fix:** let the server find the level from the area and the place, and subtract the level's offset. Until then say so in the panel, and take no edits.
+
+### S141. `profile_tour.py --compare` can give one value the profile of another
+
+**Where:** `run_case` (`scripts/measure/profile_tour.py`): `PROFILES.glob(f"*{name}*")` and `found[-1]`.
+
+A run `...-r2-1` also matches `...-r2-10`, which sorts last. So `--compare NAME=1,10` or `0.5,0.55` shows two values as nearly equal. A run that failed is hidden in the same way.
+**Fix:** use the exact directory `desktop-{name}`, with or without its time stamp.
+
 ## Structure
 
 Not faults now. Take one when you work in its file.
@@ -170,3 +299,16 @@ Not faults now. Take one when you work in its file.
 - **20%:** `lower_parry_answers` writes to the attacker with a deferred command. If the attacker is despawned in the same tick, the command can panic.
 - **Not a fault, but against the [menu rules](engine/flat-menu-polish.md):** the System list of the inventory still re-centres on each move
   (`system_window_start`).
+
+From `7242e2fb1f..cdb3cfcced`:
+
+- **85% wrong code, 30% reached:** the beam of a lit item (`ITEM_BEAM`, `item_visuals.rs`) is on the +x side. For a holder with no hand in its art who faces left, the picture is
+  mirrored and not turned, so the beam goes behind them.
+- **90% wrong code, 25% reached:** `holding_row` answers `item_talk` for each row that starts with `talk_`, also `talk_crouch`, so a crouched talker with an item is drawn standing.
+- **90% wrong code, no data yet:** `Published::over` (`look.rs`) does not move the page of a part's mask and drops the look's `paints`. `Published::dressed` does it correctly.
+- **55%, authors:** after a good Save the camera draft is the OLD zones until the reload arrives. A drag in that time is then a delta from the old place.
+- **45%:** `Phase::Handing.since` of the mayor's hat is in parts of the clock, and the clock is saved once an hour. A load in the middle of it can leave the two face to face for up to a minute.
+- **40%:** `Turn::step` hands the hat over when giver and taker are in one ROOM, also from far away.
+- **40%:** a body that leads waits only if its brain is `Roam`. A `MeleeBrute` that is sent does not read `look_at` (`roam.rs` is its only reader).
+- **35%:** `catch_up` does not ask if a resident is posed or possessed, and can move one to its place of the hour.
+- **25%:** the mayor's handing over turns both bodies, also one that a player drives.

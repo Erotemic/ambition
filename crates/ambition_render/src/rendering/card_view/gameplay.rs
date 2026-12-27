@@ -255,6 +255,8 @@ pub(super) fn isolate_cards(
     active.sort_unstable_by_key(|route| route.slot);
     #[cfg(feature = "portal_render")]
     clips.begin();
+    // The cards share a few masks, so each is made once.
+    let mut masks: Vec<(Vec<usize>, RenderLayers)> = Vec::new();
     for (_card, scope, mut layers) in &mut cards {
         memberships.clear();
         for route in &active {
@@ -279,8 +281,13 @@ pub(super) fn isolate_cards(
                 memberships.push(route.slot);
             }
         }
-        if !layers.iter().eq(memberships.iter().copied()) {
-            *layers = RenderLayers::from_layers(&memberships);
+        let known = masks.iter().position(|(slots, _)| *slots == *memberships).unwrap_or_else(|| {
+            masks.push((memberships.clone(), RenderLayers::from_layers(&memberships)));
+            masks.len() - 1
+        });
+        let mask = &masks[known].1;
+        if *layers != *mask {
+            *layers = mask.clone();
         }
     }
     #[cfg(feature = "portal_render")]

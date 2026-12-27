@@ -264,7 +264,7 @@ fn registered_prop_sheets_load_with_the_first_game_assets() {
             &catalog,
             &server,
             &mut layouts,
-            &RoomMetadata::default(),
+            None,
             None,
             sheets,
         )
@@ -319,7 +319,7 @@ fn a_prop_row_draws_its_records_page_or_the_pack() {
         &catalog,
         &server,
         &mut layouts,
-        &RoomMetadata::default(),
+        None,
         None,
         &registered,
     );

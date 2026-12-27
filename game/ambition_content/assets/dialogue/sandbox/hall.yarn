@@ -5746,6 +5746,34 @@ Hester: Listen to that wheel. B flat.
     Hester: The people in the room stop leaning.
 ===
 
+title: hall_npc_frontier_ringold_starr
+---
+Ringold: All aboard for the other side of the world. Or the same side, if you stay on.
+-> Do you ever get off?
+    Ringold: I did once. Everything held still. I couldn't sleep.
+===
+
+title: hall_npc_frontier_gorge_carline
+---
+Gorge: I read signs for a living. It has not made me calm.
+-> Which sign is the worst?
+    Gorge: "Temporary Platform." I helped them paint it. I had brown wool.
+===
+
+title: hall_npc_frontier_alec_boltwin
+---
+Alec: You are standing in the Hall! Mind the rope!
+-> Do you have to shout?
+    Alec: I am not shouting. This is how I whisper.
+===
+
+title: hall_npc_frontier_pierce_brassman
+---
+Pierce: You did not see me. The label is a mistake.
+-> What are you hiding?
+    Pierce: The good pencil. People borrow it.
+===
+
 title: hall_npc_frontier_seed_salesman
 ---
 Clem: Beans, squash, bluebonnets.

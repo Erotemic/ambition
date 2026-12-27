@@ -132,13 +132,18 @@
     "frontier_loco_jack_nimble": (),
     "frontier_loco_contrary_mary": (),
     "frontier_loco_anthony_thracite": (),
-    // Anthony Thracite's freight and the second track (`frontier_line_freight.py`).
+    // Anthony Thracite's freight, and the board of trains (`frontier_line_freight.py`).
     "frontier_line_logs": (),
     "frontier_line_hopper": (),
     "frontier_line_tank": (),
-    "frontier_line_second_track": (backdrop: true),
-    "frontier_line_switch": (backdrop: true),
-    "frontier_line_buffer_stop": (backdrop: true),
+    // The High Belt (`frontier_high_belt.py`, `high_belt.py`).
+    "frontier_high_span": (backdrop: true, light: Some((at: (0.5, 0.95), radius: 130.0, intensity: 0.8, color: (1.0, 0.88, 0.55)))),
+    "frontier_high_platform": (backdrop: true),
+    "frontier_high_shed": (backdrop: true),
+    "frontier_high_lift": (light: Some((at: (0.5, 0.53), radius: 150.0, intensity: 0.8, color: (1.0, 0.88, 0.55)))),
+    "frontier_high_cable": (backdrop: true),
+    "frontier_high_sun_mill": (backdrop: true),
+    "frontier_high_bunker": (backdrop: true),
     "frontier_line_timetable": (),
     "frontier_line_driver": (),
     "frontier_line_truck_wheel": (),

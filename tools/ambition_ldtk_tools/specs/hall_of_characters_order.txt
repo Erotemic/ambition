@@ -214,6 +214,10 @@ npc_frontier_foreman
 
 [Passengers on the Frontier's railway]
 npc_frontier_piano_tuner
+npc_frontier_gorge_carline
+npc_frontier_alec_boltwin
+npc_frontier_pierce_brassman
+npc_frontier_ringold_starr
 npc_frontier_seed_salesman
 npc_frontier_schoolteacher
 npc_frontier_shearer

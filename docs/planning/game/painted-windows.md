@@ -31,23 +31,34 @@ change of the engine (`rendering/daylight.rs`).
 
 ## Done
 
-`business_associates_lobby`, `business_associates_offices`, and the 18 houses
-of Hobford, the hill road and Brackenford (`WINDOWS` in `country_houses.py`).
+| Rooms | What is outside |
+|---|---|
+| Sybil's lobby and offices | the city (`business`) |
+| The 18 houses of Hobford, the hill road and Brackenford (`WINDOWS` in `country_houses.py`) | the hamlet, pasture, the palisade, or the firs and peaks |
+| `primeval_jeans_parlour`, `primeval_jeans_bedroom` | the jungle (`window_jungle`) |
+| `ninja_village_morinu_house` | bamboo and cedars at dusk (`window_bamboo`) |
+| `magical_pond_cottage` | the starlit garden (`window_starlight`) |
+| `pirate_port_tavern` | the harbour (`window_harbour`) |
+| `eureka_patent_office`, `eureka_coil_lab` | the institute (`window_eureka`) |
+| `mara_tavern` | the unfinished land |
 
-Looked at, and already open: the saloon, the inn, the workshop and the
-lobbies of the Western.
+## Looked at: nothing to do
+
+- **Open already:** the saloon, the inn, the workshop and the lobbies of the
+  Western, `intro_wake_room`, `unfinished_site_office`,
+  `eureka_elevator_station`, `eureka_elevator_climb`.
+- **No window with a view:** `castle_godwin_complaints`, `eureka_qed_studios`,
+  `ninja_village_tea_room` and `ninja_village_dojo` (paper and a grille),
+  `noodly_sanctum` (stained glass).
+- **A front seen from outside:** `eureka_quad`.
 
 ## To look at
 
 | Dimension | Rooms |
 |---|---|
 | Business | `business_trading_floor`, `business_the_loop`, `business_college_lecture_hall`, `business_slop_works`, `business_surprise_supplies`, `business_loading_dock` |
-| Evil | `evil_bellows_cottage`, `evil_crumb_cottage`, `evil_springtime_academy`, `evil_springtime_cellar` |
-| Science | `eureka_patent_office`, `eureka_coil_lab`, `eureka_qed_studios`, `eureka_quad`, `eureka_elevator_station`, `eureka_elevator_climb` |
-| Mathematical | `math_hotel_guest_room`, `math_hotel_corridor`, `math_hotel_floor`, `math_gate_hall` |
-| Primeval | `primeval_jeans_parlour`, `primeval_jeans_bedroom` |
-| Magical | `magical_pond_cottage` |
-| Pirate and ninja | `pirate_port_tavern`, `ninja_village_morinu_house`, `ninja_village_tea_room`, `ninja_village_dojo` |
+| Evil | `evil_bellows_cottage` and `evil_crumb_cottage` (painted: the hotel's window), `evil_springtime_academy`, `evil_springtime_cellar` |
+| Mathematical | `math_hotel_guest_room`, `math_hotel_guest_suite`, `math_hotel_room_goras`, `math_hotel_corridor`, `math_hotel_floor`, `math_cafe`, `math_gate_hall` |
 | Western | `frontier_belt_capital_freight`, `frontier_clinker_works` |
 | Space | `orbital_station_service_deck`, `orbital_station_observation_deck`, `orbital_station_spoke`, `orbital_station_damaged_spur`, `orbital_station_tether_terminus` |
-| Other | `intro_wake_room`, `mara_tavern`, `military_tower`, `noodly_sanctum`, `unfinished_site_office` |
+| Other | `military_tower` |

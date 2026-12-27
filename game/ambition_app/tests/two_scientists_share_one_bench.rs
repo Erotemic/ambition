@@ -72,6 +72,7 @@ fn experiments(life: Option<&Life>) -> i64 {
 #[test]
 fn two_scientists_take_turns_at_one_bench() {
     // Coulomba is at home until ten, so the day starts after that.
+    use ambition_app::rl_sim::AmbitionSim;
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(LAB).with_start_hour(START_HOUR))
         .expect("the coil lab boots");
     sim.step(base());

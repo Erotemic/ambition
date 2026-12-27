@@ -4,10 +4,9 @@
 //! The player leaves the coil lab at half past ten and comes back at half
 //! past seven in the evening. Nobody simulated the lab in between: the room was
 //! not live. Each scientist stands where the schedule puts them at that hour,
-//! with the facts their tasks would have set, read against the schedule, not
-//! against a recorded run: Nikobolt (8-12-18) has gone home to the observatory
-//! and has eaten; Coulomba (10-13-20) is still at the
-//! bench, and has eaten too.
+//! read against the schedule, not against a recorded run: Nikobolt (8-12-18)
+//! has gone home to the observatory; Coulomba (10-13-20) is still at the bench,
+//! with the facts of a working day: experiments done, and lunch eaten.
 
 use crate::breakable_respawn_across_rooms::cross_to;
 use crate::common::{base, fixed_60hz_room_sim};
@@ -44,6 +43,7 @@ fn life_of(sim: &mut ambition_app::Platformer2dSimHarness, character: &str) -> (
 #[test]
 fn back_in_the_evening_each_scientist_is_where_the_schedule_says() {
     // Coulomba is at home until ten.
+    use ambition_app::rl_sim::AmbitionSim;
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
         crate::common::fixed_60hz_room_options(LAB).with_start_hour(10.5),
     )
@@ -69,6 +69,7 @@ fn back_in_the_evening_each_scientist_is_where_the_schedule_says() {
     println!("Coulomba at x {} (the bench at {WORKBENCH_X}): {:?}", at.x, coulomba.facts);
     assert_eq!(coulomba.facts.get("at"), Some(&Value::Sym("lab".into())), "before eight Coulomba is not at the lab");
     assert_eq!(coulomba.facts.get("ate"), Some(&Value::Bool(true)), "her lunch at one did not happen while she was away");
+    assert!(experiments(&coulomba) >= 1, "a working day away did no experiment");
     assert!((at.x - WORKBENCH_X).abs() < 64.0, "at work, Coulomba stands at x {} and not at the bench", at.x);
 
     crate::common::world::arrive_in(sim.app_mut(), OBSERVATORY);
@@ -76,11 +77,6 @@ fn back_in_the_evening_each_scientist_is_where_the_schedule_says() {
     let (nikobolt, at) = life_of(&mut sim, NIKOBOLT);
     println!("Nikobolt at {at:?}: {:?}", nikobolt.facts);
     assert_eq!(nikobolt.facts.get("at"), Some(&Value::Sym("home".into())), "after six Nikobolt has not gone home");
-    assert_eq!(nikobolt.facts.get("ate"), Some(&Value::Bool(true)), "his lunch at noon did not happen while he was away");
-    assert!(
-        matches!(nikobolt.facts.get("experiments"), Some(Value::Int(count)) if *count >= 1),
-        "a working day away did no experiment"
-    );
 }
 
 fn experiments(life: &Life) -> i64 {

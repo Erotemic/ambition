@@ -1293,6 +1293,11 @@ def validate_project(
                 target_room = field_value(fields, "target_room")
                 target_zone = field_value(fields, "target_zone")
                 activation = str(field_value(fields, "activation", "Door"))
+                # The game refuses the world otherwise (`convert_loading_zone`).
+                if str(field_value(fields, "door_skin") or "").strip() and (
+                        activation != "Door" or field_value(fields, "presentation") != "SceneLabel"):
+                    errors.append(f"LoadingZone {entity.get('iid')} in {identifier!r} has a door_skin, which needs a Door "
+                                  "with the presentation SceneLabel")
                 if zone_id is None:
                     errors.append(f"LoadingZone {entity.get('iid')} requires id")
                 else:

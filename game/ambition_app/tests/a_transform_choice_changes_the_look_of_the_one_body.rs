@@ -419,7 +419,7 @@ pub(crate) fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: En
 #[test]
 pub(crate) fn the_sheep_worn_as_a_cloud_flies_and_worn_as_a_sheep_again_walks() {
     use ambition_platformer2d::engine_core::body_clusters::{AbilityBase, ActorSurfaceState, BodyFlightState};
-    let mut sim = fixed_60hz_room_sim("hall_of_animals");
+    let mut sim = fixed_60hz_room_sim("hall_of_fantasy_creatures");
     sim.step_n(base(), 10);
     let bodies = wearers(&mut sim, "npc_fell_sheep");
     assert_eq!(bodies.len(), 1, "the Hall seats the sheep once");

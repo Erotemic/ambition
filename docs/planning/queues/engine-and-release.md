@@ -76,6 +76,9 @@ story that we can trust.
 8. (Taken 2026-12-26, toothbrush session.) **[Conveyor belts that move you](../engine/conveyor-belts.md).** (Jon, 2026-12-26.) The belts in Springtime are pictures over a plain ledge.
 9. (Taken 2026-12-26, toothbrush session.) **[Frame the camera in the game](../engine/camera-framing-in-the-game.md).** (Jon, 2026-12-26.) Shift+F11 can pan, but it does not
    show or change the camera zones. Step 1 is useful alone.
+10. **[Shorten the test suite: the third pass](../test-suite-rationalization.md#worklist-the-third-audit-pass-2026-12-27).**
+   (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
+   routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
 
 ## Story route
 

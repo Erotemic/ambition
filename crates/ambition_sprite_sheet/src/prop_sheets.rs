@@ -553,6 +553,10 @@ pub struct PlatformLook {
     /// rail.
     #[serde(default)]
     pub rolls_px: Option<f32>,
+    /// It goes along a second track: it is drawn behind the room's scenery (a
+    /// station), and so behind each platform that passes it.
+    #[serde(default)]
+    pub behind: bool,
     /// It has a chimney, and is heard.
     #[serde(default)]
     pub engine: Option<PlatformEngine>,

@@ -1,6 +1,6 @@
 # Castle Godwin: walls inside, and the way out after Wolfenstein
 
-**Status:** not started. Two parts; each can land alone. The facts here were read from the source and the maps on 2026-12-26. Nothing was
+**Status:** not started. Three parts; each can land alone, but do part 3 with part 1. The facts here were read from the source and the maps on 2026-12-26. Nothing was
 run. Numbers with "tune" are first guesses.
 
 Jon (2026-12-26): "there are lots of posters, but they're not hung up on actual walls. We need to have like an interior for Godwin inside
@@ -46,7 +46,7 @@ Lay them in `generators/castle_godwin/make_specs.py` with a helper `bays(room, k
 |---|---|---|
 | gatehouse | 1600 | plain, plain, plain, plain, window |
 | barracks | 2560 | window, barracks, plain, pier, barracks, window, plain, plain |
-| great hall | 1920 | pier, plain, window, window, plain, pier |
+| great hall | 1920 | the throne room's cards, and one plain bay behind each poster ([part 3](#part-3-the-look-of-the-castle)) |
 | tower | 1024 | lab bays 512 wide, repeated up its 1792 px, a window on every second storey |
 
 Then put each poster in the middle of a plain bay, its middle about 110 px above the floor or the ledge below it (tune). Their places are the
@@ -128,3 +128,49 @@ The same conductor runs there, so give the summon a condition: only when the enc
 - Leave the game in the 2 s after the death and come back: the door opens.
 - A rewind over the death gives one Morinu and one opened door.
 - A walk from the final hall, up the drain and out of the front door.
+
+## Part 3: the look of the castle
+
+Jon (2026-12-27), on the fight before Wolfenstein: "there's a lot of Z ordering problems on the props, and like the platforms have all these scaffolds, and
+it just makes the scene kind of look noisy. The Wolfenstein encounter has much better backgrounds than the rest of Castle Godwin, and I think we need
+to pass at that too."
+
+That fight is the muster in `castle_godwin_great_hall`. The facts here were read from the source and the pinned map on 2026-12-27.
+
+### Why it is noisy
+
+**The scaffolds and the bad order are one problem (95%).** `great_hall()` calls `supports(400, 447, 1120, 385)`, which puts posts under all eleven ledges, down to the
+floor. The game draws posts in front of all scenery (`STRUCTURE_FRONT_Z`, `crates/ambition_render/src/rendering/world.rs`), so that a house front cannot hide what
+you stand on. Here they go across the props:
+
+| Room | Cells of posts and beams | Props with a post across them |
+|---|---:|---|
+| great hall | 208 | the rally podium (through its middle), both searchlights |
+| barracks | 161 | all three bunk beds, the mess table |
+| tower | 797 | all three specimen vats, a coil |
+| gatehouse | 130 | one poster |
+| throne room, and the five furnished rooms | 0 | none |
+
+**The background (99%).** The throne room has three repeated scenery cards at three depths (`castle_throne_wall`, `castle_throne_arcade`, `castle_throne_chains`). The
+other four rooms have only the parallax theme.
+
+### What to do
+
+1. **Remove the posts from the four rooms:** the three `supports(...)` calls (great hall, barracks, tower) and the `trestle` list of the gatehouse in
+   `generators/castle_godwin/make_specs.py`. Look that the old cells of the `Structure` layer go. The ledges of the throne room have no posts and read well.
+   Do not change `STRUCTURE_FRONT_Z`: other places need it.
+2. **Show what holds each ledge without a post in front.** Draw a stone corbel under each end of a ledge as part of the wall behind it (part 1's bays), in the
+   wall's low contrast. In the barracks the bunk bed is the support: line each ledge up with its bed.
+3. **Give the great hall the throne room's three cards.** Its size is that of the arena: 1920 wide, a vault at 48 and a floor at 832. Copy the way
+   `throne_course.py` writes them into `evil.scenery.json` (from its line 135), with the depths unchanged and only the repeats that this
+   room needs. The cards replace the great hall's row in the table of bays in part 1. Its two posters need a wall: one `castle_bay_plain` 320 wide behind each.
+4. **Bring the gatehouse, the barracks and the tower to the same standard.** Their bays (part 1) are the near layer. Behind each open window use `castle_throne_wall` in place of
+   the painted hall of the theme, and in the tower and the gatehouse `castle_throne_chains` in front of the bays. Use the throne's palette in all of them.
+5. **Clear the picture of the muster.** The soldiers and the player must be the darkest and sharpest things in it. Keep one podium and two searchlights, and put
+   nothing else behind the two galleries. Move `gallery_step_*_3` and `_4` only if they cover the podium at the fight's zoom (1.2).
+
+Do not change where the player can stand: every ledge keeps its place and width. `a_route_over_rooms` goes through these rooms.
+
+**Done when** no `Prop` of the castle has a cell of the `Structure` layer across it, and stills of the great hall (empty, and in the second wave), the gatehouse, the barracks and
+the tower stand beside a still of the throne room and look like one castle. Look in the 2D and the perspective view.
+

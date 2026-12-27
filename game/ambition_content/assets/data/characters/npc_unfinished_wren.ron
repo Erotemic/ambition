@@ -2,13 +2,11 @@
     characters: {
         "npc_unfinished_wren": (
             display_name: "Wren (Fixer)",
-            // A small instance of Wren, with a wrench. It reuses the published
-            // Wren sheet until the small-instance look is settled.
+            // Wren, at work on the site with a wrench, and at the same height.
             manifest: "sprites/full/wren_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            // About a metre tall.
-            standing_height: Some(40.0),
+            height_cm: Some(168.0),
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",

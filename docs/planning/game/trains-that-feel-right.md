@@ -36,7 +36,8 @@ platformer defaults). Ambition has it on. Mary-O, Sanic and Smash have it off.
 ## Stage 2: an engine at the front in both directions
 
 **Built 2026-12-25.** An engine is at each end (`rail_line.SURFACES`). The one in
-front works, and the other is dark. The x of a train is that of its first coach,
+front works, and the other is dark. At the end of the line the other
+one takes over 4.5 s before the train leaves. The x of a train is that of its first coach,
 so the coaches stand at each platform as before. At Halfway Siding, which is at the
 west edge of the room, the train stands 640 px further east.
 
@@ -75,10 +76,15 @@ Jon, 2026-12-26, on calculex, in an unattended ride of 150 s from Frontier Sidin
 one happen again before you change code. No cause is known.
 
 1. **The smoke and the light stay behind.** They stopped in one place while the train
-   went on to the end of its line. A puff is made to stay where it was made
-   (stage 3); the light is not.
-2. **The train runs backwards.** Stage 2 is meant to prevent this. Find out if the
-   wrong engine works, or if the coaches make it look so.
+   went on to the end of its line.
+2. **The train runs backwards.**
+
+The same ride (9,600 ticks, both ways, 2026-12-26) showed one fault that can look like
+both: the smoke and the headlight went to the engine at the other end just before the
+train stopped. The engine that brought the train in now works until 4.5 s before it
+leaves. In that ride each car was drawn at its place, and the light was with the leading
+engine. If one of the two is seen again, write down the line, the station and the way
+the train went.
 
 ## Not in this plan
 

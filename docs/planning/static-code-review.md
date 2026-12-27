@@ -6,11 +6,11 @@
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
 real. S1 to S111, S113, S114, S116 and S117 are settled.
 
-**Read:** each code change from `7f810b7cdd` to `3dbfde9960` (2026-12-26), about 5,200 added lines, without
-tests and most data. No fault was found in the engine half (the trains, the action locks, the parry answers, the route
-maps, the day clock control, the session resets, the early build of the schedules), the load of the
-world behind the load screen, the flat card material or the profiling scripts. **Not read:** the submodules, the art, and
-the people, encounters and shops of the Business dimension.
+**Read:** each code change up to `b9e81cb01c` (2026-12-27). The last part, from `3dbfde9960`, was about 2,100 added
+lines and the data of the Voyage of the Beagle: its quest, scenes, talk, fights, moves and rooms. No fault was found in
+the voyage, the settled findings S113, S114 and S117, the counters in the 3D view, the map tools or the profile tour.
+**Not read:** the submodules (only the maps' data was looked at), the art, and the people, encounters and shops of the
+Business dimension.
 
 | ID | Severity | Finding | Confidence |
 | --- | --- | --- | --- |
@@ -20,6 +20,8 @@ the people, encounters and shops of the Business dimension.
 | S119 | low | Kitchen Arena: cooks keep a pose after a practice or a surrender | 80% |
 | S120 | low | Kitchen Arena: the "random" round that Quison leaves out is always the same | 95% |
 | S121 | low | "Two taps to quit" can take one tap after the pause list scrolls | 70% |
+| S122 | low | The Siding line's locomotive does not whistle when it leaves Halfway Siding | 93% |
+| S123 | low | While a door is open, each prop of the room is looked up by name on each frame | 95% that it does; the cost was not measured |
 
 ### S112. After a scroll, a row of the grid menu covers its own ◀ and ▶
 
@@ -85,7 +87,40 @@ can be there now, and it needs no second tap.
 
 **Fix:** arm the action beside the key, as `same_target` does for the press.
 
+### S122. The Siding line's locomotive does not whistle when it leaves Halfway Siding
+
+**Where:** `run_the_engines` and `give_off` (`crates/ambition_render/src/rendering/engines.rs`), `FOLDED_BEFORE_S`
+(`crates/ambition_platformer2d_world/src/platforms/mod.rs`).
+
+An engine that stands up is no footing, and `run_the_engines` skips it, so it has no beat in `last`. It is folded again
+`FOLDED_BEFORE_S` (0.5 s) before it leaves. The whistle is due `WHISTLE_SECONDS` (2.4 s) before. On the first tick after the
+fold there is no beat before, so `give_off` gives nothing, and `leaves` is already true. From then on `before.leaves` is true too, so the whistle
+never comes. The stop of 8 s is too short to stand up at, so it whistles there. When a rider keeps the engine folded, it whistles at
+Halfway Siding too.
+
+**Test:** drive `run_the_engines` over the last 4 s of the stop with `stands_up` set, and count the whistles. One is expected.
+**Fix:** for an engine that has another form, put a beat with `leaves: false` in `now` and give off nothing. The whistle then
+comes on the tick after the fold. If 0.5 s is too short for it, make `FOLDED_BEFORE_S` longer than the whistle.
+
+### S123. While a door is open, each prop of the room is looked up by name on each frame
+
+**Where:** `open_door_props` (`crates/ambition_render/src/rendering/passage_visuals.rs`).
+
+For each prop picture and each open door, `spec.props.iter().find(..)` compares ids until it finds the prop. The work grows with the square
+of the number of props. `frontier_belt` has 671 props and 20 doors that are art, so that is about 225,000 string compares on
+each frame of a passage. The next largest room has 98 props, where it does not matter. The loop also runs for a door that is not a prop.
+
+**Test:** time the system in `frontier_belt` with one open door.
+**Fix:** go from the door to its props. For each open door, find its zone once, stop if it shows a marker, and collect the ids of the
+props that hold its middle. Then compare each picture with that short list.
+
 ## Weak points, not findings
+
+- **55%, only a picture:** a wait at the first station can move the clock to less than 3.7 s before the train leaves (`rejoin_timetable`). A
+  locomotive that stands then folds while it already travels, and is no footing for up to 3 s.
+- **30%, no room does it yet:** `world.change_train` with `rest` makes a car solid again also when a body is in its box. The shipped
+  cars that stand up are one-way, so they are safe. Breakables already have the rule for this
+  (`SolidReturn`, `crates/ambition_breakables/src/returning.rs`).
 
 - **35%:** `boss.at_rest`, `boss.past_first_phase` and `boss.engaged`
   (`ambition_boss_encounter/src/conditions.rs`) have no per-room form, so a wall in one live copy of an

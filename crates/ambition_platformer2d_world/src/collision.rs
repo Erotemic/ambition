@@ -761,7 +761,7 @@ impl<'a> RoomCollision<'a> {
         // still there: read by its velocity this frame, a sweeping host came
         // and went at each turn, and every graph of its room was dropped
         // before it was built (portal_lab's moving exit).
-        for platform in self.platforms.iter().filter(|platform| platform.is_still()) {
+        for platform in self.platforms.iter().filter(|platform| platform.is_still() && platform.is_footing()) {
             match platform.as_collision_line() {
                 Some(line) => still.chains.push(line),
                 None => still.blocks.push(platform.as_collision_block()),
@@ -774,7 +774,7 @@ impl<'a> RoomCollision<'a> {
     /// block, a plank a line.
     pub fn still_platform_parts(self) -> (Vec<ae::Block>, Vec<ae::SurfaceChain>) {
         let mut parts = (Vec::new(), Vec::new());
-        for platform in self.platforms.iter().filter(|platform| platform.is_still()) {
+        for platform in self.platforms.iter().filter(|platform| platform.is_still() && platform.is_footing()) {
             match platform.as_collision_line() {
                 Some(line) => parts.1.push(line),
                 None => parts.0.push(platform.as_collision_block()),
@@ -839,6 +839,7 @@ impl<'a> HostSurfaces<'a> {
         self.platforms
             .iter()
             .filter(|platform| platform.plank.is_none())
+            .filter(|platform| platform.is_footing())
             .map(MovingPlatformState::as_collision_block)
             .find(|block| block.id == face_ref.geo)
             .and_then(|block| block.face_anchor(face_ref))
@@ -852,6 +853,7 @@ impl<'a> HostSurfaces<'a> {
         self.platforms
             .iter()
             .find(|platform| platform.id == name)
+            .filter(|platform| platform.is_footing())
             .and_then(MovingPlatformState::as_collision_line)
             .map(Cow::Owned)
     }

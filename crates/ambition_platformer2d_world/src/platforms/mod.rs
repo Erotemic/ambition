@@ -258,6 +258,43 @@ pub struct MovingPlatformSpec {
     /// takes the crush policy's word for it, by name or the game's default.
     #[serde(default)]
     pub authority: Option<ae::crush::SurfaceAuthority>,
+    /// It takes another form while it waits at a stop.
+    #[serde(default)]
+    pub stands_up: Option<StandsUp>,
+}
+
+/// A platform on a timetable that takes another form at each stop that is
+/// long enough, and has its ordinary one again before it leaves: a locomotive
+/// that is a robot.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct StandsUp {
+    /// The start of the ids of the platforms that change together. A body on
+    /// any of them is a rider.
+    pub group: String,
+    /// The rows of its sheet: it stands up, it stands, it folds.
+    pub up: String,
+    pub stand: String,
+    pub down: String,
+    /// How long `up` and `down` each take.
+    pub seconds: f32,
+    pub riders: FormRiders,
+}
+
+/// The shortest time that it stands between `up` and `down`.
+const LEAST_STAND_S: f64 = 1.2;
+/// How long it is folded before it leaves.
+const FOLDED_BEFORE_S: f64 = 0.5;
+
+impl StandsUp {
+    /// `<group> <up> <stand> <down> <seconds> <wait|drop|crush>`.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let refused = || format!("`stands_up: {text}` is not `<group> <up row> <standing row> <down row> <seconds> <wait|drop|crush>`");
+        let [group, up, stand, down, seconds, riders] = words[..] else { return Err(refused()) };
+        let seconds = seconds.parse::<f32>().ok().filter(|seconds| seconds.is_finite() && *seconds > 0.0).ok_or_else(refused)?;
+        let riders = FormRiders::named(riders).ok_or_else(refused)?;
+        Ok(Self { group: group.into(), up: up.into(), stand: stand.into(), down: down.into(), seconds, riders })
+    }
 }
 
 /// How a plank platform turns about its centre.
@@ -311,7 +348,14 @@ impl MovingPlatformSpec {
             one_way: false,
             line: None,
             authority: None,
+            stands_up: None,
         }
+    }
+
+    /// Let it stand up at its stops ([`Self::stands_up`]).
+    pub fn with_stands_up(mut self, stands_up: Option<StandsUp>) -> Self {
+        self.stands_up = stands_up;
+        self
     }
 
     /// Make it a plank that turns so ([`Self::line`]).
@@ -333,7 +377,8 @@ impl MovingPlatformSpec {
     }
 
     pub fn resolve(self, paths: &[KinematicPathSpec]) -> Result<MovingPlatformState, String> {
-        let (visual, one_way, line, authority) = (self.visual.clone(), self.one_way, self.line, self.authority);
+        let (visual, one_way, line, authority, stands_up) =
+            (self.visual.clone(), self.one_way, self.line, self.authority, self.stands_up.clone());
         if one_way {
             let climb = match &self.motion {
                 MovingPlatformMotionSpec::VerticalLoop { speed, .. } | MovingPlatformMotionSpec::Lift { speed, .. } => {
@@ -359,6 +404,7 @@ impl MovingPlatformSpec {
             state.one_way = one_way;
             state.plank = line.map(|turn| Plank { turn, ..Plank::default() });
             state.authority = authority;
+            state.stands_up = stands_up;
             state
         })
     }
@@ -478,7 +524,60 @@ pub struct MovingPlatformState {
     /// place from the clock ([`Self::keep_timetable`]).
     #[serde(default)]
     timetable_due: bool,
+    /// The form it has now, when that is not its ordinary one
+    /// ([`Self::change_form`]).
+    #[serde(default)]
+    form: Option<PlatformForm>,
+    /// (`MovingPlatformSpec::stands_up`).
+    #[serde(default)]
+    pub stands_up: Option<StandsUp>,
 }
+
+/// A form of a platform that is not its ordinary one: a locomotive that
+/// stands up. It is no footing while it has one.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PlatformForm {
+    /// The row of its sheet that shows it.
+    pub row: String,
+    /// How long the change takes, and how much of that is left, in seconds.
+    /// While some is left its works move.
+    pub seconds: f32,
+    pub left: f32,
+    pub riders: FormRiders,
+}
+
+impl PlatformForm {
+    /// How far the change has gone, from 0 to 1.
+    pub fn progress(&self) -> f32 {
+        if self.seconds > 0.0 { (1.0 - self.left / self.seconds).clamp(0.0, 1.0) } else { 1.0 }
+    }
+}
+
+/// What a platform that changes its form does about who is on it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum FormRiders {
+    /// It cannot change while a body stands on it.
+    #[default]
+    Wait,
+    /// It changes, and they fall off.
+    Drop,
+    /// It changes, and its moving works kill a player who is on them.
+    Crush,
+}
+
+impl FormRiders {
+    pub fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "wait" => Self::Wait,
+            "drop" => Self::Drop,
+            "crush" => Self::Crush,
+            _ => return None,
+        })
+    }
+}
+
+/// How deep the works of a changing platform are, under its top.
+const WORKS_DEPTH: f32 = 32.0;
 
 fn full_throttle() -> f32 {
     1.0
@@ -611,6 +710,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         }
     }
 
@@ -654,6 +755,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         }
     }
 
@@ -681,6 +784,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         })
     }
 
@@ -722,6 +827,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         }
     }
 
@@ -755,6 +862,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         }
     }
 
@@ -792,6 +901,8 @@ impl MovingPlatformState {
             throttle: 1.0,
             line: 1.0,
             timetable_due: false,
+            form: None,
+            stands_up: None,
         }
     }
 
@@ -813,6 +924,55 @@ impl MovingPlatformState {
     /// restores it. A negative or non-finite fraction is taken as 0.
     pub fn set_throttle(&mut self, fraction: f32) {
         self.throttle = if fraction.is_finite() { fraction.max(0.0) } else { 0.0 };
+    }
+
+    /// Take another form, or `None` for its ordinary one.
+    pub fn change_form(&mut self, form: Option<PlatformForm>) {
+        self.form = form;
+    }
+
+    /// The next step of standing up or folding at a stop, where the platform
+    /// is one that does ([`StandsUp`]). `ridden`: a body stands on its group.
+    /// Its timetable says when it must be folded, so it always leaves in its
+    /// ordinary form. A form that a script gave it is the script's.
+    pub fn stand_up_at_stop(&mut self, ridden: bool) {
+        let Some(act) = &self.stands_up else { return };
+        let turn = f64::from(act.seconds);
+        let row = |row: &str, seconds: f32| {
+            Some(PlatformForm { row: row.to_owned(), seconds, left: seconds, riders: act.riders })
+        };
+        let next = match &self.form {
+            None => {
+                let long_enough = !self.leaves_in(2.0 * turn + LEAST_STAND_S + FOLDED_BEFORE_S);
+                let stands = self.last_delta == ae::Vec2::ZERO && self.speed_fraction() > 0.0 && !self.timetable_due;
+                if !stands || !long_enough || ridden && act.riders == FormRiders::Wait {
+                    return;
+                }
+                row(&act.up, act.seconds)
+            }
+            Some(form) if form.left > 0.0 => return,
+            Some(form) if form.row == act.up => row(&act.stand, 0.0),
+            Some(form) if form.row == act.stand && self.leaves_in(turn + FOLDED_BEFORE_S) => row(&act.down, act.seconds),
+            Some(form) if form.row == act.down => None,
+            Some(_) => return,
+        };
+        self.form = next;
+    }
+
+    pub fn form(&self) -> Option<&PlatformForm> {
+        self.form.as_ref()
+    }
+
+    /// A body can stand on it: it has its ordinary form.
+    pub fn is_footing(&self) -> bool {
+        self.form.is_none()
+    }
+
+    /// The box of its works while they move and kill who is on them.
+    pub fn crushing_works(&self) -> Option<ae::Aabb> {
+        self.form.as_ref().filter(|form| form.riders == FormRiders::Crush && form.left > 0.0)?;
+        let top = self.pos.y - self.size.y * 0.5;
+        Some(ae::Aabb::new(ae::Vec2::new(self.pos.x, top + WORKS_DEPTH * 0.5 - 1.0), ae::Vec2::new(self.size.x * 0.5, WORKS_DEPTH * 0.5 + 1.0)))
     }
 
     /// The fraction of its authored speed it moves at ([`Self::set_throttle`]).
@@ -1064,6 +1224,9 @@ impl MovingPlatformState {
     /// Advance the platform and return its displacement this frame. Also records
     /// it as [`Self::last_delta`] for readers that run after the advance.
     pub fn update(&mut self, dt: f32) -> ae::Vec2 {
+        if let Some(form) = self.form.as_mut().filter(|form| form.left > 0.0) {
+            form.left = (form.left - dt).max(0.0);
+        }
         let dt = dt * self.throttle * self.line;
         let old = self.pos;
         // A wrap is a position change that is not movement, and `last_delta`
@@ -1315,7 +1478,7 @@ impl MovingPlatformState {
         on_ground: bool,
         gravity_dir: ae::Vec2,
     ) -> bool {
-        if !on_ground {
+        if !on_ground || !self.is_footing() {
             return false;
         }
         support_contact_matches(body, self.aabb(), gravity_dir)
@@ -1374,11 +1537,12 @@ pub fn world_with_moving_platforms(
         platforms
             .iter()
             .filter(|platform| platform.plank.is_none())
+            .filter(|platform| platform.is_footing())
             .map(MovingPlatformState::as_collision_block),
     );
     collision_world
         .chains
-        .add_all(platforms.iter().filter_map(MovingPlatformState::as_collision_line));
+        .add_all(platforms.iter().filter(|platform| platform.is_footing()).filter_map(MovingPlatformState::as_collision_line));
     collision_world
 }
 

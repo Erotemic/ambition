@@ -1583,6 +1583,14 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "a body jumps up through it and lands on its top (a shark's back) instead of striking its underside. Its climb must stay under MAX_ONE_WAY_CLIMB (420 px/s) or it is refused: faster, its own rider is left below its face."
+        },
+        {
+          "name": "stands_up",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "frontier_siding_line_robber transform robot_idle revert 3.2 wait",
+          "poison": "it stands up",
+          "note": "a platform on a timetable that takes another form at each long stop, and is folded before it leaves: `<group> <up row> <standing row> <down row> <seconds> <riders>`. `group` starts the ids of the platforms that change together. `riders` is `wait` (it does not change while a body stands on the group), `drop` (they fall off) or `crush` (its moving works kill a player who is on them)."
         }
       ]
     },

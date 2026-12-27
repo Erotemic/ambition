@@ -61,6 +61,33 @@ pub(crate) fn apply_one_way_rule(
     }
 }
 
+/// The hit that kills `body` as a crush does.
+pub(crate) fn lethal_crush(
+    body: Entity,
+    kin: &ambition_platformer2d_core::BodyKinematics,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+) -> ambition_combat::events::HitEvent {
+    crush_hit(body, kin, i32::MAX / 4, room)
+}
+
+fn crush_hit(
+    body: Entity,
+    kin: &ambition_platformer2d_core::BodyKinematics,
+    damage: i32,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+) -> ambition_combat::events::HitEvent {
+    ambition_combat::events::HitEvent {
+        origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),
+        volume: kin.aabb().into(), damage,
+        // A crush is the world's harm, as a hazard's is.
+        source: ambition_combat::events::HitSource::Hazard,
+        attacker: None, room,
+        target: ambition_combat::events::HitTarget::Body(body),
+        mode: ambition_combat::events::HitMode::Knockback, knockback: None, status: None,
+        ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+    }
+}
+
 /// Collect the conflicts every body's step reported into this tick's list.
 pub(crate) fn publish_tick_obstructions(
     bodies: Query<(Entity, &BodyFrameOutput, Option<&SimId>)>,
@@ -122,16 +149,7 @@ pub(crate) fn respond_to_obstructions(
         let resistance = policy.resistance(form.map_or("", |form| form.id()), own.map(|own| own.0));
         let mut over = deepest.overconstraint;
         let room_of = live.of(row.body);
-        let hit = |kin: &ambition_platformer2d_core::BodyKinematics, damage: i32| ambition_combat::events::HitEvent {
-            origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),
-            volume: kin.aabb().into(), damage,
-            // A crush is the world's harm, as a hazard's is.
-            source: ambition_combat::events::HitSource::Hazard,
-            attacker: None, room: room_of,
-            target: ambition_combat::events::HitTarget::Body(row.body),
-            mode: ambition_combat::events::HitMode::Knockback, knockback: None, status: None,
-            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
-        };
+        let hit = |kin: &ambition_platformer2d_core::BodyKinematics, damage: i32| crush_hit(row.body, kin, damage, room_of);
         // Compression first: the body squashes down to `min_scale` of its
         // rest size, and only the relief that actually opens along the crush
         // axis is credited; the rest reaches its failure response. The crush

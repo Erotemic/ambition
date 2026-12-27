@@ -2122,6 +2122,37 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.change_train",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        },
+        {
+          "kind": "Name",
+          "name": "row",
+          "summary": "the row of the sheet that shows the form, or `rest`"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long the change takes: the row plays once in that time. With 0 it loops"
+        },
+        {
+          "kind": "Name",
+          "name": "riders",
+          "summary": "`wait`: refuse while a body stands on it; `drop`: they fall off; `crush`: its moving works kill a player who is on them"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "give the cars of a train another form, a row of their sheet; they are no footing until the row is `rest`, their ordinary form"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "world.erase",
       "kind": "command",
       "outcomes": [],
@@ -3528,6 +3559,19 @@
       "summary": "true while the named world mechanism is latched on in the save"
     },
     {
+      "id": "world.train_is_empty",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "train",
+          "summary": "the start of the id or name its cars share, such as `frontier_siding_trestle_freight_car`"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
+      "summary": "true while no body stands on a car of the train"
+    },
+    {
       "id": "world.train_stands",
       "kind": "condition",
       "params": [
@@ -3598,8 +3642,8 @@
     "crates/ambition_conversation/src/plugin.rs": "b532121a27cb56a6",
     "crates/ambition_encounter/src/authored_commands.rs": "b592edd4e988d66f",
     "crates/ambition_encounter_features/src/conditions.rs": "69ebbe4913d1d86c",
-    "crates/ambition_held_items/src/lib.rs": "3643c45235323c91",
-    "crates/ambition_npc_lives/src/expedition.rs": "2db63c66c01ea8f3",
+    "crates/ambition_held_items/src/lib.rs": "e1690cba1fa6e86b",
+    "crates/ambition_npc_lives/src/expedition.rs": "587180403202acd9",
     "crates/ambition_npc_lives/src/knowledge.rs": "eecf282c24aa14fc",
     "crates/ambition_npc_lives/src/property.rs": "27c5bf9d1911d45b",
     "crates/ambition_npc_lives/src/social.rs": "9fe2a088bb4d4cfb",
@@ -3608,22 +3652,22 @@
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "3d0f9c91a457815c",
     "crates/ambition_platformer2d_actor/src/body/erasure.rs": "7300ba875a4db68a",
     "crates/ambition_platformer2d_actor/src/body/follow.rs": "3fc94e20b99190fd",
-    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1274fe0bbec3abe2",
+    "crates/ambition_platformer2d_actor/src/body/instrument.rs": "1db9c755f18f0229",
     "crates/ambition_platformer2d_actor/src/body/riding.rs": "f9a5ca5648331de1",
-    "crates/ambition_platformer2d_actor/src/body/watch.rs": "d2cdcac33896cfad",
+    "crates/ambition_platformer2d_actor/src/body/watch.rs": "ab35ddc4d83bc1a4",
     "crates/ambition_platformer2d_items/src/conditions.rs": "cc0a7b8d844fbcaf",
     "crates/ambition_platformer2d_items/src/costumes.rs": "73a56a66eafdd0c7",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "f68ea8d94544acb1",
-    "crates/ambition_platformer2d_runtime/src/activities.rs": "a361c39a72ef2a24",
-    "crates/ambition_platformer2d_runtime/src/milestones.rs": "d5699448aefec789",
+    "crates/ambition_platformer2d_runtime/src/activities.rs": "1a8898b4d10053fa",
+    "crates/ambition_platformer2d_runtime/src/milestones.rs": "53dfdf902aea89a3",
     "crates/ambition_platformer2d_runtime/src/room_fires.rs": "6e73f0ff054a1b23",
-    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "417cc99225a79a94",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "246337b1f26c83fe",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "df6bca03d9d60d22",
     "game/ambition_content/src/quests/conditions.rs": "9a3f19ae7a1fcefd",
     "game/ambition_content/src/room_look_state.rs": "b9f737563af7734d",
     "game/ambition_tables/src/fifty_two.rs": "2dee62a91b60a4de",
     "game/ambition_tables/src/poker.rs": "9f079b305d26abfa",
-    "game/ambition_tables/src/rummy.rs": "da7ce0c12fe20233",
+    "game/ambition_tables/src/rummy.rs": "2e16e3181da64f4d",
     "game/ambition_tables/src/war.rs": "356dc9bf89a79e28"
   }
 }

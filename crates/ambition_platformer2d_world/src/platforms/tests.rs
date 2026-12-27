@@ -698,3 +698,45 @@ fn authoring_two_motions_at_once_is_refused_rather_than_ranked() {
     .expect_err("the path owns the speed");
     assert!(path_speed.contains("speed"), "{path_speed}");
 }
+
+/// A locomotive that stands up at its stops: it does so at each stop that is
+/// long enough, it is itself again whenever it moves, and it obeys what its
+/// map says about riders.
+#[test]
+fn a_platform_that_stands_up_is_folded_before_it_leaves_and_minds_its_riders() {
+    use super::{FormRiders, StandsUp};
+    let path = ambition_platformer2d_core::KinematicPath {
+        points: vec![ae::Vec2::new(0.0, 0.0), ae::Vec2::new(200.0, 0.0), ae::Vec2::new(400.0, 0.0)],
+        speed: 100.0,
+        mode: ambition_platformer2d_core::KinematicPathMode::PingPong,
+        start_offset_seconds: 0.0,
+        stops: [12.0, 3.0, 12.0].into_iter().enumerate()
+            .map(|(point, seconds)| ambition_platformer2d_core::kinematic_path::PathStop { point, seconds })
+            .collect(),
+    };
+    let run = |riders: FormRiders, ridden: bool| {
+        let mut engine = MovingPlatformState::from_path("engine", "engine", ae::Vec2::new(64.0, 16.0), &path).unwrap();
+        engine.stands_up = Some(StandsUp { riders, ..StandsUp::parse("engine up stand down 3 wait").unwrap() });
+        let (mut stood_at, mut crushed) = (Vec::new(), false);
+        for _ in 0..60 * 80 {
+            engine.stand_up_at_stop(ridden);
+            engine.update(1.0 / 60.0);
+            if let Some(form) = engine.form() {
+                assert_eq!(engine.last_delta(), ae::Vec2::ZERO, "it does not travel as `{}`", form.row);
+                assert!(!engine.is_footing());
+                let at = engine.pos.x.round() as i32;
+                if form.row == "stand" && stood_at.last() != Some(&at) {
+                    stood_at.push(at);
+                }
+            }
+            crushed |= engine.crushing_works().is_some();
+        }
+        (stood_at, crushed)
+    };
+    let (stood, crushed) = run(FormRiders::Wait, false);
+    assert!(stood.starts_with(&[0, 400]) || stood.starts_with(&[400, 0]), "it stands at the long stops only: {stood:?}");
+    assert!(!crushed);
+    assert_eq!(run(FormRiders::Wait, true).0, Vec::<i32>::new(), "it waits for its rider");
+    assert!(!run(FormRiders::Drop, true).0.is_empty(), "it drops its rider");
+    assert!(run(FormRiders::Crush, true).1, "its works crush its rider");
+}

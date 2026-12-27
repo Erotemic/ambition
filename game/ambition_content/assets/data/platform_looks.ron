@@ -34,6 +34,8 @@
     "frontier_dunes_yacht": (row: "idle", frame_px: (512.0, 544.0), span_px: (96.0, 416.0), top_px: 376.0),
     // The buckets of the salt works: the platform is the rim
     // (`targets/props/frontier_salt_works.py`: `BUCKET`, `BUCKET_RIM`).
+    // The bucket of the coal tower (`targets/props/frontier_coal_moon.py`).
+    "frontier_coal_bucket": (row: "idle", frame_px: (192.0, 144.0), span_px: (32.0, 160.0), top_px: 24.0),
     "frontier_salt_bucket": (row: "idle", frame_px: (192.0, 144.0), span_px: (32.0, 160.0), top_px: 24.0),
     // The brine mills (`targets/props/frontier_windmill_props.py`). The wheel
     // and the sails are drawn on a small plank at the hub, which turns them.

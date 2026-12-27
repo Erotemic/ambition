@@ -337,7 +337,10 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     mut heart_images: Local<bevy::platform::collections::HashMap<HeartStyle, Handle<Image>>>,
     time: Res<Time>,
     mut fault_episodes: Local<portal_fault::FaultEpisodes>,
-    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
+    (quality, reach): (
+        Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
+        Option<Res<crate::rendering::far_art::WideRoomReach>>,
+    ),
     // Counts the bursts, so two from one spot do not throw the same rays.
     mut bursts: Local<usize>,
     // How each game draws each cue.
@@ -368,6 +371,12 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             continue;
         };
         let world = &world.0;
+        // Particles go out before a view that far away can come to them.
+        if let VfxMessage::Burst { pos, .. } | VfxMessage::Jet { pos, .. } | VfxMessage::Cue(ambition_vfx::cue::CueAt { pos, .. }) = &message.vfx {
+            if reach.as_ref().is_some_and(|reach| !reach.holds(room, world_to_bevy(world, *pos, 0.0).x)) {
+                continue;
+            }
+        }
         let spawn_scope = session_scope.map(|scope| scope.in_room(Some(room)));
         match message.vfx.clone() {
             VfxMessage::DefeatAccent { pos } => {

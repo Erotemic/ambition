@@ -74,3 +74,27 @@ fn a_beam_shoots_from_its_base_along_its_direction() {
     assert_eq!(size, BVec2::new(length, width));
     assert!(length > 0.9 * 400.0, "it has shot out by 30% of its life ({length})");
 }
+
+#[test]
+fn particles_that_no_view_can_come_to_are_not_made() {
+    let mut app = app();
+    let room = ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION;
+    let made = |app: &mut App, reach: Option<crate::rendering::far_art::WideRoomReach>| {
+        match reach {
+            Some(reach) => app.insert_resource(reach),
+            None => app,
+        };
+        app.world_mut().write_message(VfxInRoom {
+            room: Some(room),
+            vfx: VfxMessage::Burst { pos: AT, count: 4, speed: 10.0, color: [1.0; 4], kind: ParticleKind::Smoke },
+        });
+        app.update();
+        app.world_mut().query::<&ParticleVisual>().iter(app.world()).count()
+    };
+    use crate::rendering::far_art::WideRoomReach;
+    assert_eq!(made(&mut app, None), 4, "control: a game with no reach draws all");
+    // The room is 800 wide, so the burst is at -100 on the render axis.
+    assert_eq!(made(&mut app, Some(WideRoomReach::around(room, 5000.0, 1000.0))), 4, "no more were made");
+    assert_eq!(made(&mut app, Some(WideRoomReach::around(room, 0.0, 1000.0))), 8);
+    assert_eq!(made(&mut app, Some(WideRoomReach::around(room.next(), 5000.0, 10.0))), 12, "another room's reach");
+}

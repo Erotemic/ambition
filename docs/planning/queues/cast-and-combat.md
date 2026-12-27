@@ -53,6 +53,27 @@ and modules.
    - Correct the two comments that say "no door". Look at the ladder of plot 13 in the allotments: it has the same 64 px, but over an open
      hole, so it can be right.
    - Walk it both ways with the player's inputs, and look at both rooms.
+7. **The armband for the people of the Evil dimension.** (Jon, 2026-12-26: they all need it, "for the most part".) The guards, the conscripts, Floyd
+   and Dr. Strangecharm have it. The 18 generated residents do not. Read from source; 99%.
+   - Twelve are `family: crew`: `castle_dunmore`, `castle_hargreave`, `castle_osgood`, `castle_quill`, `castle_sprocket`, `evil_bellows`, `evil_crabbe`,
+     `evil_crumb`, `evil_gudrun`, `evil_mudge`, `evil_prentice` and `evil_tobias`. Give eleven of them the three lines that `dr_strangecharm.chargen.yaml` has under
+     `outfit`: `sleeve_band_side: right`, `sleeve_band_color: '#b82428'`, `sleeve_band_mark: castle_godwin`.
+   - Quill gets none: he is a prisoner. That is the default until Jon names other exceptions. Do not choose more.
+   - Six are `family: toon`: `springtime_cartouche`, `springtime_frith`, `springtime_laurel`, `springtime_smudge`, `springtime_thorne` and `springtime_kerchief`. That
+     family (`chargen/toon/figure.py`) ignores the three fields. Draw the band there first, on the upper sleeve and with the toon pen, then add the lines.
+   - Use only the invented mark (`evil_faction_mark.py`), never a real symbol. Dogs and machines wear none.
+   - Look at the rolled sleeves, and at Bellows and Hargreave, whose clothes are also red. The band must stay on the same arm when the person turns.
+   - Publish these sheets with those of item 3.
+8. **Hobford's music out of Castle Godwin.** (Jon, 2026-12-26: "much too happy music".) Five rooms play `doves_of_the_commons`, the bouncy G major
+   tune of Hobford: the kitchens, the complaints office, the workshop, the cells and the guild room. Read from the map; 99%.
+   - Change `music=` in `generators/castle_kitchens/make_specs.py` (map repo) and generate the rooms again. The tracks exist. First choice, for Jon to
+     hear: `oppressive_crush` in the workshop and the complaints office, `vault_in_the_dark` in the cells, `crooked_lantern` (a hushed waltz in E minor)
+     in the kitchens and the guild room.
+   - The tune's own description says that it is also for "Castle Godwin's back rooms". Correct that in `dev/compose_doves_of_the_commons.py` (music renderer).
+   - Springtime's rooms have `artists_guild_chiaroscuro`, the Art dimension's waltz, as `music_track` (`STREET_MUSIC`). It plays only when the city's own song
+     is not published. Use `oppressive_crush` there, so that a missing song is not a happy one.
+   - Do not change the city's own waltz: it is pleasant on purpose ([the music of Springtime](../game/springtime.md#the-music)).
+   - Test: no room of `evil.ldtk` has a `music_track` that a room of `fantasy.ldtk` plays, except `vault_in_the_dark`.
 
 Then take a new fight from the owners' pages, or ask.
 

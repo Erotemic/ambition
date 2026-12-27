@@ -12,7 +12,7 @@
 use ambition_platformer2d::engine_core as ae;
 
 use crate::alices_reading_reaches_bob::flag;
-use crate::common::world::{a_session_in, go, go_to, pickup_at, quest_completed, talk};
+use crate::common::world::{a_session_in, go, go_to, pickup_at, quest_completed, stand_primary_at, talk};
 use crate::neighbor_prefetch_prepares_rooms::alice as primary_body;
 
 const PLAZA: &str = "pirate_port_gate_plaza";
@@ -46,16 +46,18 @@ fn the_pirate_port_is_walked_round_its_loop_and_its_people_talk() {
     go(&mut app, DOCKS, Some("waterfront_east_low"));
     talk(&mut app, "npc_port_jory", "What do you catch?");
 
-    // The way on to the cove, and back.
-    talk(&mut app, "npc_port_bram", "What is past that door?");
-    go(&mut app, COVE, None);
-    go(&mut app, DOCKS, Some("pirate_cove_port_door"));
-
-    // Up the brig to the crow's nest, for the page.
+    // Up the brig to the crow's nest, for the page. This is before the way
+    // east: a body with the full kit can go east over the flying ship's
+    // gangway and the crow's nest, and take the page as it passes.
     assert!(!flag(&app, "pirate_port_manifest_found"), "control: the page is not taken before the climb");
     let page = pickup_at(&mut app, "pirate_port_manifest_found");
     go_to(&mut app, page, "the page in the crow's nest");
     assert!(flag(&app, "pirate_port_manifest_found"), "the page is taken in the crow's nest at {page:?}");
+
+    // The way on to the cove, and back.
+    talk(&mut app, "npc_port_bram", "What is past that door?");
+    go(&mut app, COVE, None);
+    go(&mut app, DOCKS, Some("pirate_cove_port_door"));
 
     // The high road home.
     go(&mut app, WATERFRONT, Some("docks_west_high"));
@@ -68,4 +70,29 @@ fn the_pirate_port_is_walked_round_its_loop_and_its_people_talk() {
     talk(&mut app, "npc_port_ines", "Hand her the page.");
     assert!(flag(&app, "pirate_port_manifest_returned"), "Ines has her page");
     assert!(quest_completed(&app, "pirate_port_lost_manifest"), "the quest is done");
+}
+
+/// The crane's sling waits on the pier, takes a rider up to the warehouse
+/// roof, and the roof leads to the flying ship's gangway.
+#[test]
+#[ignore = "dev check: change the crane's sling or the flying ship of the docks"]
+fn the_cranes_sling_lifts_a_rider_to_the_warehouse_roof() {
+    let mut app = a_session_in(DOCKS);
+    let feet = |app: &mut bevy::app::App| {
+        let body = primary_body(app);
+        let body = *app.world().get::<ae::BodyKinematics>(body).expect("a body");
+        body.pos.y + body.size().y / 2.0
+    };
+    // Over the sling, which rests with its top at y 752.
+    stand_primary_at(&mut app, ae::Vec2::new(1275.0, 715.0));
+    let start = feet(&mut app);
+    assert!(start > 700.0, "control: the ride starts at the pier (feet at y {start})");
+    let mut top = start;
+    for _ in 0..400 {
+        app.update();
+        top = top.min(feet(&mut app));
+    }
+    // The roof is at y 448. The sling stops its own thickness (16) over it, as
+    // it rests on the pier.
+    assert!((top - 432.0).abs() < 4.0, "the rider comes up a step over the roof (feet at y {top})");
 }

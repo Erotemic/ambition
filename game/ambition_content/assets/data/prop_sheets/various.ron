@@ -242,7 +242,8 @@
     "vdojo_drum": (),
     // Morinu's house, in the ninja village.
     "morinu_wall_bay": (backdrop: true),
-    "morinu_moon_window": (backdrop: true),
+    "morinu_moon_bay": (backdrop: true),
+    "morinu_moon_bay_high": (backdrop: true),
     "morinu_shoji": (backdrop: true),
     "morinu_hearth": (),
     "morinu_smoke_window": (),

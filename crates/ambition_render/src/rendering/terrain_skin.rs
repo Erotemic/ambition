@@ -60,8 +60,14 @@ use super::world::BoundEntitySprite;
 pub const SKIN_PX_PER_UNIT: f32 = 2.0;
 /// The height of the cap picture.
 pub const CAP_HEIGHT: f32 = 20.0;
+/// How far below the top of the cap picture its line is drawn.
+const CAP_LINE: f32 = 4.0;
+/// How far into the cap a body and a thing stand. The line is soft (a texel of
+/// the half-size picture is one unit), so what ended at it showed a gap: feet,
+/// props and walls, in each room.
+const FOOT_IN_CAP: f32 = 1.5;
 /// How far below the top of the cap picture the surface of the block is.
-pub const CAP_SURFACE: f32 = 4.0;
+pub const CAP_SURFACE: f32 = CAP_LINE + FOOT_IN_CAP;
 /// The height of the underside picture.
 pub const UNDER_HEIGHT: f32 = 16.0;
 /// How far below the top of the underside picture the bottom of the block is.

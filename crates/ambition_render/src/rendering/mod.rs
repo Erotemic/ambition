@@ -876,6 +876,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // The next tick sees the resolved EntityArt/closed sprite;
                 // sync_door_openings follows later art changes itself.
                 passage_visuals::sync_door_openings.after(actors::sync_visuals),
+                passage_visuals::open_door_props.run_if(passage_visuals::a_door_is_open),
             )
                 .in_set(
                     ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync,

@@ -148,7 +148,11 @@ pub struct PropVisual {
 /// Such a prop is spawned hidden, and [`super::world::show_props_by_their_flags`]
 /// shows it.
 #[derive(Component, Clone, Debug)]
-pub struct PropPresence(pub ambition_platformer2d_world::placements::PresenceCondition);
+pub struct PropPresence {
+    pub when: ambition_platformer2d_world::placements::PresenceCondition,
+    /// The prop's place along x, in the room: a signal is for the trains there.
+    pub x: f32,
+}
 
 /// Distance from the play plane for a world sprite. Positive is toward the camera.
 #[derive(Component, Clone, Copy, Debug)]

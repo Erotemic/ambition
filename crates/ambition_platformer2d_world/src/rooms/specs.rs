@@ -57,7 +57,8 @@ pub struct PropSpec {
     /// The world flags while which it is drawn: a signal at stop, a notice, a
     /// flag on a pole. It changes the picture only, also while the room is
     /// live; what a body can stand on, use or hit is a placement, with its own
-    /// condition. `None`: always.
+    /// condition. It also reads the trains at the prop, as
+    /// `train.<platform>.<east|west>.clear`. `None`: always.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub present_when: Option<crate::placements::PresenceCondition>,
 }

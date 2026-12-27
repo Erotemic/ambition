@@ -196,7 +196,7 @@ impl super::per_view::FollowsEachView for WorldLabel {
     fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
         // Not its `Name`: `entity.name` is registered for rollback, so it
         // would enlist a whole view's presentation set in the sim sweep.
-        builder.allow::<(Text2d, TextFont, TextBounds, TextLayout, Anchor, TextColor, StaticWorldLabel, super::primitives::RoomVisual)>();
+        builder.allow::<(Text2d, TextFont, TextBounds, TextLayout, Anchor, TextColor, StaticWorldLabel, super::train_times::TrainTimes, super::primitives::RoomVisual)>();
     }
 
     /// A new copy fades in: it does not take the opacity its source has in

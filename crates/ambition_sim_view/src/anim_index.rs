@@ -621,15 +621,19 @@ impl ClipRequest {
         Self { candidates: vec![ClipCandidate::new(ClipRows::One(clip))] }
     }
 
-    /// The clip of the death style `beat` chose, timed from the death, or
-    /// `None` for the plain death.
-    fn death_style(
+    /// The death row of a dead body, by how much of its beat has passed: the
+    /// clip of the style `beat` chose, else the plain row. The row takes the
+    /// time the beat gives it (`DeathBeat::row_s`), whatever its sheet says.
+    fn death(
         beat: &ambition_combat::components::DeathBeat,
         caps: Option<&ambition_combat::CombatCapabilities>,
     ) -> Option<Self> {
-        let style = caps?.death_style(beat.style)?;
-        let mut candidate = ClipCandidate::new(ClipRows::Owned(style.style.clip.clone().into_boxed_slice()));
-        candidate.time = Some(ClipTime::ActionSeconds(beat.since_s?));
+        let rows = match caps.and_then(|caps| caps.death_style(beat.style)) {
+            Some(style) => ClipRows::Owned(style.style.clip.clone().into_boxed_slice()),
+            None => ClipRows::One("death"),
+        };
+        let mut candidate = ClipCandidate::new(rows);
+        candidate.time = Some(ClipTime::Phase((beat.since_s? / beat.row_s).min(1.0)));
         Some(Self { candidates: vec![candidate] })
     }
 }
@@ -1136,10 +1140,9 @@ pub(crate) fn rebuild_actor_anim_index(
         } else {
             crate::ReactionHold::of_body(Some(a.combat), a.jump, a.ground.on_ground, a.playback)
         };
-        // A dead body draws its death: the chosen style's clip on the death's
-        // own clock, or the plain `death` row its pose plays (no clip).
+        // A dead body draws its death on the death's own clock.
         if let Some(beat) = a.death_beat.filter(|beat| beat.since_s.is_some()) {
-            frame.clip = ClipRequest::death_style(beat, a.caps);
+            frame.clip = ClipRequest::death(beat, a.caps);
             continue;
         }
         if let Some(chain) = row.passage_clip {

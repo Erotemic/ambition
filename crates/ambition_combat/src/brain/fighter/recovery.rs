@@ -453,8 +453,7 @@ impl RecoveryLens {
     /// wider search than before.
     pub fn best_route(&self, at: RecoveryQuery) -> RouteVerdict {
         let body = self.scratch(at);
-        let mut last =
-            ae::movement::recovery::probe_recovery(&self.world, &body, self.frame, self.probe);
+        let mut last = self.probe_buttons(&body);
         if last.regained() {
             return RouteVerdict {
                 outlook: last,
@@ -475,6 +474,17 @@ impl RecoveryLens {
             outlook: last,
             route: None,
         }
+    }
+
+    /// Whether the buttons alone bring the body home from `at`: the first
+    /// search of [`Self::best_route`], for a caller that does not ask which
+    /// move would help when they do not. The other searches cost far more.
+    pub fn drifts_home(&self, at: RecoveryQuery) -> bool {
+        self.probe_buttons(&self.scratch(at)).regained()
+    }
+
+    fn probe_buttons(&self, body: &ae::BodyClusterScratch) -> ae::movement::recovery::RecoveryOutlook {
+        ae::movement::recovery::probe_recovery(&self.world, body, self.frame, self.probe)
     }
 
     /// Whether THROWING `route` from `at` still regains support: the route's own

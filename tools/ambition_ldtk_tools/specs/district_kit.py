@@ -239,12 +239,16 @@ def run(*args) -> tuple[int, str]:
 
 
 def ensure_world(world: Path, uid_offset: int) -> int:
-    """Scaffold the world file when it is not there yet, and let a ledge say
-    that the art draws it (`_exact`)."""
+    """Scaffold the world file when it is not there yet."""
     if not world.exists():
         code, _ = run("world", "init", str(world), "--source", str(SANDBOX_LDTK), "--uid-offset", str(uid_offset))
         if code:
             return code
+    return 0
+
+
+def _let_the_art_draw_ledges(world: Path) -> int:
+    """Give the surfaces of `world` the field that says so (`_exact`)."""
     for surface in ("Solid", "OneWayPlatform"):
         code, out = run("def", "update-entity", surface, str(world), "--add-field", "color:String:", "--in-place")
         if code and "already" not in out:
@@ -304,6 +308,9 @@ def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, over
         print("  keep an edit: `python -m ambition_ldtk_tools level ownership adopt <level> --ldtk <world>`", file=sys.stderr)
         print("  discard it: run the generator with --overwrite-hand-edits", file=sys.stderr)
         return 1
+    if any("#00000000" in texts[path] for path in specs):
+        if code := _let_the_art_draw_ledges(world):
+            return code
     for path in specs:
         if level_ids[path] in owned:
             print(f"skip {level_ids[path]}: LDtk-owned ({generated_record.record_path(world).name})")

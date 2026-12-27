@@ -67,7 +67,8 @@ story that we can trust.
    The run read 60 frames a second because its window had no focus. An unattended run now has no such limit.
    **The capture of 2026-12-26 15:56Z** read about 40 fps with the same commit. Another agent's app tests used more than
    5 CPUs of the machine during all of it, and each phase was about 1.8 times slower. No capture counts while
-   the VM works. After it, 21% fewer instructions a frame ([stage 6](../engine/belt-frame-cost.md)).
+   the VM works. A batch after it saved instructions and almost no time. The time is in the count of systems that
+   Bevy starts ([stage 6](../engine/belt-frame-cost.md)). Calculex reads 66 fps on the ride (`18c62780ca`, High).
    Next: a capture on toothbrush with the new code and an idle VM.
 7. **Make a rebuild shorter.** (Jon, 2026-12-26.) In the optimized builds of 2026-09-05 the rollback crate ended last and
    held back the rest for about 34 s of 244 s. The [plan](../engine/rollback-composition-and-build-cost.md) starts with one timing, which

@@ -42,3 +42,8 @@ def test_a_room_can_keep_a_piece_and_a_world_without_air_is_as_it_was(cards):
     fields, left_out = cards()
     assert not left_out
     assert {f["depth"] for cid, f in fields.items() if cid in ("mesa", "ladder", "cactus")} == {-40.0}
+
+
+def test_a_second_recipe_in_a_world_without_air(cards):
+    fields, _ = cards(extra_recipes=[{"recipe": "study", "origin": [900, 0], "id": "again"}])
+    assert "mesa" in fields

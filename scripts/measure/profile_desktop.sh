@@ -1354,6 +1354,9 @@ write_host_environment() {
         echo "## Graphics env overrides (these can force software rendering)"
         env | grep -E '^(VK_|WGPU_|MESA_|LIBGL|GALLIUM_|__NV_|__GL|__VK|NVIDIA_|DRI_|AMD_)' | sort || true
         echo
+        echo "## Game settings from the environment"
+        env | grep '^AMBITION_' | sort || true
+        echo
         echo "## Huge pages"
         grep . /sys/kernel/mm/transparent_hugepage/{enabled,defrag} 2>/dev/null || true
         env | grep -i '^MIMALLOC_' | sort || true

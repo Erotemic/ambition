@@ -21,10 +21,10 @@ use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
 use bevy::prelude::*;
 use bevy::sprite_render::ColorMaterial;
 
-/// What the look has put in the room.
 /// The dark edge that a static sign has when no look inks it.
 const PLAIN_EDGE: [u8; 4] = [0, 0, 0, 184];
 
+/// What the look has put in the room.
 #[derive(Debug, Clone, PartialEq)]
 struct Dress {
     /// Quads that draw the look with a shader: the sky, the overlay.

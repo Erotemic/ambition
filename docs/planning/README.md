@@ -81,6 +81,7 @@ links to.
 - [`moveset-inspector.md`](moveset-inspector.md) — combat inspection and the
   moveset observatory.
 - [`test-suite-rationalization.md`](test-suite-rationalization.md) — current owner of the test-suite reduction.
+- [`test-consolidation-worklist.md`](test-consolidation-worklist.md) — the tests inside the crates to delete or join, by crate.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
 - [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
 - [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.

@@ -12,7 +12,10 @@ and modules.
 
 ## Items
 
-None is set. Take a new fight from the owners' pages, or ask.
+1. **Settle the [open review findings](../static-code-review.md),** S112 to S121. Start with S112 (the grid menu's ◀ and ▶)
+   and S113 (far scenery that stays invisible). Confirm each one with its test first.
+
+Then take a new fight from the owners' pages, or ask.
 
 Write a new fight in Rhai first. Use a native module only for a cost or a
 capability that a script cannot meet, and say which.

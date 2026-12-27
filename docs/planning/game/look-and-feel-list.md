@@ -21,7 +21,7 @@ game at its own scale. Add what you find of the same kind. A row says what is wr
 
 | Where | What Jon said | Who |
 | --- | --- | --- |
-| Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | doors sub-agent, 12-26 |
+| Everywhere | Doors have no animation. Many are baked into the scene, and many have a door on top of a painted door. Start with Jean's house | Jean's house and the worst rooms done 12-26; the rest is in [doors](doors.md) |
 | Everywhere | Windows with a static picture in them. Done, but for two cottages in the Evil dimension; see [painted windows](painted-windows.md) | art sub-agent, 12-26 |
 | Everywhere | An enemy that could attack does not when you are in a dialogue | combat sub-agent, 12-26 |
 | Everywhere | The way things die and fall down is very slow | combat sub-agent, 12-26 |

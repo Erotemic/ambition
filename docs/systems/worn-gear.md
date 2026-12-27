@@ -28,6 +28,8 @@ head part, so they are drawn over its whole face.
   (`head` when it names none). It also gives a `scale`, an `offset` (world
   units, in the frame of the body: +x is the way it faces, +y is up) and a
   `turn` (degrees). A wearer sheet with no fit does not show the gear.
+  `covers` names the tracks of the wearer that the gear takes the place of: its
+  own cap under a top hat. They are not drawn while the gear is worn.
 - **The pictures.** `back` is drawn under the whole body. `front` is drawn
   just over the anchor part, so a part drawn after the anchor (a near arm) is
   in front of it. Both are at the pivot of the anchor part. They turn with the

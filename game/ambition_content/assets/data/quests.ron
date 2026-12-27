@@ -273,4 +273,30 @@
             items: [],
         )),
     ),
+    // Optional: Mara Town has one pencil (`dialogue/sandbox/mara_town.yarn`).
+    // The player who sees it behind Mara Vance's ear can ask her at once.
+    (
+        id: "mara_pencil",
+        title: "Property of Mara",
+        summary: "The pencil factory in Mara Town has made one pencil. Somebody has borrowed it.",
+        steps: [
+            (
+                description: "Ask at the pencil factory in Mara Town how business is.",
+                condition: FlagSet("mara_pencil_asked"),
+            ),
+            (
+                description: "Find out who has the pencil. It was lent to Mara.",
+                condition: FlagSet("mara_pencil_found"),
+            ),
+            (
+                description: "Take the pencil back to the factory.",
+                condition: FlagSet("mara_pencil_back"),
+            ),
+        ],
+        auto_start: true,
+        reward: Some((
+            banner: "ONE PENCIL, RETURNED — production can begin",
+            items: [],
+        )),
+    ),
 ]

@@ -757,7 +757,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
             },
         );
         // Things with no use but to be thrown: the samples of a field site.
-        for id in ["field_stone", "glass_jar", "mine_lantern", "lantern_frame", "rock_hammer", "hammer_handle", "gate_part", "gate_part_clean"] {
+        for id in ["mayor_top_hat", "field_stone", "glass_jar", "mine_lantern", "lantern_frame", "rock_hammer", "hammer_handle", "gate_part", "gate_part_clean"] {
             items.insert(id, HeldItemSpec { id: id.into(), ..Default::default() });
         }
         for id in ["band_bass", "band_guitar", "band_triangle", "quine_bass", "quine_guitar", "quine_microphone", "twin_bass", "twin_guitar"] {

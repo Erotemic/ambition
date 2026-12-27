@@ -38,7 +38,7 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
         size: Vec2::splat(64.0),
         socket: Vec2::new(0.5, 0.58),
         fits: std::collections::BTreeMap::from([(target.to_owned(), GearFit {
-            track: "head".into(), scale: 1.0, offset: Vec2::ZERO, turn_degrees: 0.0,
+            track: "head".into(), scale: 1.0, offset: Vec2::ZERO, turn_degrees: 0.0, covers: Vec::new(),
         })]),
     }]);
     app.insert_resource(manifest);

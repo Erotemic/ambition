@@ -67,6 +67,23 @@ fn examining_the_seam(sim: &mut Platformer2dSimHarness) -> bool {
         .any(|(form, pin)| form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"])
 }
 
+/// Where the party is and what each member does, for a failure to say.
+fn party_state(sim: &mut Platformer2dSimHarness) -> String {
+    use ambition_platformer2d::combat::held_items::HeldItem;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let phases: Vec<&str> = ["preparing", "outbound", "gathering", "at_site", "returning", "turned_back", "injury", "returned"]
+        .into_iter().filter(|phase| trip_condition(sim.world(), phase)).collect();
+    let world = sim.world_mut();
+    let bodies: Vec<String> = world
+        .query::<(&CharacterForm, &BodyKinematics, &BodyHealth, Option<&PinnedRow>, Option<&HeldItem>)>()
+        .iter(world)
+        .map(|(form, kin, health, pin, held)| format!(
+            "{} at {:.0},{:.0} moves {:.1},{:.1} health {} row {:?} holds {:?}", form.id(), kin.pos.x, kin.pos.y,
+            kin.vel.x, kin.vel.y, health.current(), pin.map(|pin| &pin.rows), held.map(|held| held.id())))
+        .collect();
+    format!("{phases:?}; {bodies:#?}; {:?}", world.resource::<Journeys>().records)
+}
+
 fn hurt_cricket(sim: &mut Platformer2dSimHarness, damage: i32) {
     let world = sim.world_mut();
     let (_, mut health) = world
@@ -157,7 +174,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         }
         sim.step(base());
     }
-    assert!(examining_the_seam(&mut sim), "Cricket examines the seam before saving: {:?}", sim.world().resource::<Journeys>().records);
+    assert!(examining_the_seam(&mut sim), "Cricket examines the seam before saving: {}", party_state(&mut sim));
     let clock = *sim.world().resource::<DayClock>();
     let saved = save(&mut sim);
     drop(sim);

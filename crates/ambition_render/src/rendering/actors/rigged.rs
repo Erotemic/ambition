@@ -1632,7 +1632,7 @@ fn sample_rigged_presentations(
         (
             &CharacterAnimator,
             Option<&PartPose>,
-            Option<&RiggedTrackMask>,
+            (Option<&RiggedTrackMask>, Option<&CoveredTracks>),
             BodyRasterSource,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
         ),
@@ -1654,7 +1654,7 @@ fn sample_rigged_presentations(
         sample.quad = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, mask, raster, scale)) = roots.get(root) else {
+        let Ok((animator, pose, (mask, covered), raster, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1693,7 +1693,7 @@ fn sample_rigged_presentations(
             Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
-        let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
+        let stepped = if pose.is_none() && mask.is_none() && covered.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.layers.is_empty()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
             && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
@@ -1726,6 +1726,9 @@ fn sample_rigged_presentations(
                 &mut presentation, sample, &flipbook, animator, pose, mask, authored_row,
                 previous_feet.zip(feet), dt,
             );
+            if let Some(covered) = covered {
+                covered.uncover(&flipbook, &mut sample.draws);
+            }
         }
         presentation.last_carried_gait = animator.carries_gait();
         if sample.state == LocalSampleState::Parts {
@@ -2712,7 +2715,7 @@ fn stance_squash(animator: &CharacterAnimator, root: &Sprite, unflipped_anchor_y
 }
 
 mod part_set;
-pub use part_set::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest, PlacedPart};
+pub use part_set::{ask_for_parts, forget_parts, CoveredTracks, PartSetDraws, PartSetRequest, PlacedPart};
 mod limb_twin;
 mod outline;
 pub use limb_twin::{follow_limb_twins, limb_tracks_drawn, LimbTwin, LimbTwins, RiggedTrackMask, TrackLayer};

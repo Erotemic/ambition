@@ -53,4 +53,22 @@
             "wolfenstein_inugami": (track: "seam", scale: 1.15),
         },
     ),
+    // The hat of the mayor of Mara Town (renderer `targets/props/hand_items.py`).
+    // The office goes round (`offices` in `npc_lives.ron`), and the hat with it.
+    // It is on the hair. Who has a cap takes it off for the hat (`covers`):
+    // nobody wears a hat on a hat (Jon, 2026-12-27). The pivot of the head is the neck.
+    "mayor_top_hat": (
+        anchor: Head,
+        slot: "head",
+        front: Some("sprites/full/mayor_top_hat_spritesheet.png"),
+        size: (25.1, 19.3),
+        socket: (0.5, 0.844),
+        fits: {
+            "mara_voss": (track: "hair", scale: 1.6, offset: (1.0, 14.6), turn: 5.0),
+            "mara_vance": (track: "hair", scale: 1.6, offset: (1.0, 14.6), turn: 5.0),
+            "mara_elara": (track: "hair", scale: 1.6, offset: (1.0, 14.6), turn: 5.0),
+            "mara_warden": (track: "hair", scale: 1.6, offset: (1.0, 14.6), turn: 5.0, covers: ["hat"]),
+            "mara_elias": (track: "hair", scale: 1.65, offset: (0.5, 14.6), turn: 5.0, covers: ["hat"]),
+        },
+    ),
 }

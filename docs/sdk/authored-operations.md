@@ -1161,6 +1161,13 @@ true while the player's bag holds at least one of the named item kind
 
 - `<item>` (Name): the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)
 
+### `office.held_by <office> <who>`
+
+this body holds the office now
+
+- `<office>` (Name): the authored office
+- `<who>` (Individual): the body, or its character
+
 ### `poker.can_sit <who> <table>`
 
 true while a player has the coins for a seat at a poker table, and the table has a chair for it

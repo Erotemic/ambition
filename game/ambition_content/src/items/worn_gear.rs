@@ -30,6 +30,7 @@ fn entry(id: &str, gear: &AuthoredWornGear) -> WornGearEntry {
                     scale: fit.scale,
                     offset: Vec2::new(fit.offset.0, fit.offset.1),
                     turn_degrees: fit.turn,
+                    covers: fit.covers.clone(),
                 };
                 (sheet.clone(), fit)
             })
@@ -75,10 +76,10 @@ mod tests {
             tracks,
             vec![("giant_gnu", "head"), ("gnu_ton_scholar_fighter", "head"), ("player_robot_v3", "head")]
         );
-        // The game's gear, by the pack file: the helmet, and Morinu's
-        // talismans pasted on the Inugami (4dc7fa1d0).
+        // The game's gear, by the pack file: the helmet, Morinu's talismans
+        // pasted on the Inugami, and the hat of the mayor of Mara Town.
         let mut gear: Vec<String> = manifest.entries().map(|entry| entry.id.clone()).collect();
         gear.sort();
-        assert_eq!(gear, vec!["morinu_ofuda".to_owned(), "space_helmet".to_owned()]);
+        assert_eq!(gear, ["mayor_top_hat", "morinu_ofuda", "space_helmet"]);
     }
 }

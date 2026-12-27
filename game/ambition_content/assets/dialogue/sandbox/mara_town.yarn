@@ -24,6 +24,19 @@ Warden Mara: Halt. This gate is warded.
         Warden Mara: You'll have to narrow it down.
     -> You, I suppose.
         Warden Mara: Then you've found me. That was well engineered.
+-> Where's your cap? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Warden Mara: In my coat. I'm the mayor now, and a mayor wears one hat.
+    -> What does the mayor do?
+        Warden Mara: She keeps the hat safe until the next mayor.
+    -> Who's next?
+        Warden Mara: Mara.
+-> Can I see your list of visitors? <<if verdict("world.flag_set", "mara_pencil_elias") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Warden Mara: You're on it.
+    -> Who else is?
+        Warden Mara: Nobody. I underlined you.
+    -> Do you still have the pencil?
+        Warden Mara: I handed it in at the library. A pencil is a serious responsibility, and I already have a gate.
+        <<command "world.set_flag" "mara_pencil_warden" true>>
 -> ‹go›
 ===
 
@@ -46,6 +59,19 @@ Mara Voss: Mara Voss. I make clocks. Mind the gears.
     Mara Voss: I've never made a mistake. Nobody here has. It makes for short meetings.
 -> You look just like the warden.
     Mara Voss: Mara? She has a hat.
+-> Why the top hat? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Mara Voss: I'm the mayor. We take turns, by the clock. I made the clock.
+    -> How long is a turn?
+        Mara Voss: Until I walk over and give somebody else the hat.
+    -> What have you done with your turn?
+        Mara Voss: I've planned the walk.
+-> Do you have a pencil that belongs to the factory? <<if verdict("world.flag_set", "mara_pencil_asked") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Mara Voss: I did. I borrowed it to write down the time.
+    -> You're standing next to a clock.
+        Mara Voss: I wrote that down too.
+    -> Where is it now?
+        Mara Voss: I lent it to Elara at the Copper Cog. She'd had an order.
+        <<command "world.set_flag" "mara_pencil_clocks" true>>
 -> ‹go›
 ===
 
@@ -70,6 +96,17 @@ Mara Voss: Mara Voss. You'll have met Mara Voss.
         Mara Voss: The thing that hits?
 -> Does it bother you that you have the same name?
     Mara Voss: The same name as who?
+-> Are you the mayor? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Mara Voss: Since the hat. Before me it was Elara, and she ran things flawlessly.
+    -> What will you change?
+        Mara Voss: Nothing. It was flawless.
+-> Did you finish your pencil sharpener? <<if verdict("world.flag_set", "mara_pencil_elara") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Mara Voss: Of course. Forty gears. You put a pencil in one end, and it comes out of the other end.
+    -> Sharper?
+        Mara Voss: Shorter.
+    -> And where did the pencil go?
+        Mara Voss: To Elias, at the Light. He keeps a log.
+        <<command "world.set_flag" "mara_pencil_gears" true>>
 -> ‹go›
 ===
 
@@ -94,6 +131,18 @@ Mara Vance: Mara Vance. Librarian. I was an engineer, and I still am.
     Mara Vance: I have a past.
     -> What happened in it?
         Mara Vance: Engineering, mostly.
+-> Is that the mayor's hat? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Mara Vance: It's not about the hat. It's about what the hat means.
+    -> What does it mean?
+        Mara Vance: That I'm the mayor.
+-> The Warden says she handed in a pencil. <<if verdict("world.flag_set", "mara_pencil_warden") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Mara Vance: She did. I lent it out again at once. A pencil wants to be read.
+    -> Who did you lend it to?
+        Mara Vance: Mara. She was very grateful. She put it behind her ear, so she wouldn't lose it.
+        -> There's a pencil behind your ear.
+            <<jump mara_vance_pencil>>
+-> Is that a pencil behind your ear? <<if verdict("world.flag_set", "mara_pencil_asked") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied" and verdict("world.flag_set", "mara_pencil_warden") == "not_satisfied">>
+    <<jump mara_vance_pencil>>
 -> ‹go›
 ===
 
@@ -117,6 +166,11 @@ Subclause: Welcome to Mara Town! I'm Subclause 4(d). I look after the variety of
     -> What's her name?
         Subclause: I haven't decided.
         Subclause: It's Mara.
+-> Who runs the town?
+    Subclause: The mayor! They all take a turn, so everyone gets a unique experience.
+    -> Who is it now?
+        Subclause: Whoever has the hat. I did ask for six hats.
+        Subclause: They told me one was more competent.
 -> ‹go›
 ===
 
@@ -135,6 +189,17 @@ Mara Elara: Sit anywhere. What'll it be?
     Mara Elara: A stranger comes in out of the rain about once a week. You're early. We haven't got the rain in yet.
 -> Do you know anything about the lighthouse?
     Mara Elara: Only what everyone knows. Elias keeps it. He doesn't talk about the sea.
+-> You're the mayor? <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Mara Elara: Until I hand on the hat. The first round's on the town.
+    -> Who pays for the town?
+        Mara Elara: You're standing in it. Four gears, please.
+-> Did Mara lend you a pencil? <<if verdict("world.flag_set", "mara_pencil_clocks") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Mara Elara: She did. I needed it to write down an order. One stew.
+    -> Couldn't you remember it?
+        Mara Elara: I did remember it. That's how I knew what to write.
+    -> Do you still have it?
+        Mara Elara: Mara Voss borrowed it. The other one. She was drawing a machine that sharpens pencils.
+        <<command "world.set_flag" "mara_pencil_elara" true>>
 -> ‹go›
 ===
 
@@ -164,6 +229,21 @@ Elias: You shouldn't have come out here. Not with the tide the way it is.
         Elias: In the other lighthouse. It hasn't been built. We don't like to talk about it.
 -> Your name isn't Mara.
     Elias: No. I was the first one with a different name. There was a party.
+-> You're wearing a top hat. <<if verdict_pair("office.held_by", "mayor_of_mara_town", "@talker") == "satisfied">>
+    Elias: They made me mayor. It's a heavy hat. My father never wore it, nor his father before him.
+    -> What's your first act?
+        Elias: I declared a vigil.
+        -> And your second?
+            Elias: I'm still on the first one. That's what a vigil is.
+-> Have you got a pencil? <<if verdict("world.flag_set", "mara_pencil_gears") == "satisfied" and verdict("world.flag_set", "mara_pencil_found") == "not_satisfied">>
+    Elias: I had one. It was a short pencil. I wrote up the log with it.
+    -> What did you write?
+        Elias: "Quiet."
+        -> And after that?
+            Elias: "Still quiet." I didn't want to wear it out.
+    -> Who has it now?
+        Elias: The Warden at the gate. She's making a list of everyone who comes into town.
+        <<command "world.set_flag" "mara_pencil_elias" true>>
 -> ‹go›
 ===
 
@@ -239,5 +319,59 @@ Wren: Hello. I came to fix the gears.
     Wren: Yes.
     -> Which one?
         Wren: Yes.
+-> ‹go›
+===
+
+// The pencil (quest `mara_pencil`). The factory has made one, and the town
+// lends it round. Mara Vance has had it behind her ear since the first line:
+// the player who looks at her can ask at once, and miss the walk.
+title: mara_vance_pencil
+---
+<<present_speaker "npc_mara_vance">>
+Mara Vance: That one isn't lost. That one's mine.
+-> What does it say on the side?
+    Mara Vance: "Property of Mara."
+    Mara Vance: You see?
+    -> Which Mara?
+        Mara Vance: ...
+        Mara Vance: You'd better take it. I'll borrow it back on Thursday.
+        <<command "world.set_flag" "mara_pencil_found" true>>
+===
+
+title: mara_voss_pencils
+---
+<<present_speaker "npc_mara_voss">>
+<<if verdict("world.flag_set", "mara_pencil_back") == "satisfied">>
+Mara Voss: Mara and Mara, pencils. We've made one, and it's finished.
+<<else>>
+Mara Voss: Mara and Mara, pencils. We've made one so far.
+<<endif>>
+-> Just the one? <<if verdict("world.flag_set", "mara_pencil_back") == "not_satisfied">>
+    Mara Voss: It's a very good one. It took nine years.
+    -> Why not make another?
+        Mara Voss: I'd have to write down how I did it, and somebody's borrowed the pencil.
+        -> Who?
+            Mara Voss: Mara.
+            <<command "world.set_flag" "mara_pencil_asked" true>>
+        -> I could look for it.
+            Mara Voss: Would you? I lent it to Mara, with the clocks. It has my name on it.
+            <<command "world.set_flag" "mara_pencil_asked" true>>
+-> Is this your pencil? <<if verdict("world.flag_set", "mara_pencil_found") == "satisfied" and verdict("world.flag_set", "mara_pencil_back") == "not_satisfied">>
+    Mara Voss: That's it! It was longer when I lent it out.
+    Mara Voss: Now I can write it all down. Give me a moment.
+    Mara Voss: ...
+    Mara Voss: There. Every step, all forty gears. Anyone could make a pencil from this.
+    <<command "world.set_flag" "mara_pencil_back" true>>
+    -> So you can make another one?
+        Mara Voss: As soon as I've signed the plans.
+        -> Go on, then.
+            Mara Voss: I can't. That was the whole pencil.
+-> How is the second pencil coming along? <<if verdict("world.flag_set", "mara_pencil_back") == "satisfied">>
+    Mara Voss: The plans are flawless. They only need a signature.
+    -> Couldn't you sign them with a pen?
+        Mara Voss: A pen?
+        Mara Voss: We're a pencil factory.
+-> Are you one of the other Mara Vosses?
+    Mara Voss: I'm the fifth. No relation.
 -> ‹go›
 ===

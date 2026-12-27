@@ -150,6 +150,42 @@ pub struct Gathering {
     pub scenes: Vec<Vec<Vec<Cue>>>,
 }
 
+/// One who takes a turn in an office.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OfficeSeat {
+    pub character: String,
+    /// Where they stand (`@anchor`); one name for each seat.
+    pub home: String,
+    /// Where one who brings the office stands (`@anchor`).
+    pub guest: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum OfficeVoice {
+    Giver,
+    Taker,
+}
+
+/// An office that its holders pass on in person, with the gear that shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Office {
+    /// The worn gear of the holder (`worn_gear.ron`).
+    pub gear: String,
+    /// The held item that it is while it changes hands (`held_item_art.ron`).
+    pub item: String,
+    /// The hours at which the holder sets out to the next one.
+    pub hours: Vec<u8>,
+    pub brain: String,
+    /// The longest walk, in minutes of the day.
+    pub leg_minutes: Option<u16>,
+    /// They take turns in this order. The first one starts.
+    pub seats: Vec<OfficeSeat>,
+    #[serde(default)]
+    pub lines: Vec<(OfficeVoice, String)>,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 pub enum Attendance {
     #[default]
@@ -222,6 +258,8 @@ pub struct NpcLives {
     pub expeditions: BTreeMap<String, Expedition>,
     #[serde(default)]
     pub gatherings: BTreeMap<String, Gathering>,
+    #[serde(default)]
+    pub offices: BTreeMap<String, Office>,
     /// Lives by the character id of the body that lives them.
     pub lives: BTreeMap<String, LifeRow>,
     /// How long each verb keeps a body at its task (hours). A verb not named
@@ -416,6 +454,22 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             {
                 problems.push(format!("gatherings.{name} needs valid cues for its members"));
             }
+        }
+    }
+    for (name, office) in &authored.offices {
+        if office.gear.trim().is_empty() || office.item.trim().is_empty() || office.brain.trim().is_empty()
+            || office.hours.is_empty() || office.hours.iter().any(|hour| *hour > 23) || office.leg_minutes == Some(0)
+        {
+            problems.push(format!("offices.{name} needs a gear, an item, a brain preset, and hours from 0 to 23"));
+        }
+        let homes: BTreeSet<&String> = office.seats.iter().map(|seat| &seat.home).collect();
+        if office.seats.len() < 2 || homes.len() != office.seats.len()
+            || office.seats.iter().any(|seat| !is_anchor(&seat.home) || !is_anchor(&seat.guest) || seat.home == seat.guest)
+        {
+            problems.push(format!("offices.{name} needs two or more seats, each with its own home anchor and a guest anchor"));
+        }
+        if office.lines.len() > 8 || office.lines.iter().any(|(_, text)| text.trim().is_empty()) {
+            problems.push(format!("offices.{name} has an empty line, or more than eight"));
         }
     }
     for (name, schedule) in &authored.schedules {

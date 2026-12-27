@@ -22,6 +22,9 @@ use bevy::prelude::*;
 use bevy::sprite_render::ColorMaterial;
 
 /// What the look has put in the room.
+/// The dark edge that a static sign has when no look inks it.
+const PLAIN_EDGE: [u8; 4] = [0, 0, 0, 184];
+
 #[derive(Debug, Clone, PartialEq)]
 struct Dress {
     /// Quads that draw the look with a shader: the sky, the overlay.
@@ -102,7 +105,7 @@ fn a_look_takes_its_ink_back_on_potato_keeps_its_authored_art_and_gives_it_again
     // inked a sign. With none of these the round trip compares nothing.
     assert!(dressed.pieces > 0, "premise: the hub's look is presented: {dressed:?}");
     assert!(dressed.look_doors > 0, "premise: no door has the look's art: {dressed:?}");
-    let inked = dressed.signs.iter().filter(|sign| sign.3 >= 4).count();
+    let inked = dressed.signs.iter().filter(|sign| sign.3 >= 4 && sign.2 != Some(PLAIN_EDGE)).count();
     assert!(inked > 0, "premise: no sign has the look's ink and halo: {dressed:?}");
 
     set_tier(&mut app, VisualQualityProfile::Potato);
@@ -114,7 +117,7 @@ fn a_look_takes_its_ink_back_on_potato_keeps_its_authored_art_and_gives_it_again
     );
     assert_eq!(plain.look_doors, dressed.look_doors, "on Potato a door lost the look's art");
     assert_eq!(plain.plain_skins, dressed.shaded_skins, "on Potato each skin of the hub is drawn plain");
-    let still_inked: Vec<_> = plain.signs.iter().filter(|sign| sign.3 > 0).collect();
+    let still_inked: Vec<_> = plain.signs.iter().filter(|sign| sign.2 != Some(PLAIN_EDGE)).collect();
     assert!(still_inked.is_empty(), "on Potato a sign kept the look's halo: {still_inked:?}");
     let recoloured = dressed.signs.iter().zip(&plain.signs).filter(|(a, b)| (a.1, a.2) != (b.1, b.2)).count();
     assert_eq!(recoloured, inked, "each inked sign, and no other, has other colours on Potato");

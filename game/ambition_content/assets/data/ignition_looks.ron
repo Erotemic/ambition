@@ -87,14 +87,21 @@
         // `docks_ship`): the baskets on her far wing, then her troughs, and
         // the baskets on her near wing.
         "port_sky_ship": (look: Some("ship_basket"), regions: Beds([
-            (at: (0.251, 0.108), width: 0.022, size: 0.40),
-            (at: (0.226, 0.231), width: 0.022, size: 0.37),
-            (at: (0.247, 0.349), width: 0.022, size: 0.34),
-            (at: (0.286, 0.448), width: 0.022, size: 0.31),
-            (at: (0.132, 0.925), width: 0.116, size: 0.18),
-            (at: (0.278, 0.925), width: 0.116, size: 0.18),
-            (at: (0.626, 0.925), width: 0.063, size: 0.18),
-            (at: (0.733, 0.925), width: 0.093, size: 0.18),
+            (at: (0.251, 0.018), width: 0.022, size: 0.40),
+            (at: (0.226, 0.153), width: 0.022, size: 0.37),
+            (at: (0.247, 0.284), width: 0.022, size: 0.34),
+            (at: (0.286, 0.392), width: 0.022, size: 0.31),
+            (at: (0.132, 0.918), width: 0.116, size: 0.18),
+            (at: (0.278, 0.918), width: 0.116, size: 0.18),
+            (at: (0.626, 0.918), width: 0.063, size: 0.18),
+            (at: (0.733, 0.918), width: 0.093, size: 0.18),
+        ])),
+        // The baskets on the wing of the cove's sky lookout.
+        "sky_lookout_deck": (look: Some("ship_basket"), regions: Beds([
+            (at: (0.153, 0.048), width: 0.037, size: 0.85),
+            (at: (0.087, 0.219), width: 0.037, size: 0.80),
+            (at: (0.131, 0.387), width: 0.037, size: 0.75),
+            (at: (0.205, 0.510), width: 0.037, size: 0.65),
         ])),
         "port_sky_ship_near": (look: Some("ship_basket"), regions: Beds([
             (at: (0.262, 0.760), width: 0.030, size: 0.42),

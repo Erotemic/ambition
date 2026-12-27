@@ -6,4 +6,9 @@
     "pass_lookout": (),
     "pass_falls": (),
     "pass_scoreboard": (),
+    // Behind its falls, and the stump where that comes out.
+    "grotto_cave": (),
+    "grotto_curtain": (),
+    "grotto_lost_property": (),
+    "forest_hollow_stump": (),
 }

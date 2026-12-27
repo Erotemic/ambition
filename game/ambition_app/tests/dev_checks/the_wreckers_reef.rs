@@ -37,6 +37,39 @@ fn the_lighthouse_point_lies_east_of_the_reef() {
     go(&mut app, "pirate_lighthouse_point", Some("reef_east"));
 }
 
+/// The point's route, with the base kit: over the gap in the rock, down to the
+/// wreckers' landing, up its steps to the oil deck, and up the tower to the
+/// gallery, where the rope takes the wreckers' cloth off the light.
+#[test]
+#[ignore = "dev check: change the Lighthouse Point"]
+fn the_lighthouse_is_uncovered_from_its_gallery() {
+    use crate::alices_reading_reaches_bob::tap;
+    use crate::common::walk::{the_base_kit, Keys};
+    use crate::common::world::{clear_the_foes, go_to};
+    use ambition_platformer2d::engine_core as ae;
+    use bevy::prelude::KeyCode;
+
+    let uncovered = |app: &bevy::prelude::App| {
+        app.world()
+            .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+            .data()
+            .flag("pirate_lighthouse_uncovered")
+    };
+    let mut app = a_session_in("pirate_lighthouse_point");
+    the_base_kit(&mut Keys::new(&mut app));
+    clear_the_foes(&mut app);
+    go_to(&mut app, ae::Vec2::new(1300.0, 1048.0), "the wreckers' landing");
+    go_to(&mut app, ae::Vec2::new(1440.0, 808.0), "the oil deck");
+    go_to(&mut app, ae::Vec2::new(1108.0, 376.0), "the rope on the gallery");
+    assert!(!uncovered(&app), "control: the cloth is over the light");
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..30 {
+        app.update();
+    }
+    assert!(uncovered(&app), "the rope takes the cloth off");
+    go(&mut app, "pirate_wreckers_reef", Some("point_west"));
+}
+
 /// The sail loft, in at its door in the net loft on the waterfront: Tamsin
 /// Bolt sews flags to order (`pirate_port.yarn` `pirate_port_bolt`).
 #[test]

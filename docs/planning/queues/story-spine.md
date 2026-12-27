@@ -23,6 +23,8 @@ keep their cursors. A milestone is a declared fact that they share.
 8. **[Repair the days of residents, then use them in more towns](../engine/resident-days-review.md).** (Jon, 2026-12-26.) Some visits
    cannot happen, beds fail after midnight, and most residents stand still. Do
    the steps in order. Read from source; not run.
+9. **[Let any player sit on any chair or couch](../engine/sit-on-any-seat.md).** (Jon, 2026-12-27.) The seat point in the art
+   makes the seat, and the rows in the sheet make a body that can sit. Steps 1 and 2 go together. Step 3 needs the art publisher.
 
 ## Acceptance
 

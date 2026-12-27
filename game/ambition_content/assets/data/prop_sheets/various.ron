@@ -83,6 +83,11 @@
     "allotment_beds": (),
     "rookery_hide": (),
     "point_lighthouse": (),
+    // The wreckers' cloth over its lamp, the beam it shuts, and how they came.
+    "point_light_beam": (),
+    "point_light_cloth": (),
+    "point_landing": (),
+    "point_longboat": (),
     "point_cottage": (),
     "point_cottage_smoke": (),
     "spoke_west": (),

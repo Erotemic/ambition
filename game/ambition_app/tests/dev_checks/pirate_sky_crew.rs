@@ -372,3 +372,17 @@ fn a_raider_s_shark_is_the_protagonist_s_once_the_raider_is_down() {
         "the press did not board the raider's shark"
     );
 }
+
+/// The lookout's way up, with the base kit: the ladder to the captain's perch,
+/// the walk in the rigging, and the crow's nest.
+#[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
+fn the_lookouts_rigging_goes_from_the_deck_to_the_crows_nest() {
+    use crate::common::{walk, world};
+    let mut app = world::a_session_in(ROOM);
+    walk::the_base_kit(&mut walk::Keys::new(&mut app));
+    world::clear_the_foes(&mut app);
+    world::go_to(&mut app, ae::Vec2::new(220.0, 456.0), "the captain's perch");
+    world::go_to(&mut app, ae::Vec2::new(1110.0, 360.0), "the crow's nest");
+    world::go(&mut app, "pirate_cove", None);
+}

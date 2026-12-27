@@ -52,7 +52,7 @@ OVERLAYS = {
                        ("dojo_kata_scroll", 611, 230), ("dojo_corrected_scroll", 1091, 190),
                        *[("dojo_paper_lantern", x - 48, 58) for x in (80, 400, 720, 1200)],
                        ("dojo_feathers", 1108, 570)],
-        "pirate_sky_lookout": [("sky_lookout_deck", 0, 190)],
+        "pirate_sky_lookout": [("sky_lookout_deck", 0, 104)],
     },
     "evil.ldtk": {
         "evil_gate_forest": [("evil_forest_roadside", 430, 260)],

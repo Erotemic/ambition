@@ -13,4 +13,12 @@
     "household_refrigerator": (),
     "household_refrigerator_open": (),
     "household_microwave": (),
+    // The plain beds of the people who lodge where they work.
+    "lodging_cot_canvas": (),
+    "lodging_cot_slate": (),
+    "lodging_cot_rust": (),
+    "lodging_cot_plum": (),
+    "lodging_cot_moss": (),
+    "lodging_futon_indigo": (),
+    "lodging_futon_rose": (),
 }

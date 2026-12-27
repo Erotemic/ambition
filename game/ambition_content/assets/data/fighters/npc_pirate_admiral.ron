@@ -3,6 +3,8 @@
 (
     character: "npc_pirate_admiral",
     knockback_weight: Some(1.15),
+    // What can be hit is his head, chest, hips and shins, wherever the pose puts them.
+    pose_hurtboxes: true,
     // Moves like a heavy who commands rather than chases: slow run, slow drift, falls hard.
     // Shaped like Ultimate's King Dedede at 0.60 strength: each number is Smash's
     // default fighter's, scaled by how that fighter differs from Ultimate's

@@ -38,7 +38,7 @@
 
 use std::collections::HashMap;
 
-use ambition_sprite_fx::planar::{install_planar_mesh_2d, PreparedPlanarMesh};
+use ambition_sprite_fx::planar::{install_planar_material, PreparedPlanarMesh};
 use bevy::asset::embedded_asset;
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
@@ -133,8 +133,7 @@ pub(crate) fn add_portal_glow_material_plugin(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     embedded_asset!(app, "shaders/portal_glow.wgsl");
-    app.add_plugins(Material2dPlugin::<PortalGlowMaterial>::default());
-    install_planar_mesh_2d::<PortalGlowMaterial>(app);
+    install_planar_material::<PortalGlowMaterial>(app);
 }
 
 /// The line of light of one portal, and where its two effects are.

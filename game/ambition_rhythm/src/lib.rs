@@ -158,25 +158,32 @@ impl Plugin for AmbitionRhythmPlugin {
             .insert_resource(recording)
             .insert_resource(HighwayStep(recording.step))
             .insert_resource(Choices::load())
-            .insert_resource(Songs::load().expect("the built-in songs are valid"))
-            .add_systems(
-                Update,
-                (
-                    (close_with_the_route, open_on_arrival, load_the_song).chain(),
-                    // The hands are first: the press that closes a menu is not a note.
-                    (play_the_notes, drive_the_menu, start_the_run, hold_the_record).chain().after(InputSet::Consume),
-                    turn_the_record,
+            .insert_resource(Songs::load().expect("the built-in songs are valid"));
+        bevy_system_sleep::sleep_until(app, &[], the_show_is_on, |app| {
+            app
+                .add_systems(
+                    Update,
+                    (
+                        (close_with_the_route, open_on_arrival, load_the_song).chain(),
+                        // The hands are first: the press that closes a menu is not a note.
+                        (play_the_notes, drive_the_menu, start_the_run, hold_the_record).chain().after(InputSet::Consume),
+                        turn_the_record,
+                    )
+                        .chain()
+                        .before(HighwaySystems::Play),
                 )
-                    .chain()
-                    .before(HighwaySystems::Play),
-            )
-            .add_systems(Update, claim_input.in_set(InputSet::ResolveContext))
-            .add_systems(Update, hear_the_run.after(HighwaySystems::Play).run_if(resource_exists::<Show>))
-            .add_systems(
-                Update,
-                (stage::follow_the_song, hud::show, hud::name_the_lanes.after(stage::follow_the_song)).after(hear_the_run).run_if(resource_exists::<Show>),
-            );
+                .add_systems(Update, claim_input.in_set(InputSet::ResolveContext))
+                .add_systems(Update, hear_the_run.after(HighwaySystems::Play).run_if(resource_exists::<Show>))
+                .add_systems(
+                    Update,
+                    (stage::follow_the_song, hud::show, hud::name_the_lanes.after(stage::follow_the_song)).after(hear_the_run).run_if(resource_exists::<Show>),
+                );
+        });
     }
+}
+
+fn the_show_is_on(world: &World) -> bool {
+    activation(world.get_resource()).is_some() || world.contains_resource::<Show>()
 }
 
 fn activation(router: Option<&ShellRouter>) -> Option<u64> {

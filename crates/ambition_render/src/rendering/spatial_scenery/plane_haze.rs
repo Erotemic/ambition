@@ -8,10 +8,10 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
+use bevy::sprite_render::{AlphaMode2d, Material2d};
 
 use super::DrawnPiece;
-use crate::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use crate::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_platformer2d_world::rooms::SceneryCardSpec;
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug, PartialEq)]
@@ -96,6 +96,5 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "plane_haze.wgsl");
-    app.add_plugins(Material2dPlugin::<PlaneHazeMaterial>::default());
-    install_planar_mesh_2d::<PlaneHazeMaterial>(app);
+    install_planar_material::<PlaneHazeMaterial>(app);
 }

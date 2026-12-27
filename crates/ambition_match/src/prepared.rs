@@ -806,6 +806,10 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
         definition.motion_model = rules
             .seat_body_rules()
             .seat_motion_model(definition.motion_model, effective_movement_tuning);
+        // What can be hit follows the pose of a fighter that asks for it.
+        if definition.body_rig.is_none() {
+            definition.body_rig = definition.fighter_rig.clone();
+        }
         seats.push(PreparedSeat {
             seat: index,
             feature_id: body_id,

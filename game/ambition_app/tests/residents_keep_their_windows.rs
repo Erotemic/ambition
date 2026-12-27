@@ -166,7 +166,7 @@ fn mutton_has_time_at_the_inn_and_goes_home_to_bed() {
 fn asleep(world: &mut World, character: &str) -> bool {
     body_of(world, character).is_some_and(|body| {
         world.get::<FurnitureUse>(body).is_some()
-            && world.get::<Life>(body).and_then(|life| life.claim.as_deref()).is_some_and(|bed| bed.contains("bed"))
+            && world.get::<Life>(body).and_then(|life| life.claim.as_deref()).is_some_and(|bed| ["bed", "cot", "futon"].iter().any(|kind| bed.contains(kind)))
     })
 }
 
@@ -678,6 +678,7 @@ fn the_beds_of_hobford_are_not_empty_at_eleven() {
     sim.step_n(base(), 60);
     for (room, who) in [
         ("hobford_rented_home", "npc_hobford_kit"),
+        ("hobford_rented_home", "npc_hobford_agnes"),
         ("hobford_tailor_home", "npc_hobford_purl"),
         ("millstream_mill", "npc_valley_miller"),
         ("meadow_bothy", "npc_valley_shepherd"),
@@ -693,6 +694,87 @@ fn the_beds_of_hobford_are_not_empty_at_eleven() {
     assert!(awake.is_empty(), "{awake:#?}");
 }
 
+/// The people who are not in bed in their lodging when you come in at each of
+/// `hours`. They have the evening to get there.
+fn out_of_bed(hours: &[f32], lodgings: &[(&str, &[&str])]) -> Vec<String> {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+    let mut awake = Vec::new();
+    let mut sim = boot("hobford_town_office", 21.9);
+    sim.world_mut().insert_resource(DormantJourneyPace(16));
+    while hour(sim.world()) < 22.9 {
+        sim.step_n(base(), 20);
+    }
+    for at in hours {
+        set_hour(sim.world_mut(), *at);
+        sim.step_n(base(), 180);
+        for (room, people) in lodgings {
+            crate::common::world::arrive_in(sim.app_mut(), room);
+            sim.step_n(base(), 60);
+            for who in *people {
+                if !asleep(sim.world_mut(), who) {
+                    awake.push(format!("{room} at {at}: {}", state(sim.world_mut(), who)));
+                }
+            }
+        }
+    }
+    awake
+}
+
+/// Where the people of each town sleep. Hobford has a test of its own.
+const LODGINGS: [(&str, &[&str]); 25] = [
+    ("math_hotel_lobby", &["npc_peggy", "npc_victor"]),
+    ("math_surveyors_office", &["npc_olivia", "npc_leib_knives", "npc_data_lovelace"]),
+    ("frontier_capital_flat_arcade_lodging", &["npc_capital_landlady", "npc_capital_dispatcher", "npc_capital_vendor"]),
+    ("frontier_capital_flat_cliff_block_0_0", &["npc_capital_clothier", "npc_capital_grocer"]),
+    ("frontier_capital_flat_cliff_block_0_1", &["npc_capital_tinsmith"]),
+    ("frontier_capital_flat_cliff_block_0_2", &["npc_capital_shopkeeper"]),
+    ("frontier_capital_flat_cliff_block_1_0", &["npc_capital_salvager"]),
+    ("frontier_capital_flat_ward_1_upper_house", &["npc_capital_bookseller"]),
+    ("frontier_capital_flat_rail_workers_house", &["npc_capital_potter"]),
+    ("pirate_sail_loft", &["npc_port_ines", "npc_port_agnes", "npc_port_bram", "npc_port_brine", "npc_port_tomas"]),
+    ("pirate_port_tavern", &["npc_port_jory"]),
+    ("ninja_village_dojo", &["npc_village_sato", "npc_village_kenji", "npc_village_moriyama", "npc_village_matsuda", "npc_village_daichi", "npc_village_ume"]),
+    ("ninja_village_tea_room", &["npc_village_nagisa"]),
+    ("frontier_livery", &["npc_frontier_clerk", "npc_frontier_foreman", "npc_frontier_crane_driver", "npc_frontier_yardmaster"]),
+    ("frontier_wet_whistle", &["npc_frontier_laundress"]),
+    ("frontier_lie_down_inn", &["npc_frontier_station_agent", "npc_frontier_mechanic"]),
+    ("business_college_lecture_hall", &[
+        "npc_business_barista", "npc_business_dirk_quarterly", "npc_business_solly_darity", "npc_business_records_clerk", "npc_sybil_reception",
+        "npc_sybil_client",
+    ]),
+    ("business_patent_office", &["npc_business_justin_case"]),
+    ("business_pawn_shop", &["npc_business_ward_count"]),
+    ("brackenford_cooperage", &["npc_fantasy_cooper", "gnome_tinker"]),
+    ("brackenford_cottage", &["npc_fantasy_broker", "gnome_forager"]),
+    ("castle_godwin_kitchens", &["npc_castle_dunmore", "npc_evil_mudge"]),
+    ("art_curators_studio", &["npc_art_pablo_peckasso", "npc_art_rob_boss"]),
+    ("magical_pond_cottage", &["npc_frog_fred", "npc_toad_theo"]),
+    ("eureka_observatory", &["npc_science_nikobolt", "npc_science_coulomba"]),
+];
+
+/// All of them are in bed from ten to four.
+fn in_bed_at(hours: &[f32]) {
+    let mut lodgings = LODGINGS.to_vec();
+    lodgings.push(("art_library_of_endings", &["npc_art_edgar_allan_crow"]));
+    let awake = out_of_bed(hours, &lodgings);
+    assert!(awake.is_empty(), "{awake:#?}");
+}
+
+#[test]
+fn the_lodgers_of_each_town_are_in_bed_before_midnight() {
+    in_bed_at(&[22.9, 23.5]);
+}
+
+#[test]
+fn the_lodgers_of_each_town_are_in_bed_after_midnight() {
+    in_bed_at(&[0.5, 1.5]);
+}
+
+#[test]
+fn the_lodgers_of_each_town_are_in_bed_until_four() {
+    in_bed_at(&[2.5, 3.5]);
+}
+
 #[test]
 fn the_streets_of_the_capital_are_empty_at_eleven() {
     let mut out = still_out("frontier_capital_market", 22.5, 23.0, &["npc_capital_vendor"]);
@@ -701,12 +783,22 @@ fn the_streets_of_the_capital_are_empty_at_eleven() {
     assert!(out.is_empty(), "{out:#?}");
 }
 
+/// The residents here who are at work, on their way, or in a seat or a bed.
+fn busy_people(world: &mut World) -> Vec<String> {
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    world
+        .query::<(&CharacterForm, &Life, Option<&PinnedRow>, Option<&FurnitureUse>, &ambition_platformer2d::engine_core::BodyKinematics)>()
+        .iter(world)
+        .filter(|(_, _, row, seat, body)| row.is_some_and(|row| !row.rows.is_empty()) || seat.is_some() || body.vel.x.abs() > 20.0)
+        .map(|(form, ..)| form.id().to_owned())
+        .collect()
+}
+
 /// You come into each of `rooms` at each hour from `from` to `until`. The people
 /// have had the hour before to get there. In two seconds somebody there is at work, on their way, or in a seat or a bed.
 /// Nobody waits for you to come.
 fn busy_before_you_came(from: i32, until: i32, rooms: &[&str]) {
     use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
-    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
     let mut still = Vec::new();
     let mut sim = boot("hobford_town_office", ((from + 23) % 24) as f32);
     // The clock jumps from hour to hour, so the walks out of view are short.
@@ -718,20 +810,17 @@ fn busy_before_you_came(from: i32, until: i32, rooms: &[&str]) {
         for room in rooms {
             crate::common::world::arrive_in(sim.app_mut(), room);
             sim.step_n(base(), 120);
-            let world = sim.world_mut();
-            let mut bodies = world.query::<(
-                &CharacterForm, &Life, Option<&PinnedRow>, Option<&FurnitureUse>, &ambition_platformer2d::engine_core::BodyKinematics,
-            )>();
-            let busy: Vec<&str> = bodies
-                .iter(world)
-                .filter(|(_, _, row, seat, body)| {
-                    row.is_some_and(|row| !row.rows.is_empty()) || seat.is_some() || body.vel.x.abs() > 20.0
-                })
-                .map(|(form, ..)| form.id())
-                .collect();
+            let mut busy = busy_people(sim.world_mut());
+            if busy.is_empty() {
+                // One who comes in at the door in this tick does not move yet.
+                sim.step_n(base(), 30);
+                busy = busy_people(sim.world_mut());
+            }
             println!("{room} at {at}: {busy:?}");
             if busy.is_empty() {
-                let there: Vec<&str> = bodies.iter(world).map(|(form, ..)| form.id()).collect();
+                let world = sim.world_mut();
+                let there: Vec<String> = world.query::<(&CharacterForm, &Life)>().iter(world).map(|(form, _)| form.id().to_owned()).collect();
+                let there: Vec<String> = there.iter().map(|who| state(sim.world_mut(), who)).collect();
                 still.push(format!("{room} at {at}: {there:?} stand still"));
             }
         }
@@ -777,6 +866,21 @@ fn a_room_is_busy_before_you_came_in_the_evening() {
 #[test]
 fn a_room_is_busy_before_you_came_at_night() {
     busy_before_you_came(21, 24, &["hobford_plough", "hobford_forge_home", "meadow_bothy", "pirate_port_tavern", "business_associates_lobby"]);
+}
+
+/// The rooms where people live: supper, the last hour of the evening, and bed.
+#[test]
+fn a_home_is_busy_before_you_came_in_the_evening_and_at_night() {
+    busy_before_you_came(20, 24, &[
+        "frontier_capital_flat_cliff_block_0_0", "frontier_capital_flat_arcade_lodging", "castle_godwin_kitchens", "magical_pond_cottage",
+        "eureka_observatory",
+    ]);
+}
+
+#[test]
+fn hypatia_is_busy_at_the_telescope_before_you_came_at_night() {
+    // She walks the street until nine.
+    busy_before_you_came(21, 24, &["math_observatory"]);
 }
 
 /// The company of the evening: they come in at the door, and they are there.

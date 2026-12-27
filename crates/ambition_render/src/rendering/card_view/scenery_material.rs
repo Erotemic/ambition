@@ -3,7 +3,7 @@
 //! opacity. A multiply alone cannot fade art toward a lighter colour.
 
 use bevy::mesh::MeshVertexBufferLayoutRef;
-use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin};
+use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError};
 use bevy::shader::ShaderRef;
@@ -107,15 +107,9 @@ impl Material for SceneryCoreMaterial {
 
 pub(super) fn install(app: &mut App) {
     bevy::asset::embedded_asset!(app, "scenery_card.wgsl");
-    app.add_plugins(MaterialPlugin::<SceneryCardMaterial>::default());
-    #[cfg(feature = "portal_render")]
-    super::portal_windows::clipping::register_material::<SceneryCardMaterial>(app);
+    super::world_mesh::install_card_material::<SceneryCardMaterial>(app);
     app.init_resource::<SceneryCardMaterials>();
-    super::world_mesh::prepare_card_material_after_image::<SceneryCardMaterial>(app);
-    app.add_plugins(MaterialPlugin::<SceneryCoreMaterial>::default());
-    #[cfg(feature = "portal_render")]
-    super::portal_windows::clipping::register_material::<SceneryCoreMaterial>(app);
-    super::world_mesh::prepare_card_material_after_image::<SceneryCoreMaterial>(app);
+    super::world_mesh::install_card_material::<SceneryCoreMaterial>(app);
 }
 
 /// The materials of the drawn cards, one for each look of a page. A material

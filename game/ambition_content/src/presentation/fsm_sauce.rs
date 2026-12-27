@@ -16,13 +16,13 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{AlphaMode2d, Material2d},
 };
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
 };
-use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use ambition_render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::{BodyOwnedDrawableSync, BodySurfaceOverlay, BossOverlaySet, FeatureVisual, RoomVisual};
 use ambition_sprite_fx::{place_anchored_quad, TextureRegion};
 use ambition_sprite_sheet::boss::{BossAnimator, BossDrawnCell, BossDrawnQuad};
@@ -44,8 +44,7 @@ pub fn install(app: &mut App) {
     if !app.world().contains_resource::<Assets<Mesh>>() {
         return;
     }
-    app.add_plugins(Material2dPlugin::<SauceMaterial>::default());
-    install_planar_mesh_2d::<SauceMaterial>(app);
+    install_planar_material::<SauceMaterial>(app);
     #[cfg(feature = "card_view")]
     if app.get_sub_app(bevy::render::RenderApp).is_some() {
         ambition_render::rendering::card_view::install_card_mesh_material::<SauceMaterial>(app);

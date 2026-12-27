@@ -789,12 +789,12 @@ fn decide(
     // in 3 × 60 s). The way home is still pressed from `Recovery` alone.
     if situation != Situation::Recovery && !view.self_view.on_ground {
         if let Some(lens) = lens() {
-            let flight = lens.best_route(super::recovery::RecoveryQuery {
+            let drifts_home = lens.drifts_home(super::recovery::RecoveryQuery {
                 pos: view.self_view.pos,
                 vel: view.self_view.vel,
                 air_jumps_left: view.self_view.air_jumps_left,
             });
-            if !(flight.regained() && flight.route.is_none()) {
+            if !drifts_home {
                 options.movement = vec![ambition_characters::brain::fighter::options::MoveOption {
                     verb: ambition_characters::brain::fighter::options::MovementVerb::Recover,
                     score: 1.0,

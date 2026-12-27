@@ -146,7 +146,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (37.6, 3.7),
+                                                offset: (53.3, 3.7),
                                                 half_extents: (27.6, 21.2),
                                             ),
                                             damage: 4,
@@ -226,7 +226,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (47.6, 1.2),
+                                                offset: (63.3, 1.2),
                                                 half_extents: (32.6, 23.7),
                                             ),
                                             damage: 7,
@@ -321,7 +321,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (17.5, -35.1),
+                                                offset: (33.2, -35.1),
                                                 half_extents: (27.6, 30.1),
                                             ),
                                             damage: 6,
@@ -400,7 +400,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (37.6, 17.5),
+                                                offset: (53.3, 17.5),
                                                 half_extents: (30.1, 11.3),
                                             ),
                                             damage: 5,
@@ -476,7 +476,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (55.1, -2.6),
+                                                offset: (70.8, -2.6),
                                                 half_extents: (37.6, 27.5),
                                             ),
                                             damage: 17,
@@ -552,7 +552,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (10.0, -42.6),
+                                                offset: (14.0, -42.6),
                                                 half_extents: (30.1, 37.6),
                                             ),
                                             damage: 15,
@@ -781,7 +781,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (40.1, -2.5),
+                                                offset: (55.8, -2.5),
                                                 half_extents: (30.1, 22.6),
                                             ),
                                             damage: 9,
@@ -856,7 +856,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (-42.6, 0.0),
+                                                offset: (-36.0, 0.0),
                                                 half_extents: (30.1, 22.6),
                                             ),
                                             damage: 11,
@@ -931,7 +931,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (2.5, -37.6),
+                                                offset: (8.0, -37.6),
                                                 half_extents: (25.1, 30.1),
                                             ),
                                             damage: 7,
@@ -1036,7 +1036,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (7.5, 35.1),
+                                                offset: (14.0, 35.1),
                                                 half_extents: (25.1, 25.1),
                                             ),
                                             damage: 11,
@@ -1152,7 +1152,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (42.6, -0.1),
+                                                offset: (58.3, -0.1),
                                                 half_extents: (30.1, 25.0),
                                             ),
                                             damage: 9,
@@ -1240,7 +1240,7 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (47.6, -0.1),
+                                                offset: (63.3, -0.1),
                                                 half_extents: (37.6, 25.0),
                                             ),
                                             damage: 9,
@@ -1693,11 +1693,11 @@
                                                 30.0,
                                             ],
                                             "hold_offset": [
-                                                24.3,
+                                                40.0,
                                                 5.6,
                                             ],
                                             "offset": [
-                                                22.4,
+                                                38.1,
                                                 1.9,
                                             ],
                                         }),
@@ -1767,11 +1767,11 @@
                                                 30.0,
                                             ],
                                             "hold_offset": [
-                                                24.3,
+                                                40.0,
                                                 5.6,
                                             ],
                                             "offset": [
-                                                22.4,
+                                                38.1,
                                                 1.9,
                                             ],
                                         }),

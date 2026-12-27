@@ -101,6 +101,13 @@ pub struct SmashFighterFacet {
     /// See `crate::move_damage::move_knockback_over`.
     #[serde(default)]
     pub move_knockback: crate::move_damage::MoveKnockback,
+    /// Does what can be hit follow this fighter's POSE? `true` gives its seat
+    /// the published body rig (`CharacterDefinition::fighter_rig`), whose hurt
+    /// parts lean, lunge and lie down with it. `false` keeps the one box of its
+    /// body. A match only: the same character in a room keeps the box, where
+    /// many bodies are awake and a fight is not as exact (Jon, 2026-12-27).
+    #[serde(default)]
+    pub pose_hurtboxes: bool,
 }
 
 /// The damage scale this capability folds a facet's `move_damage` under. A

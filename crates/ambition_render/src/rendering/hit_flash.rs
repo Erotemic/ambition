@@ -58,7 +58,7 @@ use super::body_image::{BodyImageReader, BodySurfaceOverlay, DirectBodyParts};
 #[cfg(all(not(target_os = "android"), feature = "card_view"))]
 use super::body_image::BodyPartSurface;
 #[cfg(not(target_os = "android"))]
-use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+use super::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
 #[cfg(not(target_os = "android"))]
 use bevy::{
     core_pipeline::core_2d::Transparent2d,
@@ -182,8 +182,7 @@ pub fn add_hit_flash_material_plugin(app: &mut App) {
     {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         bevy::asset::embedded_asset!(app, "hit_flash.wgsl");
-        app.add_plugins(bevy::sprite_render::Material2dPlugin::<HitFlashMaterial>::default());
-        install_planar_mesh_2d::<HitFlashMaterial>(app);
+        install_planar_material::<HitFlashMaterial>(app);
         app.add_systems(Startup, warm_the_flash_material);
         if let Some(render) = app.get_sub_app_mut(RenderApp) {
             render

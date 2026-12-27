@@ -521,7 +521,11 @@ pub fn archetype_split(archetypes: &Archetypes, components: &Components) -> Arch
 /// The registered-system population per schedule, sampled rather than reported
 /// once at startup: schedules gain systems when a session activates, so the
 /// boot-time count is not the count a slow interval ran under.
-pub fn report_schedule_load_census(census: Res<RuntimeCensus>, schedules: Res<Schedules>) {
+pub fn report_schedule_load_census(
+    census: Res<RuntimeCensus>,
+    schedules: Res<Schedules>,
+    sleepers: Option<Res<bevy_system_sleep::Sleepers>>,
+) {
     let Some(at) = census.due() else {
         return;
     };
@@ -546,6 +550,11 @@ pub fn report_schedule_load_census(census: Res<RuntimeCensus>, schedules: Res<Sc
         row.push_str(&format!(" {label}={count}"));
     }
     eprintln!("{row}");
+    if let Some(sleepers) = sleepers {
+        let (awake, features) = sleepers.count();
+        let names: Vec<_> = sleepers.awake().collect();
+        eprintln!("[census] sleepers t={at:.3} features={features} awake={awake} {}", names.join(" "));
+    }
 }
 
 /// Where the run conditions sit, and how many there are.
@@ -934,23 +943,21 @@ pub fn report_entity_populations(
     let Some(at) = census.due() else {
         return;
     };
-    let mut by_component: Vec<(String, usize)> = Vec::new();
-    for archetype in archetypes.iter() {
-        let count = archetype.len() as usize;
-        if count == 0 {
-            continue;
-        }
+    let mut by_id = vec![0usize; components.len()];
+    for archetype in archetypes.iter().filter(|archetype| !archetype.is_empty()) {
         for component_id in archetype.components() {
-            let Some(info) = components.get_info(*component_id) else {
-                continue;
-            };
-            let name = short_type_name(info.name().as_ref());
-            match by_component.iter_mut().find(|(known, _)| *known == name) {
-                Some((_, total)) => *total += count,
-                None => by_component.push((name, count)),
-            }
+            by_id[component_id.index()] += archetype.len() as usize;
         }
     }
+    // Two components can share a short name.
+    let mut by_name = std::collections::HashMap::<String, usize>::new();
+    for info in components.iter_registered() {
+        let count = by_id[info.id().index()];
+        if count > 0 {
+            *by_name.entry(short_type_name(info.name().as_ref())).or_default() += count;
+        }
+    }
+    let mut by_component: Vec<_> = by_name.into_iter().collect();
     by_component.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
     let mut row = format!(
         "[census] populations t={at:.3} entities={} archetypes={}",

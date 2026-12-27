@@ -10,6 +10,8 @@
 //!   train.<platform>.<east|west>.clear`: the way out of the stop at the prop
 //!   is clear for it. It is true from just before the train leaves until it has
 //!   passed.
+//! - `world.flag_set train.<platform>.here`: that platform stands at the prop,
+//!   and does not leave yet. Coal falls into a tender while it is there.
 
 use ambition_platformer2d_world::{collision::MovingPlatformSet, platforms::MovingPlatformState};
 use bevy::prelude::*;
@@ -21,6 +23,9 @@ const AT_THE_STATION: f32 = 2400.0;
 const CLEARS_SECONDS: f64 = 4.5;
 /// The last car has passed the signal this long after the train leaves.
 const PASSED_SECONDS: f64 = 7.0;
+
+/// What a station does to a train that is `here` ends this long before it leaves.
+const DONE_SECONDS: f64 = 1.2;
 
 const OPEN: &str = "{train ";
 
@@ -125,8 +130,17 @@ pub fn write_train_times(rooms: Query<&MovingPlatformSet>, mut signs: Query<(&Tr
 
 /// What a prop at `x` reads of a flag that names a train. `None`: the flag is
 /// not about a train.
-pub(super) fn train_flag<'a>(flag: &str, x: f32, rooms: impl Iterator<Item = &'a MovingPlatformSet>) -> Option<bool> {
-    let (platform, way) = flag.strip_prefix("train.")?.strip_suffix(".clear")?.rsplit_once('.')?;
+pub(super) fn train_flag<'a>(flag: &str, x: f32, mut rooms: impl Iterator<Item = &'a MovingPlatformSet>) -> Option<bool> {
+    let asked = flag.strip_prefix("train.")?;
+    if let Some(platform) = asked.strip_suffix(".here") {
+        let train = rooms.find_map(|set| set.0.iter().find(|train| train.id == platform));
+        return Some(train.is_some_and(|train| {
+            train.last_delta() == ambition_platformer2d_core::Vec2::ZERO
+                && (train.pos.x - x).abs() <= AT_THE_STATION
+                && !train.leaves_in(DONE_SECONDS)
+        }));
+    }
+    let (platform, way) = asked.strip_suffix(".clear")?.rsplit_once('.')?;
     let departure = Departure::new(platform, way)?;
     Some(departure.of(rooms).is_some_and(|train| {
         train.next_departure(x, AT_THE_STATION, departure.way, PASSED_SECONDS).is_some_and(|seconds| seconds <= CLEARS_SECONDS)

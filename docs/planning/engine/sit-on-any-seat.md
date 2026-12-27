@@ -1,8 +1,7 @@
 # Sit on any chair or couch
 
-**Status:** plan, not started. (Jon, 2026-12-27: Scout, or any player, can sit on "pretty much any chair or any couch, as long as
-they're composed with whatever the sit ability is", and it must be composable.) The facts are from source and map data at
-`06502b1931`. Nothing was built or run. A number marked *tune* is a first guess.
+**Status:** steps 1 to 3 are done (2026-12-27); steps 4 and 5 are open. (Jon, 2026-12-27: Scout, or any player, can sit on "pretty much any chair or any couch, as long as
+they're composed with whatever the sit ability is", and it must be composable.) A number marked *tune* is a first guess that nobody has tuned.
 
 ## The rule
 
@@ -21,20 +20,13 @@ catalog field `sits: false` when the first one needs it, and not before.
 
 ## What exists
 
-Beds already work this way: a prop is a bed when its sheet has `pillow`, `foot` and `approach`, and a form can lie down when it has
-the rows. Chairs do not, because of two lists in `npc_lives.ron`:
-
-| Part | Where | State |
-|---|---|---|
-| Sit, settle, stand up, one body to a seat, rewind | `FurnitureUse`, `begin`, `advance`, `press` in `crates/ambition_npc_lives/src/seating.rs` | works for players and residents |
-| The seats | `book.seats` (`seats:` in `npc_lives.ron`) | **a list: 14 seats in 2 rooms** |
-| Who can sit | `book.seated_rows` | **a list of 21 forms.** Each has the value `chair_sit_idle`. Scout is one |
-| The hips on the seat | `Posture::contact`, `FurnitureUse::align` | works from the art |
-| The prompt | `InteractOperation::Sit`, `InteractVariant::Sit` | works |
-| Seat points | `port_tavern_stool`, the pianos and the drum kit | the other chairs have none |
-
-**The seats in the maps:** about 120 chairs, stools, benches and sofas. 37 of them are `port_tavern_stool`, which has its points now, so
-step 1 alone opens at least 23 more seats.
+- A prop is a seat when its sheet has `contact:seat`, and a couch when it has `seat_2` and more: `seat_points` in
+  `crates/ambition_npc_lives/src/seating.rs`. Each place of a couch is its own claim.
+- A driven body can sit when its sheet has a seat landmark in `chair_sit_idle`.
+- The order of the press is in `select_interactions` (`crates/ambition_platformer2d_actor/src/body/interact/selection.rs`).
+- 20 kinds of chair, bench and couch have their points, and the tavern stool. `frontier_field_bench` has none: it is a table with
+  scales and a lamp on it.
+- [How to make a seat](../../authoring/npc-routines.md#make-a-seat).
 
 ## Decisions
 
@@ -50,83 +42,20 @@ step 1 alone opens at least 23 more seats.
 7. **Height.** The drawing may go up as far as the seat needs, and the feet then hang. It may go down by 4 px at the most (*tune*), so that no feet
    go into the floor. A seat that needs more than 10 px down is not offered. A seat higher than the standing body is not offered: this
    leaves out giants' furniture. A listed seat keeps its exact place, so the tables that ship do not change.
-8. **What the press is for,** now that seats are in most rooms. The order in `selection.rs` becomes:
+8. **What the press is for,** now that seats are in most rooms. The order in `selection.rs`:
    1. a listed seat, as now;
    2. a switch or a chest;
    3. a person to talk to or an unlisted seat, whichever is nearer along the floor. On a tie, the person;
    4. a mount, then a door. A door the body stands in still comes before any seat.
 
    A card game starts from a talk with a person at the table (`poker.sit`), so rule 3 decides there. If a stool beside a
-   dealer takes the press where the player stands to talk, give the person the tie up to 16 px (*tune*).
+   dealer takes the press where the player stands to talk, give the person the tie up to 16 px (*tune*). The person has it.
 9. **Leave a seat** with Interact, as now, or by moving or jumping: `advance` already ends the use when the body is not still.
 10. **A seat that is not there is no seat:** test `PropSpec::present_when` against the world flags.
 11. **A seat that is taken:** the checks of `taken`, and also a body in the room that carries `Posed` with its feet within 14 px of the seat
     point. Six passengers on the railway platforms are drawn seated by a pose and hold no claim.
 
-## Steps, one commit each
-
-### 1. A seat point makes a seat
-
-In `seating.rs`:
-
-- Add `seat_points(prop: &PlacedContacts, prop_spec: &PropSpec) -> impl Iterator<Item = (usize, FurniturePlace)>`: read `contact:seat`, then
-  `contact:seat_2` and on until one is missing, 8 at the most. Give `FurniturePlace` a `focus: Option<Vec2>`, and let `begin` call
-  `face_point` only with one.
-- **The slot name** is `bed_slot(..)` for the first seat, so that a resident's claim by name and a player's claim are the same string. The
-  next ones add `#2`, `#3`.
-- **The index in `InteractOperation::Sit(usize)`:** the listed seats first, in the order they have now, and then `8 * prop index + seat number` after
-  them. A room's props do not change while it is live, so each peer and each replay gets the same number. Skip a prop that a listed seat
-  names.
-- `SeatOptions::nearest_seat`: leave out each prop whose box is further than its own size plus 20 px **before** its contacts are read, as for beds.
-  `frontier_belt` has 671 props.
-- For a driven body, use `chair_sit_idle` and not `seated_rows`. `Posture::supported` must ask a chair for all three rows, as it does for a
-  bed. The seat landmark is only in the idle row, so ask for the presence of the other two and not for a landmark in them.
-- Decisions 3 to 7, 10 and 11.
-
-**Tests:** in `seating.rs`, a prop with `seat` and `seat_2` gives two slots, and two bodies take one each. A prop with `present_when` false gives none. A
-seat 12 px too low is not offered. In the app, Scout sits on a `port_tavern_stool` of a room that has no row in `seats`, and stands
-up when the stick moves. `hobford_table_gathering.rs` must pass unchanged.
-
-### 2. The press goes to what the player means
-
-Decision 8, in `selected_for` (`crates/ambition_platformer2d_actor/src/body/interact/selection.rs`). Give `SeatOffer::Sit` the distance along the floor and whether
-the seat is listed. `InteractTargets::chosen` drops the preference that it ranks by: return it too, and compare in the same
-unit (`InteractReach::preference` of the seat's floor point). Change the doc comment there: it says that it is the one
-statement of the order.
-
-**Tests:** a person nearer than the stool gets the press. A stool nearer than the person gets it. A chest beside a stool opens. A player who walks
-up to the dealer of the Wet Whistle still gets the talk that starts the game.
-
-Do steps 1 and 2 in one push, or players will sit down when they mean to talk.
-
-### 3. Points for the chairs and couches
-
-In `tools/ambition_sprite2d_renderer`, `targets/props/`. Use `contacts=(("seat", (x, y)),)` on the `Piece`, in the coordinates of its drawing: the
-middle of the cushion, at the height where the hips rest. `pirate_port_props.py` (`TAVERN_STOOL_SEAT`) is the example. Some modules have their own
-helper (`_piece`, `one`) that must pass `contacts` on. `western_bench` and the sofa are the most use for the work.
-
-| Placed | Kind | Seats | Module |
-|---:|---|---:|---|
-| 13 | `western_bench` | 2 | `frontier_furniture_props.py` |
-| 8, 8, 2 | `math_hotel_desk_chair`, `math_hotel_armchair`, `math_hotel_chair` | 1 | `math_hotel_furniture.py`, `math_hotel_props.py` |
-| 8 | `authority_office_chair` | 1 | `authority_manifest_office_props.py` |
-| 5 | `math_cafe_chair` | 1 | `math_town_interiors.py` |
-| 4 | `business_associates_sofa` | 3 | find it by its prefix: the name is put together |
-| 3 | `orbital_bench` | 3 | `orbital_station.py` |
-| 2, 1 | `pond_cottage_log_seat`, `pond_cottage_armchair` | 1 | `magical_pond_props.py` |
-| 2 | `authority_bench` | 2 | `authority_plaza_props.py` |
-| 2 | `hill_guild_chair` | 1 | `hill_village_props.py` |
-| 2 | `wolfenstein_bench` | 4 | `castle_godwin_dressing.py` |
-| 2, 2 | `automaton_cafe_chair_left`, `_right` | 1, with `front` | `automaton_props.py` |
-| 2 | `springtime_bench` | 3 | `springtime_props.py` |
-| 1 each | `art_directors_chair`, `court_bench` (3), `frontier_field_bench` (3), `history_luanda_chair`, `jean_kitchen_stool`, `jean_parlour_sofa` (3) | 1 | `art_picture_palace_props.py`, `eureka_quad_props.py`, `frontier_field_site_props.py`, `history_central_africa_props.py`, `jean_house_props.py` |
-
-- **Look at the art first:** `ring_seat`, `history_hammock`, `business_patent_bench`, `castle_kitchen_benches`, `orchard_swing_rail`. A hammock is a bed.
-- **Not seats:** the work benches (`western_work_bench`, `hill_receiver_repair_bench`, `eureka_lab_workbench`, `first_lab_workbench`, `workshop_*_bench`).
-- **Jean is a dinosaur,** so her sofa and stool may be too high for Scout (decision 7). Add the points: she can use them.
-- **Chairs that are only a part of a wall picture** cannot be a seat until they are a prop.
-
-Publish the art, take the new pin, and look at Scout on each kind in one picture (a review sheet), not in each room.
+## Steps that are open, one commit each
 
 ### 4. More bodies that can sit
 
@@ -156,7 +85,7 @@ Then remove `seated_rows`: all its values are the same. Its check in the content
 
 ## Done when
 
-- Scout sits on each kind of the table in step 3 that is not too high, and on each place of a couch.
+- Scout sits on each kind of chair that is not too high, and on each place of a couch.
 - Two players share a couch, and neither can take the other's place.
 - A possessed resident with the rows sits. One without them gets no prompt.
 - Nobody sits down when they meant to talk, open or play cards.

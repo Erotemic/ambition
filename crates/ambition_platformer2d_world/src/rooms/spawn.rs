@@ -238,6 +238,14 @@ pub fn body_fits(world: &ae::World, center: ae::Vec2, size: ae::Vec2) -> bool {
     body_clear(world, center, size * 0.5, None)
 }
 
+/// Whether a body of `size` that walks through a door can stand with its
+/// centre at `center`. This is [`body_fits`], but a one-way platform above the
+/// middle of the body does not stop it: the body stands in front of a shelf.
+pub fn body_walks_in(world: &ae::World, center: ae::Vec2, size: ae::Vec2) -> bool {
+    clear_where(world, center, size * 0.5, None, -SPAWN_MARGIN,
+        |block| !(matches!(block.kind, ae::BlockKind::OneWay) && block.aabb.top() < center.y))
+}
+
 pub fn spawn_near_body(
     world: &ae::World,
     reference: ae::Aabb,
@@ -385,14 +393,49 @@ fn body_clear(world: &ae::World, center: ae::Vec2, half: ae::Vec2, line_depth: O
     clear_within(world, center, half, line_depth, -SPAWN_MARGIN)
 }
 
+/// How far a door can lie below the floor in front of it (px): a doorway that
+/// the art draws a little low, or a kerb in front of it.
+const DOOR_SILL: f32 = 16.0;
+
+/// Where a body of `size` stands when it walks through a door that puts its
+/// centre at `center`: there ([`body_walks_in`]), or on the floor that its feet
+/// are in, when that floor is no more than [`DOOR_SILL`] higher.
+pub fn walk_in_place(world: &ae::World, center: ae::Vec2, size: ae::Vec2) -> Option<ae::Vec2> {
+    if body_walks_in(world, center, size) {
+        return Some(center);
+    }
+    let body = ae::Aabb::new(center, size * 0.5);
+    let floor = world
+        .blocks
+        .iter()
+        .filter(|block| ae::collision_semantics::is_support_surface(block.kind) && body.strict_intersects(block.aabb))
+        .map(|block| block.aabb.top())
+        .filter(|top| *top >= body.bottom() - DOOR_SILL)
+        .min_by(f32::total_cmp)?;
+    let lifted = center + ae::Vec2::Y * (floor - body.bottom());
+    body_walks_in(world, lifted, size).then_some(lifted)
+}
+
 /// Whether a body is clear of terrain, and no more than `outside` past the
 /// edges of the room.
 fn clear_within(world: &ae::World, center: ae::Vec2, half: ae::Vec2, line_depth: Option<i8>, outside: f32) -> bool {
+    clear_where(world, center, half, line_depth, outside, |_| true)
+}
+
+/// [`clear_within`], with only the blocks that `counts` accepts.
+fn clear_where(
+    world: &ae::World,
+    center: ae::Vec2,
+    half: ae::Vec2,
+    line_depth: Option<i8>,
+    outside: f32,
+    counts: impl Fn(&ae::Block) -> bool,
+) -> bool {
     let body = ae::Aabb::new(center, (half - ae::Vec2::splat(RESTING_SLACK)).max(ae::Vec2::ZERO));
     if !ae::classify_safety_from_kinematics(
         center, ae::Vec2::ZERO, body, world, outside,
-        |block| ae::collision_semantics::is_support_surface(block.kind)
-            || matches!(block.kind, ae::BlockKind::Hazard | ae::BlockKind::Rebound { .. }),
+        |block| counts(block) && (ae::collision_semantics::is_support_surface(block.kind)
+            || matches!(block.kind, ae::BlockKind::Hazard | ae::BlockKind::Rebound { .. })),
     ).is_safe() || ae::solid_lines::put_out_of_solid_lines(world, body).is_some() {
         return false;
     }
@@ -558,6 +601,31 @@ mod spawn_tests {
         let world = world_with(vec![ae::Block::solid("wall", ae::Vec2::ZERO, ae::Vec2::splat(400.0))]);
         assert_eq!(validated_spawn(&world, world.spawn, ae::Vec2::splat(32.0)), None);
         assert_eq!(validated_spawn(&world, world.spawn, world.size), None);
+    }
+
+    /// A shelf at the height of the head does not close a door. A wall does,
+    /// and so does a platform at the feet.
+    #[test]
+    fn a_body_walks_in_under_a_shelf() {
+        let (center, size) = (ae::Vec2::new(200.0, 200.0), ae::Vec2::new(22.0, 78.0));
+        let at = |block| body_walks_in(&world_with(vec![block]), center, size);
+        let (corner, extent) = (ae::Vec2::new(190.0, 175.0), ae::Vec2::new(80.0, 16.0));
+        assert!(at(ae::Block::one_way("shelf", corner, extent)));
+        assert!(!body_fits(&world_with(vec![ae::Block::one_way("shelf", corner, extent)]), center, size));
+        assert!(!at(ae::Block::solid("wall", corner, extent)));
+        assert!(!at(ae::Block::one_way("step", ae::Vec2::new(190.0, 230.0), extent)));
+    }
+
+    /// A door drawn some pixels low puts the body on the floor in front of it.
+    /// A floor higher than a sill is a wall.
+    #[test]
+    fn a_body_that_walks_in_stands_on_the_floor_at_the_door() {
+        let size = ae::Vec2::new(22.0, 78.0);
+        let floor = |top: f32| world_with(vec![ae::Block::solid("floor", ae::Vec2::new(0.0, top), ae::Vec2::new(400.0, 60.0))]);
+        let center = ae::Vec2::new(200.0, 200.0);
+        assert_eq!(walk_in_place(&floor(239.0), center, size), Some(center));
+        assert_eq!(walk_in_place(&floor(230.0), center, size), Some(ae::Vec2::new(200.0, 191.0)));
+        assert_eq!(walk_in_place(&floor(210.0), center, size), None);
     }
 
     #[test]

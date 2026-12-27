@@ -42,10 +42,24 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   `approach`, `pillow`, and `foot` landmarks. The body needs
   `sleep_start`, `sleep`, and `wake` rows and a head landmark. A sleep
   window can cross midnight. Its end hour limits the sleep duration.
+- A person at work goes round their room. Use
+  `Round([("$counter", "interact"), ("shop_shelf", "idle_back")])`: the places,
+  and the row to play at each. Give two or three places in one room, 80 to 300 px
+  apart. The first is a role or an anchor. The round continues until the
+  window ends and sets no fact. Use only rows that the sheet of the body has.
+- Set `lasts: true` on a `Work` or `Sit` window to continue the activity until
+  the window ends. Without it, the length is the value in `holds`.
 - The start hour is inclusive. The end hour is exclusive. The first
   available window in the list takes priority. Each window can complete
-  once per day. Keep the ID of a published window so saved progress still
-  applies.
+  once per day. A `Sleep` window can open again on the same day. Keep the ID
+  of a published window so saved progress still applies.
+- One hour of the day is 60 seconds of play. Before you give a window its
+  hours, find the length of the walk to it. At 90 px/s a resident walks
+  5,400 px in an hour. A visit that has `requires` also needs the other
+  resident to be at that place in those hours.
+- A room that Scout opens is under way: a resident is at the place that the
+  current hour gives. An hour that changes does not cut a task of half an
+  hour or less.
 - Use `then` for the next destination after success. Use `fallback` if
   the activity is unavailable. Without a fallback, the resident waits
   for conditions to change or for the window to close.
@@ -63,7 +77,14 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   takes time and follows the room connections. The body performs the
   seat, bed, or work action when it is live.
 - The placement must take tasks: its `NpcSpawn`'s `brain_override` is
-  `keeps_to_its_tasks` (a `stand_still` placement plans and never walks).
+  `walks_to_town` (90 px/s) for a resident who goes to other rooms, or
+  `keeps_to_its_tasks` (40 px/s) for one who does not. Use the same preset for
+  `dormant_brain`, or the pace changes at the door. A `stand_still` placement
+  plans and never walks.
+- Give a resident only places that it can walk to. A walking body uses floors,
+  slopes, stairs, hops and drops, and not ladders. An unseen journey reads only
+  the doors, so it crosses a ladder that the live body stands at. It takes the
+  nearest exit to the next room.
 - Name an `activity_rows` key only for a timed verb a window uses as its
   `linger`; any other key refuses the whole content pack at load.
 
@@ -74,8 +95,12 @@ Day 1 is weekday 1. The visitor comes and goes at midnight.
 Do not use a character who has a life here: the life and its look attach to
 each placed body of the character.
 
+Several residents can use one schedule. Bind different places to its roles in
+each life (`shop_with_a_morning_errand` has three shopkeepers).
+
 For conditions or choices that a schedule window cannot express, give the
-resident an HTN `domain`. It uses the same execution and travel systems.
+resident an HTN `domain`. It uses the same execution and travel systems. The
+target of an action can be a role too: `target: Some("$home")`.
 
 ## Give the resident knowledge and relationships
 
@@ -100,6 +125,18 @@ in HTN observations or dialogue. For example:
 Use `resident.witnessed_harm` or `resident.witnessed_death` with the
 victim's character ID. Use `resident.distrusts` with an individual
 reference such as `@initiator` to ask about the current speaker.
+
+## Make a seat
+
+A prop is a seat when its sheet has the point `contact:seat`. Give a couch
+`seat_2`, `seat_3` and so on, one for each person. In the renderer, put them in
+the `contacts` of the prop. `front` tells the sitter where to look. `approach`
+is optional. The rooms need no list: any body whose sheet has `chair_sit_down`,
+`chair_sit_idle` and `chair_stand_up`, and a seat landmark, can sit there.
+
+Name the seat under `seats` only to give it a table. A listed seat takes the
+Interact press before a person who stands near it. Any other seat gives the press
+to a switch, a chest, or a person who is as near.
 
 ## Give seated residents a shared activity
 

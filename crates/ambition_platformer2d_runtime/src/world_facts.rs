@@ -276,6 +276,19 @@ pub(crate) fn jump_clock(
 ) {
     let was = *world.resource::<ambition_time::DayClock>();
     world.insert_resource(next);
+    let skipped = ((f64::from(next.day) - f64::from(was.day.max(1))) * f64::from(cycle.day_length_s)
+        + f64::from(next.seconds) - f64::from(was.seconds)) as f32;
+    let hour_s = cycle.day_length_s / 24.0;
+    if hour_s > 0.0 && skipped >= hour_s {
+        // The hour before the one that the clock comes to.
+        let mut last_hour = next;
+        last_hour.seconds -= hour_s;
+        if last_hour.seconds < 0.0 {
+            last_hour.seconds += cycle.day_length_s;
+            last_hour.day = last_hour.day.saturating_sub(1).max(1);
+        }
+        crate::journey_dormancy::travel_through_a_jump(world, skipped, last_hour);
+    }
     let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
     let written = room.zip(tick).filter(|_| world.contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>());
     if let (Some((room, tick)), Some(mut jumps)) = (written, world.get_resource_mut::<ClockJumpsInRooms>()) {

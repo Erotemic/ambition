@@ -1321,3 +1321,18 @@ Navigation and obstacle queries read the subject's own live room
 step an otherwise self-contained body. Preserve deterministic motion-policy and
 shape assumptions in reachability tests; a new spatial index requires measured
 cost rather than a decomposition target.
+
+## Residents do not climb ladders
+
+The navigation of a walking body has slopes, stairs, hops and drops, and no
+ladder. A resident whose way goes by a ladder stands and waits
+(`ErrandSight::Waiting`), and an unseen one crosses it, because an unseen
+journey reads only the doors. The [review of the days of residents](resident-days-review.md) asked for watches at the gate of Castle
+Godwin. The only way up to the gatehouse is a ladder, so the two watchmen keep
+the porter's desk at its foot.
+
+**To do:** add a ladder leg to `NavLegKind`
+(`crates/ambition_platformer2d_core/src/navigation.rs`), proposed where a
+climbable region joins two surfaces, or a surface and an exit in the floor or the
+ceiling. Then a body that arrives in a shaft must climb out of it. **Test:**
+Osgood walks from the kitchens to the gatehouse and back, in view.

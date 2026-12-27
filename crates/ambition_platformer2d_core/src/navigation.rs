@@ -277,7 +277,11 @@ pub fn follow_leg(leg: &NavLeg, phase: LegPhase, facts: &LegFacts) -> (LegInput,
                         return (LegInput::default(), progress);
                     }
                     let axis = offset.signum() * (offset.abs() / 32.0).clamp(0.3, 1.0);
-                    (LegInput { axis, ..LegInput::default() }, LegProgress::Going(LegPhase::Commit))
+                    // Up the slope with up held, as a player goes up a stair: the
+                    // body takes the flight that goes up where two flights meet,
+                    // and a stair beside a street (`Boarding::Up`).
+                    let up = below(leg.land) < -LAND_TOLERANCE;
+                    (LegInput { axis, up, ..LegInput::default() }, LegProgress::Going(LegPhase::Commit))
                 }
                 NavLegKind::Hop
                 | NavLegKind::DoubleHop

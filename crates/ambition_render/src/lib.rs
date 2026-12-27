@@ -26,6 +26,7 @@ pub mod hud;
 pub mod lines;
 mod attack_marks;
 mod late_mesh_specialization;
+pub mod render_executors;
 /// The presentation face a demo can add. See its module docs.
 pub mod platformer_presentation;
 pub mod quality;

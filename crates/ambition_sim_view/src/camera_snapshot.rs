@@ -1022,6 +1022,65 @@ pub fn resolve_follow_camera_snapshot(
     }
 }
 
+/// What a view of a player who stands still depends on beside the room.
+#[derive(Clone, Copy, Debug)]
+pub struct StillLens {
+    pub base_view: ae::Vec2,
+    pub viewport_px: ae::Vec2,
+    pub aspect_policy: CameraAspectPolicy,
+    pub framing: CameraFramingPreset,
+    pub ease_tuning: CameraEaseTuning,
+    pub reference_frame: CameraReferenceFrame,
+    pub subject_down: Option<ae::Vec2>,
+}
+
+/// The view of a player who stands at `at` in `world`, framed by `zones`: the
+/// game's own rule, with nothing eased. A capture of a fixed place and the room
+/// editor's rectangle are this.
+pub fn still_view(world: &ae::World, zones: &[CameraZoneSpec], at: ae::Vec2, lens: StillLens) -> CameraSnapshot2d {
+    let size = ae::Vec2::new(30.0, 48.0);
+    resolve_follow_camera_snapshot(
+        CameraSnapshotResolveInput {
+            pull: None,
+            policy: None,
+            cutscene: None,
+            world,
+            camera_zones: zones,
+            focus: CameraFocus2d {
+                center_world: at,
+                tick_center_world: at,
+                grounded: true,
+                size,
+                base_size: size,
+                facing: 1.0,
+                velocity_world: ae::Vec2::ZERO,
+                look: 0.0,
+                scale: 1.0,
+            },
+            base_view: lens.base_view,
+            viewport_px: lens.viewport_px,
+            aspect_policy: lens.aspect_policy,
+            framing: lens.framing,
+            overview_scale: 1.0,
+            room_zoom_scale: 1.0,
+            overview_camera: false,
+            snap_camera: true,
+            blink: None,
+            dt: 0.0,
+            mode: CameraSnapshotResolveMode::Instant,
+            extra_clamp_center_world: None,
+            chart_transit: None,
+            must_frame_world: None,
+            view_box: None,
+            ease_tuning: lens.ease_tuning,
+            screen_framing: None,
+            reference_frame: lens.reference_frame,
+            subject_down: lens.subject_down,
+        },
+        None,
+    )
+}
+
 fn smoothstep(u: f32) -> f32 {
     let u = u.clamp(0.0, 1.0);
     u * u * (3.0 - 2.0 * u)

@@ -64,6 +64,8 @@ pub struct EditableMovementTuning {
     pub wall_jump_x: f32,
     pub wall_slide_speed: f32,
     pub wall_climb_speed: f32,
+    /// Up on the stick from which a body on a wall climbs it.
+    pub wall_climb_deadzone: f32,
     pub dash_speed: f32,
     pub dash_time: f32,
     pub dash_cooldown: f32,
@@ -233,6 +235,14 @@ pub struct EditableMovementTuning {
     pub ledge_reach_down: f32,
     pub ledge_reach_out: f32,
     pub ledge_fall_snap_speed: f32,
+    /// How far below a lip the feet may be for a body that moves toward it to
+    /// go over it without a hang. 0 turns the vault off.
+    pub ledge_vault_reach: f32,
+    pub ledge_vault_time: f32,
+    pub ledge_settle_time: f32,
+    pub ledge_act_delay: f32,
+    pub ledge_toward_delay: f32,
+    pub ledge_climb_time: f32,
 }
 
 impl EditableMovementTuning {
@@ -274,6 +284,7 @@ impl EditableMovementTuning {
             wall_jump_x: self.wall_jump_x,
             wall_slide_speed: self.wall_slide_speed,
             wall_climb_speed: self.wall_climb_speed,
+            wall_climb_deadzone: self.wall_climb_deadzone,
             dash_speed: self.dash_speed,
             dash_time: self.dash_time,
             dash_cooldown: self.dash_cooldown,
@@ -381,6 +392,12 @@ impl EditableMovementTuning {
                 reach_down: self.ledge_reach_down,
                 reach_out: self.ledge_reach_out,
                 fall_snap_speed: self.ledge_fall_snap_speed,
+                vault_reach: self.ledge_vault_reach,
+                vault_time: self.ledge_vault_time,
+                settle_time: self.ledge_settle_time,
+                act_delay: self.ledge_act_delay,
+                toward_delay: self.ledge_toward_delay,
+                climb_time: self.ledge_climb_time,
                 ..self.ledge
             },
         }
@@ -408,6 +425,7 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             wall_jump_x: value.wall_jump_x,
             wall_slide_speed: value.wall_slide_speed,
             wall_climb_speed: value.wall_climb_speed,
+            wall_climb_deadzone: value.wall_climb_deadzone,
             dash_speed: value.dash_speed,
             dash_time: value.dash_time,
             dash_cooldown: value.dash_cooldown,
@@ -505,6 +523,12 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             ledge_reach_down: value.ledge.reach_down,
             ledge_reach_out: value.ledge.reach_out,
             ledge_fall_snap_speed: value.ledge.fall_snap_speed,
+            ledge_vault_reach: value.ledge.vault_reach,
+            ledge_vault_time: value.ledge.vault_time,
+            ledge_settle_time: value.ledge.settle_time,
+            ledge_act_delay: value.ledge.act_delay,
+            ledge_toward_delay: value.ledge.toward_delay,
+            ledge_climb_time: value.ledge.climb_time,
         }
     }
 }

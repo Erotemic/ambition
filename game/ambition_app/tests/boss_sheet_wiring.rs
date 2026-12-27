@@ -409,7 +409,7 @@ fn boss_sheets_are_decoded_by_the_first_boss_room_and_not_at_boot() {
         &catalog,
         &asset_server,
         &mut layouts,
-        &ambition_platformer2d::world::rooms::RoomMetadata::default(),
+        None,
         None,
         &Default::default(),
     );

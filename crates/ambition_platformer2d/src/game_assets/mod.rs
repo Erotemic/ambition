@@ -261,7 +261,7 @@ fn bind_game_assets(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sp
         &catalog,
         &asset_server,
         &mut layouts,
-        &room.0,
+        Some(&room.0),
         quality.as_deref().map(|q| &q.budget),
         &prop_sheets,
     );

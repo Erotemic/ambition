@@ -109,6 +109,9 @@ CSV_NAMES = {
     # clock is `CLOCK_PROCESS_CPUTIME_ID` and sums every thread, so the
     # difference goes negative on a parallel phase.
     "phases_cpu": "schedule_phases_cpu.csv",
+    # The time between two main frames: waiting for the render thread, the copy,
+    # and the render thread's own frame.
+    "render_handover": "render_handover.csv",
     "config": "census_config.csv",
     # `perf_probe` windows. The game writes the ranked whole-run tables itself
     # (`alloc_by_span.csv`, `churn_by_site.csv`), so these names must differ.

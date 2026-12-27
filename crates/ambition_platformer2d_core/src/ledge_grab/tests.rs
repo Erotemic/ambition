@@ -185,7 +185,7 @@ fn forgiving_vertical_grab_is_not_precise_for_boost() {
     let contact = probe_ledge_grab_in_frame(player_pos, player_size, -1.0, &world, DOWN, crate::ledge_grab::LedgeReach::CANONICAL)
         .expect("forgiving ledge probe should still catch the player");
     assert!(
-        !classify_ledge_grab_in_frame(player_pos, player_size, contact, DOWN).is_precise(),
+        !classify_ledge_grab_in_frame(player_pos, player_size, contact, DOWN, crate::ledge_grab::LedgeReach::CANONICAL).is_precise(),
         "outer vertical forgiveness should latch but not earn boost precision"
     );
 }
@@ -202,7 +202,7 @@ fn forgiving_horizontal_grab_is_not_precise_for_boost() {
     let contact = probe_ledge_grab_in_frame(player_pos, player_size, -1.0, &world, DOWN, crate::ledge_grab::LedgeReach::CANONICAL)
         .expect("forgiving ledge probe should still catch the player");
     assert!(
-        !classify_ledge_grab_in_frame(player_pos, player_size, contact, DOWN).is_precise(),
+        !classify_ledge_grab_in_frame(player_pos, player_size, contact, DOWN, crate::ledge_grab::LedgeReach::CANONICAL).is_precise(),
         "outer horizontal forgiveness should latch but not earn boost precision"
     );
 }
@@ -337,11 +337,11 @@ fn precise_grab_quality_is_reported_as_an_explicit_state() {
         .expect("forgiving ledge probe should catch");
 
     assert_eq!(
-        classify_ledge_grab_in_frame(precise_pos, player_size, precise_contact, DOWN),
+        classify_ledge_grab_in_frame(precise_pos, player_size, precise_contact, DOWN, crate::ledge_grab::LedgeReach::CANONICAL),
         LedgeGrabQuality::Precise,
     );
     assert_eq!(
-        classify_ledge_grab_in_frame(forgiving_pos, player_size, forgiving_contact, DOWN),
+        classify_ledge_grab_in_frame(forgiving_pos, player_size, forgiving_contact, DOWN, crate::ledge_grab::LedgeReach::CANONICAL),
         LedgeGrabQuality::Forgiving,
     );
 }
@@ -468,6 +468,8 @@ fn make_hanging_player_with_momentum(contact: LedgeContact, momentum: Vec2) -> B
         climb_elapsed: 0.0,
         momentum_at_grab: momentum,
         grab_quality: LedgeGrabQuality::Precise,
+        offset: Vec2::ZERO,
+        queued: None,
     });
     scratch.axis_mut().wall_hold = crate::WallHold::Clinging;
     scratch.wall.on_wall = true;
@@ -1655,7 +1657,7 @@ fn a_ledge_hang_is_carried_by_the_solid_it_is_latched_to() {
     // The block the hang is on is moving → the hang rides it by that velocity.
     let world = world_with(vec![moving_solid("lift", ledge_min, ledge_size, travel)]);
     assert_eq!(
-        ledge_carry_for_frame(&world, contact, body, body_size, down),
+        ledge_carry_for_frame(&world, contact, body, body_size, down, LEDGE_TILT_LIMIT_DEG),
         LedgeCarry::Carry(travel),
         "a hang latched to a moving solid rides it by that solid's own velocity"
     );
@@ -1669,7 +1671,7 @@ fn a_ledge_hang_is_carried_by_the_solid_it_is_latched_to() {
         Vec2::ZERO,
     )]);
     assert_eq!(
-        ledge_carry_for_frame(&still, contact, body, body_size, down),
+        ledge_carry_for_frame(&still, contact, body, body_size, down, LEDGE_TILT_LIMIT_DEG),
         LedgeCarry::Stay,
         "static geometry carries nothing"
     );
@@ -1690,7 +1692,7 @@ fn a_ledge_hang_is_carried_by_the_solid_it_is_latched_to() {
         wall,
     ]);
     assert_eq!(
-        ledge_carry_for_frame(&blocked, contact, body, body_size, down),
+        ledge_carry_for_frame(&blocked, contact, body, body_size, down, LEDGE_TILT_LIMIT_DEG),
         LedgeCarry::KnockOff,
         "a carry into another solid knocks the hang off instead of pushing through it"
     );
@@ -2052,10 +2054,10 @@ fn a_moving_line_carries_its_hanger_and_knocks_it_off_past_the_limit() {
     let body = Aabb::new(contact.anchor, size * 0.5);
     // The line rose 6 this tick and is still level enough: it carries.
     let rose = world_with_line(Vec2::new(100.0, 94.0), 15.0, Vec2::new(0.0, -6.0));
-    assert_eq!(ledge_carry_for_frame(&rose, contact, body, size, DOWN), LedgeCarry::Carry(Vec2::new(0.0, -6.0)));
+    assert_eq!(ledge_carry_for_frame(&rose, contact, body, size, DOWN, LEDGE_TILT_LIMIT_DEG), LedgeCarry::Carry(Vec2::new(0.0, -6.0)));
     // It tilted past the limit: the body falls.
     let tilted = world_with_line(Vec2::new(100.0, 94.0), LEDGE_TILT_LIMIT_DEG + 5.0, Vec2::new(0.0, -6.0));
-    assert_eq!(ledge_carry_for_frame(&tilted, contact, body, size, DOWN), LedgeCarry::KnockOff);
+    assert_eq!(ledge_carry_for_frame(&tilted, contact, body, size, DOWN, LEDGE_TILT_LIMIT_DEG), LedgeCarry::KnockOff);
 }
 
 

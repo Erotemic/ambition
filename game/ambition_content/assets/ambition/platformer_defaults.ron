@@ -103,30 +103,59 @@
             air_guard: true,
             drop_lag: 0.18,
         ),
-        // The adventure's ledge rules (ledge-interaction.md §5). A catch
-        // grants no intangibility here: the ledge is exploration, not a
-        // fighting game's safe point (getup roll and attack keep theirs). No
-        // hang limit. Letting go locks out only THAT ledge until Scout has
-        // left it, so a nearby ledge catches after a short beat. The six-catch
-        // budget, the falling snap and holding down to descend are the
-        // platform fighter's. Starting values: tune them in play.
+        // Walking into a wall with the stick a little up is a walk. A climb
+        // needs the stick clearly up (0.25 lifted Scout off the floor).
+        wall_climb_deadzone: 0.5,
+        // The adventure's ledge rules (ledge-interaction.md §9). A ledge must
+        // not break a run (Jon, 2026-12-27: "I want it to make the motion more
+        // smooth"), so a body that reaches toward a lip VAULTS it, from where
+        // it is and back into its run. It hangs only when it falls fast, or
+        // when the stick lets go. Nothing catches a body that does not reach.
         ledge: (
-            max_grabs: Some(6),
-            hang_limit: 0.0,
-            release_cooldown: 0.1,
-            catch_protection: None,
-            fall_snap: true,
+            // Who is caught.
+            fall_snap: false,
+            fall_snap_speed: 45.0,
+            wait_for_hands: true,
+            grab_intent_deadzone: 0.25,
             descend_suppress: Some(0.35),
-            same_ledge_lockout: true,
-            climb_on_toward: true,
-            mantle: false,
-            getup_protection: 1.0,
             reach_up: 28.0,
             reach_down: 30.0,
             reach_out: 10.0,
-            fall_snap_speed: 45.0,
-            grab_intent_deadzone: 0.25,
+            max_tilt_deg: 20.0,
+            // The vault. 0.24 s ends it at Scout's run speed.
+            vault_reach: 76.0,
+            vault_max_fall: 360.0,
+            vault_time: 0.24,
+            // The hang: no wait before a press answers.
+            settle_time: 0.06,
+            act_delay: 0.0,
+            toward_delay: 0.05,
+            getup_deadzone: 0.4,
+            climb_on_toward: true,
+            mantle: false,
+            hang_limit: 0.0,
+            // The ways out.
+            climb_time: 0.24,
+            roll_time: 0.30,
+            attack_time: 0.30,
+            roll_overshoot: 36.0,
+            jump_into: 0.35,
+            // A catch grants no protection here. The getup roll and attack
+            // keep theirs.
+            catch_protection: None,
+            getup_protection: 1.0,
+            roll_protected: 0.40,
+            attack_protected: 0.15,
+            // Letting go locks out only THAT ledge until Scout has left it.
+            release_cooldown: 0.1,
+            same_ledge_lockout: true,
+            knock_off_cooldown: 0.35,
+            max_grabs: Some(6),
             refresh_on_catch: true,
+            // A catch this close earns the momentum rewards.
+            precise_up: 12.0,
+            precise_down: 18.0,
+            precise_out: 4.0,
         ),
     ),
     // Crushing (docs/systems/collision-geometry-and-secondary-physics.md). Trains and

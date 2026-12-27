@@ -701,24 +701,20 @@ fn the_streets_of_the_capital_are_empty_at_eleven() {
     assert!(out.is_empty(), "{out:#?}");
 }
 
-/// You come into a room of a town in the middle of its day: in two seconds
-/// somebody there is at work, on their way, or in their seat. Nobody waits for
-/// you to come.
-#[test]
-fn a_room_that_you_enter_is_busy_already() {
+/// You come into each of `rooms` at each hour from `from` to `until`. The people
+/// have had the hour before to get there. In two seconds somebody there is at work, on their way, or in a seat or a bed.
+/// Nobody waits for you to come.
+fn busy_before_you_came(from: i32, until: i32, rooms: &[&str]) {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
     use ambition_platformer2d::sprite_sheet::character::PinnedRow;
     let mut still = Vec::new();
-    for (at, rooms) in [
-        (9.5, &["intro_hobford", "hobford_downtown", "hobford_plough", "math_town_street", "frontier_capital_market",
-                "pirate_port_gate_plaza", "ninja_village_street", "business_founders_plaza", "fantasy_brackenford",
-                "art_painters_plaza", "magical_lilypad_dell"][..]),
-        (15.0, &["intro_hobford", "hobford_downtown", "hobford_gate_goods", "math_town_street", "frontier_capital_salvage",
-                 "pirate_port_docks", "ninja_village_gate_shrine", "business_exchange_street", "frontier_clinker_row"][..]),
-        (20.0, &["hobford_plough", "frontier_wet_whistle", "pirate_port_tavern", "ninja_village_tea_room",
-                 "business_college_lecture_hall", "brackenford_inn", "art_curators_studio"][..]),
-    ] {
-        let mut sim = boot("hobford_town_office", at);
-        sim.step_n(base(), 30);
+    let mut sim = boot("hobford_town_office", ((from + 23) % 24) as f32);
+    // The clock jumps from hour to hour, so the walks out of view are short.
+    sim.world_mut().insert_resource(DormantJourneyPace(32));
+    sim.step_n(base(), 900);
+    for at in from..until {
+        set_hour(sim.world_mut(), at as f32 + 0.05);
+        sim.step_n(base(), 180);
         for room in rooms {
             crate::common::world::arrive_in(sim.app_mut(), room);
             sim.step_n(base(), 120);
@@ -735,11 +731,52 @@ fn a_room_that_you_enter_is_busy_already() {
                 .collect();
             println!("{room} at {at}: {busy:?}");
             if busy.is_empty() {
-                still.push(format!("{room} at {at}"));
+                let there: Vec<&str> = bodies.iter(world).map(|(form, ..)| form.id()).collect();
+                still.push(format!("{room} at {at}: {there:?} stand still"));
             }
         }
     }
     assert!(still.is_empty(), "nobody is busy in {still:#?}");
+}
+
+#[test]
+fn a_room_is_busy_before_you_came_in_the_small_hours() {
+    busy_before_you_came(0, 5, &["hobford_rented_home", "hobford_forge_home", "meadow_bothy", "business_associates_lobby"]);
+}
+
+#[test]
+fn a_room_is_busy_before_you_came_early_in_the_morning() {
+    busy_before_you_came(5, 8, &["frontier_capital_market", "business_associates_lobby", "pirate_port_tavern", "brackenford_inn", "hobford_plough"]);
+}
+
+const DAY_ROOMS: [&str; 9] = [
+    "intro_hobford", "math_town_street", "frontier_capital_market", "pirate_port_gate_plaza", "ninja_village_street",
+    "business_founders_plaza", "fantasy_brackenford", "art_painters_plaza", "magical_lilypad_dell",
+];
+
+#[test]
+fn a_room_is_busy_before_you_came_in_the_morning() {
+    busy_before_you_came(8, 12, &DAY_ROOMS);
+}
+
+#[test]
+fn a_room_is_busy_before_you_came_in_the_afternoon() {
+    // Rima has the stall alone, and from one to three she is out with the bread.
+    let rooms: Vec<&str> = DAY_ROOMS.into_iter().filter(|room| *room != "frontier_capital_market").chain(["frontier_capital_salvage"]).collect();
+    busy_before_you_came(12, 17, &rooms);
+}
+
+#[test]
+fn a_room_is_busy_before_you_came_in_the_evening() {
+    busy_before_you_came(17, 21, &[
+        "hobford_plough", "frontier_wet_whistle", "pirate_port_tavern", "ninja_village_tea_room", "business_college_lecture_hall",
+        "brackenford_inn",
+    ]);
+}
+
+#[test]
+fn a_room_is_busy_before_you_came_at_night() {
+    busy_before_you_came(21, 24, &["hobford_plough", "hobford_forge_home", "meadow_bothy", "pirate_port_tavern", "business_associates_lobby"]);
 }
 
 /// The company of the evening: they come in at the door, and they are there.

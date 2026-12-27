@@ -228,6 +228,7 @@ snapshot_unit_enum!(crate::ledge_grab::LedgeGetupKind {
     Climb = 0,
     Roll = 1,
     Attack = 2,
+    Vault = 3,
 });
 
 snapshot_unit_enum!(crate::WallHold { None = 0, Clinging = 1, Climbing = 2 });

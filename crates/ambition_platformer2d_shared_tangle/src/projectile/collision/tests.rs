@@ -515,3 +515,25 @@ fn a_shot_born_inside_a_wall_hits_before_it_can_escape() {
         assert_eq!(response.body.pos, before.pos);
     }
 }
+
+/// The charged fireball: after a bounce, rounding leaves the shot a hair inside
+/// the floor it moves away from. It flies on; moving into the floor it expires.
+#[test]
+fn a_bouncing_shot_leaves_the_floor_it_touches() {
+    let world = world_with_block(ae::BlockKind::Solid, ae::Vec2::new(200.0, 210.0), ae::Vec2::new(200.0, 10.0));
+    for (vy, leaves) in [(-240.0, true), (240.0, false)] {
+        let mut shot = falling_shot(ae::Vec2::new(100.0, 0.0), 0);
+        let half = shot.kin.canonical_size.y * 0.5;
+        shot.kin.pos.y = 200.0 - half + 1.0e-3;
+        shot.kin.vel = ae::Vec2::new(300.0, vy);
+        shot.game.world_hit = WorldHitPolicy::Bouncing;
+        let mut after = shot.kin;
+        after.pos += after.vel * 0.016;
+        let contact = query_world_collision(
+            shot.kin, after, shot.game, &world, ae::Vec2::Y, 0.016, 0.0..1.0,
+            ambition_platformer2d_core::LinearTravel::Complete, None,
+        ).unwrap();
+        let outcome = contact.response().unwrap().outcome;
+        assert_eq!(matches!(outcome, WorldHitOutcome::Continue), leaves, "{vy}: {outcome:?}");
+    }
+}

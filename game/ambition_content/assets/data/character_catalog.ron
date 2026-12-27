@@ -1078,7 +1078,33 @@
         "player_robot": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.0, active_s: 0.10, recover_s: 0.18, damage: 1, reach_px: 36.0)),
-            ranged: Some(Bolt(speed: 600.0, damage: 1)),
+            // The fireball as a weapon, for a game that throws it with a move
+            // (`robot_fireball` on a Smash stage). The flight and the looks are
+            // the home fireball's (`fireball` in `room_rules.ron`).
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 360.0,
+                damage: 1,
+                visual: Some("fireball"),
+                flight: Some((
+                    gravity: 1688.0,
+                    bounces: 8,
+                    bounce_on_world_contact: true,
+                    max_lifetime: 1.2,
+                    half_extent: (12.0, 9.0),
+                    boomerang_return_s: None,
+                )),
+                charge: Some((
+                    damage_mult: 3.0,
+                    launch_mult: 2.6,
+                    speed_mult: 1.0,
+                    size_mult: 1.8,
+                    visuals: ["fireball", "fireball_charged", "fireball_overcharged"],
+                )),
+                launch: Some((base: 45.0, growth: 0.45)),
+                refire_s: 0.3,
+                discharge: Some((muzzle: Hand(ahead: 6.0), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
+            ))),
         ),
         // Each creature's own swing, named for the one or two rows that wear it.
         "carl_swipe": (

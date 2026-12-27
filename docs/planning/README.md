@@ -312,6 +312,7 @@ links to.
 
 
 - [`engine/asset-preparation-and-residency.md`](engine/asset-preparation-and-residency.md)
+- [`engine/shared-part-paint.md`](engine/shared-part-paint.md)
   — current replacement review: selected rigs, multi-room parallax, readiness
   identity and retirement of derived part answers.
 - [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md)

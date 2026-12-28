@@ -214,20 +214,7 @@ pub fn collect_screen_occupancy(
     }
 }
 
-/// The surface a windowless composition draws to.
-///
-/// A capture tool, an offscreen render, a headless acceptance run: each has a
-/// real pixel rectangle and no `Window`. Without this the layout resolver below
-/// found no primary window and returned, leaving `ResolvedGameplayPresentation`
-/// at its default — so the viewport policy, the reserved surround, the HUD
-/// regions and the on-screen control placement were ALL silently inert.
-///
-/// The capture had simply never told anything how big it was.
-///
-/// a window, when there is one, still wins. This is the fallback for
-/// compositions that have no window at all, not an override.
-#[derive(Resource, Debug, Clone, Copy, PartialEq)]
-pub struct HeadlessDisplaySurface(pub ae::Vec2);
+pub use ambition_platformer2d_shared_tangle::gameplay_presentation::HeadlessDisplaySurface;
 
 /// Resolve this frame's layout from the window (or the declared headless
 /// surface), the safe area, the active profile, and the collected occupancy.

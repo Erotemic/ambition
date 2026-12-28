@@ -1,6 +1,6 @@
 # Agent 4: tables and bands
 
-**In hand:** nothing in item 8; its next step is `hud`, and it is free (2026-12-28). Item 6 and a listen to the rain need people.
+**In hand:** item 8 (toothbrush session, sub-agent, 2026-12-28): `hud`, `panels` and `looks`, then the rest of lane B. Item 6 and a listen to the rain need people.
 
 **Result:** Scout can sit in with a band, play poker, and play War. A second
 player can join. The world goes on around them.

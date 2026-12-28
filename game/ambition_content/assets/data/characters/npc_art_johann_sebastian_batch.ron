@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("punched_roll"),
             tags: ["townsfolk", "art", "music", "peaceful"],
             barks: (
                 on_hit: ["An interruption! Now the whole batch must run again.", "That note was not in the subject."],

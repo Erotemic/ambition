@@ -32,7 +32,7 @@ with the 2.5D view; another build offers no instrument.
 8. **[The architecture review](../engine/architecture-review-2026-12-27.md#lane-b-scripts), lane B: what scripts cannot do.** (Jon, 2026-12-27.)
    It is here because this queue has room. Start with R1 (a script gives a sound and a camera shake in each phase), R2 (a script can ask a
    condition) and the first step of R3 (a move can call a script). Then R4 (an enemy script can jump, use its moves and see walls).
-   R8 waits for a word from Jon.
+   Jon said yes to R8 on 2026-12-27.
 
 ## Rules for a shared song (Jon, 2026-12-22)
 

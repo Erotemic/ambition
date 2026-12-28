@@ -376,6 +376,9 @@ OPTIONAL_LEVEL_FIELDS = (
     "fight_music_track",
     "ambient_profile",
     "visual_theme",
+    # `auto`, `only` or `under`: when painted tiles take the place of the
+    # default look of the ground (docs/recipes/ldtk-authoring.md).
+    "painted_ground",
     # The room's visual profile and its parallax stack (`RoomVisualProfile`,
     # docs/systems/camera-and-visual-profiles.md).
     "visual_profile",

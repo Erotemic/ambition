@@ -39,6 +39,7 @@ fn project_with_one_switch(on_activate: Option<&str>) -> LdtkProject {
         fields.push(field(ON_ACTIVATE_FIELD, on_activate));
     }
     LdtkProject {
+        defs: Default::default(),
         json_version: "1.5.3".into(),
         levels: vec![LdtkLevel {
             identifier: "symmetry_room".into(),
@@ -78,7 +79,7 @@ fn project_with_one_switch(on_activate: Option<&str>) -> LdtkProject {
                     },
                 ],
                 int_grid_csv: Vec::new(),
-                grid_tiles: Vec::new(),
+                ..Default::default()
             }],
         }],
     }

@@ -4,7 +4,7 @@ use super::sheets::CharacterSheetSpec;
 
 /// How a body holds itself while people talk. It decides how the body turns to
 /// a partner and which row speaks; it never decides whether the body takes part.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum Posture {
     Standing,
     Seated,

@@ -39,6 +39,24 @@ pub struct ShellLauncherPresentation {
     /// Selecting it emits `ShellCommand::ExitProcess`; the host acts on the
     /// resulting `ShellEvent::ExitRequested`.
     pub exit_label: Option<String>,
+    /// The name of the tab with the rows.
+    pub home_tab: String,
+    /// What each row says in place of the game's name: "Play", for a host
+    /// whose heading is the name of its one game.
+    pub row_label: Option<String>,
+}
+
+impl ShellLauncherPresentation {
+    /// The title screen of a host with one game.
+    pub fn of_one_game(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            footer: if cfg!(any(target_os = "android", target_os = "ios")) { "" } else { "Enter plays" }.to_owned(),
+            home_tab: "Play".to_owned(),
+            row_label: Some("Play".to_owned()),
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for ShellLauncherPresentation {
@@ -58,6 +76,8 @@ impl Default for ShellLauncherPresentation {
                 "Arrow keys select · Enter launches"
             }.to_owned(),
             exit_label: Some("Exit".to_owned()),
+            home_tab: LauncherTab::Home.label().to_owned(),
+            row_label: None,
         }
     }
 }

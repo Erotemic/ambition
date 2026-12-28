@@ -17,7 +17,7 @@ directions: documented methods must exist, and public methods must be documented
 | `without_gpu()` | full render graph, no wgpu backend — for CI and display-less boxes |
 | `offscreen()` | full render graph on a real backend, no window — so no `winit` and no app runner, and the caller steps the app itself |
 | `with_game_assets()` | prepare art on a headless host (a window implies it) |
-| `start_at_launcher()` | boot into a launcher over all mounted experiences, not into the first |
+| `start_at_launcher()` | boot into the title screen, a launcher over all mounted games. A window of one described game does so without the call |
 | `rollback(participants)` | compose for rollback, seating `participants` local players — see [Rollback](#rollback) |
 | `profile(profile)` | compose a supported engine profile (`app::profile`, for example `COMBAT_WITHOUT_INVENTORY_BOSS_DIALOGUE`): the engine installs none of the capabilities it omits, fixed-tick or under `rollback`, and a module's content pack that requires one is refused at declaration |
 | `mount(module)` | fold in a `GameModule`; the FIRST mounted owns the host's home |

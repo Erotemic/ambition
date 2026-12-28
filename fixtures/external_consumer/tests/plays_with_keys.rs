@@ -146,3 +146,37 @@ fn the_window_shows_the_standard_health_bar() {
     assert_eq!(health.fill(), Some(1.0), "{health:?}");
     assert!(!readouts.holds(ambition_standard_game::COINS_SLOT));
 }
+
+/// The title screen has the name of the game. Enter plays, and Quit in the
+/// pause menu comes back to it.
+#[test]
+fn enter_on_the_title_plays_and_quit_comes_back_to_it() {
+    use ambition_platformer2d::game_shell::{ShellLauncherPresentation, ShellLauncherState};
+    use ambition_platformer2d::world::rooms::sole_live_room_spec;
+
+    let mut app = outlander::stepped_title_app();
+    let on_title = |app: &App| app.world().resource::<ShellLauncherState>().active;
+    let until = |app: &mut App, what: &str, done: &dyn Fn(&App) -> bool| {
+        let came = (0..600).any(|_| {
+            app.update();
+            done(app)
+        });
+        assert!(came, "{what}");
+    };
+    until(&mut app, "the title is not shown", &on_title);
+    assert_eq!(app.world().resource::<ShellLauncherPresentation>().title, "Outlander");
+    for _ in 0..30 {
+        app.update();
+    }
+    assert!(sole_live_room_spec(app.world()).is_none(), "control: no room is live at the title");
+
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::Enter);
+    app.update();
+    app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(KeyCode::Enter);
+    until(&mut app, "Enter did not start the game", &|app| {
+        !on_title(app) && sole_live_room_spec(app.world()).is_some_and(|room| room.id == outlander::OUTLANDER_ROOM_ID)
+    });
+
+    app.world_mut().write_message(ShellCommand::QuitToHome);
+    until(&mut app, "Quit did not come back to the title", &on_title);
+}

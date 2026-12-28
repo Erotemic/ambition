@@ -873,7 +873,8 @@ pub struct PlatformerApp {
     /// This keeps one composition authority while avoiding a public mode commitment.
     rollback_participants: Option<usize>,
     game_assets: bool,
-    start_at: StartAt,
+    /// What the caller asked for. None: the game says ([`crate::game::OpensOn`]).
+    start_at: Option<StartAt>,
     manifests: Vec<ModuleManifest>,
     draft: ModuleDraft,
     /// The supported profile this game composes, when it leaves capabilities
@@ -1354,6 +1355,13 @@ impl PlatformerApp {
             crate::rollback::start_the_timeline_with_the_session_world(app);
         }
 
+        // A person who opens a window sees the title first. Every other face
+        // opens in the room.
+        let opens_on_title = cfg!(feature = "title_screen")
+            && matches!(face, Face::Windowed { display: Display::Window, .. })
+            && draft.experiences[0].game.as_ref().is_some_and(|game| game.opens_on == crate::game::OpensOn::Title);
+        let start_at = start_at.unwrap_or(if opens_on_title { StartAt::Launcher } else { StartAt::PrimaryGameplay });
+
         // ── The start policy ──
         //
         // Applied AFTER `ShellComposition` rather than instead of it: the
@@ -1516,6 +1524,14 @@ impl PlatformerApp {
                 if !app.is_plugin_added::<crate::render::rendering::debug_viz::DebugVizPlugin>() {
                     app.add_plugins(crate::render::rendering::debug_viz::DebugVizPlugin::default());
                 }
+                #[cfg(feature = "title_screen")]
+                app.add_plugins(crate::title_screen::TitleScreenPlugin);
+                // The title of a host of one game is the game's.
+                if let [only] = draft.experiences.as_slice() {
+                    if let Some(game) = &only.game {
+                        app.insert_resource(crate::game_shell::ShellLauncherPresentation::of_one_game(game.display_title()));
+                    }
+                }
                 #[cfg(feature = "audio")]
                 {
                     // Only a real window opens the sound device of the computer.
@@ -1566,7 +1582,7 @@ impl PlatformerApp {
     /// What a host that ships several games needs, and what `game/ambition_app`
     /// wrote by hand before this existed.
     pub fn start_at_launcher(mut self) -> Self {
-        self.start_at = StartAt::Launcher;
+        self.start_at = Some(StartAt::Launcher);
         self
     }
 
@@ -1641,7 +1657,7 @@ impl PlatformerApp {
             session: SessionMode::FixedStep,
             rollback_participants: None,
             game_assets: false,
-            start_at: StartAt::PrimaryGameplay,
+            start_at: None,
             manifests: Vec::new(),
             draft: ModuleDraft::default(),
             profile: None,
@@ -1825,6 +1841,8 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
     Some(Box::new(move |app: &mut App| {
         // The geometry is of the room that the set activates, so the two cannot
         // name different rooms.
+        let look = &room_set.activation_spec().metadata.visual_profile;
+        let scene = look.backdrop.clone().or_else(|| look.parallax_theme.clone());
         let geometry = crate::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
         let prepared = crate::runtime::PreparedPlatformerSource::new(
             id.clone(),
@@ -1832,15 +1850,20 @@ fn experience_installer(experience: &ExperienceDraft, room_set: RoomSet, standar
             geometry,
             crate::session::StartingCharacter::new(starting_character.clone()),
         );
-        crate::provider::PlatformerExperienceAuthoring::new(
+        let authoring = crate::provider::PlatformerExperienceAuthoring::new(
             id.clone(),
             route.clone(),
             label.clone(),
             description.clone(),
             label.clone(),
             crate::provider::AuthoredCatalogFragments::new(starting_character.clone(), id.clone()),
-        )
-        .with_defense_presentation(
+        );
+        // The title screen shows the scene of the first room.
+        let authoring = match scene.clone() {
+            Some(scene) => authoring.with_launcher_look(scene),
+            None => authoring,
+        };
+        authoring.with_defense_presentation(
             ambition_platformer2d_shared_tangle::gameplay_presentation::DefensePresentationPolicy::shared_iframe_blink(),
         )
         .with_hud(hud)

@@ -30,6 +30,7 @@ pub mod world_flow;
 pub mod prelude;
 pub mod scripted_input;
 pub mod session;
+pub mod title_screen;
 
 /// The platformer experience-provider protocol (authoring identity + the one
 /// shared preparation/activation lifecycle). Lives in

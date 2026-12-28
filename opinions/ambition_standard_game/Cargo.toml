@@ -11,6 +11,7 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
     "audio",
     "basic_shell_presentation",
     "input",
+    "title_screen",
     "visible",
 ] }
 ambition_input_opinions = { path = "../ambition_input_opinions" }

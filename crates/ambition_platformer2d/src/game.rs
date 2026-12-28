@@ -13,6 +13,17 @@ pub struct GameDescription {
     pub start: GameStart,
     /// The folder of the game's own files, which a path names as `game://`.
     pub assets: Option<String>,
+    /// Where a window opens.
+    pub opens_on: OpensOn,
+}
+
+/// What a person sees first in a window. A headless or a stepped app always
+/// opens in the room.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OpensOn {
+    #[default]
+    Title,
+    Room,
 }
 
 /// Where a play of the game begins.
@@ -45,6 +56,12 @@ impl GameDescription {
     /// One kind of item that a new session begins with.
     pub fn start_with(mut self, item: impl Into<String>, count: u32) -> Self {
         self.start.items.push((item.into(), count));
+        self
+    }
+
+    /// Open a window in the first room, with no title screen before it.
+    pub fn opens_in_the_room(mut self) -> Self {
+        self.opens_on = OpensOn::Room;
         self
     }
 

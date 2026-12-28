@@ -305,11 +305,11 @@ fn the_startup_run_in_plays_the_engine_card_then_the_authorship_card() {
         "the first card does not say the host file's `startup.engine_card` ({words:?}), got {:?}",
         segments[0].presentation,
     );
-    let hold = ambition_app::app::title_screen::title_look().engine_card_s;
+    let hold = ambition_app::app::startup_loading::cover_look().engine_card_s;
     assert_eq!(
         segments[0].policy.auto_advance_after,
         Some(std::time::Duration::from_secs_f32(hold)),
-        "the engine card does not hold the title look's `engine_card_s`",
+        "the engine card does not hold the cover look's `engine_card_s`",
     );
 
     let segment = &segments[1];

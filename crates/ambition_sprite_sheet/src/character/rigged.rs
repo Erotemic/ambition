@@ -269,6 +269,13 @@ pub fn is_expression_track(name: &str) -> bool {
     })
 }
 
+/// The feature that an expression track draws: its name without the mood, the
+/// mouth shape and the mirror (`face_mouth__neutral__a~mirror` is `face_mouth`).
+fn face_feature(name: &str) -> &str {
+    let name = name.split('~').next().unwrap_or(name);
+    name.split_once("__").map_or(name, |(feature, _)| feature)
+}
+
 /// Is a track of this name the one a layer row rides
 /// ([`RiggedSpriteAsset::layer_over`]): the head itself, or the skull of a
 /// body that is a head (the Inugami)?
@@ -1222,6 +1229,44 @@ impl RiggedSpriteAsset {
             }
         }
         changed
+    }
+
+    /// Let the face of the draws in `out` speak as frame `index` of `row` does:
+    /// that frame's whole expression, moved with the head to where `out` draws it.
+    ///
+    /// A sheet can draw each mouth on a track of its own
+    /// (`face_mouth__neutral__a`), so a face takes the place of the one of its
+    /// feature ([`face_feature`]), and not only of its own track.
+    ///
+    /// `false`, and `out` as it was, when the two frames draw the head from
+    /// different sides (another part), where the face would not sit on it.
+    pub fn speak_as(&self, row: &str, index: usize, out: &mut Vec<PartDraw>) -> bool {
+        let Some(face) = self.frame(row, index) else { return false };
+        let head = |draws: &[PartDraw]| draws.iter().find(|draw| self.draw_is(draw, TrackRoles::HEAD_PIVOT) && !self.draw_is(draw, TrackRoles::EXPRESSION)).copied();
+        let (Some(from), Some(to)) = (head(face), head(out)) else { return false };
+        if from.part != to.part {
+            return false;
+        }
+        let feature = |draw: &PartDraw| draw.track.and_then(|track| self.tracks.get(usize::from(track))).map(|name| face_feature(name));
+        let turn = to.rotation - from.rotation;
+        let (c, s) = (turn.cos(), turn.sin());
+        let mut spoken: Vec<PartDraw> = face.iter().filter(|draw| self.draw_is(draw, TrackRoles::EXPRESSION)).map(|draw| {
+            let off = draw.at - from.at;
+            PartDraw { at: to.at + Vec2::new(c * off.x - s * off.y, s * off.x + c * off.y), rotation: draw.rotation + turn, ..*draw }
+        }).collect();
+        let mut last = None;
+        for (place, draw) in out.iter_mut().enumerate().filter(|(_, draw)| self.draw_is(draw, TrackRoles::EXPRESSION)) {
+            let same = spoken.iter().position(|new| new.track == draw.track)
+                .or_else(|| spoken.iter().position(|new| feature(new) == feature(draw)));
+            if let Some(same) = same {
+                *draw = spoken.remove(same);
+            }
+            last = Some(place);
+        }
+        // A feature that the face at rest does not draw (an open mouth) goes over it.
+        let over = last.or_else(|| out.iter().position(|draw| *draw == to)).map_or(out.len(), |place| place + 1);
+        out.splice(over..over, spoken);
+        true
     }
 
     /// Draw frame `index` of the layer row `row` over the draws in `out`: a

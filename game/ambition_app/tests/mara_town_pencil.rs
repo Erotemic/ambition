@@ -9,7 +9,7 @@ use crate::alices_reading_reaches_bob::{converse, converse_without_options, the_
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 
 /// Three of Mara Voss live on the street: the clocks, the gears, the pencils.
-const CLOCKS: &str = "npc_mara_voss@620";
+const CLOCKS: &str = "npc_mara_voss@400";
 const GEARS: &str = "npc_mara_voss@2340";
 const PENCILS: &str = "npc_mara_voss@2780";
 const BEHIND_HER_EAR: [&str; 2] = ["What does it say on the side?", "Which Mara?"];

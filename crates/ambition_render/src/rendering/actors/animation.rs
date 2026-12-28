@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use crate::rendering::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
-use ambition_sprite_sheet::character::CharacterAnimator;
+use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator, SocialDraw};
 use super::sheet_frame::{SheetBinding, SheetBindingItem, SheetFrame, SheetFramePublication};
 
 /// How a stance compaction (crouch, crawl, slide, morph) squashes the drawn
@@ -73,6 +73,7 @@ fn apply_character_frame(
     clip: Option<&ambition_sim_view::ClipRequest>,
     conversation_held: bool,
     barking: bool,
+    talk: Option<&ambition_sim_view::talking::TalkPose>,
     dt: f32,
     facing: f32,
     color: Color,
@@ -90,18 +91,25 @@ fn apply_character_frame(
         stance
     };
     let bound = clip.and_then(|request| request.bind_to(&animator.spec));
+    let speech = talk.and_then(|talk| {
+        Some((animator.social_draw(anim, bound.map(|(slot, _)| slot), &talk.act)?, talk.elapsed))
+    });
+    let talk_row = match speech {
+        Some((SocialDraw::Row(slot), elapsed)) if !(barking && animator.spec.maps(CharacterAnim::Bark)) => Some((slot, elapsed)),
+        _ => None,
+    };
     animator.note_idle(anim == ambition_sprite_sheet::character::CharacterAnim::Idle && bound.is_none(), dt);
     let takes_clip = animator.request_actor_pose(
         anim,
-        bound.map(|(slot, _)| slot),
+        talk_row.map(|(slot, _)| slot).or(bound.map(|(slot, _)| slot)),
         conversation_held,
         barking,
     );
-    let owner = bound.filter(|_| takes_clip).map(|(_, owner)| owner);
+    let owner = bound.filter(|_| takes_clip && talk_row.is_none()).map(|(_, owner)| owner);
     let gait = owner.and_then(|owner| owner.gait)
         .filter(|_| animator.showing_clip().is_some_and(|slot| animator.spec.mirror_slot(slot).is_some()));
     animator.note_clip_occurrence(owner.and_then(|owner| owner.occurrence));
-    animator.note_clip_beat(gait.or_else(|| owner.and_then(|owner| owner.beat)));
+    animator.note_clip_beat(gait.or_else(|| owner.and_then(|owner| owner.beat)).or(talk_row.map(|_| anim)));
     let time = owner.and_then(|owner| owner.time);
     match time {
         Some(ambition_sim_view::ClipTime::ActionSeconds(elapsed)) => animator.slave_clip_to_action_time(elapsed),
@@ -111,7 +119,10 @@ fn apply_character_frame(
             animator.slave_clip_to(None);
             animator.loop_clip();
         }
-        None => animator.slave_clip_to(None),
+        None => match talk_row {
+            Some((_, elapsed)) => animator.slave_clip_to_seconds(elapsed, true),
+            None => animator.slave_clip_to(None),
+        },
     }
     // A move whose row is the upper body only: the legs keep their own pose.
     animator.under_clip(owner.and_then(|owner| owner.legs), gait);
@@ -123,6 +134,10 @@ fn apply_character_frame(
     // A sheet drawn from both sides answers the flip with its mirror rows, so
     // the texture is flipped only for a character that is left-right symmetric.
     let flip = animator.face(flip);
+    match speech {
+        Some((SocialDraw::FaceOf(slot), elapsed)) => animator.speak_with(Some(slot), elapsed),
+        _ => animator.speak_with(None, 0.0),
+    }
     let select_page = animator.is_paged();
     let frame = sample_animator_frame(animator, sprite, anchor, dt, flip, stance, color);
     binding.publish(scene, entity, &frame, &mode, select_page);
@@ -267,6 +282,7 @@ pub struct CharacterAnimation;
 /// with the presentation clock and set the sprite frame.
 pub fn animate_player(
     presentation_time: ambition_time::PresentationTime,
+    talking: Option<Res<ambition_sim_view::talking::TalkingBodies>>,
     mut scene: SheetFramePublication,
     mut query: Query<
         (
@@ -307,6 +323,7 @@ pub fn animate_player(
             pose.clip.as_ref(),
             false,
             false,
+            talking.as_deref().and_then(|talking| talking.pose(entity)),
             dt,
             pose.facing,
             Color::WHITE,
@@ -342,6 +359,18 @@ pub fn start_bark_poses(
             if visual.id == *feature_id && message.room.is_none_or(|room| rooms.of(entity) == Some(room)) {
                 commands.entity(entity).try_insert(BarkPose(*seconds));
             }
+        }
+    }
+}
+
+/// The body that a speech bubble names speaks for as long as its text takes.
+pub fn speakers_of_the_bubbles_talk(
+    mut messages: MessageReader<ambition_vfx::VfxInRoom>,
+    mut talking: ResMut<ambition_sim_view::talking::TalkingBodies>,
+) {
+    for message in messages.read() {
+        if let ambition_vfx::VfxMessage::SpeechBubble { speaker: Some(speaker), text, .. } = &message.vfx {
+            talking.says(*speaker, text);
         }
     }
 }
@@ -403,6 +432,7 @@ pub fn animate_characters(
             frame.clip.as_ref(),
             frame.conversation_held,
             barking,
+            frame.talk.as_ref(),
             dt,
             frame.facing,
             Color::srgba(1.0, 1.0, 1.0, frame.opacity),
@@ -463,6 +493,7 @@ pub fn animate_feature_sprites(
             None,
             false,
             false,
+            None,
             dt,
             1.0,
             Color::WHITE,
@@ -533,6 +564,7 @@ pub fn animate_props(
             clip.map(|clip| &clip.0),
             false,
             false,
+            None,
             dt,
             // The authored mirror, as a facing: this tick writes the flip.
             if prop.flip_x { -1.0 } else { 1.0 },

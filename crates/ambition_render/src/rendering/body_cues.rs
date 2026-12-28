@@ -372,6 +372,7 @@ mod tests {
                         passage_look: None,
                         stop: Default::default(),
                         turn: Default::default(),
+                        talk: None,
                     },
                 )
             })

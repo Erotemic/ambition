@@ -169,6 +169,8 @@ pub struct ActorAnimFrame {
     /// The body's last turn on the ground: the player road's rule
     /// ([`crate::TurnClock`]), so a fighter turns as the player does.
     pub turn: crate::TurnClock,
+    /// The body speaks now, and is drawn so in any posture.
+    pub talk: Option<crate::talking::TalkPose>,
 }
 
 /// One owner's part of a [`ClipRequest`]: its rows in preference order (a
@@ -945,6 +947,7 @@ impl ActorAnimIndex {
                 passage_look: None,
                 stop: crate::StopClock::default(),
                 turn: crate::TurnClock::default(),
+                talk: None,
             },
         });
         (&mut self.rows[slot], true)
@@ -1178,6 +1181,7 @@ pub(crate) fn rebuild_actor_anim_index(
     mut index: ResMut<ActorAnimIndex>,
     actors: Query<ActorClipData, (ActorSpriteBody, With<ActorConfig>, With<FeatureId>)>,
     rooms: LiveRooms,
+    talking: Option<Res<crate::talking::TalkingBodies>>,
 ) {
     for (position, a) in actors.iter().enumerate() {
         let Some(slot) = index.slot_at(position, a.body) else { continue; };
@@ -1200,6 +1204,7 @@ pub(crate) fn rebuild_actor_anim_index(
         frame.conversation_held = a.control_holds.is_some_and(|holds| {
             holds.holds(ambition_characters::control::ControlHold::Conversation)
         });
+        frame.talk = talking.as_deref().and_then(|talking| talking.pose(a.body)).cloned();
         frame.pos = a.kin.pos;
         frame.opacity = a.death_beat.map_or(1.0, |beat| beat.opacity());
         frame.gravity_dir = a.frame.map_or(ae::DEFAULT_GRAVITY_DIR, |f| f.down());

@@ -265,6 +265,7 @@ mod hobford_residents_keep_their_days;
 mod mara_town_mayor;
 mod mara_town_pencil;
 mod mara_town_talk_goes_round;
+mod people_who_talk_look_at_each_other;
 mod the_ministry_guards_see_only_ahead;
 mod a_renewing_chest_is_full_after_a_rest;
 mod the_salt_mines_slug_is_its_boss;

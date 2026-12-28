@@ -59,9 +59,13 @@ catalog field `sits: false` when the first one needs it, and not before.
 
 ### 4. More bodies that can sit
 
-- **People made by `chargen`** (395 of them, about 24 can sit): add `extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]` to the character's
-  `.chargen.yaml`. The motion and the landmark exist (`chargen/motion.py`, `chargen/sheets.py`). It costs 24 frames in each sheet, so do not give it to
-  all: begin with the forms that a player can start as or wears in the story, and then a resident who has a chair in the room.
+- **People made by `chargen`:** 30 of about 400 have the rows. To add one: `extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]` in the character's
+  `.chargen.yaml`. It costs 24 frames in each sheet, so give it to a resident who has a chair in the room, and look at the row before you publish.
+- **Long skirts and coats break** when the legs bend: the leg comes out beside the skirt (`valley_innkeeper`, `capital_bookseller`), or the skirt falls into
+  pieces (`dwarf_innkeeper`). Correct the garment in `chargen/draw.py` first. Then give those three the rows, and `dwarf_wayfarer`.
+- **Publish.** On 2026-12-27 the published sheets of the chairs were older than their `contact:seat` points: only the tavern stool and the instruments were seats in the
+  game. Publish the props that have the points, and the six people who got the rows on that day (`dennis_finch`, `gnome`, `hobford_bard_sable`, `capital_landlady`,
+  `capital_shopkeeper`, `hotel_herman_while`).
 - **Characters with a rig of their own:** follow `player_robot_v3_chair.py`, which is about 40 lines, and `pose_landmarks` in `player_robot_v3.py`.
 - No fallback to the crouch for a body with no rows. It would sit badly everywhere, and hide what is missing.
 
@@ -71,7 +75,7 @@ Now a game without residents (Mary-O, Sanic, a game made outside this repo) cann
 to `crates/ambition_platformer2d_actor/src/body/furniture.rs`. Its parts are there already: `prop_contacts`, `VoiceHeld`, `pin_pose`, the selection. The crate
 already depends on `ambition_combat` (the landmarks). No new crate is needed.
 
-- **The engine has** `Posture`, `FurniturePlace`, `FurnitureUse` (room, slot, posture, floor, contact, times), `SeatOptions`, `offer_seats`, `press`, `advance`,
+- **The engine has** `Posture`, `FurniturePlace`, `FurnitureUse` (room, slot, posture, floor, contact, turning, times), its `Stance`, `SeatOptions`, `offer_seats`, `press`, `advance`,
   and the part of `pin_activities` that draws a seated body.
 - **The residents keep** the table and the focus of a listed seat, the gesture, the instrument and its hand point, in a component beside
   `FurnitureUse`. They put their listed seats and their claims into a resource that the engine reads (`ListedSeats`), so the engine names no `Life`.
@@ -79,9 +83,6 @@ already depends on `ambition_combat` (the landmarks). No new crate is needed.
 - `NpcLivesPlugin` no longer adds the seats. The engine's body plugin does, and a game with no seat in its art pays for one query on each tick.
 
 **Test:** a small app with the engine's plugins, one body, one prop with `contact:seat` and no `NpcLivesPlugin`: the body sits and stands.
-
-Then remove `seated_rows`: all its values are the same. Its check in the content schema
-(`game/ambition_content_schemas/src/npc_lives.rs`) goes with it. A resident whose sheet has no rows then fails `supported`, as with a bed today.
 
 ## Done when
 

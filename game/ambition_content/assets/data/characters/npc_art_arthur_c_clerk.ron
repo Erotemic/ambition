@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("toy_satellite"),
             tags: ["townsfolk", "art", "film", "peaceful"],
             barks: (
                 idle: ["Filed under: the future. In triplicate.", "Any sufficiently advanced paperwork is indistinguishable from magic."],

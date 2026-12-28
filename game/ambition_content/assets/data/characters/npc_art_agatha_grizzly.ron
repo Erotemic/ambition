@@ -1,0 +1,23 @@
+(
+    characters: {
+        "npc_art_agatha_grizzly": (
+            display_name: "Agatha Grizzly",
+            // A grizzly bear who suspects everybody in the Stacks; a parody of
+            // Agatha Christie. She was Agatha Christly until 2026-12-28.
+            manifest: "sprites/full/art_agatha_grizzly_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            height_cm: Some(182.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            held_item: Some("magnifying_glass"),
+            tags: ["townsfolk", "art", "stacks", "peaceful"],
+            barks: (
+                idle: ["I suspect you.", "Where were you at half past nine?", "That fish is lying."],
+                hall: ["Everybody in the Stacks has a motive. The bookworm ate the evidence. Twice.", "It is never the red herring. It is always the one who brought you the honey."],
+            ),
+            hall_dialogue_id: Some("hall_npc_art_agatha_grizzly"),
+        ),
+    },
+)

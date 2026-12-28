@@ -48,6 +48,11 @@
     "ear_trumpet": (path: "sprites/full/ear_trumpet_spritesheet.png", size: (27.2, 16.5), grip: Some(0.321)),
     "punched_roll": (path: "sprites/full/punched_roll_spritesheet.png", size: (17.9, 39.8), grip: Some(0.324)),
     "mirror_notebook": (path: "sprites/full/mirror_notebook_spritesheet.png", size: (17.9, 22.3), grip: Some(0.135)),
+    "toy_satellite": (path: "sprites/full/toy_satellite_spritesheet.png", size: (25.7, 27.2), grip: Some(0.245)),
+    "shepherds_crook": (path: "sprites/full/shepherds_crook_spritesheet.png", size: (78.6, 22.3), grip: Some(0.549)),
+    "typed_page": (path: "sprites/full/typed_page_spritesheet.png", size: (15.5, 33.0), grip: Some(0.188)),
+    "film_camera": (path: "sprites/full/film_camera_spritesheet.png", size: (31.5, 40.7), grip: Some(0.369)),
+    "clapperboard": (path: "sprites/full/clapperboard_spritesheet.png", size: (17.9, 50.4), grip: Some(0.027)),
     "cathedral_model": (path: "sprites/full/cathedral_model_spritesheet.png", size: (21.3, 44.6), grip: Some(0.250)),
     // The hat of the mayor of Mara Town, on its way from one head to the next.
     "mayor_top_hat": (path: "sprites/full/mayor_top_hat_in_hand_spritesheet.png", size: (19.3, 25.1), grip: Some(0.156)),

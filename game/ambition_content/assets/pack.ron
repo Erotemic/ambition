@@ -314,7 +314,7 @@
         (path: "data/characters/npc_anne_druid.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_architect.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_armsmith_odile.ron", schema: "character_catalog", version: 2),
-        (path: "data/characters/npc_art_agatha_christly.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_art_agatha_grizzly.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_antoni_gaudy.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_arthur_c_clerk.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_art_curator.ron", schema: "character_catalog", version: 2),

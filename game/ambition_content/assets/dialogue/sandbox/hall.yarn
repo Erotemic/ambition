@@ -3248,13 +3248,13 @@ Edgar Allan Crow: Once upon a midnight dreary... no. Nevermore.
     Edgar Allan Crow: A raven is the better bird for a poem. A crow is the cheaper one. Nevermore will I be a raven.
 ===
 
-title: hall_npc_art_agatha_christly
+title: hall_npc_art_agatha_grizzly
 ---
-Agatha Christly: I suspect you. Where were you at half past nine?
+Agatha Grizzly: I suspect you. Where were you at half past nine?
 -> Who did it?
-    Agatha Christly: Never the red herring. Always the one who brought you the tea.
+    Agatha Grizzly: Never the red herring. Always the one who brought you the honey.
 -> Any evidence?
-    Agatha Christly: The bookworm ate it. Twice. Everybody in the Stacks has a motive.
+    Agatha Grizzly: The bookworm ate it. Twice. Everybody in the Stacks has a motive.
 ===
 
 title: hall_npc_art_the_author
@@ -3350,16 +3350,16 @@ Isaac Azimuth: One: do no harm. Two: obey. Three: keep yourself. Four: I am stil
 title: hall_npc_art_arthur_c_clerk
 ---
 Arthur C. Clerk: Filed under: the future. In triplicate.
--> What's on the string?
+-> What are you holding?
     Arthur C. Clerk: A satellite. I put it in orbit on paper twenty years before anyone put one in the sky. I kept the carbon copy.
--> What was in the cube?
+-> What was in the slab?
     Arthur C. Clerk: I opened its file once. My word. It was full of forms.
 ===
 
 title: hall_npc_art_stanley_cubrick
 ---
 Stanley Cubrick: Take one hundred and twelve. Beautiful. Again.
--> Did the cube answer you?
+-> Did the slab answer you?
     Stanley Cubrick: Not in four million years. I respect that. I am the same on set.
 -> What was MAL like to work with?
     Stanley Cubrick: The only actor who did every take exactly the same. I found it unsettling. I kept all of them.

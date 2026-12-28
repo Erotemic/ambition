@@ -125,7 +125,7 @@ pub(crate) const CAST: &[(&str, &[(&str, usize)])] = &[
     ("art_inkfall_caverns", &[("ink_wisp", 4), ("doodle_imp", 1), ("brush_knight", 1)]),
     (
         "art_story_stacks",
-        &[("bookworm", 3), ("red_herring", 2), ("paper_tiger", 1), ("npc_art_edgar_allan_crow", 1), ("npc_art_agatha_christly", 1)],
+        &[("bookworm", 3), ("red_herring", 2), ("paper_tiger", 1), ("npc_art_edgar_allan_crow", 1), ("npc_art_agatha_grizzly", 1)],
     ),
     ("art_library_of_endings", &[("npc_art_the_author", 1)]),
     ("art_amphitheatre", &[("mime", 1), ("critic", 2), ("stagehand", 1), ("npc_art_will_shakesbeard", 1)]),

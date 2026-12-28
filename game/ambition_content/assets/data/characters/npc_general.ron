@@ -5,7 +5,7 @@
             sprite_tuning: Some((collision_scale: 1.15, frame_sample_inset: 2)),
             display_name: "General Earl",
             cast: (importance: Primary),
-            manifest: "sprites/full/authority_general_spritesheet.ron",
+            manifest: "sprites/full/earl_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             height_cm: Some(180.0),

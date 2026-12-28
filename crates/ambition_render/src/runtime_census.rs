@@ -15,6 +15,9 @@
 //!   resolution, order, render layers, and the view it presents.
 //! - `draws` — sprite / text / mesh population and how much of it is visible.
 //! - `portal` — capture rigs, their budget, and the resolution they capture at.
+//! - `card_area` — how many times over the cards cover the view, and which
+//!   cards cover the most. A blended pixel costs the GPU even where it is clear
+//!   or a nearer card paints over it.
 //! - `render_pass` — Bevy's own render diagnostics, when the backend supplies
 //!   them.
 //!
@@ -612,6 +615,84 @@ fn report_asset_uploads(census: Res<RuntimeCensus>, mut uploads: ResMut<AssetUpl
     uploads.0.clear();
 }
 
+/// How much of the view the cards of each kind cover: `(screens, cards)` by
+/// blend, card and source. It is the area of their bounds: the depth test and
+/// the trim of a mesh can only make it less.
+#[cfg(feature = "card_view")]
+#[derive(Resource, Default)]
+struct CardArea(std::collections::BTreeMap<String, (f32, usize)>);
+
+/// Measure the cards of `M` in the census. Call it where `M` is installed.
+#[cfg(feature = "card_view")]
+pub(crate) fn measure_card_area<M: Material>(app: &mut App) {
+    if RuntimeCensus::from_env().enabled() {
+        app.init_resource::<CardArea>()
+            .add_systems(Last, measure_card_area_of::<M>.before(report_card_area));
+    }
+}
+
+#[cfg(feature = "card_view")]
+fn measure_card_area_of<M: Material>(
+    census: Res<RuntimeCensus>,
+    mut area: ResMut<CardArea>,
+    eyes: Query<(&Camera, &GlobalTransform), With<crate::rendering::card_view::CardViewCamera>>,
+    cards: Query<(
+        &MeshMaterial3d<M>, &GlobalTransform, &bevy::camera::primitives::Aabb, &ViewVisibility, Option<&Name>,
+        Option<&crate::rendering::card_view::CardScope>,
+    )>,
+    materials: Res<Assets<M>>,
+    names: Query<&Name>,
+) {
+    use crate::rendering::card_view::CardScope;
+    if census.due().is_none() {
+        return;
+    }
+    let Some((camera, eye)) = eyes.iter().find(|(camera, _)| camera.is_active) else {
+        return;
+    };
+    for (material, place, bounds, visible, name, scope) in &cards {
+        if !visible.get() {
+            continue;
+        }
+        let mut seen = Rect::EMPTY;
+        for side in [Vec2::new(-1.0, -1.0), Vec2::new(1.0, -1.0), Vec2::new(-1.0, 1.0), Vec2::ONE] {
+            let corner = Vec3::from(bounds.center) + Vec3::from(bounds.half_extents) * side.extend(0.0);
+            if let Some(at) = camera.world_to_ndc(eye, place.transform_point(corner)) {
+                seen = seen.union_point(at.truncate());
+            }
+        }
+        let seen = seen.intersect(Rect::new(-1.0, -1.0, 1.0, 1.0));
+        if seen.is_empty() {
+            continue;
+        }
+        let blended = materials.get(&material.0).is_some_and(|material| material.alpha_mode() == AlphaMode::Blend);
+        let source = match scope {
+            Some(CardScope::Source(source)) => names.get(*source).ok(),
+            _ => None,
+        };
+        let entry = area.0.entry(format!(
+            "{}/{}/{}", if blended { "blend" } else { "solid" },
+            name.map_or("-", Name::as_str), source.map_or("-", Name::as_str),
+        ).replace(' ', "_")).or_default();
+        entry.0 += seen.width() * seen.height() / 4.0;
+        entry.1 += 1;
+    }
+}
+
+#[cfg(feature = "card_view")]
+fn report_card_area(census: Res<RuntimeCensus>, mut area: ResMut<CardArea>) {
+    let Some(at) = census.due() else {
+        return;
+    };
+    let total = |blend: &str| area.0.iter().filter(|(card, _)| card.starts_with(blend)).map(|(_, (screens, _))| screens).sum::<f32>();
+    let (blend, solid) = (total("blend"), total("solid"));
+    let mut rows: Vec<_> = area.0.iter().collect();
+    rows.sort_by(|a, b| b.1.0.total_cmp(&a.1.0));
+    let rows: Vec<String> = rows.iter().take(24).map(|(card, (screens, count))| format!("{card}={screens:.2}x{count}")).collect();
+    eprintln!("[census] card_area t={at:.3} blend={blend:.2} solid={solid:.2} (screens x cards) {}", rows.join(" "));
+    area.0.clear();
+}
+
 /// Offscreen render targets and the memory they hold.
 ///
 /// Growth here across room transitions is a leak that a frame-time graph
@@ -975,6 +1056,8 @@ impl Plugin for PresentationCensusPlugin {
                 ),
             );
             app.init_resource::<AssetUploads>().add_systems(Last, report_asset_uploads);
+            #[cfg(feature = "card_view")]
+            app.init_resource::<CardArea>().add_systems(Last, report_card_area);
             count_uploads::<Mesh>(app);
             count_uploads::<ColorMaterial>(app);
             #[cfg(feature = "portal_render")]

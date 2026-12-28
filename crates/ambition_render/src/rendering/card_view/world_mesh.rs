@@ -212,6 +212,7 @@ where
             );
         prepare_card_material_after_image::<CardMaterial<M>>(app);
         crate::runtime_census::count_uploads::<CardMaterial<M>>(app);
+        crate::runtime_census::measure_card_area::<CardMaterial<M>>(app);
     });
 }
 
@@ -226,6 +227,7 @@ where
         app.add_plugins(MaterialPlugin::<M>::default());
         prepare_card_material_after_image::<M>(app);
         crate::runtime_census::count_uploads::<M>(app);
+        crate::runtime_census::measure_card_area::<M>(app);
     });
 }
 

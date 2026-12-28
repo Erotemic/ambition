@@ -231,6 +231,38 @@ fn carve_one(region: ScreenRect, occluder: ScreenRect, floor: ae::Vec2) -> Scree
         .map_or(region, |(_, carved)| carved)
 }
 
+/// The best rectangle for text in `region` that touches none of `taken`: at least
+/// `least` in size, and then the largest, where width past a comfortable line and
+/// height past a full box count for nothing. The first of two is the higher one.
+pub(crate) fn widest_free_rect(region: ScreenRect, taken: &[ScreenRect], least: ae::Vec2) -> Option<ScreenRect> {
+    const COMFORT: ae::Vec2 = ae::Vec2::new(620.0, 260.0);
+    let edges = |low: f32, high: f32, of: fn(&ScreenRect) -> [f32; 2]| {
+        let mut edges: Vec<f32> = taken.iter().flat_map(of).filter(|edge| *edge > low && *edge < high).chain([low, high]).collect();
+        edges.sort_by(f32::total_cmp);
+        edges
+    };
+    let xs = edges(region.min.x, region.max.x, |rect| [rect.min.x, rect.max.x]);
+    let ys = edges(region.min.y, region.max.y, |rect| [rect.min.y, rect.max.y]);
+    let mut best: Option<(f32, ScreenRect)> = None;
+    for (top, min_y) in ys.iter().enumerate() {
+        for (left, min_x) in xs.iter().enumerate() {
+            for max_y in &ys[top + 1..] {
+                for max_x in &xs[left + 1..] {
+                    let rect = ScreenRect { min: ae::Vec2::new(*min_x, *min_y), max: ae::Vec2::new(*max_x, *max_y) };
+                    if rect.size().cmplt(least).any() || taken.iter().any(|taken| taken.overlaps(rect)) {
+                        continue;
+                    }
+                    let worth = rect.size().min(COMFORT).element_product();
+                    if best.is_none_or(|(most, _)| worth > most) {
+                        best = Some((worth, rect));
+                    }
+                }
+            }
+        }
+    }
+    best.map(|(_, rect)| rect)
+}
+
 /// `region` with one side moved inward by `depth`.
 fn move_side(region: ScreenRect, side: Side, depth: f32) -> ScreenRect {
     let (mut min, mut max) = (region.min, region.max);

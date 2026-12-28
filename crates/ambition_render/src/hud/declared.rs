@@ -544,10 +544,10 @@ pub fn update_declared_hud_gauges(
 pub fn update_declared_hud(
     readouts: Res<HudReadouts>,
     presentation: Option<Res<ResolvedGameplayPresentation>>,
-    mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor)>,
+    mut slots: Query<(&DeclaredHudSlot, &DeclaredHudSpec, &mut Text, &mut TextFont, &mut TextColor, &mut UiTransform)>,
 ) {
     let panel_scale = presentation.map_or(1.0, |presentation| panel_scale(&presentation));
-    for (slot, spec, mut text, mut font, mut color) in &mut slots {
+    for (slot, spec, mut text, mut font, mut color, mut transform) in &mut slots {
         let readout = readouts.get(&slot.0);
         // A results card draws its own words (`results_card`).
         let next = readout
@@ -563,8 +563,8 @@ pub fn update_declared_hud(
         // The punch: a readout that was just hit draws bigger for the same beat
         // as the freeze, because both come from the same number.
         //
-        // The base size comes from the declaration, not the current font, so the
-        // scale does not compound.
+        // The node is scaled and the font keeps its size. Each new font size makes
+        // a glyph atlas that Bevy keeps for the run, and lays the text out again.
         let emphasis = readout
             .and_then(|readout| readout.standing_of())
             .map(|standing| standing.emphasis.clamp(0.0, 1.0))
@@ -572,12 +572,15 @@ pub fn update_declared_hud(
         // A fighter panel scales with the screen, and its percent with it.
         let panelled = readout.is_some_and(|readout| readout.standing_of().is_some());
         let base = slot.1 * if panelled { panel_scale } else { 1.0 };
-        let wanted = base * (1.0 + emphasis * HUD_PUNCH_GAIN);
+        let punch = Vec2::splat(1.0 + emphasis * HUD_PUNCH_GAIN);
+        if transform.scale != punch {
+            transform.scale = punch;
+        }
         // Read-compare-write: a `Mut` deref marks the component changed, so the
         // settled case must not touch it. This pass is the only writer of HUD
         // sizes, so every value is a `Px`.
-        if !matches!(font.font_size, FontSize::Px(px) if (px - wanted).abs() <= 0.01) {
-            font.font_size = FontSize::Px(wanted);
+        if !matches!(font.font_size, FontSize::Px(px) if (px - base).abs() <= 0.01) {
+            font.font_size = FontSize::Px(base);
         }
     }
 }
@@ -1010,27 +1013,34 @@ impl Plugin for DeclaredHudPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ActiveHudDeclaration>()
             .init_resource::<HudReadouts>();
-        app.add_systems(
-            Update,
-            (
-                spawn_declared_hud,
-                update_declared_hud,
-                // Uses this frame's resolved HUD regions, so a profile that reserves
-                // surround gets the readouts there.
-                place_declared_hud.after(
-                    ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
-                ),
-                // After the placer: a gauge follows its slot's position this frame.
-                update_declared_hud_gauges.after(place_declared_hud),
-                // After the placer for the same reason; it also takes the position
-                // back for a panelled slot.
-                update_declared_hud_panels.after(place_declared_hud),
-                update_declared_hud_meters,
-                super::results_card::draw_results_card,
-            )
-                .chain()
-                .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
-        );
+        let mut a_hud_is_drawn = bevy_system_sleep::any::<With<DeclaredHudRoot>>();
+        let in_use = move |world: &World| {
+            world.get_resource::<ActiveHudDeclaration>().is_some_and(|active| !active.slots().is_empty())
+                || a_hud_is_drawn(world)
+        };
+        bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+            app.add_systems(
+                Update,
+                (
+                    spawn_declared_hud,
+                    update_declared_hud,
+                    // Uses this frame's resolved HUD regions, so a profile that reserves
+                    // surround gets the readouts there.
+                    place_declared_hud.after(
+                        ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
+                    ),
+                    // After the placer: a gauge follows its slot's position this frame.
+                    update_declared_hud_gauges.after(place_declared_hud),
+                    // After the placer for the same reason; it also takes the position
+                    // back for a panelled slot.
+                    update_declared_hud_panels.after(place_declared_hud),
+                    update_declared_hud_meters,
+                    super::results_card::draw_results_card,
+                )
+                    .chain()
+                    .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
+            );
+        });
         // Outlives any one session, so returning to the select screen does not
         // decode the portraits again.
         app.init_resource::<RetainedHudImages>();
@@ -1076,26 +1086,18 @@ mod punch_tests {
                     font_size: FontSize::Px(16.0),
                     ..Default::default()
                 },
+                UiTransform::default(),
             ))
             .id();
         for _ in 0..frames {
             app.update();
         }
-        // The assertions compare pixel counts, so unwrap the unit here. This
-        // pass only writes `Px`.
-        match app
-            .world()
-            .get::<TextFont>(node)
-            .expect("still a node")
-            .font_size
-        {
-            FontSize::Px(px) => px,
-            other => panic!("the HUD punch wrote a non-pixel font size: {other:?}"),
-        }
+        // A punch makes no new font size: each one is a glyph atlas for the run.
+        assert_eq!(app.world().get::<TextFont>(node).unwrap().font_size, FontSize::Px(16.0));
+        16.0 * app.world().get::<UiTransform>(node).unwrap().scale.x
     }
 
-    /// The punch must not compound, which is why the node stores its declared
-    /// size.
+    /// The punch must not compound.
     ///
     /// A scale of the current size multiplies every frame. A single-tick test
     /// cannot see that, so this one runs sixty ticks.

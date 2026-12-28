@@ -135,3 +135,39 @@ pub(crate) mod smash_cpus_damage_each_other;
 
 /// Run when you change Surprise Supplies, its loading dock, or Zorlack's talks.
 pub(crate) mod zorlacks_career;
+
+/// Run when you change the rooms of the high country.
+pub(crate) mod the_high_country;
+
+/// Run when you change the rooms of the brine mills.
+pub(crate) mod the_brine_mills;
+
+/// Run when you change the wards of the Western capital.
+pub(crate) mod the_capital_is_a_climb;
+
+/// Run when you change the brine cavern of the salt mine.
+pub(crate) mod the_brine_cavern_is_climbed_by_pogo;
+
+/// Run when you tune Wolfenstein's moves.
+pub(crate) mod the_wolfs_leaps;
+
+/// Run when you change the Inugami's chase or its route.
+pub(crate) mod the_inugami_chase;
+
+/// Run when you change the final boss's fight.
+pub(crate) mod the_final_boss_is_made_to_miss;
+
+/// Run when you change the scenes round the final boss's fight.
+pub(crate) mod the_final_boss_briefs_his_agent;
+
+/// Run when you change the fight on the moving train.
+pub(crate) mod the_fight_on_the_train;
+
+/// Run when you change the Voyage of the Beagle.
+pub(crate) mod the_voyage_of_the_beagle;
+
+/// Run when you change a stretch of the railway or the way through it.
+pub(crate) mod the_western_stretches;
+
+/// Run when you change the days of Hobford in `npc_lives.ron`.
+pub(crate) mod hobfords_days;

@@ -104,7 +104,7 @@ One idea each, taught before it is tested:
 Platforms float: nothing has to hold them up (Jon, 2026-12-22). A pit has a
 live rail in it, so a fall costs a hit and the climb out, and not the chase.
 `check()` in `throne_course.py` refuses a gap over 112 px or a rise over 80 px
-(a running jump carries 150 and rises 88). In `the_inugami_chase` a clean run
+(a running jump carries 150 and rises 88). In `dev_checks::the_inugami_chase` a clean run
 on foot takes 47 s with no bite; a run with two stops of 3 s takes 56 s and
 five bites.
 
@@ -134,12 +134,12 @@ commits no checkpoint, so the Hall's copy starts from the slab.
   scripted boss (`trigger_boss_attack_moves` read a frozen tick as a windup
   given up). It does not now.
 
-`the_wolfs_leaps` in `app_it` fights him for 30 s in each phase: his top speed
+`dev_checks::the_wolfs_leaps` in `app_it` fights him for 30 s in each phase: his top speed
 is 800 px/s, he leaps, and each tell ends in its strike.
 
 ### F5. The test that plays it: built
 
-`the_inugami_chase` in `app_it` runs the castle's route on foot three times:
+`dev_checks::the_inugami_chase` in `app_it` runs the castle's route on foot three times:
 a clean runner (42.5 s, no bite), one who stands still for 3 s two times
 (48.9 s, hurt three times), and one who stops (caught each 1.7 s). Each tick it asserts
 that the head is on its route and that the view shows more ahead than behind.
@@ -203,7 +203,7 @@ with `frame_the_pursuit` in the run: that took the way ahead away.
 glow. Keep four, and keep `SPIRIT_TURN_S`: the fight's clock uses it. The three ring rows read the same constants, so no row jumps to the next. The spirits must still
 read as the reason that he cannot be hurt. Publish the sheet.
 
-**Done when** `the_inugami_chase` also asserts, on the clean run and after the first 2 s of each stretch, that the front 100 px of his head is inside the view;
+**Done when** `dev_checks::the_inugami_chase` also asserts, on the clean run and after the first 2 s of each stretch, that the front 100 px of his head is inside the view;
 its other assertions still pass (more ahead than behind, no bite on a clean run); and the chase is filmed at the player's camera, east, down and west. His eyes and
 jaws must be readable in each film.
 

@@ -226,20 +226,21 @@ The first three pairs in `museum/procession/` are SVG studies of walk
 poses. The sprite renderer's `DrawRecorder` captured the shapes from
 the old Python generators. The fourth pair uses the original SVG art
 of Alice in white and Bob with the wrench. Each SVG identifies its
-source commit. The last pair uses the current Alice and Bob rigs.
+source commit. The last pair is Alice and Bob as they are now (`alice_v3`
+and `bob_v2`). It has no panel for the look just before, which is too near
+to it.
 
 Read the credits from top to bottom. A is Alice and B is Bob. The date
 is the author date of the design commit. The commit author can differ
 from the artist. The subject of `ac2c9c47f` credits GPT-5.6 for the July
 Alice design. The maintainer confirmed that GPT-5.6 also made the July
 Bob design in `38f1fec37`. The last column uses
-the dates of Alice's new body (`0d2b365`) and Bob's three-quarter view
-with field gear (`bc205327`).
+the date on which both were drawn again.
 
 In Smash, select Alice or Bob. Select the portrait on the seat card to
 cycle through the four earlier designs in exhibit order. The museum
-and Smash use the same costumes. They use the current fighter rigs
-and weapons. See `targets/characters/procession_looks.py` and
+and Smash use the same costumes. They use the fighter rigs and weapons
+from before that. See `targets/characters/procession_looks.py` and
 `museum/procession/costumes.py` in the sprite renderer.
 
 To add a picture, select a loop that shows a distinct design. Keep its

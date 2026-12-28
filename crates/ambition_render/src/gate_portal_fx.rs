@@ -98,14 +98,16 @@ impl Plugin for GatePortalFxPlugin {
         app.add_systems(Startup, load_gate_portal_fx_art);
         app.add_systems(Update, prepare_gate_tunnel.before(sync_gate_portal_fx)
             .run_if(resource_exists::<GatePortalFxArt>));
-        app.add_systems(
-            Update,
-            sync_gate_portal_fx
-                .after(crate::rendering::gate_portal_visuals::sync_portal_sprite_animation)
-                .run_if(resource_exists::<GatePortalFxArt>)
-                .run_if(resource_exists::<GatePortalRegistry>)
-                .run_if(resource_exists::<GatePortalPhases>),
-        );
+        bevy_system_sleep::sleep_until(app, &[], crate::rendering::gate_portal_visuals::gates_are_authored, |app| {
+            app.add_systems(
+                Update,
+                sync_gate_portal_fx
+                    .after(crate::rendering::gate_portal_visuals::sync_portal_sprite_animation)
+                    .run_if(resource_exists::<GatePortalFxArt>)
+                    .run_if(resource_exists::<GatePortalRegistry>)
+                    .run_if(resource_exists::<GatePortalPhases>),
+            );
+        });
     }
 }
 

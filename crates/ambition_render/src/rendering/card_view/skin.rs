@@ -10,11 +10,16 @@ use bevy::ecs::query::QueryData;
 use bevy::image::Image;
 use bevy::mesh::MeshTag;
 use bevy::prelude::{
-    Bundle, Color, ColorToComponents, ColorToPacked, DetectChangesMut, LinearRgba, MeshMaterial3d, Srgba,
+    AlphaMode, Bundle, Color, ColorToComponents, ColorToPacked, DetectChangesMut, LinearRgba, MeshMaterial3d, Srgba,
 };
 
 use super::flat_material::CardPaint;
 use super::{sprite_material, CardMeshes, FlatCardMaterial, RecentAsset};
+
+/// The mode of a solid part of a backdrop. The pass of the masks comes after
+/// the opaque one, whose draws have no order of depth: so the ground and the
+/// solid scenery hide the backdrop before the GPU shades it.
+const SOLID_BACKDROP: AlphaMode = AlphaMode::Mask(0.0);
 
 /// The skin of one card. It is a bundle, and [`CardSkinMut::show`] changes it.
 #[derive(Bundle, Clone, Debug, PartialEq)]
@@ -77,6 +82,23 @@ fn exposed_white(exposure: u8) -> Color {
 }
 
 impl CardMeshes {
+    /// The skin of the solid part of a backdrop.
+    pub(super) fn solid_skin(
+        &mut self,
+        texture: &Handle<Image>,
+        color: Color,
+        materials: &mut Assets<FlatCardMaterial>,
+    ) -> CardSkin {
+        let (tint, exposure) = tint_of(color);
+        let material = self.solid_materials.entry((texture.id(), exposure)).or_insert_with(|| {
+            RecentAsset::new(FlatCardMaterial {
+                alpha_mode: SOLID_BACKDROP,
+                ..sprite_material(Some(texture.clone()), exposed_white(exposure))
+            }, materials)
+        }).get();
+        CardSkin { material: MeshMaterial3d(material), tint }
+    }
+
     /// The skin of a card that shows `texture` in `color`.
     pub(super) fn skin(
         &mut self,
@@ -118,17 +140,22 @@ impl CardMeshes {
         CardSkin { material: MeshMaterial3d(material), tint }
     }
 
-    /// The skin of a backdrop panel. A panel with a texel region moves its
+    /// The skin of a backdrop panel, or of its `solid` part. A panel with a texel region moves its
     /// sample on one quad as the view moves, so it has a material of its own.
     pub(super) fn parallax_skin(
         &mut self,
         source: bevy::prelude::Entity,
         panel: &crate::rendering::parallax::ParallaxPanel,
         image_size: bevy::math::Vec2,
+        solid: bool,
         materials: &mut Assets<FlatCardMaterial>,
     ) -> CardSkin {
         let Some(rect) = panel.rect else {
-            return self.skin(&panel.image, panel.color, materials);
+            return if solid {
+                self.solid_skin(&panel.image, panel.color, materials)
+            } else {
+                self.skin(&panel.image, panel.color, materials)
+            };
         };
         let uv = bevy::math::Affine2::from_scale_angle_translation(
             rect.size() / image_size, 0.0, rect.min / image_size,
@@ -136,19 +163,22 @@ impl CardMeshes {
         let (tint, exposure) = tint_of(panel.color);
         let texture = (panel.image != Handle::default()).then_some(&panel.image);
         let color = exposed_white(exposure);
+        let alpha_mode = if solid { SOLID_BACKDROP } else { AlphaMode::Blend };
         let handle = self.tiled_materials.entry(source).or_insert_with(|| {
             let mut material = sprite_material(texture.cloned(), color);
             material.uv_transform = uv;
+            material.alpha_mode = alpha_mode;
             RecentAsset::new(material, materials)
         }).get();
         if materials.get(&handle).is_some_and(|material| {
             material.base_color != color || material.base_color_texture.as_ref() != texture
-                || material.uv_transform != uv
+                || material.uv_transform != uv || material.alpha_mode != alpha_mode
         }) {
             let mut material = materials.get_mut(&handle).unwrap();
             material.base_color = color;
             material.base_color_texture = texture.cloned();
             material.uv_transform = uv;
+            material.alpha_mode = alpha_mode;
         }
         CardSkin { material: MeshMaterial3d(handle), tint }
     }

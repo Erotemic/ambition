@@ -231,11 +231,13 @@ fn voyage(booty: bool) {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the Voyage of the Beagle"]
 fn scout_makes_a_film_and_takes_the_booty() {
     voyage(true);
 }
 
 #[test]
+#[ignore = "dev check: run when you change the Voyage of the Beagle"]
 fn scout_makes_a_film_and_leaves_the_booty() {
     voyage(false);
 }

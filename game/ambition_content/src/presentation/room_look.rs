@@ -67,7 +67,7 @@ use ambition_render::rendering::label_layout::{
     WorldLabel, WorldLabelStyle,
 };
 use ambition_render::rendering::planar_mesh::{install_planar_material, PlanarUnitQuad, PreparedPlanarMesh};
-use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
+use ambition_render::rendering::terrain_skin::{TerrainSkinMesh, SKIN_CHUNK};
 use ambition_render::rendering::{
     apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
     LoadingZoneVisual, ParallaxLayerPlacementSet, ParallaxPanel, ParallaxPresentationSet, PresentedRoomParallax,
@@ -382,7 +382,7 @@ fn show_two_state_skins(
                 }
                 (None, None) => {}
             }
-            true
+            skin_can_show(world, mesh.centre, advance, corrupt)
         } else {
             if let (Some(shaded), Some(two)) = (shaded, two) {
                 commands
@@ -396,6 +396,23 @@ fn show_two_state_skins(
         if *visibility != wanted {
             *visibility = wanted;
         }
+    }
+}
+
+/// Whether a skin of one state shows at a point of its square of the room, in
+/// budget. Away from the front its shader draws nothing on the side of the
+/// other state, so a square that is all there needs no draw.
+fn skin_can_show(world: &ae::World, centre: Vec2, advance: f32, corrupt: bool) -> bool {
+    let front = room_front(world, advance);
+    let normal = Vec2::new(front.z, front.w);
+    let plane = (centre - Vec2::new(front.x, front.y)).dot(normal);
+    // A quad belongs to the square of its middle, and it can reach out of it
+    // by half of its size: no skin quad is larger than half of a square.
+    let reach = SKIN_CHUNK * 0.75 * normal.abs().element_sum();
+    if corrupt {
+        plane + reach >= LOOK_SURELY_CLEAN
+    } else {
+        plane - reach <= LOOK_SURELY_CORRUPT
     }
 }
 
@@ -1622,6 +1639,18 @@ mod tests {
 
     /// The band's bounds are the shader's: a cut narrower than the shader's
     /// band would leave out pixels the overlay draws.
+    #[test]
+    fn a_skin_shows_on_its_side_of_the_front_and_both_show_near_it() {
+        let world = ae::World::new("wide", ae::Vec2::new(8000.0, 1000.0), ae::Vec2::ZERO, Vec::new());
+        let shown = |x: f32, advance: f32| [false, true].map(|corrupt| skin_can_show(&world, Vec2::new(x, 500.0), advance, corrupt));
+        assert_eq!(shown(200.0, 0.0), [true, false], "the clean side");
+        assert_eq!(shown(4000.0, 0.0), [true, true], "the front");
+        assert_eq!(shown(7800.0, 0.0), [false, true], "the corrupted side");
+        let full = full_advance(&world);
+        assert_eq!(shown(4000.0, -full), [true, false], "a pure room");
+        assert_eq!(shown(4000.0, full), [false, true], "a corrupt room");
+    }
+
     #[test]
     fn the_band_bounds_are_the_shaders() {
         let common = include_str!("shaders/room_look_common.wgsl");

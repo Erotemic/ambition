@@ -1,6 +1,6 @@
 # Agent 5: engine and release
 
-**In hand:** item 11, steps 1 and 2 (toothbrush session, sub-agent, 2026-12-27), and the camera editor findings S133, S134, S139 and S140 (toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
+**In hand:** item 11: steps 1 and 2 (toothbrush session, sub-agent, 2026-12-27), and step 3, keys and Exit (toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
 a machine that can make an optimized build.
 
 **Result:** agents can work side by side, and there is always a build of the

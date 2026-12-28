@@ -6,7 +6,7 @@
         // void and full void are her skins).
         "npc_fia_descent_void": (
             display_name: "Fia (Descent Void)",
-            manifest: "sprites/full/fia_descent_void_spritesheet.ron",
+            manifest: "sprites/full/fia_v4_descent_void_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // Scaled up a little beside Scout (Jon, 2026-12-15); still well taller than him.

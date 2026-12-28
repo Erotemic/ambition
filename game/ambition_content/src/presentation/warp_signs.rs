@@ -55,17 +55,15 @@ struct Streak {
 }
 
 pub fn install(app: &mut App) {
-    app.add_systems(
-        Update,
-        (hang_the_signs, pose_the_signs, pose_the_streaks)
-            .chain()
-            .after(ViewCameraSet)
-            .run_if(any_with_component::<EnclosesRider>.or_else(any_with_component::<Sign>).or_else(in_space)),
-    );
-}
-
-fn in_space(rooms: LiveRoomSpecs) -> bool {
-    rooms.live_rooms().any(|(_, definition)| space_at(&rooms.rooms().spec(definition).id).is_some())
+    let mut a_ship_or_a_sign = bevy_system_sleep::any::<Or<(With<EnclosesRider>, With<Sign>)>>();
+    let mut in_space = super::in_a_room(|room| space_at(&room.id).is_some());
+    let in_use = move |world: &World| a_ship_or_a_sign(world) || in_space(world);
+    bevy_system_sleep::sleep_until(app, &[], in_use, |app| {
+        app.add_systems(
+            Update,
+            (hang_the_signs, pose_the_signs, pose_the_streaks).chain().after(ViewCameraSet),
+        );
+    });
 }
 
 fn dice(index: u32, salt: u32) -> f32 {

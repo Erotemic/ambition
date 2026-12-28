@@ -48,20 +48,25 @@ pub fn mirror_rigged_admission(
 /// Load the flipbook pages of every ready sheet that publishes a flipbook for
 /// its resolved tier and does not carry them yet.
 ///
-/// `unpublished` remembers the `(target, tier)` pairs that publish no
-/// flipbook, so a sheet without one is looked up once, not every frame.
+/// A sheet comes with a change of [`GameAssets`](ambition_sprite_sheet::game_assets::GameAssets),
+/// so with no change there is nothing to look at. `unpublished` remembers the
+/// `(target, tier)` pairs that publish no flipbook, so a sheet without one is
+/// looked up once.
 pub fn attach_rigged_sprite_pages(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     admission: Option<Res<RiggedSpriteAdmission>>,
     assets: Option<ResMut<ambition_sprite_sheet::game_assets::GameAssets>>,
     asset_server: Option<Res<AssetServer>>,
     mut unpublished: Local<HashSet<(String, TextureResolutionScale)>>,
 ) {
-    if !admission.is_some_and(|admission| admission.admit) {
+    let Some(admission) = admission.filter(|admission| admission.admit) else {
         return;
-    }
+    };
     let (Some(mut assets), Some(asset_server)) = (assets, asset_server) else {
         return;
     };
+    if !assets.is_changed() && !admission.is_changed() && !sprite_content.is_changed() {
+        return;
+    }
     // Through `bypass_change_detection` first: most frames attach nothing, and
     // a `GameAssets` marked changed every frame would wake every reader of it.
     let characters = &mut assets.bypass_change_detection().characters;

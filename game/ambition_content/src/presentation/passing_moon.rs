@@ -104,14 +104,17 @@ fn move_the_moon(
 }
 
 pub fn install(app: &mut App) {
-    app.add_systems(
-        Update,
-        (hang_the_moon, move_the_moon)
-            .chain()
-            .after(ViewCameraSet)
-            .after(ParallaxPresentationSet)
-            .run_if(resource_exists::<AssetServer>),
-    );
+    let under_it = super::in_a_room(|room| has_this_sky(&room.id, room.metadata.biome.as_deref()));
+    bevy_system_sleep::sleep_until(app, &[], under_it, |app| {
+        app.add_systems(
+            Update,
+            (hang_the_moon, move_the_moon)
+                .chain()
+                .after(ViewCameraSet)
+                .after(ParallaxPresentationSet)
+                .run_if(resource_exists::<AssetServer>),
+        );
+    });
 }
 
 #[cfg(test)]

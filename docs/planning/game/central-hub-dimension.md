@@ -83,7 +83,7 @@ capital was first built at `LICENSED`; that address is retired.
 - **The Military Tower** (`military_tower`), by the Bastion's door: the
   General's garrison, five floors up ladders. The parade deck (its door to
   the gate annex, `military_gate_annex`), the barracks, the armoury, the
-  signals floor, and the war room: the General, Major Brandt, his aide
+  signals floor, and the war room: General Earl, Major Brandt, his aide
   Mallory at the map table and her sister Eve by the medal case. Moved
   from the sandbox on 2026-12-14; drawn in the Authority's colours.
 
@@ -100,7 +100,7 @@ The capital is safe: there is nothing to fight in it.
 | `npc_authority_gate_specialist` | Gate Specialist | the Concourse, by the gate | Logs each crossing; has put in a form about Tuesdays. |
 | `npc_authority_soldier_female` | Trooper | the Concourse | A whistle and a very serious face; the rifles stay in the Bastion. |
 | `npc_authority_patrol` | Sentry | the Plaza, at the Bastion | Points civilians back to the Manifest Office. |
-| `npc_general` | the General | the tower, war room | `military_general` (factions.yarn): clearance for the annex. |
+| `npc_general` | General Earl | the tower, war room | `military_general` (factions.yarn): clearance for the annex. |
 | `npc_mallory` | Mallory | the tower, war room | His aide. Reads him the short version. |
 | `npc_eve` | Eve | the tower, war room | Her sister, by the medal case. Isn't here. |
 | GA cadet, heavy trooper, diagnostic operator | | the tower: barracks, armoury, signals | Garrison staff beside the tower's own soldiers. |

@@ -71,8 +71,9 @@ body (`AttentionSource` is in the order of priority). Do not write `facing` in a
   attends to nobody.
 - After the talk the body looks on for 1.5 s, and then turns back to where it looked
   before (`TurnedAside`, rollback state).
-- The sources are the overheard scenes, the cue at a table (`gathering.rs`) and a
-  resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
+- A conversation or a cutscene that takes the body ends that memory.
+- The sources are the overheard scenes, the cue at a table (`gathering.rs`), the
+  hand-over of an office (`office.rs`) and a resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
 
 The body that speaks is drawn so in any posture (`social_row`): the talk row of its
 posture (`talk`, `chair_talk`, `lie_talk`), or else the face of `talk` on the row it has,

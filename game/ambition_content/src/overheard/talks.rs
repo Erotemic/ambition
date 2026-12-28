@@ -404,7 +404,7 @@ pub(super) fn conduct_room_talks(
                     if people[*member].posture == Posture::Lying && scene.posture(speaker) != Some(Posture::Lying)
                         && noted.insert((index, speaker.clone()))
                     {
-                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Some(Lying)` in its `stage`, or wake the person",
+                        warn!("overheard scene `{}`: `{speaker}` lies down and talks in `{}`: state `posture: Lying` in its `stage`, or wake the person",
                             scene.id, spec.map_or("?", |spec| spec.id.as_str()));
                     }
                 }

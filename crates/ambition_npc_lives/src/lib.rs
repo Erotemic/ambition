@@ -168,7 +168,7 @@ impl Plugin for NpcLivesPlugin {
             sim,
             (
                 (
-                    crate::seating::list_the_tables.run_if(resource_changed::<crate::life::LifeBook>),
+                    crate::seating::list_the_tables,
                     crate::seating::claim_seats,
                 )
                     .chain()

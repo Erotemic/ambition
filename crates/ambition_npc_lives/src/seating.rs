@@ -20,7 +20,9 @@ use bevy::prelude::*;
 
 /// Tell the engine the tables of the book.
 pub(crate) fn list_the_tables(book: Res<LifeBook>, mut listed: ResMut<ListedSeats>) {
-    listed.tables.clone_from(&book.seats);
+    if listed.tables != book.seats {
+        listed.tables.clone_from(&book.seats);
+    }
 }
 
 /// Tell the engine the seats that lives claim now.

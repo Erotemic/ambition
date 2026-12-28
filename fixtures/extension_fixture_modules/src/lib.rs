@@ -447,7 +447,7 @@ pub fn object_refs() -> ModuleDescriptor {
     use ambition_extension_sdk::action::ActionResultPort;
     let entry = |key: &'static str, trigger, selector: &'static str, run| EntryDescriptor {
         replies: Vec::new(),
-        asks: Vec::new(), key: key.into(), phase: ACTOR_THINK,
+        asks: Vec::new(), tables: Vec::new(), params: Vec::new(), key: key.into(), phase: ACTOR_THINK,
         trigger: TriggerBinding {port: trigger, selector: selector.into()},
         reads: Vec::new(), writes: vec![ObjectMemory::KEY], requests: Vec::new(),
         after: Vec::new(), limits: Limits {max_requests: 0}, on_idle: IdlePolicy::Invoke,

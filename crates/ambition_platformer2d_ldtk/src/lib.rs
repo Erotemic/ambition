@@ -36,7 +36,7 @@ pub use conversion::{
 pub use ambition_platformer2d_world::ron_room::{
     load_ron_rooms, room_doc_from_ron, room_doc_to_ron, RonRoomDoc,
 };
-pub use objects::OBJECT_ENTITY;
+pub use objects::{PlacedObjects, OBJECT_ENTITY};
 pub use paint::{LdtkDefs, LdtkLayerDef, LdtkTile, LdtkTilesetDef, ResolvedPaint};
 pub use project::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
@@ -86,8 +86,8 @@ impl LdtkProject {
                 .errors
                 .push("project jsonVersion is empty".to_string());
         }
-        report.errors.extend(self.object_problems.iter().cloned());
-        if self.object_problems.is_empty() {
+        report.errors.extend(self.objects.problems.iter().cloned());
+        if self.objects.problems.is_empty() {
             for level in &self.levels {
                 for object in level.all_entity_instances().filter(|entity| entity.identifier == objects::OBJECT_ENTITY) {
                     report.errors.push(format!(

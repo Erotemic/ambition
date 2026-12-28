@@ -96,6 +96,7 @@ pub fn install_ports(app: &mut App) {
     crate::story_script::install(app);
     crate::action_replies::install(app);
     crate::object_behaviors::install(app);
+    crate::object_scripts::install(app);
     crate::behavior_inbox::install(app);
     crate::behavior_events::install(app);
     crate::world_posts::install(app);

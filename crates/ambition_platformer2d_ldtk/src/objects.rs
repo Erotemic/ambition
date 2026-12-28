@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_platformer2d_world::object_templates::{FieldValue, NamedThing, ObjectTemplates, ObjectUse};
+use ambition_platformer2d_world::object_templates::{FieldValue, NamedThing, ObjectScript, ObjectTemplates, ObjectUse};
 use serde_json::Value;
 
 use super::conversion::{LdtkEntityCtx, RoomEmission};
@@ -15,6 +15,15 @@ use super::project::{field_value, LdtkEntityInstance, LdtkFieldInstance, LdtkPro
 
 /// The entity that places a template.
 pub const OBJECT_ENTITY: &str = "Object";
+
+/// The objects of a map that their parts took the place of.
+#[derive(Clone, Debug, Default)]
+pub struct PlacedObjects {
+    /// Why an `Object` is still in the map.
+    pub problems: Vec<String>,
+    /// The scripts of the objects, each with the area it is in.
+    pub scripts: Vec<(String, ObjectScript)>,
+}
 
 /// The id that the game knows an entity by, when it states one.
 fn stated_id(entity: &LdtkEntityInstance) -> String {
@@ -47,13 +56,14 @@ impl LdtkProject {
     /// Replace each `Object` with the parts of its template. One that cannot be
     /// placed stays, and [`Self::validate`] says why.
     pub fn place_objects(&mut self, templates: &ObjectTemplates) {
-        self.object_problems.clear();
+        self.objects = PlacedObjects::default();
         let entities = || self.levels.iter().flat_map(|level| level.all_entity_instances());
         if !entities().any(|entity| entity.identifier == OBJECT_ENTITY) {
             return;
         }
         let ids: BTreeMap<String, String> = entities().map(|entity| (entity.iid.clone(), stated_id(entity))).collect();
         for level in &mut self.levels {
+            let area = level.active_area();
             for layer in level.layer_instances.iter_mut().filter(|layer| layer.layer_type == "Entities") {
                 let mut placed = Vec::with_capacity(layer.entity_instances.len());
                 for entity in std::mem::take(&mut layer.entity_instances) {
@@ -62,10 +72,13 @@ impl LdtkProject {
                         continue;
                     }
                     match parts_of(&entity, templates, &ids) {
-                        Ok(parts) => placed.extend(parts),
+                        Ok((parts, scripts)) => {
+                            placed.extend(parts);
+                            self.objects.scripts.extend(scripts.into_iter().map(|script| (area.clone(), script)));
+                        }
                         Err(why) => {
                             let named = format!("level '{}' Object {}", level.identifier, stated_id(&entity));
-                            self.object_problems.extend(why.into_iter().map(|why| format!("{named}: {why}")));
+                            self.objects.problems.extend(why.into_iter().map(|why| format!("{named}: {why}")));
                             placed.push(entity);
                         }
                     }
@@ -80,7 +93,7 @@ fn parts_of(
     entity: &LdtkEntityInstance,
     templates: &ObjectTemplates,
     ids: &BTreeMap<String, String>,
-) -> Result<Vec<LdtkEntityInstance>, Vec<String>> {
+) -> Result<(Vec<LdtkEntityInstance>, Vec<ObjectScript>), Vec<String>> {
     let name = field_text(entity, "template").ok_or_else(|| vec!["it names no `template`".to_owned()])?;
     let template = templates.0.get(&name).ok_or_else(|| {
         let known: Vec<&str> = templates.0.keys().map(String::as_str).collect();
@@ -89,7 +102,7 @@ fn parts_of(
     })?;
     let id = stated_id(entity);
     let params = field_string(entity, "params").unwrap_or_default();
-    let parts = template
+    let placed = template
         .expand(&ObjectUse {
             id: &id,
             at: (entity.px[0], entity.px[1]),
@@ -98,7 +111,8 @@ fn parts_of(
             slots: slots(entity, ids).map_err(|why| vec![why])?,
         })
         .map_err(|problems| problems.into_iter().map(|why| format!("template `{name}`: {why}")).collect::<Vec<_>>())?;
-    Ok(parts
+    let parts = placed
+        .parts
         .into_iter()
         .map(|part| LdtkEntityInstance {
             iid: part.id,
@@ -121,7 +135,8 @@ fn parts_of(
                 })
                 .collect(),
         })
-        .collect())
+        .collect();
+    Ok((parts, placed.scripts))
 }
 
 /// An `Object` has no conversion of its own: its parts are converted. One that

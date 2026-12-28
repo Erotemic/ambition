@@ -2133,6 +2133,7 @@ pub fn reinstatable_authored_requests(
         camera_zones: _,
         look_zones: _,
         paint: _,
+        object_scripts: _,
         kinematic_paths: _,
         moving_platforms: _,
         props: _,

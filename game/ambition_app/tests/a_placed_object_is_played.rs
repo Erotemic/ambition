@@ -31,6 +31,38 @@ const TEMPLATES: &str = r#"{
     ),
 }"#;
 
+const SCRIPTED: &str = r#"{
+    "vault": (
+        params: { "coins": Int(default: 1, min: 1) },
+        size: (96, 96),
+        parts: {
+            "gate": (noun: "LockWall", at: (80, 0), size: (16, 32), fields: { "gated_by": "{id}_open" }),
+            "lever": (noun: "Switch", at: (0, 64), size: (16, 32), fields: { "action": "Activate" }),
+            "chest": (noun: "ChestSpawn", at: (40, 64), size: (24, 24), fields: { "name": "{id} chest", "reward": "currency:{coins}" }),
+        },
+        scripts: [(on: "lever", module: "vault::keeper")],
+    ),
+}"#;
+
+/// The keeper opens the gate of its own vault, whose id is a parameter.
+const KEEPER: &str = r#"
+fn declare() {
+    #{provider: "vault", key: "keeper", schemas: [
+        #{key: "keeper", fields: [#{tag: 1, name: "presses", kind: "u32"}, #{tag: 2, name: "coins", kind: "u32"}, #{tag: 3, name: "chest", kind: "bool"}]},
+    ], entries: [
+        #{key: "activated", phase: "actor_think", trigger: #{port: "object_activated", selector: "activated"},
+          reads: ["behavior"], writes: ["keeper"], requests: ["story_command"], limit: 1},
+    ]}
+}
+fn activated() {
+    let of = this.observe.behavior;
+    this.state.keeper.presses += 1;
+    this.state.keeper.coins = of.params.coins;
+    this.state.keeper.chest = of.references.contains("chest");
+    this.requests.push(request("story_command", #{line: `world.set_flag ${of.params.id}_open true`}));
+}
+"#;
+
 /// The bridge warden's project with two vaults in its yard and one in the next
 /// room, in a folder of its own.
 pub fn project_with_objects(label: &str, templates: &str) -> std::path::PathBuf {
@@ -176,4 +208,48 @@ fn an_objects_parts_are_saved_and_a_death_puts_them_back() {
     sim.step_n(base(), 90);
     assert!(sim.world().resource::<SaveRestored>().0, "the premise: the load landed");
     assert_eq!(vaults(&mut sim, &["north", "south"]), [USED, SHUT]);
+}
+
+/// The keepers' records: the presses, the coins and whether it knows its chest.
+fn keepers(sim: &mut Platformer2dSimHarness) -> Vec<(u32, u32, bool)> {
+    use ambition_platformer2d::extension::{sdk::{FieldRef, SchemaKey, Value}, BodyRecords};
+    let world = sim.world_mut();
+    let mut found: Vec<_> = world.query::<&BodyRecords>().iter(world)
+        .filter_map(|records| records.get(&SchemaKey::new("vault", "keeper", 1)))
+        .map(|record| {
+            let number = |field| match record.get(FieldRef(field)) { Ok(Value::U32(value)) => *value, other => panic!("{other:?}") };
+            (number(0), number(1), record.get(FieldRef(2)).unwrap() == &Value::Bool(true))
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// A template binds a script to its lever. Each object has its own script
+/// state, with its own parameters, and the script knows the parts by name. A
+/// room that is built again has its scripts again.
+#[test]
+fn a_template_binds_a_script_to_each_of_its_objects() {
+    let project = project_with_objects("scripted", SCRIPTED);
+    std::fs::write(project.join("modules/keeper.rhai"), KEEPER).unwrap();
+    let mut sim = sim_of(&project, true);
+    let faults = |sim: &Platformer2dSimHarness| {
+        let faults = sim.world().resource::<ambition_platformer2d::extension::ExtensionFaults>();
+        assert_eq!(faults.total, 0, "{:?}", faults.recent.first());
+    };
+    use_part(&mut sim, "north/lever");
+    faults(&sim);
+    assert_eq!(vaults(&mut sim, &["north", "south"]), [(false, false), SHUT], "the script of one opened its own gate");
+    assert_eq!(keepers(&mut sim), [(1, 5, true)]);
+    use_part(&mut sim, "south/lever");
+    assert_eq!(keepers(&mut sim), [(1, 1, true), (1, 5, true)]);
+    sim.rollback_health().unwrap();
+    walk_to(&mut sim, "warden_bridge", 1.0);
+    use_part(&mut sim, "east/lever");
+    assert_eq!(vaults(&mut sim, &["east"]), [(false, false)]);
+    walk_to(&mut sim, "warden_yard", -1.0);
+    use_part(&mut sim, "north/lever");
+    assert!(keepers(&mut sim).contains(&(1, 5, true)), "{:?}", keepers(&mut sim));
+    faults(&sim);
+    sim.rollback_health().unwrap();
 }

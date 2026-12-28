@@ -75,3 +75,43 @@ fn the_game_plays_its_own_jump_the_standard_landing_and_the_standard_tune() {
     });
     assert!(loaded, "the standard tune does not load");
 }
+
+/// The door in the west wall leads to the hollow, and the hollow's door back.
+#[test]
+fn the_player_walks_through_the_door_and_back() {
+    use ambition_platformer2d::world::rooms::sole_live_room_spec;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    let mut walk_to = |key: KeyCode, room: &str| {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);
+        let arrived = (0..600).any(|_| {
+            app.update();
+            sole_live_room_spec(app.world()).is_some_and(|spec| spec.id == room)
+        });
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(key);
+        for _ in 0..30 {
+            app.update();
+        }
+        assert!(arrived, "{key:?} did not lead to {room}");
+    };
+    walk_to(KeyCode::ArrowLeft, outlander::OUTLANDER_HOLLOW_ID);
+    walk_to(KeyCode::ArrowRight, outlander::OUTLANDER_ROOM_ID);
+}
+
+/// Outlander declares no HUD, so the window shows the standard health bar. It
+/// has no coins, so no count of them.
+#[test]
+fn the_window_shows_the_standard_health_bar() {
+    use ambition_platformer2d::platformer::gameplay_presentation::HudReadouts;
+
+    let mut app = outlander::stepped_windowed_app();
+    outlander::activate_outlander(&mut app).expect("the session starts");
+    for _ in 0..30 {
+        app.update();
+    }
+    let readouts = app.world().resource::<HudReadouts>();
+    let health = readouts.get(&ambition_standard_game::HEALTH_SLOT.into()).expect("a health bar");
+    assert_eq!(health.fill(), Some(1.0), "{health:?}");
+    assert!(!readouts.holds(ambition_standard_game::COINS_SLOT));
+}

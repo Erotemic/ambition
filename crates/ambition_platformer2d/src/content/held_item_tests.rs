@@ -68,14 +68,15 @@ impl GameModule for BoneGame {
             errand_only_where_placed: false,
         });
         module
-            .experience("bone_game")
-            .launcher_route("bone_launcher")
-            .gameplay_route("bone_play")
+            .game(
+                GameDescription::new("bone_game", "Bone game")
+                    .start("pit", "digger"),
+            )
             .room(room.metadata.clone())
             .characters(CAST)
             .no_audio()
             .content_pack(&PACK)
-            .playable("Bone game", "", "digger", "pit", vec![room])
+            .rooms(vec![room])
             .capability(SwordData);
     }
 }

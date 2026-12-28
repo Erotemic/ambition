@@ -245,22 +245,19 @@ Today `PersistenceRoot::default()` is the shared data folder, the settings file 
 stand-alone demos, start new once. Write no migration: no save of any game must be kept.
 **Test** in `fixtures/external_consumer/tests/gameplay.rs`: take 3 coins, save, build the app again on the same `PersistenceRoot::at(tmp)`, the wallet has 3. (`persist_inventory_to_save` in `ambition_platformer2d_items` writes the wallet, and `DurableSaveHorizonPlugin` installs it for each composition. I did not run it outside Ambition.)
 
-### 4. The description, doors, HUD, first items (L; needs 1)
+### 4. The description, doors, HUD, first items (L)
 
-1. `GameDescription`, `ModuleDraft::game`, the default `manifest()`. `playable` goes. `experience_installer` reads the description. The field `save` comes with step 3, `without` and `opens_on` with step 5, `schema`, `modules` and `implementations` with step 9: no field exists before something reads it.
-2. Build the `RoomSet` in the **declaration** pass with `RoomSet::try_from_parts(start, rooms, links)`. Today `experience_installer` logs the error and installs nothing. Each problem is one line: an unknown start room with the
-   list of rooms; each `UnresolvedLink`, which has a good `Display`. Keep the set in the draft and hand it to the installer.
-3. `RoomLink::both_ways((room, zone), (room, zone))` and `one_way`, in `room_graph.rs`.
-4. `m.world(PackText)` and `description.worlds`: read with `LdtkProject`, convert with `to_room_set_with_entry`. Doors between LDtk rooms come from their loading zones, as now. A game has code rooms or worlds, not both.
-5. `m.hud(HudDeclaration)` calls `with_hud`; the drawer (`DeclaredHudPlugin`) is there already. The default is `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). If that is not built yet, declare two slots here, health and
-   coins, in `StandardGame`, filled by one system from `PlayerHudFacts`; the `hud` work deletes them. Leave the `HP / MP / $` HUD of `ambition_app` alone: it is Ambition's look.
-6. `PlatformerPresentationPlugin` installs the dialogue box (feature `dialogue`) and the cutscene text (`sync_cutscene_ui`, `fit_to_reading_rect::<CutsceneOverlayRoot>`). Delete the copies in the demo apps and in `ambition_app`. The room loading cover is there
-   already: `PlatformerAssetsPlugin` adds it.
-   Before [Part](defaults-and-overrides.md) exists, a game's own box still wins: install the default only if `DialogPresentationOwner` is absent, after the modules.
-7. `start.items` through `with_initial_inventory`; the loading text is `title`, not `Prepare {id}`.
+**Built 2026-12-28.** `crates/ambition_platformer2d/src/game.rs` has `GameDescription` (`id`, `title`, `summary`, `start.room`, `start.character`, `assets`) and the rule that finds the starting character. `ModuleDraft` has `game`, `rooms`,
+`links` and `hud`; `playable` is gone. `GameModule::manifest` has a default. `PlatformerApp::for_game()` takes the title of the first game, so `standard(game)` and `run(game)` need none. The rooms and the doors are joined when the game is
+declared: an unknown start room, room or zone is refused with its name. `StandardGame` shows a health bar, and coins once there are some. The plain dialogue box is installed when no module draws one, and `CutsceneUiPlugin` draws the
+cutscene cards of each game. `fixtures/external_consumer` has two linked rooms, one sound of its own and no HUD of its own; `tests/plays_with_keys.rs` plays it with real keys.
 
-**Test:** extend the refusal tests at the end of `app.rs` with an unknown start room and a bad link; in the consumer, walk through the door and back.
-**Done when** `fixtures/external_consumer` has two linked rooms and a health bar, with no line that names a routes constant.
+**Left:**
+
+1. `m.world(PackText)` and `description.worlds`: read with `LdtkProject`, convert with `to_room_set_with_entry`. Doors between LDtk rooms come from their loading zones, as now. A game has code rooms or worlds, not both.
+2. `start.items` through `with_initial_inventory`. Its type is a plain function, so it cannot hold the list of a description: change it to a boxed closure first.
+3. `default_music`, `window` and `profile`. The description gets its serde form with step 9, which is the first to read it from a file.
+4. Hearts in place of the bar come with `engine.hud.basic`, step 6 of [`hud`](declared-panels-and-looks.md#b-hud). The two standard slots go then.
 
 ### 5. The title and pause of a game that is not Ambition (M; needs `Part`)
 

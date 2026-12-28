@@ -116,7 +116,7 @@ fn a_declared_route_no_capability_registers_is_refused() {
         fn define(&self, module: &mut ModuleDraft) {
             module
                 .experience(outlander::OUTLANDER_EXPERIENCE)
-                .launcher_route(outlander::OUTLANDER_LAUNCHER_ROUTE)
+                .launcher_route("outlander/title")
                 // Registered by nobody.
                 .gameplay_route("ghost/gameplay")
                 .domain(outlander::OutlanderExperiencePlugin);
@@ -134,12 +134,12 @@ fn a_declared_route_no_capability_registers_is_refused() {
     );
     // The route named as available is the LAUNCHER, not the gameplay route,
     // and that changed under this test rather than being got wrong once.
-    // Since slice C, `playable()` is what registers a gameplay route; this
+    // `game(..)` is what registers a gameplay route; this
     // module never calls it, so the only registered route is the one
     // `ShellComposition` installs. Asserting on the gameplay route here would
     // be asserting that a thing this module never declared exists anyway.
     assert!(
-        reported.contains(outlander::OUTLANDER_LAUNCHER_ROUTE),
+        reported.contains("outlander/title"),
         "the refusal must list the routes that DO exist, or it is a puzzle \
          rather than a fix; got {reported:?}"
     );
@@ -176,7 +176,7 @@ fn probe_what_the_refusals_tell_a_stranger() {
         fn define(&self, module: &mut ModuleDraft) {
             module
                 .experience(outlander::OUTLANDER_EXPERIENCE)
-                .launcher_route(outlander::OUTLANDER_LAUNCHER_ROUTE)
+                .launcher_route("outlander/title")
                 .gameplay_route("ghost/gameplay")
                 .domain(outlander::OutlanderExperiencePlugin);
         }

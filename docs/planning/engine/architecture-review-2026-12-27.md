@@ -65,7 +65,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
 | **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
-| **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
+| **C. Composition** | [What held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here; [object templates](object-templates.md) are built | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
 What waits for what:
@@ -254,7 +254,7 @@ dialogue. A 13th button needs `offer_actions`, and only tests call it.
 library: `add_shipped_script` refuses each other one, and all 19 installs of the flagship use it.
 
 **Plan:** [less to write](game-rules-in-scripts.md#1-less-to-write-r12).
-**Done when** `switch_lab.rhai` (134 lines) is below 60 with the same checks. **Size** M.
+**Done when** `switch_lab.rhai` (112 lines; its barrier is an object template) is below 60 with the same checks. **Size** M.
 
 ### R13 — measure the cost of a script
 
@@ -296,13 +296,6 @@ Sanic 246 to 120, Smash 478 to 247. Ambition goes around the facade 1,740 times.
 
 **Done when** Mary-O names no mirror. **Size** L.
 
-### C4 — objects and map nouns without Rust
-
-**Now.** An author names a group of placed things and places it with parameters, with no Rust (2026-12-28). A script cannot be bound to such an object or create one yet.
-
-**Plan:** [object templates](object-templates.md), steps 1 to 4.
-**Done when** a project places one template in two rooms with other parameters, one with a script, and no Rust. **Size** M.
-
 ### C5 — which closed lists to open
 
 A closed list is not wrong. Open one only where a game needs a new member.
@@ -310,7 +303,7 @@ A closed list is not wrong. Open one only where a game needs a new member.
 | List | Verdict |
 | --- | --- |
 | Quest steps (6: talked, collected, defeated, cleared, flag, room) | **Open**: let a step state a condition line. 87 conditions exist already. S |
-| Placement kinds (6) | **Open** by templates: C4 |
+| Placement kinds (6) | Open: a [template](object-templates.md) of them needs no Rust |
 | Buttons (12) | **Open** by `input_actions`: R11 |
 | Animation rows (about 70) | **Open** for a clip that a move or a script names; keep the fixed names for the states that the engine selects: [clips by name](defaults-and-overrides.md#3-clips-by-name) |
 | Ability grants (32) | Leave. They are verbs of the movement kernel. A new verb is a technique (R3) |
@@ -341,7 +334,7 @@ From general knowledge of those engines, for this goal: 2D platformers that an a
 | Input, rebinding, save format | Equal; the save is not installed for others | G1 |
 | Script speed to edit; live reload | Equal; ahead in keeping state | R12, R13 |
 | Rules of a game in script | Behind | R5, R7, R8 |
-| Reusable placed objects | Level for placed groups; no script on one yet | C4 |
+| Reusable placed objects | Level | – |
 | Shaders and effects as assets | Behind | R10 |
 | Asset import | Behind | G3 |
 | Tools to look inside your own game | Behind | G7 |

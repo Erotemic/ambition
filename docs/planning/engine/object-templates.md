@@ -1,8 +1,7 @@
 # Object templates
 
-**Status:** steps 1 and 2 are built (2026-12-28): an author names a group of placed things and places it, with no Rust. Left: a script on an object, `create_object`,
-the first customers, and a change while the game runs. Item C4 of the
-[architecture review](architecture-review-2026-12-27.md) and slice W3 of
+**Status:** built (2026-12-28): placed groups, a script on a part, `create_object`, and an edit while the game runs. `switch_lab` uses one. Left: the two things in
+[What is left](#what-is-left). Item C4 of the [architecture review](architecture-review-2026-12-27.md) and slice W3 of
 [reusable authored world composition](reusable-authored-world-composition.md), which owns the identity rules.
 
 How to write one: [object templates](../../sdk/object-templates.md).
@@ -15,6 +14,9 @@ How to write one: [object templates](../../sdk/object-templates.md).
 | The schema `object_templates` | `ambition_engine_schemas` |
 | The entity `Object`, replaced by its parts when a map is read | `ambition_platformer2d_ldtk::objects`, called for each map of a `WorldManifest`, which carries the templates of its pack |
 | The entity and the list of names in a map | `ambition_ldtk_tools def object-templates` |
+| The scripts of a room's objects, bound one time in each live room (`RoomSpec::object_scripts`) | `ambition_platformer2d_runtime::object_scripts`, on the road of `attach_behaviors` |
+| `create_object` | `ambition_platformer2d::object_template_creation`, on the road of `create_objects` |
+| An edit while the game runs | `publish_object_templates` in Ambition's reload: it states the rows in the `WorldManifest` and asks for a map reload |
 
 **A part is an entity of the map**, and not a record of a list of its own (this plan had `Prop(..)`, `Door(..)`, ..). An `Object` becomes entities before anything reads
 the map, so conversion, validation, the links between rooms and the checks of a game see what an author places by hand. Reasons:
@@ -23,43 +25,17 @@ the map, so conversion, validation, the links between rooms and the checks of a 
 - A door is a `LockWall` and a lift is a `MovingPlatform`. Both save and rewind today, so the step "doors, lifts and switches as parts", and its wait for W2, is gone.
 - One list says what a field means: `ldtk_entity_contract.json`.
 
-There is no tree of objects at run time, and no record of the use: a part knows its object by its id.
 
-## Steps
+There is no tree of objects at run time: a part knows its object by its id.
 
-### 1. The script
+## What is left
 
-```rhai
-// the script sees its parts by their names
-fn activated(this) {
-    if this.observe.wallet.coins < this.observe.behavior.params.price { return; }
-    this.requests.push(request("set_door", #{ door: part("gate"), open: true, reply: reply(1, "opened") }));
-}
-```
+1. **A game that states its map with `ModuleDraft::world`** has no road for its templates yet, so an `Object` in that map is refused with a message.
+2. **A tick for an object.** The room script of `switch_lab` still finds the lever, to wake it twice a second: a press whose notification was lost is then paid. A trigger that
+   an object's own script can have each tick (or each half second) deletes that code. It is a port, so it belongs to [script ports](script-ports.md).
 
-`script: Some((module: "my_game", behavior: "toll_gate", on: "lever"))` in a template binds one behaviour to a part, or to the object. When the room is built, its
-owner calls the same admission as `attach_behaviors` (`BehaviorInitialization::prepare`), with `references` from the parts and the slots. The room snapshot keeps the binding with its
-owner, as for an actor. One failure refuses the binding and names it; the room still opens, and the log and the content check say so.
-
-This needs one record in the room: the id of the object, its parameters, its parts and its script. Return it from `expand` beside the parts, and carry it on the map until
-the room is composed. `set_door` moves the doors of `create_mechanism`, and not a `LockWall`: look at that first. A lever that charges a price is the case to make work,
-because `on_activate` is one command. **M.**
-
-### 2. `create_object`
-
-A request in the phases that have `create_objects`: `request("create_object", #{ template: "toll_gate", at: [..], params: #{price: 1} })`. It calls `expand`, and gives the parts to the native creation
-of each kind. **Decide first** which nouns it takes: `create_objects` and `create_mechanism` make some kinds while a room runs, and a lock wall or an exit is made only with
-its room. Refuse the others by name. The reply gives the reference of each part by its name. **M.**
-
-### 3. The first customers
-
-The toll lever of `switch_lab`, and the bridge of `examples/projects/bridge_warden`, become templates. Each loses the code that finds its parts by
-`resolve_authored_objects`. If one gets longer, the design is wrong: stop and write why here. Needs step 1. **S.**
-
-### 4. Change it while the game runs
-
-A changed template is a changed room, on the road of a changed map (`read_ambition_world`): the room is built again and parts with the same id keep their state. Today an edit
-of the file is refused with a message. `WorldManifest::object_templates` is what the map reload reads, so publish the new rows there and ask for a map reload. **S.**
+`examples/projects/bridge_warden` stays as it is. Its yard is a warden that is neutral and two posts that are new at each visit. `create_object` would replace 15 lines of script by a template of the same
+length, and an `EnemySpawn` cannot say "neutral".
 
 ## Rejected
 
@@ -73,5 +49,5 @@ of the file is refused with a message. `WorldManifest::object_templates` is what
 
 ## Done when
 
-The fixture game places one template in two rooms with other parameters, has no Rust for it, and saves, dies, rewinds and reloads with it.
-Seen so far: two objects of one template in one room of a scratch project; the lever of one opens its own gate only.
+A project places one template in two rooms with other parameters, has no Rust for it, and saves, dies, rewinds and reloads with it:
+`game/ambition_app/tests/a_placed_object_is_played.rs`.

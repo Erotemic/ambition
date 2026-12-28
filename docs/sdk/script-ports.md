@@ -448,6 +448,22 @@ Offered in: `technique_execution`.
 | `released` | bool | The technique's control slot was released this tick. |
 | `user` | { pressed: bool, driven: bool, position: [x, y], size: [x, y], facing: number, frame_side: [x, y], frame_down: [x, y], aim_local: [x, y], mana: number or (), names_spawns: bool, cooldown_ready: bool, swept: bool, on_rope: bool } | The body that uses the technique, at this tick's read cut. |
 
+## `move_effect`
+
+Port `ambition.combat.move_effect@1`, trigger: read as `this.trigger`.
+
+Offered in: `technique_execution`.
+
+| field | value | meaning |
+|---|---|---|
+| `position` | [x, y] | The body's centre. |
+| `velocity` | [x, y] |  |
+| `size` | [x, y] | The body's full width and height. |
+| `facing` | number | `1.0` or `-1.0`. |
+| `driven` | bool | A player steers the body. |
+| `move_id` | text | The move that asked; empty when no move did. |
+| `params` | table of text to one of: a number \| text \| a bool | What the move states, with the names that it uses and the first values of what it leaves out. |
+
 ## `wielded_use`
 
 Port `ambition.items.wielded_use@5`, trigger: read as `this.trigger`.
@@ -642,6 +658,36 @@ Offered in: `actor_think`.
 | `health` | integer (i32) | Its health. |
 | `target` | [x, y] or () | Where its target is now, or `()` when it has none. |
 | `placement` | text or () | The id of the placement that built it, or `()` for a body no placement built. |
+
+## `intent`
+
+Port `ambition.actor.intent@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+Offered in: `actor_think`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `stick` | [x, y] | `[0.0, 0.0]` | Where to go, in the body's own frame: x is its right (world right in normal gravity), y is toward its feet. A length of 1 is full speed. |
+| `face` | number | `0.0` | `1.0` faces right, `-1.0` left. `0.0` leaves it to the movement. |
+| `aim` | one of: [x, y]: world axes, +Y down \| #{ahead: [x, y]}: x the way the body faces, y toward its feet \| "aim" \| "target" or () | `()` | The direction of an attack or a special. Without it, the stick. |
+| `press` | list of one of: jump \| burst \| blink \| fly_toggle \| fast_fall \| attack \| special \| projectile \| shield \| grab \| interact \| taunt \| pogo \| modifier | `[]` | Buttons that go down in this tick. |
+| `hold` | list of one of: jump \| burst \| blink \| fly_toggle \| fast_fall \| attack \| special \| projectile \| shield \| grab \| interact \| taunt \| pogo \| modifier | `[]` | Buttons that are down. A jump that depends on the hold rises while it is held. |
+| `release` | list of one of: jump \| burst \| blink \| fly_toggle \| fast_fall \| attack \| special \| projectile \| shield \| grab \| interact \| taunt \| pogo \| modifier | `[]` | Buttons that come up in this tick. |
+| `start_move` | text or () | `()` | A move of the body's own table, by its id, to start in this tick. |
+| `reply` | { request: integer (u32), selector: text } or () | `()` | Who hears whether `start_move` started. |
+
+## `surroundings`
+
+Port `ambition.body.surroundings@1`, observation: read as `this.observe.<alias>`.
+
+Offered in: `actor_think`, `boss_conduct`, `technique_execution`.
+
+| field | value | meaning |
+|---|---|---|
+| `right` | { wall: number or (), gap: { distance: number, width: number or (), rise: number } or () } |  |
+| `left` | { wall: number or (), gap: { distance: number, width: number or (), rise: number } or () } |  |
+| `floor` | number or () | From the feet down to the floor, or `()` when there is none in 400. |
+| `ceiling` | number or () | From the head up to a ceiling, or `()`. |
 
 ## `fire`
 

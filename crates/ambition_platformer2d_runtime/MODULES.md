@@ -45,6 +45,7 @@
 | [`module_save_road`](src/module_save_road.rs) | The session durable save road of the extension host ([`SaveRoad::SessionDurable`]): a module's session record whose schema says `SaveEligibility::Durable` is kept in the durable world save, and comes back when that save loads. |
 | [`movement_fx`](src/movement_fx.rs) | Movement-event presentation facts: translate a frame's engine [`ae::FrameEvents`] (jump/dash/blink/ledge/etc. |
 | [`object_behaviors`](src/object_behaviors.rs) | Private reusable behavior instances and bounded directed object calls. |
+| [`object_scripts`](src/object_scripts.rs) | The scripts of the placed objects of a room (`RoomSpec::object_scripts`): bound one time in each live room, on the road of `attach_behaviors`. |
 | [`obstructions`](src/obstructions.rs) | Crushing (docs/systems/collision-geometry-and-secondary-physics.md): each tick's obstruction facts, one per conflict a body's step reported, in identity order, for the responses (C3 movers, C4 bodies) and diagnostics to read. |
 | [`player_schedule`](src/player_schedule.rs) | Engine-generic per-frame player lifecycle and its host extension slots. |
 | [`portal_body`](src/portal_body.rs) | Runtime witnesses for atomic portal body transfer. |
@@ -85,7 +86,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_78 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_79 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

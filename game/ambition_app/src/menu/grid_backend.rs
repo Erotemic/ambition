@@ -140,7 +140,7 @@ impl Default for GridMenuTabState {
 /// Keyed off the active tab, the drill state, the focus cursor (so the highlight
 /// follows), and the shared pages `version` (so a model rebuild — inventory/settings
 /// change — re-renders). Mirrors the cube's `last` republish key, flat.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq)]
 struct ViewKey {
     /// What the quest page shows to do next.
     leads: Vec<(String, String)>,
@@ -154,6 +154,7 @@ struct ViewKey {
     on: Vec<ambition_platformer2d::items::Item>,
     focus: MenuFocus,
     version: u64,
+    theme: ambition_platformer2d::menu::ui_theme::UiTheme,
     /// Fix 4: the focus zone is part of the key so moving onto / off the tab bar
     /// re-renders (the tab focus ring appears/disappears).
     zone: GridFocusZone,
@@ -695,6 +696,7 @@ pub(crate) fn grid_menu_republish_view(
             on: cells.on.clone(),
             focus: cursor.focus(),
             version: pages.version,
+            theme: window.theme(),
             zone: tab_state.focus_zone,
             window_start,
             pending_quality: quality_confirm.pending(),
@@ -785,6 +787,7 @@ pub(crate) fn grid_menu_republish_view(
                 .map_or_else(|| window.surface(), |rect| rect.size()),
             focused,
             focused_tab,
+            theme: key.theme,
         };
         if root.is_some_and(|root| bodies.update(&mut commands, root, &view, assets.as_deref(), font)) {
             continue;

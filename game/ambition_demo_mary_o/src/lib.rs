@@ -88,7 +88,7 @@ pub const USED_CAPABILITIES: ambition_platformer2d::platformer::capability::Used
         .without(Capability::BossEncounters)
         .without(Capability::Dialogue)
         .without(Capability::HeldUse)
-        .without(Capability::FighterSpecials)
+        .without(Capability::MoveEffects)
         .without(Capability::Portals)
         .without(Capability::Mounts)
         .without(Capability::Encounters)

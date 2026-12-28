@@ -11,7 +11,8 @@
 use ambition_extension_sdk::wire::{self, WireError, WireReader};
 use ambition_extension_sdk::{Port, PortKey, PortRole};
 
-/// The trigger port marker for a fighter's special.
+/// The trigger port marker for an effect of a move: a move (data) calls a
+/// module.
 ///
 /// Port card:
 ///
@@ -26,13 +27,14 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 /// * **Time** — `technique_execution`. The body's kinematics are this tick's
 ///   settled values.
 /// * **Read model** — world units, +Y down. `facing` is the sign of the
-///   body's facing (`1.0` or `-1.0`). `params` are the move's authored params
+///   body's facing (`1.0` or `-1.0`). `driven`: a player steers the body.
+///   `move_id` is the move that asked, or empty when a brain or an item did. `params` are the move's authored params
 ///   for this effect, each leaf by the path an author reads (`reach`,
 ///   `half_extents[0]`, `hit_sfx`), a map's fields in the order of their
 ///   names (`ParamValue::leaves`). An absent optional states no leaf.
 /// * **Replay** — the value is derived from this tick's messages; the port
 ///   keeps nothing between ticks.
-pub struct FighterSpecialPort;
+pub struct MoveEffectPort;
 
 /// One authored value of a special's params.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,15 +44,157 @@ pub enum SpecialParam {
     Flag(bool),
 }
 
-/// What a special module reads.
-#[derive(Clone, Debug, PartialEq)]
-pub struct FighterSpecial {
+/// What a move's module reads.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MoveEffect {
     pub position: [f32; 2],
+    pub velocity: [f32; 2],
+    pub size: [f32; 2],
     pub facing: f32,
+    pub driven: bool,
+    pub move_id: String,
     pub params: Vec<(String, SpecialParam)>,
 }
 
-impl FighterSpecial {
+ambition_extension_sdk::port_record! {
+    MoveEffect {
+        /// The body's centre.
+        position: [f32; 2],
+        velocity: [f32; 2],
+        /// The body's full width and height.
+        size: [f32; 2],
+        /// `1.0` or `-1.0`.
+        facing: f32,
+        /// A player steers the body.
+        driven: bool,
+        /// The move that asked; empty when no move did.
+        move_id: String,
+        /// What the move states, with the names that it uses and the first
+        /// values of what it leaves out.
+        params: Vec<(String, SpecialParam)> as Params,
+    }
+}
+
+ambition_extension_sdk::script_port!(MoveEffectPort);
+
+/// Authored params: their leaves by path on the wire (`half_extents[0]`), and
+/// the author's own shape in a script (`params.half_extents[0]`).
+pub struct Params;
+
+impl ambition_extension_sdk::structure::Field<Vec<(String, SpecialParam)>> for Params {
+    fn shape() -> ambition_extension_sdk::structure::Shape {
+        ambition_extension_sdk::structure::Shape::Map(Box::new(
+            <SpecialParam as ambition_extension_sdk::structure::Field<SpecialParam>>::shape(),
+        ))
+    }
+    fn put(v: &Vec<(String, SpecialParam)>, out: &mut Vec<u8>) {
+        put_params(out, v);
+    }
+    fn read(r: &mut WireReader<'_>) -> Result<Vec<(String, SpecialParam)>, WireError> {
+        read_params(r)
+    }
+    fn to_script(v: &Vec<(String, SpecialParam)>) -> ambition_extension_sdk::script::ScriptValue {
+        use ambition_extension_sdk::script::ScriptValue as S;
+        let mut root = S::Map(Vec::new());
+        for (path, value) in v {
+            let mut at = &mut root;
+            for step in steps(path) {
+                at = match step {
+                    Step::Name(name) => {
+                        if !matches!(at, S::Map(_)) { *at = S::Map(Vec::new()); }
+                        let S::Map(fields) = at else { unreachable!("set above") };
+                        let index = fields.iter().position(|(key, _)| key == name).unwrap_or_else(|| {
+                            fields.push((name.to_owned(), S::Unit));
+                            fields.len() - 1
+                        });
+                        &mut fields[index].1
+                    }
+                    Step::Index(index) => {
+                        if !matches!(at, S::List(_)) { *at = S::List(Vec::new()); }
+                        let S::List(items) = at else { unreachable!("set above") };
+                        while items.len() <= index { items.push(S::Unit); }
+                        &mut items[index]
+                    }
+                };
+            }
+            *at = <SpecialParam as ambition_extension_sdk::structure::Field<SpecialParam>>::to_script(value);
+        }
+        root
+    }
+    fn from_script(v: &ambition_extension_sdk::script::ScriptValue) -> Result<Vec<(String, SpecialParam)>, String> {
+        use ambition_extension_sdk::script::ScriptValue as S;
+        fn walk(v: &S, path: String, out: &mut Vec<(String, SpecialParam)>) -> Result<(), String> {
+            match v {
+                S::Unit => {}
+                S::Map(fields) => {
+                    for (key, value) in fields {
+                        walk(value, if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, out)?;
+                    }
+                }
+                S::List(items) => {
+                    for (index, value) in items.iter().enumerate() {
+                        walk(value, format!("{path}[{index}]"), out)?;
+                    }
+                }
+                leaf => {
+                    let value = <SpecialParam as ambition_extension_sdk::structure::Field<SpecialParam>>::from_script(leaf)
+                        .map_err(|e| format!("`{path}`: {e}"))?;
+                    out.push((path, value));
+                }
+            }
+            Ok(())
+        }
+        if !matches!(v, S::Map(_)) {
+            return Err(format!("expected a table, got {}", v.kind()));
+        }
+        let mut out = Vec::new();
+        walk(v, String::new(), &mut out)?;
+        Ok(out)
+    }
+}
+
+enum Step<'a> {
+    Name(&'a str),
+    Index(usize),
+}
+
+/// The steps of a leaf's path. A list index above 64 is read as a name, so a
+/// path cannot ask for a large list.
+fn steps(path: &str) -> Vec<Step<'_>> {
+    let mut steps = Vec::new();
+    for segment in path.split('.') {
+        let mut parts = segment.split('[');
+        if let Some(name) = parts.next().filter(|name| !name.is_empty()) {
+            steps.push(Step::Name(name));
+        }
+        for index in parts {
+            match index.strip_suffix(']').and_then(|index| index.parse().ok()).filter(|index| *index < 64) {
+                Some(index) => steps.push(Step::Index(index)),
+                None => steps.push(Step::Name(index)),
+            }
+        }
+    }
+    steps
+}
+
+/// The first value of a declared parameter, as leaves.
+pub fn declared_leaves(name: &str, value: &ambition_extension_sdk::Value) -> Vec<(String, SpecialParam)> {
+    use ambition_extension_sdk::Value;
+    match value {
+        Value::Bool(v) => vec![(name.to_owned(), SpecialParam::Flag(*v))],
+        Value::F32(v) => vec![(name.to_owned(), SpecialParam::Number(*v))],
+        Value::Text(v) => vec![(name.to_owned(), SpecialParam::Text(v.clone()))],
+        Value::Vec2(v) => (0..2).map(|i| (format!("{name}[{i}]"), SpecialParam::Number(v[i]))).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The parameter that a leaf's path belongs to.
+pub fn param_name(path: &str) -> &str {
+    path.split(['.', '[']).next().unwrap_or(path)
+}
+
+impl MoveEffect {
     /// The number at `path`, or `None` when the move states none there.
     pub fn number(&self, path: &str) -> Option<f32> {
         number_at(&self.params, path)
@@ -191,22 +335,17 @@ pub(crate) fn read_params(r: &mut WireReader<'_>) -> Result<Vec<(String, Special
     Ok(params)
 }
 
-impl Port for FighterSpecialPort {
-    const KEY: PortKey = PortKey::new("ambition.fighter.special", 1);
+impl Port for MoveEffectPort {
+    const KEY: PortKey = PortKey::new("ambition.combat.move_effect", 1);
     const ROLE: PortRole = PortRole::Trigger;
-    type Value = FighterSpecial;
+    type Value = MoveEffect;
 
-    fn encode(v: &FighterSpecial, out: &mut Vec<u8>) {
-        wire::put_vec2(out, v.position);
-        wire::put_f32(out, v.facing);
-        put_params(out, &v.params);
+    fn encode(v: &MoveEffect, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
     }
 
-    fn decode(r: &mut WireReader<'_>) -> Result<FighterSpecial, WireError> {
-        let position = r.vec2()?;
-        let facing = r.f32()?;
-        let params = read_params(r)?;
-        Ok(FighterSpecial { position, facing, params })
+    fn decode(r: &mut WireReader<'_>) -> Result<MoveEffect, WireError> {
+        ambition_extension_sdk::structure::read(r)
     }
 }
 
@@ -674,21 +813,33 @@ mod tests {
     /// A special and a strike decode to what was encoded.
     #[test]
     fn a_special_and_a_strike_cross_the_wire_unchanged() {
-        let special = FighterSpecial {
+        let special = MoveEffect {
             position: [10.0, -4.0],
             facing: -1.0,
             params: vec![
                 ("damage".to_owned(), SpecialParam::Number(9.0)),
                 ("hit_sfx".to_owned(), SpecialParam::Text("player.slash".to_owned())),
                 ("armed".to_owned(), SpecialParam::Flag(true)),
+                ("half_extents[0]".to_owned(), SpecialParam::Number(12.0)),
+                ("half_extents[1]".to_owned(), SpecialParam::Number(5.0)),
+                ("cloud.tint".to_owned(), SpecialParam::Text("red".to_owned())),
             ],
+            ..Default::default()
         };
         let mut bytes = Vec::new();
-        FighterSpecialPort::encode(&special, &mut bytes);
-        assert_eq!(FighterSpecialPort::decode(&mut WireReader::new(&bytes)).unwrap(), special);
+        MoveEffectPort::encode(&special, &mut bytes);
+        assert_eq!(MoveEffectPort::decode(&mut WireReader::new(&bytes)).unwrap(), special);
         assert_eq!(special.number("damage"), Some(9.0));
         assert_eq!(special.text("hit_sfx"), Some("player.slash"));
         assert_eq!(special.number("hit_sfx"), None, "a text is not a number");
+
+        // A script reads the author's own shape, and what it writes back is
+        // the same leaves.
+        use ambition_extension_sdk::structure::Field;
+        let scripted = Params::to_script(&special.params);
+        assert_eq!(scripted.point("half_extents"), Ok([12.0, 5.0]));
+        assert_eq!(scripted.field("cloud").unwrap().text("tint"), Ok("red"));
+        assert_eq!(Params::from_script(&scripted).unwrap(), special.params);
 
         for hit_sound in [Some("player.slash".to_owned()), None] {
             let strike = BodyStrike {

@@ -199,10 +199,7 @@ pub(crate) fn reload_move_tables_from(
 
     // See `MoveReload::NoTechniqueSupport` for why an absent resource is
     // reported and not defaulted.
-    let Some(support) = world
-        .get_resource::<ambition_combat::technique::InstalledTechniques>()
-        .map(|installed| installed.0.clone())
-    else {
+    let Some(support) = ambition_combat::technique::technique_support(world) else {
         return MoveReload::NoTechniqueSupport;
     };
     match activate_staged_revision(world, &support) {
@@ -672,7 +669,7 @@ fn restate_the_cast_from_the_sheets(world: &mut bevy::ecs::world::World) {
     use ambition_characters::prepared::{activate_staged_revision, RevisionOutcome};
     let (Some(pack), Some(support)) = (
         world.get_resource::<crate::pack::SelectedContentPack>().map(|selected| selected.0.clone()),
-        world.get_resource::<ambition_combat::technique::InstalledTechniques>().map(|installed| installed.0.clone()),
+        ambition_combat::technique::technique_support(world),
     ) else {
         return;
     };
@@ -1003,6 +1000,13 @@ const PACK_RULES: &[PackRules] = &[
         state: |world, pack, _| {
             use ambition_platformer2d_world::game_look::{state_game_look, GAME_LOOK_SCHEMA};
             state_game_look(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, GAME_LOOK_SCHEMA));
+        },
+    },
+    PackRules {
+        domain: ambition_platformer2d_world::ui_theme::UI_THEME_SCHEMA,
+        state: |world, pack, _| {
+            use ambition_platformer2d_world::ui_theme::{state_ui_theme, UI_THEME_SCHEMA};
+            state_ui_theme(world, RulesScope::UntaggedRooms, ambition_content_pack::lowered_rules(pack, UI_THEME_SCHEMA));
         },
     },
 ];
@@ -2219,10 +2223,7 @@ pub fn request_reload(
     // `MoveReload::NoTechniqueSupport`), but only when this generation stages a
     // cast. A generation that stages no cast does not consult techniques.
     let support = if stages_cast {
-        match world
-            .get_resource::<ambition_combat::technique::InstalledTechniques>()
-            .map(|installed| installed.0.clone())
-        {
+        match ambition_combat::technique::technique_support(world) {
             Some(support) => Some(support),
             None => {
                 discard_staged_reload(world);

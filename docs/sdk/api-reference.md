@@ -17,7 +17,7 @@ directions: documented methods must exist, and public methods must be documented
 | `without_gpu()` | full render graph, no wgpu backend — for CI and display-less boxes |
 | `offscreen()` | full render graph on a real backend, no window — so no `winit` and no app runner, and the caller steps the app itself |
 | `with_game_assets()` | prepare art on a headless host (a window implies it) |
-| `start_at_launcher()` | boot into a launcher over all mounted experiences, not into the first |
+| `start_at_launcher()` | boot into the title screen, a launcher over all mounted games. A window of one described game does so without the call |
 | `rollback(participants)` | compose for rollback, seating `participants` local players — see [Rollback](#rollback) |
 | `profile(profile)` | compose a supported engine profile (`app::profile`, for example `COMBAT_WITHOUT_INVENTORY_BOSS_DIALOGUE`): the engine installs none of the capabilities it omits, fixed-tick or under `rollback`, and a module's content pack that requires one is refused at declaration |
 | `mount(module)` | fold in a `GameModule`; the FIRST mounted owns the host's home |
@@ -50,6 +50,7 @@ registers the route says `experience(id)`, `launcher_route(..)` and
 | `sounds(registry)` / `music(registry)` | optional: the game's own; `StandardGame` gives the cues that it does not state |
 | `room(metadata)` | only without `game` — picks block/biome art at `Startup` |
 | `hud(declaration)` | optional: the readouts of this game; `StandardGame` shows health, and coins once there are some. An empty declaration is no HUD |
+| `replace(Part, plugin)` / `without(Part)` | optional: draw the title, the pause menu, the HUD or the dialogue box with your own plugin, or leave it out. [`Part`](../../crates/ambition_platformer2d/src/app.rs) names what each one can read |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |
 | `domain(plugin)` | optional — a plugin that declares its own rollback rows (`DomainDeclaration`); the engine installs it and declares the rows with each registrar the composition has |
 | `content_domain(plugin)` | optional (feature `content_pack`) — a domain whose tuning is authored content (`ContentDomain`); the module's packs are admitted against the schemas it names, and it receives what they prepared before it installs |

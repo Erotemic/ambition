@@ -591,21 +591,33 @@ fn windowed_game() -> ambition_platformer2d::app::PlatformerApp {
     ambition_standard_game::standard(OutlanderModule).profile(OUTLANDER_PROFILE)
 }
 
+/// The windowed game with no GPU, at its title screen, for a caller that steps it.
+#[cfg(feature = "visible")]
+pub fn stepped_title_app() -> App {
+    let mut app = windowed_game().without_gpu().start_at_launcher().build();
+    ambition_platformer2d::app::finish_stepped_app(&mut app);
+    ambition_platformer2d::app::enable_manual_stepping(&mut app);
+    app
+}
+
 /// Draw the game with no window, and write what it shows after `ticks` to a
-/// PNG file.
+/// PNG file: its title screen, or its first room.
 #[cfg(feature = "picture")]
-pub fn picture(output: std::path::PathBuf, ticks: usize) -> Result<(), String> {
+pub fn picture(output: std::path::PathBuf, ticks: usize, title: bool) -> Result<(), String> {
     use ambition_platformer2d::render::capture::{
         install_capture_cameras, request_capture, setup_capture_target, CaptureProgress, CaptureSettings, CaptureTarget,
     };
-    let mut app = windowed_game().offscreen().build();
+    let game = windowed_game().offscreen();
+    let mut app = if title { game.start_at_launcher() } else { game }.build();
     app.insert_resource(CaptureSettings { output, size: UVec2::new(1280, 720), include_ui: true })
         .init_resource::<CaptureProgress>()
         .add_systems(Startup, setup_capture_target);
     install_capture_cameras(&mut app);
     ambition_platformer2d::app::finish_stepped_app(&mut app);
     ambition_platformer2d::app::enable_manual_stepping(&mut app);
-    activate_outlander(&mut app)?;
+    if !title {
+        activate_outlander(&mut app)?;
+    }
     for _ in 0..ticks {
         app.update();
     }

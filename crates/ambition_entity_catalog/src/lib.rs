@@ -609,13 +609,82 @@ pub struct TechniqueOffer {
     pub delivery: TechniqueDelivery,
 }
 
+/// The kind of a declared parameter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeclaredKind {
+    Flag,
+    Number,
+    /// `(x, y)`.
+    Point,
+    Text { max_bytes: usize },
+}
+
+/// One parameter that the answer of a technique states as data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeclaredParam {
+    pub name: String,
+    pub kind: DeclaredKind,
+    /// An author must state it: it has no first value.
+    pub required: bool,
+}
+
+impl DeclaredKind {
+    fn describe(self) -> String {
+        match self {
+            Self::Flag => "true or false".into(),
+            Self::Number => "a number".into(),
+            Self::Point => "a point `(x, y)`".into(),
+            Self::Text { max_bytes } => format!("text of at most {max_bytes} bytes"),
+        }
+    }
+
+    /// Whether the leaves of one parameter, by the rest of their paths, are
+    /// this kind.
+    fn fits(self, leaves: &[(&str, &ParamLeaf)]) -> bool {
+        match (self, leaves) {
+            (Self::Flag, [("", ParamLeaf::Flag(_))]) | (Self::Number, [("", ParamLeaf::Number(_))]) => true,
+            (Self::Point, [("[0]", ParamLeaf::Number(_)), ("[1]", ParamLeaf::Number(_))]) => true,
+            (Self::Text { max_bytes }, [("", ParamLeaf::Text(text))]) => text.len() <= max_bytes,
+            _ => false,
+        }
+    }
+}
+
+/// Check authored params against `declared`. `Err` names each parameter that is
+/// unknown, of another kind or missing.
+pub fn check_declared(declared: &[DeclaredParam], params: &ParamValue) -> Result<(), String> {
+    let leaves = params.leaves();
+    let mut stated: BTreeMap<&str, Vec<(&str, &ParamLeaf)>> = BTreeMap::new();
+    for (path, leaf) in &leaves {
+        let end = path.find(['.', '[']).unwrap_or(path.len());
+        stated.entry(&path[..end]).or_default().push((&path[end..], leaf));
+    }
+    let mut problems = Vec::new();
+    for param in declared {
+        match stated.remove(param.name.as_str()) {
+            Some(leaves) if !param.kind.fits(&leaves) => {
+                problems.push(format!("the parameter `{}` must be {}", param.name, param.kind.describe()));
+            }
+            None if param.required => problems.push(format!("the parameter `{}` is missing", param.name)),
+            _ => {}
+        }
+    }
+    for name in stated.keys() {
+        let known: Vec<&str> = declared.iter().map(|param| param.name.as_str()).collect();
+        problems.push(format!("there is no parameter `{name}` (there are {known:?})"));
+    }
+    if problems.is_empty() { Ok(()) } else { Err(problems.join("; ")) }
+}
+
 /// How a technique treats authored parameters.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum TechniqueParams {
     /// Takes none. A non-empty authored map is an error.
     None,
     /// Takes parameters, checked by this function.
     Checked(ParamCheck),
+    /// Takes the parameters that the module entry `by` states.
+    Declared { by: String, params: Vec<DeclaredParam> },
 }
 
 impl std::fmt::Debug for TechniqueParams {
@@ -623,6 +692,7 @@ impl std::fmt::Debug for TechniqueParams {
         match self {
             TechniqueParams::None => f.write_str("None"),
             TechniqueParams::Checked(_) => f.write_str("Checked(..)"),
+            TechniqueParams::Declared { by, params } => write!(f, "Declared({by}: {params:?})"),
         }
     }
 }
@@ -823,7 +893,14 @@ impl TechniqueSupport {
                 ),
             });
         }
-        match offer.params {
+        match &offer.params {
+            TechniqueParams::Declared { by, params } => {
+                check_declared(params, &effect.params).map_err(|detail| TechniqueRefusal::BadParams {
+                    key: effect.key.clone(),
+                    owner: offer.owner,
+                    detail: format!("`{by}`: {detail}"),
+                })
+            }
             TechniqueParams::None => {
                 if effect.params.is_empty() {
                     Ok(())

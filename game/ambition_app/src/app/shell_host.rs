@@ -168,7 +168,12 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
 
     // The scene behind the launcher (presentation; an app that does not draw
     // runs none of it).
-    app.add_plugins(crate::app::title_screen::TitleScreenPlugin);
+    #[cfg(feature = "title_screen")]
+    app.insert_resource(super::host_pack::title_look()).add_plugins(ambition_platformer2d::title_screen::TitleScreenPlugin);
+    #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
+    if !app.is_plugin_added::<crate::menu::build_label::BuildLabelPlugin>() {
+        app.add_plugins(crate::menu::build_label::BuildLabelPlugin);
+    }
 
     // Host routing: boot into the launcher; every provider's ReturnHome
     // resolves to the launcher. The home route is a plain shell experience
@@ -222,10 +227,10 @@ fn ambition_startup_segments() -> Vec<ambition_platformer2d::game_shell::ShellSe
     #[cfg_attr(not(feature = "render"), allow(unused_mut))]
     let mut segments = vec![
         // The ENGINE card: its words are `startup.engine_card` in the host's
-        // text file, and its hold is `engine_card_s` in the title look.
+        // text file, and its hold is `engine_card_s` in the cover look.
         ShellSegmentSpec::text("powered_by_ambition", super::host_pack::host_text().line("startup.engine_card")).with_policy(
             ShellSegmentPolicy {
-                auto_advance_after: Some(std::time::Duration::from_secs_f32(super::title_screen::title_look().engine_card_s)),
+                auto_advance_after: Some(std::time::Duration::from_secs_f32(super::startup_loading::cover_look().engine_card_s)),
                 ..Default::default()
             },
         ),

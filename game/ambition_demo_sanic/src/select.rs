@@ -268,6 +268,7 @@ fn draw(
         surface: window.surface(),
         focused: Some(MenuFocusKey::of(MenuControlKind::Action, row(cursor.0))),
         focused_tab: None,
+        theme: window.host_theme(),
     };
     let font = font.as_deref().and_then(|font| font.0.as_ref());
     if roots.iter().any(|root| bodies.update(&mut commands, root, &view, assets.as_deref(), font)) {

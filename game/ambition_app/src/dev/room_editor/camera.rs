@@ -33,7 +33,8 @@ pub(super) struct CameraEdit {
     pub(super) on: bool,
     /// Where the player is that the rectangle is for, in room pixels.
     stand_in: Option<Vec2>,
-    selected: Option<usize>,
+    /// The id of the selected zone: an index changes with an undo or a reload.
+    selected: Option<String>,
     draft: Vec<CameraZoneSpec>,
     saved: Vec<CameraZoneSpec>,
     /// The camera looks at the rectangle.
@@ -152,6 +153,22 @@ impl CameraEdit {
         ops
     }
 
+    fn selected(&self) -> Option<usize> {
+        self.selected.as_ref().and_then(|id| self.draft.iter().position(|zone| zone.id == *id))
+    }
+
+    fn select(&mut self, index: usize) {
+        self.selected = self.draft.get(index).map(|zone| zone.id.clone());
+    }
+
+    /// An id that no zone has, one that is removed and not saved yet included.
+    fn free_id(&self, room: &str) -> String {
+        (1..)
+            .map(|n| format!("{room}_camera_{n}"))
+            .find(|id| self.draft.iter().chain(&self.saved).all(|zone| zone.id != *id))
+            .unwrap_or_default()
+    }
+
     /// Give up what is not saved.
     pub(super) fn discard(&mut self) {
         self.draft = self.saved.clone();
@@ -164,9 +181,6 @@ impl CameraEdit {
         if self.draft == self.saved && self.grab.is_none() && self.saved != zones {
             self.saved = zones.to_vec();
             self.draft = zones.to_vec();
-        }
-        if self.selected.is_some_and(|index| index >= self.draft.len()) {
-            self.selected = None;
         }
     }
 
@@ -270,7 +284,7 @@ pub(super) fn point(editor: &mut RoomEditor, tools: &mut DeveloperTools, mouse: 
     if mouse.just_pressed(MouseButton::Left) {
         camera.grab = camera.take_at(at, pixel);
         if let Some(Grab::Zone { index, .. }) = camera.grab {
-            camera.selected = Some(index);
+            camera.select(index);
         }
     }
     let snap = if keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]) { 1.0 } else { 16.0 };
@@ -288,7 +302,7 @@ pub(super) fn point(editor: &mut RoomEditor, tools: &mut DeveloperTools, mouse: 
 impl CameraEdit {
     fn take_at(&self, at: Vec2, pixel: f32) -> Option<Grab> {
         let grab = |index: usize, sides| Grab::Zone { index, sides, start: at, from: rect_of(self.draft[index].aabb) };
-        if let Some(index) = self.selected {
+        if let Some(index) = self.selected() {
             if let Some(sides) = handle_at(rect_of(self.draft[index].aabb), at, HANDLE_PX * pixel) {
                 return Some(grab(index, sides));
             }
@@ -360,7 +374,7 @@ pub(super) fn draw(editor: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
     let pixel = editor.screen.map_or(1.0, |screen| screen.per_pixel.x);
     for (index, zone) in camera.draft.iter().enumerate() {
         let area = rect_of(zone.aabb);
-        let selected = camera.selected == Some(index);
+        let selected = camera.selected() == Some(index);
         outline(area, if selected { blue } else { blue.with_alpha(0.45) });
         if selected {
             outline(area.inflate(pixel), blue);
@@ -387,6 +401,10 @@ pub(super) fn draw(editor: &RoomEditor, g: &mut bevy::gizmos::GizmoAsset) {
 }
 
 pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    if editor.palette.as_ref().is_some_and(|palette| palette["several_levels"] == true) {
+        ui.colored_label(ui.visuals().warn_fg_color, "This room is made of several LDtk levels, and the editor cannot save it. Edit its zones in LDtk.");
+        return;
+    }
     let known: Option<Vec<String>> = editor.palette.as_ref().and_then(|palette| palette["zone_fields"].as_array())
         .map(|names| names.iter().filter_map(|name| name.as_str().map(str::to_owned)).collect());
     let missing = |names: &[&str]| -> Option<String> {
@@ -412,22 +430,22 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     for index in 0..camera.draft.len() {
         let zone = &camera.draft[index];
         let label = format!("{} · priority {} · zoom {:.2}", zone.id, zone.priority, zone.effective_zoom());
-        if ui.selectable_label(camera.selected == Some(index), label).clicked() {
-            camera.selected = Some(index);
+        if ui.selectable_label(camera.selected() == Some(index), label).clicked() {
+            camera.select(index);
         }
     }
     if let Some(screen) = screen {
         if ui.button("New zone").on_hover_text("A box round the middle of the screen, over the zones that are there").clicked() {
-            let id = (1..).map(|n| format!("{room}_camera_{n}")).find(|id| camera.draft.iter().all(|zone| zone.id != *id)).unwrap_or_default();
+            let id = camera.free_id(&room);
             let over = camera.draft.iter().filter(|zone| rect_of(zone.aabb).contains(screen.centre)).map(|zone| zone.priority + 1).max();
             let grid = |v: Vec2| (v / 16.0).round() * 16.0;
             let min = grid(screen.centre - screen.size * 0.25);
             let size = grid(screen.size * 0.5).max(Vec2::splat(16.0));
             camera.draft.push(new_zone(id, Rect::from_corners(min, min + size), over.unwrap_or(0)));
-            camera.selected = Some(camera.draft.len() - 1);
+            camera.select(camera.draft.len() - 1);
         }
     }
-    let Some(index) = camera.selected else { return };
+    let Some(index) = camera.selected() else { return };
     ui.separator();
     ui.label(egui::RichText::new(&camera.draft[index].id).strong());
     if let Some(screen) = screen {
@@ -469,7 +487,7 @@ pub(super) fn panel(ui: &mut egui::Ui, editor: &mut RoomEditor) {
         ui.label("zoom");
         ui.horizontal(|ui| {
             let mut zoom = zone.zoom.unwrap_or(CameraZoneSpec::LEGACY_BREATH_ZOOM);
-            if ui.add(egui::DragValue::new(&mut zoom).speed(0.01).range(1.0..=16.0)).changed() {
+            if ui.add(egui::DragValue::new(&mut zoom).speed(0.01).range(1.0..=16.0).clamp_existing_to_range(false)).changed() {
                 zone.zoom = Some(zoom);
             }
             if zone.zoom != Some(zone.effective_zoom()) {
@@ -549,7 +567,7 @@ mod tests {
         let camera = edit();
         assert!(camera.take_at(Vec2::new(600.0, 300.0), 1.0).is_none());
         assert!(matches!(camera.take_at(Vec2::new(322.0, 300.0), 1.0), Some(Grab::Zone { index: 1, sides: [true, true, true, true], .. })));
-        let camera = CameraEdit { selected: Some(1), ..camera };
+        let camera = CameraEdit { selected: Some("hall".into()), ..camera };
         assert!(matches!(camera.take_at(Vec2::new(958.0, 478.0), 1.0), Some(Grab::Zone { index: 1, sides: [false, false, true, true], .. })));
     }
 
@@ -576,5 +594,24 @@ mod tests {
         assert_eq!(ops[3], json!({"op": "remove_prop", "id": "wide"}));
         camera.discard();
         assert!(camera.ops().is_empty());
+    }
+
+    #[test]
+    fn a_new_zone_that_is_given_up_is_not_selected() {
+        let mut camera = edit();
+        let id = camera.free_id("room");
+        camera.draft.push(new_zone(id, Rect::new(0.0, 0.0, 64.0, 32.0), 0));
+        camera.select(2);
+        assert_eq!(camera.selected(), Some(2));
+        camera.discard();
+        assert_eq!(camera.selected(), None);
+    }
+
+    /// Else the new zone is saved as an edit of the old one.
+    #[test]
+    fn a_new_zone_does_not_take_the_id_of_one_that_was_just_removed() {
+        let mut camera = edit();
+        camera.saved.push(new_zone("room_camera_1".into(), Rect::new(0.0, 0.0, 64.0, 32.0), 0));
+        assert_eq!(camera.free_id("room"), "room_camera_2");
     }
 }

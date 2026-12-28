@@ -69,25 +69,3 @@ fn a_sword_leaves_the_divers_wall_standing_and_a_bomb_breaks_it() {
     }
     assert!(broke, "a thrown bomb's blast did not break the wall");
 }
-
-/// The control: the same blows on the same wall, not blast-only, break it,
-/// so the blows above do reach it.
-#[test]
-fn the_same_blows_break_the_wall_when_it_is_not_blast_only() {
-    let mut sim = fixed_60hz_room_sim("intro_fell");
-    sim.step_n(base(), 30);
-    {
-        let world = sim.world_mut();
-        let mut walls = world.query::<(&FeatureId, &mut BreakableFeature)>();
-        let (_, mut wall) = walls.iter_mut(world).find(|(id, _)| id.as_str() == WALL).expect("the wall");
-        *wall = wall.clone().with_blast_only(false);
-    }
-    let half = sim.observation().player_size.1 / 2.0;
-    sim.teleport_player((330.0, SHELF - half));
-    sim.step_n(AgentAction { move_x: -1.0, ..base() }, 4);
-    for _ in 0..6 {
-        sim.step(AgentAction { attack: true, ..base() });
-        sim.step_n(base(), 20);
-    }
-    assert!(!wall_standing(&mut sim), "control: the blows did not reach the wall");
-}

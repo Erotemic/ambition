@@ -127,11 +127,11 @@ Infinite Sandbag: Nine thousand nine hundred and ninety-nine.
 
 title: hall_npc_general
 ---
-General: AT EASE. I command the Iron Bastion. I am inspecting the facilities here today.
+General Earl: AT EASE. I command the Iron Bastion. I am inspecting the facilities here today.
 -> What do you do here?
-    General: The garrison guards the military annex in the Administration dimension. I would like to know who is supposed to be guarding this hall.
+    General Earl: The garrison guards the military annex in the Administration dimension. I would like to know who is supposed to be guarding this hall.
 -> Are we in danger?
-    General: You are seventh on today's threat list. Sandbag is eighth. Do not celebrate.
+    General Earl: You are seventh on today's threat list. Sandbag is eighth. Do not celebrate.
 ===
 
 title: hall_npc_goblin_cantina_chieftain

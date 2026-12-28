@@ -4,7 +4,7 @@
         "npc_oiler_buff": (
             display_name: "Oiler (Max Power)",
             tumbles: true,
-            manifest: "sprites/full/oiler_buff_spritesheet.ron",
+            manifest: "sprites/full/oiler_buff_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
             height_cm: Some(227.0),

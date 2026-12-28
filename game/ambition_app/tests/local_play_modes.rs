@@ -1679,8 +1679,10 @@ fn place_loading_combat_pair(app: &mut App, fighter: Entity) -> Entity {
     let victim = world.query::<(Entity, &InRoomInstance, Option<&DrivingParticipant>, &BodyKinematics,
         &CharacterForm, &BodyHealth)>().iter(world)
         .filter(|(_, stamp, driver, body, _, health)| **stamp == room && driver.is_none()
-            && body.size().x <= 32.0 && health.alive())
-        .min_by_key(|(entity, ..)| entity.to_bits()).map(|(entity, ..)| entity)
+            && health.alive())
+        // The narrowest: the pair stands 40 apart, and a room can hold a horse.
+        .min_by(|a, b| a.3.size().x.total_cmp(&b.3.size().x).then_with(|| a.0.to_bits().cmp(&b.0.to_bits())))
+        .map(|(entity, ..)| entity)
         .expect("the free participant's room has a living actor for combat");
     // An active fight permits health damage to a protected town actor.
     world.entity_mut(victim).insert(ambition_platformer2d::combat::components::ActiveCombatant);

@@ -114,8 +114,17 @@ impl Plugin for NpcLivesPlugin {
         app.add_systems(
             sim,
             (
-                crate::seating::advance.run_if(any_with_component::<crate::seating::FurnitureUse>),
-                crate::seating::press
+                crate::seating::leave_with_the_plan.run_if(any_with_component::<crate::seating::FurnitureUse>),
+                crate::seating::claim_seats,
+            )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(BodyStep::VisitsSettled)
+                .before(BodyStep::SeatsTaken),
+        );
+        app.add_systems(
+            sim,
+            (
+                crate::seating::take_instruments
                     .after(ambition_platformer2d_interaction::InteractSelectionSet)
                     .run_if(any_with_component::<ambition_characters::control::DrivingParticipant>),
                 crate::life::attach_lives.run_if(|book: Res<crate::life::LifeBook>| !book.lives.is_empty()),
@@ -136,7 +145,7 @@ impl Plugin for NpcLivesPlugin {
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .after(BodyStep::VisitsSettled)
+                .after(BodyStep::SeatsTaken)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
         );
         // A press to talk to a sleeper, before the interaction takes presses.
@@ -151,23 +160,25 @@ impl Plugin for NpcLivesPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(ambition_platformer2d_interaction::InteractSelectionSet)
                 .before(ambition_platformer2d_shared_tangle::schedule::FeatureInteractionSet::Actuate)
-                .before(crate::seating::advance),
+                .before(crate::seating::leave_with_the_plan),
         );
-        // What the seats offer each body, for the Interact selection, which
-        // reads the offers and names none of this group.
-        app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();
+        // What the residents say about the seats, for the engine that offers them.
         app.init_resource::<crate::performance::SitInSlots>();
         app.add_systems(
             sim,
-            crate::seating::offer_seats
-                .run_if(
-                    any_with_component::<crate::seating::FurnitureUse>
-                        .or_else(any_with_component::<ambition_characters::control::DrivingParticipant>)
-                        .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
+            (
+                (
+                    crate::seating::list_the_tables,
+                    crate::seating::claim_seats,
                 )
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
-                .after(ambition_characters::control::PrimarySlotInputCommit)
-                .before(ambition_platformer2d_interaction::InteractSelectionSet),
+                    .chain()
+                    .before(BodyStep::SeatsOffered),
+                crate::seating::offer_instruments
+                    .run_if(any_with_component::<ambition_characters::control::DrivingParticipant>)
+                    .after(BodyStep::SeatsOffered)
+                    .before(ambition_platformer2d_interaction::InteractSelectionSet),
+            )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput),
         );
         // The scenes at a table hold their residents' voices; the ambient
         // bark reads the held value and names none of this group.
@@ -185,14 +196,10 @@ impl Plugin for NpcLivesPlugin {
         );
         app.add_systems(
             sim,
-            crate::activity::state_stances
-                .run_if(
-                    any_with_component::<crate::seating::FurnitureUse>
-                        .or_else(any_with_component::<crate::life::Life>)
-                        .or_else(any_with_component::<ambition_platformer2d_actor::body::attention::Stance>),
-                )
+            crate::activity::state_task_stances
+                .run_if(any_with_component::<crate::life::Life>)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
-                .in_set(BodyStep::RestStated),
+                .before(BodyStep::RestStated),
         );
         app.add_systems(
             sim,

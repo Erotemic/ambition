@@ -220,13 +220,6 @@ impl Brain {
             if cfg.navigates && state.nav.committed())
     }
 
-    /// Whether the body turns to face whoever talks to it
-    /// ([`StateMachineCfg::turns_to_talk`]).
-    pub fn turns_to_talk(&self) -> bool {
-        let Self::StateMachine(sm) = self;
-        sm.turns_to_talk()
-    }
-
     pub fn stand_still() -> Self {
         Self::StateMachine(StateMachineCfg::StandStill)
     }

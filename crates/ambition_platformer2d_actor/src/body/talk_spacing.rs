@@ -6,16 +6,14 @@
 //! do not read as two characters that talk. So, as a pet does
 //! ([`super::pet`]), the conversation walks its initiator to a mark: here,
 //! [`TALK_GAP`] from the other body's side: on the initiator's own side, or
-//! on the other side when only that one is safe. The other body turns to face
-//! it and waits, held by the conversation. A body whose brain stands without
-//! turning (`StandStill`, not opted in to turning) keeps its facing: it may
-//! lie on a bench, or have no `turnaround` row (Jon, 2026-11-24).
+//! on the other side when only that one is safe. The other body waits, held by the
+//! conversation. The two attend to each other ([`claim_the_talkers`]), and
+//! [`super::attention`] turns them.
 //!
 //! ⭐ THE STEP IS OPTIONAL, THE CONVERSATION IS NOT. The box opens on the
 //! press whatever this decides. The initiator does not move when the mark is
 //! not a safe place to stand on either side: a solid, a hazard or a rebound
-//! block at the mark or on the way, or no floor under the way. Then both
-//! bodies only turn to face each other.
+//! block at the mark or on the way, or no floor under the way.
 //!
 //! ⭐ ONE DECISION PER CONVERSATION. [`TalkSpacing`] is put on the initiator
 //! when the conversation opens and stays until it closes, so a walk that ends
@@ -57,7 +55,7 @@ pub struct TalkSpacing {
     /// of its own frame (world x in normal gravity).
     pub mark: f32,
     /// The side of the other body the initiator is on, as a sign on that
-    /// axis. It is the facing the other body takes to look at the initiator.
+    /// axis.
     pub side: f32,
     /// The time the step may still take. Zero when the initiator does not
     /// step, or the step has ended.
@@ -87,14 +85,8 @@ pub fn space_the_talkers(
     mut spacings: Query<(Entity, &mut TalkSpacing)>,
     mut bodies: Query<&mut BodyKinematics>,
     mut walks: Query<&mut CommandedMove>,
-    talkers: Query<(Option<&ambition_characters::brain::Brain>, Has<ambition_characters::control::DrivingParticipant>)>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
-    // A body a participant drives turns to talk, whatever brain it holds (a
-    // match seat holds a `StandStill`); another turns as its brain says.
-    let turns = |body: Entity| {
-        talkers.get(body).is_ok_and(|(brain, driven)| driven || brain.is_none_or(|brain| brain.turns_to_talk()))
-    };
     // Each live conversation's pair: every seat talks in its own.
     let pairs: Vec<(Entity, Entity)> = conversation
         .as_deref()
@@ -124,7 +116,7 @@ pub fn space_the_talkers(
                 spacing.walking = 0.0;
                 continue;
             }
-            let Ok([mut initiator_kin, mut other_kin]) = bodies.get_many_mut([initiator, other]) else {
+            let Ok(mut initiator_kin) = bodies.get_mut(initiator) else {
                 continue;
             };
             // The mark is beside the other body, which a train can carry on
@@ -144,20 +136,14 @@ pub fn space_the_talkers(
                 spacing.walking = remaining;
                 continue;
             }
-            // The step is over: the initiator stops and faces back across.
+            // The step is over.
             if super::pet::stop_where_it_stands(&poses, initiator, &mut initiator_kin, frame.down).is_err() { continue; }
             spacing.walking = 0.0;
             commands.entity(initiator).remove::<CommandedMove>();
-            if turns(initiator) {
-                initiator_kin.facing = -spacing.side;
-            }
-            if turns(other) {
-                other_kin.facing = spacing.side;
-            }
             continue;
         }
         // The conversation has just opened.
-        let (Ok(other_box), Ok([mut initiator_kin, mut other_kin])) =
+        let (Ok(other_box), Ok([initiator_kin, mut other_kin])) =
             (boxes.get(other), bodies.get_many_mut([initiator, other]))
         else {
             continue;
@@ -190,7 +176,6 @@ pub fn space_the_talkers(
         let side = step.unwrap_or(near);
         // With no step, the initiator stands where it is.
         let mark = if step.is_some() { mark_for(side) } else { here };
-        // The two face each other now, whether or not the initiator steps.
         let walking = if step.is_some() {
             // The other body waits where it is, as a petted body does.
             if super::pet::stop_where_it_stands(&poses, other, &mut other_kin, frame.down).is_err() { continue; }
@@ -203,17 +188,42 @@ pub fn space_the_talkers(
         } else {
             0.0
         };
-        if turns(other) {
-            other_kin.facing = side;
-        }
-        if turns(initiator) {
-            initiator_kin.facing = -side;
-        }
         commands.entity(initiator).insert(TalkSpacing {
             mark,
             side,
             walking,
         });
+    }
+}
+
+/// The two bodies of each conversation attend to each other, and a body that joined
+/// attends to the one that is talked to. (sim)
+///
+/// While the initiator steps, each looks at where it will stand: a step through
+/// the other body turns neither twice. A pet places its two bodies itself.
+pub fn claim_the_talkers(
+    conversation: Res<ActiveConversation>,
+    mut claims: ResMut<super::attention::AttentionClaims>,
+    bodies: Query<(&BodyKinematics, Option<&TalkSpacing>)>,
+    frames: Query<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+    pets: Query<(), With<super::PetBeat>>,
+) {
+    let source = super::attention::AttentionSource::Conversation;
+    for live in conversation.conversations() {
+        let Some(talker) = live.talker else { continue };
+        let Ok((talker_kin, _)) = bodies.get(talker) else { continue };
+        for joined in &live.joined {
+            claims.claim(*joined, talker, talker_kin.pos, source);
+        }
+        let Some(initiator) = live.initiator.filter(|initiator| !pets.contains(*initiator)) else { continue };
+        let Ok((initiator_kin, Some(spacing))) = bodies.get(initiator) else { continue };
+        let along = super::pet::pet_frame(&frames, initiator).side;
+        // A pet can have put the initiator on the other side since.
+        let apart = (initiator_kin.pos - talker_kin.pos).dot(along);
+        let side = if spacing.walking > 0.0 || apart.abs() < TALK_GAP { spacing.side } else { apart.signum() };
+        let across = along * side * TALK_GAP;
+        claims.claim(talker, initiator, talker_kin.pos + across, source);
+        claims.claim(initiator, talker, initiator_kin.pos - across, source);
     }
 }
 

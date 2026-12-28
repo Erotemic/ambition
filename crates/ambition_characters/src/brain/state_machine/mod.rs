@@ -109,13 +109,6 @@ impl StateMachineCfg {
         }
     }
 
-    /// Whether the body turns to face whoever talks to it. A body that stands
-    /// and has not opted in to turning ([`Self::StandStill`]) keeps its
-    /// facing in a conversation too; a body that moves turns as it moves.
-    pub fn turns_to_talk(&self) -> bool {
-        !matches!(self, Self::StandStill)
-    }
-
     /// Is this brain currently hostile? Used by debug tooling and
     /// the EFFECTS-stage attack gate for the (rare) case where a
     /// brain has melee capability but is in a peaceful sub-state.

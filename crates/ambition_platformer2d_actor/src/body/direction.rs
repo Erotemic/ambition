@@ -22,8 +22,8 @@
 //!   no pose.
 //! - `actor.face <character> <left|right|other character>`: the body turns
 //!   that way, or toward the nearest live body of the other character in its
-//!   room. Once: its own movement can turn it again (a body a cutscene holds
-//!   does not move).
+//!   room. While a conversation or a cutscene holds the body, no talk turns it
+//!   ([`super::attention::FacedByScript`]).
 //! - `actor.pose <character> <row> <loop|hold|scene>`: the body is drawn with the
 //!   named row of its sheet from now on, looping it or holding its last frame
 //!   ([`Posed`], pinned by [`pin_poses`]), until `actor.release` or the end of the hold for `scene`. A sheet
@@ -443,6 +443,7 @@ const MODE: ParamSpec = ParamSpec {
 /// The name [`pin_poses`] writes its pins under.
 pub const POSE_ROW_WRITER: &str = "actor.pose";
 pub const ACTIVITY_ROW_WRITER: &str = "life.activity";
+pub const SEAT_ROW_WRITER: &str = "body.seat";
 
 /// A body an `actor.pose` put in a pose: the row, the tick the pose began
 /// (its clock), and whether the row loops. Rollback state; the drawn
@@ -1718,11 +1719,11 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_log
                 .collect()
         }
     };
+    let tick = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.get());
     for (body, _, at) in cast {
-        let Some(mut kinematics) = world.get_mut::<ae::BodyKinematics>(body) else {
+        let Some(here) = world.get::<ae::BodyKinematics>(body).map(|kinematics| kinematics.pos) else {
             continue;
         };
-        let here = kinematics.pos;
         let facing = match way {
             Who::Character("left") => -1.0,
             Who::Character("right") => 1.0,
@@ -1738,7 +1739,7 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_authored_log
                 }
             }
         };
-        kinematics.facing = facing;
+        super::attention::face_by_script(world, body, facing, tick);
     }
     CommandOutcome::Done
 }
@@ -2342,7 +2343,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 }
 
 /// Draw scene poses on their own clocks. A pose replaces the rest row and an
-/// activity's row ([`ACTIVITY_ROW_WRITER`]). Other writers keep their pins.
+/// activity's or a seat's row. Other writers keep their pins.
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
     mut bodies: Query<
@@ -2362,7 +2363,7 @@ pub fn pin_poses(
             looping: posed.looping,
             offset: ae::Vec2::ZERO,
         });
-        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER], pose);
+        pin_pose(&mut commands, body, pinned, POSE_ROW_WRITER, &[ACTIVITY_ROW_WRITER, SEAT_ROW_WRITER], pose);
     }
 }
 

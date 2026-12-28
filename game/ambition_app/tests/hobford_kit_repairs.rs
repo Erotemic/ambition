@@ -201,23 +201,33 @@ fn widdershins_opens_the_office_after_the_survey_meeting() {
     }
     let mayor = mayor.expect("the mayor is still traveling home before office hours");
     set_hour(sim.world_mut(), 9.0);
-    for _ in 0..1200 {
-        sim.step(base());
-        let world = sim.world_mut();
+    let at_the_desk = |world: &mut World| {
         let mut residents = world.query::<(&CharacterForm, &BodyKinematics, &Life)>();
-        let mayor_reached_desk = residents.iter(world).any(|(form, body, life)| {
+        residents.iter(world).any(|(form, body, life)| {
             form.id() == "npc_hobford_widdershins"
                 && life.facts.get("office_hours") == Some(&Value::Bool(true))
                 && (body.pos.x - 570.0).abs() < 12.0
-        });
-        if mayor_reached_desk {
-            return;
-        }
-    }
-    panic!(
-        "Widdershins did not arrive at the town office desk: {:?}",
-        sim.world().resource::<Journeys>().records.get(&mayor)
-    );
+        })
+    };
+    let arrived = (0..1200).any(|_| { sim.step(base()); at_the_desk(sim.world_mut()) });
+    let journey = |sim: &ambition_app::Platformer2dSimHarness| sim.world().resource::<Journeys>().records.get(&mayor).cloned();
+    assert!(arrived, "Widdershins did not arrive at the town office desk: {:?}", journey(&sim));
+
+    // The room opens again on the mayor, who has the brain of the placement then. At
+    // noon the mayor walks out.
+    set_hour(sim.world_mut(), 11.0);
+    crate::common::world::arrive_in(sim.app_mut(), HOBFORD);
+    sim.step_n(base(), 30);
+    crate::common::world::arrive_in(sim.app_mut(), "hobford_town_office");
+    sim.step_n(base(), 60);
+    assert!(at_the_desk(sim.world_mut()), "premise: at work at eleven");
+    set_hour(sim.world_mut(), 12.1);
+    let gone = (0..1800).any(|_| {
+        sim.step(base());
+        let world = sim.world_mut();
+        !world.query::<&CharacterForm>().iter(world).any(|form| form.id() == "npc_hobford_widdershins")
+    });
+    assert!(gone, "the mayor stays in the office: {:?}", journey(&sim));
 }
 
 #[test]

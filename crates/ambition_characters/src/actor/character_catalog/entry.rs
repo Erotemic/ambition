@@ -871,6 +871,9 @@ pub struct CharacterCatalogEntry {
     /// with its arms on it). `None` (the default): its idle row.
     #[serde(default)]
     pub rest_row: Option<String>,
+    /// Whether a talk turns a standing body of this character to its partner.
+    #[serde(default)]
+    pub in_talk: InTalk,
     /// The look drawn in other colours: its hue turned, its saturation and
     /// brightness scaled (`ambition_sprite_sheet`'s `CharacterColorShift`).
     /// A recoloured skin is a look of its character (`form_of`, `generation`)
@@ -1201,6 +1204,17 @@ pub(crate) fn pick_line<'a>(
         return None;
     }
     Some(fallback[(rotation as usize) % fallback.len()].as_str())
+}
+
+/// What a standing body does with its side when somebody talks to it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum InTalk {
+    /// It turns to its partner, and back after the talk.
+    #[default]
+    Turns,
+    /// It keeps its side: a thing with one front (a sign, a plant, a head on a
+    /// shelf), or a drawing that already sits, lies or works at something.
+    KeepsSide,
 }
 
 /// Deserialize-only mirror of `brain::StateMachineCfg`. Variant

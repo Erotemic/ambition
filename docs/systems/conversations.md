@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 ---
 
 # Conversations
@@ -79,7 +79,9 @@ body (`AttentionSource` is in the order of priority). Do not write `facing` in a
 - A character with one front keeps its side: `in_talk: KeepsSide` in its catalog row. Give
   it to a sign, a cabinet or a screen. A mirrored drawing of a person is right.
 - A cutscene that takes the body ends the memory of where it looked.
-- The sources are the overheard scenes, the cue at a table (`gathering.rs`), the
+- In a cutscene the roles within 300 px of the last speaker look at that one, and the speaker at the nearest of them
+  (`listeners.rs` of the cutscene playback). A body that a player drives turns too while the scene holds it. `actor.face` and `actor.pose` win.
+- The sources are the overheard scenes, the cutscenes, the cue at a table (`gathering.rs`), the
   hand-over of an office (`office.rs`) and a resident's `say`. The conversation still turns its pair itself (`talk_spacing.rs`).
 
 The body that speaks is drawn so in any posture (`social_row`): the talk row of its

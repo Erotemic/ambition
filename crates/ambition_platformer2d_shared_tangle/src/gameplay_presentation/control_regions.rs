@@ -25,6 +25,10 @@ pub struct ControlFootprint {
     /// control. Producer-owned: only the producer knows how close to its art a
     /// thumb actually lands.
     pub occlusion_padding: ae::Vec2,
+    /// The part of the cluster that is drawn now, from its top left at the
+    /// preferred size. A short screen has room for text only beside the art and
+    /// not beside the whole cluster. `None`: all of it.
+    pub drawn: Option<ScreenRect>,
 }
 
 impl ControlFootprint {
@@ -35,6 +39,7 @@ impl ControlFootprint {
                 .max(ae::Vec2::ZERO)
                 .min(preferred.max(ae::Vec2::ZERO)),
             occlusion_padding: ae::Vec2::ZERO,
+            drawn: None,
         }
     }
 
@@ -45,6 +50,11 @@ impl ControlFootprint {
 
     pub fn with_occlusion_padding(mut self, padding: ae::Vec2) -> Self {
         self.occlusion_padding = padding.max(ae::Vec2::ZERO);
+        self
+    }
+
+    pub fn with_drawn(mut self, drawn: Option<ScreenRect>) -> Self {
+        self.drawn = drawn;
         self
     }
 
@@ -160,6 +170,8 @@ pub struct ResolvedControlRegions {
     /// same-frame answer. Deriving occupancy from the placement breaks the
     /// cycle instead of delaying it.
     pub occlusions: Vec<ScreenOcclusion>,
+    /// The art of the thumb controls ([`ControlFootprint::drawn`]) on the display.
+    pub drawn: Vec<ScreenRect>,
 }
 
 /// Place controls and HUD against a resolved layout.
@@ -266,6 +278,18 @@ pub(super) fn resolve_control_regions(
     })
     .collect();
 
+    let drawn = [(movement, footprints.movement), (primary_actions, footprints.primary_actions)]
+        .into_iter()
+        .filter_map(|(placed, footprint)| {
+            let (placed, footprint) = (placed?, footprint?);
+            Some(footprint.drawn.map_or(placed.rect, |drawn| ScreenRect {
+                min: placed.rect.min + drawn.min * placed.scale,
+                max: placed.rect.min + drawn.max * placed.scale,
+            }))
+        })
+        .filter(|art| !art.is_empty())
+        .collect();
+
     ResolvedControlRegions {
         placement: classify(&placed),
         movement,
@@ -273,6 +297,7 @@ pub(super) fn resolve_control_regions(
         system_controls,
         hud: hud_regions(surround, &taken),
         occlusions,
+        drawn,
     }
     .with_reserved_recomputed(gameplay)
 }

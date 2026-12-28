@@ -116,6 +116,14 @@ impl Plugin for AmbitionPresentationPlugin {
     }
 }
 
+/// Whether a live room is one that `is_it` names: what keeps a look of some
+/// rooms awake (`bevy_system_sleep::sleep_until`).
+fn in_a_room(
+    is_it: impl Fn(&ambition_platformer2d_world::rooms::RoomSpec) -> bool + Send + Sync + 'static,
+) -> impl FnMut(&bevy::prelude::World) -> bool + Send + Sync + 'static {
+    bevy_system_sleep::any_where::<&ambition_platformer2d_world::rooms::LiveRoomDefinition>(move |room| is_it(room.spec()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

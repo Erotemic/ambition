@@ -82,7 +82,17 @@ pub fn now(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 #[derive(Default)]
 pub struct PreparedMilestones {
     made_from: Option<(bevy::ecs::change_detection::Tick, bevy::ecs::change_detection::Tick)>,
-    rows: Vec<(Milestone, PreparedCondition)>,
+    rows: Vec<PreparedMilestone>,
+}
+
+/// A milestone as it is asked for each tick.
+struct PreparedMilestone {
+    /// The flag that records it.
+    flag: String,
+    /// The flags of the milestones that come before it.
+    after: Vec<String>,
+    when: PreparedCondition,
+    ask: AuthoredAsk,
 }
 
 impl PreparedMilestones {
@@ -98,7 +108,12 @@ impl PreparedMilestones {
         self.made_from = made_from;
         self.rows = rows.0.iter()
             .filter_map(|row| match catalog.prepare_line(&row.when) {
-                Ok(when) => Some((row.clone(), when)),
+                Ok(when) => Some(PreparedMilestone {
+                    flag: milestone_flag(&row.id),
+                    after: row.after.iter().map(|id| milestone_flag(id)).collect(),
+                    when,
+                    ask: AuthoredAsk::new("milestone", row.id.as_str()),
+                }),
                 Err(why) => {
                     error!("milestone `{}` cannot be reached: {why}", row.id);
                     None
@@ -115,11 +130,11 @@ pub fn reach_milestones(world: &mut World, mut prepared: Local<PreparedMilestone
     let (Some(save), Some(catalog)) = (world.get_resource::<AmbitionGameSave>(), world.get_resource::<ConditionCatalog>()) else {
         return;
     };
-    let has = |id: &str| save.data().flag(&milestone_flag(id));
+    let has = |flag: &str| save.data().flag(flag);
     let changes: Vec<(String, bool)> = prepared.rows.iter()
-        .filter(|(row, _)| !has(&row.id) && row.after.iter().all(|id| has(id)))
-        .filter(|(row, when)| catalog.holds(world, when, None, &AuthoredAsk::new("milestone", row.id.clone())))
-        .map(|(row, _)| (milestone_flag(&row.id), true))
+        .filter(|row| !has(&row.flag) && row.after.iter().all(|flag| has(flag)))
+        .filter(|row| catalog.holds(world, &row.when, None, &row.ask))
+        .map(|row| (row.flag.clone(), true))
         .collect();
     if !changes.is_empty() {
         world.write_message(SetFlagsRequested { changes, reply: None, written: None });

@@ -36,8 +36,10 @@
 
 use bevy_ecs::prelude::*;
 
+use std::sync::Arc;
+
 use ambition_authored_logic::{
-    ConditionCatalog, ConditionId, ConditionOutcome, PreparedCondition,
+    AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome, PreparedCondition,
 };
 
 /// The block-name prefix a gated wall contributes under.
@@ -102,6 +104,10 @@ pub fn authored_gated_lock_walls(
 struct CachedWall {
     wall: GatedLockWall,
     question: Option<PreparedCondition>,
+    /// The wall names itself. Its id is what an author sees in the level, and
+    /// it is what makes two walls asking one flag in one tick two readable
+    /// entries rather than an apparent repeat.
+    ask: AuthoredAsk,
 }
 
 /// Per-frame cache — see the module header on why its three inputs are three.
@@ -111,7 +117,7 @@ struct CachedWall {
 /// the room is no longer live (OW1 cut 7q).
 #[derive(Resource, Default)]
 pub struct GatedLockWallCache {
-    rooms: std::collections::BTreeMap<String, Vec<CachedWall>>,
+    rooms: std::collections::BTreeMap<String, Arc<[CachedWall]>>,
 }
 
 /// WHY each authored gated wall of the active room stands or does not — the
@@ -197,6 +203,7 @@ pub fn sync_authored_gated_lock_walls(
     world: &mut World,
     mut rooms: bevy_ecs::prelude::Local<Option<RoomSetQuery>>,
     mut live: bevy_ecs::prelude::Local<Option<LiveRoomQuery>>,
+    mut bodies: bevy_ecs::prelude::Local<Option<BodyQueries>>,
 ) {
     // ⭐ THE RETRACTION IS STATED ONCE, AND THE TYPE IS WHAT ENFORCES IT.
     // Four early exits each ran `retract_gated_lock_wall_verdicts(world); return;`
@@ -211,7 +218,8 @@ pub fn sync_authored_gated_lock_walls(
         retract_gated_lock_wall_verdicts(world);
         return;
     };
-    publish_gated_lock_wall_verdicts(world, walls);
+    let bodies = bodies.get_or_insert_with(|| (QueryState::new(world), QueryState::new(world)));
+    publish_gated_lock_wall_verdicts(world, bodies, walls);
 }
 
 /// Each live room's cached walls, by the root of that room, or `None` when
@@ -228,16 +236,12 @@ fn gated_lock_walls_to_publish(
     world: &mut World,
     rooms: &mut bevy_ecs::prelude::Local<Option<RoomSetQuery>>,
     live: &mut bevy_ecs::prelude::Local<Option<LiveRoomQuery>>,
-) -> Option<Vec<(Entity, Vec<CachedWall>)>> {
+) -> Option<Vec<(Entity, Arc<[CachedWall]>)>> {
     // the room set is a COMPONENT on the session root, not a resource — the `SessionWorldRef` a
     // normal system takes is a `Single<Ref<T>, With<SessionRoot>>`. An exclusive system has to
     // ask for it the long way.
     let rooms = rooms.get_or_insert_with(|| RoomSetQuery::new(world));
     let live = live.get_or_insert_with(|| LiveRoomQuery::new(world));
-    let live_rooms: Vec<(Entity, crate::rooms::LiveRoomDefinition)> = live
-        .iter(world)
-        .map(|(root, definition)| (root, definition.clone()))
-        .collect();
 
     // ⭐ THE ROOMS' WALLS ARE READ ONLY WHEN THE CACHE IS ACTUALLY BEING
     // REFRESHED. `authored_gated_lock_walls` allocates a `Vec<GatedLockWall>`
@@ -249,9 +253,9 @@ fn gated_lock_walls_to_publish(
         let Some(set) = rooms.iter(world).next() else {
             return None;
         };
-        let ids: Vec<(Entity, crate::rooms::LiveRoomDefinition, String)> = live_rooms
-            .iter()
-            .map(|(root, definition)| (*root, definition.clone(), definition.id().to_string()))
+        let ids: Vec<(Entity, crate::rooms::LiveRoomDefinition)> = live
+            .iter(world)
+            .map(|(root, definition)| (root, definition.clone()))
             .collect();
         (ids, set.is_changed())
     };
@@ -278,19 +282,20 @@ fn gated_lock_walls_to_publish(
     // cache at all.
     let refresh = {
         let cache = world.get_resource::<GatedLockWallCache>();
-        let cached = |id: &String| cache.is_some_and(|cache| cache.rooms.contains_key(id));
+        let cached = |id: &str| cache.is_some_and(|cache| cache.rooms.contains_key(id));
         let gone = cache.is_some_and(|cache| {
             cache
                 .rooms
                 .keys()
-                .any(|id| !live_ids.iter().any(|(_, _, live_id)| live_id == id))
+                .any(|id| !live_ids.iter().any(|(_, live)| live.id() == id))
         });
-        rooms_changed || catalog_moved || gone || live_ids.iter().any(|(_, _, id)| !cached(id))
+        rooms_changed || catalog_moved || gone || live_ids.iter().any(|(_, live)| !cached(live.id()))
     };
     if refresh {
         let catalog = world.resource::<ConditionCatalog>().clone();
         let mut fresh = std::collections::BTreeMap::new();
-        for (_, definition, id) in &live_ids {
+        for (_, definition) in &live_ids {
+            let id = definition.id();
             let kept = (!rooms_changed && !catalog_moved)
                 .then(|| {
                     world
@@ -308,12 +313,13 @@ fn gated_lock_walls_to_publish(
                         .into_iter()
                         .map(|wall| CachedWall {
                             question: prepare_question(id, &catalog, &wall),
+                            ask: AuthoredAsk::new("lock_wall", wall.id.as_str()),
                             wall,
                         })
                         .collect()
                 }
             };
-            fresh.insert(id.clone(), walls);
+            fresh.insert(id.to_owned(), walls);
         }
         world
             .get_resource_or_insert_with(GatedLockWallCache::default)
@@ -328,12 +334,12 @@ fn gated_lock_walls_to_publish(
     // only possible result is an empty `standing`. Leave before paying for it;
     // the caller RETRACTS, because skipping the publication is not the same as
     // publishing nothing.
-    let per_room: Vec<(Entity, Vec<CachedWall>)> = live_ids
+    let per_room: Vec<(Entity, Arc<[CachedWall]>)> = live_ids
         .iter()
-        .filter_map(|(root, _, id)| {
+        .filter_map(|(root, live)| {
             cache
                 .rooms
-                .get(id)
+                .get(live.id())
                 .filter(|walls| !walls.is_empty())
                 .map(|walls| (*root, walls.clone()))
         })
@@ -343,13 +349,10 @@ fn gated_lock_walls_to_publish(
 
 /// Ask each cached wall's question, publish every verdict, and contribute the
 /// walls that still stand to the overlay.
-fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Vec<CachedWall>)>) {
+fn publish_gated_lock_wall_verdicts(world: &mut World, body_queries: &mut BodyQueries, per_room: Vec<(Entity, Arc<[CachedWall]>)>) {
     // ── ask, then contribute ─────────────────────────────────────────────────
     //
-    // The catalog and the cache are cloned out because evaluating needs `&World`
-    // and pushing needs `&mut` on the overlay; a borrow that spanned both would
-    // not compile, and cloning a handful of rows once a frame is not the cost
-    // worth contorting the code to avoid.
+    // Every question is asked of `&World` first. The overlays are written after.
     // ⛔ THE WALLS ARE THE ARGUMENT, NOT A SECOND READ. The extraction that
     // created this function left a `let walls = world.get_resource::<GatedLockWallCache>()..`
     // here, SHADOWING the parameter — so the caller decided which walls to publish
@@ -357,7 +360,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
     // duplication the extraction existed to remove, reintroduced by the
     // extraction. `unused variable: walls` was the compiler saying so, and I
     // missed it by grepping `cargo check` for `^error` only.
-    let catalog = world.resource::<ConditionCatalog>().clone();
+    let catalog = world.resource::<ConditionCatalog>();
     let mut verdicts = std::collections::BTreeMap::new();
     let mut standing_by_room: Vec<(Entity, Vec<GatedLockWall>, Vec<ambition_platformer2d_shared_tangle::feature_overlay::GatePass>)> =
         Vec::new();
@@ -371,13 +374,13 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 cached
                     .question
                     .as_ref()
-                    .is_some_and(|question| question.answers_for_a_subject(&catalog))
+                    .is_some_and(|question| question.answers_for_a_subject(catalog))
             })
             .collect();
         let passes = if per_actor.is_empty() {
             Vec::new()
         } else {
-            let bodies = bodies_in_room(world, *root);
+            let bodies = bodies_in_room(world, body_queries, *root);
             per_actor
                 .iter()
                 .filter_map(|cached| {
@@ -411,28 +414,21 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 // was built, and the cache rebuilds when the catalog moves, so the
                 // late-provider case the old per-frame retry existed for is handled
                 // on that edge instead of by parsing on every tick for every wall.
-                let Some(question) = cached.question.clone() else {
+                let Some(question) = &cached.question else {
                     verdicts.insert(
                         cached.wall.id.clone(),
                         ConditionOutcome::unanswerable("the wall's question could not be prepared"),
                     );
                     return true;
                 };
-                // ⭐ THE WALL NAMES ITSELF. Its id is what an author sees in the
-                // level, and it is what makes two walls asking one flag in one
-                // tick two readable entries rather than an apparent repeat.
                 // Asked in its room: a question a room answers as it reads
                 // it (a boss this room saw fall, rewound with it) is.
-                let asked_by = ambition_authored_logic::AuthoredAsk::new(
-                    "lock_wall",
-                    cached.wall.id.clone(),
-                );
                 let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>(*root).copied();
-                let verdict = catalog.ask(world, &question, room, &asked_by);
+                let verdict = catalog.ask(world, question, room, &cached.ask);
                 // A per-actor wall stands whatever the population answer is;
                 // the answer is still published, as the explanation.
                 let stands = !opens(&verdict)
-                    || question.answers_for_a_subject(&catalog);
+                    || question.answers_for_a_subject(catalog);
                 verdicts.insert(cached.wall.id.clone(), verdict);
                 stands
             })
@@ -478,25 +474,31 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
     }
 }
 
+/// The live room roots, and each entity a body gate can be asked of with the
+/// room it is stamped for. Kept between runs: a new query looks at every
+/// archetype.
+type BodyQueries = (
+    QueryState<(), With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>>,
+    QueryState<
+        (Entity, Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+        Or<(
+            With<ambition_platformer2d_core::body_clusters::BodyKinematics>,
+            With<ambition_platformer2d_core::body_clusters::BodyAbilities>,
+        )>,
+    >,
+);
+
 /// The bodies in the live room `root` is the root of, in entity order: each
 /// one stamped with that room, or unstamped while it is the only live room
 /// (the rule of `LiveRooms::of`). A body is anything a body condition can be
 /// asked of: it has kinematics or abilities.
-fn bodies_in_room(world: &mut World, root: Entity) -> Vec<Entity> {
-    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+fn bodies_in_room(world: &World, (roots, bodies): &mut BodyQueries, root: Entity) -> Vec<Entity> {
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
     let Some(room) = world.get::<LiveRoomInstance>(root).copied() else {
         return Vec::new();
     };
-    let sole = world
-        .query_filtered::<(), With<RoomInstanceRoot>>()
-        .iter(world)
-        .count()
-        == 1;
-    let mut bodies: Vec<Entity> = world
-        .query_filtered::<(Entity, Option<&InRoomInstance>), Or<(
-            With<ambition_platformer2d_core::body_clusters::BodyKinematics>,
-            With<ambition_platformer2d_core::body_clusters::BodyAbilities>,
-        )>>()
+    let sole = roots.iter(world).count() == 1;
+    let mut bodies: Vec<Entity> = bodies
         .iter(world)
         .filter(|(_, stamp)| match stamp {
             Some(stamp) => stamp.0 == room,

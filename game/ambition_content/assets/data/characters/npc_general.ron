@@ -3,7 +3,7 @@
         // ===== Faction leaders (hub NPCs).
         "npc_general": (
             sprite_tuning: Some((collision_scale: 1.15, frame_sample_inset: 2)),
-            display_name: "General",
+            display_name: "General Earl",
             cast: (importance: Primary),
             manifest: "sprites/full/authority_general_spritesheet.ron",
             tier: MainHall,

@@ -4,7 +4,7 @@
 
 **Method: static only,** except where a finding says that it was run. Nothing was built and
 no game was run. **Confirm a finding before you fix it.** The confidence is that the fault is
-real. S1 to S121 are settled.
+real. S1 to S121, S133, S134 and S139 are settled.
 
 **Read:** each code change up to `cdb3cfcced` (2026-12-27), and 590 files that ship and that no review had opened
 ([coverage](review-coverage.md)); S124 to S129 are from those. The last part, from `7242e2fb1f`, was about 100 commits:
@@ -26,13 +26,10 @@ looked at), the art, and the people, encounters and shops of the Business dimens
 | S130 | medium | The yardmaster of Clinker Flats leaves on the first night and never comes back | 96% |
 | S131 | medium | The two Eureka scientists go home once and never return to the lab | 93% |
 | S132 | medium | A possessed body that no list names sits, but is drawn standing | 94% |
-| S133 | medium, authors | The room editor crashes the game after Save or Discard of a new camera zone | 96% |
-| S134 | medium, authors | Three camera zone buttons write zoom 1.0 when the author has not panned | 88% |
 | S135 | low | After her research trip, Fia starts each visit from the wrong place | 85% |
 | S136 | low | The mayor of Hobford cannot walk while the player sees him | 78% |
 | S137 | low | A player who sits down from the front of a chair can face its back | 55% |
 | S138 | low | The pages of painted characters stay in memory after the characters are gone | 88% |
-| S139 | low, authors | To select a camera zone with a zoom below 1 changes it | 93% |
 | S140 | low, authors | No camera zone of `frontier_belt` can be saved from the room editor | 93% |
 | S141 | low, developer tool | `profile_tour.py --compare` can give one value the profile of another | 96% |
 | S142 | low | Gate sickness does not slow Alice or Bob: they only look ill | 88% |
@@ -170,27 +167,6 @@ chair. Scout is in the list.
 **Fix:** use `row_of_art` when the list has no row, or remove the list (step 5 of [the seat plan](engine/sit-on-any-seat.md)). Do the same in `performance.rs`: such a body
 cannot sit in at a piano.
 
-### S133. The room editor crashes the game after Save or Discard of a new camera zone
-
-**Where:** `CameraEdit::discard` and `panel` (`game/ambition_app/src/dev/room_editor/camera.rs`).
-
-"New zone" adds to `draft` and selects the last index. `discard` puts the shorter `saved` list back and does not touch `selected`, and `panel` then reads
-`camera.draft[index]`: out of bounds. A good Save also calls `refresh`, which calls `discard`. The map file is written before the crash. The bounds check in
-`take` runs before `read_replies`, so it comes too late.
-
-**Test:** add a zone, select it, `discard()`: `selected` must be `None` or in range.
-**Fix:** hold the selection by zone id. That also keeps it right when an undo or a reload changes the order. Also check a new zone's id against `saved` and not only `draft`: a zone that was
-removed and made again takes the old id, and is saved as an edit of the old one.
-
-### S134. Three camera zone buttons write zoom 1.0 when the author has not panned
-
-**Where:** `Screen { zoom }` in `point` (`room_editor.rs`), used by "Use this zoom", "Hold this view" and "Follow, framed like this" (`camera.rs`).
-
-`zoom` is `camera_look_scale` during a pan and the constant 1.0 otherwise. Without a pan the screen shows the zone's own zoom (1.15 for a zone that states none), so the
-button writes a zoom that is not "the zoom that the screen has now". After a pan the value is correct.
-
-**Test:** with no pan, in a zone of zoom 1.5, `editor.screen.zoom` must be 1.5. **Fix:** without a pan, take `zoom_multiplier` from the view's snapshot.
-
 ### S135. After her research trip, Fia starts each visit from the wrong place
 
 **Where:** `attach_lives` (`life.rs`), `story_starts_it`; `away_between: ("west_research_left", "west_research_told")` in `npc_lives.ron`.
@@ -228,19 +204,12 @@ change to a lower quality. The size was not measured; the plan gives 32.8 MiB fo
 
 **Test:** draw one painted slot, despawn it, drop the test's handles: the page must leave `Assets<Image>`. **Fix:** prune the map as `prune_card_cache` does.
 
-### S139. To select a camera zone with a zoom below 1 changes it
-
-**Where:** `panel` (`camera.rs`), the `DragValue` with `.range(1.0..=16.0)`.
-
-egui puts a value outside the range back in it and reports a change. Eight shipped zones have 0.82 to 0.9. A click on one sets 1.0, and the next Save writes it. The game draws the same, so only the
-authored value is lost. **Fix:** `.clamp_existing_to_range(false)`.
-
 ### S140. No camera zone of `frontier_belt` can be saved from the room editor
 
 **Where:** `RoomEditor::save` sends the room id; `find_world` (`ldtk/locate.py`) looks for a level of that name.
 
 `frontier_belt` is an area of 14 levels with 17 zones, and `central_hub_complex` one of 3. Save is refused, so nothing is lost but the author's work. Props have the same limit.
-**Fix:** let the server find the level from the area and the place, and subtract the level's offset. Until then say so in the panel, and take no edits.
+**Fix:** let the server find the level from the area and the place, and subtract the level's offset. The camera panel says so now, and takes no edits.
 
 ### S141. `profile_tour.py --compare` can give one value the profile of another
 

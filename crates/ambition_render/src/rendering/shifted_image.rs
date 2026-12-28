@@ -39,7 +39,10 @@ impl Plugin for ShiftedImagePlugin {
         super::character_color_shift::install_shader(app);
         bevy::asset::embedded_asset!(app, "shifted_image.wgsl");
         app.add_plugins(UiMaterialPlugin::<ShiftedImage>::default());
-        app.add_systems(PostUpdate, shift_ui_images.before(bevy::ui::UiSystems::Layout));
+        let shifted = bevy_system_sleep::any::<(With<CharacterColorShift>, With<ImageNode>)>();
+        bevy_system_sleep::sleep_until(app, &[], shifted, |app| {
+            app.add_systems(PostUpdate, shift_ui_images.before(bevy::ui::UiSystems::Layout));
+        });
     }
 }
 

@@ -69,6 +69,8 @@ impl BindingDefaults {
 pub struct ResolvedButton {
     pub profile: InputProfile,
     pub control: Box<dyn Buttonlike>,
+    /// The name of `control`, as [`BindingTable::action_for`] compares it.
+    physical: PhysicalControl,
     pub action: Action,
 }
 
@@ -92,7 +94,8 @@ impl BindingTable {
             if let Some(action) = action { self.rows[index].action = action; }
             else { self.rows.remove(index); }
         } else if let Some(action) = action {
-            self.rows.push(ResolvedButton { profile, control, action });
+            let physical = physical_control_of(control.as_ref());
+            self.rows.push(ResolvedButton { profile, control, physical, action });
         }
     }
 
@@ -150,7 +153,7 @@ impl BindingTable {
     }
 
     pub fn action_for(&self, profile: InputProfile, control: &PhysicalControl) -> Option<Action> {
-        self.rows.iter().find(|row| row.profile == profile && physical_control_of(row.control.as_ref()) == *control).map(|row| row.action)
+        self.rows.iter().find(|row| row.profile == profile && row.physical == *control).map(|row| row.action)
     }
 
     /// A projection for the input adapter. Character actions have exactly

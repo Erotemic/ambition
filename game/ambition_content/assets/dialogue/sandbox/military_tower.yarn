@@ -85,7 +85,7 @@ Brandt: Major Brandt, adjutant. The General sees visitors on the hour.
 
 title: military_tower_mallory
 ---
-Mallory: Appointments with the General go through me. I'm his aide. Mallory.
+Mallory: Appointments with General Earl go through me. I'm his aide. Mallory.
 -> What does an aide do?
     Mallory: I read him what comes in. The short version. He makes a decision, very loudly, and I write it down.
     Mallory: People think the shouting is a problem. It's efficient. Nobody ever says they didn't hear the order.

@@ -8,7 +8,10 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use bevy::prelude::*;
 
-pub(crate) fn publish_menu_pause_roster(world: &mut World) {
+pub(crate) fn publish_menu_pause_roster(
+    world: &mut World,
+    drivers: &mut QueryState<(Entity, &'static DrivingParticipant, &'static SessionScopedEntity)>,
+) {
     let scope = live_session_scope(world);
     let mut roster = MenuPauseRoster {
         scope,
@@ -21,8 +24,7 @@ pub(crate) fn publish_menu_pause_roster(world: &mut World) {
             .unwrap_or_default();
         let room_authority = world.contains_resource::<SimulationIslands>();
         let bodies = if room_authority {
-            let mut query = world.query::<(Entity, &DrivingParticipant, &SessionScopedEntity)>();
-            query
+            drivers
                 .iter(world)
                 .filter(|(_, _, owner)| owner.0 == scope)
                 .map(|(entity, driver, _)| (entity, driver.0))

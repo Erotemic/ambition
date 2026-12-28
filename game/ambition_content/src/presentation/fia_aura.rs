@@ -134,13 +134,15 @@ pub(super) fn install(app: &mut App) {
             .in_set(ComposedBodyDemandSet)
             .in_set(SpriteVisualSync),
     );
-    app.add_systems(
-        Update,
-        (attach_overlays, sync_overlays)
-            .chain()
-            .in_set(ActorOverlaySet)
-            .in_set(BodyOwnedDrawableSync),
-    );
+    bevy_system_sleep::sleep_until(app, &[], bevy_system_sleep::any::<With<FiaEnvelope>>(), |app| {
+        app.add_systems(
+            Update,
+            (attach_overlays, sync_overlays)
+                .chain()
+                .in_set(ActorOverlaySet)
+                .in_set(BodyOwnedDrawableSync),
+        );
+    });
 }
 
 fn field(target: &str, rules: &FiaAuraRules, attacking: bool) -> Option<(Field, f32)> {

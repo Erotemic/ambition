@@ -351,6 +351,10 @@ hides the parts of deeper cards and the sky behind it before they are
 shaded. It discards any texel that is not opaque, so a stale interior (art
 republished without a new `apply`) only hides less.
 
+The interior stands a little in front of its card, so the card is not shaded
+there a second time. It stands behind the card if another card is painted
+over it in the same plane, or if the wind bends it.
+
 A still card also carries its `cover`: rectangles of its frame, on a
 32-cell grid grown one cell, whose union holds all of its art. The card view
 draws only those, so the clear part of a large card is never rasterized.

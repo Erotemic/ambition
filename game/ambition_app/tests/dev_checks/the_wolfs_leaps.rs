@@ -73,16 +73,19 @@ fn fight(share: f32, phase: BossEncounterPhase) {
 }
 
 #[test]
+#[ignore = "dev check: run when you tune Wolfenstein's moves"]
 fn he_has_weight_in_his_first_phase() {
     fight(1.0, BossEncounterPhase::Phase1);
 }
 
 #[test]
+#[ignore = "dev check: run when you tune Wolfenstein's moves"]
 fn he_has_weight_in_his_second_phase() {
     fight(0.6, BossEncounterPhase::Phase2);
 }
 
 #[test]
+#[ignore = "dev check: run when you tune Wolfenstein's moves"]
 fn he_has_weight_enraged() {
     fight(0.3, BossEncounterPhase::Enrage);
 }

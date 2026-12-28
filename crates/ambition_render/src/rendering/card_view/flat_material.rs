@@ -82,6 +82,8 @@ impl From<&FlatCardMaterial> for FlatCardKey {
     fn from(material: &FlatCardMaterial) -> Self {
         match material.alpha_mode {
             AlphaMode::Opaque => Self::Opaque,
+            // It cuts nothing.
+            AlphaMode::Mask(cutoff) if cutoff <= 0.0 => Self::Opaque,
             AlphaMode::Mask(_) => Self::Mask,
             _ if material.mask.is_some() => Self::Painted,
             _ => Self::Blend,

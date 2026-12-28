@@ -143,13 +143,13 @@ pub struct DoorLockWants {
     pub by_zone: std::collections::BTreeMap<String, bool>,
 }
 
-/// Each lock's zone with its question prepared (`None` for one that cannot be
-/// asked, which keeps the door shut). Derived from the registry and the
+/// Each lock's zone with its question and who asks it (`None` for one that cannot
+/// be asked, which keeps the door shut). Derived from the registry and the
 /// catalog, and made again when either changes, so it is not rollback state.
 #[derive(Default)]
 pub struct DoorLockQuestions {
     made_from: Option<(bevy_ecs::change_detection::Tick, bevy_ecs::change_detection::Tick)>,
-    by_zone: Vec<(String, Option<ambition_authored_logic::PreparedCondition>)>,
+    by_zone: Vec<(String, Option<(ambition_authored_logic::PreparedCondition, ambition_authored_logic::AuthoredAsk)>)>,
 }
 
 /// Ask each lock's condition (the `gated_by` grammar of a lock wall) and
@@ -174,16 +174,16 @@ pub fn ask_door_lock_conditions(
                 let question = crate::gated_lock_walls::prepare_authored_gate(&catalog, &line)
                     .map_err(|error| bevy_log::error!("the lock on door `{zone}` cannot ask `{line}`: {error:?}"))
                     .ok();
-                (zone.clone(), question)
+                (zone.clone(), question.map(|question| (question, AuthoredAsk::new("door_lock", zone.as_str()))))
             })
             .collect();
     }
     let answers: Vec<bool> = questions
         .by_zone
         .iter()
-        .map(|(zone, question)| {
-            question.as_ref().is_some_and(|question| {
-                let outcome = catalog.ask(world, question, None, &AuthoredAsk::new("door_lock", zone.clone()));
+        .map(|(_, question)| {
+            question.as_ref().is_some_and(|(question, ask)| {
+                let outcome = catalog.ask(world, question, None, ask);
                 crate::gated_lock_walls::opens(&outcome)
             })
         })

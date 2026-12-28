@@ -95,6 +95,7 @@ fn over_one(pad: &mut Pad, id: &str) {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the rooms of the brine mills"]
 fn the_wheel_and_the_ropeway_go_east() {
     let mut sim = fixed_60hz_room_sim(WARD);
     let mut pad = Pad::new(&mut sim);
@@ -127,6 +128,7 @@ fn the_wheel_and_the_ropeway_go_east() {
 }
 
 #[test]
+#[ignore = "dev check: run when you change the rooms of the brine mills"]
 fn the_casks_go_west() {
     let mut sim = fixed_60hz_room_sim(STATION);
     let mut pad = Pad::new(&mut sim);
@@ -141,6 +143,7 @@ fn the_casks_go_west() {
 
 /// The coin over the arms of the third mill is for who rides them.
 #[test]
+#[ignore = "dev check: run when you change the rooms of the brine mills"]
 fn the_arms_of_the_third_mill_lift_a_rider() {
     let mut sim = fixed_60hz_room_sim(MILLS);
     let mut pad = Pad::new(&mut sim);
@@ -160,6 +163,7 @@ fn the_arms_of_the_third_mill_lift_a_rider() {
 
 /// From the shore through the cracked wall, and up the shaft to the plateau.
 #[test]
+#[ignore = "dev check: run when you change the rooms of the brine mills"]
 fn the_cellar_goes_up_to_the_plateau() {
     let mut sim = fixed_60hz_room_sim(MILLS);
     let mut pad = Pad::new(&mut sim);

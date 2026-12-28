@@ -10,7 +10,7 @@
 //! that it names a character, so a missing one is a fault and not a change
 //! into nothing.
 
-use ambition_combat_port::{ChangeForm, ChangeFormPort, FighterSpecial, FighterSpecialPort};
+use ambition_combat_port::{ChangeForm, ChangeFormPort, MoveEffect, MoveEffectPort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, TriggerBinding,
@@ -28,7 +28,7 @@ pub fn module() -> ModuleDescriptor {
             ..EntryDescriptor::new(
                 CHANGE_FORM,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: FighterSpecialPort::KEY, selector: CHANGE_FORM.into() },
+                TriggerBinding { port: MoveEffectPort::KEY, selector: CHANGE_FORM.into() },
                 change,
             )
         }],
@@ -37,13 +37,13 @@ pub fn module() -> ModuleDescriptor {
 }
 
 /// The change a move's params ask for.
-pub fn change_of(special: &FighterSpecial) -> Result<ChangeForm, Fault> {
+pub fn change_of(special: &MoveEffect) -> Result<ChangeForm, Fault> {
     let into = special.text("into").ok_or(Fault::Module("into".into()))?;
     Ok(ChangeForm { character: into.to_owned(), toggle_skin: special.flag("toggle_skin").unwrap_or(false) })
 }
 
 fn change(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let change = change_of(&special)?;
     inv.submit::<ChangeFormPort>(change)
 }
@@ -56,7 +56,7 @@ mod tests {
     /// The change is into the move's look; one that names none is a fault.
     #[test]
     fn the_change_is_into_the_look_the_move_names() {
-        let special = |params: Vec<(String, SpecialParam)>| FighterSpecial { position: [0.0, 0.0], facing: 1.0, params };
+        let special = |params: Vec<(String, SpecialParam)>| MoveEffect { position: [0.0, 0.0], facing: 1.0, params, ..Default::default() };
         assert_eq!(
             change_of(&special(vec![("into".into(), SpecialParam::Text("npc_oiler_buff".into()))])).unwrap(),
             ChangeForm { character: "npc_oiler_buff".into(), toggle_skin: false }

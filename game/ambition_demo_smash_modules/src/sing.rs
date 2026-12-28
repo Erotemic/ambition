@@ -10,7 +10,7 @@
 //! admission checked them (`check_sleep_params`), so a missing one is a fault
 //! and not a song that reaches nobody.
 
-use ambition_combat_port::{FighterSpecial, FighterSpecialPort, SleepArea, SleepAreaPort};
+use ambition_combat_port::{MoveEffect, MoveEffectPort, SleepArea, SleepAreaPort};
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, EntryDescriptor, Fault, Invocation, Limits,
     ModuleDescriptor, Port, TriggerBinding,
@@ -29,7 +29,7 @@ pub fn module() -> ModuleDescriptor {
             ..EntryDescriptor::new(
                 SLEEP,
                 TECHNIQUE_EXECUTION,
-                TriggerBinding { port: FighterSpecialPort::KEY, selector: SLEEP.into() },
+                TriggerBinding { port: MoveEffectPort::KEY, selector: SLEEP.into() },
                 sing,
             )
         }],
@@ -39,7 +39,7 @@ pub fn module() -> ModuleDescriptor {
 
 /// The pulse a song's params ask for: centred on the singer, so its facing
 /// does not matter.
-pub fn pulse_of(special: &FighterSpecial) -> Result<SleepArea, Fault> {
+pub fn pulse_of(special: &MoveEffect) -> Result<SleepArea, Fault> {
     let number = |path: &'static str| special.need(path);
     Ok(SleepArea {
         forward: [0.0, 0.0],
@@ -49,7 +49,7 @@ pub fn pulse_of(special: &FighterSpecial) -> Result<SleepArea, Fault> {
 }
 
 fn sing(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let pulse = pulse_of(&special)?;
     inv.submit::<SleepAreaPort>(pulse)
 }
@@ -59,11 +59,12 @@ mod tests {
     use super::*;
     use ambition_combat_port::SpecialParam;
 
-    fn special(params: &[(&str, f32)]) -> FighterSpecial {
-        FighterSpecial {
+    fn special(params: &[(&str, f32)]) -> MoveEffect {
+        MoveEffect {
             position: [0.0, 0.0],
             facing: -1.0,
             params: params.iter().map(|(path, n)| (path.to_string(), SpecialParam::Number(*n))).collect(),
+            ..Default::default()
         }
     }
 

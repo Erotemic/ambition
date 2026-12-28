@@ -1526,6 +1526,57 @@ mod nested_references {
         );
     }
 
+    /// The parameters that a module entry states as data are checked with the
+    /// cast: each mistake names the move, the key and the parameter.
+    #[test]
+    fn a_move_must_state_the_params_that_a_module_entry_declares() {
+        use ambition_entity_catalog::{DeclaredKind, DeclaredParam};
+        let declared = |name: &str, kind, required| DeclaredParam { name: name.into(), kind, required };
+        let mut support = TechniqueSupport::default();
+        support
+            .declare(
+                "probe.shock",
+                TechniqueOffer {
+                    owner: "a module entry",
+                    params: TechniqueParams::Declared {
+                        by: "probe::shock/shock".into(),
+                        params: vec![
+                            declared("reach", DeclaredKind::Number, true),
+                            declared("ahead", DeclaredKind::Point, false),
+                            declared("look", DeclaredKind::Text { max_bytes: 4 }, false),
+                        ],
+                    },
+                    references: NestedReferences::None,
+                    delivery: TechniqueDelivery::Action,
+                },
+            )
+            .unwrap();
+        let refusals = |params: &str| {
+            let effect = EffectRef { key: "probe.shock".into(), params: ParamValue::parse(params).unwrap() };
+            let mut registry = crate::prepared::PreparedCharacterRegistry::default();
+            let fighter = CharacterDefinition::new("fighter", "Fighter", "test_demo")
+                .with_moveset(crate::prepared_fixtures::moveset_with(&[("special", "stomp")], vec![move_emitting("stomp", effect)]));
+            registry.insert(crate::prepared::prepare_and_finalize_for_test(fighter, &CharacterBindings::default()).prepared);
+            admission_refusals(&support, &registry, &Default::default())
+        };
+        assert!(refusals("{ \"reach\": 140.0 }").is_empty());
+        assert!(refusals("{ \"reach\": 1.0, \"ahead\": (2.0, 3.0), \"look\": \"calm\" }").is_empty());
+        for (params, says) in [
+            ("{ \"reech\": 140.0, \"reach\": 1.0 }", "`reech`"),
+            ("{}", "`reach` is missing"),
+            ("{ \"reach\": \"far\" }", "`reach` must be a number"),
+            ("{ \"reach\": 1.0, \"ahead\": 3.0 }", "`ahead` must be a point"),
+            ("{ \"reach\": 1.0, \"look\": \"wild!\" }", "`look` must be text"),
+        ] {
+            let refusals = refusals(params);
+            assert_eq!(refusals.len(), 1, "{params}: {refusals:?}");
+            let text = format!("{:?}", refusals[0]);
+            for part in [says, "probe.shock", "stomp"] {
+                assert!(text.contains(part), "{params}: no {part} in {text}");
+            }
+        }
+    }
+
     /// A move whose ACTIVE WINDOW sustains `effect` — one of the four sites
     /// `MoveSpec::effect_refs` visits, chosen because it is the site
     /// `mary_o_grab` uses in the shipped content.

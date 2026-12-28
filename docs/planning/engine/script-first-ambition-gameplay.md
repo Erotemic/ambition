@@ -40,7 +40,7 @@ hear their results, create and retire objects, keep typed state, and change the
 world for other rooms. Rhai, WASM and linked Rust use the same contracts, so a
 Rhai prototype can move to another backend without a change to its content or its
 state meaning. The other way is not always open: 56 engine ports have no Rhai
-name ([R3](architecture-review-2026-12-27.md#r3--a-move-can-call-a-script)).
+name ([R3](architecture-review-2026-12-27.md#r3--a-script-has-the-ports-it-needs)).
 
 ## How to add a capability
 

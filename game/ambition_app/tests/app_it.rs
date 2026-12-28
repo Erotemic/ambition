@@ -31,6 +31,7 @@ mod smash_hit_properties;
 mod smash_change_form;
 mod a_tackle_holds_one_of_two;
 mod the_creator_answers_each_confirm;
+mod a_move_calls_a_script;
 mod a_project_authors_a_technique;
 
 // Guard: this aggregate must stay in sync with the tests/ directory (see the

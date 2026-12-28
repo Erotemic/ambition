@@ -20,7 +20,7 @@
 //! slow of nothing.
 
 use ambition_combat_port::{
-    FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, StatusTickPort, TimeScale, TimeScalePort,
+    MoveEffect, MoveEffectPort, HoldStatus, HoldStatusPort, StatusTickPort, TimeScale, TimeScalePort,
 };
 use ambition_extension_sdk::{native_module, 
     phases::TECHNIQUE_EXECUTION, record, EntryDescriptor, Fault, Invocation, Limits,
@@ -73,7 +73,7 @@ pub fn module() -> ModuleDescriptor {
                 ..EntryDescriptor::new(
                     DILATION,
                     TECHNIQUE_EXECUTION,
-                    TriggerBinding { port: FighterSpecialPort::KEY, selector: TIME_DILATION.into() },
+                    TriggerBinding { port: MoveEffectPort::KEY, selector: TIME_DILATION.into() },
                     dilate,
                 )
             },
@@ -84,7 +84,7 @@ pub fn module() -> ModuleDescriptor {
 
 /// A dilation a move's params ask for: its scale and its seconds. Only a slow
 /// with an end is a dilation (`0 <= scale < 1`, seconds more than 0).
-pub fn dilation_of(special: &FighterSpecial) -> Result<(f32, f32), Fault> {
+pub fn dilation_of(special: &MoveEffect) -> Result<(f32, f32), Fault> {
     let number = |path: &'static str| special.need(path);
     let (scale, seconds) = (number("scale")?, number("seconds")?);
     if !(0.0..1.0).contains(&scale) || !(seconds.is_finite() && seconds > 0.0) {
@@ -99,7 +99,7 @@ fn status(held: bool) -> HoldStatus {
 
 /// Start a dilation, or replace the one the body has.
 fn dilate(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let special = inv.trigger::<FighterSpecialPort>()?.clone();
+    let special = inv.trigger::<MoveEffectPort>()?.clone();
     let (scale, seconds) = dilation_of(&special)?;
     Clock { remaining_s: seconds }.store(inv)?;
     inv.submit::<TimeScalePort>(TimeScale { scale })?;
@@ -124,11 +124,12 @@ mod tests {
     use super::*;
     use ambition_combat_port::SpecialParam;
 
-    fn special(params: &[(&str, f32)]) -> FighterSpecial {
-        FighterSpecial {
+    fn special(params: &[(&str, f32)]) -> MoveEffect {
+        MoveEffect {
             position: [0.0, 0.0],
             facing: 1.0,
             params: params.iter().map(|(path, n)| (path.to_string(), SpecialParam::Number(*n))).collect(),
+            ..Default::default()
         }
     }
 

@@ -1,12 +1,12 @@
 # What a script can call
 
-**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered.
+**State:** step 1 is built (2026-12-27): sounds, effects, marks and speech work in each phase (`ambition_abilities::feedback`), and a refusal says where a port is offered. Step 2 is built: [a move calls a script](../../sdk/script-moves.md).
 The [reference](../../sdk/script-ports.md) lists the phases of each port.
 The other steps are a design, read from the code at `f6d2c40065`; the example scripts were not parsed.
 **Asked by:** Jon, 2026-12-27.
 **Scope:** the requests, observations and triggers of a script: the 56 engine ports with no script name, an enemy's
 buttons and senses, a driven platform, a body on a path.
-**Owner of the problem:** [R3](architecture-review-2026-12-27.md#r3--a-move-can-call-a-script),
+**Owner of the problem:** [R3](architecture-review-2026-12-27.md#r3--a-script-has-the-ports-it-needs),
 [R4](architecture-review-2026-12-27.md#r4--an-enemy-script-can-press-buttons-and-see-walls), [R9](architecture-review-2026-12-27.md#r9--move-a-platform-take-a-body-along-a-path).
 
 Other pages own the rest. Do not design it here: conditions, tables, events, the script library, modifiers and commands are in
@@ -18,12 +18,11 @@ Other pages own the rest. Do not design it here: conditions, tables, events, the
 
 ## The 56 ports: the decision
 
-**12 get their own name now. 33 join another port now. 6 wait. 5 stay native.** A port is important when an author of another game needs it for a move, an enemy, a pickup, a
+**11 get their own name now. 33 join another port now. 6 wait. 5 stay native.** A port is important when an author of another game needs it for a move, an enemy, a pickup, a
 boss or a set piece.
 
-| Now, own name (12) | Script name | Why it is important |
+| Now, own name (11) | Script name | Why it is important |
 | --- | --- | --- |
-| `FighterSpecial` | `move_effect` | A move (data) calls a script. This opens the whole move system |
 | `Transit` | `transit` | Blink, teleport, a warp of an enemy |
 | `BodyHold` | `hold_body` | A grab by a boss or an enemy |
 | `HeldForce` | `force_field` | Wind, water, low gravity, a black hole |
@@ -116,7 +115,7 @@ Phases: **TE** `technique_execution`, **WU** `wielded_use`, **ME** `module_entit
 
 | Script name | Role | Value | Phases | Answer | Replaces |
 | --- | --- | --- | --- | --- | --- |
-| `move_effect` | trigger | `position, velocity, size, facing, driven, move_id, params` (a map with the move's own names) | TE | | `FighterSpecial` |
+| `move_effect` | trigger | `position, velocity, size, facing, driven, move_id, params` (a map with the move's own names) | TE | built | |
 | `module_entity_tick` | trigger | as now, and `spawner: #{id, position, velocity, facing, stick}` or `()`, `item: #{in_world, impact_speed}` or `()`, `id` in each toucher | ME | | 3 ports |
 | `body` | observation | `id, position, velocity, size, facing, down, on_ground, tumbling, in_play, driven, pressed: ["jump"], move: #{id, occurrence, aim}` or `()`, `points: [#{name, at}]`, `room: [w, h]`; or `()` | All | | 7 ports |
 | `foes` | observation | list of `#{id, position, velocity, size, driven}`, nearest first, then by `id` | TE WU ME BC AT | | 2 ports |
@@ -317,26 +316,6 @@ fn came() { if this.trigger.terminal { this.state.lift.moves = false; } }
 Each step is one commit, or more where it says so. It moves every caller (Rhai, linked Rust modules, tests), deletes the old port, and makes the reference again. The ports' `KEY` version goes up when the value
 changes, so a stale `.wasm` is refused by name. The first of them are each useful alone.
 
-### 2. A move calls a script (R3). Size M
-
-- `FighterSpecialPort` becomes `MoveEffectPort` (`ambition.combat.move_effect@1`), with the fields of the table. `queue_fighter_specials` becomes `queue_move_effects`; it still passes `message.move_instance` and `action_interval`.
-- **Params as a map.** New codec `Params` in `special.rs` for `Vec<(String, SpecialParam)>`: the same bytes as `put_params`; `to_script` builds nested maps and lists from the paths (`half_extents[0]`, `a.b`). Use it in `move_effect`,
-  `struck`, `spawn_module_entity` and `module_entity_tick`. Rust modules keep `number("half_extents[0]")`.
-- **The key must be known when the cast is checked.** Today only `install_module_technique` declares a key, and a move with an unknown key is refused. A script has no Rust check function. So:
-  - `EntryDescriptor.params: Vec<ParamSpec { name: Name, kind: FieldKind, initial: Option<Value> }>` in the SDK, for entries on `move_effect` and `struck`. `declare.rs` reads it with its own `kind_of` and `initial_of`. Legal kinds: `bool`, `f32`, `vec2`,
-    `text n`. No `initial` means that the move must state it.
-  - A new descriptor field goes in all of these: `module.rs` (`new`, the digest, `put`, `read`), `contract.rs`, `ambition_extension_host/src/inspect.rs`, `ambition_extension_rhai/src/declare.rs` (the list of legal keys), and the literals in
-    `ambition_extension_rhai/src/lib.rs`, `ambition_world_port/src/camera.rs`, `ambition_portal2d` tests and `fixtures/extension_fixture_modules`. Raise `API_VERSION`. If the `asks` and `tables` of [game rules](game-rules-in-scripts.md) are built in the same week, raise it once.
-  - `ambition_entity_catalog` must not know the SDK: add `TechniqueParams::Declared(Vec<DeclaredParam { name: String, kind: DeclaredKind, required: bool }>)`. Its check refuses an unknown name, a wrong kind and a missing required
-    name. `TechniqueOffer.owner` becomes `Cow<'static, str>`. `TechniqueParams` is `Copy` now and cannot stay so: clone where the compiler asks.
-  - New `ambition_combat::technique::technique_support(world) -> TechniqueSupport`: the installed table, plus one offer for each admitted **loaded** entry on `move_effect` (`Action`) or `struck` (`OnHit`) whose key nothing declares.
-    Call it in `close_preparation_barrier_with_installed_techniques` and in `content/live_reload.rs`, in place of the clone. `ExtensionHostPlugin::finish` has admitted the modules before `PreStartup`, so the order is right.
-  - `queue_move_effects` puts the missing `initial` values in before the call.
-- **Reload.** Extend `technique_link::link_module_candidate`: a candidate that takes away an entry whose key a move of the running cast names is refused, as it refuses a lost `technique_use` now.
-
-**Test:** new `game/ambition_app/tests/a_move_calls_a_script.rs` (list it in `app_it.rs`): a fixture script and a cast with one move; the press runs the script with its params and one default. In `crates/ambition_characters/src/prepared_tests.rs`: a move with a wrong param name is refused and the message names move, key and param.
-**Done when** the next special needs no Rust file. Until step 4, example 1 uses `held_damage_box`.
-
 ### 3. An enemy presses buttons and sees (R4). Size M
 
 - New `crates/ambition_combat_port/src/intent.rs` and `crates/ambition_combat/src/extension/intent.rs`. `lower_intents` writes `ActorControl` for the scope and refuses a body with `DrivingParticipant`. Install it **before** `fire`, so both in one tick work.
@@ -375,7 +354,7 @@ changes, so a stale `.wasm` is refused by name. The first of them are each usefu
 
 - `body`: new `crates/ambition_abilities/src/body_now.rs`, from `on_ground_of`, `tumbling_of`, `aimed_stick_of` and their neighbours. The supplier always gives a value (`()` for a room or a module entity): a port with no value faults the call.
 - `foes`: from `foe_bodies_of`, sorted by distance, then `SimId`. In `module_entity_tick` it asks for the spawner's relation and measures from the entity. The seeker locks on `id` in place of the credit number.
-- `rays`: `EntryDescriptor.rays: Vec<RaySpec { name, from: Where, toward, reach, hits }>`, at most 8, reach at most 800; the places of step 2 again. The supplier finds the specs with `AdmittedExtensions.0.entry_named(context.entry)` and casts with the body of
+- `rays`: `EntryDescriptor.rays: Vec<RaySpec { name, from: Where, toward, reach, hits }>`, at most 8, reach at most 800; the places of step 4 again. The supplier finds the specs with `AdmittedExtensions.0.entry_named(context.entry)` and casts with the body of
   `aim_cast_of`, which already asks only the caller's live room and breaks a tie by `SimId`. It does not go through portals.
 - `spend`: `settle_costs` reads one port and pays any `ActorResources` by its id. `cooldown` works in `technique_execution` too, so queue the cooldown component there as `WU` does. `cooldown_ready` stays in the triggers.
 - `transit`: `Destination::Along` becomes `to: #{offset: direction * distance}`, `through_walls: false`, which uses `blink_target` on the line to the place. `Destination::To` becomes `to: [x, y]`, `through_walls: true`. All phases but `wielded_use` go through `PendingTransit`, which moves in the next tick's `BodyPathSet::Carry`; hold `reply` in it. A body that left its room answers `left_room`.
@@ -451,4 +430,4 @@ it, and the kernel spends `take_launch`. Not run: how far a boss in free flight 
 - The order of drawing for `body_path` (behind a pipe): the art of an enclosure covers it now.
 - Rays through portals, and `strike` in `hit_reaction`: when a game asks.
 
-**Order:** 2 and 3 are independent and first. 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.
+**Order:** 3 is first. 4 before 5 and 6. 7 and 8 need no other step. 9 last. **Confidence:** the decisions 90%; the size of step 4 and step 6 70%.

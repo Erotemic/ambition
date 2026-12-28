@@ -64,7 +64,7 @@ Four lanes that do not block each other. Take the first open step of a lane.
 | Lane | Plans, in order | Take first |
 | --- | --- | --- |
 | **A. A game of your own** | [Public entry point](public-entry-point.md) (G1, G3 to G7), [own movement kernel](own-movement-kernel.md) (G9) | Keys and Exit in a windowed game: [step 1](public-entry-point.md#1-a-windowed-game-that-you-can-play-s) |
-| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R3, step 2: a move calls a script |
+| **B. Scripts** | [Script ports](script-ports.md) (R3, R4, R9), [game rules](game-rules-in-scripts.md) (R6, R7, R11 to R13), [panels, HUD and looks](declared-panels-and-looks.md) (R5, R8, R10) | R4: an enemy presses buttons and sees |
 | **C. Composition** | [Object templates](object-templates.md) (C4), [what held items have left](held-items-as-data.md); C2, C3 and C5 have their steps here | C2 |
 | **D. Defaults and overrides** | [Defaults and overrides](defaults-and-overrides.md) | [Clips by name](defaults-and-overrides.md#3-clips-by-name); `game_look` is built |
 
@@ -176,15 +176,13 @@ game rules and screens. Ten ordinary jobs, today:
 | A new button for a new verb | The verb yes, the button no | R11 |
 | A platform that a script drives | Not possible | R9 |
 
-### R3 — a move can call a script
+### R3 — a script has the ports it needs
 
-**Now (98% for the count).** `script_ports()` (`crates/ambition_platformer2d_runtime/src/extension_composition.rs`) names 127 ports. 56 installed
-engine ports have no name there. One of them is `FighterSpecial`: a move's timeline calls a module. So a move (data) and a
-Rhai script (text) cannot meet, and 15 Smash specials are Rust.
+**Now (98% for the count).** `script_ports()` (`crates/ambition_platformer2d_runtime/src/extension_composition.rs`) names 128 ports. 55 installed
+engine ports have no name there. [A move calls a script](../../sdk/script-moves.md) is built; the 15 Rust specials of Smash stay.
 
 **Plan:** [what a script can call](script-ports.md). It has a verdict for each of the 56: 12 get their own name, 33 join another port, 6 wait and 5 stay native.
-[Step 2](script-ports.md#2-a-move-calls-a-script-r3-size-m) is the move that calls a script.
-**Done when** the next stage special needs no Rust file. **Size** L; step 2 alone is M.
+**Done when** the next stage special needs no Rust file: `strike` (step 4) is what it lacks. **Size** L.
 
 ### R4 — an enemy script can press buttons and see walls
 

@@ -401,6 +401,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::LightningAuraPort>("lightning_aura")
         .add::<ambition_world_port::ignition::IgnitionPort>("ignition")
         .add::<ambition_combat_port::TechniqueUsePort>("technique_use")
+        .add::<ambition_combat_port::MoveEffectPort>("move_effect")
         .add::<ambition_combat_port::WieldedUsePort>("wielded_use")
         .add::<ambition_combat_port::WieldedAlternatePort>("wielded_alternate")
         .add::<ambition_combat_port::SpawnModuleEntityPort>("spawn_module_entity")

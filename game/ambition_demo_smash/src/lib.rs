@@ -2872,7 +2872,7 @@ pub fn agreed_match_seed(select: &select::SmashSelect) -> u64 {
 /// (`UsedCapabilities`).
 const FIGHTER_SPECIALS: ambition_platformer2d::platformer::capability::CapabilitySet =
     ambition_platformer2d::platformer::capability::CapabilitySet(
-        ambition_platformer2d::platformer::capability::Capability::FighterSpecials,
+        ambition_platformer2d::platformer::capability::Capability::MoveEffects,
     );
 
 /// A module entity of this game (`smash.*`, a plate) belongs to the match

@@ -62,15 +62,14 @@ pub enum PaintPlace {
     Back,
     /// The ground, behind bodies.
     Ground,
-    /// In front of bodies.
+    /// In front of bodies. It is fixed in the room: it has no parallax.
     Front,
 }
 
 /// How a layer moves with the camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PaintParallax {
-    /// 0 is the room itself, 1 stands still on the screen, under 0 is nearer
-    /// than the room.
+    /// 0 is the room itself, 1 stands still on the screen.
     pub factor: ae::Vec2,
     /// Whether a far layer is also smaller.
     pub scales: bool,

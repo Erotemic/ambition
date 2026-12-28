@@ -38,6 +38,8 @@ pub struct ContentSourceWatch {
     /// The look in progress of a background watch: it answers each file whose
     /// time is not the one seen. No frame waits for the disk.
     looking: Option<std::thread::JoinHandle<Vec<Seen>>>,
+    /// When that look began: the next one begins [`LOOK_INTERVAL`] later.
+    looked: Option<std::time::Instant>,
     /// A change was seen and no reload has answered for it yet.
     dirty: bool,
     /// The last answer that kept the change waiting, so it is reported once.
@@ -83,6 +85,7 @@ impl ContentSourceWatch {
             files: files.into(),
             frames_until_poll: POLL_FRAMES,
             looking: None,
+            looked: None,
             dirty: false,
             waiting: None,
             requested: 0,
@@ -105,6 +108,7 @@ impl ContentSourceWatch {
     /// Look at the files now, at the next poll.
     pub fn poll_now(&mut self) {
         self.frames_until_poll = 0;
+        self.looked = None;
     }
 
     /// The changes of the look that is finished, and the next look begun.
@@ -121,7 +125,8 @@ impl ContentSourceWatch {
                 }
             }
         }
-        if self.looking.is_none() {
+        if self.looking.is_none() && self.looked.is_none_or(|began| began.elapsed() >= LOOK_INTERVAL) {
+            self.looked = Some(std::time::Instant::now());
             let (root, files) = (self.root.clone(), self.files.clone());
             let look = move || {
                 files
@@ -141,6 +146,11 @@ impl ContentSourceWatch {
 /// Frames between two looks: a stat per file is cheap, and a third of a
 /// second is below a developer's switch from editor to game.
 const POLL_FRAMES: u32 = 20;
+
+/// Between two looks of a background watch. A look asks the disk for the time
+/// of each file of the content, which are thousands: at the pace of the frames
+/// it took a tenth of the CPU time of the game.
+const LOOK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// The library files a watch resolves sources against.
 #[derive(Clone, Copy)]

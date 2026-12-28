@@ -15,6 +15,10 @@
 # - emit small text/CSV artifacts a human or an agent can read without a GUI.
 set -euo pipefail
 
+# A profile measures the game that a player gets. A player's build embeds its
+# content and watches no source file.
+export AMBITION_NO_CONTENT_WATCH="${AMBITION_NO_CONTENT_WATCH:-1}"
+
 original_args=("$@")
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"

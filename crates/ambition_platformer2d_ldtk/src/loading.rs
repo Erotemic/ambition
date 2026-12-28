@@ -179,7 +179,8 @@ impl LdtkProject {
     /// GAME crate that ships its own `include_str!`-embedded world instead of
     /// registering a row in the engine's world manifest (a demo's standalone
     /// level file). No secondary-world merging: the caller owns exactly one
-    /// file.
+    /// file. Its painted tiles need the folder of the file: call
+    /// [`Self::in_folder`].
     pub fn from_json_str(text: &str) -> Result<Self, String> {
         serde_json::from_str(text)
             .map_err(|error| format!("could not parse LDtk project JSON: {error}"))
@@ -224,6 +225,7 @@ fn merge_secondary_worlds(
     manifest: &WorldManifest,
 ) {
     tag_world_source(project, manifest.primary().id.as_str());
+    project.resolve_paint(manifest.primary().folder());
     let sources: Vec<&WorldSource> = manifest.secondaries().collect();
     let loaded: Vec<Option<Result<LdtkProject, String>>> = match AsyncComputeTaskPool::try_get() {
         Some(pool) => pool.scope(|scope| {
@@ -235,7 +237,7 @@ fn merge_secondary_worlds(
     };
     for (source, secondary) in sources.into_iter().zip(loaded) {
         match secondary {
-            Some(Ok(secondary)) => append_levels(project, secondary, source.id.as_str()),
+            Some(Ok(secondary)) => append_levels(project, secondary.in_folder(source.folder()), source.id.as_str()),
             Some(Err(error)) => eprintln!("LDtk warning: {error}; continuing without it"),
             None => {}
         }

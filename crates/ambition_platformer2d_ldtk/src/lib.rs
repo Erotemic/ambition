@@ -18,6 +18,7 @@ mod conversion;
 mod fields;
 mod intgrid;
 mod loading;
+mod paint;
 mod project;
 pub mod scenery_file;
 mod surfaces;
@@ -34,6 +35,7 @@ pub use conversion::{
 pub use ambition_platformer2d_world::ron_room::{
     load_ron_rooms, room_doc_from_ron, room_doc_to_ron, RonRoomDoc,
 };
+pub use paint::{LdtkDefs, LdtkLayerDef, LdtkTile, LdtkTilesetDef, ResolvedPaint};
 pub use project::{
     ActiveLdtkProject, LdtkEntityInstance, LdtkFieldInstance, LdtkLayerInstance, LdtkLevel,
     LdtkProject,

@@ -271,7 +271,7 @@ const AMBUSH: &str = r#"{
 const AMBUSHER: &str = r#"
 fn declare() {
     #{provider: "vault", key: "ambush", schemas: [
-        #{key: "room", fields: [#{tag: 1, name: "log", kind: "text 256"}]},
+        #{key: "room", fields: [#{tag: 1, name: "log", kind: "text 512"}, #{tag: 2, name: "made", kind: "u32"}]},
         #{key: "keeper", fields: [#{tag: 1, name: "presses", kind: "u32"}, #{tag: 2, name: "coins", kind: "u32"}, #{tag: 3, name: "chest", kind: "bool"}]},
     ], entries: [
         #{key: "begin", phase: "actor_think", trigger: #{port: "story_began", selector: "warden_yard"}, requests: ["create_object"], limit: 4},
@@ -297,10 +297,11 @@ fn made() {
     for subject in this.trigger.subjects { this.state.room.log += subject.key + ","; }
     this.state.room.log += this.trigger.message + ";";
     if this.trigger.stage != "applied" { return; }
+    this.state.room.made += 1;
     for subject in this.trigger.subjects {
         if subject.key == "crate" {
-            this.requests.push(request("call_object", #{target: subject.object, binding: "object.0", method: "ping",
-                reply: #{request: this.trigger.request, selector: "vault::ambush/ack"}}));
+            this.requests.push(request("call_object", #{target: subject.object, binding: "crate", method: "ping",
+                reply: #{request: this.state.room.made, selector: "vault::ambush/ack"}}));
         }
     }
 }
@@ -342,4 +343,43 @@ fn a_script_creates_an_object_of_a_template() {
     assert_eq!(crates, ["left crate", "right crate"]);
     assert_eq!(keepers(&mut sim), [(1, 1, true), (1, 5, true)], "each crate's script has its own parameters");
     sim.rollback_health().unwrap();
+}
+
+/// An edit of the templates while the game runs is applied as an edit of the
+/// map is: it waits for Apply Reload, and then the rooms have the new parts.
+#[test]
+fn an_edit_of_the_templates_is_applied_as_an_edit_of_the_map() {
+    use ambition_platformer2d::dev_tools::WorldSourceHotReload;
+    use ambition_platformer2d::platformer::lifecycle::session_world_component;
+    use ambition_platformer2d::world::rooms::RoomSet;
+    let project = project_with_objects("edited", TEMPLATES);
+    let mut app = ambition_app::app::project::Project::load(&project).unwrap().app(ambition_app::app::VisibleRenderMode::NoWindow);
+    app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_nanos(16_666_667)));
+    let gates = |app: &bevy::prelude::App| {
+        session_world_component::<RoomSet>(app.world())
+            .and_then(|rooms| rooms.rooms().iter().find(|room| room.id == "warden_yard").cloned())
+            .map(|room| room.lock_walls.iter().map(|wall| wall.size.y).collect::<Vec<_>>())
+    };
+    let wait = |app: &mut bevy::prelude::App, what: &str, done: &dyn Fn(&bevy::prelude::App) -> bool| {
+        let started = std::time::Instant::now();
+        while !done(app) {
+            assert!(started.elapsed().as_secs() < 90, "{what}: {:?}", app.world().resource::<WorldSourceHotReload>());
+            app.update();
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    };
+    wait(&mut app, "the project starts", &|app| gates(app).is_some());
+    for _ in 0..30 {
+        app.update();
+    }
+    assert_eq!(gates(&app).unwrap(), [32.0, 32.0], "the premise: the gates of the two vaults");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(project.join("content/object_templates.ron"), TEMPLATES.replace("size: (16, 32), fields: { \"gated_by\"", "size: (16, 48), fields: { \"gated_by\"")).unwrap();
+    wait(&mut app, "the edit is published", &|app| app.world().resource::<WorldSourceHotReload>().pending);
+    assert_eq!(gates(&app).unwrap(), [32.0, 32.0], "the rooms wait for the developer");
+    crate::an_edit_reaches_the_shipped_game::press_apply_reload(&mut app);
+    for _ in 0..30 {
+        app.update();
+    }
+    assert_eq!(gates(&app).unwrap(), [48.0, 48.0], "{:?}", app.world().resource::<WorldSourceHotReload>());
 }

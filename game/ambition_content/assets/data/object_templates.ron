@@ -1,0 +1,23 @@
+// The groups of things that an `Object` of a map places (schema
+// `object_templates`, `docs/sdk/object-templates.md`).
+{
+    // A lever that sells a way through a barrier. The barrier comes back, and
+    // a body can break it. `ambition::switch_lab` spends the coins.
+    "toll_barrier": (
+        params: { "price": Int(default: 3, min: 1, max: 99), "name": Text(default: "Toll") },
+        size: (320, 352),
+        parts: {
+            "lever": (noun: "Switch", at: (0, 306), size: (40, 46), fields: {
+                "id": "{id}_toll", "name": "{name} lever", "prompt": "Open barrier ({price} coins)", "action": "Activate",
+            }),
+            "barrier": (noun: "BreakablePlatform", at: (288, 0), size: (32, 352), fields: {
+                "id": "{id}_barrier", "name": "{name} barrier", "max_hp": 4.0, "collision": "Solid", "trigger": "OnHit",
+                "respawn": "AfterSeconds", "respawn_seconds": 6.0, "break_banner": true, "reward": "Currency", "reward_amount": 2,
+            }),
+        },
+        scripts: [
+            (on: "lever", module: "ambition::switch_lab", entries: ["activated", "reconcile"]),
+            (on: "barrier", module: "ambition::switch_lab", entries: ["open"]),
+        ],
+    ),
+}

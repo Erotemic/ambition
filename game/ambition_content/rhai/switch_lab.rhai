@@ -1,15 +1,10 @@
 // A native lever asks a reusable barrier behavior to spend its own object.
-const PRICE = 3;
-
 fn declare() {
     #{provider: "ambition", key: "switch_lab", schemas: [
         #{key: "switch_lab.room", fields: [
-            #{tag: 1, name: "started", kind: "bool"},
             #{tag: 2, name: "lever", kind: "opt object"},
-            #{tag: 3, name: "ready", kind: "bool"},
             #{tag: 4, name: "left", kind: "f32"},
             #{tag: 5, name: "poll", kind: "u32"},
-            #{tag: 6, name: "attachments", kind: "u32"},
         ]},
         #{key: "switch_lab.lever", fields: [
             #{tag: 1, name: "revision", kind: "u64"},
@@ -27,9 +22,7 @@ fn declare() {
     ], entries: [
         #{key: "room", phase: "actor_think", trigger: #{port: "story_tick", selector: "switch_lab"},
           writes: ["switch_lab.room"], requests: ["resolve_authored_objects", "call_object"], limit: 1},
-        #{key: "located", phase: "actor_think", trigger: #{port: "action_result", selector: "located"},
-          writes: ["switch_lab.room"], requests: ["attach_behaviors"], limit: 2},
-        #{key: "attached", phase: "actor_think", trigger: #{port: "action_result", selector: "attached"}, writes: ["switch_lab.room"]},
+        #{key: "located", phase: "actor_think", trigger: #{port: "action_result", selector: "located"}, writes: ["switch_lab.room"]},
         #{key: "activated", phase: "actor_think", trigger: #{port: "object_activated", selector: "activated"},
           reads: ["behavior", "object_activation"], writes: ["switch_lab.lever"], requests: ["call_object"], limit: 1},
         #{key: "reconcile", phase: "actor_think", trigger: #{port: "object_method", selector: "reconcile"},
@@ -42,41 +35,25 @@ fn declare() {
         #{key: "ack", phase: "actor_think", trigger: #{port: "action_result", selector: "ack"}},
     ]}
 }
+// The template `toll_barrier` binds the lever and the barrier. The room only
+// wakes the lever: a press whose notification was lost is still paid.
 fn room() {
-    if !this.state.room.started {
-        this.state.room.started = true;
-        this.requests.push(request("resolve_authored_objects", #{placements: ["switch_lab_toll", "switch_lab_barrier"],
-            reply: #{request: 0, selector: "ambition::switch_lab/located"}}));
-        return;
+    let room = this.state.room;
+    room.left -= this.dt;
+    if room.left <= 0.0 {
+        room.left = 0.5;
+        room.poll += 1;
+        this.requests.push(if room.lever == () {
+            request("resolve_authored_objects", #{placements: ["switch_lab_toll"], reply: #{request: room.poll, selector: "ambition::switch_lab/located"}})
+        } else {
+            request("call_object", #{target: room.lever, binding: "lever", method: "reconcile",
+                reply: #{request: room.poll, selector: "ambition::switch_lab/ack"}})
+        });
     }
-    if !this.state.room.ready { return; }
-    this.state.room.left -= this.dt;
-    if this.state.room.left > 0.0 { return; }
-    this.state.room.left = 0.5;
-    this.state.room.poll += 1;
-    this.requests.push(request("call_object", #{target: this.state.room.lever, binding: "lever", method: "reconcile",
-        reply: #{request: this.state.room.poll, selector: "ambition::switch_lab/ack"}}));
+    this.state.room = room;
 }
 fn located() {
-    if !this.trigger.terminal { return; }
-    // A copy of the room without the toll's parts has no mechanism to arm.
-    if this.trigger.code == "authored_object_absent" { return; }
-    if this.trigger.stage != "applied" { throw this.trigger.code; }
-    this.state.room.lever = this.trigger.subjects[0].object;
-    this.requests.push(request("attach_behaviors", #{target: this.trigger.subjects[1].object,
-        reply: #{request: 0, selector: "ambition::switch_lab/attached"}, bindings: [#{key: "barrier", params: #{price: global::PRICE},
-            methods: [#{name: "open", entry: "ambition::switch_lab/open"}]}]}));
-    this.requests.push(request("attach_behaviors", #{target: this.state.room.lever,
-        reply: #{request: 1, selector: "ambition::switch_lab/attached"}, bindings: [#{key: "lever",
-            references: #{source: this.state.room.lever, barrier: this.trigger.subjects[1].object},
-            methods: [#{name: "activated", entry: "ambition::switch_lab/activated"}, #{name: "reconcile", entry: "ambition::switch_lab/reconcile"}],
-            subscriptions: [#{key: "press", source: "source", method: "activated"}]}]}));
-}
-fn attached() {
-    if !this.trigger.terminal { return; }
-    if this.trigger.stage != "applied" { throw this.trigger.code; }
-    this.state.room.attachments += 1;
-    this.state.room.ready = this.state.room.attachments == 2;
+    if this.trigger.stage == "applied" { this.state.room.lever = this.trigger.subjects[0].object; }
 }
 fn activation_request(activation, revision, barrier, number) {
     // Revision values are exact decimal text. Compare equality.

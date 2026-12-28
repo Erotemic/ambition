@@ -58,6 +58,10 @@ pub struct PartScript {
     pub on: String,
     /// `provider::module`.
     pub module: String,
+    /// The name of the binding on its part, which `call_object` asks for.
+    /// Absent is the name of the part.
+    #[serde(default)]
+    pub key: Option<String>,
     /// The entries to use. Empty is each one that an object can run.
     #[serde(default)]
     pub entries: Vec<String>,
@@ -411,9 +415,9 @@ impl ObjectTemplate {
                 Some(ScriptThing { name: name.clone(), placements: ids(&thing.id, thing.reference.clone()) })
             }))
             .collect();
-        let scripts = self.scripts.iter().enumerate().map(|(index, script)| ObjectScript {
+        let scripts = self.scripts.iter().map(|script| ObjectScript {
             object: place.id.to_owned(),
-            key: format!("object.{index}"),
+            key: script.key.as_ref().unwrap_or(&script.on).clone(),
             on: script.on.clone(),
             module: script.module.clone(),
             entries: script.entries.clone(),
@@ -486,7 +490,12 @@ pub fn object_template_problems(templates: &ObjectTemplates) -> Vec<String> {
                 }
             }
         }
+        let mut bound = BTreeSet::new();
         for script in &template.scripts {
+            let key = script.key.as_ref().unwrap_or(&script.on);
+            if !bound.insert((&script.on, key)) {
+                say(format!("two scripts on `{}` have the key `{key}`; give one a `key` of its own", script.on));
+            }
             if script.module.split("::").count() != 2 || script.module.contains('/') {
                 say(format!("the script on `{}` has the module `{}`; write `provider::module`", script.on, script.module));
             }

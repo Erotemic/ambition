@@ -135,6 +135,7 @@
     "frontier_loco_miss_muffler": (),
     "frontier_loco_georgie_porter": (),
     "frontier_loco_humpty_dumper": (),
+    "frontier_loco_wee_willie_clinker": (),
     // Anthony Thracite's freight, and the board of trains (`frontier_line_freight.py`).
     "frontier_line_logs": (),
     "frontier_line_hopper": (),

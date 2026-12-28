@@ -314,6 +314,8 @@ impl SheetTuning {
 #[derive(bevy::prelude::Resource, Clone, Debug, Default)]
 pub struct AuthoredSheets {
     by_target: std::collections::BTreeMap<String, AuthoredRecord>,
+    /// The pictures that are drawn with sharp pixels, by asset path.
+    pixel_art: std::collections::BTreeSet<String>,
 }
 
 /// One authored record plus the provenance a collision report needs: which file
@@ -335,6 +337,24 @@ impl AuthoredSheets {
     /// The same mechanical projection used for library sheet records.
     pub fn deterministic_dump(&self) -> String {
         crate::sheet_mechanics::sheet_mechanics_digest(self.by_target.values().map(|held| &held.record))
+    }
+
+    /// Index a sheet from a plain picture ([`crate::grid`]).
+    pub fn insert_grid(&mut self, name: &str, grid: &crate::grid::GridSheet) -> Result<(), String> {
+        let problems = grid.problems(name);
+        if !problems.is_empty() {
+            return Err(problems.join("\n"));
+        }
+        self.insert_ron(name, &grid.manifest(name))?;
+        if !grid.smooth {
+            self.pixel_art.insert(crate::grid::picture_path(name));
+        }
+        Ok(())
+    }
+
+    /// Whether the picture at `path` is drawn with sharp pixels.
+    pub fn is_pixel_art(&self, path: &str) -> bool {
+        self.pixel_art.contains(path)
     }
 
     /// Parse one sheet RON and atomically index every record it declares.

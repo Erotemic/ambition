@@ -1,7 +1,16 @@
 # Agent 5: engine and release
 
-**In hand:** item 11, step 1 (public entry point, sound; toothbrush session). Items 3 and 6 wait for a person: a phone, and a look at the belt on toothbrush. Item 7 needs
-a machine that can make an optimized build.
+**In hand:** item 11 (toothbrush session, 2026-12-28): step 6 of the public entry point (neutral art). The session takes nothing after them: the usage is held low for a time.
+
+**Order.** The numbers of the items are only names.
+
+1. Item 6, the railway: it must hold 100 fps. The last large step is to make only the near stretches live. Jon must say yes or no to it.
+2. Item 11, lanes C and D: they help Ambition itself.
+3. Item 10, step 1: small, and it makes each test run shorter. It needs a quiet machine.
+4. Item 11, lane A: the developer tools, a player for `project.ron`, one package command, then the starter. After them, the movement kernel.
+5. Item 7: it needs a machine that can make an optimized build. Then items 3 to 5.
+
+**These need a person:** item 3 (run the APK on a phone), item 6 (a capture on toothbrush with the VM idle), item 8 (ride the three belts).
 
 **Result:** agents can work side by side, and there is always a build of the
 story that we can trust.
@@ -79,10 +88,13 @@ story that we can trust.
    (Jon, 2026-12-27.) 254 new app tests run by default since 2026-12-18, and the list of slow tests that the
    routine run skips has none of them. Do step 1 (time them, write the list again) first: it is small.
 11. **[The architecture review](../engine/architecture-review-2026-12-27.md#the-order), lanes A, C and D.** (Jon, 2026-12-27.) Each item has a plan with its
-   steps, so follow the plan. Take these first, in order:
-   1. [The public entry point](../engine/public-entry-point.md#steps), step 6 (neutral art). Keys, Exit, sound, the description, map files, doors, a health bar, a title screen and `Part` are built. Step 3 (save) is on hold.
+   steps, so follow the plan:
+   - **Lane C:** what [held items](../engine/held-items-as-data.md) have left, then C3 and C5 of the review.
+   - **Lane D:** [clips by name](../engine/defaults-and-overrides.md#3-clips-by-name), then the rest of its page.
+   - **Lane A:** [the public entry point](../engine/public-entry-point.md#steps), steps 8 to 11, then the
+     [movement kernel](../engine/own-movement-kernel.md). Step 3 (save) is on hold.
 
-   Then the [movement kernel](../engine/own-movement-kernel.md). Lane B is with [agent 4](tables-and-bands.md#items).
+   Lane B is with [agent 4](tables-and-bands.md#items).
    Do not advertise any of it: Jon decides when it is usable.
 
 ## Story route
@@ -92,7 +104,7 @@ story that we can trust.
 | Cart to the inn | `the_opening_is_played_from_the_cart_to_the_inn` | PASS 2026-12-25, 15 min |
 | The Barrows first | `the_opening_is_played_the_barrows_first` | PASS 2026-12-25, 12 min |
 | Bob joins the early fight | `bob_joins_the_early_fight_in_the_tomb` | PASS 2026-12-25 |
-| Night raid | `scout_defends_the_workshop_at_night` | PASS 2026-12-25 |
+| Night raid | `scout_defends_the_workshop_at_night` | **FAIL** 2026-12-28 ([item 11](story-spine.md#items)) |
 | Start at each milestone, Act Zero and the arrival | `a_run_begins_at_each_milestone_*` | PASS 2026-12-25 |
 | The bear, the warrant, the trial and the salt line | `the_cartographers_go_home_by_halfway_siding` | PASS 2026-12-25 |
 | The freight party resumes from a save | `the_freight_party_can_resume_between_crossings` | PASS 2026-12-25 |
@@ -199,6 +211,10 @@ and 2.8.
 
 ## Requests
 
+- **Two red tests of 2026-12-28.** `the_prop_sheets_are_the_packs_rows`: the art of the locomotives is not published.
+  `art_inspection_reports_missing_music_without_hiding_characters`: the track `gram_reaper_boss` is missing. Nobody has looked into it.
+- **The ponytail throw of the Projectile Polygon has no art.** It draws as a plain orange bolt.
+- **Click through a save of a room of several levels** in the room editor (S140). Its tests cover only the logic.
 
 Defects that the planning cleanup of 2026-12-23 read in source. Each has an
 owner page. None has a new failing test yet.

@@ -112,7 +112,7 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
         }
         // A row with no sheet can have the default one of its game. Assembly
         // refuses it when there is none.
-        if !entry.manifest.is_empty() && !entry.manifest.ends_with(".ron") {
+        if !entry.manifest.is_empty() && !entry.manifest.ends_with(".ron") && !entry.manifest.ends_with(".png") {
             // The sheet image path is the manifest path with `.png` in place
             // of `.ron`; another suffix gives no image path.
             push(

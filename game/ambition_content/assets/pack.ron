@@ -533,6 +533,7 @@
         (path: "data/characters/npc_frontier_station_agent.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_telegraphist.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_tomas_thomas.ron", schema: "character_catalog", version: 2),
+        (path: "data/characters/npc_frontier_wee_willie_clinker.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_wrecker.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_frontier_yardmaster.ron", schema: "character_catalog", version: 2),
         (path: "data/characters/npc_fsm_noodling.ron", schema: "character_catalog", version: 2),

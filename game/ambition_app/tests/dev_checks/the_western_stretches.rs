@@ -401,7 +401,7 @@ fn a_traveler_goes_up_to_the_high_belt_and_rides_it_to_the_capital() {
     // The middle of the first coach at the two ends, and the lift at the second.
     const WEST: f32 = 1804.0;
     const EAST: f32 = 13804.0;
-    const LIFT: f32 = 12186.0;
+    const LIFT: f32 = 12406.0;
     let press = |sim: &mut Platformer2dSimHarness| {
         sim.step(AgentAction { interact: true, interact_held: true, ..base() });
     };

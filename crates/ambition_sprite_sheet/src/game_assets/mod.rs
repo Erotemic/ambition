@@ -49,6 +49,9 @@ pub fn load_sheet_image_with_settings(
     settings: impl Fn(&mut bevy::image::ImageLoaderSettings) + Send + Sync + 'static,
 ) -> Handle<Image> {
     let path = path.into();
+    // Bevy keeps the settings of the first load of a path, so this is the one
+    // place that asks.
+    let sharp = content.is_some_and(|content| content.is_pixel_art(&path.to_string()));
     let pinned = content.and_then(|content| crate::baked_sheet_rons::current(content)
         .image_path(&path.to_string()).map(str::to_owned));
     let path = pinned.map(bevy::asset::AssetPath::from).unwrap_or(path);
@@ -56,6 +59,9 @@ pub fn load_sheet_image_with_settings(
     let handle = asset_server.load_builder().with_settings(move |image: &mut bevy::image::ImageLoaderSettings| {
         if images_render_world_only() {
             image.asset_usage = bevy::asset::RenderAssetUsages::RENDER_WORLD;
+        }
+        if sharp {
+            image.sampler = bevy::image::ImageSampler::nearest();
         }
         settings(image);
     }).load(path);

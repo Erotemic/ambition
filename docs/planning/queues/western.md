@@ -26,7 +26,8 @@ resident lives, `KinematicPath` and the train code.
   `rail_line.py` changes that to `drop` or `crush`. A scene can do the same to any
   train with `world.change_train`. Miss Muffler, Georgie Porter and Humpty Dumper
   pull the same three trains west (`rail_line.LOCO_WEST`): the same drawing, with
-  `mirrored` in its look. The west engine of the freight is an ordinary one.
+  `mirrored` in its look. Wee Willie Clinker pulls
+  Anthony Thracite's freight west on the High Belt.
   You can talk to each one while it stands (`rail_line.voice`; the lines are in
   `dialogue/sandbox/frontier.yarn`).
 - **The High Belt goes round the planet, over all of it** (`high_belt.py`, room

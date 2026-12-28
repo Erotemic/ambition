@@ -45,7 +45,7 @@ pub const OUTLANDER_SENTRY_ID: &str = "outlander_sentry_0";
 // halves. The ADDRESS half was the asset source plus a catalog pipeline that reduced every path to
 // a basename under the engine's sprite folder; the DESCRIPTION half was sheet metadata living only
 // in a table baked from the engine's own tree. Both are seams now: `game://` survives catalog
-// assembly, and `register_character_sheet_ron` registers what the art looks like. The row below is
+// assembly, and `register_sprite_grids` registers what the art looks like. The row below is
 // what a third party writes.
 /// The catalog this crate authors, exposed so a test can assemble it exactly as
 /// the shell does rather than paraphrasing it — a fixture that proves a claim
@@ -67,7 +67,7 @@ const OUTLANDER_CATALOG_RON: &str = r#"(
     characters: {
         "outlander_wanderer": (
             display_name: "Outlander",
-            manifest: "game://sprites/outlander_spritesheet.ron",
+            manifest: "sprites/outlander_spritesheet.png",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
@@ -78,34 +78,13 @@ const OUTLANDER_CATALOG_RON: &str = r#"(
     },
 )"#;
 
-/// The sheet Outlander authors for its own character.
-///
-/// A catalog row says a character exists and names a sheet TARGET; this says what that sheet looks
-/// like — frame size, rows, where the body sits. A consumer could address its own PNG and had no
-/// way to describe it, so its character drew the placeholder rectangle whatever art it shipped.
-///
-/// One `idle` row, because the resolution rule is "a spec that maps Idle" and a
-/// fixture should author the minimum that makes the claim true rather than a
-/// convincing-looking sheet nobody reads.
-pub const OUTLANDER_SHEET_RON: &str = r#"[
-(
-    target: "outlander",
-    image: "game://sprites/outlander_spritesheet.png",
-    label_width: 0,
-    frame_width: 32,
-    frame_height: 48,
-    rows: [
-    (
-        animation: "idle",
-        row_index: 0,
-        frame_count: 1,
-        duration_ms: 200,
-        duration_secs: 0.2,
-        rects: [ (x: 0, y: 0, w: 32, h: 48) ],
-    ),
-    ],
-),
-]"#;
+/// The sheet of Outlander's character: a plain picture with one cell. Its
+/// catalog row names it by the path.
+pub const OUTLANDER_SHEET: &str = "sprites/outlander_spritesheet.png";
+
+pub fn outlander_sheet() -> ambition_platformer2d::app::prelude::GridSheet {
+    ambition_platformer2d::app::prelude::GridSheet::new((32, 48)).row("idle", 0, 1, 5.0)
+}
 
 // ── §enemy (character half) ─────────────────────────────────────────────────
 //
@@ -222,7 +201,7 @@ pub fn install_outlander_content(app: &mut App) {
     // requires touching the engine's asset tree.
     {
         use ambition_platformer2d::character::AuthoredSheetAppExt;
-        app.register_character_sheet_ron("outlander", OUTLANDER_SHEET_RON);
+        app.register_sprite_grids(&[(OUTLANDER_SHEET.to_string(), outlander_sheet())].into());
     }
     // The character-DEFINITION seam, exercised from outside the workspace.
     //
@@ -245,7 +224,7 @@ pub fn install_outlander_content(app: &mut App) {
 
         app.register_character(
             CharacterDefinition::new(OUTLANDER_CHARACTER_ID, "Outlander", OUTLANDER_EXPERIENCE)
-                .with_sheet("outlander")
+                .with_sheet(OUTLANDER_SHEET)
                 .with_action_set(ActionSet::default()),
         );
 
@@ -261,7 +240,7 @@ pub fn install_outlander_content(app: &mut App) {
             "Outlander Sentry",
             OUTLANDER_EXPERIENCE,
         )
-        .with_sheet("outlander")
+        .with_sheet(OUTLANDER_SHEET)
         .with_action_set(ActionSet::default())
         .with_locomotion(CharacterLocomotion {
             run_speed: 38.0,
@@ -481,28 +460,12 @@ impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperienceP
     }
 }
 
-/// Outlander's own jump, one octave above the standard one.
-pub const OUTLANDER_JUMP_HZ: f32 = 660.0;
+/// Outlander's own jump, a sound file in its assets folder.
+pub const OUTLANDER_JUMP_FILE: &str = "sfx/jump.wav";
 
 fn outlander_sounds() -> ambition_platformer2d::audio::spec::SfxRegistry {
-    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey, WaveformSpec};
-    SfxRegistry {
-        sample_rate: 44_100,
-        sfx: vec![SfxSpec {
-            cue: Some(SoundCueKey::Jump),
-            id: None,
-            waveform: WaveformSpec::Sine,
-            frequency: OUTLANDER_JUMP_HZ,
-            frequency_end: 990.0,
-            duration: 0.1,
-            volume: 0.2,
-            attack: 0.004,
-            release: 0.05,
-            noise: 0.0,
-        }],
-        silent: Vec::new(),
-        variation: Default::default(),
-    }
+    use ambition_platformer2d::audio::spec::{SfxRegistry, SfxSpec, SoundCueKey};
+    SfxRegistry { sample_rate: 44_100, sfx: vec![SfxSpec::file(SoundCueKey::Jump, OUTLANDER_JUMP_FILE)], silent: Vec::new(), variation: Default::default() }
 }
 
 // ── §host ───────────────────────────────────────────────────────────────────

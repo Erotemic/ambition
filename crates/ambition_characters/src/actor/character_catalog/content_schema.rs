@@ -36,10 +36,11 @@ use std::sync::Arc;
 use ambition_content_pack::{
     AggregateOutcome, Aggregation, AssetRequirement, CapabilityId, ContentId, ContentKind,
     ContentSchemaHandler, Diagnostic, DiagnosticCode, FacetOutcome, FacetSource, LoweredFragment, PendingRef, RuntimeDisposition, SchemaId, SchemaRegistration,
-    SchemaVersion,
+    SchemaVersion, UnresolvedContentRef,
 };
 
 use super::entry::CharacterCatalogData;
+use crate::held_items::content_schema::{shot_looks, ProjectileVisualRef};
 use super::validator::{findings, Finding, FindingKind, PresetTable};
 
 /// The capability that owns every schema in this module.
@@ -124,10 +125,13 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
         );
     }
     for (name, preset) in &catalog.action_set_presets {
-        out.define(
-            preset_id(facet, ACTION_SET_PRESET_SCHEMA, name),
-            canonical(preset),
-        );
+        let id = preset_id(facet, ACTION_SET_PRESET_SCHEMA, name);
+        out.define(id.clone(), canonical(preset));
+        if let Some(super::entry::RangedPreset::Weapon(shot)) = &preset.ranged {
+            for look in shot_looks(shot.visual.as_deref(), shot.charge.as_ref(), &id) {
+                out.refer(look);
+            }
+        }
     }
     for (name, preset) in &catalog.axis_tuning_presets {
         out.define(
@@ -147,6 +151,9 @@ fn declare(facet: &FacetSource<'_>, catalog: &CharacterCatalogData, out: &mut Fa
         out.define(id.clone(), canonical(entry));
         if let Some(held) = &entry.held_item {
             out.refer(crate::held_items::content_schema::held_item_ref(held, id.clone(), "held_item"));
+        }
+        if let Some(look) = entry.ranged_vfx.as_deref().filter(|look| !look.is_empty()) {
+            out.refer(UnresolvedContentRef::<ProjectileVisualRef>::new(look).pending(id.clone(), "ranged_vfx"));
         }
 
         // A row with no sheet can have the default one of its game. An empty

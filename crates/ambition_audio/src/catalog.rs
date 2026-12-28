@@ -655,7 +655,8 @@ mod tests {
             sfx: ids.iter().map(|id| crate::spec::SfxSpec {
                 cue: None,
                 id: Some((*id).to_string()),
-                waveform: crate::spec::WaveformSpec::Sine,
+                waveform: Some(crate::spec::WaveformSpec::Sine),
+                sample: None,
                 frequency,
                 frequency_end: frequency,
                 duration: 0.1,

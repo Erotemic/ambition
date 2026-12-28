@@ -45,6 +45,7 @@ pub mod prelude {
     /// A prelude that omits the types its own signatures require is a prelude
     /// that sends its reader into `crates/`.
     pub use crate::game::{GameDescription, GameStart};
+    pub use ambition_sprite_sheet::grid::GridSheet;
     pub use crate::world::rooms::{RoomLink, RoomMetadata, RoomSpec};
 }
 
@@ -388,6 +389,7 @@ struct ExperienceDraft {
     game: Option<GameDescription>,
     rooms: Vec<RoomSpec>,
     links: Vec<RoomLink>,
+    sheets: ambition_sprite_sheet::grid::GridSheets,
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
     worlds: Vec<crate::content::PackText>,
     #[cfg(all(feature = "ldtk", feature = "content_pack"))]
@@ -488,6 +490,7 @@ impl ModuleDraft {
             game: None,
             rooms: Vec::new(),
             links: Vec::new(),
+            sheets: Default::default(),
             #[cfg(all(feature = "ldtk", feature = "content_pack"))]
             worlds: Vec::new(),
             #[cfg(all(feature = "ldtk", feature = "content_pack"))]
@@ -570,6 +573,21 @@ impl ModuleDraft {
         self.conflicts.extend(game.id_problem());
         self.experience(game.id.clone()).launcher_route(game.title_route()).gameplay_route(game.play_route());
         self.on_current("game", move |e| e.game = Some(game))
+    }
+
+    /// A character sheet from a plain picture. A catalog row names it:
+    /// `manifest: "sprites/hero.png"`. A content pack of this module that states
+    /// `sprite_grids` needs no call.
+    ///
+    /// ```ignore
+    /// module.sheet("sprites/hero.png", GridSheet::new((32, 32)).row("idle", 0, 4, 8.0).row("run", 1, 6, 12.0));
+    /// ```
+    pub fn sheet(&mut self, picture: impl Into<String>, sheet: ambition_sprite_sheet::grid::GridSheet) -> &mut Self {
+        let name = picture.into();
+        self.conflicts.extend(sheet.problems(&name));
+        self.on_current("sheet", move |e| {
+            e.sheets.insert(name, sheet);
+        })
     }
 
     /// The rooms of this game.
@@ -1262,6 +1280,20 @@ impl PlatformerApp {
                 unreachable!(
                     "windowed face `{title}` ({display:?}) passed declaration without rendering"
                 );
+            }
+        }
+
+        // Before the cast, whose rows name the sheets.
+        {
+            use ambition_sprite_sheet::AuthoredSheetAppExt as _;
+            for experience in &draft.experiences {
+                app.register_sprite_grids(&experience.sheets);
+            }
+            #[cfg(feature = "content_pack")]
+            for pack in draft.admitted.get().into_iter().flatten() {
+                if let Some(sheets) = ambition_sprite_sheet::grid::lowered_sprite_grids(pack) {
+                    app.register_sprite_grids(sheets);
+                }
             }
         }
 

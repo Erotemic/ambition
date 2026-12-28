@@ -1,7 +1,8 @@
 //! Zorlack 65536 gets a job (`docs/planning/game/business-dimension.md`,
 //! "Zorlack's vacancy").
 //!
-//! The village rank opens the vacancy. The player hears of the post from Rhea,
+//! The end of his story with the clan opens the vacancy (no quest sets that
+//! flag yet, so this check sets it). The player hears of the post from Rhea,
 //! takes the lead to Zorlack in the Shadow Dojo, finds him in the warehouse of
 //! Surprise Supplies, walks out to the loading dock and holds it, and brings
 //! him the news. He is then in his office at Slop Solutions, and he buys the
@@ -48,13 +49,13 @@ fn take(app: &mut App, who: &str, choices: &[&str]) {
 fn zorlack_is_hired_and_then_promoted() {
     let mut app = a_session_in(SHOP);
     assert!(!npc_stands(&mut app, ZORLACK), "nobody has the post at the start");
-    set_flags(&mut app, &["ninja_village_rank_awarded"]);
+    set_flags(&mut app, &["zorlack_clan_story_done"]);
     take(&mut app, "npc_business_rhea_ream", &["I read the sign outside."]);
     assert!(flag(&app, "business_vacancy_known"), "Rhea says what she needs");
     drop(app);
 
     let mut app = a_session_in("ninja_dojo");
-    set_flags(&mut app, &["ninja_village_rank_awarded", "business_vacancy_known"]);
+    set_flags(&mut app, &["zorlack_clan_story_done", "business_vacancy_known"]);
     take(
         &mut app,
         ZORLACK,

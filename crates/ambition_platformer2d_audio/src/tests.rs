@@ -110,7 +110,7 @@ fn audio_library_loads_every_cue_from_real_bank() {
     let mut cache = ambition_audio::ProviderSfxHandleCache::default();
 
     for cue in SoundCue::ALL {
-        let handle = cache.handle_for("fixture", cue.sfx_id(), None, Some(&provider), provider.fingerprint_of(cue.sfx_id()), &mut assets).expect("bank clip decodes").handle;
+        let handle = cache.handle_for("fixture", cue.sfx_id(), None, Some(&provider), provider.fingerprint_of(cue.sfx_id()), &Default::default(), &mut assets).expect("bank clip decodes").handle;
         assert_ne!(
             handle,
             Handle::<KiraAudioSource>::default(),

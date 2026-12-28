@@ -151,6 +151,10 @@ impl SfxRegistry {
         let mut ids = BTreeSet::new();
         for spec in &self.sfx {
             let id = spec.sfx_id()?;
+            spec.voice().map_err(|problem| match (&spec.id, spec.cue) {
+                (Some(id), _) => format!("the sound `{id}`: {problem}"),
+                (None, cue) => format!("the sound {cue:?}: {problem}"),
+            })?;
             if !ids.insert(id) {
                 return Err(format!("duplicate procedural SFX id {id}"));
             }
@@ -259,9 +263,20 @@ pub struct SfxSpec {
     /// cues that do not belong in the engine's fixed convenience enum.
     #[serde(default)]
     pub id: Option<String>,
-    pub waveform: WaveformSpec,
+    /// The wave to synthesize. Exactly one of `waveform` or `sample` is
+    /// authored.
+    #[serde(default, deserialize_with = "stated")]
+    pub waveform: Option<WaveformSpec>,
+    /// A sound file (`.wav`, `.ogg`): `sfx/jump.wav` in the game's own assets
+    /// folder, or a path with its source, `content://...`. Of the numbers
+    /// below only `volume` is used, as a gain, and it is 1 when not stated.
+    #[serde(default, deserialize_with = "stated")]
+    pub sample: Option<String>,
+    #[serde(default)]
     pub frequency: f32,
+    #[serde(default)]
     pub frequency_end: f32,
+    #[serde(default)]
     pub duration: f32,
     /// Loudness trim in `[0, 1]`: a fraction of the renderer's procedural
     /// reference level, in the RMS domain.
@@ -273,13 +288,64 @@ pub struct SfxSpec {
     ///
     /// The reference and normalization are in
     /// `crate::render::PROCEDURAL_CUE_REFERENCE_RMS_DBFS`.
+    #[serde(default = "full_volume")]
     pub volume: f32,
+    #[serde(default)]
     pub attack: f32,
+    #[serde(default)]
     pub release: f32,
+    #[serde(default)]
     pub noise: f32,
 }
 
+/// A field that is written as its value, with no `Some(..)`.
+fn stated<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(value: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(value).map(Some)
+}
+
+fn full_volume() -> f32 {
+    1.0
+}
+
+/// Where the sound of a cue comes from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SfxVoice {
+    Wave(WaveformSpec),
+    /// The asset path of a file.
+    Sample(String),
+}
+
 impl SfxSpec {
+    /// `cue` is a sound file, at its own volume.
+    pub fn file(cue: SoundCueKey, file: impl Into<String>) -> Self {
+        Self {
+            cue: Some(cue),
+            id: None,
+            waveform: None,
+            sample: Some(file.into()),
+            frequency: 0.0,
+            frequency_end: 0.0,
+            duration: 0.0,
+            volume: full_volume(),
+            attack: 0.0,
+            release: 0.0,
+            noise: 0.0,
+        }
+    }
+
+    /// The one source of this cue, or why it has none.
+    pub fn voice(&self) -> Result<SfxVoice, String> {
+        match (self.waveform, self.sample.as_deref().map(str::trim)) {
+            (Some(wave), None) if self.frequency > 0.0 && self.duration > 0.0 => Ok(SfxVoice::Wave(wave)),
+            (Some(_), None) => Err("a waveform needs a `frequency` and a `duration` above 0".to_owned()),
+            (None, Some(file)) if !file.is_empty() => {
+                Ok(SfxVoice::Sample(if file.contains("://") { file.to_owned() } else { format!("game://{file}") }))
+            }
+            (None, _) => Err("it states no `waveform` and no `sample`".to_owned()),
+            (Some(_), Some(_)) => Err("it states both a `waveform` and a `sample`".to_owned()),
+        }
+    }
+
     pub fn sfx_id(&self) -> Result<SfxId, String> {
         match (self.cue, self.id.as_deref()) {
             (Some(cue), None) => Ok(cue.sfx_id()),
@@ -395,7 +461,8 @@ mod open_sfx_id_tests {
         SfxSpec {
             cue: None,
             id: Some(id.to_owned()),
-            waveform: WaveformSpec::Triangle,
+            waveform: Some(WaveformSpec::Triangle),
+            sample: None,
             frequency: 440.0,
             frequency_end: 660.0,
             duration: 0.1,

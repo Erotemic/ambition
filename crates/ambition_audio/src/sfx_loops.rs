@@ -191,7 +191,8 @@ mod tests {
             sfx: vec![SfxSpec {
                 cue: None,
                 id: Some(HUM.into()),
-                waveform: WaveformSpec::Sine,
+                waveform: Some(WaveformSpec::Sine),
+                sample: None,
                 frequency: 110.0,
                 frequency_end: 110.0,
                 duration: 0.5,
@@ -300,7 +301,8 @@ mod tests {
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(crate::spec::SoundCueKey::Land), id: None,
-                waveform: WaveformSpec::Sine, frequency: 110.0, frequency_end: 90.0,
+                waveform: Some(WaveformSpec::Sine),
+                sample: None, frequency: 110.0, frequency_end: 90.0,
                 duration: 0.5, volume: 0.5, attack: 0.0, release: 0.02, noise: 0.0,
             }],
         };
@@ -343,7 +345,8 @@ mod tests {
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(crate::spec::SoundCueKey::Land), id: None,
-                waveform: WaveformSpec::Sine, frequency: 110.0, frequency_end: 90.0,
+                waveform: Some(WaveformSpec::Sine),
+                sample: None, frequency: 110.0, frequency_end: 90.0,
                 duration: 0.5, volume: 0.5, attack: 0.0, release: 0.02, noise: 0.0,
             }],
         };

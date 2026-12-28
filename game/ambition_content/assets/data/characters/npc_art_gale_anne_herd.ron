@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("shepherds_crook"),
             tags: ["townsfolk", "art", "film", "peaceful"],
             barks: (
                 idle: ["Places, everyone. Machines too.", "Call time was six. It is six. Good."],

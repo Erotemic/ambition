@@ -463,6 +463,46 @@
         held_item_id: Some("cathedral_model"),
         icon: Some("sprites/full/cathedral_model_spritesheet.png"),
     ),
+    (
+        id: "toysatellite",
+        display_name: "Model Satellite",
+        description: "A gold box with two blue wings. He drew it before there was one.",
+        category: Held,
+        held_item_id: Some("toy_satellite"),
+        icon: Some("sprites/full/toy_satellite_spritesheet.png"),
+    ),
+    (
+        id: "shepherdscrook",
+        display_name: "Shepherd's Crook",
+        description: "It keeps a film crew together, and on time.",
+        category: Held,
+        held_item_id: Some("shepherds_crook"),
+        icon: Some("sprites/full/shepherds_crook_spritesheet.png"),
+    ),
+    (
+        id: "typedpage",
+        display_name: "The Three Laws, Typed",
+        description: "One page with three laws. Every robot in the studio has read it.",
+        category: Held,
+        held_item_id: Some("typed_page"),
+        icon: Some("sprites/full/typed_page_spritesheet.png"),
+    ),
+    (
+        id: "filmcamera",
+        display_name: "Film Camera",
+        description: "Two reels and a long lens. It is heavier than it looks.",
+        category: Held,
+        held_item_id: Some("film_camera"),
+        icon: Some("sprites/full/film_camera_spritesheet.png"),
+    ),
+    (
+        id: "clapperboard",
+        display_name: "Clapperboard",
+        description: "Take 111. He would like one more.",
+        category: Held,
+        held_item_id: Some("clapperboard"),
+        icon: Some("sprites/full/clapperboard_spritesheet.png"),
+    ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (

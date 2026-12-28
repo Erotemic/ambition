@@ -10,10 +10,11 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("clapperboard"),
             tags: ["townsfolk", "art", "film", "peaceful"],
             barks: (
                 idle: ["Once more.", "Take one hundred and twelve. Beautiful. Again."],
-                hall: ["I asked the cube a question. It has not answered in four million years. I respect that. I am the same on set.", "MAL is the only actor I ever had who did every take exactly the same. I found it unsettling. I kept all of them."],
+                hall: ["I asked the slab a question. It has not answered in four million years. I respect that. I am the same on set.", "MAL is the only actor I ever had who did every take exactly the same. I found it unsettling. I kept all of them."],
             ),
             hall_dialogue_id: Some("hall_npc_art_stanley_cubrick"),
         ),

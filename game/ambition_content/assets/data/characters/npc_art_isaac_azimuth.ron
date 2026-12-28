@@ -10,6 +10,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            held_item: Some("typed_page"),
             tags: ["townsfolk", "art", "film", "peaceful"],
             barks: (
                 idle: ["One: do no harm. Two: obey. Three: keep yourself. Four: I am still working on four.", "I wrote three books this morning. Short ones."],

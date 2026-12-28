@@ -114,7 +114,7 @@ reliable.
 
 | quarter | creatures | people (parodies, unless said) |
 | --- | --- | --- |
-| fiction | `bookworm`, `red_herring`, `paper_tiger` (all idioms) | Edgar Allan Crow (Poe, as a raven), Agatha Christly (Christie), the Author (original) |
+| fiction | `bookworm`, `red_herring`, `paper_tiger` (all idioms) | Edgar Allan Crow (Poe, as a raven), Agatha Grizzly (Christie), the Author (original) |
 | performance | `stagehand`, `critic`, `mime` | Marcel Mimeau (Marceau: speaks only in stage directions), Will Shakesbeard (Shakespeare: blank verse) |
 | music | `discord_note`, `feedback_wail`, `war_drum` | Ludwig van Beathoven (Beethoven: very loud), Johann Sebastian Batch (Bach: fugues as processes) |
 | teknis | `clay_golem`, `loom_spider`, `kiln_sprite` | Leonardo da Vinchy (da Vinci), Antoni Gaudy (Gaudi: nothing straight) |

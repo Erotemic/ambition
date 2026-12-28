@@ -530,7 +530,7 @@ npc_art_rob_boss
 npc_art_pablo_peckasso
 npc_art_frida_collage
 npc_art_edgar_allan_crow
-npc_art_agatha_christly
+npc_art_agatha_grizzly
 npc_art_the_author
 npc_art_marcel_mimeau
 npc_art_will_shakesbeard

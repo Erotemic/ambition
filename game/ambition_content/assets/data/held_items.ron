@@ -230,6 +230,11 @@
     "punched_roll": (use_behavior: Keep),
     "mirror_notebook": (use_behavior: Keep),
     "cathedral_model": (use_behavior: Keep),
+    "toy_satellite": (use_behavior: Keep),
+    "shepherds_crook": (use_behavior: Keep),
+    "typed_page": (use_behavior: Keep),
+    "film_camera": (use_behavior: Keep),
+    "clapperboard": (use_behavior: Keep),
     // The instruments of the bands.
     "band_bass": (use_behavior: Keep),
     "band_guitar": (use_behavior: Keep),

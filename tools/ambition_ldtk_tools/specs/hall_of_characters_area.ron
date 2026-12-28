@@ -13052,9 +13052,9 @@
                     48,
                 ],
                 fields: (
-                    character_id: "npc_art_agatha_christly",
+                    character_id: "npc_art_agatha_grizzly",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_art_agatha_christly",
+                    dialogue_id: "hall_npc_art_agatha_grizzly",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),

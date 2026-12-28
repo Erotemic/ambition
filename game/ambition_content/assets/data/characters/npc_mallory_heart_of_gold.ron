@@ -2,7 +2,7 @@
     characters: {
         "npc_mallory_heart_of_gold": (
             display_name: "Mallory (Heart of Gold)",
-            manifest: "sprites/full/mallory_heart_of_gold_spritesheet.ron",
+            manifest: "sprites/full/mallory_heart_of_gold_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // Same 175 cm standing height as Mallory. Aura is authored VFX, not mass.

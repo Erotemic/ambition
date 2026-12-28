@@ -3873,7 +3873,7 @@ fn apply_capture_snapshot(
     >,
     room_set: ambition_platformer2d::world::rooms::SoleLiveRoomSpec,
     user_settings: Res<ambition_platformer2d::persistence::settings::UserSettings>,
-    ease_tuning: Res<ambition_platformer2d::platformer::camera_ease::CameraEaseTuning>,
+    ease_look: ambition_platformer2d::world::game_look::Look<ambition_platformer2d::platformer::camera_ease::CameraEaseTuning>,
     // `CameraViewState` is a component on the local view. A capture app
     // stages one view, so write that one.
     mut view_states: Query<
@@ -3931,7 +3931,7 @@ fn apply_capture_snapshot(
             viewport_px: ae::Vec2::new(config.size.x as f32, config.size.y as f32),
             aspect_policy: user_settings.video.camera_aspect,
             framing: user_settings.video.camera_framing,
-            ease_tuning: *ease_tuning,
+            ease_tuning: ease_look.of_room(None),
             reference_frame: if config.camera_roll.is_some() {
                 ae::CameraReferenceFrame::SubjectFrame
             } else { active_spec.metadata.view_frame.unwrap_or(ae::CameraReferenceFrame::WorldFixed) },

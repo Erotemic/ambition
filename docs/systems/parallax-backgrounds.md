@@ -500,7 +500,7 @@ own parallax panels (`rendering/per_view.rs`). Lowest-quality parallax
 settings omit motes.
 
 `rendering/ground_shadows.rs` implements optional ground sprites, gated by
-`GroundShadowRooms`. No shipped game currently enables them. They follow
+`ground_shadows` of `game_look`. No shipped game currently enables them. They follow
 screen-down and static ground rather than arbitrary local gravity; do not
 assume them correct for rotated-world rooms.
 

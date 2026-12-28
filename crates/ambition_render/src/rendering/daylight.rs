@@ -53,6 +53,7 @@ use ambition_persistence::settings::{DarknessQuality, ResolvedVisualQuality};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_shared_tangle::gameplay_presentation::{CastsLight, PlayerLight};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
+use ambition_platformer2d_world::scoped_rules::{ActiveRoom, DeclaredRules};
 use ambition_sim_view::PresentedForView;
 use ambition_sprite_sheet::game_assets::ParallaxTheme;
 
@@ -87,8 +88,8 @@ const CARRIED_DEPTH: f32 = 0.45;
 /// How a game's day looks: the light at given hours (a colour and its
 /// strength: the world is multiplied by white mixed toward the colour by the
 /// alpha; between keys it goes smoothly round the clock), and which themes are
-/// under the sky.
-#[derive(Resource, Clone, Debug)]
+/// under the sky. A game states it for its rooms as [`DeclaredRules`].
+#[derive(Clone, Debug)]
 pub struct DaylightStyle {
     /// `(hour, colour)` in any order; the veil at an hour between two is
     /// their mix, round midnight too.
@@ -490,7 +491,7 @@ impl DaylightShading {
 #[allow(clippy::too_many_arguments)]
 pub fn light_the_world(
     mut commands: Commands,
-    style: Option<Res<DaylightStyle>>,
+    styles: Option<Res<DeclaredRules<DaylightStyle>>>,
     clock: Option<Res<ambition_time::DayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     rooms: Option<LiveRoomSpecs>,
@@ -505,7 +506,7 @@ pub fn light_the_world(
     mut glows: Query<(&mut Visibility, &mut Transform), (With<LampSheet>, Without<DaylightVeil>, Without<Camera2d>)>,
     mut retained: Local<ViewDaylight>,
 ) {
-    let active = style.as_deref().zip(clock.as_deref()).zip(cycle.as_deref())
+    let active = styles.as_deref().zip(clock.as_deref()).zip(cycle.as_deref())
         .filter(|((_, clock), _)| clock.day > 0);
     let views = if active.is_some() && rooms.is_some() { outputs.view_bounds() } else { Default::default() };
     retained.0.retain(|view, slot| {
@@ -516,7 +517,7 @@ pub fn light_the_world(
         }
         keep
     });
-    let (Some(((style, clock), cycle)), Some(rooms)) = (active, rooms) else {
+    let (Some(((styles, clock), cycle)), Some(rooms)) = (active, rooms) else {
         return;
     };
     let quality = quality.map_or(DarknessQuality::default(), |q| q.budget.glow.darkness);
@@ -524,22 +525,23 @@ pub fn light_the_world(
         let c = Color::srgb(c[0], c[1], c[2]).to_linear();
         [c.red, c.green, c.blue]
     };
-    let hour_tint = style.light_at(clock.hour(cycle));
 
     for (view, (frame, bounds)) in views {
         let sunlit = rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition))
             .and_then(|spec| {
+                let style = styles.governing(ActiveRoom::live(spec.metadata.mode.as_deref()))?;
                 let theme = ParallaxTheme::named_by_room_metadata(&spec.metadata)?;
                 let (_, depth) = style.sunlit.iter().find(|(named, _)| *named == theme)?;
-                Some((spec, *depth))
+                Some((spec, *depth, style.light_at(clock.hour(cycle))))
             });
+        let hour_tint = sunlit.map_or(Color::NONE, |(_, _, tint)| tint);
         let carried: Vec<Lamp> = sunlit.zip(player_light.as_deref().and_then(|light| Some((light.radius, light.color?))))
-            .map(|((spec, _), (radius, color))| carried_at(&players, &live, frame.room, &spec.world)
+            .map(|((spec, ..), (radius, color))| carried_at(&players, &live, frame.room, &spec.world)
                 .map(|(_, at)| Lamp { at, radius, intensity: 1.0, color: linear(color) }).collect())
             .unwrap_or_default();
-        let tint = sunlit.map_or(Color::NONE, |(_, depth)| hour_tint.with_alpha(hour_tint.alpha() * depth));
+        let tint = sunlit.map_or(Color::NONE, |(_, depth, _)| hour_tint.with_alpha(hour_tint.alpha() * depth));
         let light = sunlit.map_or(LinearRgba::WHITE, |_| multiplier(hour_tint));
-        let depth = sunlit.map_or(1.0, |(_, depth)| depth);
+        let depth = sunlit.map_or(1.0, |(_, depth, _)| depth);
         let light = Vec3::new(light.red, light.green, light.blue).powf(depth);
         let light = skies.as_deref().filter(|_| sunlit.is_some()).map_or(light, |skies| skies.light(frame.room, light)).extend(1.0);
         let shown = if assets.mesh.is_some() { light != Vec4::ONE } else { tint.alpha() > 0.0 };
@@ -566,7 +568,7 @@ pub fn light_the_world(
         }
         if let Some(shading) = &mut slot.shading {
             let mut lamps = LampsUniform::default();
-            if let Some((spec, _)) = sunlit.filter(|_| light.truncate().min_element() < DAY_BRIGHT) {
+            if let Some((spec, ..)) = sunlit.filter(|_| light.truncate().min_element() < DAY_BRIGHT) {
                 if rooms.set_is_changed() {
                     shading.solid = None;
                     shading.last = None;
@@ -648,6 +650,7 @@ mod tests {
         use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PARALLAX_BACKGROUND_LAYER};
         use ambition_platformer2d_shared_tangle::lifecycle::{spawn_live_room, InRoomInstance};
         use ambition_platformer2d_world::rooms::{insert_room_set, RoomSet};
+        use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
         use ambition_sim_view::{LocalView, LocalViewId, PresentsView};
         use ambition_time::{DayClock, DayCycle};
         use bevy::camera::RenderTargetInfo;
@@ -663,7 +666,6 @@ mod tests {
         app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO))
             .insert_resource(cycle)
             .insert_resource(DayClock::at_hour(&cycle, 0.0))
-            .insert_resource(style())
             .insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) })
             .insert_resource(DaylightMesh(Handle::default()))
             .init_resource::<Assets<Image>>()
@@ -671,6 +673,7 @@ mod tests {
             .init_resource::<Assets<LampGlowMaterial>>()
             .add_systems(Update, (light_the_world, super::super::view_isolation::isolate_per_view_projections).chain());
 
+        app.declare_rules(RulesScope::UntaggedRooms, style());
         let world = app.world_mut();
         let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));
         let mut street = room("street");

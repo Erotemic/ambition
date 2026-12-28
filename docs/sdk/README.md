@@ -35,6 +35,7 @@ builds native room destructibles with collision, art, and optional respawn. Scri
 cancellation, and rollback delivery. [Inventory exchanges](inventory-exchanges.md)
 apply exact item and wallet changes through the native owner.
 [Held items](held-items.md) are one row of data each: a sword, a gun, a lantern.
+[Game look](game-look.md) is one file for the camera, the room changes and the words of a game.
 [Item operations](item-operations.md) give, draw, put away, hand over and
 throw items in scenes, and name the exact object a story asks about.
 [Contact consumption](contact-consumption.md) commits a contacted destructible
@@ -355,6 +356,15 @@ python3 scripts/checks/check_absence_contracts.py --allowlist-open-count
 
 Every module in that output is a dependency the SDK has not yet hidden behind a
 narrower semantic seam.
+
+## Rules for a new feature
+
+For the reviewer of a change to the engine:
+
+1. A number that a player can see or feel is a field with a default, not a constant.
+2. No new look or feel type is a bare `Resource`. It is a field of `game_look` or `room_rules`, or a row.
+3. A default has no name of a game in it.
+4. A new part has a public read model from its first day.
 
 ## Known gaps
 

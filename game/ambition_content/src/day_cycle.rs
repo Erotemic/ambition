@@ -72,6 +72,16 @@ pub fn daylight(day: &Day) -> DaylightStyle {
     }
 }
 
+/// State the light of `day` for Ambition's own rooms. A hosted game has its
+/// own light, or none.
+#[cfg(feature = "render")]
+pub(crate) fn state_daylight(world: &mut World, day: &Day) {
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    world
+        .get_resource_or_insert_with(DeclaredRules::<DaylightStyle>::default)
+        .restate(RulesScope::UntaggedRooms, Some(daylight(day)));
+}
+
 /// The world flag that is set on `weekday` (0 to 6; day 1 is weekday 1, as in
 /// `npc_lives.ron`). A placement's `present_when` reads it, so a visitor can
 /// come on some days of the week.
@@ -119,7 +129,7 @@ impl Plugin for AmbitionDayPlugin {
         );
         // The light is the renderer's veil; the clock is the simulation's.
         #[cfg(feature = "render")]
-        app.insert_resource(daylight(&day));
+        state_daylight(app.world_mut(), &day);
     }
 }
 
@@ -164,7 +174,9 @@ mod tests {
         let shipped = crate::tuning::shipped().day;
         assert_eq!(*app.world().resource::<DayCycle>(), day_cycle(&shipped));
         assert_eq!(app.world().resource::<DayCycle>().day_length_s, shipped.length_seconds);
-        assert_eq!(app.world().resource::<DaylightStyle>().keys.len(), shipped.daylight.len());
+        let declared = app.world().resource::<ambition_platformer2d_world::scoped_rules::DeclaredRules<DaylightStyle>>();
+        let lit: Vec<_> = declared.iter().map(|(scope, style)| (scope, style.keys.len())).collect();
+        assert_eq!(lit, [(ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, shipped.daylight.len())]);
 
         const START: &str = "start_hour: 8.0,";
         let edited = crate::pack::compile_pack_with(|path, text| {

@@ -173,11 +173,9 @@ fn a_finishing_zoom_releases_and_then_rests_unwritten() {
 
     let mut app = App::new();
     app.init_resource::<Time>();
-    app.init_resource::<FinishZoomTuning>();
     app.init_resource::<FinishZoomState>();
     app.add_systems(Update, tick_finish_zoom.run_if(finish_zoom_is_active));
-    let tuning = *app.world().resource::<FinishZoomTuning>();
-    app.world_mut().resource_mut::<FinishZoomState>().kick(1.0, tuning);
+    app.world_mut().resource_mut::<FinishZoomState>().kick(1.0, FinishZoomTuning::default());
     let mut frames = 0;
     while app.world().resource::<FinishZoomState>().closeness > 0.0 {
         app.world_mut().resource_mut::<Time>().advance_by(Duration::from_millis(100));
@@ -211,7 +209,7 @@ fn a_room_s_kick_shakes_only_that_room_s_views() {
     shake.kick_in(None, 2.0, tuning);
     assert_eq!(shake.amplitude_in(Some(there)), 2.0, "a kick with no room shakes every view");
     assert_eq!(shake.amplitude_in(Some(here)), 6.0, "the louder of the two");
-    shake.decay(10.0);
+    shake.decay(1.0, |_| tuning);
     assert_eq!((shake.amplitude_in(Some(here)), shake.amplitude_in(Some(there))), (0.0, 0.0));
     assert!(shake.rooms.is_empty(), "a room at rest is forgotten");
 }
@@ -234,8 +232,68 @@ fn a_room_s_finish_zoom_pulls_in_only_that_room_s_views() {
     );
     assert!(zoom.scale_factor_in(Some(here), tuning) < zoom.scale_factor_in(Some(there), tuning), "the closer of the two");
     assert!(zoom.is_active());
-    zoom.settle(tuning.hold_secs + 100.0, tuning);
-    zoom.settle(100.0, tuning);
+    zoom.settle(tuning.hold_secs + 100.0, |_| tuning);
+    zoom.settle(100.0, |_| tuning);
     assert!(!zoom.is_active(), "every zoom released: {zoom:?}");
     assert!(zoom.rooms.is_empty(), "a room at rest is forgotten");
+}
+
+/// Two games in one process, each with its own look: the shake of a room is
+/// limited and settled by the game of that room, and a game that states no
+/// look has the engine's.
+#[test]
+fn each_live_room_shakes_and_zooms_as_its_own_game_states() {
+    use ambition_platformer2d_shared_tangle::lifecycle::{insert_live_room_component, spawn_live_room, LiveRoomInstance};
+    use ambition_platformer2d_world::game_look::{state_game_look, CameraLook, GameLook};
+    use ambition_platformer2d_world::rooms::{insert_room_set, session_catalog_definition, RoomSet, RoomSpec};
+    use ambition_platformer2d_world::scoped_rules::RulesScope;
+    use bevy::prelude::{App, IntoScheduleConfigs as _, Time, Update};
+    use std::time::Duration;
+
+    let mut app = App::new();
+    let specs = ["calm", "wild", "plain"].map(|mode| {
+        let mut spec = RoomSpec::new(mode, ae::World::new(mode, ae::Vec2::splat(640.0), ae::Vec2::ZERO, Vec::new()));
+        spec.metadata.mode = Some(mode.into());
+        spec
+    });
+    let geometry = ae::RoomGeometry(specs[0].world.clone());
+    let world = app.world_mut();
+    insert_room_set(world, RoomSet::from_parts_or_panic("calm", specs.to_vec(), Vec::new()));
+    insert_live_room_component(world, geometry.clone());
+    let calm = LiveRoomInstance::ACTIVATION;
+    let (wild, plain) = (calm.next(), calm.next().next());
+    for (at, room) in [(1, wild), (2, plain)] {
+        let definition = session_catalog_definition(&*world, at).expect("the set has the room");
+        let root = spawn_live_room(world, room, definition);
+        world.entity_mut(root).insert(geometry.clone());
+    }
+    for (mode, max_amplitude_px, decay_px_per_s, max_close_fraction) in [("calm", 2.0, 10.0, 0.1), ("wild", 40.0, 20.0, 0.5)] {
+        let camera = CameraLook {
+            shake: Some(CameraShakeTuning { max_amplitude_px, decay_px_per_s }),
+            finish_zoom: Some(FinishZoomTuning { max_close_fraction, ..Default::default() }),
+            ..Default::default()
+        };
+        state_game_look(world, RulesScope::Mode(mode), Some(&GameLook { camera, ..Default::default() }));
+    }
+    app.init_resource::<Time>()
+        .init_resource::<CameraShakeState>()
+        .init_resource::<FinishZoomState>()
+        .add_message::<CameraShakeRequest>()
+        .add_systems(Update, (apply_camera_shake_requests, tick_camera_shake).chain());
+    for room in [calm, wild, plain] {
+        app.world_mut().write_message(CameraShakeRequest { amplitude_px: 100.0, room: Some(room) });
+    }
+    app.world_mut().resource_mut::<Time>().advance_by(Duration::from_millis(100));
+    app.update();
+    let shake = app.world().resource::<CameraShakeState>();
+    let engine = CameraShakeTuning::default();
+    let seen = [calm, wild, plain].map(|room| shake.amplitude_in(Some(room)));
+    let wanted = [2.0 - 1.0, 40.0 - 2.0, engine.max_amplitude_px - 0.1 * engine.decay_px_per_s];
+    assert!(seen.iter().zip(wanted).all(|(seen, wanted)| (seen - wanted).abs() < 1e-3), "{seen:?} is not {wanted:?}");
+
+    app.add_systems(Update, move |look: Look<FinishZoomTuning>| {
+        let close = [calm, wild, plain].map(|room| look.of_room(room).max_close_fraction);
+        assert_eq!(close, [0.1, 0.5, FinishZoomTuning::default().max_close_fraction]);
+    });
+    app.update();
 }

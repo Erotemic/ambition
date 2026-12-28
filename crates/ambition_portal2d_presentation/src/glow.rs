@@ -46,6 +46,7 @@ use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
+use ambition_platformer2d_shared_tangle::gameplay_presentation::PortalLineLook;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, SessionScopeId, SessionScopedEntity, SessionSpawnScope,
     SpawnSessionScopedExt,
@@ -69,21 +70,6 @@ const PAD_ALONG: f32 = 30.0;
 const PAD_ACROSS: f32 = 46.0;
 /// Two poses nearer than this, in px, are one place.
 const SAME_PLACE_PX: f32 = 1.0;
-
-/// How the line of a portal is coloured.
-///
-/// By default a line has one colour, its own. The colour of its partner is
-/// seen where it belongs: through the portal, when its window opens and shows
-/// the far side with the partner's line in it. A game that has no windows, or
-/// that wants each line to say where it leads, turns the partner's colour on:
-/// insert this resource with `partner_colour` set.
-#[derive(Resource, Reflect, Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[reflect(Resource)]
-pub struct PortalGlowStyle {
-    /// Draw the side of the line that is away from the room in the colour of
-    /// the partner portal.
-    pub partner_colour: bool,
-}
 
 /// `shape`: `x` the opening's length in px, `y` and `z` the quad's size along
 /// and across the opening, `w` a seed. `phase`: `x` how far it has opened (0
@@ -248,7 +234,8 @@ pub fn sync_portal_glows(
     presented_time: Option<Res<crate::PortalPresentedTime>>,
     looks: Query<&ambition_portal2d::PortalLook>,
     active_session: Option<Res<ActiveSessionScope>>,
-    style: Option<Res<PortalGlowStyle>>,
+    // How the game of each room colours the far side of a line.
+    looks_of_games: Option<Res<crate::LiveRoomRules<PortalLineLook>>>,
     mut glows: Query<(
         Entity,
         &mut PortalGlow,
@@ -304,7 +291,7 @@ pub fn sync_portal_glows(
         looks_by.entry((placement.room, portal.channel)).or_insert_with(|| look_of(*entity, portal));
     }
     let far_side_look = |room: LiveRoomInstance, channel: PortalChannel, own: PortalChannel| {
-        if style.as_deref().is_some_and(|style| style.partner_colour) {
+        if looks_of_games.as_deref().and_then(|looks| looks.of(Some(room))) == Some(PortalLineLook::Partners) {
             looks_by.get(&(room, channel.partner())).copied().unwrap_or(own)
         } else {
             own
